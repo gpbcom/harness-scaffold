@@ -1,0 +1,35 @@
+{
+    "env": {
+        "HS_HARNESS_MODE": "ci"
+    },
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "*",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "HS_HARNESS_MODE=ci python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard_role.py",
+                        "timeout": 10
+                    }
+                ]
+            }
+        ]
+    },
+    "permissions": {
+        "deny": [
+            "Bash(gh pr merge:*)",
+            "Bash(git merge:*)",
+            "Bash(gh pr ready:*)",
+            "Bash(gh project item-edit:*)",
+            "Bash(gh label delete:*)",
+            "Bash(gh workflow run:*)",
+            "Bash(gh release create:*)",
+            "Bash(kubectl apply:*)",
+            "Bash(helm install:*)",
+            "Bash(helm upgrade:*)",
+            "Bash(terraform apply:*)",
+            "Bash(terraform destroy:*)"
+        ]
+    }
+}

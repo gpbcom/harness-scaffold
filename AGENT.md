@@ -7,7 +7,9 @@ this section is the only part written for Harness-Scaffold. Where the two differ
 services, `erp_models` and the models library, the "Mono-repo" section (services, Docker images, front ends, CI/CD,
 the `@simpleerp` scope), "Lifecycle and factories" as far as the FastAPI application goes, "Harness code", and the
 graphify graphs of "READMEs". The engine is one package, `src/hscaffold/`, laid out as in
-`docs/specs/03-technical/repository-layout.md`. `CLAUDE.md` and `.claude/` come with T0.04, the bootstrap harness.
+`docs/specs/03-technical/repository-layout.md`. The bootstrap harness of T0.04 (`.claude/`, `tests/harness/`,
+`.github/scripts/bootstrap_ci/`, `tests/ci/`) is SimpleERP's harness, copied (D34): it was written to SimpleERP's
+"Harness code" rules, runs on Python 3.13 and Linux only, and is removed once P5 is done.
 
 **The rule that is reversed:** SimpleERP has no command line. The engine IS a command line:
 

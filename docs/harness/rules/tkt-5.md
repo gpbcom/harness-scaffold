@@ -1,0 +1,78 @@
+# <a id="tkt-5"></a>TKT-5: Worktrees, hand-offs and one commit per ticket
+
+A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), and the index every session loads,
+[`.claude/rules/tickets.md`](../../../.claude/rules/tickets.md#tkt-5).
+
+**Rule:**
+
+- Every running ticket works in the **main checkout**, its *home*, on the branch `feature/tickets` that they all share
+  (TKT-15, TKT-16). `python3 .claude/scripts/tickets/ticket_tree.py prepare` puts the main checkout on it (from
+  `origin/develop` when no other ticket runs) and records the ticket's own files in `.git/erp/<ID>/state.json`,
+  starting with `docs/tickets/<ID>/`, where its documents stay.
+- **No intermediate commit.** Until the ticket is done, its work (code, tests, documents) stays **uncommitted** in the
+  main checkout, beside the other running tickets' work. No agent runs `git commit`, `git merge`, `git rebase`, `git
+  stash`, `git reset` or `git push`: the PreToolUse hook `.claude/hooks/guard_git.py` refuses them on `feature/tickets`
+  and in a worker's worktree. It judges the branch of the folder the git write runs in (its `git -C`, else the last
+  `cd` before it), not only the session's: a `feature/harness-*` worktree commits while tickets run, and a `cd` into
+  the tickets' checkout is refused; a read-only command named like a write (`git merge-base`) passes. It reads the
+  command as the shell does: split on new lines, `&&`, `||`, `;`, `|` and `&`, with heredoc bodies, comment lines and
+  `\` continuations removed, and with the variables the command itself assigns (`NAME=value`, `export NAME=value`)
+  expanded in a `git -C` or a `cd`; a variable it cannot expand keeps the session's folder. Every step goes
+  through
+  `ticket_tree.py`, which compares git *trees* (never commits) on a temporary index.
+- Every worker runs in its own git worktree and changes only its task's files:
+  - its first step, `ticket_tree.py start`, moves the worktree to the home's commit if `develop` moved since, copies
+    the ticket's uncommitted work (earlier waves, `TICKET.md`, `PLAN.md`) into it and records the tree it starts from;
+    before anything else, it turns the Git LFS filter off in the worker's own config (`extensions.worktreeConfig`)
+    when its LFS files are pointers, so that no git command of the worker runs `git-lfs` or downloads an image,
+    and the main checkout keeps its filter;
+  - its last step, `ticket_tree.py handoff --task <task id>`, saves its own changes since that tree as a patch in the
+    shared git directory (`.git/erp/<ID>/pending/`).
+- After each wave, the **integrator** runs `ticket_tree.py integrate` with the wave's task ids in task order: it applies
+  each patch to the main checkout, adds the files it changes to the ticket's own files, stops at the first conflict for
+  the integrator to resolve, removes the integrated worktrees and records the task ids (TKT-11). `ticket_tree.py diff`,
+  `changes` and `docs`, and the verifier's `checks.py`, look at the ticket's own files only.
+- **A fix of the coordinator is tracked.** When the coordinator (the person's session, never a worker) changes in the
+  home a file no task of the plan owns, to unblock the ticket (a backlog line in `pyproject.toml`), it runs
+  `ticket_tree.py track --ticket <ID> --path <file> [--path ...]` at once: each file joins the ticket's own files in
+  `state.json`, so that `diff`, `changes`, the verifier's clean tree and `finish` include it. `track` refuses a
+  worker worktree, a ticket not prepared, a path that names no file of the repository and a file another open ticket
+  holds (its folder, the files its tasks changed or those of its plan, as the start rule's file lock, TKT-16), and
+  then adds nothing; run again, it adds nothing twice (TKT-23). Nobody edits `state.json` by hand.
+- When the ticket is done (TKT-6), the documents are written first, and the run stops for the person's code review
+  (TKT-18). Once the person approves the push, the next run checks the code again, then the integrator runs
+  `ticket_tree.py finish`:
+  **one commit** on `feature/tickets`, titled with the title of `TICKET.md`, holding **only the ticket's own files**
+  (the other running tickets stay uncommitted), pushed, and the pull request of `feature/tickets` opened or updated
+  (TKT-15). **The commit is signed off and co-authored**: its message ends with `Signed-off-by:` and the identity
+  git commits with in the home (`user.name` and `user.email`, the DCO of
+  [D376](../../specs/06-decisions/vision/d376-contributions-dco-then-foundation.md)), then the `Co-Authored-By:` line
+  as its last line, written once in `CommitTrailers.CO_AUTHOR`
+  (`.claude/scripts/bootstrap_harness/tickets/tree/finish/commit_trailers.py`), and so does the local merge; without an
+  identity, `finish` refuses and commits nothing. One finish at a time: a lock in `.git/erp/` serialises them. The
+  commit and the push are the last writes of the run, so `PROGRESS.md` does not record them: git and the pull
+  request do. Without a remote, `finish` merges the branch into `develop` locally with `--no-ff`.
+- **Lock files are rebuilt for the commit.** When the ticket changed a `pyproject.toml` or a `package.json` (or the
+  lock itself), `finish` commits `uv.lock` and `pnpm-lock.yaml` rebuilt with `uv lock` and `pnpm install
+  --lockfile-only` in a clean tree of `HEAD` holding only the ticket's own files, never the shared checkout's lock,
+  which holds every running ticket's changes; the working copy is left as it is for them. A lock that cannot be
+  rebuilt stops the commit with the tool's output; a missing `uv` or `pnpm` leaves the lock as it is, with a note
+  (TKT-24).
+- A ticket that stops keeps its work uncommitted in its home, and `/ticket-run` continues it (TKT-11).
+- **Only `finish` pushes**, and only `feature/tickets`. Nothing is ever pushed to `develop` or `master` by hand
+  (TKT-15).
+
+**Why:** the history of `develop` gets one readable commit per ticket and its merge, instead of one commit per task
+and one merge per wave, and a ticket that stops halfway leaves nothing half-finished in the history. Parallel agents
+never edit the same checkout; parallel tickets share one, but each commits only its own files. In T1.17 the
+coordinator added a backlog line to `pyproject.toml`, which no task owned: the verifier's clean tree left it out, the
+checks failed twice more, and the one commit would have lacked it until `state.json` was edited by hand.
+
+**Check:** `git log develop` shows one commit per ticket and its merge; `python3 .claude/scripts/tickets/ticket_tree.py status
+--ticket <ID>` lists the tasks integrated so far; the tests of `tests/harness/ticket_tree/` pass, among them
+`finish_locks/` (the committed `uv.lock` and `pnpm-lock.yaml` hold the ticket's package and not the other ticket's,
+and a missing tool leaves the lock with a note), `finish_trailers/` (the commit and the local merge end with the
+sign-off, then the co-author line, and `finish` without a git identity commits nothing), and
+`track/test_ticket_tree_track.py` (a tracked fix reaches the diff, the verifier's clean tree and the commit, tracking
+again adds nothing, and a file another open ticket holds, a worker worktree or a path outside the repository is
+refused with nothing added).

@@ -1,0 +1,145 @@
+from __future__ import annotations
+
+# Standard library imports
+from pathlib import Path
+from typing import ClassVar, Dict
+
+# Third-party imports
+import pytest
+from pydantic import JsonValue
+
+# First-party imports
+from tests.harness.check_touched.helpers import (
+    COUNTER_NAME,
+    add_worktree,
+    catalogue_text,
+    echo_rule,
+    failing_rule,
+    git,
+    git_dir,
+    make_repo,
+    run_hook,
+    run_ticket_tree,
+)
+
+
+class TestCheckTouched:
+    GHOST_RULE: ClassVar[Dict[str, JsonValue]] = {
+        "name": "ghost",
+        "match": r"\.txt$",
+        "run": ["erp-no-such-executable-xyz", "{files}"],
+    }
+
+    def test_the_main_working_tree_is_not_checked(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path, catalogue_text([failing_rule()]))
+        (main / "bad.txt").write_text("FAIL\n", encoding="utf-8")
+        result = run_hook(main)
+        assert result.returncode == 0
+        assert result.stdout == ""
+        assert result.stderr == ""
+
+    def test_a_directory_outside_git_is_not_checked(self, tmp_path: Path) -> None:
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        result = run_hook(outside)
+        assert result.returncode == 0
+        assert result.stdout == ""
+        assert result.stderr == ""
+
+    def test_a_worktree_without_changes_passes(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path, catalogue_text([failing_rule()]))
+        worker = add_worktree(main, tmp_path)
+        result = run_hook(worker)
+        assert result.returncode == 0
+        assert "❌" not in result.stderr
+
+    def test_a_failing_check_blocks_twice_then_lets_the_agent_go(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path, catalogue_text([failing_rule()], max_blocks=2))
+        worker = add_worktree(main, tmp_path)
+        (worker / "bad.txt").write_text("FAIL\n", encoding="utf-8")
+        for _ in range(2):
+            result = run_hook(worker)
+            assert result.returncode == 2
+            assert "❌" in result.stderr
+            assert "no-fail" in result.stderr
+        third = run_hook(worker)
+        assert third.returncode == 0
+
+    def test_a_fixed_file_passes_and_clears_the_counter(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path, catalogue_text([failing_rule()]))
+        worker = add_worktree(main, tmp_path)
+        (worker / "bad.txt").write_text("FAIL\n", encoding="utf-8")
+        assert run_hook(worker).returncode == 2
+        assert (git_dir(worker) / COUNTER_NAME).exists()
+        (worker / "bad.txt").write_text("fine\n", encoding="utf-8")
+        assert run_hook(worker).returncode == 0
+        assert not (git_dir(worker) / COUNTER_NAME).exists()
+
+    def test_a_missing_executable_is_not_a_failure(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path, catalogue_text([self.GHOST_RULE]))
+        worker = add_worktree(main, tmp_path)
+        (worker / "a.txt").write_text("a\n", encoding="utf-8")
+        result = run_hook(worker)
+        assert result.returncode == 0
+        assert "❌" not in result.stderr
+
+    def test_committed_and_uncommitted_changes_are_seen_but_not_older_files(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path, catalogue_text([echo_rule()]))
+        git(main, "branch", "ticket/T9.99", "develop")
+        worker = add_worktree(main, tmp_path)
+        (worker / "a.txt").write_text("a\n", encoding="utf-8")
+        git(worker, "add", "a.txt")
+        git(worker, "commit", "-m", "T9.99 K01: x")
+        (worker / "b.txt").write_text("b\n", encoding="utf-8")
+        result = run_hook(worker, "--dry-run")
+        assert result.returncode == 0
+        assert "seen: echo a.txt b.txt" in result.stdout.splitlines()
+        assert "old.txt" not in result.stdout
+
+    def test_after_start_only_the_worker_s_own_changes_are_checked(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path, catalogue_text([echo_rule()]))
+        home = tmp_path / "main-tickets" / "T9.99"
+        git(main, "worktree", "add", "-b", "feature/T9.99", str(home), "develop")
+        (home / "earlier.txt").write_text("integrated, not committed\n", encoding="utf-8")
+        worker = add_worktree(main, tmp_path)
+        assert run_ticket_tree(worker, "start", "--ticket", "T9.99").returncode == 0
+        assert (worker / "earlier.txt").is_file()
+        (worker / "mine.txt").write_text("mine\n", encoding="utf-8")
+        result = run_hook(worker, "--dry-run")
+        assert result.returncode == 0
+        assert "seen: echo mine.txt" in result.stdout.splitlines()
+
+    def test_a_dry_run_runs_nothing(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path, catalogue_text([failing_rule()]))
+        worker = add_worktree(main, tmp_path)
+        (worker / "bad.txt").write_text("FAIL\n", encoding="utf-8")
+        result = run_hook(worker, "--dry-run")
+        assert result.returncode == 0
+        assert "no-fail: " in result.stdout
+        assert not (git_dir(worker) / COUNTER_NAME).exists()
+
+    def test_a_specification_change_lists_no_check(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path, None)
+        worker = add_worktree(main, tmp_path)
+        page = worker / "docs" / "specs" / "x.md"
+        page.parent.mkdir(parents=True)
+        page.write_text("# x\n", encoding="utf-8")
+        assert run_hook(worker, "--dry-run").stdout == ""
+
+    @pytest.mark.parametrize(
+        "path",
+        [".claude/hooks/x.py", ".claude/scripts/x.py", ".claude/scripts/tickets/x.py", ".claude/skills/a/scripts/x.py"],
+    )
+    def test_a_harness_script_change_lists_the_convention_tests_once_they_exist(
+        self, tmp_path: Path, path: str
+    ) -> None:
+        main = make_repo(tmp_path, None)
+        worker = add_worktree(main, tmp_path)
+        script = worker / path
+        script.parent.mkdir(parents=True, exist_ok=True)
+        script.write_text("x = 1\n", encoding="utf-8")
+        assert "pytest" not in run_hook(worker, "--dry-run").stdout
+        (worker / "tests" / "conventions").mkdir(parents=True)
+        listed = run_hook(worker, "--dry-run").stdout
+        assert "pytest tests/conventions: uv run pytest tests/conventions -q -n 2 -o verbosity_assertions=2" in listed
+        assert "pytest tests:" not in listed

@@ -1,0 +1,166 @@
+# <a id="tkt-6"></a>TKT-6: Done
+
+A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), and the index every session loads,
+[`.claude/rules/tickets.md`](../../../.claude/rules/tickets.md#tkt-6).
+
+**Rule:** a ticket is done when:
+
+1. the **verifier** reports every applicable check passing, as decided and run by `.claude/scripts/tickets/checks.py`
+   (deterministic, not a model's judgement): the tools of `AGENT.md` on the changed project code (ruff, mypy and
+   pytest through uv; lint, type checks and Vitest through pnpm; `terraform validate`; `helm lint`); a check whose
+   target does not exist yet is not applicable, never failed.
+   **The checks run in a clean temporary worktree of the shared branch's commit that holds only the ticket's own
+   changes**, never in the shared checkout: `uv` and `pnpm -r` read the whole workspace, and the other running
+   tickets' work is half built by design (tests first, TKT-4), so it would fail this ticket. **The ticket is checked
+   as CI will check it, onto the current `origin/develop`**: `checks.py` fetches it, and when it holds commits the
+   shared branch lacks (`follow-develop` cannot move the branch while it holds ticket commits whose pull request is
+   open, TKT-16), the clean tree is the shared branch's commit with the ticket's own changes merged onto it
+   (`git merge-tree`, check `onto develop`), so that a rule merged on `develop` while the ticket runs fails the
+   ticket's own checks before its push. A change that does not merge onto `origin/develop` fails `onto develop` on
+   each file that conflicts, and no code check runs on the old base instead. Without a remote, an `origin/develop` or
+   a merge base, the checks run on the shared branch's commit and `onto develop` is not applicable, with its reason
+   (TKT-24). **The ticket's own changes list the old path of every moved file** (`git diff --no-renames`, as the checks, the lock
+   rebuild and the spec pull-request check read them): the clean tree never keeps a moved file at its old place (T1.37
+   moved `backend/services/<svc>/` to `backend/<svc>/`, the clean tree kept both, and 17 checks failed for nothing). **A deleted or moved file leaves no empty folder in the clean tree** (git keeps none): an
+   empty `backend/services` still matched the workspace glob `backend/*` and uv refused the workspace.
+   **The clean worktree is made with the Git LFS filter off**: its images are LFS pointers, because no
+   check reads an image and downloading
+   the mock-ups of `docs/specs/` took minutes at every check round. mypy runs with every source folder on `MYPYPATH`, as CI
+   gives each project its own, so that no file is found under two module names; mypy and pytest run with every
+   workspace member installed (`uv run --all-packages`), as CI installs them (`uv sync --locked --all-packages`), since the
+   workspace root is no package; and package tests, like the repository's, need no docstrings (ruff `D` off in
+   `**/tests/**`), as `AGENT.md` says.
+   **A ticket that changes the harness or CI Python** (`.claude/`, `.github/scripts/`: TKT-33) gets what CI's
+   `repository` job runs for it: `ruff check` and `ruff format --check` on the changed files and `pytest tests -n 2`;
+   CI runs no mypy there, so neither does `checks.py` (the check says so), and no package's own tests run for it.
+   **For a change to shared back-end paths, the local checks select the same front-end packages CI would**: a change
+   outside `frontend/` and the pnpm workspace files runs lint, type check and tests on each front-end project that
+   CI's `detect_changes.py` selects for it (`CiSelection`), so `backend/models/` and `backend/shared/` check every
+   front end, and a back-end catalogue that `frontend/packages/i18n` mirrors checks that package (T1.39's new error
+   code passed `checks.py` and failed CI in `frontend/packages/i18n`);
+2. the **reviewer** approves the diff against `TICKET.md`, the specifications (citing the decisions `Dnnn` it applies)
+   and the rules (`AGENT.md`, TKT), and returns a short review note, written to `REVIEW.md`;
+3. `EXPLAIN.md`, `IMPLEMENTATION.md` (TKT-14), `REVIEW.md` and `PROGRESS.md` are written, with the evidence in
+   `tests-evidences/`;
+4. a ticket that changes a front end has Playwright tests for every screen it lists (TKT-21);
+5. the person has reviewed the code and approved the push (TKT-18);
+6. the work and these documents are committed once and merged into `develop` (TKT-5).
+
+A failed check or a requested change goes back to the agent that owns the files, at most twice; then the ticket
+stops and the person is told. A check that fails because of the environment (a missing tool or third-party module, flagged
+`environment` by `checks.py`) goes to no agent: the run stops at once and the person fixes the environment. A
+missing module of the project itself (`tests.…`, a service or a package of the repository) is a wrong import in the
+ticket's code, and goes to its owner like any failure. Each failure names the file the tool reports it in (not the first
+file the tool was given), so that it goes to the owner of that file. A failed test under `<package>/tests/image/` also
+goes to the owner of `<package>/Dockerfile`, since an image test fails as often from the image as from the test, and a
+file named without an extension (a `Dockerfile`, a `Makefile`) gets an owner like any other file
+(`namesAFile` of `.claude/workflows/ticket-run.js`).
+
+**Every offender reaches its owner in the same round** (L-45). pytest prints every failed assertion in full
+(`-o verbosity_assertions=2`, in `checks.py` and the hand-back hook), so a convention test's list of offenders is never
+cut. A line of pytest's failure explanation (`E ...`) is a failure however many changed files it names, and gives
+each of them its own failure, its detail opening on that file's own offence. The verifier returns one failure per
+offending file, each with its exact path. `ticket-run.js` also reads the detail of each verify failure: every
+repository path in it that a task of the plan owns exactly becomes a failure of its own, sent to that task in the same
+fix round; a path is read without its quotes, `:line:column` or `::test`, and a Python file named without `.py` is
+still found. A file no task of the plan owns (the convention test itself) gets no fixer, and a reviewer's change text
+is never read for paths, as it names other files in passing.
+
+The repository's own tests judge the layout from its files, never from a list written by hand: what a change to a
+folder's `README.md` selects in CI follows the marker files present in that folder (`pyproject.toml`,
+`package.json`, `Dockerfile`, `Chart.yaml`), so a ticket that fills a folder of the layout does not break a test of
+another ticket.
+
+Each image folder the ticket changes is built from the clean tree and scanned with the `trivy image` command of
+`.github/workflows/images.yml` (checks `docker build <folder>` and `trivy <folder>`); the image is always removed
+(TKT-27), a failure goes to the folder's `Dockerfile`, and a missing `docker` or `trivy` makes the scan not
+applicable. **CI's builds upgrade the OS packages outside the layer cache**: each `Dockerfile` that runs
+`apk upgrade` or `apt-get upgrade` declares `ARG OS_PACKAGES_REFRESH` in that stage and uses it in that `RUN`, and
+`.github/workflows/images.yml` gives it the run's ID and attempt in both of its builds, so that layer never comes
+back `CACHED` from the actions cache and the security fixes published since reach the image, while the build
+stages above it stay cached (#1012 failed Trivy on a CVE Alpine had already fixed, from a cached `apk upgrade`).
+**Playwright runs only when a front-end image is built** (the person's request of 2026-12-03, to merge faster: CI's
+end-to-end job took 15 to 27 minutes on every pull request that built any image). CI's selection
+(`detect_changes.py`, its `e2e` line) asks for it when a front end, a shared front-end package or a service's
+committed OpenAPI document changed, the API every screen calls, or a shared path that selects everything
+(`compose.e2e.yaml`, `.github/scripts/playwright.sh`); `ci.yml` passes it to `images.yml`, whose `e2e` job runs only
+then, and always on a push to `develop` or `master` made by a person, the runs that publish images. A back-end change
+that leaves the API as it was builds and scans its image without Playwright, and a redrawn code graph
+(`.graphify/`) selects nothing at all, since the `graphs` job checks it (L-58). **The committed OpenAPI document is
+deterministic**, since its change decides that run: `python.yml` runs `export_openapi.py --check` on each service
+that commits one, under two hash seeds, and fails unless the document is, byte for byte, what the export writes.
+**A ticket for which CI runs Playwright also runs CI's end-to-end job before the push**, as CI's selection decides it
+(`E2eChecks` asks `CiSelection`; without it, a change to an image folder, `compose.e2e.yaml` or a front end does)
+(LV-P0-11: #888, #894 and #900 failed a check only after it): `compose up` starts the stack of
+`compose.e2e.yaml` from the clean tree, its images built from it and named after the checks' process, on free ports
+under its own project name, then each front end with an `e2e/` folder runs `playwright test` against it with
+`HS_E2E_BASE_URL` set to its own port (checks `compose up`, `playwright install <app>`, `playwright <app>`); the
+stack, its volumes and the images it built are always removed (TKT-27). A stack that does not start fails on
+`compose.e2e.yaml`, a failing screen on the spec it names; without `docker` or `compose.e2e.yaml` the check is not
+applicable, and without `pnpm` its Playwright part is.
+**A load-driven timeout is never a code failure, and no fixer is ever asked to edit a test for one** (T1.40). The
+whole step runs under the machine-wide lock of TKT-16. Playwright runs on 4 workers (`PlaywrightRuns.WORKERS`, against
+its default of half the processors), then its failed tests once more, alone and one at a time, after 15 s
+(`--last-failed --workers=1`). A test that passes then is flaky: the evidence lists it, and it is no failure. Only a
+test that fails twice reaches the verdict, read from the retry's output, and both runs are in the evidence. When every
+failure of the retry is a test timeout and the load of the machine is above 1 for each processor, the failure is
+flagged `environment` and goes to the person, like a missing tool; on a quieter machine a timeout is the code's.
+
+**A verdict that passed is reused while the code is unchanged** (LV-P0-13): `checks.py` records it in
+`.git/erp/<ID>/verified.json` with the key of what it judged (the git tree of `HEAD` with the ticket's own changes
+outside `docs/tickets/<ID>/`, written on a temporary index as `ticket_tree.py` writes its trees; the files changed,
+their base, the commit of `origin/develop` they are checked onto, `checks.py` itself, the tools on the `PATH` and the
+other open tickets' files): a verdict made onto an older `develop` is never reused once `develop` moves. A later
+run with the same key prints that verdict with `reused` and runs only the checks of the ticket's documents (`ticket refs`, `plan
+view`), which change between runs; one byte changed in the code, a failed verdict or `--no-reuse` runs every check.
+
+**The verifier runs `checks.py` once, in the foreground, and never again in that round**: one Bash call with a
+timeout of 7200000 ms (the limit `BASH_MAX_TIMEOUT_MS` sets in `.claude/settings.json`), never `nohup`, `&`, `run_in_background` or a wait loop (`pgrep -f` on a pattern matches its own
+loop). A call that times out is one failure flagged `environment` (`check: checks.py`), which stops the run for the
+person. `checks.py` stays the full gate, whatever the worker's light hook ran (TKT-13): its code checks wait for and
+hold one of the machine's heavy-work slots (TKT-16), and every command they run is in a process group of its own,
+killed whole on its 900 s timeout or when `checks.py` is stopped (TKT-27).
+
+**Why:** "done" must mean merged code that works and that someone else can understand. On 2026-12-01 the verifier's
+instruction to run `checks.py` again in the background when its call timed out made two runs overlap: a verifier
+relaunched `nohup checks.py` seconds after its run was killed, whose pytest-xdist workers still ran, and the load
+reached 100 to 150 on 22 cores with memory and swap full. On 2026-11-29 two runs of
+T1.40 stopped with failing checks: a convention test listed its offenders, pytest under `-q` printed only the first
+and the last, the verifier reported one failure under the wrong file, and the workflow read paths from `file` only.
+Each 7½-minute round fixed one file, and five offenders of two tasks were never fixed before the run ran out of
+rounds. On 2026-11-28 rule TKT-33's
+harness scanners (#935) merged on `develop` while T1.15 and T1.17 ran on a shared branch that could not follow it:
+both passed `checks.py` on the old base, then T1.15's pull request failed `tests/conventions/harness` in CI and was
+repaired by hand in a bridge pull request, and T1.17 took three verifier rounds and two coordinator fixes. On
+2026-12-01 two end-to-end steps of T1.40 overlapped: the load reached about 90 on 22 cores with under 3 GiB of memory
+free, 33 of 282 Playwright tests failed on timeouts only (they passed in 2 to 6 s in the other theme), and the fixers
+sent to those test files started weakening the tests before the coordinator stopped the run.
+
+**Check:** `tests/ci/detect_changes/e2e/` (a front end, a shared front-end package, an OpenAPI document or a shared
+path runs Playwright, a back-end change that keeps the API does not), `tests/harness/checks/e2e_selection/` (the
+checks run the stack exactly when CI does), `tests/ci/workflows/test_ci_workflow.py` and
+`tests/ci/workflows/checks/test_images_workflow.py` (the `e2e` switch, always on where images are published) and
+`tests/ci/export_openapi/test_export_openapi_check.py` with `tests/ci/workflows/checks/test_python_workflow.py` (the
+document is checked byte for byte under two hash seeds, and a document built from a set fails) pass;
+`/ticket-run` ends with the verifier's and the reviewer's verdicts in `PROGRESS.md`; the tests of
+`tests/harness/checks/` pass, one of them proving that another ticket's uncommitted change never reaches the clean
+tree, `tests/harness/checks/runs/test_checks_front_end.py` that a change to
+`backend/models/conf/catalogs/error_codes.yaml` checks `frontend/packages/i18n`, those of
+`tests/harness/checks/pre_push/` that the stack and Playwright run before the push and are removed
+(`test_checks_e2e.py`), those of `tests/harness/checks/e2e_load/` that the failed Playwright tests run once more,
+alone, that a test passing then is no failure, that only a test failing twice reaches the verdict and that timeouts
+the retry did not clear on an overloaded machine are flagged `environment` (`test_checks_e2e_retry.py`) and that
+the step holds the lock of TKT-16 (`test_checks_e2e_lock.py`); those of `tests/harness/checks/load/` that the code
+checks queue for a heavy-work slot (`test_heavy_slots.py`) and that a timed-out command leaves no process behind
+(`test_group_runs.py`); `tests/harness/wiring/test_agent_definitions.py` that the verifier and its prompt in
+`ticket-run.js` run `checks.py` once, in the foreground, and never relaunch it; that a verdict is reused only on unchanged code
+(`test_checks_reuse.py`), and that the
+ticket is checked onto `origin/develop` (`test_checks_onto_develop.py`: a rule merged on `develop` after the shared
+branch left it fails the ticket, a change that does not merge fails on the conflicting file, a verdict is not reused
+once `develop` moves, and without a remote the verdict says the checks ran on the shared branch);
+`tests/harness/checks/failures/test_checks_offender_lists.py` fails when the checks' pytest cuts a list of offenders
+or a failure of five offenders does not go to each of them, and
+`tests/harness/workflows/offenders/test_offender_routing.py` when an offender named in a verify failure's detail, or a
+path without `.py` or with its line, does not reach the task that owns it in the first fix round, or when a file no
+task owns gets a fixer; `tests/ci/images/test_os_packages_refresh.py` fails when a `Dockerfile` upgrades its
+OS packages without the refresh argument, or when `images.yml` does not give it a new value on every run.

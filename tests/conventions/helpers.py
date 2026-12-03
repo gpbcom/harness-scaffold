@@ -7,6 +7,10 @@ TESTS_FOLDER = "tests"
 FIXTURES_FOLDER = "tests/conventions/fixtures"
 COMMANDS_FOLDER = "src/hscaffold/commands"
 FOLDER_LIMIT = 5
+# The folders the folder limit covers, as globs from the root: the bootstrap harness (D34) counts a ticket's files with
+# them before it plans the ticket, so that its count is the one these tests enforce.
+SOURCE_GLOBS: Tuple[str, ...] = ("src",)
+TEST_GLOBS: Tuple[str, ...] = ("tests",)
 FOLDER_LIMIT_IGNORES: FrozenSet[str] = frozenset({"__init__.py", "conftest.py"})
 METHOD_BANNERS: Tuple[str, ...] = ("Internal Helpers Methods", "Publicly Exposed Methods")
 # Folders that hold installed, generated or copied code, never read by a rule.

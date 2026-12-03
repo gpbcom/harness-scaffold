@@ -21,10 +21,13 @@ module-name = "hscaffold"
 [dependency-groups]
 dev = [
     "mypy>=1.18.0",
+    "pydantic>=2.9",
     "pytest>=8.4.0",
     "pytest-timeout>=2.4.0",
     "pytest-xdist>=3.8.0",
+    "pyyaml>=6.0",
     "ruff>=0.13.0",
+    "types-pyyaml>=6.0.12",
 ]
 
 [tool.ruff]
@@ -36,7 +39,17 @@ select = ["E", "W", "F", "I", "N", "D", "UP", "B", "SIM", "G", "PT", "RUF"]
 # `Dict`/`List`/`Optional` are the house typing style (AGENT.md, Typing), `*Exception` the house exception suffix, and a
 # one-class-per-file package needs no module docstrings. `RUF100`: the `# noqa: E501` on a multi-sentence message stops
 # `ruff format` from joining its lines back into one.
+# `➖` marks a ticket that builds no screen in the bootstrap harness: it is data, not a typo of `-`.
+allowed-confusables = ["➖", "›"]
 ignore = ["UP006", "UP007", "UP035", "UP045", "RUF012", "RUF100", "D100", "D104", "N818"]
+
+[tool.ruff.per-file-target-version]
+# The bootstrap harness copied from SimpleERP (D34) is written for Python 3.13 and runs only on the maintainers'
+# machines and in CI's harness job, never in the engine. So are its CI scripts and their tests.
+".claude/**" = "py313"
+"tests/harness/**" = "py313"
+".github/scripts/**" = "py313"
+"tests/ci/**" = "py313"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D"]
@@ -48,7 +61,7 @@ classmethod-decorators = ["pydantic.field_validator"]
 convention = "google"
 
 [tool.ruff.lint.isort]
-known-first-party = ["tests", "hscaffold"]
+known-first-party = ["tests", "hscaffold", "bootstrap_harness"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -60,9 +73,11 @@ ignore_missing_imports = true
 # `tests/` has no `__init__.py` (AGENT.md, Tests), so modules are named from the repository root and from `src/`: without
 # this, mypy finds `tests/conventions/helpers.py` twice, as `helpers` and as `tests.conventions.helpers`.
 explicit_package_bases = true
-mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
+mypy_path = "$MYPY_CONFIG_FILE_DIR/src:$MYPY_CONFIG_FILE_DIR/.claude/scripts:$MYPY_CONFIG_FILE_DIR/.github/scripts"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+# `.claude/scripts` and `.github/scripts` hold the bootstrap harness and its CI scripts, copied from SimpleERP (D34),
+# which tests/harness and tests/ci import.
+pythonpath = [".", ".claude/scripts", ".github/scripts"]
 addopts = "--strict-markers --timeout=300"

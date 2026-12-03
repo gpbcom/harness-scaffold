@@ -1,0 +1,280 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from pathlib import Path, PurePosixPath
+from typing import ClassVar, List, Optional, Set
+
+# First-party imports
+from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.plans.models.exceptions import SEPlanError
+from bootstrap_harness.plans.rendering.plan_reader import PlanReader
+from bootstrap_harness.tickets.start.ticket_plans import TicketPlans
+from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
+from bootstrap_harness.tickets.tree.models.scope_verdict import ScopeVerdict
+from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
+
+
+class TaskScope:
+    """The judgement of a hand-off's files against its task in the plan: listed, added, or refused (TKT-19).
+
+    Attributes:
+        FIX_PREFIX (str): What starts the ID of a fix task the workflow made of several tasks (``FIX-K01+K02``).
+        FIX_JOIN (str): What joins their IDs.
+        NEW_STATUSES (str): The ``git diff --name-status`` letters whose last path is new in the ticket.
+        git (TicketGit): Runs git.
+        states (TicketStates): Reads the tickets' states and folders.
+        reader (PlanReader): Reads the task graph of a ``PLAN.md``.
+        plans (Optional[TicketPlans]): The files the other open tickets hold, made when first needed.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - **A fixer may add files under its task's own folders** (2026-12-01: T1.40's ``entity_operations.py`` beside
+          the base classes of K09, T1.42's test files of K01 moved to a new ``modules/`` sub-folder). A path the task
+          does not list is added to it when it is new in the ticket (absent from the tree the worker started from),
+          no other task of the plan and no other open ticket holds it, and the deepest folder above it that exists
+          there is the folder of one of the task's files: that folder itself, or a new sub-folder of it.
+        - **Anything else the task does not list goes back, as before** (TKT-19): a file of another task of the plan,
+          and a new path outside the task's folders, are refused, never applied, and so is the rest of their hand-off
+          (``TicketIntegrator``). An existing file no task owns is applied as before (a lock file a manifest rewrote).
+        - A task the plan does not know (a fix task named after a file no task owns) is not judged: its files are
+          applied as before.
+        - The repository root is no folder of a task: a top-level file owns no folder. The ticket's own folder,
+          ``docs/tickets/<ID>/``, is the ticket's, never judged.
+    """
+
+    FIX_PREFIX: ClassVar[str] = "FIX-"
+    FIX_JOIN: ClassVar[str] = "+"
+    NEW_STATUSES: ClassVar[str] = "ACR"
+
+    def __init__(
+        self,
+        git: Optional[TicketGit] = None,
+        states: Optional[TicketStates] = None,
+        reader: Optional[PlanReader] = None,
+        plans: Optional[TicketPlans] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the judgement.
+
+        Args:
+            git (Optional[TicketGit]): Runs git. Defaults to a new one.
+            states (Optional[TicketStates]): Reads the states. Defaults to new ones on ``git``.
+            reader (Optional[PlanReader]): Reads the task graph. Defaults to a new one.
+            plans (Optional[TicketPlans]): The files the open tickets hold. Defaults to new ones, when first needed.
+            logger (Optional[Logger]): Logger instance.
+        """
+        self.git = git if git else TicketGit()
+        self.states = states if states else TicketStates(self.git)
+        self.reader = reader if reader else PlanReader()
+        self.plans = plans
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _files(self, task: JsonTypes.Object) -> List[str]:
+        """Return the files a task of the plan lists, each as the repository names it.
+
+        Args:
+            task (JsonTypes.Object): The task.
+
+        Returns:
+            List[str]: The files and folders, without ``./``.
+        """
+        self.logger.debug("Files.")
+        files = task.get("files")
+        return (
+            [str(name).strip().removeprefix("./") for name in files or [] if str(name).strip()]
+            if isinstance(files, list)
+            else []
+        )
+
+    def _covers(self, entry: str, name: str) -> bool:
+        """Tell whether a file of a plan is the path ``name``, or a folder that holds it.
+
+        Args:
+            entry (str): A file or a folder of a task.
+            name (str): A path.
+
+        Returns:
+            bool: True when ``entry`` covers ``name``.
+        """
+        self.logger.debug("Covers: entry %s, name %s.", entry, name)
+        folder = entry.rstrip("/")
+        return bool(folder) and (name == folder or name.startswith(folder + "/"))
+
+    def _folders(self, task: JsonTypes.Object) -> Set[str]:
+        """Return the folders a task owns: the folder of each of its files, and each folder it lists.
+
+        Args:
+            task (JsonTypes.Object): The task.
+
+        Returns:
+            Set[str]: The folders, without a trailing slash, the repository root left out.
+        """
+        self.logger.debug("Folders.")
+        found: Set[str] = set()
+        for entry in self._files(task):
+            folder = entry.rstrip("/") if entry.endswith("/") else str(PurePosixPath(entry).parent)
+            if folder not in ("", "."):
+                found.add(folder)
+        return found
+
+    def _existing_folders(self, top: Path, tree: str) -> Set[str]:
+        """Return every folder of a tree.
+
+        Args:
+            top (Path): A checkout of the repository.
+            tree (str): The tree the worker started from.
+
+        Returns:
+            Set[str]: The folders, relative to the repository, empty when the tree cannot be read.
+        """
+        self.logger.debug("Existing folders: top %s, tree %s.", top, tree)
+        code, listed = self.git.command(top, "ls-tree", "-r", "-d", "--name-only", tree, check=False)
+        return set(listed.splitlines()) if code == 0 else set()
+
+    def _deepest_existing(self, name: str, existing: Set[str]) -> str:
+        """Return the deepest folder above a path that exists in the tree the worker started from.
+
+        Args:
+            name (str): The new path.
+            existing (Set[str]): The folders of that tree.
+
+        Returns:
+            str: The folder, or ``""`` for the repository root.
+        """
+        self.logger.debug("Deepest existing: name %s, %d existing.", name, len(existing))
+        for parent in PurePosixPath(name).parents:
+            if str(parent) in existing:
+                return str(parent)
+        return ""
+
+    def _holder(self, top: Path, ticket: str, name: str) -> str:
+        """Return another open ticket that holds a new path: in its folder, its tasks' files or its plan (TKT-16).
+
+        Args:
+            top (Path): The ticket's home.
+            ticket (str): The ticket the path would be added to.
+            name (str): The path.
+
+        Returns:
+            str: The other ticket, or ``""``.
+        """
+        self.logger.debug("Holder: top %s, ticket %s.", top, ticket)
+        if self.plans is None:
+            self.plans = TicketPlans()
+        main = self.git.main_checkout(top)
+        mine = self.plans.with_lock_files({name})
+        for other in self.plans.ledger.open_tickets(main):
+            if other == ticket:
+                continue
+            held = self.plans.held_files(main, other) | {self.states.ticket_folder(other)}
+            if any(self._covers(a, b) or self._covers(b, a) for a in mine for b in held):
+                return other
+        return ""
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def plan_tasks(self, top: Path, ticket: str) -> List[JsonTypes.Object]:
+        """Return the tasks of the ticket's ``PLAN.md``.
+
+        Args:
+            top (Path): The ticket's home.
+            ticket (str): The ticket ID.
+
+        Returns:
+            List[JsonTypes.Object]: The tasks, none when the plan is missing or cannot be read.
+        """
+        path = top / self.states.ticket_folder(ticket) / "PLAN.md"
+        if not path.is_file():
+            return []
+        try:
+            return self.reader.read_graph(path.read_text(encoding="utf-8"))[1]
+        except SEPlanError as error:
+            self.logger.debug("The plan of %s cannot be read (%s): no task is judged.", ticket, error)
+            return []
+
+    def tasks_of(self, task: str, graph: List[JsonTypes.Object]) -> List[JsonTypes.Object]:
+        """Return the tasks of the plan a hand-off is for: the task itself, or each task a fix task is made of.
+
+        Args:
+            task (str): The task ID of the hand-off, such as ``K01`` or ``FIX-K01+K02``.
+            graph (List[JsonTypes.Object]): The tasks of the plan.
+
+        Returns:
+            List[JsonTypes.Object]: The tasks, in the order of the ID, none when one of them is not in the plan.
+        """
+        self.logger.debug("Tasks of: task %s, %d graph.", task, len(graph))
+        by_id = {str(item.get("id")): item for item in graph}
+        if task in by_id:
+            return [by_id[task]]
+        if not task.startswith(self.FIX_PREFIX):
+            return []
+        parts = task[len(self.FIX_PREFIX) :].split(self.FIX_JOIN)
+        return [by_id[part] for part in parts] if parts and all(part in by_id for part in parts) else []
+
+    def judge(
+        self, top: Path, ticket: str, task: str, lines: List[List[str]], skipped: Set[str], base_tree: str
+    ) -> ScopeVerdict:
+        """Judge the files of one hand-off that its task does not list.
+
+        Args:
+            top (Path): The ticket's home.
+            ticket (str): The ticket ID.
+            task (str): The task ID of the hand-off.
+            lines (List[List[str]]): The hand-off's ``git diff --name-status`` lines, each split on its tabs.
+            skipped (Set[str]): The paths already left out: another open ticket's files, and the derived files.
+            base_tree (str): The tree the worker started from.
+
+        Returns:
+            ScopeVerdict: The paths added to the task, and those refused with their owner and reason.
+        """
+        graph = self.plan_tasks(top, ticket)
+        mine = self.tasks_of(task, graph)
+        verdict = ScopeVerdict()
+        if not mine:
+            self.logger.debug("The plan of %s does not know %s: its files are not judged.", ticket, task)
+            return verdict
+        own = [entry for item in mine for entry in self._files(item)]
+        others = [item for item in graph if item not in mine]
+        new = {line[-1] for line in lines if len(line) > 1 and line[0][:1] in self.NEW_STATUSES}
+        folder_of_ticket = self.states.ticket_folder(ticket)
+        names = sorted(
+            name
+            for name in {name for line in lines for name in line[1:]} - skipped
+            if not self._covers(folder_of_ticket, name)
+        )
+        existing: Optional[Set[str]] = None
+        for name in names:
+            if any(self._covers(entry, name) for entry in own):
+                continue
+            owner = next((str(o.get("id")) for o in others if any(self._covers(e, name) for e in self._files(o))), "")
+            if owner:
+                verdict.refused[name] = owner
+                verdict.reasons[name] = f"owned by {owner}, not by {task} (TKT-19)"
+                continue
+            if name not in new:
+                continue
+            if existing is None:
+                existing = self._existing_folders(top, base_tree)
+            folder = self._deepest_existing(name, existing)
+            home = next((item for item in mine if folder in self._folders(item)), None)
+            if home is None:
+                verdict.refused[name] = ""
+                verdict.reasons[name] = f"a new path outside the folders of {task} (TKT-19)"
+                continue
+            holder = self._holder(top, ticket, name)
+            if holder:
+                verdict.refused[name] = holder
+                verdict.reasons[name] = f"held by the open ticket {holder} (TKT-16)"
+                continue
+            verdict.added[name] = str(home.get("id"))
+        self.logger.info(
+            "Judged %s of %s: %d paths added, %d refused.", task, ticket, len(verdict.added), len(verdict.refused)
+        )
+        return verdict

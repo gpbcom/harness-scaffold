@@ -1,0 +1,140 @@
+name: automerge
+
+# TKT-15: a ticket's pull request to develop, labelled automerge by ticket_tree.py finish, is merged (merge commit,
+# GitFlow) as soon as every check of its head commit has passed. GitHub's own auto-merge needs branch protection,
+# which a private repository of a free account does not have; this workflow plays its part.
+# TKT-26: a release (release/<version>, opened by release.yml) is merged into master the same way, with RELEASE_TOKEN,
+# then tagged v<version>, published as a GitHub release, and brought back to develop by a pull request of its own. A
+# hotfix (hotfix/<x.y.z>-GH-<n>-<slug>, GIT-8) takes the version at the start of its name.
+# TKT-15, TKT-17: once merged into develop, the issues it closes are closed, then their epics, phases and milestones
+# once nothing under them is open (close_done.py): a merge made with GITHUB_TOKEN closes none of them.
+# TKT-25: once merged into develop, the head branch is deleted (never develop or master), unless it moved since.
+# A draft pull request is never merged by this workflow, only by a maintainer.
+on:
+  workflow_run:
+    workflows: [CI, gitflow]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: automerge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    # Any run of the commit, pull request or push: the last one to end is the one that may merge (TKT-26). A push to a
+    # branch without an open pull request at that commit does nothing.
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      checks: read
+      statuses: read
+    steps:
+      # The default branch's scripts: close_done.py closes what a merge finished (TKT-15, TKT-17).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Merge the pull request when every check passed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          found=$(gh pr list -R "$REPO" --head "$HEAD_BRANCH" --state open --json number,baseRefName,headRefOid,labels,isDraft \
+            --jq '[.[] | select((.baseRefName == "develop" or .baseRefName == "master") and .headRefOid == env.HEAD_SHA and any(.labels[]; .name == "automerge") and (.isDraft | not))] | first | select(. != null) | "\(.number) \(.baseRefName)"')
+          if [ -z "$found" ]; then
+            echo "No open pull request to develop or master labelled automerge at $HEAD_SHA (a draft pull request is never merged here)."
+            exit 0
+          fi
+          read -r pr base <<< "$found"
+          # TKT-15: each check is judged by its latest run only. A commit run again (a re-run, or a pull request closed
+          # and reopened) keeps the runs of its earlier attempts: a failure that a later run of the same check passed
+          # no longer counts, and a check whose latest run is still going keeps the pull request waiting. The latest
+          # run is the one with the highest id, per app and name (per context for a commit status): ids are never
+          # empty and grow with each new run, while started_at is empty while queued and completed_at while running.
+          runs=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?filter=all&per_page=100" --paginate \
+            --jq '.check_runs[] | select(.name != "merge") | {key: "run \(.app.id // "") \(.name)", id, state: (.conclusion // .status)}')
+          statuses=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses?per_page=100" --paginate \
+            --jq '.[] | {key: "status \(.context)", id, state}')
+          states=$(printf '%s\n%s\n' "$runs" "$statuses" \
+            | jq -rs 'group_by(.key) | map(max_by(.id).state) | unique | join(" ")')
+          echo "Checks of #$pr: $states"
+          for state in $states; do
+            case "$state" in
+              success|skipped|neutral) ;;
+              *) echo "#$pr waits: a check is $state."; exit 0 ;;
+            esac
+          done
+          person() {
+            if ! gh api "repos/$REPO/issues/$pr/labels" --jq '.[].name' | grep -qx needs-person; then
+              gh api -X POST "repos/$REPO/issues/$pr/labels" -f "labels[]=needs-person" --silent
+              gh api -X POST "repos/$REPO/issues/$pr/comments" --silent -f body="$1"
+            fi
+            echo "#$pr: left to a person."
+            exit 0
+          }
+          release=false
+          case "$HEAD_BRANCH" in release/*|hotfix/*) release=true ;; esac
+          if [ "$base" = master ]; then
+            # TKT-26: only a release or a hotfix goes to master, merged with RELEASE_TOKEN, which may carry CI changes.
+            [ "$release" = true ] || { echo "#$pr: only release/ and hotfix/ go to master."; exit 0; }
+            [ -n "$RELEASE_TOKEN" ] || person "✅ Every check passed, but the secret RELEASE_TOKEN is missing: a release cannot reach master by itself (TKT-26)."
+            version=$(printf '%s' "${HEAD_BRANCH#*/}" | sed -nE 's/^v?([0-9]+\.[0-9]+\.[0-9]+)([-_].*)?$/\1/p')
+            [ -n "$version" ] || person "✅ Every check passed, but no version x.y.z starts the name of $HEAD_BRANCH: tag and release it by hand (GIT-8)."
+            GH_TOKEN="$RELEASE_TOKEN" gh pr merge "$pr" -R "$REPO" --merge --match-head-commit "$HEAD_SHA" \
+              --subject "Release v$version: merge $HEAD_BRANCH into master (#$pr)"
+            sha=$(gh pr view "$pr" -R "$REPO" --json mergeCommit --jq .mergeCommit.oid)
+            if ! gh api "repos/$REPO/contents/docs/releases/v$version/RELEASE_NOTES.md?ref=$sha" \
+              -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/notes.md"; then
+              echo "Harness-Scaffold v$version, merged by #$pr." > "$RUNNER_TEMP/notes.md"
+            fi
+            GH_TOKEN="$RELEASE_TOKEN" gh release create "v$version" -R "$REPO" --target "$sha" \
+              --title "Harness-Scaffold v$version" --notes-file "$RUNNER_TEMP/notes.md"
+            # GitHub deletes the head branch of a merge made with a person's token: bring it back at the released commit.
+            if ! gh api "repos/$REPO/git/ref/heads/$HEAD_BRANCH" > /dev/null 2>&1; then
+              GH_TOKEN="$RELEASE_TOKEN" gh api -X POST "repos/$REPO/git/refs" -f "ref=refs/heads/$HEAD_BRANCH" -f "sha=$HEAD_SHA" --silent
+              echo "Recreated $HEAD_BRANCH at $HEAD_SHA for its way back to develop."
+            fi
+            GH_TOKEN="$RELEASE_TOKEN" gh pr create -R "$REPO" --base develop --head "$HEAD_BRANCH" --label automerge \
+              --title "Release v$version: back to develop" \
+              --body "Brings the changelog, the release notes and the test reports of v$version (#$pr) back to develop (TKT-26)."
+            echo "Merged #$pr into master, tagged and released v$version, and opened its way back to develop."
+            exit 0
+          fi
+          token="$GH_TOKEN"
+          if [ "$release" = true ] && [ -n "$RELEASE_TOKEN" ]; then
+            # The way back of a release: what it carries is already on master.
+            token="$RELEASE_TOKEN"
+          elif gh api "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[].filename' | grep -q '^\.github/workflows/'; then
+            # GitHub never lets GITHUB_TOKEN change .github/workflows/: a change to CI is merged by a person (TKT-15).
+            person "✅ Every check passed. This pull request changes \`.github/workflows/\`, which GitHub lets only a person merge: merge it with a merge commit (TKT-15)."
+          fi
+          GH_TOKEN="$token" gh pr merge "$pr" -R "$REPO" --merge --match-head-commit "$HEAD_SHA" \
+            --subject "$(gh pr view "$pr" -R "$REPO" --json title --jq '.title | split(":")[0]'): merge $HEAD_BRANCH into develop (#$pr)"
+          echo "Merged #$pr into develop."
+          # TKT-15, TKT-17: GitHub closes the issues a pull request names only when a person merges it, never when
+          # GITHUB_TOKEN does, and it never closes a parent issue or a milestone. Close the ticket's issues, then every
+          # epic and phase whose sub-issues are all closed, then every milestone left with no open issue.
+          python3 "${GITHUB_WORKSPACE:-.}/.github/scripts/releases/close_done.py" --repo "$REPO" --pr "$pr"
+          # TKT-25: a branch lives as long as its work. Never develop or master; never one that moved or is still used.
+          case "$HEAD_BRANCH" in
+            develop|master|main) echo "$HEAD_BRANCH is never deleted." ;;
+            *)
+              current=$(gh api "repos/$REPO/git/ref/heads/$HEAD_BRANCH" --jq .object.sha 2> /dev/null || true)
+              others=$(gh pr list -R "$REPO" --head "$HEAD_BRANCH" --state open --json number --jq 'length')
+              if [ "$current" = "$HEAD_SHA" ] && [ "$others" = 0 ]; then
+                gh api -X DELETE "repos/$REPO/git/refs/heads/$HEAD_BRANCH" --silent
+                echo "Deleted $HEAD_BRANCH: develop holds its work (TKT-25)."
+              else
+                echo "Kept $HEAD_BRANCH: it moved since, or another pull request uses it."
+              fi
+              ;;
+          esac

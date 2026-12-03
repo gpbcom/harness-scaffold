@@ -1,0 +1,1014 @@
+export const meta = {
+  name: 'ticket-run',
+  description: 'Run an approved ticket plan in the main checkout, on the branch feature/tickets shared by every running ticket: parallel waves handed off uncommitted, integration, verification, review, EXPLAIN.md and IMPLEMENTATION.md, then stop for the person to review the code; once they approve the push, one commit pushed with its pull request to develop, merged by GitHub once CI passes',
+  whenToUse: 'After the person approved docs/tickets/<ID>/PLAN.md, for example /ticket-run T1.07, or /ticket-run T1.07 --force to start despite the start rule (TKT rules in .claude/rules/tickets.md). Run it again after setting "**Push:** 🟢 Approved" in PLAN.md to push the reviewed code (TKT-18). Several tickets may run at once (TKT-16)',
+  phases: [
+    { title: 'Gate', detail: 'refuse unless PLAN.md is approved and the start rule holds; put the main checkout on feature/tickets' },
+    { title: 'Waves', detail: 'workers in their own worktrees, at most 8 at once, hand off uncommitted; integrator applies each wave' },
+    { title: 'Verify', detail: 'verifier runs every check; owners fix failures, at most twice' },
+    { title: 'Review', detail: 'reviewer gates the diff; owners fix findings, at most twice' },
+    { title: 'Finish', detail: 'EXPLAIN.md, IMPLEMENTATION.md, REVIEW.md, PROGRESS.md, then stop for the person to review the code; once approved, the single commit pushed with its pull request' },
+  ],
+}
+
+const RAW = String(typeof args === 'string' ? args : (args && args.ticket) || '').trim()
+const ID = RAW.split(/\s+/)[0]
+// TKT-16: --force starts the ticket although the start rule finds a problem (the person decides, and it is logged).
+const FORCE = /(^|\s)--force(\s|$)/.test(RAW) || Boolean(args && typeof args === 'object' && args.force)
+if (!/^T\d{1,2}\.\d{2}$/.test(ID)) throw new Error('Usage: /ticket-run T1.07 [--force] (a ticket ID of the roadmap)')
+const MAX_PARALLEL = 8
+const MAX_FIX_ROUNDS = 2
+
+// TKT-18: the person reviews the code before anything is committed or pushed. The run that finishes the work stops with
+// this line in PLAN.md, under the plan's status line; the person changes it to PUSH_APPROVED and runs /ticket-run again.
+const PUSH_AWAITING = '**Push:** 🟡 Awaiting code review'
+const PUSH_APPROVED = '**Push:** 🟢 Approved'
+// TKT-10: the timings are written by the main checkout's progress.py, which finds every run's transcripts and writes
+// into the ticket's home (the main checkout, or the worktree of a ticket started before TKT-16).
+const PROGRESS_PY = `python3 "$(git worktree list --porcelain | sed -n '1s/^worktree //p')/.claude/scripts/reports/progress.py"`
+const TIMINGS = `${PROGRESS_PY} timings --ticket ${ID} --write`
+// TKT-14: an implementation choice where a reasonable alternative existed, for IMPLEMENTATION.md.
+const DECISION = {
+  type: 'object',
+  properties: {
+    choice: { type: 'string' }, alternatives: { type: 'array', items: { type: 'string' } },
+    trade_off: { type: 'string' }, where: { type: 'string' },
+  },
+  required: ['choice', 'alternatives', 'trade_off', 'where'],
+}
+// TKT-5: workers never commit; they hand their changes off with ticket_tree.py handoff.
+const RESULT = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', enum: ['done', 'blocked', 'failed'] },
+    worktree: { type: 'string' },
+    files_changed: { type: 'array', items: { type: 'string' } },
+    checks: { type: 'array', items: { type: 'string' } },
+    assumptions: { type: 'array', items: { type: 'string' } },
+    decisions: { type: 'array', items: DECISION },
+    note: { type: 'string' },
+    // TKT-19: the files of other tasks (most often a test of wave 1) that are wrong and stop this task.
+    blocked_by: {
+      type: 'array',
+      items: { type: 'object', properties: { file: { type: 'string' }, problem: { type: 'string' } }, required: ['file', 'problem'] },
+    },
+  },
+  required: ['status', 'worktree', 'files_changed', 'checks', 'assumptions', 'decisions'],
+}
+const MERGE = {
+  type: 'object',
+  properties: {
+    integrated: { type: 'array', items: { type: 'string' } },
+    conflicts_resolved: { type: 'array', items: { type: 'string' } },
+    blocked: { type: 'array', items: { type: 'string' } },
+    // TKT-19: the hand-offs ticket_tree.py integrate refused as a whole, each with the paths out of its task's scope.
+    blocked_handoffs: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { task: { type: 'string' }, blocked_by: RESULT.properties.blocked_by },
+        required: ['task', 'blocked_by'],
+      },
+    },
+    tree: { type: 'string' },
+    home: { type: 'string' },
+    pull_request: { type: 'string' },
+  },
+  required: ['integrated', 'blocked', 'tree'],
+}
+const VERDICT = {
+  type: 'object',
+  properties: {
+    passed: { type: 'boolean' },
+    failures: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { check: { type: 'string' }, file: { type: 'string' }, detail: { type: 'string' }, environment: { type: 'boolean' } },
+        required: ['check', 'file', 'detail'],
+      },
+    },
+    not_applicable: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['passed', 'failures'],
+}
+const CHECK = {
+  type: 'object',
+  properties: { passed: { type: 'boolean' }, problems: { type: 'array', items: { type: 'string' } } },
+  required: ['passed', 'problems'],
+}
+// L-31: a step that runs one deterministic command goes to the runner agent, which only runs that command and reports
+// its exit code and output. The workflow decides from them, never from an agent's reading: the verifier, whose own job
+// is running checks.py, once returned the ticket's test failures as a refusal of the start rule.
+const RUN = {
+  type: 'object',
+  properties: { exit_code: { type: 'integer' }, output: { type: 'array', items: { type: 'string' } } },
+  required: ['exit_code', 'output'],
+}
+// L-35: the runner gets one command line, with its folder as a cd in front, never a sentence asking it to find the folder.
+// L-40: the Bash tool shows no exit code when a command succeeds, so the runner guessed 1 from a warning. Each command
+// prints its own exit code after its output, and that number decides, never the runner's reading.
+// LV-P0-04: the workflow API runs no shell command without an agent, and each runner step cost at least 71k tokens for
+// one command (404 steps in P0). So every fixed command of one gate runs in ONE runner step: each between its own
+// HS_STEP= and HS_EXIT_CODE=<name>: lines, its stderr with its stdout, and each verdict is still its own exit code.
+// A step with `when` runs only if every step it names exited 0 (the shell decides, from the codes it printed).
+const EXIT_MARK = 'HS_EXIT_CODE='
+const STEP_MARK = 'HS_STEP='
+function stepLine(step) {
+  const run = `echo "${STEP_MARK}${step.name}"; ( ${step.command} ) 2>&1; HS_E_${step.name}=$?; echo "${EXIT_MARK}${step.name}:$HS_E_${step.name}"`
+  if (!step.when || !step.when.length) return run
+  return `if ${step.when.map(n => `[ "$HS_E_${n}" = 0 ]`).join(' && ')}; then ${run}; fi`
+}
+function batchLine(dir, steps) {
+  const body = steps.map(stepLine).join('; ')
+  return dir ? `cd ${JSON.stringify(dir)} && { ${body}; }` : body
+}
+// Each step's output and exit code, read from the marks only; a step whose marks are missing has exit_code null and
+// never passes. A single command whose closing mark is missing falls back on the runner's exit_code, as before.
+function parseSteps(lines, names, reported) {
+  const out = {}
+  let current = null
+  for (const raw of lines) {
+    const l = String(raw)
+    const start = l.trim().startsWith(STEP_MARK) ? l.trim().slice(STEP_MARK.length) : null
+    if (start !== null && names.includes(start)) { current = start; out[current] = { exit_code: null, output: [] }; continue }
+    const end = l.match(/HS_EXIT_CODE=([A-Za-z0-9_]+):(\d+)/)
+    if (end && out[end[1]]) { out[end[1]].exit_code = Number(end[2]); current = null; continue }
+    if (current) out[current].output.push(l)
+  }
+  for (const n of names) if (!out[n]) out[n] = { exit_code: null, output: [], ran: false }
+  if (names.length === 1 && out[names[0]].exit_code === null && Number.isInteger(reported)) out[names[0]].exit_code = reported
+  return out
+}
+function verdictOf(step, expect) {
+  const passed = step.exit_code === expect.exit && (!expect.quiet || step.output.length === 0)
+  return { passed, problems: step.output, exit_code: step.exit_code }
+}
+// TKT-7: the steps the shell must have run, whose marks the runner did not report: every step without a guard, and
+// every guarded step whose guards all exited 0. A step whose guard failed was rightly skipped.
+function unreportedOf(parsed, steps) {
+  return steps
+    .filter(s => (s.when || []).every(n => parsed[n] && parsed[n].exit_code === 0))
+    .map(s => s.name)
+    .filter(n => parsed[n].ran === false || parsed[n].exit_code === null)
+}
+// TKT-7: a runner that reports nothing (no result, an empty output, or lines without the marks of the steps the shell
+// ran) did not report: that is never a verdict. A T1.39 gate got {"exit_code": 0, "output": []} and stopped on "Plan
+// not approved" although the plan was approved. Its step runs once more, the same command line for the same runner
+// (every harness command can run again, TKT-23), and null after a second silence, which each caller reports as such.
+async function runSteps(dir, steps, opts) {
+  const prompt =
+    `Run exactly this one command line, in one Bash call, and nothing else: ${batchLine(dir, steps)}\n` +
+    `Report every line it printed, in order, the ${STEP_MARK} and ${EXIT_MARK} lines included, and in exit_code the number after the last ${EXIT_MARK}.`
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const ran = await agent(prompt, { agentType: 'runner', schema: RUN, ...opts })
+    const lines = ran && Array.isArray(ran.output) ? ran.output : []
+    const parsed = parseSteps(lines, steps.map(s => s.name), ran ? ran.exit_code : null)
+    const missing = unreportedOf(parsed, steps)
+    if (ran && !missing.length) return parsed
+    log(`The runner of ${(opts && opts.label) || 'a step'} did not report ${missing.join(', ') || 'its result'} (attempt ${attempt} of 2)`)
+  }
+  return null
+}
+// LV-P0-09, TKT-10: a text given to a command as one shell word, in single quotes, each quote of its own written '\''.
+// The rows of the Events table hold quotes, $ and backticks (file names, commands, findings): in double quotes the
+// shell would expand them. A row is put on one line first, because the runner gets one command line (L-35).
+function shellQuote(text) {
+  return `'${String(text).replace(/\s+/g, ' ').trim().replace(/'/g, "'\\''")}'`
+}
+async function runExactly(dir, command, expect, opts) {
+  const ran = await runSteps(dir, [{ name: 'command', command }], opts)
+  return ran ? verdictOf(ran.command, expect) : null
+}
+// The JSON a ticket_tree.py or plan.py command printed: the whole output, else its last line that parses.
+function jsonOf(lines) {
+  const text = lines.join('\n').trim()
+  try { return JSON.parse(text) } catch (error) { /* a note before the JSON: try each line */ }
+  for (const l of [...lines].reverse()) {
+    const t = String(l).trim()
+    if (!t.startsWith('{') && !t.startsWith('[')) continue
+    try { return JSON.parse(t) } catch (error) { /* not this line */ }
+  }
+  return null
+}
+const REVIEW = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', enum: ['approve', 'changes'] },
+    findings: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          file: { type: 'string' }, rule: { type: 'string' }, change: { type: 'string' },
+          severity: { type: 'string', enum: ['blocking', 'follow-up'] },
+        },
+        required: ['file', 'rule', 'change', 'severity'],
+      },
+    },
+    resolved: { type: 'array', items: { type: 'string' } },
+    assumptions_accepted: { type: 'array', items: { type: 'string' } },
+    note: { type: 'string' },
+  },
+  required: ['verdict', 'findings', 'assumptions_accepted', 'note'],
+}
+
+// Run fn over items with at most n agents at once (TKT-4).
+async function limited(items, n, fn) {
+  const out = []
+  let next = 0
+  async function worker() {
+    while (next < items.length) {
+      const k = next++
+      out[k] = await fn(items[k], k)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker))
+  return out
+}
+
+const progress = []
+// TKT-16: every running ticket shares the main checkout (its home) and the branch feature/tickets; each touches only its
+// own files and docs/tickets/<ID>/, so that
+// several tickets run at once. Every agent but the workers works there.
+let HOME = ''
+function inHome(text) {
+  return HOME
+    ? `Work in the main checkout ${HOME} (branch feature/tickets, shared with the other running tickets): run every command from there (cd ${HOME}), ` +
+      `and change only this ticket's files and docs/tickets/${ID}/, never another ticket's uncommitted work. ${text}`
+    : text
+}
+// The verifier runs checks.py once, in the foreground: a wait loop on `pgrep` and a pattern matched its own shell and
+// waited 55 x 10 s at every check round of T0.14, and on 2026-12-01 a verifier relaunched `nohup checks.py` after its
+// run was killed, on top of the first one's processes (TKT-27). A run that times out is an environment failure.
+function verifyPrompt() {
+  return inHome(`Verify ticket ${ID}: python3 .claude/scripts/tickets/checks.py --ticket ${ID} checks only its own files. ` +
+    'Run it once, in the foreground, in one Bash call with timeout 7200000, as your definition says; it may first wait for a heavy-work slot. ' +
+    'Never run it again, in the background or otherwise: if the call times out, report it as one environment failure. ' +
+    'Return every failure of its verdict as it printed it, one per offending file, each file its exact path: never merge, drop or shorten one (L-45).')
+}
+// The tree of the integrated, uncommitted work after the last integration (TKT-5): the confirm-fixes review diffs from it.
+let currentTree = ''
+function note(event, by, result) { progress.push(`| ${event} | ${by} | ${result} |`) }
+// LV-P0-09, TKT-10: the rows noted during the run go to the 📝 Events table through progress.py event, in one runner
+// step with the fixed commands that follow them (the timings), never through the scribe's hands: in P0 the scribe
+// spent 136 steps and 29.38M haiku tokens on it. Each row is one --row, shell-quoted. TKT-11: a home whose progress.py
+// has no event command yet (a ticket started before it) exits non-zero, and the scribe writes the rows as before.
+function eventsCommand(rows) {
+  return `${PROGRESS_PY} event --ticket ${ID} ${rows.map(r => `--row ${shellQuote(r)}`).join(' ')}`
+}
+async function recordEvents(rows, after, opts) {
+  const steps = [...(rows.length ? [{ name: 'events', command: eventsCommand(rows) }] : []), ...after]
+  if (!steps.length) return {}
+  const ran = await runSteps(HOME, steps, opts)
+  if (rows.length && (!ran || ran.events.exit_code !== 0)) {
+    log(`progress.py event did not write the rows (exit ${ran ? ran.events.exit_code : '?'}): the scribe writes them (TKT-11)`)
+    await agent(inHome(`Append to the Events table of docs/tickets/${ID}/PROGRESS.md these events (Event | By | Result), in this order: ${rows.join(' ')}` +
+      (!ran && after.length ? ` Then run ${after.map(a => a.command).join(', then ')}.` : '')),
+    { agentType: 'scribe', phase: opts.phase, label: `scribe events ${ID}` })
+  }
+  return ran || {}
+}
+
+function workerPrompt(t, extra) {
+  return `Ticket ${ID}, task ${t.id}: ${t.title}.\nThe ticket's work lives uncommitted in the main checkout ${HOME || 'on feature/tickets'} (TKT-5, TKT-16), not in yours. ` +
+    `First run python3 .claude/scripts/tickets/ticket_tree.py start --ticket ${ID} at the root of your worktree: it moves your worktree to the ticket's commit and copies that work in.\n` +
+    `Files you may change: ${t.files.join(', ')}.\n` +
+    (!/^K\d{2}$/.test(t.id)
+      ? `Brief: ${t.brief}\nDone when: ${t.done_when}\n`
+      : `First read your brief and done-when exactly as approved: run python3 .claude/scripts/tickets/plan.py task --ticket ${ID} --id ${t.id} ` +
+        `at the root of your worktree. Follow them as your brief.\n`) +
+    (extra ? `\n${extra}\n` : '') +
+    `If a file you may not change (for example a test written by another task) is wrong and stops you, never work around it ` +
+    `(no shim, no skip): hand off what you did, set status to blocked and list each such file in blocked_by with exactly what to change (TKT-19).\n` +
+    `Never commit, push or merge. Last, run python3 .claude/scripts/tickets/ticket_tree.py handoff --ticket ${ID} --task ${t.id} ` +
+    `(again after any later change), and report your decisions (choice, alternatives, trade-off, file:line) for IMPLEMENTATION.md.`
+}
+
+async function runTasks(tasks, phaseName, extra) {
+  return limited(tasks, MAX_PARALLEL, t =>
+    agent(workerPrompt(t, extra), {
+      agentType: t.agent, isolation: 'worktree', schema: RESULT, phase: phaseName, label: `${t.id} ${t.agent}`,
+    }).then(r => ({ task: t, result: r })))
+}
+
+// LV-P0-05: ticket_tree.py integrate applies the hand-offs deterministically, and in P0 the sonnet integrator only ran
+// it (302 steps, 64.39M tokens, 0.19 % of them output). The runner runs it; the integrator is called only when it stops
+// (a conflict to resolve by hand, or any other refusal), with what it printed.
+// TKT-19: integrate also refuses a hand-off's file of another task, or a new path outside the task's folders, with its
+// reason; and it adds to the task (PLAN.md, 📝 Events) a new path under the task's own folders, listed under "added".
+function refusedOf(printed) {
+  return ((printed && printed.refused) || []).map(r => r.reason ? `${r.file} (${r.reason})` : `${r.file} (owned by ${r.owner})`)
+}
+// TKT-19 (2026-12-01): integrate never half-applies a hand-off. In T1.12 K27's router was applied without the module it
+// imports (outside K27's files), and a fixer's edits to the importers of service/agent_run/ without the renames that
+// made that folder: the tree no longer loaded. A hand-off with any path out of its task's scope is now refused as a
+// whole, under "blocked_handoffs", and its task is blocked by those paths, as a worker reports it: a path another task
+// owns goes to that owner before one retry, and a path no task owns stops the run for a plan change (L-44).
+function blockHandOffs(results, merge, label) {
+  for (const h of (merge && merge.blocked_handoffs) || []) {
+    const r = results.find(x => x.task.id === h.task)
+    if (!r) continue
+    r.result = { ...r.result, status: 'blocked', blocked_by: h.blocked_by || [] }
+    r.handOffRefused = true
+    const files = r.result.blocked_by.map(b => b.file).join(', ')
+    log(`Integrate (${label}): nothing of the hand-off of ${h.task} applied, out of its scope: ${files} (TKT-19)`)
+    note(`Integrate (${label}): hand-off of ${h.task} refused as a whole, out of its scope: ${files}`, 'ticket_tree.py', '⛔')
+  }
+}
+// The paths no task of the plan owns that block a fixer, or its refused hand-off: the run stops for a plan change once
+// the round ends (L-44). T1.45 (2026-12-03): a fixer blocked by four erp_ci folders no task owned was not held, so the
+// Verify phase ran a second 22-minute verifier round that could only fail the same way.
+const planChanges = []
+function holdUnowned(results, label) {
+  const stuck = results.filter(r => r.handOffRefused || (r.result && r.result.status === 'blocked')).flatMap(unownedBlockers)
+  for (const u of stuck) {
+    planChanges.push(u)
+    note(`${label}: ${u.file} blocks ${u.task} and no task of the plan owns it, plan change needed`, 'workflow', '⛔')
+  }
+  return new Set(stuck.map(u => u.task))
+}
+// L-44: the stop for a plan change, naming each file no task of the approved plan owns, the task it blocks and the
+// problem, and the change the person approves and records before /ticket-run again (TKT-11).
+function planChangeOf(where, unowned, others) {
+  const files = [...new Set(unowned.map(u => u.file))]
+  const kept = `The integrated work stays uncommitted in ${HOME} on feature/tickets`
+  return {
+    blockedBy: unowned,
+    stopped: `${where}: blocked by file(s) no task of the approved plan owns, not retried (TKT-19): ` +
+      unowned.map(u => `${u.file} blocks ${u.task}${u.problem ? ` (${u.problem})` : ''}`).join('; ') +
+      (others.length ? `. Also ${others.join(', ')} not done after one retry` : '') + '.',
+    next: `No task of the approved plan owns ${files.join(', ')}. Change the plan in ${HOME}/docs/tickets/${ID}/PLAN.md ` +
+      `(a task that owns ${files.length > 1 ? 'each of these files' : 'this file'}, or a brief that no longer needs it), have the person approve the change, ` +
+      `record it in 📝 Events with python3 .claude/scripts/reports/progress.py event --ticket ${ID} --row "| <the plan change> | 👤 person | 🟢 |", ` +
+      `then run /ticket-run ${ID} again (TKT-11). ${kept}.`,
+  }
+}
+// The paths integrate added to a task are that task's from now on: the next fix round sends their failures to it.
+function adoptAdded(printed) {
+  for (const a of (printed && printed.added) || []) {
+    const t = tasks.find(x => x.id === a.task)
+    if (t && !t.files.includes(a.file)) t.files.push(a.file)
+    log(`Integrate: ${a.file} added to ${a.task} under its own folders (TKT-19)`)
+  }
+}
+async function integrate(results, label) {
+  const ids = results.filter(r => r.result && r.result.status === 'done').map(r => r.task.id)
+  if (!ids.length) return null
+  const command = `python3 .claude/scripts/tickets/ticket_tree.py integrate --ticket ${ID} ${ids.map(id => `--task ${JSON.stringify(id)}`).join(' ')}`
+  const ran = await runExactly(HOME, command, { exit: 0, quiet: false }, { phase: label, label: `integrate ${label}` })
+  const printed = ran ? jsonOf(ran.problems) : null
+  let merge = null
+  let by = 'runner'
+  if (ran && ran.passed && printed && Array.isArray(printed.integrated)) {
+    merge = {
+      integrated: printed.integrated, conflicts_resolved: [], blocked: refusedOf(printed),
+      blocked_handoffs: Array.isArray(printed.blocked_handoffs) ? printed.blocked_handoffs : [], tree: String(printed.tree || ''),
+    }
+    adoptAdded(printed)
+  } else {
+    by = 'integrator'
+    const stopped = ran ? `It stopped with exit code ${ran.exit_code} and printed: ${JSON.stringify(ran.problems)}.` : 'The runner did not report what it printed.'
+    log(`Integrate (${label}): ticket_tree.py integrate did not finish, the integrator takes over`)
+    merge = await agent(inHome(
+      `Ticket ${ID}: integrate the hand-offs of these tasks into the main checkout, in this order: ${command}. ${stopped} ` +
+      `First run python3 .claude/scripts/tickets/ticket_tree.py status --ticket ${ID}: a task it lists as integrated is done, never integrate it again. ` +
+      `Resolve each conflict as your definition says (the .rej files by hand, then --resolved), then integrate the remaining tasks in order. ` +
+      `ticket_tree.py prints a list "refused": the files another open ticket owns, never applied (TKT-16). Put every entry of it in blocked, as "<file> (owned by <owner>)". ` +
+      `It also prints "blocked_handoffs": the hand-offs it refused as a whole, nothing of them applied (TKT-19). Copy every entry of it, as printed, into blocked_handoffs. ` +
+      `Then run the quick checks for what the conflicting tasks changed (ruff check, mypy, or pnpm typecheck as relevant). Commit nothing (TKT-5).`),
+      { agentType: 'integrator', schema: MERGE, phase: label, label: `integrator ${label}` },
+    )
+  }
+  if (merge && merge.blocked.length) log(`Integrate (${label}): blocked or refused: ${merge.blocked.join(', ')}`)
+  blockHandOffs(results, merge, label)
+  note(`Integrate (${label})`, by, merge ? `✅ ${merge.integrated.length} integrated, ${merge.blocked.length} blocked, not committed` : '❌ failed')
+  if (merge && /^[0-9a-f]{7,40}$/.test(merge.tree)) currentTree = merge.tree
+  return merge
+}
+
+// Fix loop: send each failure or finding to every task that owns one of its files, each fixer only its own problems
+const ROOTS = ['backend/', 'frontend/', 'plugins/', 'sdk/', 'infra/', 'packs/', 'tests/', 'docs/', '.claude/', '.github/', '.githooks/']
+// L-45: a path is read as tools and agents print it: quoted or in brackets ("['a/b.py:49"), with a pytest node
+// ("a/b.py::TestX::test_y"), a line and a column ("a/b.py:27:18") or a range ("a/b.py:4-9").
+function normalise(file) {
+  let f = String(file || '').trim().replace(/^[`'"[(<{]+|[`'"\])>},.;]+$/g, '').replace(/::.*$/, '').replace(/(:\d+)+(-\d+)?:?$/, '')
+  // A path printed from another folder (the clean tree of the checks) is cut at its first root folder, so that
+  // ".claude/scripts/x.py" never becomes "scripts/x.py"; a path already relative to the root stays as it is.
+  if (!ROOTS.some(r => f.startsWith(r))) {
+    const found = ROOTS.map(r => f.indexOf('/' + r)).filter(i => i >= 0)
+    if (found.length) f = f.slice(Math.min(...found) + 1)
+  }
+  if (f.startsWith('/')) f = f.split('/').pop()
+  return f
+}
+// The agent of a file nobody owns, by the layout of decision D438: the test folders (tests/, a package's tests/, a front
+// end's Playwright e2e/) to the test-writer, the rest of frontend/ to the frontend-implementer, docs/ and Markdown to
+// the doc-writer, and the Python code, the plugins, the SDK, the packs and infra/ to the implementer.
+function agentFor(f) {
+  if (f.startsWith('tests/') || f.includes('/tests/') || /^frontend\/(.+\/)?e2e\//.test(f)) return 'test-writer'
+  if (f.startsWith('frontend/')) return 'frontend-implementer'
+  if (f.startsWith('docs/') || /\.md$/.test(f)) return 'doc-writer'
+  return 'implementer'
+}
+// The paths named in a finding's file field, which may list several: "a/b.yaml:4 (also :9) and c/d.tpl:3, e/f".
+// Bare file names ("service.yaml") are left out: they belong to the path before them, whose owner is already found.
+function pathsOf(item) {
+  return String(item.file || '').split(/[\s,;()]+/).map(normalise).filter(f => f.includes('/'))
+}
+// Every task that owns the finding: the owners of each path it names, plus the tasks the reviewer names in its rule
+// ("Owners: K21 and K22"). A finding that spans two tasks goes to both, each fixing its own files; sending it to the
+// first owner only left the other half unfixed (T0.08). The change text is read for task IDs only when nothing else
+// names an owner, because it often mentions other tasks in passing.
+const DOC_OWNERS = { 'TICKET.md': 'ticket-writer', 'PLAN.md': 'scribe' }
+// L-41: the ticket's own TICKET.md and PLAN.md belong to no task of the plan: the ticket-writer and the scribe write them.
+function docOwnerOf(item) {
+  for (const f of pathsOf(item)) {
+    const m = f.match(/^docs\/tickets\/[^/]+\/(TICKET\.md|PLAN\.md)$/)
+    if (m) return { id: `DOC-${m[1]}`, title: `Fix ${f}`, agent: DOC_OWNERS[m[1]], files: [f], direct: true }
+  }
+  return null
+}
+// L-34 b: a bare folder (no file extension, such as "tests") names no file to fix: no owner, never a FIX task. A file the
+// tools name without an extension is still a file: checks.py sends an image's failures to its Dockerfile (TKT-6).
+function namesAFile(f) {
+  return /\.[A-Za-z0-9]+$/.test(f) || /(^|\/)(Dockerfile|Containerfile|Makefile|Justfile)(\.[A-Za-z0-9._-]+)?$/.test(f)
+}
+// L-45: a Python file named without its extension ("tests/x/test_writes", as the T1.40 verifier once wrote it) is the
+// task's file with ".py" added; only an exact path, so that a folder never becomes a file.
+function pythonFileOf(f, x) {
+  return !namesAFile(f) && (x === f + '.py' || x.endsWith('/' + f + '.py'))
+}
+function ownersOf(item) {
+  const doc = docOwnerOf(item)
+  if (doc) return [doc]
+  const byId = ids => ids.map(id => tasks.find(t => t.id === id)).filter(Boolean)
+  const owners = []
+  const add = t => { if (t && !owners.includes(t)) owners.push(t) }
+  const files = pathsOf(item)
+  for (const f of files) {
+    const dir = f.replace(/\/$/, '') + '/'
+    tasks.filter(t => t.files.some(x => x === f || x.endsWith('/' + f) || f.endsWith('/' + x) || x.startsWith(dir) || pythonFileOf(f, x))).forEach(add)
+  }
+  byId(String(item.check || '').match(/\bK\d{2}\b/g) || []).forEach(add)
+  if (!owners.length) byId(String(item.detail || '').match(/\bK\d{2}\b/g) || []).forEach(add)
+  if (owners.length) return owners
+  const f = files[0] || normalise(item.file) || 'unknown'
+  if (!namesAFile(f)) return []
+  return [{ id: `FIX-${f}`, title: `Fix ${f}`, agent: agentFor(f), files: files.length ? files : [f], brief: '', done_when: 'the verifier passes' }]
+}
+// L-45: a failure of the checks names every offending file it can (a convention test lists them all: "assert not
+// ['a/b.py:49 ...', 'c/d.py:93 ...']"), and the verifier once returned five offenders as one failure, its file the first
+// of them, or another one, so that each 7½-minute round fixed one file and T1.40 ran out of rounds with five left. So
+// each repository path the detail of a verify failure names, which a task of the plan owns exactly (its own path, or
+// the path of a Python file without ".py"), becomes a failure of its own, with that task's path in file: every offender
+// reaches its owner in the same round. Only exact paths count, so that a test of another ticket the detail names (the
+// convention test itself) gets no fixer; and only for the verifier's failures, never a reviewer's change text, which
+// mentions other files in passing.
+function detailPathsOf(item) {
+  return [...new Set((String(item.detail || '').match(/[\w.\/-]+\/[\w.\/-]+/g) || []).map(normalise))]
+}
+function ownedPathOf(f) {
+  const exact = x => x === f || (!namesAFile(f) && x === f + '.py')
+  const owner = tasks.find(t => t.files.some(exact))
+  return owner ? owner.files.find(exact) : ''
+}
+function offendersOf(failures) {
+  const items = []
+  const seen = new Set()
+  const push = it => {
+    const key = `${it.check}\n${pathsOf(it).join(' ') || it.file}`
+    if (!seen.has(key)) { seen.add(key); items.push(it) }
+  }
+  for (const failure of failures) {
+    push(failure)
+    const named = pathsOf(failure)
+    for (const path of detailPathsOf(failure).map(ownedPathOf).filter(Boolean)) {
+      if (!named.includes(path)) push({ ...failure, file: path })
+    }
+  }
+  return items
+}
+// L-34 e: one finding owned by several tasks is ONE fix task owning the union of their files (the first owner's agent),
+// and fix groups that share a file are merged, so that two fixers never change the same file in one round.
+function mergeTasks(list) {
+  const uniq = list.filter((t, i) => list.findIndex(x => x.id === t.id) === i)
+  if (uniq.length === 1) return uniq[0]
+  return {
+    id: `FIX-${uniq.map(t => t.id).join('+')}`, title: `Fix for ${uniq.map(t => t.id).join(' and ')}`, agent: uniq[0].agent,
+    files: [...new Set(uniq.flatMap(t => t.files))],
+    brief: `You own the files of the tasks ${uniq.map(t => t.id).join(' and ')}: fix the problems below in them.`, done_when: 'the verifier passes',
+  }
+}
+function groupFixes(items) {
+  let groups = []
+  for (const it of items) {
+    const owners = ownersOf(it)
+    if (!owners.length) { log(`No owner for ${it.file || it.check}: not sent to a fixer`); continue }
+    groups.push({ tasks: owners, items: [it] })
+  }
+  const shares = (x, y) => x.tasks.some(a => y.tasks.some(b => a.id === b.id || a.files.some(f => b.files.includes(f))))
+  for (let merged = true; merged;) {
+    merged = false
+    for (let i = 0; i < groups.length && !merged; i++) {
+      for (let j = i + 1; j < groups.length && !merged; j++) {
+        if (!shares(groups[i], groups[j])) continue
+        groups[i] = { tasks: groups[i].tasks.concat(groups[j].tasks), items: groups[i].items.concat(groups[j].items) }
+        groups.splice(j, 1)
+        merged = true
+      }
+    }
+  }
+  return groups.map(g => ({ task: mergeTasks(g.tasks), items: g.items }))
+}
+// TKT-19 (gap 18): a fixer of a verify or review round is blocked like a wave's task, by a file another task owns (T1.19:
+// K05 blocked three rounds in a row by K01's stale test). Each such file goes, in the same round, to its owner, and the
+// blocked fixer is retried once with its original items. A file no task of the plan owns is not sent (L-44).
+function blockersOf(fixed) {
+  return fixed.filter(r => r.result && r.result.status === 'blocked').flatMap(r => (r.result.blocked_by || [])
+    .map(b => ({ file: b.file, check: 'blocked', detail: `${b.problem} (reported by ${r.task.id}, which it blocks)`, by: r.task }))
+    .filter(b => ownersOf(b).every(o => Number.isInteger(o.wave) && !o.files.some(f => r.task.files.includes(f)))))
+}
+async function fixRound(items, label) {
+  const groups = groupFixes(items)
+  log(`${label}: ${items.length} problem(s) sent to ${groups.length} fixer(s): ${groups.map(g => g.task.id).join(', ')}`)
+  const results = await runFixers(groups, label)
+  const handed = results.filter(r => !r.direct)
+  collect(handed)
+  await integrate(handed, label)
+  const held = holdUnowned(handed, label)
+  const blockers = blockersOf(results.filter(r => !held.has(r.task.id)))
+  if (!blockers.length) return
+  const blocked = [...new Set(blockers.map(b => b.by))]
+  log(`${label}: ${blockers.length} file(s) of other tasks block ${blocked.map(t => t.id).join(', ')}; their owners fix them before the retry (TKT-19)`)
+  note(`${label}: ${blockers.length} blocking file(s) sent to their owners: ${blockers.map(b => b.file).join(', ')}`, 'workers', '🔁')
+  const owned = await runFixers(groupFixes(blockers.map(({ by, ...item }) => item)), label)
+  const ownedHanded = owned.filter(r => !r.direct)
+  collect(ownedHanded)
+  await integrate(ownedHanded, label)
+  holdUnowned(ownedHanded, label)
+  const retry = groups.filter(g => blocked.includes(g.task))
+  log(`${label}: retrying ${retry.length} blocked fixer(s) once`)
+  const again = (await runFixers(retry, label)).filter(r => !r.direct)
+  collect(again)
+  await integrate(again, label)
+  holdUnowned(again, label)
+}
+// TKT-19 (2026-12-01): a fix that needs a new path under the task's own folders (T1.40's entity_operations.py beside
+// K09's base classes, T1.42's K01 tests moved to a new modules/ sub-folder) no longer stops for a plan change.
+const FIX_NEW_FILES = 'A fix may also add new files, or move your own files, under the folders of your files (a new sub-folder included): ' +
+  'integrate adds them to your task. Any other file goes to blocked_by (TKT-19).'
+async function runFixers(groups, label) {
+  return limited(groups, MAX_PARALLEL, g => {
+    if (g.task.direct) {
+      // The ticket's own documents are in the main checkout, uncommitted: no worktree and no hand-off.
+      return agent(inHome(`Fix only these problems in ${g.task.files.join(', ')}, and change no other file: ${JSON.stringify(g.items)}`), {
+        agentType: g.task.agent, phase: label, label: `${g.task.id} ${g.task.agent} (fix)`,
+      }).then(r => ({ task: g.task, result: r ? { status: 'done', blocked_by: [], assumptions: [], decisions: [] } : null, direct: true }))
+    }
+    return agent(workerPrompt(g.task, `Fix only these problems, within your files: ${JSON.stringify(g.items)}\n${FIX_NEW_FILES}`), {
+      agentType: g.task.agent, isolation: 'worktree', schema: RESULT, phase: label, label: `${g.task.id} ${g.task.agent} (fix)`,
+    }).then(r => ({ task: g.task, result: r }))
+  })
+}
+
+// Gate ---------------------------------------------------------------------------------------------------------
+phase('Gate')
+// LV-P0-04: the whole gate is one runner step, every verdict its own exit code (L-31): the plan's status line, its
+// outline, the tasks already integrated (TKT-11), the open findings of the last review (TKT-12), check_plan.py (TKT-3)
+// and the start rule (TKT-16), then, only when all of them passed, ticket_tree.py prepare and the board move. It
+// replaces the scribe that read the plan, two runners and the sonnet integrator that ran prepare.
+// TKT-16: the start rule. Every prerequisite merged on develop, no open ticket on the same areas, no field ticket
+// before its campaign. --force (the person's choice) logs the problems and goes on. TKT-23: a ticket already done
+// (merged, or its issue closed) or already finished (its pull request open) is refused even with --force.
+// TKT-3, TKT-11: check_plan_paths.py reads the approved plan against the tree once its prerequisites are merged. A plan
+// is approved before they merge, and T1.12 stopped twice mid-run on it: K25 was to build in "T1.06's
+// .../api/http/app_builder.py", which T1.06 never built, and K26 owned the README of backend/services/, which T1.37
+// had removed. A stale path stops the run here, before prepare and any wave, for the person to fix the plan. With
+// --force (a prerequisite may not be merged) its problems are noted and the run goes on.
+// TKT-7: the outline is not a gate step. A haiku runner does not relay a 28.6 KB line word for word: T1.44's 83 tasks
+// stopped its run three times at the gate, the runner summing the outline up in place of copying it. It is read after the
+// gate's verdicts in OUTLINE_PARTS slices (plan.py outline --part I/N), each in its own runner call, joined by task id.
+// TKT-7: status and prepare run --brief. The gate reads their integrated tasks, home and tree, never the ticket's own
+// files, which a ticket of about 90 files printed twice, some 40 KB that overflowed the runner (gap 5 of T1.17).
+const PLAN_FILE = `docs/tickets/${ID}/PLAN.md`
+const REVIEW_STATE = `docs/tickets/${ID}/tests-evidences/review-findings.json`
+const GATE_STEPS = [
+  { name: 'status', command: `grep -m1 '^\\*\\*Plan:\\*\\*' ${PLAN_FILE}; grep -m1 '^\\*\\*Push:\\*\\*' ${PLAN_FILE}; grep -qx '\\*\\*Plan:\\*\\* 🟢 Approved[[:space:]]*' ${PLAN_FILE}` },
+  { name: 'integrated', command: `python3 .claude/scripts/tickets/ticket_tree.py status --ticket ${ID} --brief` },
+  { name: 'review', command: `cat ${REVIEW_STATE}` },
+  { name: 'plan', command: `python3 .claude/skills/ticket/scripts/check_plan.py ${ID}` },
+  { name: 'start', command: `python3 .claude/scripts/tickets/tickets.py check --ticket ${ID}${FORCE ? ' --force' : ''}` },
+  { name: 'paths', command: `python3 .claude/skills/ticket/scripts/check_plan_paths.py ${ID}`, when: ['plan'] },
+  { name: 'prepare', command: `python3 .claude/scripts/tickets/ticket_tree.py prepare --ticket ${ID} --brief`, when: ['status', 'integrated', 'plan', 'start', ...(FORCE ? [] : ['paths'])] },
+  { name: 'board', command: `python3 .claude/scripts/github/board.py move --ticket ${ID} --status running`, when: ['prepare'] },
+]
+const gate = await runSteps('', GATE_STEPS, { label: `gate ${ID}` })
+// TKT-7: runSteps returns a gate only once every step that ran reported its marks, so "Plan not approved" below is read
+// only from a status step that ran and printed no approved line; a runner silent twice is reported as such.
+if (!gate) return { ticket: ID, stopped: `The gate's runner returned no output twice: nothing was started. Run /ticket-run ${ID} again.` }
+const statusLines = gate.status.output.map(l => String(l).trim())
+const planStatus = statusLines.find(l => l.startsWith('**Plan:**')) || 'no status line'
+if (verdictOf(gate.status, { exit: 0, quiet: false }).passed !== true) {
+  return { ticket: ID, stopped: `Plan not approved (${planStatus}). Approve it in ${PLAN_FILE} first.` }
+}
+const planCheck = verdictOf(gate.plan, { exit: 0, quiet: true })
+if (!planCheck.passed) {
+  return { ticket: ID, stopped: 'PLAN.md fails check_plan.py', problems: planCheck.problems.length ? planCheck.problems : ['check_plan.py did not report'] }
+}
+const startRule = verdictOf(gate.start, { exit: 0, quiet: false })
+if (!startRule.passed) {
+  return { ticket: ID, stopped: 'The start rule refuses this ticket for now (TKT-16)', problems: startRule.problems.length ? startRule.problems : ['tickets.py check did not report'],
+    next: `Wait for what it names, or run /ticket-run ${ID} --force to start anyway.` }
+}
+if (startRule.problems.length) note(`Started with --force despite: ${startRule.problems.join(' / ')}`, '👤 person', '⚠️')
+const pathsCheck = verdictOf(gate.paths, { exit: 0, quiet: true })
+if (!pathsCheck.passed && !FORCE) {
+  return { ticket: ID, stopped: 'PLAN.md names paths that are not in the tree now that its prerequisites are merged (TKT-3)',
+    problems: pathsCheck.problems.length ? pathsCheck.problems : ['check_plan_paths.py did not report'],
+    next: `Nothing was started. Fix the plan in ${PLAN_FILE}: for each path named, point the brief at what the prerequisite really built, ` +
+      `give a task the path it creates, or drop the work that needs it; render it with python3 .claude/scripts/tickets/plan.py render --ticket ${ID}, ` +
+      `have the person approve the change, record it in 📝 Events with python3 .claude/scripts/reports/progress.py event --ticket ${ID} --row "| <the plan change> | 👤 person | 🟢 |", ` +
+      `then run /ticket-run ${ID} again (TKT-11).` }
+}
+if (!pathsCheck.passed) note(`Started with --force despite stale plan paths: ${pathsCheck.problems.join(' / ') || 'check_plan_paths.py did not report'}`, '👤 person', '⚠️')
+const OUTLINE_PARTS = 3
+const outlineParts = await Promise.all(Array.from({ length: OUTLINE_PARTS }, (_, i) => runSteps('', [
+  { name: 'outline', command: `python3 .claude/scripts/tickets/plan.py outline --ticket ${ID} --part ${i + 1}/${OUTLINE_PARTS}` },
+], { label: `outline ${i + 1}/${OUTLINE_PARTS} ${ID}` })))
+const outlineRead = outlineParts.map(p => (p && p.outline.exit_code === 0 ? jsonOf(p.outline.output) : null))
+const outlineById = new Map()
+outlineRead.forEach(p => (Array.isArray(p) ? p : []).forEach(t => { if (t && t.id && !outlineById.has(t.id)) outlineById.set(t.id, t) }))
+const outline = outlineRead.every(Array.isArray) ? [...outlineById.values()] : null
+const integratedState = gate.integrated.exit_code === 0 ? jsonOf(gate.integrated.output) : null
+if (!Array.isArray(outline) || !outline.length || !integratedState) {
+  const outlineLines = outlineParts.flatMap((p, i) => (p ? p.outline.output : [`outline part ${i + 1}/${OUTLINE_PARTS}: its runner reported nothing twice`]))
+  return { ticket: ID, stopped: 'The plan outline or the integrated tasks could not be read', problems: [...outlineLines, ...gate.integrated.output] }
+}
+// TKT-7: plan.py outline groups each task's files by folder ({ "dir/": ["name"] }) to stay under the runner's limit.
+const tasks = outline.map(t => ({ ...t, files: Array.isArray(t.files) ? t.files : Object.entries(t.files || {}).flatMap(([dir, names]) => names.map(n => dir + n)) }))
+const alreadyDone = new Set(Array.isArray(integratedState.integrated) ? integratedState.integrated : [])
+// TKT-12, LV-P0-07: the blocking findings the last review of an earlier run left open, and the tree it reviewed.
+const reviewState = gate.review.exit_code === 0 ? jsonOf(gate.review.output) : null
+const openReview = reviewState && Array.isArray(reviewState.blocking) && reviewState.blocking.length
+  ? { tree: /^[0-9a-f]{7,40}$/.test(String(reviewState.tree || '')) ? String(reviewState.tree) : '', blocking: reviewState.blocking }
+  : null
+const gatePush = statusLines.find(l => l.startsWith('**Push:**')) || ''
+if (alreadyDone.size) log(`Re-run: ${alreadyDone.size} task(s) already integrated on ticket/${ID} are skipped (TKT-11): ${[...alreadyDone].join(', ')}`)
+// TKT-18: the person approved the push of the code they reviewed. Every task is integrated and the review is done, so
+// this run only checks the code again (the person may have changed it), then commits and pushes. An approval written
+// before every task is integrated does not count: the person has not seen that code yet.
+const pushOnly = Boolean(gatePush === PUSH_APPROVED && tasks.every(t => alreadyDone.has(t.id)))
+if (pushOnly) {
+  log(`Push approved by the person (TKT-18): checks, then the commit and the pull request`)
+  note('Push approved after the code review', '👤 person', '🟢')
+}
+const waveCount = Math.max(...tasks.map(t => t.wave))
+// ticket_tree.py prepare puts the main checkout on feature/tickets, the branch every running ticket shares (from
+// origin/develop when no other ticket runs), and records the ticket's own files (TKT-16). A board that cannot be
+// reached (gh missing or offline) never stops the run.
+const prepared = gate.prepare.exit_code === 0 ? jsonOf(gate.prepare.output) : null
+if (!prepared || !prepared.home) {
+  return { ticket: ID, stopped: `The main checkout could not take the ticket on feature/tickets (TKT-16)`, problems: gate.prepare.output.length ? gate.prepare.output : ['prepare did not report'] }
+}
+if (gate.board.exit_code !== 0) log(`board.py move did not move the card (exit ${gate.board.exit_code}): the run goes on`)
+HOME = String(prepared.home)
+log(`Ticket ${ID} works in ${HOME} on feature/tickets`)
+if (/^[0-9a-f]{7,40}$/.test(String(prepared.tree || ''))) currentTree = String(prepared.tree)
+
+// Waves --------------------------------------------------------------------------------------------------------
+phase('Waves')
+const assumptions = []
+const decisions = []
+function collect(results) {
+  results.forEach(r => {
+    if (!r.result) return
+    assumptions.push(...r.result.assumptions.map(a => `${r.task.id}: ${a}`))
+    decisions.push(...(r.result.decisions || []).map(d => ({ task: r.task.id, ...d })))
+  })
+}
+// L-37: a task blocked only by files that a later wave of the plan writes did its own work: those files are missing,
+// not wrong (TKT-19). It counts as done instead of stopping the ticket.
+function laterOnly(r, w) {
+  const b = (r.result && r.result.status === 'blocked' && r.result.blocked_by) || []
+  const later = b.length > 0 && b.every(x => {
+    const o = ownersOf({ file: x.file })
+    return o.length > 0 && o.every(t => Number.isInteger(t.wave) && t.wave > w)
+  })
+  if (!later) return r
+  log(`${r.task.id}: blocked only by files of later waves (${b.map(x => x.file).join(', ')}), counted as done (L-37)`)
+  note(`${r.task.id}: blocked only by files later waves write, counted as done`, 'workers', '✅')
+  return { task: r.task, result: { ...r.result, status: 'done' } }
+}
+// L-44: a blocking file that no task of the plan owns (neither an earlier wave nor a later one) has no owner to fix it,
+// so retrying the blocked task fails the same way (T1.18: K07 blocked by .github/workflows/agent.yml, retried for
+// nothing). Each such file, with the task it blocks and the worker's problem, stops the run for a plan change (TKT-11).
+function unownedBlockers(r) {
+  const b = (r.result && r.result.status === 'blocked' && r.result.blocked_by) || []
+  return b.filter(x => !ownersOf({ file: x.file }).some(t => Number.isInteger(t.wave)))
+    .map(x => ({ task: r.task.id, file: normalise(x.file) || String(x.file), problem: String(x.problem || '').trim() }))
+}
+for (let w = 1; w <= waveCount; w++) {
+  const waveTasks = tasks.filter(t => t.wave === w && !alreadyDone.has(t.id))
+  if (!waveTasks.length) { log(`Wave ${w}/${waveCount}: nothing left`); continue }
+  log(`Wave ${w}/${waveCount}: ${waveTasks.length} tasks`)
+  let results = (await runTasks(waveTasks, 'Waves')).map(r => laterOnly(r, w))
+  const unowned = results.flatMap(unownedBlockers)
+  const held = new Set(unowned.map(u => u.task))
+  if (unowned.length) {
+    log(`Wave ${w}: ${unowned.length} blocking file(s) no task of the plan owns, ${[...held].join(', ')} not retried (L-44): ${unowned.map(u => u.file).join(', ')}`)
+    unowned.forEach(u => note(`Wave ${w}: ${u.file} blocks ${u.task} and no task of the plan owns it, plan change needed`, 'workflow', '⛔'))
+  }
+  const retry = results.filter(r => (!r.result || r.result.status !== 'done') && !held.has(r.task.id))
+  if (retry.length) {
+    // TKT-19: a task blocked by another task's file (most often a wrong test of wave 1) cannot fix it itself. Its owner
+    // fixes it first and the fix is integrated, so that the retry starts from the corrected file instead of failing
+    // the same way. The blocked task is never named in check, so that ownersOf does not send the problem back to it.
+    // Only files of tasks of earlier waves are sent: a file a later wave writes is not wrong yet, only missing.
+    const reported = retry.flatMap(r => ((r.result && r.result.blocked_by) || []).map(b => ({
+      file: b.file, check: 'a file that stops another task', detail: `${b.problem} (reported by the task that it blocks)`,
+    })))
+    const blockers = reported.filter(b => ownersOf(b).every(o => Number.isInteger(o.wave) && o.wave < w))
+    if (reported.length > blockers.length) {
+      log(`Wave ${w}: ${reported.length - blockers.length} reported blocker(s) not sent, because no earlier task owns them: ${reported.filter(b => !blockers.includes(b)).map(b => b.file).join(', ')}`)
+    }
+    if (blockers.length) {
+      log(`Wave ${w}: ${blockers.length} file(s) of other tasks block ${retry.length} task(s); their owners fix them before the retry (TKT-19)`)
+      note(`Wave ${w}: ${blockers.length} blocking file(s) sent to their owners: ${blockers.map(b => b.file).join(', ')}`, 'workers', '🔁')
+      await fixRound(blockers, 'Waves')
+    }
+    log(`Wave ${w}: retrying ${retry.length} task(s) once`)
+    const again = await runTasks(retry.map(r => r.task), 'Waves',
+      `A first attempt did not finish: ${retry.map(r => (r.result && r.result.note) || 'no result').join(' | ')}. ` +
+      `A failure that comes from a file a later wave of the plan writes does not block you: that file is missing, not wrong. Finish your own work and report done (L-37).`)
+    results = results.filter(r => (r.result && r.result.status === 'done') || held.has(r.task.id)).concat(again.map(r => laterOnly(r, w)))
+  }
+  collect(results)
+  await integrate(results, 'Waves')
+  // TKT-19: a hand-off integrate refused as a whole blocks its task. A path no task owns holds it for a plan change
+  // (L-44); otherwise each path goes to its owner (a task of this wave or an earlier one, already integrated), then the
+  // task is retried once and integrated again.
+  for (const u of results.filter(r => r.handOffRefused).flatMap(unownedBlockers)) {
+    unowned.push(u)
+    held.add(u.task)
+    note(`Wave ${w}: ${u.file} blocks ${u.task} and no task of the plan owns it, plan change needed`, 'workflow', '⛔')
+  }
+  const refusedAgain = results.filter(r => r.handOffRefused && !held.has(r.task.id))
+  if (refusedAgain.length) {
+    const sent = refusedAgain.flatMap(r => r.result.blocked_by.map(b => ({
+      file: b.file, check: 'a file that stops another task', detail: `${b.problem} (needed by the hand-off of ${r.task.id})`,
+    }))).filter(b => ownersOf({ file: b.file }).every(o => Number.isInteger(o.wave) && o.wave <= w))
+    if (sent.length) {
+      log(`Wave ${w}: ${sent.length} file(s) of other tasks in refused hand-offs go to their owners before the retry (TKT-19)`)
+      await fixRound(sent, 'Waves')
+    }
+    log(`Wave ${w}: retrying ${refusedAgain.length} task(s) whose hand-off was refused, once`)
+    const again = (await runTasks(refusedAgain.map(r => r.task), 'Waves',
+      `Your first hand-off was refused as a whole, nothing of it applied, because it changed files outside your task: ` +
+      `${refusedAgain.flatMap(r => r.result.blocked_by.map(b => b.file)).join(', ')}. Change only the files you may change ` +
+      `(a new file only under their folders); list any other file you need in blocked_by with exactly what to change (TKT-19).`))
+      .map(r => laterOnly(r, w))
+    collect(again)
+    await integrate(again, 'Waves')
+    for (const u of again.filter(r => r.handOffRefused).flatMap(unownedBlockers)) {
+      unowned.push(u)
+      held.add(u.task)
+    }
+    results = results.filter(r => !refusedAgain.includes(r)).concat(again)
+  }
+  // A fix round of this wave whose own hand-off a file no task owns refused stops the wave for the same plan change.
+  for (const u of planChanges.splice(0)) {
+    unowned.push(u)
+    held.add(u.task)
+  }
+  const okCount = results.filter(r => r.result && r.result.status === 'done').length
+  note(`Wave ${w}: ${okCount} of ${results.length} tasks done`, 'workers', okCount === results.length ? '✅' : '❌')
+  const failed = results.filter(r => !r.result || r.result.status !== 'done')
+  if (failed.length || unowned.length) {
+    const stoppedIds = [...new Set([...failed.map(f => f.task.id), ...held])]
+    note(`Stopped in wave ${w}: ${stoppedIds.join(', ')} not done`, 'workflow', '❌')
+    await recordEvents(progress, [{ name: 'timings', command: TIMINGS }], { phase: 'Waves', label: `events ${ID}` })
+    const others = failed.filter(f => !held.has(f.task.id))
+    const kept = `The integrated work stays uncommitted in ${HOME} on feature/tickets`
+    if (!unowned.length) {
+      return { ticket: ID, stopped: `Wave ${w}: ${failed.map(f => f.task.id).join(', ')} not done after one retry`, assumptions,
+        next: `${kept}; /ticket-run ${ID} continues from wave ${w} (TKT-11).` }
+    }
+    // L-44: the person changes the approved plan; the workflow never retries a task no fix can unblock.
+    return { ticket: ID, assumptions, ...planChangeOf(`Wave ${w}`, unowned, others.map(f => f.task.id)) }
+  }
+}
+
+phase('Verify')
+let verdict = null
+for (let round = 0; round <= MAX_FIX_ROUNDS; round++) {
+  verdict = await agent(verifyPrompt(), { agentType: 'verifier', schema: VERDICT, phase: 'Verify', label: `verifier round ${round + 1}` })
+  note(`Verify ${round + 1}${verdict && verdict.not_applicable && verdict.not_applicable.length ? ` (${verdict.not_applicable.length} not applicable)` : ''}`, 'verifier', verdict && verdict.passed ? '✅ passed' : `❌ ${verdict ? verdict.failures.length : '?'} failures`)
+  if (!verdict || verdict.passed || round === MAX_FIX_ROUNDS) break
+  // TKT-6: a missing tool or module is the environment's fault; fixers cannot repair it, so stop at once. So are
+  // Playwright tests that ran out of time twice, the second time alone, on an overloaded machine (T1.40): a fixer
+  // could only make them pass by weakening the test.
+  // Environment failures are left to the person; the other failures still go to their owners.
+  const fixable = offendersOf(verdict.failures.filter(f => !f.environment))
+  if (!fixable.length) {
+    log(`Environment failure (${verdict.failures.map(f => f.check).join(', ')}): no fix round, the person fixes the environment`)
+    break
+  }
+  if (verdict.failures.some(f => f.environment)) log(`Environment failures left to the person; the ${fixable.length} other failure(s) go to their owners`)
+  // L-34 b: a failure that names no file has no owner; a fix round for it would be spent for nothing.
+  const owned = fixable.filter(f => ownersOf(f).length > 0)
+  if (!owned.length) {
+    log(`Verify: no failure has an owner (${fixable.map(f => f.file || f.check).join(', ')}): no fix round, the person decides`)
+    break
+  }
+  await fixRound(owned, 'Verify')
+  if (planChanges.length) break
+}
+const environmentFailure = Boolean(verdict && !verdict.passed && verdict.failures.some(f => f.environment))
+
+phase('Review')
+// TKT-12: round 1 reviews the whole ticket; later rounds only confirm the fixes. Only blocking findings are fixed;
+// follow-ups are recorded and never hold the merge.
+let review = null
+let blocking = []
+const followUps = []
+function keep(findings) {
+  for (const f of findings.filter(x => x.severity !== 'blocking')) {
+    if (!followUps.some(x => x.file === f.file && x.change === f.change)) followUps.push(f)
+  }
+  return findings.filter(x => x.severity === 'blocking')
+}
+// LV-P0-07: a re-run whose previous run stopped on blocking findings (review-findings.json, read at the gate) continues
+// with the confirm-only review of those findings, from the tree that review saw: there is never a new full review
+// (P0 paid 8 extra full opus reviews for it). The tree the last review saw is kept for the next re-run.
+let lastReviewedTree = ''
+if (pushOnly) log('Review skipped: it was done before the person reviewed the code (TKT-18)')
+if (verdict && verdict.passed && !pushOnly && !planChanges.length) {
+  let reviewedTree = null
+  if (openReview) {
+    blocking = openReview.blocking
+    reviewedTree = openReview.tree
+    log(`Review continues from the previous run: ${blocking.length} blocking finding(s) to confirm, no new full review (TKT-12)`)
+    note(`Review continued: ${blocking.length} blocking finding(s) of the previous run to confirm`, 'reviewer', '🔁')
+  }
+  for (let round = 0; round <= MAX_FIX_ROUNDS; round++) {
+    const confirm = round > 0 || Boolean(openReview)
+    const fixes = reviewedTree
+      ? `python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID} --from ${reviewedTree} (if that tree is gone, read the findings against python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID})`
+      : `python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID}`
+    const prompt = inHome(!confirm
+      ? `Review ticket ${ID} (mode: full review): its uncommitted work, python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID}, against docs/tickets/${ID}/TICKET.md. ` +
+        `Assumptions reported by the agents: ${JSON.stringify(assumptions)}. ` +
+        `Decisions reported by the agents: ${JSON.stringify(decisions)}. ` +
+        `In file of each finding name every file the fix must change, tests included, separated by spaces (L-34). ` +
+        `Return in note the short review note, following .claude/skills/ticket/templates/REVIEW.md.`
+      : `Review ticket ${ID} (mode: confirm fixes, round ${round + 1}${openReview ? ', continuing the review of the previous run' : ''}). Previous blocking findings: ${JSON.stringify(blocking)}. ` +
+        `The fixes are in ${fixes}. Report, as blocking, only (a) a previous blocking finding that is not resolved, ` +
+        `and (b) a blocking defect introduced by that diff. Anything else is a follow-up. List in resolved the previous findings now fixed. ` +
+        `In file of each finding name every file the fix must change, tests included, separated by spaces (L-34). ` +
+        `Return in note the short review note, following .claude/skills/ticket/templates/REVIEW.md.`)
+    lastReviewedTree = currentTree
+    review = await agent(prompt, { agentType: 'reviewer', schema: REVIEW, phase: 'Review', label: `reviewer round ${round + 1}` })
+    if (!review) break
+    blocking = keep(review.findings)
+    note(`Review ${round + 1} (${confirm ? 'confirm fixes' : 'full'})`, 'reviewer',
+      `${blocking.length ? '⚠️' : '✅'} ${blocking.length} blocking, ${review.findings.length - blocking.length} follow-ups`)
+    if (!blocking.length || round === MAX_FIX_ROUNDS) break
+    reviewedTree = currentTree
+    await fixRound(blocking.map(f => ({ file: f.file, check: f.rule, detail: f.change })), 'Review')
+    if (planChanges.length) break
+    verdict = await agent(verifyPrompt(), { agentType: 'verifier', schema: VERDICT, phase: 'Review', label: `verifier after review ${round + 1}` })
+    if (!verdict || !verdict.passed) break
+  }
+}
+if (followUps.length) log(`${followUps.length} follow-up(s) recorded, not blocking (TKT-12)`)
+
+// Finish -------------------------------------------------------------------------------------------------------
+// TKT-5: nothing is committed before this point. The documents are written first, so that the ticket's single commit
+// holds them with the work. TKT-18: the run that completes the work stops here for the person to review the code; only
+// a run after they approved the push (pushOnly) makes the commit and the push, the last writes of the ticket.
+phase('Finish')
+const done = Boolean(verdict && verdict.passed && (pushOnly || (review && blocking.length === 0)))
+const followUpRows = followUps.map(f => ({ file: f.file, change: f.change }))
+// LV-P0-09: the closing rows are noted like every other, and progress.py event writes them all in one runner step,
+// with the timings when the run stops here. It runs before the scribe, which adds the follow-ups to the same file.
+if (done && !pushOnly) note(`Waiting for the person's code review: nothing is committed or pushed until PLAN.md says ${PUSH_APPROVED} (TKT-18)`, 'workflow', '👀')
+if (!done) {
+  const reason = planChanges.length ? 'a fixer blocked, or a hand-off refused as a whole, by a file no task of the approved plan owns, plan change needed (TKT-19)'
+    : environmentFailure ? 'environment problem (missing tool or module, Playwright timeouts on an overloaded machine, or checks.py past its Bash timeout), the person fixes the environment and re-runs'
+    : !verdict ? 'the verifier did not report'
+    : !verdict.passed ? 'checks failing'
+    : 'blocking review findings left after the fix rounds; the person decides'
+  const open = verdict && !verdict.passed
+    ? verdict.failures.map(f => `${f.check} ${f.file}: ${f.detail}`)
+    : blocking.map(f => `${f.file}: ${f.change}`)
+  note(`Stopped: ${reason}${open.length ? `. Open: ${open.map(o => o.slice(0, 300)).join('; ')}` : ''}`, 'workflow', '❌')
+  note(`Work left uncommitted in ${HOME} on feature/tickets; /ticket-run ${ID} continues it`, 'workflow', '⚠️')
+}
+await recordEvents(progress, done ? [] : [{ name: 'timings', command: TIMINGS }], { phase: 'Finish', label: `events ${ID}` })
+// The scribe keeps what needs writing rather than appending: TICKET.md's status, PLAN.md's Push line, REVIEW.md, the
+// review state and the follow-ups. A run with none of them (a push run, a stop in Verify) calls no scribe.
+const scribeTasks = [
+  done && !pushOnly
+    ? `Set TICKET.md status to "✅ Done". In docs/tickets/${ID}/PLAN.md, put the line "${PUSH_AWAITING}" on its own paragraph right after ` +
+      `the "**Plan:**" status line, replacing any line that starts with "**Push:**" (TKT-18).`
+    : '',
+  review ? `Write docs/tickets/${ID}/REVIEW.md exactly from the note of the last review: ${JSON.stringify(review.note)}.` : '',
+  // TKT-12, LV-P0-07: the blocking findings left open and the tree the last review saw, read back at the next gate.
+  review ? `Write ${REVIEW_STATE} with exactly this JSON and nothing else, replacing the file if it exists: ${JSON.stringify({ tree: lastReviewedTree, blocking })}.` : '',
+  followUps.length ? `Add a section "## 🔜 Follow-ups" to PROGRESS.md listing these non-blocking findings, one row each (file, what to change): ${JSON.stringify(followUpRows)}.` : '',
+].filter(Boolean)
+const scribeWork = scribeTasks.length
+  ? agent(inHome(`Ticket ${ID}: ${scribeTasks.join(' ')} The Events table is already written: add no row to it.`),
+    { agentType: 'scribe', phase: 'Finish', label: `scribe ${ID}` })
+  : Promise.resolve(null)
+let finished = null
+let awaitingReview = false
+if (done) {
+  if (pushOnly) {
+    await scribeWork
+  } else {
+    // TKT-14: EXPLAIN.md and IMPLEMENTATION.md are written beside the scribe's documents (different files).
+    await Promise.all([
+      scribeWork,
+      agent(inHome(
+        `Ticket ${ID} is done; its work is uncommitted in the main checkout on feature/tickets (python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID} shows only its own files). Write docs/tickets/${ID}/EXPLAIN.md and ` +
+        `docs/tickets/${ID}/IMPLEMENTATION.md following your instructions and the templates of .claude/skills/ticket/templates/. ` +
+        `Decisions reported by the agents: ${JSON.stringify(decisions)}. ` +
+        `Assumptions accepted by the reviewer: ${JSON.stringify(review.assumptions_accepted)}. ` +
+        `Review note: ${JSON.stringify(review.note)}. ` +
+        `Follow-ups (for EXPLAIN.md): ${JSON.stringify(followUpRows)}.`),
+        { agentType: 'explainer', phase: 'Finish', label: `explainer ${ID}` },
+      ),
+    ])
+  }
+  // TKT-14: every file and line of EXPLAIN.md and IMPLEMENTATION.md is a working clickable link. ticket_tree.py docs
+  // checks it deterministically; the explainer fixes what it reports once, and finish refuses to commit otherwise. After
+  // the person's review it runs again, because a change they made can leave the table of changes out of date.
+  for (let round = 0; round <= 1; round++) {
+    const docsCheck = await runExactly(HOME, `python3 .claude/scripts/tickets/ticket_tree.py docs --ticket ${ID}`,
+      { exit: 0, quiet: true }, { phase: 'Finish', label: `docs check ${ID} ${round + 1}` },
+    )
+    log(`Documents check ${round + 1}: ${docsCheck && docsCheck.passed ? 'passed' : `${docsCheck ? docsCheck.problems.length : '?'} problem(s)`}`)
+    if (!docsCheck || docsCheck.passed || round === 1) break
+    await agent(inHome(
+      `Ticket ${ID}: fix only these problems of docs/tickets/${ID}/EXPLAIN.md and IMPLEMENTATION.md, so that every file and line ` +
+      `they mention is a clickable link that opens it (TKT-14); when the table of changes is out of date, rewrite it with ` +
+      `python3 .claude/scripts/tickets/ticket_tree.py changes --ticket ${ID} --write. Then run python3 .claude/scripts/tickets/ticket_tree.py docs --ticket ${ID} until it prints nothing: ` +
+      `${JSON.stringify(docsCheck.problems)}`),
+      { agentType: 'explainer', phase: 'Finish', label: `explainer ${ID} (fix links)` },
+    )
+  }
+  if (pushOnly) {
+    finished = await agent(inHome(
+      `Ticket ${ID} is done and the person reviewed its code and approved the push (TKT-18). First run ${TIMINGS}, ` +
+      `then python3 .claude/scripts/tickets/ticket_tree.py finish --ticket ${ID}: the ticket's single commit on feature/tickets, holding only its own files ` +
+      `(the other running tickets stay uncommitted), pushed, with the pull request of feature/tickets to develop opened or updated (Closes its issue, ` +
+      `label automerge); GitHub merges it once CI passes (TKT-15). ` +
+      `Never push or merge yourself. Put anything that stops it in blocked, the commit in tree, and the pull request's URL in pull_request.`),
+      { agentType: 'integrator', schema: MERGE, phase: 'Finish', label: `integrator finish ${ID}` },
+    )
+  } else {
+    awaitingReview = true
+    // LV-P0-04: the timings are one fixed command, for the runner rather than a scribe. Commit nothing (TKT-18).
+    const timings = await runExactly(HOME, TIMINGS, { exit: 0, quiet: false }, { phase: 'Finish', label: `timings ${ID}` })
+    if (!timings || !timings.passed) log(`progress.py timings did not write PROGRESS.md (exit ${timings ? timings.exit_code : '?'}): ${timings ? timings.problems.join(' | ') : 'no report'}`)
+  }
+} else {
+  await scribeWork
+}
+const merged = Boolean(finished && !finished.blocked.length)
+// TKT-19: a fix round whose hand-off was refused by a file no task owns stops the run for a plan change (L-44).
+const planChange = planChanges.length ? planChangeOf(verdict && verdict.passed ? 'Review' : 'Verify', planChanges, []) : null
+const pullRequest = finished && finished.pull_request ? finished.pull_request : ''
+
+return {
+  ticket: ID,
+  done,
+  published: merged,
+  home: HOME,
+  pullRequest,
+  tasks: tasks.length,
+  waves: waveCount,
+  checks: verdict ? (verdict.passed ? 'passed' : `${verdict.failures.length} failing`) : 'not run',
+  review: review ? (blocking.length ? `${blocking.length} blocking left` : 'approved') : 'not run',
+  followUps: followUps.length,
+  reviewNote: review ? `docs/tickets/${ID}/REVIEW.md` : 'not written',
+  documents: done ? [`docs/tickets/${ID}/EXPLAIN.md`, `docs/tickets/${ID}/IMPLEMENTATION.md`] : [],
+  assumptions,
+  decisions: decisions.length,
+  awaitingReview,
+  ...(planChange ? { blockedBy: planChange.blockedBy, stopped: planChange.stopped } : {}),
+  next: planChange ? planChange.next
+    : awaitingReview
+    ? `Review the code before anything is committed or pushed (TKT-18): it is uncommitted in ${HOME} on feature/tickets ` +
+      `(python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID} shows only this ticket's files; VS Code's Source Control shows every running ticket), explained file by file in ` +
+      `${HOME}/docs/tickets/${ID}/EXPLAIN.md. When it suits you, change "${PUSH_AWAITING}" to "${PUSH_APPROVED}" in ` +
+      `${HOME}/docs/tickets/${ID}/PLAN.md and run /ticket-run ${ID}: it checks the code again, then commits and pushes it with its pull request.`
+    : merged ? (pullRequest
+      ? `Pull request ${pullRequest}: GitHub merges it into develop once CI passes, the issue closes and the card moves to 🏁 Done. Once every running ticket is merged, python3 .claude/scripts/tickets/tickets.py prune puts the main checkout back on develop.`
+      : `One commit on feature/tickets, merged into develop locally (no remote).`)
+    : done ? `The documents are written but the commit or the merge stopped: ${finished ? finished.blocked.join('; ') : 'the integrator did not report'}`
+    : environmentFailure ? `Fix the environment (see the failing checks in ${HOME}/docs/tickets/${ID}/PROGRESS.md), then run /ticket-run ${ID} again. The work stays uncommitted in ${HOME}.`
+    : `See ${HOME}/docs/tickets/${ID}/PROGRESS.md. The work stays uncommitted in ${HOME} on feature/tickets.`,
+}

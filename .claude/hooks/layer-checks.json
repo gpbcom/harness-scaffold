@@ -1,0 +1,108 @@
+{
+  "max_blocks": 2,
+  "rules": [
+    {
+      "name": "ruff check",
+      "match": "^(?:src|tests|\\.claude|\\.github)/.+\\.py$",
+      "run": [
+        "uv",
+        "run",
+        "ruff",
+        "check",
+        "{files}"
+      ]
+    },
+    {
+      "name": "ruff format",
+      "match": "^(?:src|tests|\\.claude|\\.github)/.+\\.py$",
+      "run": [
+        "uv",
+        "run",
+        "ruff",
+        "format",
+        "--check",
+        "{files}"
+      ]
+    },
+    {
+      "name": "mypy engine",
+      "match": "^src/.+\\.py$",
+      "run": [
+        "uv",
+        "run",
+        "mypy",
+        "src",
+        "tests",
+        "--exclude",
+        "^tests/(harness|ci)/"
+      ],
+      "skip_when_only_tests": true
+    },
+    {
+      "name": "pytest {1}",
+      "match": "(?!)",
+      "select": "python-tests",
+      "run": [
+        "uv",
+        "run",
+        "pytest",
+        "{1}",
+        "-q",
+        "-n",
+        "2",
+        "-o",
+        "verbosity_assertions=2",
+        "{basetemp}"
+      ],
+      "skip_when_only_tests": true,
+      "classify": "pytest"
+    },
+    {
+      "name": "pytest collect {1}",
+      "match": "(?!)",
+      "select": "test-roots",
+      "run": [
+        "uv",
+        "run",
+        "pytest",
+        "--collect-only",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "{files}"
+      ],
+      "only_when_only_tests": true,
+      "classify": "pytest-collect"
+    },
+    {
+      "name": "check_ticket {1}",
+      "match": "^docs/tickets/(T\\d{1,2}\\.\\d{2})/TICKET\\.md$",
+      "run": [
+        "python3",
+        ".claude/skills/ticket/scripts/check_ticket.py",
+        "{1}"
+      ]
+    },
+    {
+      "name": "check_plan {1}",
+      "match": "^docs/tickets/(T\\d{1,2}\\.\\d{2})/PLAN\\.md$",
+      "run": [
+        "python3",
+        ".claude/skills/ticket/scripts/check_plan.py",
+        "{1}"
+      ]
+    },
+    {
+      "name": "files of other open tickets",
+      "match": "(?!)",
+      "run": [],
+      "builtin": "ownership"
+    },
+    {
+      "name": "folder limit with open tickets",
+      "match": "(?!)",
+      "run": [],
+      "builtin": "structure"
+    }
+  ]
+}

@@ -1,0 +1,292 @@
+from __future__ import annotations
+
+# Standard library imports
+import json
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+# First-party imports
+from bootstrap_harness.layout.derived_files import DerivedFiles
+from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
+from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
+from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
+from bootstrap_harness.tickets.tree.models.scope_verdict import ScopeVerdict
+from bootstrap_harness.tickets.tree.scope.plan_additions import PlanAdditions
+from bootstrap_harness.tickets.tree.scope.task_scope import TaskScope
+from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
+from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
+
+
+class TicketIntegrator:
+    """The integration of the workers' hand-offs into the ticket's home, in the order given (TKT-5, TKT-11, TKT-16).
+
+    Attributes:
+        notes (List[str]): The notes for the person, in the order they arise: the command prints them on stderr.
+        git (TicketGit): Runs git.
+        trees (GitTrees): Writes the trees and patches.
+        states (TicketStates): Reads and writes the tickets' states.
+        homes (TicketHomes): Finds the tickets' homes.
+        derived (DerivedFiles): The files that belong to no ticket, redrawn after the hand-offs.
+        scope (TaskScope): Judges the files of a hand-off that its task does not list.
+        additions (PlanAdditions): Records the paths added to a task in ``PLAN.md`` and in 📝 Events.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - The hand-offs are applied in order, and the integration stops at the first conflict, with ``.rej`` files to
+          resolve by hand, then ``--resolved``. The integrated worktrees are removed and the task IDs recorded.
+        - **A file that another open ticket already owns is never applied nor taken as this ticket's own** (TKT-16,
+          L-34): it is listed under ``refused`` with its owner, and the rest of the hand-off is integrated.
+        - **A derived file belongs to no ticket** (TKT-16, TKT-29, D576): ``backend/models/importers.yaml`` and the
+          graph of a container folder are never applied from a hand-off nor recorded as the ticket's own. Once every
+          hand-off is in, they are written again in the shared checkout from what it holds, and listed under
+          ``derived``.
+        - **A hand-off's file its task does not list is judged against the plan** (TKT-19): a new path under the
+          task's own folders (a fixer's new module, or its own files moved to a new sub-folder) is applied, appended
+          to the task's ``files`` in ``PLAN.md`` and written in 📝 Events, listed under ``added``; a file of another
+          task, or a new path outside the task's folders, is never applied and is listed under ``refused`` with its
+          reason. Integrated again, an added path is the task's own and is added nothing twice (TKT-23).
+        - **A hand-off is never half-applied** (TKT-19): when one of its paths is refused (either side of a rename, an
+          addition, a deletion), nothing of it is applied, its task is not recorded as integrated, and it is listed
+          under ``blocked_handoffs`` with each refused path in ``blocked_by``, the patch kept in ``refused/``. In T1.12
+          K27's router was applied without the module it imports, outside K27's files, and a fixer's edits to the
+          importers of ``service/agent_run/`` without the renames that made that folder: the tree no longer loaded.
+    """
+
+    def __init__(
+        self,
+        notes: List[str],
+        git: Optional[TicketGit] = None,
+        trees: Optional[GitTrees] = None,
+        states: Optional[TicketStates] = None,
+        homes: Optional[TicketHomes] = None,
+        derived: Optional[DerivedFiles] = None,
+        scope: Optional[TaskScope] = None,
+        additions: Optional[PlanAdditions] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the integration.
+
+        Args:
+            notes (List[str]): The notes for the person, shared with the other parts of the command.
+            git (Optional[TicketGit]): Runs git. Defaults to a new one.
+            trees (Optional[GitTrees]): Writes the trees and patches. Defaults to new ones on ``git``.
+            states (Optional[TicketStates]): Reads and writes the states. Defaults to new ones on ``git``.
+            homes (Optional[TicketHomes]): Finds the homes. Defaults to new ones on ``git``.
+            derived (Optional[DerivedFiles]): The files that belong to no ticket. Defaults to new ones.
+            scope (Optional[TaskScope]): Judges a hand-off's files. Defaults to a new one on ``git`` and ``states``.
+            additions (Optional[PlanAdditions]): Records the paths added. Defaults to a new one on ``states``.
+            logger (Optional[Logger]): Logger instance.
+        """
+        self.notes = notes
+        self.git = git if git else TicketGit()
+        self.trees = trees if trees else GitTrees(self.git)
+        self.states = states if states else TicketStates(self.git)
+        self.homes = homes if homes else TicketHomes(self.git)
+        self.derived = derived if derived else DerivedFiles()
+        self.scope = scope if scope else TaskScope(self.git, self.states)
+        self.additions = additions if additions else PlanAdditions(self.states)
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _refusals(self, task: str, foreign: Dict[str, str], verdict: ScopeVerdict) -> List[JsonTypes.Value]:
+        """Return the entries of ``refused`` for one hand-off: another open ticket's files, then the plan's refusals.
+
+        Args:
+            task (str): The task ID of the hand-off.
+            foreign (Dict[str, str]): Each file another open ticket owns, with that ticket.
+            verdict (ScopeVerdict): The judgement of the hand-off against its task.
+
+        Returns:
+            List[JsonTypes.Value]: One entry per refused path, with its task, its owner and, for the plan's, its
+            reason.
+        """
+        self.logger.debug("Refusals: task %s, %d foreign.", task, len(foreign))
+        entries: List[JsonTypes.Value] = []
+        for name, owner in sorted(foreign.items()):
+            entries.append({"task": task, "file": name, "owner": owner})
+        for name, owner in sorted(verdict.refused.items()):
+            entries.append({"task": task, "file": name, "owner": owner, "reason": verdict.reasons[name]})
+        return entries
+
+    def _block(
+        self, top: Path, folder: Path, task: str, meta: JsonTypes.Object, verdict: ScopeVerdict
+    ) -> JsonTypes.Object:
+        """Set aside a hand-off with a path out of its task's scope, apply nothing of it, and say what blocks it.
+
+        Args:
+            top (Path): The ticket's home.
+            folder (Path): The ticket's state folder.
+            task (str): The task ID of the hand-off.
+            meta (JsonTypes.Object): The record of the hand-off, with its ``worktree`` and ``branch``.
+            verdict (ScopeVerdict): The judgement of the hand-off, with at least one refused path.
+
+        Returns:
+            JsonTypes.Object: The task and its ``blocked_by``: each refused path with the problem, as a worker
+            reports it.
+
+        Notes:
+            The patch and its record move from ``pending/`` to ``refused/``, numbered like ``applied/``, so that
+            the owner of a refused path can read the change, and the worker's worktree is removed (TKT-27): a retry
+            starts a new one.
+        """
+        slug = self.states.slug(task)
+        patch = folder / self.states.PENDING / f"{slug}.patch"
+        meta_path = patch.with_suffix(".json")
+        kept_folder = folder / self.states.REFUSED
+        kept_folder.mkdir(parents=True, exist_ok=True)
+        number = len(list(kept_folder.glob("*.patch"))) + 1
+        kept = kept_folder / f"{number:03d}-{slug}.patch"
+        patch.replace(kept)
+        if meta_path.is_file():
+            meta_path.replace(kept.with_suffix(".json"))
+        self.remove_worktree(top, meta)
+        blocked_by: List[JsonTypes.Value] = [
+            {
+                "file": name,
+                "problem": f"Out of the scope of {task}: {verdict.reasons[name]}. "  # noqa: E501
+                f"Nothing of its hand-off was applied, kept in {kept}.",
+            }
+            for name in sorted(verdict.refused)
+        ]
+        self.logger.warning(
+            "Applied nothing of the hand-off of %s: %d paths out of its scope (TKT-19).", task, len(blocked_by)
+        )
+        return {"task": task, "blocked_by": blocked_by}
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def remove_worktree(self, main: Path, meta: JsonTypes.Object) -> None:
+        """Remove a worker worktree and its harness branch once its hand-off is integrated or obsolete.
+
+        Args:
+            main (Path): The ticket's home.
+            meta (JsonTypes.Object): The record of the hand-off, with its ``worktree`` and ``branch``.
+        """
+        path = Path(str(meta.get("worktree") or ""))
+        if str(path) and path.exists() and path.resolve() != main.resolve():
+            code, _ = self.git.command(main, "worktree", "remove", "--force", str(path), check=False)
+            if code != 0:
+                self.logger.info("Could not remove the worktree %s.", path)
+                self.notes.append(f"note: could not remove the worktree {path}.")
+        branch = str(meta.get("branch") or "")
+        if branch.startswith(self.homes.WORKTREE_BRANCH_PREFIX) and self.git.branch_exists(main, branch):
+            self.git.command(main, "branch", "-D", branch, check=False)
+            self.logger.debug("Deleted the branch %s.", branch)
+
+    def integrate(self, top: Path, ticket: str, tasks: List[str], resolved: bool) -> Tuple[JsonTypes.Object, int]:
+        """Apply the hand-offs of the tasks to the ticket's home, in order, stopping at the first conflict.
+
+        Args:
+            top (Path): The checkout the command runs in.
+            ticket (str): The ticket ID.
+            tasks (List[str]): The task IDs, in task order.
+            resolved (bool): Whether the conflict of the first task was resolved by hand.
+
+        Returns:
+            Tuple[JsonTypes.Object, int]: The tasks integrated, the conflicts, the files refused, the hand-offs
+            refused as a whole with what blocks each, the paths added to their task, the tasks left, the derived files
+            written again and the tree of the integrated work; and 1 on a conflict, else 0.
+
+        Raises:
+            SETicketTreeError: When ``.rej`` files are left, or a task has no hand-off.
+        """
+        top = self.homes.require_home(top, ticket)
+        left = self.trees.rejects(top)
+        if left:
+            self.logger.error("Refused integrate: %d .rej files are left.", len(left))
+            raise SETicketTreeError(f"Resolve and delete these .rej files first: {', '.join(left)}.")
+        folder = self.states.state_dir(top, ticket)
+        state = self.states.load_state(top, ticket)
+        owners = self.states.owners_of_files(top, ticket)
+        done: List[JsonTypes.Value] = []
+        conflicts: List[JsonTypes.Value] = []
+        refused: List[JsonTypes.Value] = []
+        blocked: List[JsonTypes.Value] = []
+        added: List[JsonTypes.Value] = []
+        remaining = list(tasks)
+        containers = self.derived.container_folders(top)
+        applied_names: List[str] = []
+        while remaining:
+            task = remaining[0]
+            patch = folder / self.states.PENDING / f"{self.states.slug(task)}.patch"
+            meta_path = patch.with_suffix(".json")
+            if not patch.is_file():
+                self.logger.error("Refused integrate: %s has no hand-off.", task)
+                raise SETicketTreeError(f"No hand-off for {task}: the worker must run handoff --task {task}.")
+            meta: JsonTypes.Object = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.is_file() else {}
+            listed = meta.get("files") or []
+            statuses = [
+                line.split("\t") for line in (listed if isinstance(listed, list) else []) if isinstance(line, str)
+            ]
+            changed = [line[1:] for line in statuses]
+            listed_names = sorted({name for names in changed for name in names})
+            derived = [name for name in listed_names if self.derived.is_derived(name, containers)]
+            names = [name for name in listed_names if name not in derived]
+            foreign: Dict[str, str] = {}
+            for name in names:
+                owner = self.states.owner_of(name, owners)
+                if owner:
+                    foreign[name] = owner
+            verdict = self.scope.judge(
+                top, ticket, task, statuses, {*foreign, *derived}, str(meta.get("base_tree") or "HEAD")
+            )
+            if verdict.refused:
+                refused.extend(self._refusals(task, foreign, verdict))
+                blocked.append(self._block(top, folder, task, meta, verdict))
+                remaining.pop(0)
+                continue
+            excluded = [f"--exclude={name}" for name in [*foreign, *derived]]
+            if not resolved and patch.stat().st_size:
+                apply = ["apply", "--binary", "--whitespace=nowarn", *excluded]
+                code, _ = self.git.command(top, *apply, "--check", str(patch), check=False)
+                if code != 0:
+                    self.git.command(top, *apply, "--reject", str(patch), check=False)
+                    conflicts.append({"task": task, "rejects": list(self.trees.rejects(top)), "patch": str(patch)})
+                    self.logger.info("The hand-off of %s conflicts.", task)
+                    break
+                self.git.command(top, *apply, str(patch))
+            refused.extend(self._refusals(task, foreign, verdict))
+            added.extend(dict(entry) for entry in self.additions.record(top, ticket, verdict.added))
+            kept = [name for name in names if name not in foreign]
+            applied = folder / self.states.APPLIED
+            applied.mkdir(parents=True, exist_ok=True)
+            number = len(list(applied.glob("*.patch"))) + 1
+            patch.replace(applied / f"{number:03d}-{self.states.slug(task)}.patch")
+            if meta_path.is_file():
+                meta_path.replace(applied / f"{number:03d}-{self.states.slug(task)}.json")
+            integrated = state.get("integrated")
+            state["integrated"] = [*(integrated if isinstance(integrated, list) else []), task]
+            paths = state.get(self.states.PATHS_KEY)
+            if isinstance(paths, list):
+                state[self.states.PATHS_KEY] = list(sorted({*(str(path) for path in paths), *kept}))
+            self.remove_worktree(top, meta)
+            applied_names += kept
+            done.append(task)
+            remaining.pop(0)
+            self.logger.info("Integrated %s of %s.", task, ticket)
+        written: List[str] = []
+        if not conflicts:
+            written, notes = self.derived.refresh(top, applied_names)
+            self.notes.extend(f"note: {note}" for note in notes)
+            state["base"] = self.git.head(top)
+            state["tree"] = self.trees.snapshot(top)
+            self.trees.write_patch(top, str(state["base"]), str(state["tree"]), folder / self.states.INTEGRATED_PATCH)
+        self.states.save_state(top, ticket, state)
+        result: JsonTypes.Object = {
+            "integrated": done,
+            "conflicts": conflicts,
+            "refused": refused,
+            "blocked_handoffs": blocked,
+            "added": added,
+            "remaining": list(remaining),
+            "derived": list(written),
+            "tree": state.get("tree") or "",
+        }
+        return result, 1 if conflicts else 0

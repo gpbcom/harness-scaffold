@@ -19,7 +19,7 @@ class ImportGroupScanner(RuleScanner):
     STANDARD: ClassVar[str] = "# Standard library imports"
     THIRD_PARTY: ClassVar[str] = "# Third-party imports"
     FIRST_PARTY: ClassVar[str] = "# First-party imports"
-    FIRST_PARTY_NAMES: ClassVar[Tuple[str, ...]] = ("hscaffold", "tests")
+    FIRST_PARTY_NAMES: ClassVar[Tuple[str, ...]] = ("hscaffold", "tests", "bootstrap_harness")
 
     def _group_of(self, node: ast.stmt) -> Optional[str]:
         if isinstance(node, ast.ImportFrom):

@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from typing import ClassVar, List, Optional, Tuple
+
+# First-party imports
+from bootstrap_harness.checks.kinds.code_check import CodeCheck
+from bootstrap_harness.checks.kinds.python_packages import PythonPackages
+from bootstrap_harness.checks.ticket_checks import TicketChecks
+
+
+class PythonChecks(CodeCheck):
+    """The checks of the Python files a ticket changed: ruff, mypy and pytest, as ``AGENT.md`` and CI run them.
+
+    Attributes:
+        PROJECT_PREFIXES (Tuple[str, ...]): The folders of Python code that ruff checks.
+        HARNESS_PREFIXES (Tuple[str, ...]): The folders of the harness and CI Python, which CI's harness job checks and
+            tests.
+        WORKSPACE_FILES (Tuple[str, ...]): The files every job of CI depends on.
+        ENGINE_MYPY (Tuple[str, ...]): The mypy arguments of CI's engine job.
+        ENGINE_IGNORES (Tuple[str, ...]): What CI's engine job leaves out of pytest: the harness's own tests.
+        packages (PythonPackages): The Python packages, their test folders and the pytest command.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - A change under ``src/`` or ``tests/`` (the harness's tests aside) gets what CI's engine job runs: ``mypy src
+          tests`` and ``pytest tests`` without ``tests/harness`` and ``tests/ci``.
+        - A change under ``.claude/``, ``.github/``, ``tests/harness`` or ``tests/ci`` gets what CI's harness job runs:
+          ruff and ``pytest tests/harness tests/ci``, with ``tests/conventions``, which judges that code too. The
+          harness job runs no mypy.
+        - A change to ``pyproject.toml`` or ``uv.lock`` reaches every job, so it gets both.
+    """
+
+    PROJECT_PREFIXES: ClassVar[Tuple[str, ...]] = ("src/", "tests/", ".claude/", ".github/")
+    HARNESS_PREFIXES: ClassVar[Tuple[str, ...]] = (".claude/", ".github/", "tests/harness/", "tests/ci/")
+    WORKSPACE_FILES: ClassVar[Tuple[str, ...]] = ("pyproject.toml", "uv.lock")
+    ENGINE_MYPY: ClassVar[Tuple[str, ...]] = ("src", "tests", "--exclude", "^tests/(harness|ci)/")
+    ENGINE_IGNORES: ClassVar[Tuple[str, ...]] = ("--ignore=tests/harness", "--ignore=tests/ci")
+
+    def __init__(self, packages: Optional[PythonPackages] = None, logger: Optional[Logger] = None) -> None:
+        """Create the Python checks.
+
+        Args:
+            packages (Optional[PythonPackages]): The Python packages. Defaults to new ones.
+            logger (Optional[Logger]): Logger instance.
+        """
+        self.packages = packages if packages else PythonPackages()
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def apply(self, checks: TicketChecks, changed: List[str]) -> None:
+        """Run ruff, mypy and pytest on the Python files the ticket changed, as CI's jobs do.
+
+        Args:
+            checks (TicketChecks): The checks of the ticket.
+            changed (List[str]): The files the ticket changed.
+        """
+        root = checks.root
+        files = [
+            f for f in changed if f.endswith(".py") and f.startswith(self.PROJECT_PREFIXES) and (root / f).exists()
+        ]
+        workspace = any(f in self.WORKSPACE_FILES for f in changed)
+        if not files and not workspace:
+            checks.skip("python", "no Python project file changed")
+            return
+        if files:
+            checks.check("ruff check", ["uv", "run", "ruff", "check", *files], files[0])
+            checks.check("ruff format", ["uv", "run", "ruff", "format", "--check", *files], files[0])
+        harness = workspace or any(f.startswith(self.HARNESS_PREFIXES) for f in files)
+        engine = workspace or any(
+            f.startswith(("src/", "tests/")) and not f.startswith(self.HARNESS_PREFIXES) for f in files
+        )
+        if engine:
+            if self.packages.source_folders(root):
+                checks.check("mypy", ["uv", "run", "mypy", *self.ENGINE_MYPY], "src")
+            else:
+                checks.skip("mypy", "not run, no source folder of a Python package in the tree")
+            tests = self.packages.ENGINE_TESTS
+            if (root / tests).is_dir():
+                checks.check("pytest", self.packages.pytest_command(tests, root, self.ENGINE_IGNORES), tests)
+            else:
+                checks.skip("pytest", "no test folder in the tree")
+        if harness:
+            folders = [f for f in self.packages.HARNESS_TESTS if (root / f).is_dir()]
+            if folders:
+                checks.check(
+                    "pytest harness", self.packages.pytest_command(folders[0], root, tuple(folders[1:])), folders[0]
+                )
+            conventions = self.packages.CONVENTIONS
+            if not engine and (root / conventions).is_dir():
+                checks.check("pytest conventions", self.packages.pytest_command(conventions, root), conventions)
+        self.logger.debug("Checked %d Python files.", len(files))

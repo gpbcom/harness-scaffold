@@ -1,0 +1,8 @@
+{
+    "repo": "gpbcom/harness-scaffold",
+    "owner": "gpbcom",
+    "owner_type": "user",
+    "project_title": "Harness-Scaffold roadmap",
+    "product": "Harness-Scaffold",
+    "image_prefix": "ghcr.io/gpbcom/harness-scaffold"
+}

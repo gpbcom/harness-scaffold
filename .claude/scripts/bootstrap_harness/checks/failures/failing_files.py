@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+# Standard library imports
+import re
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, List, Optional, Tuple
+
+# First-party imports
+from bootstrap_harness.layout.backend_layout import BackendLayout
+
+
+class FailingFiles:
+    """The routing of a failed check to the ticket's files its output names, so that the right task fixes it.
+
+    Attributes:
+        FAILING_FILES_MAX (int): The most files one failure goes to.
+        HIT_LINES_MAX (int): The most output lines kept for one file.
+        LIST_LINE_FILES (int): The most changed files a line may name and still be a failure, not a list.
+        PRINTED_PATH (re.Pattern[str]): A path of at least two components, as a tool prints it.
+        IMAGE_TESTS (str): The folder of a package's image tests.
+        ERROR_LINE (re.Pattern[str]): A line of pytest's failure explanation, which starts with ``E``.
+        EXCERPT_MAX (int): The most characters kept of a line for one of the several files it names.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - A tool reports the file it fails on (``backend/services/sales/tests/service/test_x.py:27:18``), which is
+          rarely the first file it was given (L-32).
+        - **A line of pytest's failure explanation is a failure, however many files it names** (L-45): a convention
+          test asserts that its list of offenders is empty (``assert not [...]``), so its ``E`` line names every
+          offending file. Read as a list, it sent the failure to none of them. Each file named by a line that names
+          several keeps only its own part of the line, from its path to the next file's, so that its fixer reads its
+          own offence first.
+    """
+
+    FAILING_FILES_MAX: ClassVar[int] = 10
+    HIT_LINES_MAX: ClassVar[int] = 12
+    LIST_LINE_FILES: ClassVar[int] = 2
+    PRINTED_PATH: ClassVar[re.Pattern[str]] = re.compile(r"[\w.\-]+(?:/[\w.\-]+)+")
+    IMAGE_TESTS: ClassVar[str] = "/tests/image/"
+    ERROR_LINE: ClassVar[re.Pattern[str]] = re.compile(r"^E\s")
+    EXCERPT_MAX: ClassVar[int] = 400
+
+    def __init__(self, logger: Optional[Logger] = None) -> None:
+        """Create the routing.
+
+        Args:
+            logger (Optional[Logger]): Logger instance.
+        """
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _position(self, line: str, name: str) -> int:
+        """Return where a line names a changed file.
+
+        Args:
+            line (str): A line of the output.
+            name (str): A changed file the line names.
+
+        Returns:
+            int: The index of its path in the line, whole or printed from a package root, or -1.
+        """
+        if name in line:
+            return line.index(name)
+        printed = [path for path in self.PRINTED_PATH.findall(line) if name.endswith("/" + path)]
+        self.logger.debug("%s is printed from a package root in %d places.", name, len(printed))
+        return line.index(printed[0]) if printed else -1
+
+    def _excerpt(self, line: str, name: str, changed: List[str]) -> str:
+        """Return the part of a line about one changed file, when the line names several (L-45).
+
+        Args:
+            line (str): A line of the output that names ``name``.
+            name (str): The changed file.
+            changed (List[str]): The files the ticket changed.
+
+        Returns:
+            str: The line itself when it names no other changed file, else the text from the file's path to the next
+            changed file's path, at most ``EXCERPT_MAX`` characters.
+        """
+        start = self._position(line, name)
+        others = [self._position(line, other) for other in changed if other != name and self.names_file(line, other)]
+        later = [index for index in others if index > start]
+        if start < 0 or not others:
+            self.logger.debug("The line names no other changed file than %s.", name)
+            return line
+        end = min(later) if later else len(line)
+        self.logger.debug("The line names %d other changed files: %s is cut out.", len(others), name)
+        return line[start:end].rstrip(" ,'\"[]")[: self.EXCERPT_MAX]
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def names_file(self, line: str, name: str) -> bool:
+        """Tell whether an output line names a changed file (L-34 d).
+
+        Args:
+            line (str): A line of the output.
+            name (str): A changed file.
+
+        Returns:
+            bool: True when the line holds the whole path, or a path printed from a package root that the changed
+            file's path ends with (``src/app.ts`` names ``frontend/backoffice/src/app.ts``).
+        """
+        if name in line:
+            return True
+        named = any(name.endswith("/" + printed) for printed in self.PRINTED_PATH.findall(line))
+        self.logger.debug("The line names %s from a package root: %s.", name, named)
+        return named
+
+    def failing_files(self, out: str, changed: List[str]) -> List[Tuple[str, str]]:
+        """Return the ticket's files a failed check's output names, each with the output lines that name it (L-32).
+
+        Args:
+            out (str): The output of the check.
+            changed (List[str]): The files the ticket changed.
+
+        Returns:
+            List[Tuple[str, str]]: Each file named, in the order of ``changed``, with its lines.
+
+        Notes:
+            A line naming many of the ticket's files is a list (an echoed command, a list of files checked), not a
+            failure, unless it is a line of pytest's failure explanation, which lists the offenders of a test (L-45).
+            More than ``FAILING_FILES_MAX`` files are cut to that many, with a warning: the next round gets the rest.
+        """
+        lines = [
+            line
+            for line in out.splitlines()
+            if self.ERROR_LINE.match(line)
+            or sum(self.names_file(line, name) for name in changed) <= self.LIST_LINE_FILES
+        ]
+        found: List[Tuple[str, str]] = []
+        for name in sorted(changed, key=len, reverse=True):
+            hits = [self._excerpt(line, name, changed) for line in lines if self.names_file(line, name)]
+            if hits and not any(name in other for other, _ in found):
+                found.append((name, "\n".join(hits[: self.HIT_LINES_MAX])))
+        order = {name: index for index, name in enumerate(changed)}
+        if len(found) > self.FAILING_FILES_MAX:
+            self.logger.warning(
+                "The output names %d changed files: the failure goes to the first %d.",
+                len(found),
+                self.FAILING_FILES_MAX,
+            )
+        return sorted(found, key=lambda pair: order.get(pair[0], 0))[: self.FAILING_FILES_MAX]
+
+    def image_test_dockerfiles(self, out: str, files: List[str], root: Path) -> List[str]:
+        """Return the Dockerfile of each package whose image tests (``<package>/tests/image/``) a failed check names.
+
+        Args:
+            out (str): The output of the check.
+            files (List[str]): The files the failure goes to.
+            root (Path): The tree the check ran in.
+
+        Returns:
+            List[str]: The Dockerfiles.
+
+        Notes:
+            An image test builds the package's image and starts it: when it fails, the cause is as often the
+            ``Dockerfile`` as the test (T0.14: the service crashed in its container, and the fix rounds went to the
+            test only). The failure goes to the owners of both. The paths are those of the failure and those the output
+            prints, absolute ones included (a traceback in the clean tree).
+        """
+        printed = ["/" + path for path in [*files, *self.PRINTED_PATH.findall(out)] if self.IMAGE_TESTS in "/" + path]
+        found = []
+        for package in BackendLayout(root).package_folders():
+            if (root / package / "Dockerfile").is_file() and any(
+                f"/{package}{self.IMAGE_TESTS}" in path for path in printed
+            ):
+                found.append(f"{package}/Dockerfile")
+        self.logger.debug("%d Dockerfiles share the failure of an image test.", len(found))
+        return found

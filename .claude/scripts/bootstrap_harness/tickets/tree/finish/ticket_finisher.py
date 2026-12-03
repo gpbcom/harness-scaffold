@@ -1,0 +1,300 @@
+from __future__ import annotations
+
+# Standard library imports
+import fcntl
+import json
+import shutil
+import tempfile
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, Dict, List, Optional
+
+# First-party imports
+from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.tickets.tree.documents.changes_table import ChangesTable
+from bootstrap_harness.tickets.tree.documents.ticket_documents import TicketDocuments
+from bootstrap_harness.tickets.tree.finish.commit_trailers import CommitTrailers
+from bootstrap_harness.tickets.tree.finish.local_merge import LocalMerge
+from bootstrap_harness.tickets.tree.finish.lock_rebuilder import LockRebuilder
+from bootstrap_harness.tickets.tree.finish.ticket_publisher import TicketPublisher
+from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
+from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
+from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
+from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
+from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
+from bootstrap_harness.tickets.tree.work.ticket_integrator import TicketIntegrator
+
+
+class TicketFinisher:
+    """The one commit of a finished ticket on the shared branch, then its push or its local merge (TKT-5, TKT-15).
+
+    Attributes:
+        FINISH_LOCK (str): The lock, in the state folder, that lets one finish run at a time.
+        BLOB_MODE (str): The mode a rebuilt or derived file is committed with when the index holds no mode for it.
+        notes (List[str]): The notes for the person, in the order they arise: the command prints them on stderr.
+        git (TicketGit): Runs git.
+        trees (GitTrees): Writes the trees.
+        states (TicketStates): Reads and removes the tickets' states.
+        homes (TicketHomes): Finds the tickets' homes.
+        table (ChangesTable): Rewrites the changes table before the commit.
+        documents (TicketDocuments): Checks the documents before the commit.
+        locks (LockRebuilder): Rebuilds the lock files from the ticket's own files.
+        publisher (TicketPublisher): Pushes the branch and opens its pull request.
+        merge (LocalMerge): Merges the branch into ``develop`` when there is no remote.
+        integrator (TicketIntegrator): Removes the worktrees of the hand-offs left.
+        signature (CommitTrailers): Writes the sign-off and the co-author lines that end the commit.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - The commit holds only the ticket's own files: it is built on a temporary index from ``HEAD`` and those
+          files, so the other running tickets' work is never staged (TKT-16).
+        - Once the commit is pushed or merged, the state is removed whatever the pull request step did: a failed pull
+          request step is reported under ``pull_request_error`` for the person to finish by hand.
+        - **A commit whose push failed is published by the next finish** (TKT-23): on 2026-11-28 GitHub refused a push
+          while ``automerge`` merged and deleted ``feature/tickets``, the commit stayed local, and a second finish
+          found nothing to commit.
+    """
+
+    FINISH_LOCK: ClassVar[str] = "finish.lock"
+    BLOB_MODE: ClassVar[str] = "100644"
+
+    def __init__(
+        self,
+        notes: List[str],
+        git: Optional[TicketGit] = None,
+        trees: Optional[GitTrees] = None,
+        states: Optional[TicketStates] = None,
+        homes: Optional[TicketHomes] = None,
+        table: Optional[ChangesTable] = None,
+        documents: Optional[TicketDocuments] = None,
+        locks: Optional[LockRebuilder] = None,
+        publisher: Optional[TicketPublisher] = None,
+        merge: Optional[LocalMerge] = None,
+        integrator: Optional[TicketIntegrator] = None,
+        signature: Optional[CommitTrailers] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the finish.
+
+        Args:
+            notes (List[str]): The notes for the person, shared with the other parts of the command.
+            git (Optional[TicketGit]): Runs git. Defaults to a new one.
+            trees (Optional[GitTrees]): Writes the trees. Defaults to new ones on ``git``.
+            states (Optional[TicketStates]): Reads the states. Defaults to new ones on ``git``.
+            homes (Optional[TicketHomes]): Finds the homes. Defaults to new ones on ``git``.
+            table (Optional[ChangesTable]): Rewrites the changes table. Defaults to a new one.
+            documents (Optional[TicketDocuments]): Checks the documents. Defaults to a new one on ``table``.
+            locks (Optional[LockRebuilder]): Rebuilds the locks. Defaults to a new one.
+            publisher (Optional[TicketPublisher]): Pushes the branch. Defaults to a new one.
+            merge (Optional[LocalMerge]): Merges the branch locally. Defaults to a new one.
+            integrator (Optional[TicketIntegrator]): Removes the worktrees. Defaults to a new one.
+            signature (Optional[CommitTrailers]): Writes the last lines of the commit. Defaults to new ones on ``git``.
+            logger (Optional[Logger]): Logger instance.
+        """
+        self.notes = notes
+        self.git = git if git else TicketGit()
+        self.trees = trees if trees else GitTrees(self.git)
+        self.states = states if states else TicketStates(self.git)
+        self.homes = homes if homes else TicketHomes(self.git)
+        self.table = table if table else ChangesTable(self.git, self.trees, self.states, self.homes)
+        self.documents = documents if documents else TicketDocuments(self.table)
+        self.locks = locks if locks else LockRebuilder(notes, git=self.git, trees=self.trees)
+        self.publisher = publisher if publisher else TicketPublisher(notes, self.git)
+        self.integrator = (
+            integrator if integrator else TicketIntegrator(notes, self.git, self.trees, self.states, self.homes)
+        )
+        self.signature = signature if signature else CommitTrailers(self.git)
+        self.merge = merge if merge else LocalMerge(notes, self.git, self.signature)
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _ticket_title(self, home: Path, ticket: str) -> str:
+        """Return the title of the ticket's ``TICKET.md``.
+
+        Args:
+            home (Path): The ticket's home.
+            ticket (str): The ticket ID.
+
+        Returns:
+            str: The title (``T0.07: Set up the continuous integration``), or the ticket ID.
+        """
+        self.logger.debug("Ticket title: home %s, ticket %s.", home, ticket)
+        ticket_md = home / self.states.ticket_folder(ticket) / "TICKET.md"
+        if ticket_md.is_file():
+            for line in ticket_md.read_text(encoding="utf-8").splitlines():
+                if line.startswith("# "):
+                    return line[2:].strip() or ticket
+        return ticket
+
+    def _commit_paths(
+        self, home: Path, paths: List[str], title: str, body: str, contents: Optional[Dict[str, bytes]] = None
+    ) -> str:
+        """Commit only some paths of the working tree on the current branch; every other change stays uncommitted.
+
+        Args:
+            home (Path): The ticket's home.
+            paths (List[str]): The ticket's own files.
+            title (str): The subject of the commit.
+            body (str): Its body.
+            contents (Optional[Dict[str, bytes]]): Files committed with this content instead of the working tree's.
+
+        Returns:
+            str: The commit.
+
+        Raises:
+            SETicketTreeError: When git has no identity to sign the commit off with, or a git step fails.
+
+        Notes:
+            - The message is the title, the body, then the sign-off and the co-author lines (DCO, D376): the
+              identity is read before anything is written, so a refusal leaves the branch as it was.
+            - The commit is built on a temporary index from ``HEAD`` and these paths, so the other tickets' work is
+              never staged; the real index then follows the new ``HEAD`` for these paths only. A file of ``contents``
+              (a rebuilt lock file, a formatted Python file, a redrawn graph) is committed with that content and the
+              mode the index gives it, so an executable script stays executable, and its working copy is left as it
+              is.
+        """
+        trailers = self.signature.trailers(home)
+        present = [
+            path
+            for path in paths
+            if path == "." or (home / path).exists() or self.git.command(home, "ls-tree", "HEAD", "--", path)[1]
+        ]
+        old = self.git.head(home)
+        with tempfile.TemporaryDirectory() as folder:
+            index = Path(folder) / "index"
+            self.git.command(home, "read-tree", "HEAD", index=index)
+            self.git.command(home, "add", "-A", "--", *present, index=index)
+            for name, content in (contents or {}).items():
+                blob_file = Path(folder) / "blob"
+                blob_file.write_bytes(content)
+                blob_id = self.git.command(home, "hash-object", "-w", str(blob_file))[1]
+                staged = self.git.command(home, "ls-files", "--stage", "--", name, index=index)[1].split()
+                mode = staged[0] if staged else self.BLOB_MODE
+                self.git.command(home, "update-index", "--add", "--cacheinfo", f"{mode},{blob_id},{name}", index=index)
+            tree = self.git.command(home, "write-tree", index=index)[1]
+        commit = self.git.command(home, "commit-tree", tree, "-p", old, "-m", title, "-m", body, "-m", trailers)[1]
+        branch = f"refs/heads/{self.git.current_branch(home)}"
+        self.git.command(home, "update-ref", "-m", f"ticket_tree finish: {title}", branch, commit, old)
+        self.git.command(home, "reset", "--quiet", "--", *present, *(contents or {}))
+        self.logger.info("Committed %s as %s.", title, commit)
+        return commit
+
+    def _cleanup_ticket(self, home: Path, ticket: str) -> None:
+        """Remove a finished ticket's state and the worktrees of its hand-offs (TKT-27).
+
+        Args:
+            home (Path): The ticket's home.
+            ticket (str): The ticket ID.
+        """
+        folder = self.states.state_dir(home, ticket)
+        pending = folder / self.states.PENDING
+        for meta_path in sorted(pending.glob("*.json")) if pending.is_dir() else []:
+            self.integrator.remove_worktree(home, json.loads(meta_path.read_text(encoding="utf-8")))
+        shutil.rmtree(folder, ignore_errors=True)
+        self.logger.debug("Removed the state of %s.", ticket)
+
+    def _unpublished_commit(self, home: Path, ticket: str) -> str:
+        """Return the ticket's commit on the shared branch when no remote branch holds it yet.
+
+        Args:
+            home (Path): The ticket's home.
+            ticket (str): The ticket ID.
+
+        Returns:
+            str: The commit, or an empty string.
+        """
+        self.logger.debug("Unpublished commit: home %s, ticket %s.", home, ticket)
+        code, listed = self.git.command(
+            home, "log", "--format=%H %s", "HEAD", "--not", f"--remotes={self.git.REMOTE}", check=False
+        )
+        for line in listed.splitlines() if code == 0 else []:
+            sha, _, subject = line.partition(" ")
+            if subject.startswith(f"{ticket}:"):
+                return sha
+        return ""
+
+    def _finish_locked(self, home: Path, ticket: str, open_pull_request: bool) -> JsonTypes.Object:
+        """Commit and publish the ticket, the finish lock held.
+
+        Args:
+            home (Path): The ticket's home.
+            ticket (str): The ticket ID.
+            open_pull_request (bool): Whether to open or update the pull request after the push.
+
+        Returns:
+            JsonTypes.Object: The commit, the home, the tasks, the locks rebuilt, and the push or merge.
+
+        Raises:
+            SETicketTreeError: When ``.rej`` files are left, nothing is to commit, the documents have problems, or a
+                step of the commit, the push or the merge fails.
+        """
+        left = self.trees.rejects(home)
+        if left:
+            self.logger.error("Refused finish: %d .rej files are left.", len(left))
+            raise SETicketTreeError(f"Resolve and delete these .rej files first: {', '.join(left)}.")
+        state = self.states.load_state(home, ticket)
+        paths = self.states.ticket_paths(state, ticket)
+        if not self.git.command(home, "diff", "--name-only", "HEAD", self.trees.snapshot(home), "--", *paths)[1]:
+            pending = self._unpublished_commit(home, ticket) if self.git.has_remote(home) else ""
+            if not pending:
+                self.logger.error("Refused finish: %s has nothing to commit.", ticket)
+                raise SETicketTreeError("There is nothing to commit for this ticket.")
+            resumed: JsonTypes.Object = {
+                "commit": pending,
+                "home": str(home),
+                "tasks": list(self.states.integrated_ids(state)),
+            }
+            resumed.update(self.publisher.publish(home, ticket, open_pull_request))
+            resumed["resumed"] = True
+            self._cleanup_ticket(home, ticket)
+            self.logger.info("Published the commit %s that an earlier finish made.", pending)
+            return resumed
+        self.table.regenerate(home, ticket)
+        problems = self.documents.problems(home, ticket)
+        if problems:
+            self.logger.error("Refused finish: the documents of %s have %d problems.", ticket, len(problems))
+            raise SETicketTreeError("Fix the ticket's documents before its commit (TKT-14):\n" + "\n".join(problems))
+        title = self._ticket_title(home, ticket)
+        tasks = self.states.integrated_ids(state)
+        locks, notes = self.locks.rebuilt_locks(home, paths)
+        self.notes.extend(f"note: {note}" for note in notes)
+        commit = self._commit_paths(home, paths, title, f"Tasks: {', '.join(tasks) or 'none recorded'}.", locks)
+        result: JsonTypes.Object = {"commit": commit, "home": str(home), "tasks": list(tasks)}
+        result["locks"] = {name: "rebuilt from the ticket's own files" for name in sorted(locks)}
+        if self.git.has_remote(home):
+            result.update(self.publisher.publish(home, ticket, open_pull_request))
+        else:
+            result.update(
+                {"pushed": False, "merge": self.merge.merge_locally(home, ticket), "branch": self.git.DEVELOP}
+            )
+        self._cleanup_ticket(home, ticket)
+        return result
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def finish(self, top: Path, ticket: str, open_pull_request: bool = True) -> JsonTypes.Object:
+        """Commit the ticket's own files once on the shared branch, then publish it or merge it locally.
+
+        Args:
+            top (Path): The checkout the command runs in.
+            ticket (str): The ticket ID.
+            open_pull_request (bool): Whether to open or update the pull request after the push.
+
+        Returns:
+            JsonTypes.Object: The commit, the home, the tasks, the locks rebuilt, and the push or merge.
+
+        Notes:
+            One finish runs at a time: a lock in the common git directory serialises them.
+        """
+        self.logger.debug("Finish: top %s, ticket %s.", top, ticket)
+        home = self.homes.require_home(top, ticket)
+        lock_path = self.git.common_dir(home) / self.states.STATE_FOLDER / self.FINISH_LOCK
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with lock_path.open("w", encoding="utf-8") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            return self._finish_locked(home, ticket, open_pull_request)

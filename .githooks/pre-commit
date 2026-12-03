@@ -1,0 +1,8 @@
+#!/bin/sh
+# GitFlow rules of Harness-Scaffold (TKT-15), turned on by: python3 .claude/scripts/tickets/tickets.py setup
+# The person, never an agent, steps outside them on purpose with HS_GITFLOW_BYPASS=1 (first push, release tag).
+# Once GitFlow lets the commit through, the staged Python files are formatted and the stale README graphs redrawn
+# (TKT-13, TKT-29). A ticket's commit is made by ticket_tree.py finish with git commit-tree, which runs no hook.
+scripts="$(dirname "$0")/../.claude/scripts/github"
+python3 "$scripts/gitflow.py" pre-commit "$@" || exit $?
+exec python3 "$scripts/tidy_staged.py"

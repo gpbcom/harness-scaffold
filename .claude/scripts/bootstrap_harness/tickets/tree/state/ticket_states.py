@@ -1,0 +1,213 @@
+from __future__ import annotations
+
+# Standard library imports
+import json
+import re
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, Dict, List, Optional
+
+# First-party imports
+from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
+
+
+class TicketStates:
+    """The state of each running ticket, ``<git common dir>/erp/<ID>/state.json``, and the files it owns (TKT-16).
+
+    Attributes:
+        TICKET_PATTERN (re.Pattern[str]): A ticket ID, such as ``T0.07``.
+        STATE_FOLDER (str): The folder of the states, in the common git directory.
+        STATE_FILE (str): The state of one ticket, in its folder.
+        PATHS_KEY (str): The key of the state that lists the ticket's own files.
+        PENDING (str): The folder of the hand-offs not integrated yet.
+        APPLIED (str): The folder of the hand-offs integrated.
+        REFUSED (str): The folder of the hand-offs refused as a whole, with a path out of their task's scope.
+        INTEGRATED_PATCH (str): The patch of the ticket's whole integrated work.
+        SLUG_PATTERN (re.Pattern[str]): The characters a task ID cannot keep in a file name.
+        git (TicketGit): Runs git.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - The state lives in the git directory shared by the main checkout and every worktree, so that a worker, the
+          integrator and the main session read the same one.
+        - A state written before TKT-16 has no ``paths``: the ticket owns the whole checkout (``["."]``), and it locks
+          no file of another ticket.
+    """
+
+    TICKET_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"^T\d{1,2}\.\d{2}$")
+    STATE_FOLDER: ClassVar[str] = "erp"
+    STATE_FILE: ClassVar[str] = "state.json"
+    PATHS_KEY: ClassVar[str] = "paths"
+    PENDING: ClassVar[str] = "pending"
+    APPLIED: ClassVar[str] = "applied"
+    REFUSED: ClassVar[str] = "refused"
+    INTEGRATED_PATCH: ClassVar[str] = "integrated.patch"
+    SLUG_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"[^A-Za-z0-9._-]+")
+
+    def __init__(self, git: Optional[TicketGit] = None, logger: Optional[Logger] = None) -> None:
+        """Create the access to the states.
+
+        Args:
+            git (Optional[TicketGit]): Runs git. Defaults to a new one.
+            logger (Optional[Logger]): Logger instance.
+        """
+        self.git = git if git else TicketGit()
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def ticket_folder(self, ticket: str) -> str:
+        """Return the ticket's folder.
+
+        Args:
+            ticket (str): The ticket ID.
+
+        Returns:
+            str: The folder, relative to the repository root, with a trailing slash.
+        """
+        return f"docs/tickets/{ticket}/"
+
+    def state_dir(self, top: Path, ticket: str) -> Path:
+        """Return the folder that holds the ticket's hand-offs and state, shared by every worktree.
+
+        Args:
+            top (Path): A checkout of the repository.
+            ticket (str): The ticket ID.
+
+        Returns:
+            Path: The folder.
+        """
+        return self.git.common_dir(top) / self.STATE_FOLDER / ticket
+
+    def load_state(self, top: Path, ticket: str) -> JsonTypes.Object:
+        """Return the ticket's state.
+
+        Args:
+            top (Path): A checkout of the repository.
+            ticket (str): The ticket ID.
+
+        Returns:
+            JsonTypes.Object: The state, or an empty one when the ticket has none.
+        """
+        self.logger.debug("Load state: top %s, ticket %s.", top, ticket)
+        path = self.state_dir(top, ticket) / self.STATE_FILE
+        if path.is_file():
+            loaded: JsonTypes.Object = json.loads(path.read_text(encoding="utf-8"))
+            return loaded
+        return {"ticket": ticket, "integrated": [], "tree": ""}
+
+    def save_state(self, top: Path, ticket: str, state: JsonTypes.Object) -> None:
+        """Write the ticket's state.
+
+        Args:
+            top (Path): A checkout of the repository.
+            ticket (str): The ticket ID.
+            state (JsonTypes.Object): The state.
+        """
+        folder = self.state_dir(top, ticket)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / self.STATE_FILE).write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+        self.logger.debug("Saved the state of %s.", ticket)
+
+    def open_states(self, top: Path) -> List[str]:
+        """Return the tickets that have a state: prepared, and not finished yet.
+
+        Args:
+            top (Path): A checkout of the repository.
+
+        Returns:
+            List[str]: The ticket IDs, sorted.
+        """
+        self.logger.debug("Open states: top %s.", top)
+        root = self.git.common_dir(top) / self.STATE_FOLDER
+        if not root.is_dir():
+            return []
+        return sorted(
+            path.name
+            for path in root.iterdir()
+            if self.TICKET_PATTERN.match(path.name) and (path / self.STATE_FILE).is_file()
+        )
+
+    def ticket_paths(self, state: JsonTypes.Object, ticket: str) -> List[str]:
+        """Return the ticket's own files: its folder and every file its tasks changed.
+
+        Args:
+            state (JsonTypes.Object): The ticket's state.
+            ticket (str): The ticket ID.
+
+        Returns:
+            List[str]: The files and folders, sorted, or ``["."]`` for a state written before TKT-16.
+        """
+        self.logger.debug("Ticket paths: ticket %s.", ticket)
+        recorded = state.get(self.PATHS_KEY)
+        if not isinstance(recorded, list):
+            return ["."]
+        return sorted({str(path) for path in recorded} | {self.ticket_folder(ticket)})
+
+    def owners_of_files(self, top: Path, ticket: str) -> Dict[str, str]:
+        """Return every file or folder another open ticket owns, with that ticket (TKT-16).
+
+        Args:
+            top (Path): A checkout of the repository.
+            ticket (str): The ticket asking, whose own files are left out.
+
+        Returns:
+            Dict[str, str]: Each file or folder with its owner, the states written before TKT-16 left out.
+        """
+        owners: Dict[str, str] = {}
+        for other in self.open_states(top):
+            if other == ticket:
+                continue
+            state = self.load_state(top, other)
+            if isinstance(state.get(self.PATHS_KEY), list):
+                for path in self.ticket_paths(state, other):
+                    owners.setdefault(path, other)
+        self.logger.debug("The other open tickets own %d files.", len(owners))
+        return owners
+
+    def owner_of(self, name: str, owners: Dict[str, str]) -> Optional[str]:
+        """Return the open ticket that owns a file: one it changed, or one under a folder it owns.
+
+        Args:
+            name (str): The file, relative to the repository.
+            owners (Dict[str, str]): The files of the other open tickets, from ``owners_of_files``.
+
+        Returns:
+            Optional[str]: The owner, or ``None``.
+        """
+        self.logger.debug("Owner of: name %s, %d owners.", name, len(owners))
+        for path, ticket in owners.items():
+            if name == path.rstrip("/") or name.startswith(path.rstrip("/") + "/"):
+                return ticket
+        return None
+
+    def integrated_ids(self, state: JsonTypes.Object) -> List[str]:
+        """Return the integrated task IDs.
+
+        Args:
+            state (JsonTypes.Object): The ticket's state.
+
+        Returns:
+            List[str]: The task IDs, once each, in order.
+        """
+        self.logger.debug("Integrated ids.")
+        seen: List[str] = []
+        recorded = state.get("integrated") or []
+        for task in recorded if isinstance(recorded, list) else []:
+            if isinstance(task, str) and task not in seen:
+                seen.append(task)
+        return seen
+
+    def slug(self, task: str) -> str:
+        """Return a file name for a task ID, which may hold a path (``FIX-backend/a.py``).
+
+        Args:
+            task (str): The task ID.
+
+        Returns:
+            str: The file name, without its suffix.
+        """
+        return self.SLUG_PATTERN.sub("_", task)

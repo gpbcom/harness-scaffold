@@ -1,0 +1,78 @@
+{
+    "env": {
+        "BASH_MAX_TIMEOUT_MS": "7200000"
+    },
+    "permissions": {
+        "allow": [
+            "Bash(python3 .claude/scripts/github/board.py show:*)",
+            "Bash(python3 .claude/scripts/tickets/tickets.py list:*)",
+            "Bash(python3 .claude/scripts/tickets/tickets.py check:*)"
+        ]
+    },
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "Bash",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard_git.py",
+                        "timeout": 10
+                    }
+                ]
+            },
+            {
+                "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard_ownership.py",
+                        "timeout": 10
+                    }
+                ]
+            }
+        ],
+        "PostToolUse": [
+            {
+                "matcher": "Edit|Write|MultiEdit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format_edited.py",
+                        "timeout": 120
+                    }
+                ]
+            }
+        ],
+        "SubagentStop": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check_touched.py",
+                        "timeout": 1800
+                    }
+                ]
+            }
+        ],
+        "SessionStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session/sync_branches.py",
+                        "timeout": 10
+                    }
+                ]
+            }
+        ]
+    },
+    "worktree": {
+        "baseRef": "head"
+    },
+    "statusLine": {
+        "type": "command",
+        "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/scripts/reports/statusline.py",
+        "padding": 0
+    }
+}

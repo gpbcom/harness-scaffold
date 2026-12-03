@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+# Standard library imports
+from pathlib import Path
+from typing import List, Tuple
+
+# First-party imports
+from bootstrap_harness.checks.kinds.python_checks import PythonChecks
+from bootstrap_harness.checks.kinds.python_packages import PythonPackages
+from bootstrap_harness.checks.ticket_checks import TicketChecks
+from tests.harness.checks.recording_commands import RecordingCommands
+
+SOURCE = "src/hscaffold/config/loader.py"
+TEST = "tests/config/test_loader.py"
+
+
+def python_run(root: Path, changed: List[str]) -> Tuple[List[List[str]], List[str]]:
+    for name in changed:
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text("", encoding="utf-8")
+    (root / "src").mkdir(exist_ok=True)
+    (root / "tests").mkdir(exist_ok=True)
+    runner = RecordingCommands()
+    checks = TicketChecks("T9.03", root, runner=runner, repository=root)
+    PythonChecks().apply(checks, changed)
+    return runner.commands, checks.not_applicable
+
+
+class TestChecksPython:
+    def test_an_engine_change_runs_ci_s_engine_job(self, tmp_path: Path) -> None:
+        commands, _ = python_run(tmp_path, [SOURCE])
+        assert ["uv", "run", "ruff", "check", SOURCE] in commands
+        assert ["uv", "run", "ruff", "format", "--check", SOURCE] in commands
+        assert ["uv", "run", "mypy", "src", "tests", "--exclude", "^tests/(harness|ci)/"] in commands
+        assert [
+            "uv",
+            "run",
+            "pytest",
+            "tests",
+            "-q",
+            "-n",
+            "2",
+            *PythonPackages.ASSERTIONS_IN_FULL,
+            "--ignore=tests/harness",
+            "--ignore=tests/ci",
+        ] in commands
+
+    def test_an_engine_change_runs_none_of_the_harness_commands(self, tmp_path: Path) -> None:
+        commands, _ = python_run(tmp_path, [SOURCE, TEST])
+        assert not any("--python-version" in command for command in commands)
+        assert not any("tests/harness" in command for command in commands)
+
+    def test_mypy_is_skipped_with_its_reason_when_the_tree_has_no_source_folder(self, tmp_path: Path) -> None:
+        root = tmp_path / "empty"
+        (root / "tests").mkdir(parents=True)
+        (root / TEST).parent.mkdir(parents=True)
+        (root / TEST).write_text("", encoding="utf-8")
+        runner = RecordingCommands()
+        checks = TicketChecks("T9.03", root, runner=runner, repository=root)
+        PythonChecks().apply(checks, [TEST])
+        assert not any("mypy" in command for command in runner.commands)
+        assert any(entry.startswith("mypy: not run") for entry in checks.not_applicable)
+
+    def test_a_change_with_no_python_file_runs_nothing(self, tmp_path: Path) -> None:
+        commands, skipped = python_run(tmp_path, [".claude/rules/tickets.md"])
+        assert commands == []
+        assert skipped == ["python: no Python project file changed"]

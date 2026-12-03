@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+class SEException(Exception):
+    """Base."""
+
+
+class SEError(Exception):
+    """Base."""
+
+
+class SEInvalidModelException(Exception):
+    """Base."""

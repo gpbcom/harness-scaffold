@@ -1,0 +1,8 @@
+from __future__ import annotations
+
+class SETicketError(Exception):
+    """Base class for every ticket error."""
+
+
+class SETicketMissingError(SETicketError):
+    """Raised when a ticket is missing."""

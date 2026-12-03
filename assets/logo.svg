@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 256" width="1080" height="256" role="img" aria-label="Harness-Scaffold">
+  <defs>
+    <linearGradient id="w1" gradientUnits="userSpaceOnUse" x1="284" y1="0" x2="640" y2="0">
+      <stop offset="0" stop-color="#00e5ff"/>
+      <stop offset="1" stop-color="#7c4dff"/>
+    </linearGradient>
+    <linearGradient id="w2" gradientUnits="userSpaceOnUse" x1="690" y1="0" x2="1046" y2="0">
+      <stop offset="0" stop-color="#ff2bd6"/>
+      <stop offset="0.6" stop-color="#ff6a3d"/>
+      <stop offset="1" stop-color="#ffb800"/>
+    </linearGradient>
+    <linearGradient id="dash" gradientUnits="userSpaceOnUse" x1="650" y1="0" x2="680" y2="0">
+      <stop offset="0" stop-color="#7c4dff"/>
+      <stop offset="1" stop-color="#ff2bd6"/>
+    </linearGradient>
+    <filter id="tglow" x="-10%" y="-40%" width="120%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <svg x="0" y="0" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="m-bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#2a0f5c"/>
+      <stop offset="0.55" stop-color="#120a33"/>
+      <stop offset="1" stop-color="#05061a"/>
+    </radialGradient>
+    <linearGradient id="m-neon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff2bd6"/>
+      <stop offset="0.5" stop-color="#ffb800"/>
+      <stop offset="1" stop-color="#00e5ff"/>
+    </linearGradient>
+    <linearGradient id="m-bars" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="64">
+      <stop offset="0" stop-color="#00e5ff"/>
+      <stop offset="1" stop-color="#7c4dff"/>
+    </linearGradient>
+    <linearGradient id="m-plank" gradientUnits="userSpaceOnUse" x1="76" y1="0" x2="180" y2="0">
+      <stop offset="0" stop-color="#ff2bd6"/>
+      <stop offset="1" stop-color="#ffb800"/>
+    </linearGradient>
+    <linearGradient id="m-bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff7b0"/>
+      <stop offset="1" stop-color="#ffb800"/>
+    </linearGradient>
+    <filter id="m-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="m-soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#m-bg)"/>
+  <polygon points="128,30 213,79 213,177 128,226 43,177 43,79" fill="none" stroke="url(#m-neon)" stroke-width="9" stroke-linejoin="round" filter="url(#m-glow)"/>
+  <g stroke="url(#m-bars)" stroke-width="9" stroke-linecap="round" filter="url(#m-soft)">
+    <line x1="88" y1="78" x2="88" y2="186"/>
+    <line x1="128" y1="66" x2="128" y2="198"/>
+    <line x1="168" y1="78" x2="168" y2="186"/>
+  </g>
+  <g stroke="url(#m-plank)" stroke-width="8" stroke-linecap="round" filter="url(#m-soft)">
+    <line x1="76" y1="104" x2="180" y2="104"/>
+    <line x1="76" y1="150" x2="180" y2="150"/>
+  </g>
+  <g stroke="#ff2bd6" stroke-opacity="0.75" stroke-width="4" stroke-linecap="round">
+    <line x1="88" y1="150" x2="128" y2="104"/>
+    <line x1="128" y1="150" x2="168" y2="104"/>
+    <line x1="88" y1="186" x2="128" y2="150"/>
+    <line x1="128" y1="186" x2="168" y2="150"/>
+  </g>
+  <g fill="#ffffff" filter="url(#m-glow)">
+    <circle cx="88" cy="104" r="7"/><circle cx="128" cy="104" r="7"/><circle cx="168" cy="104" r="7"/>
+    <circle cx="88" cy="150" r="7"/><circle cx="128" cy="150" r="7"/><circle cx="168" cy="150" r="7"/>
+  </g>
+  <g fill="#00e5ff"><circle cx="88" cy="104" r="3.5"/><circle cx="168" cy="150" r="3.5"/><circle cx="128" cy="150" r="3.5"/></g>
+  <g fill="#ff2bd6"><circle cx="128" cy="104" r="3.5"/><circle cx="168" cy="104" r="3.5"/><circle cx="88" cy="150" r="3.5"/></g>
+  <path d="M196 30 L172 74 L190 74 L176 112 L214 62 L194 62 L208 30 Z" fill="url(#m-bolt)" stroke="#fff" stroke-width="2" stroke-linejoin="round" filter="url(#m-glow)"/>
+</svg>
+  <g font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="92" letter-spacing="-1" filter="url(#tglow)">
+    <text x="284" y="140" fill="url(#w1)">Harness</text>
+    <rect x="652" y="104" width="28" height="11" rx="5.5" fill="url(#dash)"/>
+    <text x="690" y="140" fill="url(#w2)">Scaffold</text>
+  </g>
+  <text x="290" y="194" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="700" fill="#9b8cff" letter-spacing="2.5">SPEC-DRIVEN · AGENT-POWERED · BATTLE-TESTED</text>
+</svg>

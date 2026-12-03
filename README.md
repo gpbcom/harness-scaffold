@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" alt="Harness-Scaffold" width="760"></p>
+
 # 🧰 Harness-Scaffold
 
 > Battle-tested AI-agent harness and full SDLC for spec-driven development, used to build SimpleERP.

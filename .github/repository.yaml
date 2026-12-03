@@ -1,0 +1,26 @@
+# The GitHub repository's description and topics (D31), applied to gpbcom/harness-scaffold when it was created.
+# Change them here and on GitHub together.
+repository: gpbcom/harness-scaffold
+description: >-
+  Battle-tested AI-agent harness and full SDLC for spec-driven development, used to build SimpleERP: requirements interview, specifications, rules, tickets run by parallel agents, review, board, GitFlow, release and a QA fleet, for Claude Code, Codex, Gemini CLI and Cursor, in any language and on any Git host.
+topics:
+  - sdlc
+  - bmad-method
+  - spec-driven-development
+  - ai-agents
+  - agentic-coding
+  - multi-agent
+  - claude-code
+  - codex
+  - gemini-cli
+  - cursor
+  - ai-coding-assistant
+  - context-engineering
+  - developer-tools
+  - scaffolding
+  - project-template
+  - gitflow
+  - code-quality
+  - cli
+  - python
+  - typescript

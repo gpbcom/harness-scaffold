@@ -1,0 +1,5 @@
+# 🧩 `packs/`
+
+The first-party language packs, one folder each, with their templates and convention checks.
+
+Specified in [t02-language-packs](../../../docs/specs/03-technical/t02-language-packs/README.md). Filled from P2 of the [roadmap](../../../docs/specs/00-vision/roadmap/README.md) on.

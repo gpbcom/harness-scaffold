@@ -41,9 +41,9 @@ harness-scaffold/
 │   └── adapters/
 │       ├── git/{github,gitlab,bitbucket,plain}/          # T3
 │       ├── pm/{github_projects,jira,gitlab}/              # T4
-│       └── ai/{claude_code,codex,gemini,cursor}/          # T5, each with its templates/
+│       └── ai/{claude_code,codex,gemini,cursor,antigravity}/  # T5, each with its templates/ (antigravity: Q14)
 ├── tests/                           # mirrors src/hscaffold/, plus conventions/, contracts/ (every pack and adapter)
-│                                    #   and e2e/ (init and adopt on temporary folders, on the three systems)
+│                                    #   e2e/ (init and adopt on temporary folders, on the three systems) and layout/
 ├── packaging/                       # cx_Freeze set-up, Homebrew formula, winget and Scoop manifests,
 │                                    #   install.sh and install.ps1 (T10)
 ├── docs/                            # manual/, technical/, specs/ (these pages), tickets/<ID>/; mkdocs.yml at the root (T11)

@@ -1,0 +1,5 @@
+from __future__ import annotations
+
+class Job:
+    def start(self) -> None:
+        pass

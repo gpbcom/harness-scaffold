@@ -1,0 +1,19 @@
+from __future__ import annotations
+
+# Third-party imports
+import typer
+
+# First-party imports
+from hscaffold.modules.tickets.ticket_runner import TicketRunner
+
+
+class InitCommand:
+    """The ``init`` command: it calls the setup module and holds no logic."""
+
+    def init(self, name: str) -> None:
+        """Call the module.
+
+        Args:
+            name (str): The name of the project.
+        """
+        typer.echo(TicketRunner(name).name)

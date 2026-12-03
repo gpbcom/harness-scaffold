@@ -57,6 +57,10 @@ quote-style = "double"
 python_version = "3.11"
 disallow_untyped_defs = true
 ignore_missing_imports = true
+# `tests/` has no `__init__.py` (AGENT.md, Tests), so modules are named from the repository root and from `src/`: without
+# this, mypy finds `tests/conventions/helpers.py` twice, as `helpers` and as `tests.conventions.helpers`.
+explicit_package_bases = true
+mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

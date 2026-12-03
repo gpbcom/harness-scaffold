@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from typing import Optional
+
+# First-party imports
+from hscaffold.modules.tickets.enums import TicketKind
+
+
+class TicketRunner:
+    """Run one ticket.
+
+    Attributes:
+        name (str): The name of the ticket.
+        logger (Logger): The logger.
+    """
+
+    def __init__(self, name: str, logger: Optional[Logger] = None) -> None:
+        """Remember the name.
+
+        Args:
+            name (str): The name of the ticket.
+            logger (Optional[Logger]): The logger.
+        """
+        self.name = name
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _kind(self) -> TicketKind:
+        """Return the kind.
+
+        Returns:
+            TicketKind: The kind.
+        """
+        self.logger.debug("Reading the kind of %s.", self.name)
+        return TicketKind.BUG
+
+    async def _wait(self) -> None:
+        """Wait."""
+        self.logger.debug("Waiting.")
+        self.logger.debug("Waited.")
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def describe(self) -> str:
+        """Describe the ticket.
+
+        Returns:
+            str: The description.
+        """
+        self.logger.info("Describing %s.", self.name)
+        return f"{self.name} {self._kind()}"
+
+    async def finish(self) -> None:
+        """Finish the ticket.
+
+        Raises:
+            ValueError: When the name is empty.
+        """
+        if not self.name:
+            self.logger.error("The name is empty.")
+            raise ValueError("Empty name.")
+        await self._wait()

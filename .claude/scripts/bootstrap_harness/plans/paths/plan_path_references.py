@@ -1,0 +1,196 @@
+from __future__ import annotations
+
+# Standard library imports
+import re
+from logging import Logger, getLogger
+from typing import ClassVar, List, Optional, Set, Tuple
+
+# First-party imports
+from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.plans.models.path_reference import PathReference
+
+
+class PlanPathReferences:
+    """The reading of the repository paths a task of a ``PLAN.md`` cites in its texts, as the plan means them (TKT-3).
+
+    Attributes:
+        FIELDS (Tuple[str, ...]): The fields of a task whose texts cite paths.
+        TOKEN (re.Pattern[str]): One word of a text that may be a path.
+        PLACEHOLDER (re.Pattern[str]): What makes a word a pattern rather than a path: a placeholder, a glob, a brace
+            list, a variable or a parent folder.
+        LINE_SUFFIX (re.Pattern[str]): A line number or range after a path (``a.py:12``, ``a.py:12-20``).
+        TRAILING (str): The punctuation a sentence leaves after a path.
+        TICKET (re.Pattern[str]): A ticket ID, such as ``T1.06``.
+        CLAUSE_BREAK (re.Pattern[str]): What ends a clause around a path.
+        FOLDER_OPTION (re.Pattern[str]): A command option, just before a path, that names a folder.
+        ASIDE (re.Pattern[str]): A word that sets the path aside: it is not meant to exist (``no longer``,
+            ``delete``), or it is an example (``e.g.``, ``fixture``, ``such as``).
+        ASIDE_AFTER (re.Pattern[str]): A word after a path that says it was moved away (``X moved to Y``).
+        MADE_UP (re.Pattern[str]): A folder or file name that marks a made-up path (``x``, ``a.py``, ``newlib``,
+            ``T9.99``).
+        WINDOW (int): How many characters on each side of a path its clause may span.
+        ATTRIBUTION_GAP (int): How many characters, without a comma, may separate a ticket from the path it built.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - **Only a path that starts at the repository root is read** (its first folder is one of ``roots``), so that
+          a module path (``api/v1``), a ratio or a pair of words (``read/write``) is never taken for a stale path.
+        - A word with a placeholder (``backend/<service>/``), a glob, a brace list (``api/{runs,audit}/``), a URL or
+          an absolute path names no single file of the tree, and is left out.
+        - A path in a clause that says it is gone, deleted or never there (``backend/services/ no longer exists``) is
+          left out: the plan does not read it as existing. So is an example (``e.g. backend/x/a.py``, a fixture), which
+          a test builds in a temporary folder, and a path the clause says was moved away (``X moved to Y``); a path
+          to move (``Move X to Y``) must still be there.
+        - A path that another ticket's ID closely precedes (``In T1.06's backend/...``, ``T1.06 built backend/...``)
+          is attributed to that ticket: the plan reads it as built by a prerequisite. A ticket further away
+          (``T1.04's reusable workflow with that prompt, backend/...``) speaks of something else.
+    """
+
+    FIELDS: ClassVar[Tuple[str, ...]] = ("brief", "interface", "done_when")
+    TOKEN: ClassVar[re.Pattern[str]] = re.compile(r"[^\s`'\"()\[\],;|]+")
+    PLACEHOLDER: ClassVar[re.Pattern[str]] = re.compile(r"[<>{}*?$=\\]|\.\.")
+    LINE_SUFFIX: ClassVar[re.Pattern[str]] = re.compile(r"(?::\d+(?:-\d+)?)+$")
+    TRAILING: ClassVar[str] = ".:!?"
+    TICKET: ClassVar[re.Pattern[str]] = re.compile(r"\bT\d{1,2}\.\d{2}\b")
+    CLAUSE_BREAK: ClassVar[re.Pattern[str]] = re.compile(r"[.;:]\s|\n|[()]")
+    FOLDER_OPTION: ClassVar[re.Pattern[str]] = re.compile(r"--(?:folder|dir|directory)[ =]$")
+    ASIDE: ClassVar[re.Pattern[str]] = re.compile(
+        r"\b(?:no|not|never|nor|without|removed?|removes|deleted?|deletes|gone|longer|instead|rather|obsolete|stale"
+        r"|retired|e\.g|examples?|fixtures?|samples?|scenario|temporary|throwaway|fake|dummy|hypothetical"
+        r"|stand-in|such as)\b",
+        re.IGNORECASE,
+    )
+    ASIDE_AFTER: ClassVar[re.Pattern[str]] = re.compile(r"\b(?:moved|renamed|became|becomes)\b", re.IGNORECASE)
+    MADE_UP: ClassVar[re.Pattern[str]] = re.compile(
+        r"^(?:[abxyz]|foo|bar|baz|sub|new\w*|[abxyz]\.\w+|test_[abxyz]\.\w+)$|9\.99|f99", re.IGNORECASE
+    )
+    WINDOW: ClassVar[int] = 60
+    ATTRIBUTION_GAP: ClassVar[int] = 30
+
+    def __init__(self, logger: Optional[Logger] = None) -> None:
+        """Create the reading of the paths.
+
+        Args:
+            logger (Optional[Logger]): Logger instance.
+        """
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _texts(self, value: JsonTypes.Value) -> List[str]:
+        """Return every text a field holds: the field itself, or each string of a list or a mapping.
+
+        Args:
+            value (JsonTypes.Value): The value of the field, as the json block holds it.
+
+        Returns:
+            List[str]: The texts, in order.
+
+        Notes:
+            - Runs for every event: its outcome is logged by ``references``.
+        """
+        if isinstance(value, str):
+            return [value]
+        if isinstance(value, list):
+            return [text for item in value for text in self._texts(item)]
+        if isinstance(value, dict):
+            return [text for item in value.values() for text in self._texts(item)]
+        return []
+
+    def _clean(self, word: str) -> Optional[str]:
+        """Return the path a word names, without its anchor, line number, test name, punctuation or trailing slash.
+
+        Args:
+            word (str): One word of a text.
+
+        Returns:
+            Optional[str]: The path, or ``None`` when the word names no single path of the tree, or a made-up one.
+
+        Notes:
+            - Runs for every event: its outcome is logged by ``references``.
+        """
+        if "/" not in word or "://" in word or word.startswith(("/", "~", "www.")) or self.PLACEHOLDER.search(word):
+            return None
+        value = word[2:] if word.startswith("./") else word
+        value = self.LINE_SUFFIX.sub("", value.split("#", 1)[0].split("::", 1)[0].rstrip(self.TRAILING))
+        value = value.rstrip(self.TRAILING).rstrip("/")
+        if not value or any(self.MADE_UP.search(part) for part in value.split("/")):
+            return None
+        return value
+
+    def _clause(self, text: str, start: int, end: int) -> Tuple[str, str]:
+        """Return the clause around a path: what comes before it and what comes after it, within ``WINDOW``.
+
+        Args:
+            text (str): The text.
+            start (int): Where the path starts.
+            end (int): Where the path ends.
+
+        Returns:
+            Tuple[str, str]: The text before the path and the text after it, in the same clause.
+
+        Notes:
+            - Runs for every event: its outcome is logged by ``references``.
+        """
+        before = text[max(0, start - self.WINDOW) : start]
+        breaks = list(self.CLAUSE_BREAK.finditer(before))
+        if breaks:
+            before = before[breaks[-1].end() :]
+        after = text[end : end + self.WINDOW]
+        found = self.CLAUSE_BREAK.search(after)
+        if found:
+            after = after[: found.start()]
+        return before, after
+
+    def _attributed_to(self, before: str, ticket: str) -> Optional[str]:
+        """Return the other ticket that closely precedes a path in its clause, or ``None``.
+
+        Args:
+            before (str): The clause before the path.
+            ticket (str): The plan's own ticket, which a path is never attributed to.
+
+        Returns:
+            Optional[str]: The ticket the text says built the path.
+
+        Notes:
+            - Runs for every event: its outcome is logged by ``references``.
+        """
+        found = [match for match in self.TICKET.finditer(before) if match.group(0) != ticket]
+        if not found:
+            return None
+        gap = before[found[-1].end() :]
+        return found[-1].group(0) if len(gap) <= self.ATTRIBUTION_GAP and "," not in gap else None
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def references(self, task: JsonTypes.Object, ticket: str, roots: Set[str]) -> List[PathReference]:
+        """Return the paths of the repository a task cites as existing, each reading of a path once.
+
+        Args:
+            task (JsonTypes.Object): The task, as the json block holds it.
+            ticket (str): The plan's own ticket, which a path is never attributed to.
+            roots (Set[str]): The first folders (or files) of the repository root a path may start with.
+
+        Returns:
+            List[PathReference]: The paths, in the order of the fields and of the texts.
+        """
+        found: List[PathReference] = []
+        for field in self.FIELDS:
+            for text in self._texts(task.get(field)):
+                for match in self.TOKEN.finditer(text):
+                    path = self._clean(match.group(0))
+                    if path is None or path.split("/", 1)[0] not in roots:
+                        continue
+                    before, after = self._clause(text, match.start(), match.end())
+                    if self.ASIDE.search(f"{before} {after}") or self.ASIDE_AFTER.search(after):
+                        continue
+                    folder = bool(self.FOLDER_OPTION.search(text[max(0, match.start() - 16) : match.start()]))
+                    reference = PathReference(path, field, self._attributed_to(before, ticket), folder)
+                    if reference not in found:
+                        found.append(reference)
+        self.logger.debug("Task %s cites %d paths of the repository.", task.get("id", "?"), len(found))
+        return found

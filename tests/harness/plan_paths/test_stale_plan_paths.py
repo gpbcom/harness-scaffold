@@ -1,0 +1,101 @@
+"""The run gate refuses an approved plan whose paths its prerequisites did not build (TKT-3, TKT-11).
+
+On 2026-12-01 T1.12 stopped twice mid-run: K25 was to build in ``T1.06's .../api/http/app_builder.py``, which T1.06
+never built (it built ``AppFactory`` in ``api/app_factory.py``), and K26 owned the README and the graph of
+``backend/services/``, which T1.37 had removed. Each stop cost a run, a plan change and the person's approval.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from tests.harness.plan_paths.helpers import (
+    APP_BUILDER,
+    K01,
+    K25_FIXED,
+    K25_STALE,
+    K26_FIXED,
+    K26_STALE,
+    TICKET,
+    a_task,
+    git,
+    make_tree,
+    run_check,
+    write_plan,
+)
+
+
+class TestStalePlanPaths:
+    def test_t1_12_k25_a_path_read_as_a_prerequisite_s_that_it_never_built_is_refused(self, tmp_path: Path) -> None:
+        write_plan(make_tree(tmp_path), [K01, K25_STALE])
+        result = run_check(tmp_path)
+        assert result.returncode == 1
+        assert (
+            f"docs/tickets/{TICKET}/PLAN.md: K25: its brief reads {APP_BUILDER} as T1.06's, but it does not exist: "
+            "T1.06 built something else."
+        ) in result.stdout.splitlines()
+
+    def test_t1_12_k26_the_readme_and_graph_of_a_removed_folder_are_refused(self, tmp_path: Path) -> None:
+        write_plan(make_tree(tmp_path), [K01, K26_STALE])
+        lines = run_check(tmp_path).stdout.splitlines()
+        prefix = f"docs/tickets/{TICKET}/PLAN.md: K26: "
+        assert (
+            f"{prefix}owns backend/services/README.md, which describes the folder backend/services, but that folder "
+            "does not exist and no task of the plan builds anything in it."
+        ) in lines
+        assert (
+            f"{prefix}owns backend/services/.graphify, which describes the folder backend/services, but that folder "
+            "does not exist and no task of the plan builds anything in it."
+        ) in lines
+        assert (
+            f"{prefix}its done_when runs a command on the folder backend/services, which does not exist and in which "
+            "no task of the plan builds anything."
+        ) in lines
+        assert not [line for line in lines if "backend/devops" in line]
+
+    def test_the_t1_12_plan_as_the_person_fixed_it_passes_silently(self, tmp_path: Path) -> None:
+        write_plan(make_tree(tmp_path), [K01, K25_FIXED, K26_FIXED])
+        result = run_check(tmp_path)
+        assert (result.returncode, result.stdout) == (0, "")
+
+    def test_a_cited_path_no_task_creates_is_refused(self, tmp_path: Path) -> None:
+        brief = "Follow backend/platform/src/erp_platform/models/config/platform_config.py for the shape."
+        write_plan(make_tree(tmp_path), [a_task("K02", brief)])
+        result = run_check(tmp_path)
+        assert result.returncode == 1
+        assert result.stdout.splitlines() == [
+            f"docs/tickets/{TICKET}/PLAN.md: K02: its brief cites "
+            "backend/platform/src/erp_platform/models/config/platform_config.py, which does not exist and which no "
+            "task of the plan creates."
+        ]
+
+    def test_a_wrong_command_path_in_a_done_when_is_refused(self, tmp_path: Path) -> None:
+        done_when = "`python3 .claude/scripts/tickets/check_plan.py T9.99` prints nothing."
+        write_plan(make_tree(tmp_path), [a_task("K02", "Do it.", done_when=done_when)])
+        assert "K02: its done_when cites .claude/scripts/tickets/check_plan.py" in run_check(tmp_path).stdout
+
+    def test_an_attributed_path_is_refused_even_when_a_task_of_the_plan_owns_it(self, tmp_path: Path) -> None:
+        brief = f"T1.06 built {APP_BUILDER}: extend it."
+        write_plan(make_tree(tmp_path), [a_task("K02", brief, files=[APP_BUILDER])])
+        assert f"K02: its brief reads {APP_BUILDER} as T1.06's" in run_check(tmp_path).stdout
+
+    def test_a_task_already_integrated_is_not_read_again(self, tmp_path: Path) -> None:
+        write_plan(make_tree(tmp_path), [K01, K25_STALE])
+        state = tmp_path / ".git" / "erp" / TICKET / "state.json"
+        state.parent.mkdir(parents=True)
+        state.write_text(json.dumps({"ticket": TICKET, "integrated": ["K25"], "tree": ""}), encoding="utf-8")
+        result = run_check(tmp_path)
+        assert (result.returncode, result.stdout) == (0, "")
+
+    def test_a_path_on_origin_develop_counts_although_the_checkout_lacks_it(self, tmp_path: Path) -> None:
+        make_tree(tmp_path)
+        merged = tmp_path / "backend" / "devops" / "src" / "erp_devops" / "api" / "audit_router.py"
+        merged.write_text("router = None\n", encoding="utf-8")
+        git(tmp_path, "add", "-A")
+        git(tmp_path, "commit", "-q", "-m", "develop")
+        git(tmp_path, "update-ref", "refs/remotes/origin/develop", "HEAD")
+        git(tmp_path, "rm", "-q", str(merged.relative_to(tmp_path)))
+        write_plan(tmp_path, [a_task("K02", "Extend backend/devops/src/erp_devops/api/audit_router.py.")])
+        result = run_check(tmp_path)
+        assert (result.returncode, result.stdout) == (0, "")

@@ -1,0 +1,1521 @@
+{
+ "about": "How each TKT rule (indexed in .claude/rules/tickets.md, each in full in docs/harness/rules/tkt-<n>.md) is enforced (TKT-22). Every rule has at least one enforcer that is not only an agent's reading, and every path named here exists; tests/harness/wiring/test_enforcement.py fails otherwise. Kinds: test, script, hook, workflow, ci, agent.",
+ "rules": {
+  "TKT-1": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "finish refuses a ticket whose documents are missing (docs)"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "the ticket folder holds its files before the ticket is called done"
+   }
+  ],
+  "TKT-2": [
+   {
+    "kind": "script",
+    "path": ".claude/skills/ticket/scripts/check_ticket.py",
+    "what": "TICKET.md against the template and docs/specs/"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_refs.py",
+    "what": "TICKET.md, PLAN.md and PROGRESS.md refer to the specification"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_ticket/test_check_ticket.py",
+    "what": "the checks of TICKET.md"
+   }
+  ],
+  "TKT-3": [
+   {
+    "kind": "script",
+    "path": ".claude/skills/ticket/scripts/check_plan.py",
+    "what": "the task graph and its status line"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "the gate refuses a plan that is not approved"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_plan/test_check_plan.py",
+    "what": "the checks of PLAN.md"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/planning/planner_facts.py",
+    "what": "the planner's facts, read from git and the files before it runs: the open tickets' files, the shared files, the folders near the folder limit, the prerequisites' interfaces (LV-P0-06)"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-plan.js",
+    "what": "writes the facts before the planner, points the planner at them, and copies each task's pinned interface into its brief; its plan schema accepts only the task ids K01, K02..., and its prompt has every interface written in full"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_plan/test_check_plan_interfaces.py",
+    "what": "a test-writer or an implementer creating a module without a pinned interface is refused; a plan from before the field is not (LV-P0-03); an interface that points to another task's text (\"same text as K03\") is refused"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/planner_facts/test_planner_facts.py",
+    "what": "every fact of the planner, from a fixture repository"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/test_plan_facts_and_interfaces.py",
+    "what": "the planner is given the facts and must return an interface, which reaches both briefs"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/planner.md",
+    "what": "starts from the facts and pins one interface for the tests and the code, numbers the tasks K01, K02... and writes every interface in full"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_ticket_workflows.py",
+    "what": "the plan schema pins the task ids to K<nn> and the planner's prompt asks for K01, K02... and interfaces written in full"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/skills/ticket/scripts/check_plan_paths.py",
+    "what": "at the run gate, once the prerequisites are merged: refuses an approved plan that reads as existing a path the tree lacks and no task creates, a path attributed to a prerequisite that did not build it, a --folder of a done_when, or a README or graph of a folder nobody builds (T1.12 K25 and K26)"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "the gate runs check_plan_paths.py and stops on a stale path before prepare and any wave, with the plan change to approve in next (TKT-11)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/plan_paths/test_stale_plan_paths.py",
+    "what": "the T1.12 K25 and K26 plans are refused and the fixed one passes; a cited path no task creates, a wrong command path, an attributed path owned by a task are refused; an integrated task is not read; a path on origin/develop counts"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/plan_paths/test_plan_path_readings.py",
+    "what": "no refusal for placeholders, globs, brace lists, URLs, examples and fixtures, paths said removed or moved, ignored outputs, package-relative paths, the ticket's own documents, or a new folder a task builds"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/stale_paths/test_stale_plan_paths_gate.py",
+    "what": "a stale path stops the run at the gate before prepare, with next telling the person to fix, approve and re-run the plan; --force notes it and goes on"
+   }
+  ],
+  "TKT-4": [
+   {
+    "kind": "script",
+    "path": ".claude/skills/ticket/scripts/check_plan.py",
+    "what": "tests first, file ownership per wave, parallelism"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_plan/test_check_plan.py",
+    "what": "waves, ownership and tests first"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/check_touched.py",
+    "what": "a change made only of tests is collected (pytest --collect-only, the type check, playwright --list), and an import of code not written yet is the only expected error (LV-P0-03)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/runs/test_check_touched_tests_first.py",
+    "what": "code not written yet is expected; a syntax error, a missing helper or a failing import sends the test-writer back"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/test-writer.md",
+    "what": "proves its tests load before its hand-off and reports each expected import"
+   }
+  ],
+  "TKT-5": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "hand-offs, integration and the single commit"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "finish commits uv.lock and pnpm-lock.yaml rebuilt in a clean tree of the ticket's own files (LV-P0-02)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/finish_locks/test_ticket_tree_finish_locks.py",
+    "what": "the committed locks hold the ticket's package and not the other ticket's; a missing tool leaves the lock with a note"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/finish_trailers/test_ticket_tree_finish_trailers.py",
+    "what": "the ticket's commit and its local merge end with the DCO sign-off of git's identity, then the Co-Authored-By line; without an identity finish refuses and commits nothing"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_git.py",
+    "what": "agents never commit, merge or push by hand"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/test_ticket_tree.py",
+    "what": "hand-offs, integration and finish"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/test_ticket_tree.py",
+    "what": "integrate never applies a file another open ticket owns, and lists it under refused (L-34)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/gitflow/test_guard_follows_cd.py",
+    "what": "the guard judges the branch of the folder a git write runs in: a cd before it or git -C; an unresolved folder keeps the session's"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/gitflow/test_guard_variables.py",
+    "what": "the guard expands variables the command assigns, follows cd and git -C over new lines and continuations, ignores heredoc bodies, refuses a write into the tickets' checkout through a variable and keeps the session's folder for an unknown one"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/test_ticket_tree_worker_lfs.py",
+    "what": "start turns the LFS filter off in a worker holding pointers only, no later git command of the worker runs it, the main checkout keeps it, a worker holding the images keeps it"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "track adds a coordinator's fix outside the plan to the ticket's own files, refusing a file another open ticket holds, and adds nothing twice (gap 11 of T1.17)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/track/test_ticket_tree_track.py",
+    "what": "a tracked fix reaches the diff, the verifier's clean tree and the one commit; tracking again adds nothing; a file another open ticket holds, a worker worktree, a ticket not prepared or a path outside the repository is refused with nothing added"
+   }
+  ],
+  "TKT-6": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/checks.py",
+    "what": "the verifier's deterministic checks"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/test_checks.py",
+    "what": "the checks run in a clean tree holding only the ticket's own work; a missing project module is a code failure; a failure names the file the tool reports"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/moves/test_checks_moved_files.py",
+    "what": "a moved file is listed at its old and its new path, so the clean tree never keeps it at its old place"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/moves/test_checks_empty_folders.py",
+    "what": "a file deleted or moved out of a folder leaves no empty folder in the clean tree, which a workspace glob would match (gap 22)"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "verify, review, documents, code review, then finish"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "the reviewer approves the diff"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/failures/test_checks_environment.py",
+    "what": "a missing module of the project, even absent from the clean tree, is never flagged environment (L-34)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/failures/test_checks_failing_files.py",
+    "what": "a failure goes to the changed file whose path the tool prints, even relative to a service root (L-34)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/runs/test_checks_python.py",
+    "what": "pytest runs with -n 2 as CI does, and mypy is never skipped silently (L-43)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/runs/test_checks_harness_python.py",
+    "what": "a ticket that changes only harness or CI Python gets ruff, ruff format and pytest tests as CI's repository job runs them, no mypy, and a backend change gets none of these commands"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_ticket_workflows.py",
+    "what": "the runner gets one command and the exit code it prints decides; environment failures do not hold back the others (L-35, L-40)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/test_checks_lfs.py",
+    "what": "the clean worktree of the checks is made without running the LFS filter, and an LFS file stays a pointer there"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_ticket_workflows.py",
+    "what": "a file without an extension, such as a Dockerfile, gets an owner (namesAFile run under node); a bare folder gets none"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_agent_definitions.py",
+    "what": "the verifier and its prompt in ticket-run.js run checks.py once, in the foreground (600000 ms), never relaunch it (no nohup, kill -0 or background run) and report a timeout as one environment failure"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/pre_push/test_checks_reuse.py",
+    "what": "a verdict that passed is reused while the ticket's code is unchanged; one byte changed, --no-reuse or a failed verdict runs every check again; the documents are always checked again (LV-P0-13)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/pre_push/test_checks_onto_develop.py",
+    "what": "the ticket's own changes are checked merged onto the fetched origin/develop, as CI does: a rule merged on develop after the shared branch left it fails the ticket before its push, a change that does not merge fails on the conflicting file, a verdict made on an older develop is not reused, and without a remote the verdict says the checks ran on the shared branch (gap 6)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/failures/test_checks_offender_lists.py",
+    "what": "the checks' pytest prints a convention test's whole list of offenders, and each offender gets its own failure opening on its own offence (L-45)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/offenders/test_offender_routing.py",
+    "what": "every offender a verify failure's detail names, or a path without .py or with its line, reaches the task that owns it in the first fix round; a file no task owns gets no fixer (L-45)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_agent_definitions.py",
+    "what": "the verifier and its prompt in ticket-run.js report one failure per offending file, with its exact path (L-45)"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/verifier.md",
+    "what": "the verifier returns Playwright timeouts the retry did not clear as environment: true, never as a failure of the test file (T1.40)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/load/test_heavy_slots.py",
+    "what": "the code checks of checks.py queue for one of HS_HEAVY_SLOTS machine-wide slots: a run beyond them starts only once another ends"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/load/test_group_runs.py",
+    "what": "every command of the checks runs in its own process group, killed whole on its timeout: a timed-out command's grandchild is dead afterwards"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/verifier.md",
+    "what": "the verifier runs checks.py once in the foreground and reports a timeout as an environment failure, never relaunching it"
+   }
+  ],
+  "TKT-7": [
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_agent_definitions.py",
+    "what": "every agent has the model and effort of TKT-7"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/plan/test_plan_outline.py",
+    "what": "the plan outline the run gate relays leaves out the interfaces and stays small"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/plan/test_plan_outline_parts.py",
+    "what": "plan.py outline --part I/N prints one slice of the outline, and the slices join into the whole"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/gate_output/test_outline_parts.py",
+    "what": "the run reads the outline in three runner calls after the gate, never inside it"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/plan/test_plan_outline.py",
+    "what": "a plan of 44 tasks and 300 long paths prints an outline under 30,000 characters whose grouped files expand back in order"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/gate_output/test_grouped_outline.py",
+    "what": "ticket-run.js expands the grouped files of the outline into each task's flat list"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "one runner step per gate, each verdict its exit code; the integrator only on a conflict and at finish (LV-P0-04, LV-P0-05)"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-plan.js",
+    "what": "the ticket check with the planner facts, and the three checks of the written plan, each one runner step (LV-P0-04)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/test_batched_steps.py",
+    "what": "a batched command line keeps each command's output and exit code, and skips a guarded command after a failure"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/test_run_gate_and_integration.py",
+    "what": "the run gate is one runner step; a wave without conflict needs no integrator, a conflict goes to it with what integrate printed"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/runner.md",
+    "what": "runs the one command line it is given, all of a gate's commands included, and reports every line unchanged"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/integrator.md",
+    "what": "called only when integrate stops, and for finish"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/gate_output/test_gate_output_size.py",
+    "what": "the run gate's status and prepare, as ticket-run.js writes them, print under 2,000 bytes for a ticket of 90 files and still give the integrated tasks, the home and the tree; other callers keep the paths (gap 5 of T1.17)"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "the gate runs ticket_tree.py status and prepare with --brief: the integrated tasks, the home and the tree, not the list of the ticket's own files"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/unreported/test_unreported_runner_steps.py",
+    "what": "a runner step that reports nothing (no result, an empty output, or lines without the marks of the steps that ran) is retried once with the same command line and never read as a verdict; silent twice, the gate stops with that, never with Plan not approved (T1.39)"
+   }
+  ],
+  "TKT-8": [
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "assumptions are collected and passed to the reviewer"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "each assumption is accepted or rejected"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_agent_definitions.py",
+    "what": "no agent definition names a folder a decision retired (backend/services/ since D576), and the Python workers put a service directly under backend/"
+   }
+  ],
+  "TKT-9": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/reports/progress.py",
+    "what": "watch and once print the one progress report (ProgressReport) for the milestone of the run followed"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/tickets.py",
+    "what": "watch prints the same progress report for a group, with its CAN START lines"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/report/test_progress_report.py",
+    "what": "the header and the six sections in order, a failing source costs one warning line and the rest prints, the usage line only with HS_USAGE_CACHE, a reason with many files shows three and how many more, no line longer than LINE_MAX, the milestone counts what resolve counts and names the roadmap tickets off the board"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/report/test_progress_bars.py",
+    "what": "ten cells, the colour and the percentage of a bar, the Waves done once the plan is integrated, fix tasks not counted"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/report/test_runs_section.py",
+    "what": "a live run's bars from its journal and state, every agent a row with blocked reasons, a stopped or silent run not live"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/report/test_worktrees_section.py",
+    "what": "caches are no edit, the pull requests with their CI counts from gh pr checks, only the repository's own clean trees and task worktrees hidden"
+   }
+  ],
+  "TKT-10": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/reports/progress.py",
+    "what": "timings and tokens written into PROGRESS.md"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "writes the event rows it noted and the timings with progress.py in a runner step, each --row shell-quoted; the scribe only as the fallback of a checkout without the event command"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-plan.js",
+    "what": "writes the Plan written and Plan check failed rows with progress.py event, and the references, the timings and the board move, in runner steps"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/records/test_progress_events.py",
+    "what": "progress.py event appends timed rows to the Events table, makes it when missing, and never writes the same row twice (LV-P0-09)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/test_progress_tokens.py",
+    "what": "the timings and the progress report count each API call once, and measure the context of each step's first call (LV-P0-15)"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/scribe.md",
+    "what": "the scribe writes event rows with progress.py event, never by hand, only when a workflow asks it to; it keeps TICKET.md's status, PLAN.md's Push line, REVIEW.md and the follow-ups"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/events/test_scripted_event_rows.py",
+    "what": "ticket-run.js and ticket-plan.js write their event rows with progress.py event and the scribe appends none; a checkout without the command gets its rows from the scribe (LV-P0-09, TKT-11)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/events/test_shell_quoted_rows.py",
+    "what": "a row with quotes, $ and backticks reaches the Events table unchanged through the shell-quoted --row of both workflows"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/records/test_progress_timings_file.py",
+    "what": "progress.py timings --write --file writes the timings into the file given, never the main checkout's"
+   }
+  ],
+  "TKT-11": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "status lists the integrated tasks"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/test_ticket_tree.py",
+    "what": "status after a run"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_fixer_files.py",
+    "what": "a path a fixer added under its task's folders keeps PLAN.md passing check_plan.py and plan.py check, still approved, with no stop for a plan change"
+   }
+  ],
+  "TKT-12": [
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "one full review, then confirm-only rounds; follow-ups never block"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_ticket_workflows.py",
+    "what": "the review returns a note and its rounds"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_ticket_workflows.py",
+    "what": "a finding owned by several tasks becomes one fix task; findings on TICKET.md and PLAN.md go to the ticket-writer and the scribe (L-34, L-41)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/test_review_continues.py",
+    "what": "a re-run after blocking findings continues with the confirm-only review of them, never a new full review (LV-P0-07)"
+   }
+  ],
+  "TKT-13": [
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/format_edited.py",
+    "what": "formats the edited file"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/check_touched.py",
+    "what": "checks the touched layer"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/test_check_touched.py",
+    "what": "the stop hook"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/test_check_touched_selection.py",
+    "what": "the front ends, lock install and Playwright listing the change selects, as CI does, and a shared models change runs its own tests, not every package's"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/test_check_touched_layout.py",
+    "what": "each layer's checks, the changed packages' own test folders, tests/conventions for harness code, and mypy with its source folder on MYPYPATH"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/runs/test_check_touched_worktree.py",
+    "what": "the stop hook's checks run in the worker's worktree, holding the earlier waves, with no clean tree made, and hold a heavy-work slot while they run"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/runs/test_check_touched_scope.py",
+    "what": "a documentation-only change (a .claude/**/*.md page among them) runs nothing; a package or harness change runs its own tests and tests/conventions, never the whole tests suite nor another package's; pnpm install only where node_modules is missing"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/format_edited/test_format_edited.py",
+    "what": "the format hook"
+   },
+   {
+    "kind": "hook",
+    "path": ".githooks/pre-commit",
+    "what": "runs gitflow.py pre-commit, then tidy_staged.py, which formats the staged Python files and redraws stale graphs"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/bootstrap_harness/layout/derived_files.py",
+    "what": "formats the ticket's Python files and redraws stale graphs at integrate, checks.py and finish"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tidy_staged/test_staged_tidier.py",
+    "what": "the pre-commit step formats, stages, refuses partly staged work and lets a missing tool through"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/layout/test_derived_files.py",
+    "what": "the refresh formats the changed Python files and redraws stale leaf graphs"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/finish_modes/test_finish_modes.py",
+    "what": "finish commits a rewritten file with its own mode"
+   }
+  ],
+  "TKT-14": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "docs checks EXPLAIN.md and IMPLEMENTATION.md; finish refuses otherwise"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/test_ticket_tree.py",
+    "what": "the documents check"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/test_ticket_tree_finish_documents.py",
+    "what": "finish rewrites a changes table another ticket's commit made stale, and still refuses a broken link (L-42)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/changes/test_ticket_tree_changes_generated.py",
+    "what": "a generated file (a .graphify graph, a lock file) gets one link and no line ranges, and a lines cell stops at 20 links"
+   }
+  ],
+  "TKT-15": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/github/gitflow.py",
+    "what": "the GitFlow git hooks"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_git.py",
+    "what": "no --no-verify, no push to develop or master"
+   },
+   {
+    "kind": "ci",
+    "path": ".github/workflows/gitflow.yml",
+    "what": "every pull request's branch, base and title"
+   },
+   {
+    "kind": "ci",
+    "path": ".github/workflows/automerge.yml",
+    "what": "merged once every check passed"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/gitflow/test_gitflow.py",
+    "what": "the hooks"
+   },
+   {
+    "kind": "test",
+    "path": "tests/ci/workflows/test_gitflow_workflows.py",
+    "what": "the GitFlow workflows"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/test_ticket_tree.py",
+    "what": "finish updates an open pull request through the REST API, never gh pr edit, and removes the state once pushed (L-30, L-36)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/gitflow/test_guard_hook.py",
+    "what": "the PreToolUse hook refuses --no-verify and asks before a push to develop or master"
+   },
+   {
+    "kind": "test",
+    "path": "tests/ci/release/test_automerge.py",
+    "what": "a check that failed then passed merges; a latest failed run or status holds; a latest queued run waits; same-name checks of two apps are judged apart; every run and page is read; a ticket merged by the workflow has its issues closed after the merge, and a release closes none"
+   },
+   {
+    "kind": "script",
+    "path": ".github/scripts/releases/close_done.py",
+    "what": "after a merge into develop, closes the pull request's issues, then each epic and phase whose sub-issues are all closed, then each milestone left with no open issue"
+   },
+   {
+    "kind": "test",
+    "path": "tests/ci/close_done/test_close_done.py",
+    "what": "linked and named issues closed, nothing for an unmerged pull request, an epic or a phase kept open while a child is, the last ticket closing its epic, phase and milestone, a repair, a second run that changes nothing"
+   }
+  ],
+  "TKT-16": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/tickets.py",
+    "what": "the start rule and the area locks"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py",
+    "what": "a pyproject.toml or a package.json holds its lock file in the file lock, named in the plan or not (LV-P0-02)"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/check_touched.py",
+    "what": "a worker's file another open ticket owns, and a folder over the limit with the open tickets, fail in the worker"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/runs/test_check_touched_open_tickets.py",
+    "what": "the stop hook refuses another open ticket's file and a folder over the limit once the open tickets merge"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "one checkout, the ticket's own files, one commit each"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/test_tickets.py",
+    "what": "start rule, area locks, prune"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/test_ticket_tree.py",
+    "what": "two tickets in one checkout"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_ticket_workflows.py",
+    "what": "the start rule is run by the runner agent and decided by its exit code, never judged by the verifier"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/test_tickets_area_lock.py",
+    "what": "an open ticket continuing its run passes the area lock, and next never starts two overlapping tickets (L-38)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/roadmap_gantt/test_roadmap_gantt_areas.py",
+    "what": "every area is a folder of the D438 layout, a service or front end the graph names is known by its bare name, and a folder outside the layout locks every area"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/test_ticket_tree_follow_develop.py",
+    "what": "follow-develop moves the shared branch to develop keeping the tickets' uncommitted work, merges a file both changed, changes nothing on a conflict or when the branch holds its own commits; removes every path develop deleted or moved away, its stale bytecode and the folders left empty, keeps a ticket's own file there, refuses a moved file a ticket changed and never brings back a file a ticket moved; a conflicting file named --resolved keeps its working copy, refused while it holds a conflict marker"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/file_lock/test_tickets_file_lock.py",
+    "what": "the start rule refuses a ticket whose plan shares a file with an open or committed-not-merged ticket and names both; plans sharing nothing or a merged ticket are allowed; --force starts anyway; next leaves such tickets out"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/gaps/test_checks_structure_across_tickets.py",
+    "what": "two open tickets crowding one folder past the limit fail on this ticket's files; folders expanded, deletions and __init__/conftest not counted; not applicable alone"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/test_groups.py",
+    "what": "a ticket whose ticket-run is at its gate counts as running and holds its area: no CAN START for it or for a ticket of the same area"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/start_rule/test_tickets_next_agrees_with_check.py",
+    "what": "next, watch and check give one answer for every ticket, of a fixture graph and of the real ticket graph: check refuses a ticket sharing an area with a run at its gate, watch offers only what next returns, a ticket next holds back waits only for one it returns"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/file_lock/test_tickets_file_lock_derived.py",
+    "what": "a plan that changes a module of erp_models locks the areas of the packages backend/models/importers.yaml says import it (a module no package imports, or one not listed yet, locks none); importers.yaml and a container folder's graph hold no plan; a service folder of either layout (D576) holds uv.lock"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/derived/test_ticket_tree_derived.py",
+    "what": "integrate never applies nor records a derived file from a hand-off and writes it again in the shared checkout; finish commits it written from the ticket's own files; follow-develop never conflicts on it"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/layout/test_backend_layout.py",
+    "what": "the services and Python packages are found in the layout D576, as folders on disk and as areas of a text (D576)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/layout/test_model_importer_areas.py",
+    "what": "a change to a module of erp_models reaches the areas of its importers in backend/models/importers.yaml, and none when the map is missing, unreadable or does not list it"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/load/test_heavy_slots.py",
+    "what": "at most HS_HEAVY_SLOTS (2 by default) runs of checks.py and of the stop hook hold a slot of <git common dir>/erp/locks/heavy/ at once; the next waits and says for whom, a killed holder frees its slot, a run under a holder takes none"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/runs/test_check_touched_worktree.py",
+    "what": "the stop hook holds a heavy-work slot while its checks run"
+   }
+  ],
+  "TKT-17": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/github/board.py",
+    "what": "the board on GitHub and its columns"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/reports/statusline.py",
+    "what": "the status line"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/board/test_board.py",
+    "what": "bootstrap, resume, a dry run of an eleven-phase roadmap, a clean stop without phase pages"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/statusline/test_statusline.py",
+    "what": "the status line"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/roadmap_gantt/test_roadmap_gantt_plan.py",
+    "what": "the phases are found from their pages, however many (P0 to P10), and the parallel plan is built and checked"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/reports/roadmap_gantt.py",
+    "what": "the phase pages, the ticket graph and the parallel plan the board mirrors"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/board/test_board_refresh.py",
+    "what": "refresh updates only the issues whose text or roadmap labels changed"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/board/test_board_move.py",
+    "what": "a card move leaves .claude/github.json unchanged, keeps its column in the local cache, and reads a column an older tracked state still holds"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/board/test_board_sync.py",
+    "what": "sync closes the milestone of a phase whose tickets are all done, once, and leaves the others open; an epic and a phase whose tickets only wait are Ready or Backlog, never Running"
+   }
+  ],
+  "TKT-18": [
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "the run stops for the code review until PLAN.md says Push approved"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_ticket_workflows.py",
+    "what": "the push gate is wired"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/checks.py",
+    "what": "the push run reuses the verdict that passed while the key of the code it checked is unchanged (verified.json)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/pre_push/test_checks_reuse.py",
+    "what": "the code checks are not run again on an unchanged tree, and run again when one byte changed"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/records/test_progress_review.py",
+    "what": "progress.py review records the start and the end of the person's code review, once each (LV-P0-15)"
+   }
+  ],
+  "TKT-19": [
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "blocking files go to their owner before the retry"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/blockers/test_fix_round_blockers.py",
+    "what": "a fixer of a verify round blocked by another task's file has it fixed by its owner in the same round, then is retried; a file no task owns gets no fix agent and stops the run for a plan change before the next verifier round (L-44)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_ticket_workflows.py",
+    "what": "a task blocked only by files later waves write counts as done (L-37); a bare folder gets no fix task (L-34)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_agent_definitions.py",
+    "what": "every agent definition says that a relayed user request is the coordinator's and not its task"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/check_touched.py",
+    "what": "a test that does not load for its own fault goes back to its test-writer before any implementer meets it"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_agent_definitions.py",
+    "what": "the test-writer proves its tests load (collection, type check, Playwright listing) before its hand-off"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/track/test_ticket_tree_track.py",
+    "what": "a blocking file no task owns, fixed by the coordinator and tracked with ticket_tree.py track, is in the verifier's clean tree and the commit"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/blockers/test_unowned_blockers.py",
+    "what": "a blocking file no task of the plan owns stops the run without a retry, naming the file, the task, the problem and the plan change to approve (L-44)"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "integrate applies a new path under the task's own folders, appends it to the task in PLAN.md and writes it in Events once; it refuses a file of another task and a new path outside the task's folders, and then applies nothing of that hand-off, listed under blocked_handoffs"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_fixer_files.py",
+    "what": "a fixer's new file under its task's folder, or its files moved to a new sub-folder, is integrated, appended to the task and written in Events once; a new path outside the task's folders, a file of another task or a path another open ticket holds is refused"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/blockers/test_fixer_new_files.py",
+    "what": "a fixer is told it may add files under its task's folders and nothing else; a path integrate added goes to its task in the next fix round; a refused path is logged with its reason"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_whole_handoffs.py",
+    "what": "a hand-off with an out-of-scope new file, rename target or file of another task applies nothing and is listed under blocked_handoffs; an in-scope hand-off and a fixer's new file under its own folder are still applied"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/blockers/test_refused_handoffs.py",
+    "what": "the task of a hand-off refused as a whole is blocked by its paths: one another task owns goes to that owner before one retry, one no task owns stops the run for a plan change, in a wave and in a fix round"
+   }
+  ],
+  "TKT-20": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/tickets.py",
+    "what": "resolve, approve, next and watch"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_git.py",
+    "what": "the person confirms a group approval"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/test_groups.py",
+    "what": "groups, done sub-issues left out, the watch that keeps going while the plans of a group are written"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/reports/roadmap_gantt.py",
+    "what": "pilots names the pilot ticket of each kind of new area of a phase, until a ticket of that kind is merged (LV-P0-10)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/roadmap_gantt/test_roadmap_gantt_pilots.py",
+    "what": "one pilot per kind of new area, the ticket that can start first; an area an earlier phase built needs none; a kind merged once is rehearsed"
+   }
+  ],
+  "TKT-21": [
+   {
+    "kind": "script",
+    "path": ".claude/skills/ticket/scripts/check_ticket.py",
+    "what": "a front-end ticket lists the S-F screens it builds, as resolving links to their screen pages, or gives its reason"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/skills/ticket/scripts/check_plan.py",
+    "what": "the plan of a front-end ticket holds a Playwright test task (test-writer) for its screens in frontend/<app>/e2e/"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_ticket/test_check_ticket_front_end.py",
+    "what": "the screens check of TICKET.md"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_plan/test_check_plan_screens.py",
+    "what": "the Playwright test task of the plan"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "the list of screens is complete and the Playwright tests cover them"
+   }
+  ],
+  "TKT-22": [
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_enforcement.py",
+    "what": "every rule has an enforcer that exists, beyond reading alone; the rules are numbered TKT-1 to TKT-n with their headings, counted from the file, never by hand"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/rules/test_rules_index.py",
+    "what": "the files every session loads stay under their byte budget, and every index entry links its own page, which holds the rule's heading, Rule, Why and Check, in a statement of at most three lines (LV-P0-08)"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/reports/lessons.py",
+    "what": "records, changes and checks the lessons; closes a lesson only with its fix, a test that exists and a rule that lists it"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/lessons/test_lessons_checker.py",
+    "what": "the repository's LESSONS.md passes; a page out of its shape, a closed lesson without its proof, or a cited lesson the page does not hold fails"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/lessons/test_lessons_command.py",
+    "what": "add numbers a lesson once, update closes it only with its proof, list --open shows what is left"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/lessons/test_lessons_page.py",
+    "what": "the page reads back as the lessons it was written from, and refuses a repeated ID or a lesson out of its shape"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/lessons/test_lessons_wiring.py",
+    "what": "issue-run, the ticket skill, the efficiency skill and its analyst, and the index tell whoever meets or ranks a gap to use lessons.py"
+   }
+  ],
+  "TKT-23": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/tickets.py",
+    "what": "done_tickets, the one definition of done; check and done refuse a done or finished ticket"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-plan.js",
+    "what": "refuses to plan a ticket already done"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/test_groups.py",
+    "what": "done tickets are never planned, approved or run again"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/board/test_board.py",
+    "what": "a resumed bootstrap counts what exists as done"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/test_ticket_tree.py",
+    "what": "finish run again after a failed push publishes the ticket's commit; it still refuses once the ticket is published"
+   }
+  ],
+  "TKT-24": [
+   {
+    "kind": "test",
+    "path": "tests/harness/board/test_board.py",
+    "what": "the dry run never calls GitHub"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/board/test_develop_ref.py",
+    "what": "develop is found in a CI checkout without a local develop"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/origin/test_checks_origin_develop.py",
+    "what": "the changed files are measured from origin/develop, not from a stale local develop"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/test_progress.py",
+    "what": "progress.py reads the runs of CLAUDE_CONFIG_DIR when it is set, and of ~/.claude only without it"
+   },
+   {
+    "kind": "ci",
+    "path": ".github/workflows/ci.yml",
+    "what": "CI's harness job runs the harness tests in a shallow checkout without develop"
+   }
+  ],
+  "TKT-25": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/bootstrap_harness/github/branches/branch_classifier.py",
+    "what": "gives every branch its verdict; deletes only merged, integrated or superseded ones, after a backup bundle"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/tickets.py",
+    "what": "branches prints the verdicts; prune [--dry-run] acts on them"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_git.py",
+    "what": "refuses a rebase, a reset or a forced push or deletion of develop or master"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/scripts/github/gitflow.py",
+    "what": "the pre-push hook refuses deleting develop or master on the remote"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/test_branches.py",
+    "what": "verdicts, backup before deletion, dry run, open tickets' workers kept, GitHub branches"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/gitflow/test_gitflow.py",
+    "what": "the pre-push hook never deletes develop or master"
+   },
+   {
+    "kind": "workflow",
+    "path": ".github/workflows/automerge.yml",
+    "what": "deletes the head branch of a pull request merged into develop, unless it moved; never develop or master"
+   },
+   {
+    "kind": "test",
+    "path": "tests/ci/release/test_automerge.py",
+    "what": "a merged branch is deleted, a branch that moved is kept"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/gitflow/test_guard_hook.py",
+    "what": "develop and master are never rebased, reset or forced"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/prune/test_prune_lfs.py",
+    "what": "the backup of a worktree runs no LFS filter there, and keeps its uncommitted work and its LFS pointers"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/session/sync_branches.py",
+    "what": "each session start runs tickets.py sync in the background"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/sync/test_sync.py",
+    "what": "sync prunes, rebases, leaves dirty or conflicting branches, never pushes, does nothing twice"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/sync/test_worker_branches.py",
+    "what": "a worker branch is open only while its worktree is in use"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/sync_branches/test_sync_branches.py",
+    "what": "the session hook returns at once and stays off in CI, in a linked worktree or when turned off"
+   }
+  ],
+  "TKT-26": [
+   {
+    "kind": "workflow",
+    "path": ".github/workflows/automerge.yml",
+    "what": "merges the release into master, tags it, publishes the GitHub release, merges it back into develop"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_git.py",
+    "what": "asks the person before a release starts"
+   },
+   {
+    "kind": "test",
+    "path": "tests/ci/release/test_automerge.py",
+    "what": "release into master, tag, way back to develop, token required"
+   }
+  ],
+  "TKT-27": [
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/test_checks_cleanup.py",
+    "what": "a killed run's clean tree is removed by the next run, a running one is kept, a tree that cannot be made leaves no folder and no worktree, pytest's temporary folder goes with the tree"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/checks.py",
+    "what": "names each clean tree after its process, sweeps the stale ones and prunes git's worktrees before each run, removes its own tree on every exit, keeps pytest's temporary files beside the tree"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "integrate removes the workers' worktrees; its temporary worktrees and folders are removed in finally blocks"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/verifier.md",
+    "what": "runs checks.py, which cleans up after itself, and leaves no file of its own outside tests-evidences/"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/gaps/test_checks_folder.py",
+    "what": "clean trees and their sweep live beside the main checkout, also from a linked worktree, and nothing goes to TMPDIR"
+   },
+   {
+    "kind": "test",
+    "path": "tests/ci/gitignore/test_test_reports.py",
+    "what": "test reports at the repository root are ignored and the harness's reports scripts stay tracked"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/load/test_group_runs.py",
+    "what": "no process outlives its check: a timed-out command's grandchild is dead, a command that ends leaves no child, a harness process stopped by SIGTERM or SIGKILL takes its command's whole group with it"
+   },
+   {
+    "kind": "test",
+    "path": "tests/ci/gitignore/test_vscode_settings.py",
+    "what": ".vscode/settings.json is tracked (the rest of .vscode/ stays ignored) and keeps VS Code's watcher and search off .claude/worktrees/"
+   }
+  ],
+  "TKT-28": [
+   {
+    "kind": "test",
+    "path": "tests/harness/publish/test_publish.py",
+    "what": "a branch is pushed and its pull request opened with automerge to develop (master for a hotfix), an open one is labelled, develop, master, feature/tickets and non-GitFlow branches are refused before any push"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/github/publish.py",
+    "what": "pushes the current branch and opens or labels its pull request with automerge"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "finish pushes feature/tickets and opens or updates its pull request with automerge"
+   },
+   {
+    "kind": "workflow",
+    "path": ".github/workflows/automerge.yml",
+    "what": "merges a pull request labelled automerge once every check passed"
+   }
+  ],
+  "TKT-29": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/docs/readmes.py",
+    "what": "check prints every README that lacks a section in order, its Mermaid diagram, its graph or the reason it has none, and every graph whose sources changed since it was drawn; graph draws it with the pinned graphify"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/docs/test_readmes.py",
+    "what": "the shape, the diagram, a missing, stale or empty graph are refused, tests and documents never make a graph stale, and every README of the repository passes"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/docs/test_readme_sources.py",
+    "what": "a README deleted or moved by uncommitted work is not listed nor reported missing, a moved one is found at its new path"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/docs/test_readme_manifests.py",
+    "what": "a new dependency range in a package.json (a Dependabot bump) never makes a graph stale, a new dependency does, and graphify is given the manifest with its ranges masked"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/checks.py",
+    "what": "readmes: the verifier checks the README of every folder above a file the ticket changes"
+   },
+   {
+    "kind": "ci",
+    "path": ".github/workflows/ci.yml",
+    "what": "CI's harness job runs tests/harness, so a stale graph or a README out of shape fails CI"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/doc-writer.md",
+    "what": "writes or updates the README of every folder its task changes, with the readme skill, and redraws the graphs"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "reads each changed README against the code and the specifications"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/layout/test_derived_files.py",
+    "what": "a container folder (READMEs below it, no project of its own) has its graph derived: no ticket holds it, a stale one is redrawn, or noted when graphify is missing"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/derived/test_ticket_tree_derived.py",
+    "what": "the derived files are written again by integrate and committed by finish from the ticket's own files, never from the shared checkout"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/derived/test_checks_derived.py",
+    "what": "checks.py writes the derived files again in its clean tree before the checks, never in the main checkout, and only when the ticket changed Python code"
+   },
+   {
+    "kind": "workflow",
+    "path": ".github/workflows/ci.yml",
+    "what": "the graphs job checks every README, then redraws the graphs a change reaches and compares them byte for byte"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/bootstrap_harness/docs/graph_verifier.py",
+    "what": "redraws a graph with the pinned graphify and compares it with the committed one"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/docs/verify/test_graph_verifier.py",
+    "what": "an edited or missing graph fails, the committed one is written back"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/docs/drawer/test_graph_drawer_environment.py",
+    "what": "NumPy and OpenBLAS draw with their baseline kernels on one thread, so a laptop and CI draw the same bytes"
+   }
+  ],
+  "TKT-30": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/reports/efficiency.py",
+    "what": "collect gathers a phase's facts from the repository (and GitHub when known); check prints every report with a section missing, out of order, without a lever, a lever without a priority or a placeholder left, and the missing report of every done phase"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/tickets.py",
+    "what": "check (the start rule) refuses a ticket of a later phase while a done phase has no valid report in the checkout or on origin/develop, unless --force"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/bootstrap_harness/reports/phases/phase_gate.py",
+    "what": "the one definition of a report's shape, of a done phase and of the gate, shared by efficiency.py and tickets.py"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/efficiency/test_efficiency_collect.py",
+    "what": "the collector reads the timings, events, follow-ups, review, plan and merges of fixture tickets"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/efficiency/test_efficiency_check.py",
+    "what": "a missing report of a done phase, a missing section, a placeholder and a lever without a priority are refused; a valid report passes"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/efficiency/test_efficiency_gate.py",
+    "what": "the start rule refuses a ticket of the next phase, passes once the report is valid in the checkout or on develop, and --force starts it"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/efficiency/test_efficiency_reports.py",
+    "what": "every report of the repository is valid and every done phase has its report"
+   },
+   {
+    "kind": "ci",
+    "path": ".github/workflows/ci.yml",
+    "what": "CI's harness job runs tests/harness, so a done phase without its report, or a report out of shape, fails CI"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/skills/issue-run/SKILL.md",
+    "what": "step 6 runs the harness-efficiency skill when the watched group finishes a phase"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/efficiency-analyst.md",
+    "what": "writes the report from the collector's facts and the template, then runs the check"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/efficiency/measures/test_efficiency_measures.py",
+    "what": "the collector reads the code review time, the first-call context, the coordinator's work of HARNESS-WORK-P<n>.md and the pull requests left to a person (LV-P0-12, LV-P0-15)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/test_progress_coordinator.py",
+    "what": "progress.py coordinator measures the main session and its helper agents by branch, each call once, the workflows left out"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/roadmap_gantt/test_roadmap_gantt_calibrate.py",
+    "what": "calibrate sets the agent hours of each size from a finished phase: the median with enough tickets, else the phase's ratio (LV-P0-14)"
+   }
+  ],
+  "TKT-31": [
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_role.py",
+    "what": "in the CI mode, refuses a merge, gh pr ready, a card move, the removal of needs-maintainer-approval and a deployment for every role, a tool outside the role's record, a write for a role that does not write, and any Bash outside the Code Reviewer's read-only commands; a call with no known role is refused"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/roles/test_roles_file.py",
+    "what": "the file .claude/roles.json holds the six roles of E-F25-20 with their tools and limits"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/roles/test_roles_agents.py",
+    "what": "every agent of .claude/agents/ maps onto one role of .claude/roles.json"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/guard_role/test_guard_role_reviewer.py",
+    "what": "the Code Reviewer runs only read-only Bash commands under the CI mode"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/guard_role/test_guard_role_never_merge.py",
+    "what": "no role merges, marks ready, moves a card, removes the approval label or deploys"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/guard_role/test_guard_role_tools.py",
+    "what": "a tool outside the role's record, a write for a role that does not write, and an unknown role are refused"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ci_mode/test_ci_settings.py",
+    "what": "the CI settings set HS_HARNESS_MODE to ci and route every tool call through the role guard"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ci_mode/test_ci_mode_rule.py",
+    "what": "the rule TKT-31 has its summary row, its heading, its sections and its enforcers, and the files of the CI mode exist"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "reads the roles of .claude/roles.json against E-F25-20 and the agents they map onto"
+   }
+  ],
+  "TKT-32": [
+   {
+    "kind": "script",
+    "path": ".claude/scripts/bootstrap_harness/team/team_record.py",
+    "what": "the formats, paths and ownership lookup of the team record that every other script shares"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/bootstrap_harness/team/contract_facts.py",
+    "what": "reads the starting commit, roles and files from an approved work contract, through the contract lifecycle gate"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/team/worker_worktrees.py",
+    "what": "creates one worktree and one team/<ID>/<role> branch per role with tasks, at the contract's starting commit, and keeps them on a second run"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_ownership.py",
+    "what": "refuses a write outside the worker's worktree or role files and records it as a blocker"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/team/worker_checks.py",
+    "what": "records each check run with its command, exit code and commit, failed runs included"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/team/worker_handoff.py",
+    "what": "submits a handoff and checks it against the branch, the recorded runs and the ownership: Accepted, Refused or Blocked; lists only Accepted ones"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/github/gitflow.py",
+    "what": "accepts commits on a team/<ID>/<role> branch, refuses its push, and keeps other branches under GitFlow"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/worker_record/test_worker_record.py",
+    "what": "the team record formats, paths and ownership lookup"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/worker_contract/test_worker_contract.py",
+    "what": "the facts read from an approved contract"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/worker_worktrees/test_worker_worktrees.py",
+    "what": "one worktree and branch per working role from the starting commit, and a second run that changes nothing"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/guard_ownership/test_guard_ownership.py",
+    "what": "a write outside the role's files is refused and recorded as a blocker, and nothing is blocked outside team mode"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/worker_checks/test_worker_checks.py",
+    "what": "a check run is recorded with its command, exit code and commit"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/worker_handoff/test_worker_handoff_accepted.py",
+    "what": "a handoff with its commits and checks is Accepted and listed for integration"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/worker_handoff/test_worker_handoff_commits.py",
+    "what": "a handoff without its commits on the branch is refused"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/worker_handoff_evidence/test_worker_handoff_checks.py",
+    "what": "a handoff judged against the recorded check runs"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/worker_handoff_evidence/test_worker_handoff_files.py",
+    "what": "a handoff judged against the role's file ownership"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/gitflow/test_gitflow.py",
+    "what": "a commit on a team branch is accepted, its push is refused, and a team branch outside the pattern is outside GitFlow"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/gitflow/test_guard_hook.py",
+    "what": "the PreToolUse hook does not refuse a commit on a team branch"
+   }
+  ],
+  "TKT-33": [
+   {
+    "kind": "test",
+    "path": "tests/harness/commands/test_harness_command.py",
+    "what": "a harness command logs to stderr only, at the level of HS_HARNESS_LOG_LEVEL, and its stdout is the same at every level"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "reads a harness change against AGENT.md, Harness code"
+   },
+   {
+    "kind": "test",
+    "path": "tests/conventions/test_repository_conventions.py",
+    "what": "the rules of AGENT.md on the bootstrap harness's tests (tests/harness, tests/ci), as on the engine's; .claude/ itself was judged by SimpleERP's convention tests before it was copied (D34)"
+   }
+  ]
+ }
+}

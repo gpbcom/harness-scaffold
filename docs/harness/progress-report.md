@@ -1,0 +1,194 @@
+# The progress report
+
+How the ticket harness prints the report the person reads every two minutes while tickets run: one template, one
+class, two watches. The rule is [TKT-9](rules/tkt-9.md); the groups of tickets are [TKT-20](rules/tkt-20.md).
+
+## Why
+
+From 2026-11-27 to 2026-12-01 the owner asked for the 2-minute update again and again: exhaustive, colourised, with
+icons, well organised, the milestone and what remains, every agent, the machine, the time each ticket has run, the
+free disk, progress bars, and never a summary. The harness's two watches printed less than that (a phase line, one
+line per agent, a group table without the runs), so the main session wrote its own shell script in its scratchpad
+each time, lost with the scratchpad, and the format drifted from one session to the next. Now the harness prints the
+whole report, and the session only relays it.
+
+## One template, two watches
+
+| Watch | Used by | Milestone | Ends when |
+| --- | --- | --- | --- |
+| `python3 .claude/scripts/tickets/tickets.py watch <refs> --every 120` | `/issue-plan`, `/issue-run` | The references given (`P1`, `E1.2`, `T1.40`, `#12`) | The group is merged, or nothing moves and nothing may start (✋ waits for the person) |
+| `python3 .claude/scripts/reports/progress.py watch --every 120 --run <run id>` | `/ticket-plan`, `/ticket-run` | The phase of the run's ticket (`T1.40` → `P1`) | The run ends, or stalls 20 minutes |
+
+Both call `ProgressReport.render`
+([`progress_report.py`](../../.claude/scripts/bootstrap_harness/reports/progress/report/progress_report.py)), which returns
+the report and what the watch needs to decide whether to go on (`ProgressSnapshot`). The text of the old reports
+(`WorkflowReport` and `GroupReport.report`) is gone: `RunReader`
+([`run_reader.py`](../../.claude/scripts/bootstrap_harness/reports/progress/live/run_reader.py)) reads a run as data, and
+`GroupReport` keeps only the icons and labels of the states, the lines of `resolve` and the pull request of a finished
+ticket.
+
+```mermaid
+flowchart TD
+    TW["tickets.py watch refs"] --> PR["ProgressReport.render(main, refs, target)"]
+    PW["progress.py watch --run id"] -->|"milestone_of(run): T1.40 → P1"| PR
+    PR --> G["ReportGuard: each source in a daemon thread,<br/>a failure or a timeout → one ⚠️ line"]
+    G --> M["MilestoneSection<br/>TicketGroups.members, resolve, rows"]
+    G --> R["RunsSection<br/>journals of CLAUDE_CONFIG_DIR, RunReader,<br/>PLAN.md and .git/erp/ID/state.json"]
+    G --> W["WorktreesSection<br/>git worktree list, git status, gh pr list, gh pr checks"]
+    G --> H["MachineSection<br/>/proc/stat, /proc/meminfo, /proc/*/cmdline,<br/>docker ps, disk usage of / and /tmp"]
+    G --> T["RunningForSection<br/>TimingsReport: ### N. ticket-run lines"]
+    M --> S1["1 🧭 Milestone"] & S2["2 ✋ Waiting tickets"]
+    R --> S3["3 👥 Live runs"]
+    W --> S4["4 🌿 Worktrees, branches, pull requests"]
+    H --> S5["5 🖥️ Machine"]
+    T --> S6["6 ⏱️ Running for"]
+    S1 & S2 & S3 & S4 & S5 & S6 --> OUT["one Markdown block, printed at once:<br/>one Monitor event, relayed whole"]
+```
+
+## The template
+
+The header, then the six sections, always in this order and always present. Every line of a section is a list item
+or a table row, so that Markdown never runs two lines into one.
+
+| Section | Line | Source |
+| --- | --- | --- |
+| Header | `# 📋 <milestone> report · 🕒 HH:MM` | The references, or the phase of the run's ticket |
+| 🧭 Milestone | 🏁 bar of the tickets done of the group, done/total, left | `TicketGroups.members` (every ticket, done ones included) and `resolve` (the ones left) |
+| | 🗺️ the tickets of the roadmap's phase that the board does not hold under it (added to the ticket graph after `board.py bootstrap`), so not counted | `TicketGroups.off_board` and the ticket graph |
+| | 📊 counts: 🔄 running · 🔍 awaits your code review · 👀 in review (PR in CI) · ✅ approved · 📝 plan awaits approval · 🛠️ plan being written · ⬜ no plan | `TicketGroups.rows`, the one answer of `resolve`, `next` and `watch` |
+| | One line per ticket not approved nor done: its title, 🧩 plan tasks integrated and 📄 files for a running one, its pull request and checks for one in review, ⛓️ what it waits for, 🗂️ its areas | The rows, `PLAN.md`, the ticket's state, `gh` |
+| | `▶️ CAN START <ID>`, one per ticket that may start (`/issue-run` starts a run on each), or `▶️ nothing may start now` | The rows |
+| | 📊 weekly usage, only when `HS_USAGE_CACHE` is set | The file it names |
+| | 🏁 every ticket merged, or ✋ waiting for the person | The rows |
+| ✋ Waiting tickets | Every approved ticket: ⛓️ the prerequisites it waits for, ▶️ may start, then one nested ✋ line per ticket that holds it, with its area and file locks, at most 3 files or areas each then `… and N more` | The rows |
+| 👥 Live runs | `### ⏳ <ticket> · <workflow> · run <id> · ⏱️ <min> · 🪙 <tokens>` | The run's journal and transcripts |
+| | 📶 Steps bar: each phase of the workflow, ✅ counts 1, 🔄 a half | The phases of the workflow's script and the agents' phases |
+| | 🧩 Tasks bar: the tasks of `PLAN.md` that `ticket_tree.py status` lists as integrated | `PLAN.md`'s json block and `.git/erp/<ID>/state.json` |
+| | A table of every agent: state, label, model, time, tokens, result | The journal, each agent's transcript and meta file |
+| | 💰 tokens by model | The transcripts |
+| 🌿 Worktrees, background branches and pull requests | 🌳 worktrees besides the main checkout, 🔒 in use (locked), 💤 left over | `git worktree list --porcelain` |
+| | Each background worktree (not a workflow worker's under `<main>/.claude/worktrees/`, not a clean tree of `checks.py` in `.<repository>-erp-checks/`): branch, ✏️ uncommitted, 🧾 commits ahead of `develop`, 🕘 last edit, then its files (🆕 new, ✏️ changed, 🗑️ deleted, ⚔️ conflict) and its commits | `git status`, `git rev-list`, `git log` |
+| | ✏️ uncommitted files in the main checkout | `git status` |
+| | Every open pull request: 🔀 (🙋 needs the person, 📦 dependencies), labels, CI counts by state | `gh pr list --json`, `gh pr checks` (no `--json`: its tab output) |
+| 🖥️ Machine | 🧮 CPU % over half a second and its cores, 📈 load 1 / 5 / 15 | `/proc/stat`, `os.getloadavg` |
+| | 🧠 RAM used of total, available; 💾 swap | `/proc/meminfo` |
+| | 🤖 Claude processes · 🐳 containers | `/proc/*/cmdline`, `docker ps -q` |
+| | 💾 disk of `/` and `/tmp`: free of total, % used | `shutil.disk_usage` |
+| ⏱️ Running for | Per running ticket: its first `ticket-run` and how long ago, its runs, the time agents worked over them | `TimingsReport`, the `### N. ticket-run · start to end · ⏱️ span` lines of `progress.py timings --ticket <ID>` |
+
+Bars have ten cells: 🟦 in progress, 🟩 complete (only at 100 %), ▫️ left, then the percentage. Agents: ✅ returned,
+🔄 working, ⛔ blocked by another task's file (TKT-19, its `blocked_by` reasons first in its result), ❌ lost when its
+run ended without it. Models: 🟢 haiku, 🔵 sonnet, 🟣 opus, 🟠 fable, ⚪ other.
+
+## The rules of the bars and the runs
+
+- **Waves done once the plan is integrated.** A re-run (TKT-11) skips the tasks already integrated: its journal
+  starts no agent in Waves, and the step would read ⬜. When every task of `PLAN.md` is integrated, Waves counts ✅.
+- **Fix tasks are not plan tasks.** `ticket_tree.py status` lists the fix tasks (`FIX-<file>`) as integrated too; the
+  tasks bar counts only the tasks of `PLAN.md`, so it never passes its total.
+- **A run is live** while it has no end event, a file of it changed in the last 20 minutes (after which
+  `LiveWorkflows` counts it killed) and an agent still works or its journal changed in the last 90 seconds. A run
+  stopped on purpose (an end event that says it failed, was stopped, killed, aborted or cancelled) is not listed; one
+  that ended normally is listed five more minutes, to show its last state. The run `progress.py watch --run` follows
+  is always listed first.
+- **A cache is no edit.** The last edit of a worktree is the newest of the files git lists as changed, without
+  walking the tree; `__pycache__`, `.ruff_cache`, `.pytest_cache`, `.mypy_cache`, `.venv` and `node_modules` are
+  counted nowhere.
+
+## When a source fails
+
+`ReportGuard` ([`report_guard.py`](../../.claude/scripts/bootstrap_harness/reports/progress/report/report_guard.py)) runs
+each source in a daemon thread, for at most its time limit (150 s for the milestone's facts, 90 s for a section). A
+source that raises or does not answer prints one line, `⚠️ <source>: could not be read (...)` or `⚠️ <source>: no
+answer in N s, skipped this time.`, in its own section, and the other sections still print. Inside a section, a
+command that is missing, fails or times out (`ReportCommands`, 30 s) costs only its own line: `gh` offline gives
+`⚠️ pull requests: ...` and the worktrees still show, `/proc` missing gives `⚠️ CPU: ...` and the disks still show. A
+failed milestone never ends `tickets.py watch`: it tries again at the next report.
+
+## The weekly usage
+
+The harness reads no credential. A session that wants the usage of the Claude account in the report writes it to a
+file and names the file in `HS_USAGE_CACHE`. Its first line reads `HH:MM week <pct> resets <iso> | ...` (what comes
+after `|` is ignored), and the report shows `📊 weekly usage: 72% (read at 10:58, resets 2026-12-04T09:00)`. Without
+the variable the line is left out; with a file that cannot be read or holds no such line, it is a ⚠️ line.
+
+## Relaying it
+
+The report is printed as one block, so one Monitor event holds it whole. The session relays it as printed, every
+line, never summarised, and re-arms the Monitor at each 30-minute expiry (`timeout_ms` 1800000) until the watch ends.
+A Monitor event cuts a long output, so no line is longer than 400 characters (`ProgressReport.LINE_MAX`, cut with `…`),
+and a start-rule reason is shortened in the report only: `tickets.py check` still lists every file.
+
+## An example
+
+`tickets.py watch P9 --once` on the test fixture of `tests/harness/progress/report/` (a ticket re-run at its Verify
+step with two of its three plan tasks integrated and one fix task, a blocked worker, one approved ticket held by the
+area lock, a pull request, the usage file set):
+
+```markdown
+# 📋 P9 report · 🕒 15:30
+
+## 🧭 Milestone
+
+- 🏁 Milestone 🟦🟦🟦▫️▫️▫️▫️▫️▫️▫️ 25% · 1/4 tickets done · ⏳ 3 left
+- 🗺️ T9.04 is in the roadmap but not under P9 on the board, so not counted: python3 .claude/scripts/github/board.py bootstrap adds it.
+- 📊 🔄 running 1 · 🔍 awaits your code review 0 · 👀 in review 0 · ✅ approved 1 · 📝 plan awaits approval 0 · 🛠️ plan being written 0 · ⬜ no plan 1
+- 🔄 T9.01  Marketing service, social accounts and brand kit · running · 🧩 2/3 tasks · 📄 1 files · 🗂️ backend/services/sales
+- ⬜ T9.03  Post composer and approval · no plan · ⛓️ waits for T9.01 · 🗂️ infra/terraform
+- ▶️ nothing may start now
+- 📊 weekly usage: 72% (read at 10:58, resets 2026-12-04T09:00)
+
+## ✋ Waiting tickets
+
+- ✅ T9.02  Contacts and the consent register · approved · 🗂️ backend/services/sales, frontend/backoffice
+  - ✋ T9.01 is open: wait for it · area lock on backend/services/sales
+
+## 👥 Live runs
+
+### ⏳ T9.01 · ticket-run · run wf_ticket_run_probe · ⏱️ 0 min · 🪙 84k
+
+- 📶 Steps 🟦🟦🟦🟦🟦▫️▫️▫️▫️▫️ 50% · 2/5 done, now Verify (✅ Gate ▸ ✅ Waves ▸ 🔄 Verify ▸ ⬜ Review ▸ ⬜ Finish)
+- 🧩 Tasks 🟦🟦🟦🟦🟦🟦🟦▫️▫️▫️ 67% · 2/3 plan tasks integrated
+- 👥 Agents: ✅ 2 done · 🔄 1 working · ⛔ 1 blocked
+
+| | Agent | Model | ⏱️ | 🪙 | 📝 Result |
+| --- | --- | --- | --- | --- | --- |
+| ✅ | T9.01 K01 implementer | 🟢 haiku | 4m05s | 42k | status: done, files_changed: 1, checks: 1 |
+| ⛔ | T9.01 K03 implementer | ⚪ model? | ? | 0k | ⛔ blocked by tests/test_a.py: imports erp.a, which K01 named erp.b · status: blocked, blocked_by: 1 |
+| ✅ | T9.01 gate runner | 🟢 haiku | 4m05s | 42k | status: done |
+| 🔄 | T9.01 verifier | ⚪ model? | ? | 0k |  |
+
+- 💰 Tokens by model: 🟢 haiku 84k · ⚪ model? 0k
+
+## 🌿 Worktrees, background branches and pull requests
+
+- 🌳 worktrees besides the main checkout: 0 · 🔒 in use 0 · 💤 left over 0
+- ✏️ uncommitted files in the main checkout (develop): 4
+- 🔀 #7 Harness: probe · 🏷️ automerge · CI: pass 2 · pending 1
+
+## 🖥️ Machine
+
+- 🧮 CPU 9.7% used of 22 cores · 📈 load 4.38 / 5.39 / 5.14
+- 🧠 RAM 19.3 GiB used of 30.0 GiB · 10.7 GiB available
+- 💾 swap 8.0 GiB used of 8.0 GiB
+- 🤖 claude processes: 4 · 🐳 containers: 2
+- 💾 disk /: 648.3 GiB free of 936.8 GiB (25% used)
+- 💾 disk /tmp: 13.4 GiB free of 15.0 GiB (10% used)
+
+## ⏱️ Running for
+
+- ⏱️ T9.01: first run 2026-11-28 10:00 (77h30m56s ago) · 🔁 1 run(s) · 🤖 worked 4m05s in total
+```
+
+## The code
+
+| File | Holds |
+| --- | --- |
+| [`report/progress_report.py`](../../.claude/scripts/bootstrap_harness/reports/progress/report/progress_report.py) | `ProgressReport`: the template, the order of the sections, the snapshot |
+| [`report/progress_bars.py`](../../.claude/scripts/bootstrap_harness/reports/progress/report/progress_bars.py) | `ProgressBars`: the bars, the steps (the Waves rule), the plan's tasks |
+| [`report/report_guard.py`](../../.claude/scripts/bootstrap_harness/reports/progress/report/report_guard.py) | `ReportGuard`: a source's failure or silence as one ⚠️ line |
+| [`report/report_commands.py`](../../.claude/scripts/bootstrap_harness/reports/progress/report/report_commands.py) | `ReportCommands`: `git`, `gh` and `docker`, each bounded in time |
+| [`report/sections/`](../../.claude/scripts/bootstrap_harness/reports/progress/report/sections/) | One class per source: `MilestoneSection` (sections 1 and 2), `RunsSection`, `WorktreesSection`, `MachineSection`, `RunningForSection` |
+| [`live/run_reader.py`](../../.claude/scripts/bootstrap_harness/reports/progress/live/run_reader.py) | `RunReader`: a run's phases, agents and tokens, as data |
+| [`models/report/`](../../.claude/scripts/bootstrap_harness/reports/progress/models/report/) | `GroupFacts`, `LiveRun`, `RunAgent`, `ProgressSnapshot` |
+| [`tests/harness/progress/report/`](../../tests/harness/progress/report/) | The tests of the format, on a fixture repository, journals and a `gh` of the test on `PATH` |

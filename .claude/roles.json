@@ -1,0 +1,146 @@
+{
+    "about": "The agent roles of E-F25-20 for the CI mode, each narrowing its agents' rights and never widening them, changed only through a reviewed change.",
+    "roles": [
+        {
+            "name": "Architect",
+            "purpose": "Writes the work contract of an approved ticket: the plan of tasks, their files and their checks. Reads the specifications and the code, and changes no file.",
+            "agents": [
+                "planner"
+            ],
+            "tools": [
+                "Read",
+                "Grep",
+                "Glob"
+            ],
+            "writes": false,
+            "max_turns": 60,
+            "time_limit_min": 90,
+            "budget": {
+                "amount": 2,
+                "currency": "EUR"
+            },
+            "state": "Active"
+        },
+        {
+            "name": "Backend Engineer",
+            "purpose": "Builds the server side of the contract, in its own worktree, within the files of its task.",
+            "agents": [
+                "implementer"
+            ],
+            "tools": [
+                "Read",
+                "Grep",
+                "Glob",
+                "Edit",
+                "Write",
+                "Bash"
+            ],
+            "writes": true,
+            "max_turns": 60,
+            "time_limit_min": 90,
+            "budget": {
+                "amount": 2,
+                "currency": "EUR"
+            },
+            "state": "Active"
+        },
+        {
+            "name": "Frontend Engineer",
+            "purpose": "Builds the front-end side of the contract, in its own worktree, within the files of its task.",
+            "agents": [
+                "frontend-implementer"
+            ],
+            "tools": [
+                "Read",
+                "Grep",
+                "Glob",
+                "Edit",
+                "Write",
+                "Bash"
+            ],
+            "writes": true,
+            "max_turns": 60,
+            "time_limit_min": 90,
+            "budget": {
+                "amount": 2,
+                "currency": "EUR"
+            },
+            "state": "Active"
+        },
+        {
+            "name": "Test Engineer",
+            "purpose": "Writes the tests of the contract before the code, and runs the checks that tell whether the work is done.",
+            "agents": [
+                "test-writer",
+                "verifier"
+            ],
+            "tools": [
+                "Read",
+                "Grep",
+                "Glob",
+                "Edit",
+                "Write",
+                "Bash"
+            ],
+            "writes": true,
+            "max_turns": 60,
+            "time_limit_min": 90,
+            "budget": {
+                "amount": 2,
+                "currency": "EUR"
+            },
+            "state": "Active"
+        },
+        {
+            "name": "Code Reviewer",
+            "purpose": "Reads the candidate commit and the check results and writes its verdict, read-only.",
+            "agents": [
+                "reviewer"
+            ],
+            "tools": [
+                "Read",
+                "Grep",
+                "Glob",
+                "Bash"
+            ],
+            "writes": false,
+            "max_turns": 60,
+            "time_limit_min": 90,
+            "budget": {
+                "amount": 2,
+                "currency": "EUR"
+            },
+            "state": "Active",
+            "bash": [
+                "git diff",
+                "git log",
+                "git show",
+                "python3 .claude/scripts/tickets/ticket_tree.py diff",
+                "python3 .claude/scripts/verification/verification.py verdict",
+                "python3 .claude/scripts/verification/verification.py show"
+            ]
+        },
+        {
+            "name": "Release Engineer",
+            "purpose": "Applies the accepted commits on the integration branch, runs the required checks and opens the draft pull request.",
+            "agents": [
+                "integrator"
+            ],
+            "tools": [
+                "Read",
+                "Grep",
+                "Glob",
+                "Edit",
+                "Bash"
+            ],
+            "writes": true,
+            "max_turns": 60,
+            "time_limit_min": 90,
+            "budget": {
+                "amount": 2,
+                "currency": "EUR"
+            },
+            "state": "Active"
+        }
+    ]
+}

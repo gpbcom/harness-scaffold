@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+# Standard library imports
+import json
+import sys
+from logging import Logger, getLogger
+from typing import List, Optional
+
+# First-party imports
+from bootstrap_harness.commands.harness_command import HarnessCommand
+from bootstrap_harness.hooks.git_guard.git_guard import GitGuard
+from bootstrap_harness.models.json_types import JsonTypes
+
+
+class GuardGitCommand(HarnessCommand):
+    """The PreToolUse hook ``guard_git.py`` on Bash commands: git as GitFlow and the ticket harness allow it.
+
+    Attributes:
+        guard (GitGuard): Judges the command.
+        logger (Logger): Logger instance.
+
+    Notes:
+        The PreToolUse hook of SimpleERP on Bash commands: git as GitFlow and the ticket harness allow it (TKT-5,
+        TKT-15).
+
+        It refuses ``--no-verify`` everywhere, a rebase, reset, forced push or deletion of ``develop`` or ``master``
+        (TKT-25), and the git writes of an agent on a ticket's branch or a worker's; it asks the person before a group
+        approval (TKT-20), a release (TKT-26) or a push to ``develop`` or ``master`` (TKT-15). The person's own bypass
+        of the git hooks, ``HS_GITFLOW_BYPASS=1`` (the first push of ``develop`` and ``master``, a release tag), is
+        theirs to type in their terminal: an agent never sets it.
+
+        Usage: Claude Code runs it before every Bash command, with the payload on stdin: ``python3
+        .claude/hooks/guard_git.py``. It prints a ``deny`` or ``ask`` decision, or nothing, and exits 0.
+
+        It reads the payload on stdin, prints a ``deny`` or ``ask`` decision on stdout when it does not let the
+        command run, and always exits 0 (TKT-5, TKT-15, TKT-25).
+    """
+
+    def __init__(self, guard: Optional[GitGuard] = None, logger: Optional[Logger] = None) -> None:
+        """Create the command.
+
+        Args:
+            guard (Optional[GitGuard]): Judges the command. Defaults to a new one.
+            logger (Optional[Logger]): Logger instance.
+        """
+        super().__init__(logger if logger else getLogger(__name__))
+        self.guard = guard if guard else GitGuard()
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def handle(self, argv: List[str]) -> int:
+        """Judge the Bash command of the payload on stdin and print the decision.
+
+        Args:
+            argv (List[str]): The arguments of the hook, unused.
+
+        Returns:
+            int: 0, whatever the decision.
+        """
+        payload: JsonTypes.Object = json.loads(sys.stdin.read() or "{}")
+        found = self.guard.decide(payload)
+        if found:
+            self.logger.info("The git guard printed a decision.")
+            print(json.dumps(found.output()))
+        else:
+            self.logger.debug("The git guard has no decision to print.")
+        return 0

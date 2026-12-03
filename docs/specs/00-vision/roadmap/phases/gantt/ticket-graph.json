@@ -1,0 +1,1574 @@
+{
+  "about": "Ticket graph of the Harness-Scaffold roadmap, read by the bootstrap harness (D34): tickets.py, board.py and roadmap_gantt.py. deps: every ticket of the previous sprint, since sprints are ordering groups (D33); the start rule still keeps two tickets apart when they share files. area: the Where column of the phase pages. size: M for every ticket, an estimate to correct when a ticket is planned. Assembled from the phase pages on 2026-12-03.",
+  "hours": {
+    "agent": {
+      "S": 0.28,
+      "M": 0.57,
+      "L": 0.8
+    },
+    "human": {
+      "S": 0.3,
+      "M": 0.5,
+      "L": 1.0
+    },
+    "per_day": 6.0,
+    "calibration": {
+      "phase": "P0",
+      "tickets": 25,
+      "measured_h": 15.86,
+      "estimated_h": 22.4,
+      "ratio": 0.71,
+      "sizes": {
+        "S": {
+          "tickets": 2,
+          "estimate_h": 0.4,
+          "median_h": 0.53,
+          "rule": "ratio"
+        },
+        "M": {
+          "tickets": 19,
+          "estimate_h": 0.8,
+          "median_h": 0.57,
+          "rule": "median"
+        },
+        "L": {
+          "tickets": 4,
+          "estimate_h": 1.6,
+          "median_h": 0.8,
+          "rule": "median"
+        }
+      }
+    }
+  },
+  "lanes": [
+    [
+      "serial",
+      1,
+      1.0
+    ],
+    [
+      "k2",
+      2,
+      1.0
+    ],
+    [
+      "k3",
+      3,
+      1.0
+    ],
+    [
+      "k4",
+      4,
+      1.0
+    ],
+    [
+      "k4_light",
+      4,
+      0.5
+    ],
+    [
+      "k6_light",
+      6,
+      0.5
+    ]
+  ],
+  "external_items": {},
+  "tickets": {
+    "T0.01": {
+      "deps": [],
+      "external": [],
+      "area": "pyproject.toml, uv.lock, src/hscaffold/, tests/, packaging/, docs/, assets/, .github/workflows/, .github/repository.yaml",
+      "size": "M",
+      "sprint": "S01"
+    },
+    "T0.02": {
+      "deps": [],
+      "external": [],
+      "area": "tests/conventions/, AGENT.md",
+      "size": "M",
+      "sprint": "S01"
+    },
+    "T0.03": {
+      "deps": [],
+      "external": [],
+      "area": ".github/workflows/",
+      "size": "M",
+      "sprint": "S01"
+    },
+    "T0.04": {
+      "deps": [],
+      "external": [],
+      "area": ".claude/, docs/tickets/",
+      "size": "M",
+      "sprint": "S01"
+    },
+    "T0.05": {
+      "deps": [
+        "T0.01",
+        "T0.02",
+        "T0.03",
+        "T0.04"
+      ],
+      "external": [],
+      "area": "pyproject.toml, src/hscaffold/commands/",
+      "size": "M",
+      "sprint": "S02"
+    },
+    "T0.06": {
+      "deps": [
+        "T0.01",
+        "T0.02",
+        "T0.03",
+        "T0.04"
+      ],
+      "external": [],
+      "area": "src/hscaffold/config/, tests/config/",
+      "size": "M",
+      "sprint": "S02"
+    },
+    "T0.07": {
+      "deps": [
+        "T0.01",
+        "T0.02",
+        "T0.03",
+        "T0.04"
+      ],
+      "external": [],
+      "area": "src/hscaffold/registry/, tests/registry/",
+      "size": "M",
+      "sprint": "S02"
+    },
+    "T0.08": {
+      "deps": [
+        "T0.01",
+        "T0.02",
+        "T0.03",
+        "T0.04"
+      ],
+      "external": [],
+      "area": "src/hscaffold/, tests/",
+      "size": "M",
+      "sprint": "S02"
+    },
+    "T0.09": {
+      "deps": [
+        "T0.05",
+        "T0.06",
+        "T0.07",
+        "T0.08"
+      ],
+      "external": [],
+      "area": "src/hscaffold/terminal/, tests/terminal/",
+      "size": "M",
+      "sprint": "S03"
+    },
+    "T0.10": {
+      "deps": [
+        "T0.05",
+        "T0.06",
+        "T0.07",
+        "T0.08"
+      ],
+      "external": [],
+      "area": "packaging/, .github/workflows/",
+      "size": "M",
+      "sprint": "S03"
+    },
+    "T0.11": {
+      "deps": [
+        "T0.05",
+        "T0.06",
+        "T0.07",
+        "T0.08"
+      ],
+      "external": [],
+      "area": "README.md, assets/, docs/, mkdocs.yml",
+      "size": "M",
+      "sprint": "S03"
+    },
+    "T1.01": {
+      "deps": [
+        "T0.09",
+        "T0.10",
+        "T0.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/managed/, tests/managed/",
+      "size": "M",
+      "sprint": "S04"
+    },
+    "T1.02": {
+      "deps": [
+        "T0.09",
+        "T0.10",
+        "T0.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/managed/, tests/managed/",
+      "size": "M",
+      "sprint": "S04"
+    },
+    "T1.03": {
+      "deps": [
+        "T0.09",
+        "T0.10",
+        "T0.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/managed/, tests/managed/",
+      "size": "M",
+      "sprint": "S04"
+    },
+    "T1.04": {
+      "deps": [
+        "T0.09",
+        "T0.10",
+        "T0.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/managed/, tests/managed/",
+      "size": "M",
+      "sprint": "S04"
+    },
+    "T1.05": {
+      "deps": [
+        "T0.09",
+        "T0.10",
+        "T0.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/ai/, tests/contracts/",
+      "size": "M",
+      "sprint": "S04"
+    },
+    "T1.06": {
+      "deps": [
+        "T1.01",
+        "T1.02",
+        "T1.03",
+        "T1.04",
+        "T1.05"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/ai/claude_code/, tests/adapters/ai/",
+      "size": "M",
+      "sprint": "S05"
+    },
+    "T1.07": {
+      "deps": [
+        "T1.01",
+        "T1.02",
+        "T1.03",
+        "T1.04",
+        "T1.05"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/ai/codex/, tests/adapters/ai/",
+      "size": "M",
+      "sprint": "S05"
+    },
+    "T1.08": {
+      "deps": [
+        "T1.01",
+        "T1.02",
+        "T1.03",
+        "T1.04",
+        "T1.05"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/ai/gemini/, tests/adapters/ai/",
+      "size": "M",
+      "sprint": "S05"
+    },
+    "T1.09": {
+      "deps": [
+        "T1.01",
+        "T1.02",
+        "T1.03",
+        "T1.04",
+        "T1.05"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/ai/cursor/, tests/adapters/ai/",
+      "size": "M",
+      "sprint": "S05"
+    },
+    "T1.10": {
+      "deps": [
+        "T1.01",
+        "T1.02",
+        "T1.03",
+        "T1.04",
+        "T1.05"
+      ],
+      "external": [],
+      "area": "src/hscaffold/commands/, src/hscaffold/modules/lifecycle/, tests/lifecycle/",
+      "size": "M",
+      "sprint": "S05"
+    },
+    "T1.11": {
+      "deps": [
+        "T1.01",
+        "T1.02",
+        "T1.03",
+        "T1.04",
+        "T1.05"
+      ],
+      "external": [],
+      "area": "src/hscaffold/managed/, src/hscaffold/adapters/ai/, tests/adapters/ai/",
+      "size": "M",
+      "sprint": "S05"
+    },
+    "T1.12": {
+      "deps": [
+        "T1.01",
+        "T1.02",
+        "T1.03",
+        "T1.04",
+        "T1.05"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/ai/antigravity/, tests/adapters/ai/",
+      "size": "M",
+      "sprint": "S05"
+    },
+    "T2.01": {
+      "deps": [
+        "T1.06",
+        "T1.07",
+        "T1.08",
+        "T1.09",
+        "T1.10",
+        "T1.11",
+        "T1.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/packs/, src/hscaffold/registry/, tests/contracts/",
+      "size": "M",
+      "sprint": "S06"
+    },
+    "T2.02": {
+      "deps": [
+        "T1.06",
+        "T1.07",
+        "T1.08",
+        "T1.09",
+        "T1.10",
+        "T1.11",
+        "T1.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/packs/python/, tests/packs/python/",
+      "size": "M",
+      "sprint": "S06"
+    },
+    "T2.03": {
+      "deps": [
+        "T1.06",
+        "T1.07",
+        "T1.08",
+        "T1.09",
+        "T1.10",
+        "T1.11",
+        "T1.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/packs/typescript/, tests/packs/typescript/",
+      "size": "M",
+      "sprint": "S06"
+    },
+    "T2.04": {
+      "deps": [
+        "T1.06",
+        "T1.07",
+        "T1.08",
+        "T1.09",
+        "T1.10",
+        "T1.11",
+        "T1.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/packs/, src/hscaffold/managed/, tests/packs/",
+      "size": "M",
+      "sprint": "S06"
+    },
+    "T2.10": {
+      "deps": [
+        "T1.06",
+        "T1.07",
+        "T1.08",
+        "T1.09",
+        "T1.10",
+        "T1.11",
+        "T1.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/setup/, src/hscaffold/packs/, src/hscaffold/config/, tests/setup/",
+      "size": "M",
+      "sprint": "S06"
+    },
+    "T2.11": {
+      "deps": [
+        "T1.06",
+        "T1.07",
+        "T1.08",
+        "T1.09",
+        "T1.10",
+        "T1.11",
+        "T1.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/setup/, src/hscaffold/adapters/ai/, src/hscaffold/commands/, tests/setup/, tests/contracts/",
+      "size": "M",
+      "sprint": "S06"
+    },
+    "T2.05": {
+      "deps": [
+        "T2.01",
+        "T2.02",
+        "T2.03",
+        "T2.04",
+        "T2.10",
+        "T2.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/setup/, src/hscaffold/commands/, tests/setup/",
+      "size": "M",
+      "sprint": "S07"
+    },
+    "T2.06": {
+      "deps": [
+        "T2.01",
+        "T2.02",
+        "T2.03",
+        "T2.04",
+        "T2.10",
+        "T2.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/setup/, tests/setup/",
+      "size": "M",
+      "sprint": "S07"
+    },
+    "T2.07": {
+      "deps": [
+        "T2.01",
+        "T2.02",
+        "T2.03",
+        "T2.04",
+        "T2.10",
+        "T2.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/setup/, tests/setup/, tests/e2e/",
+      "size": "M",
+      "sprint": "S07"
+    },
+    "T2.08": {
+      "deps": [
+        "T2.01",
+        "T2.02",
+        "T2.03",
+        "T2.04",
+        "T2.10",
+        "T2.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/setup/, src/hscaffold/commands/, tests/e2e/",
+      "size": "M",
+      "sprint": "S07"
+    },
+    "T2.09": {
+      "deps": [
+        "T2.01",
+        "T2.02",
+        "T2.03",
+        "T2.04",
+        "T2.10",
+        "T2.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/setup/, tests/setup/",
+      "size": "M",
+      "sprint": "S07"
+    },
+    "T2.12": {
+      "deps": [
+        "T2.01",
+        "T2.02",
+        "T2.03",
+        "T2.04",
+        "T2.10",
+        "T2.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/setup/, src/hscaffold/config/, src/hscaffold/commands/, tests/setup/, tests/e2e/",
+      "size": "M",
+      "sprint": "S07"
+    },
+    "T3.01": {
+      "deps": [
+        "T2.05",
+        "T2.06",
+        "T2.07",
+        "T2.08",
+        "T2.09",
+        "T2.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/rules/, src/hscaffold/commands/, tests/rules/",
+      "size": "M",
+      "sprint": "S08"
+    },
+    "T3.02": {
+      "deps": [
+        "T2.05",
+        "T2.06",
+        "T2.07",
+        "T2.08",
+        "T2.09",
+        "T2.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/ai/, src/hscaffold/packs/, tests/rules/",
+      "size": "M",
+      "sprint": "S08"
+    },
+    "T3.03": {
+      "deps": [
+        "T2.05",
+        "T2.06",
+        "T2.07",
+        "T2.08",
+        "T2.09",
+        "T2.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/commands/, src/hscaffold/packs/, tests/hooks/",
+      "size": "M",
+      "sprint": "S08"
+    },
+    "T3.04": {
+      "deps": [
+        "T2.05",
+        "T2.06",
+        "T2.07",
+        "T2.08",
+        "T2.09",
+        "T2.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/rules/, tests/rules/",
+      "size": "M",
+      "sprint": "S08"
+    },
+    "T3.05": {
+      "deps": [
+        "T2.05",
+        "T2.06",
+        "T2.07",
+        "T2.08",
+        "T2.09",
+        "T2.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/specs/, docs/specs/, tests/specs/",
+      "size": "M",
+      "sprint": "S08"
+    },
+    "T3.06": {
+      "deps": [
+        "T2.05",
+        "T2.06",
+        "T2.07",
+        "T2.08",
+        "T2.09",
+        "T2.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/specs/, tests/specs/",
+      "size": "M",
+      "sprint": "S08"
+    },
+    "T3.07": {
+      "deps": [
+        "T3.01",
+        "T3.02",
+        "T3.03",
+        "T3.04",
+        "T3.05",
+        "T3.06"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/specs/, tests/specs/",
+      "size": "M",
+      "sprint": "S09"
+    },
+    "T3.08": {
+      "deps": [
+        "T3.01",
+        "T3.02",
+        "T3.03",
+        "T3.04",
+        "T3.05",
+        "T3.06"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/specs/, src/hscaffold/packs/, tests/specs/",
+      "size": "M",
+      "sprint": "S09"
+    },
+    "T3.09": {
+      "deps": [
+        "T3.01",
+        "T3.02",
+        "T3.03",
+        "T3.04",
+        "T3.05",
+        "T3.06"
+      ],
+      "external": [],
+      "area": "src/hscaffold/config/, src/hscaffold/modules/specs/, tests/specs/",
+      "size": "M",
+      "sprint": "S09"
+    },
+    "T3.10": {
+      "deps": [
+        "T3.01",
+        "T3.02",
+        "T3.03",
+        "T3.04",
+        "T3.05",
+        "T3.06"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/specs/, src/hscaffold/commands/, tests/specs/",
+      "size": "M",
+      "sprint": "S09"
+    },
+    "T3.11": {
+      "deps": [
+        "T3.01",
+        "T3.02",
+        "T3.03",
+        "T3.04",
+        "T3.05",
+        "T3.06"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/specs/, src/hscaffold/commands/, tests/specs/",
+      "size": "M",
+      "sprint": "S09"
+    },
+    "T3.12": {
+      "deps": [
+        "T3.01",
+        "T3.02",
+        "T3.03",
+        "T3.04",
+        "T3.05",
+        "T3.06"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/specs/, src/hscaffold/commands/, tests/specs/",
+      "size": "M",
+      "sprint": "S09"
+    },
+    "T3.13": {
+      "deps": [
+        "T3.01",
+        "T3.02",
+        "T3.03",
+        "T3.04",
+        "T3.05",
+        "T3.06"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/rules/hooks/, src/hscaffold/adapters/ai/, tests/hooks/, tests/contracts/",
+      "size": "M",
+      "sprint": "S09"
+    },
+    "T4.01": {
+      "deps": [
+        "T3.07",
+        "T3.08",
+        "T3.09",
+        "T3.10",
+        "T3.11",
+        "T3.12",
+        "T3.13"
+      ],
+      "external": [],
+      "area": "src/hscaffold/credentials/, src/hscaffold/commands/, tests/credentials/",
+      "size": "M",
+      "sprint": "S10"
+    },
+    "T4.02": {
+      "deps": [
+        "T3.07",
+        "T3.08",
+        "T3.09",
+        "T3.10",
+        "T3.11",
+        "T3.12",
+        "T3.13"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/git/, src/hscaffold/registry/, tests/contracts/",
+      "size": "M",
+      "sprint": "S10"
+    },
+    "T4.03": {
+      "deps": [
+        "T3.07",
+        "T3.08",
+        "T3.09",
+        "T3.10",
+        "T3.11",
+        "T3.12",
+        "T3.13"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/git/github/, tests/contracts/",
+      "size": "M",
+      "sprint": "S10"
+    },
+    "T4.08": {
+      "deps": [
+        "T3.07",
+        "T3.08",
+        "T3.09",
+        "T3.10",
+        "T3.11",
+        "T3.12",
+        "T3.13"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/pm/, src/hscaffold/registry/, tests/contracts/",
+      "size": "M",
+      "sprint": "S10"
+    },
+    "T4.04": {
+      "deps": [
+        "T4.01",
+        "T4.02",
+        "T4.03",
+        "T4.08"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/git/gitlab/, tests/contracts/",
+      "size": "M",
+      "sprint": "S11"
+    },
+    "T4.05": {
+      "deps": [
+        "T4.01",
+        "T4.02",
+        "T4.03",
+        "T4.08"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/git/bitbucket/, tests/contracts/",
+      "size": "M",
+      "sprint": "S11"
+    },
+    "T4.09": {
+      "deps": [
+        "T4.01",
+        "T4.02",
+        "T4.03",
+        "T4.08"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/pm/github_projects/, tests/contracts/",
+      "size": "M",
+      "sprint": "S11"
+    },
+    "T4.10": {
+      "deps": [
+        "T4.01",
+        "T4.02",
+        "T4.03",
+        "T4.08"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/pm/jira/, tests/contracts/",
+      "size": "M",
+      "sprint": "S11"
+    },
+    "T4.06": {
+      "deps": [
+        "T4.04",
+        "T4.05",
+        "T4.09",
+        "T4.10"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/git/plain/, tests/contracts/",
+      "size": "M",
+      "sprint": "S12"
+    },
+    "T4.07": {
+      "deps": [
+        "T4.04",
+        "T4.05",
+        "T4.09",
+        "T4.10"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/git/github/templates/, src/hscaffold/adapters/git/gitlab/templates/, src/hscaffold/adapters/git/bitbucket/templates/, tests/adapters/git/",
+      "size": "M",
+      "sprint": "S12"
+    },
+    "T4.11": {
+      "deps": [
+        "T4.04",
+        "T4.05",
+        "T4.09",
+        "T4.10"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/pm/gitlab/, tests/contracts/",
+      "size": "M",
+      "sprint": "S12"
+    },
+    "T5.01": {
+      "deps": [
+        "T4.06",
+        "T4.07",
+        "T4.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/orchestrator/, tests/orchestrator/",
+      "size": "M",
+      "sprint": "S13"
+    },
+    "T5.02": {
+      "deps": [
+        "T4.06",
+        "T4.07",
+        "T4.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/orchestrator/, src/hscaffold/adapters/ai/{claude_code,codex,gemini,cursor}/, tests/contracts/",
+      "size": "M",
+      "sprint": "S13"
+    },
+    "T5.03": {
+      "deps": [
+        "T4.06",
+        "T4.07",
+        "T4.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/orchestrator/, tests/orchestrator/",
+      "size": "M",
+      "sprint": "S13"
+    },
+    "T5.04": {
+      "deps": [
+        "T4.06",
+        "T4.07",
+        "T4.11"
+      ],
+      "external": [],
+      "area": "src/hscaffold/orchestrator/, tests/orchestrator/",
+      "size": "M",
+      "sprint": "S13"
+    },
+    "T5.05": {
+      "deps": [
+        "T5.01",
+        "T5.02",
+        "T5.03",
+        "T5.04"
+      ],
+      "external": [],
+      "area": "src/hscaffold/orchestrator/, src/hscaffold/terminal/, tests/orchestrator/",
+      "size": "M",
+      "sprint": "S14"
+    },
+    "T5.06": {
+      "deps": [
+        "T5.01",
+        "T5.02",
+        "T5.03",
+        "T5.04"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/tickets/, src/hscaffold/commands/, tests/modules/tickets/",
+      "size": "M",
+      "sprint": "S14"
+    },
+    "T5.07": {
+      "deps": [
+        "T5.01",
+        "T5.02",
+        "T5.03",
+        "T5.04"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/tickets/, tests/modules/tickets/",
+      "size": "M",
+      "sprint": "S14"
+    },
+    "T5.08": {
+      "deps": [
+        "T5.01",
+        "T5.02",
+        "T5.03",
+        "T5.04"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/tickets/, src/hscaffold/packs/python/, src/hscaffold/packs/typescript/, tests/modules/tickets/",
+      "size": "M",
+      "sprint": "S14"
+    },
+    "T5.09": {
+      "deps": [
+        "T5.05",
+        "T5.06",
+        "T5.07",
+        "T5.08"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/tickets/, tests/modules/tickets/",
+      "size": "M",
+      "sprint": "S15"
+    },
+    "T5.10": {
+      "deps": [
+        "T5.05",
+        "T5.06",
+        "T5.07",
+        "T5.08"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/tickets/, tests/modules/tickets/",
+      "size": "M",
+      "sprint": "S15"
+    },
+    "T5.11": {
+      "deps": [
+        "T5.05",
+        "T5.06",
+        "T5.07",
+        "T5.08"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/tickets/, tests/modules/tickets/",
+      "size": "M",
+      "sprint": "S15"
+    },
+    "T5.12": {
+      "deps": [
+        "T5.05",
+        "T5.06",
+        "T5.07",
+        "T5.08"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/tickets/, src/hscaffold/modules/rules/, tests/modules/rules/",
+      "size": "M",
+      "sprint": "S15"
+    },
+    "T5.13": {
+      "deps": [
+        "T5.05",
+        "T5.06",
+        "T5.07",
+        "T5.08"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/specs/, src/hscaffold/orchestrator/, src/hscaffold/commands/, tests/specs/",
+      "size": "M",
+      "sprint": "S15"
+    },
+    "T6.01": {
+      "deps": [
+        "T5.09",
+        "T5.10",
+        "T5.11",
+        "T5.12",
+        "T5.13"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/board/, src/hscaffold/commands/, tests/modules/board/",
+      "size": "M",
+      "sprint": "S16"
+    },
+    "T6.02": {
+      "deps": [
+        "T5.09",
+        "T5.10",
+        "T5.11",
+        "T5.12",
+        "T5.13"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/board/, src/hscaffold/modules/tickets/, tests/modules/board/",
+      "size": "M",
+      "sprint": "S16"
+    },
+    "T6.03": {
+      "deps": [
+        "T5.09",
+        "T5.10",
+        "T5.11",
+        "T5.12",
+        "T5.13"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/board/, src/hscaffold/terminal/, tests/modules/board/",
+      "size": "M",
+      "sprint": "S16"
+    },
+    "T6.04": {
+      "deps": [
+        "T5.09",
+        "T5.10",
+        "T5.11",
+        "T5.12",
+        "T5.13"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/board/, src/hscaffold/adapters/git/, tests/modules/board/, tests/contracts/",
+      "size": "M",
+      "sprint": "S16"
+    },
+    "T6.08": {
+      "deps": [
+        "T5.09",
+        "T5.10",
+        "T5.11",
+        "T5.12",
+        "T5.13"
+      ],
+      "external": [],
+      "area": "src/hscaffold/config/, src/hscaffold/adapters/git/, src/hscaffold/commands/, tests/modules/board/",
+      "size": "M",
+      "sprint": "S16"
+    },
+    "T6.09": {
+      "deps": [
+        "T5.09",
+        "T5.10",
+        "T5.11",
+        "T5.12",
+        "T5.13"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/board/, src/hscaffold/adapters/pm/, src/hscaffold/commands/, tests/modules/board/",
+      "size": "M",
+      "sprint": "S16"
+    },
+    "T6.05": {
+      "deps": [
+        "T6.01",
+        "T6.02",
+        "T6.03",
+        "T6.04",
+        "T6.08",
+        "T6.09"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/board/, tests/modules/board/",
+      "size": "M",
+      "sprint": "S17"
+    },
+    "T6.06": {
+      "deps": [
+        "T6.01",
+        "T6.02",
+        "T6.03",
+        "T6.04",
+        "T6.08",
+        "T6.09"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/board/, src/hscaffold/adapters/git/{github,gitlab,bitbucket}/templates/, tests/modules/board/",
+      "size": "M",
+      "sprint": "S17"
+    },
+    "T6.07": {
+      "deps": [
+        "T6.01",
+        "T6.02",
+        "T6.03",
+        "T6.04",
+        "T6.08",
+        "T6.09"
+      ],
+      "external": [],
+      "area": "src/hscaffold/adapters/git/{github,gitlab,bitbucket}/templates/, src/hscaffold/modules/board/, tests/modules/board/",
+      "size": "M",
+      "sprint": "S17"
+    },
+    "T6.10": {
+      "deps": [
+        "T6.01",
+        "T6.02",
+        "T6.03",
+        "T6.04",
+        "T6.08",
+        "T6.09"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/tickets/, src/hscaffold/modules/board/, src/hscaffold/adapters/git/, tests/modules/board/",
+      "size": "M",
+      "sprint": "S17"
+    },
+    "T6.11": {
+      "deps": [
+        "T6.01",
+        "T6.02",
+        "T6.03",
+        "T6.04",
+        "T6.08",
+        "T6.09"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/tickets/, src/hscaffold/modules/board/, src/hscaffold/config/, tests/modules/board/",
+      "size": "M",
+      "sprint": "S17"
+    },
+    "T6.12": {
+      "deps": [
+        "T6.01",
+        "T6.02",
+        "T6.03",
+        "T6.04",
+        "T6.08",
+        "T6.09"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/board/, src/hscaffold/terminal/, tests/modules/board/",
+      "size": "M",
+      "sprint": "S17"
+    },
+    "T7.01": {
+      "deps": [
+        "T6.05",
+        "T6.06",
+        "T6.07",
+        "T6.10",
+        "T6.11",
+        "T6.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/adoption/, src/hscaffold/commands/, tests/",
+      "size": "M",
+      "sprint": "S18"
+    },
+    "T7.02": {
+      "deps": [
+        "T6.05",
+        "T6.06",
+        "T6.07",
+        "T6.10",
+        "T6.11",
+        "T6.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/adoption/, src/hscaffold/adapters/ai/, tests/",
+      "size": "M",
+      "sprint": "S18"
+    },
+    "T7.03": {
+      "deps": [
+        "T6.05",
+        "T6.06",
+        "T6.07",
+        "T6.10",
+        "T6.11",
+        "T6.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/adoption/, src/hscaffold/packs/, tests/",
+      "size": "M",
+      "sprint": "S18"
+    },
+    "T7.04": {
+      "deps": [
+        "T6.05",
+        "T6.06",
+        "T6.07",
+        "T6.10",
+        "T6.11",
+        "T6.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/adoption/, src/hscaffold/adapters/git/, tests/",
+      "size": "M",
+      "sprint": "S18"
+    },
+    "T7.08": {
+      "deps": [
+        "T6.05",
+        "T6.06",
+        "T6.07",
+        "T6.10",
+        "T6.11",
+        "T6.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/adoption/, src/hscaffold/packs/, src/hscaffold/commands/, tests/",
+      "size": "M",
+      "sprint": "S18"
+    },
+    "T7.09": {
+      "deps": [
+        "T6.05",
+        "T6.06",
+        "T6.07",
+        "T6.10",
+        "T6.11",
+        "T6.12"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/adoption/, src/hscaffold/modules/specs/, tests/",
+      "size": "M",
+      "sprint": "S18"
+    },
+    "T7.05": {
+      "deps": [
+        "T7.01",
+        "T7.02",
+        "T7.03",
+        "T7.04",
+        "T7.08",
+        "T7.09"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/adoption/, src/hscaffold/orchestrator/, tests/",
+      "size": "M",
+      "sprint": "S19"
+    },
+    "T7.06": {
+      "deps": [
+        "T7.01",
+        "T7.02",
+        "T7.03",
+        "T7.04",
+        "T7.08",
+        "T7.09"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/adoption/, src/hscaffold/terminal/, tests/",
+      "size": "M",
+      "sprint": "S19"
+    },
+    "T7.07": {
+      "deps": [
+        "T7.01",
+        "T7.02",
+        "T7.03",
+        "T7.04",
+        "T7.08",
+        "T7.09"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/adoption/, src/hscaffold/managed/, src/hscaffold/commands/, tests/e2e/",
+      "size": "M",
+      "sprint": "S19"
+    },
+    "T7.10": {
+      "deps": [
+        "T7.01",
+        "T7.02",
+        "T7.03",
+        "T7.04",
+        "T7.08",
+        "T7.09"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/adoption/, src/hscaffold/modules/specs/, src/hscaffold/orchestrator/, tests/",
+      "size": "M",
+      "sprint": "S19"
+    },
+    "T8.01": {
+      "deps": [
+        "T7.05",
+        "T7.06",
+        "T7.07",
+        "T7.10"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/qa/, tests/contracts/",
+      "size": "M",
+      "sprint": "S20"
+    },
+    "T8.02": {
+      "deps": [
+        "T7.05",
+        "T7.06",
+        "T7.07",
+        "T7.10"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/qa/, src/hscaffold/commands/, tests/",
+      "size": "M",
+      "sprint": "S20"
+    },
+    "T8.03": {
+      "deps": [
+        "T7.05",
+        "T7.06",
+        "T7.07",
+        "T7.10"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/qa/, tests/",
+      "size": "M",
+      "sprint": "S20"
+    },
+    "T8.04": {
+      "deps": [
+        "T7.05",
+        "T7.06",
+        "T7.07",
+        "T7.10"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/qa/, src/hscaffold/adapters/ai/, tests/e2e/",
+      "size": "M",
+      "sprint": "S20"
+    },
+    "T8.05": {
+      "deps": [
+        "T8.01",
+        "T8.02",
+        "T8.03",
+        "T8.04"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/qa/, tests/",
+      "size": "M",
+      "sprint": "S21"
+    },
+    "T8.06": {
+      "deps": [
+        "T8.01",
+        "T8.02",
+        "T8.03",
+        "T8.04"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/qa/, src/hscaffold/adapters/pm/, tests/",
+      "size": "M",
+      "sprint": "S21"
+    },
+    "T8.07": {
+      "deps": [
+        "T8.01",
+        "T8.02",
+        "T8.03",
+        "T8.04"
+      ],
+      "external": [],
+      "area": "src/hscaffold/modules/qa/, src/hscaffold/commands/, tests/e2e/",
+      "size": "M",
+      "sprint": "S21"
+    },
+    "T9.01": {
+      "deps": [
+        "T8.05",
+        "T8.06",
+        "T8.07"
+      ],
+      "external": [],
+      "area": "packaging/, .github/workflows/",
+      "size": "M",
+      "sprint": "S22"
+    },
+    "T9.02": {
+      "deps": [
+        "T8.05",
+        "T8.06",
+        "T8.07"
+      ],
+      "external": [],
+      "area": "packaging/, pyproject.toml, .github/workflows/",
+      "size": "M",
+      "sprint": "S22"
+    },
+    "T9.03": {
+      "deps": [
+        "T8.05",
+        "T8.06",
+        "T8.07"
+      ],
+      "external": [],
+      "area": "packaging/",
+      "size": "M",
+      "sprint": "S22"
+    },
+    "T9.04": {
+      "deps": [
+        "T8.05",
+        "T8.06",
+        "T8.07"
+      ],
+      "external": [],
+      "area": "packaging/",
+      "size": "M",
+      "sprint": "S22"
+    },
+    "T9.05": {
+      "deps": [
+        "T9.01",
+        "T9.02",
+        "T9.03",
+        "T9.04"
+      ],
+      "external": [],
+      "area": "packaging/, tests/e2e/",
+      "size": "M",
+      "sprint": "S23"
+    },
+    "T9.06": {
+      "deps": [
+        "T9.01",
+        "T9.02",
+        "T9.03",
+        "T9.04"
+      ],
+      "external": [],
+      "area": "packaging/, .github/workflows/",
+      "size": "M",
+      "sprint": "S23"
+    },
+    "T9.07": {
+      "deps": [
+        "T9.01",
+        "T9.02",
+        "T9.03",
+        "T9.04"
+      ],
+      "external": [],
+      "area": ".github/workflows/, packaging/",
+      "size": "M",
+      "sprint": "S23"
+    },
+    "T9.09": {
+      "deps": [
+        "T9.01",
+        "T9.02",
+        "T9.03",
+        "T9.04"
+      ],
+      "external": [],
+      "area": "docs/technical/",
+      "size": "M",
+      "sprint": "S23"
+    },
+    "T9.08": {
+      "deps": [
+        "T9.05",
+        "T9.06",
+        "T9.07",
+        "T9.09"
+      ],
+      "external": [],
+      "area": "docs/manual/",
+      "size": "M",
+      "sprint": "S24"
+    },
+    "T9.10": {
+      "deps": [
+        "T9.05",
+        "T9.06",
+        "T9.07",
+        "T9.09"
+      ],
+      "external": [],
+      "area": "mkdocs.yml, docs/, .github/workflows/",
+      "size": "M",
+      "sprint": "S24"
+    },
+    "T9.11": {
+      "deps": [
+        "T9.05",
+        "T9.06",
+        "T9.07",
+        "T9.09"
+      ],
+      "external": [],
+      "area": "README.md, assets/",
+      "size": "M",
+      "sprint": "S24"
+    },
+    "T9.12": {
+      "deps": [
+        "T9.05",
+        "T9.06",
+        "T9.07",
+        "T9.09"
+      ],
+      "external": [],
+      "area": ".github/workflows/, docs/",
+      "size": "M",
+      "sprint": "S24"
+    },
+    "T10.01": {
+      "deps": [
+        "T9.08",
+        "T9.10",
+        "T9.11",
+        "T9.12"
+      ],
+      "external": [],
+      "area": ".claude/, harness.yaml, docs/",
+      "size": "M",
+      "sprint": "S25"
+    },
+    "T10.02": {
+      "deps": [
+        "T9.08",
+        "T9.10",
+        "T9.11",
+        "T9.12"
+      ],
+      "external": [],
+      "area": "docs/harness/rules/, .claude/rules/, src/hscaffold/modules/adoption/",
+      "size": "M",
+      "sprint": "S25"
+    },
+    "T10.03": {
+      "deps": [
+        "T9.08",
+        "T9.10",
+        "T9.11",
+        "T9.12"
+      ],
+      "external": [],
+      "area": ".claude/scripts/, .claude/hooks/, .claude/workflows/, .claude/agents/, .claude/skills/, .github/scripts/, tests/harness/",
+      "size": "M",
+      "sprint": "S25"
+    },
+    "T10.04": {
+      "deps": [
+        "T9.08",
+        "T9.10",
+        "T9.11",
+        "T9.12"
+      ],
+      "external": [],
+      "area": "qa/, src/hscaffold/modules/qa/",
+      "size": "M",
+      "sprint": "S25"
+    },
+    "T10.05": {
+      "deps": [
+        "T9.08",
+        "T9.10",
+        "T9.11",
+        "T9.12"
+      ],
+      "external": [],
+      "area": "docs/tickets/<ID>/, tests/e2e/",
+      "size": "M",
+      "sprint": "S25"
+    }
+  }
+}

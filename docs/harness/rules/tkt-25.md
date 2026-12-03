@@ -1,0 +1,59 @@
+# <a id="tkt-25"></a>TKT-25: A branch lives as long as its work
+
+A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), and the index every session loads,
+[`.claude/rules/tickets.md`](../../../.claude/rules/tickets.md#tkt-25).
+
+**Rule:**
+
+- Every branch, local and on GitHub, has one verdict against `origin/develop`, printed by `python3
+  .claude/scripts/tickets/tickets.py branches`:
+
+  | Verdict | Means | What happens |
+  | --- | --- | --- |
+  | 🔒 protected | `develop`, `master` | Never rebased, reset, force-pushed or deleted. `master` moves only through a release or a hotfix pull request (TKT-15) |
+  | 🔄 open | The branch checked out in the main checkout, an open ticket's branch, `feature/tickets`, and a worker's `worktree-*` branch while its worktree is in use | Left alone |
+  | 🧹 merged | An ancestor of `develop` | Deleted |
+  | 🧹 integrated | Every change already in `develop` under other commits (`git cherry`), as after a history rewrite | Deleted |
+  | 🧹 superseded | A worker's or a ticket's branch whose own commits all belong to done tickets (TKT-23): attempts `develop` replaced; a leftover `<repo>-tickets/<ID>` folder of a done ticket | Deleted, **never rebased** |
+  | 🌱 live | Commits of its own | **The only branches rebased onto `develop`** |
+
+- **"Rebase the branches" means the 🌱 live ones.** A 🧹 branch is never rebased: its rebase would bring back code
+  that `develop` replaced, or replay commits already there.
+- `tickets.py prune` deletes every 🧹 branch, locally and on GitHub, with its worktree, once the tickets are merged.
+  **Nothing is deleted without a backup:** it first writes one bundle in `.git/erp/backups/` holding every branch it
+  deletes and, under `refs/erp-backup/`, the uncommitted work of every worktree and folder it removes. It prints the
+  command that restores them. `prune --dry-run` says what it would delete and changes nothing.
+  The backup reads each worktree with the Git LFS filter off: it keeps the pointers a worker holds, and never runs
+  `git-lfs` on every file of the checkout, which made the prune of P0's 60 workers outlast its timeout.
+- A worker's worktree and branch never outlive the ticket: `ticket_tree.py integrate` removes them once integrated,
+  and `prune` removes what a stopped run left. **A worker's branch is in use only while its worktree is**: locked by
+  Claude Code, named after a workflow run that still runs (`worktree-wf_<run>-<n>`, read from the run's journal,
+  `LiveWorkflows`), or named by a pending hand-off of an open ticket; a worker branch named after no run keeps the
+  older rule, open while a ticket is open. Every other worker branch is judged like any branch, so the worktrees of
+  finished runs no longer pile up while tickets are open (about 110 on 2026-12-03).
+- **After a merge, the branches follow `develop` by themselves** (the person's request of 2026-12-03):
+  - on GitHub, `rebase-branches.yml` runs when `automerge.yml` ends and on a person's push to `develop`, and has
+    GitHub rebase onto `develop` every open pull request to it that is behind (`updatePullRequestBranch`, `REBASE`),
+    pushed with `RELEASE_TOKEN` so that CI checks it and automerge can merge it; a draft, a fork, `feature/tickets`
+    and a branch that conflicts are left, the conflict reported;
+  - locally, the `SessionStart` hook `.claude/hooks/session/sync_branches.py` starts `tickets.py sync` in the
+    background (log in `.git/erp/sync.log`), in the main checkout only: under a lock, it fetches, deletes the 🧹
+    branches and their worktrees after the backup bundle, and rebases each 🌱 live branch onto `origin/develop`, in
+    its clean worktree or in a temporary one beside the main checkout, always removed. A branch with uncommitted work,
+    the main checkout's branch and a branch that conflicts are left, each with a line; it never pushes and never
+    touches `develop`, `master` or `feature/tickets`. `HS_BRANCH_SYNC=0` turns it off. A merge happens on GitHub, and
+    a local repository only learns of it when it fetches: every session start fetches.
+
+**Why:** after a few weeks of parallel tickets, a repository holds many local branches, merged branches on GitHub and
+worker worktrees, most of them with no work of their own. Worker branches hold first attempts that later fix rounds
+replaced, and worktrees hold uncommitted copies: rebasing them puts old code back on top of `develop`, and deleting
+them by hand loses it with no way back. `master`, far behind, would be rewritten outside GitFlow.
+
+**Check:** `tests/harness/tickets/sync/` (a finished run's worker is pruned, a live run's, a locked or a handed-off
+one is kept; sync rebases, leaves and aborts as above, twice changes nothing), `tests/harness/sync_branches/` (the
+session hook returns at once and stays off where it must), `tests/harness/wiring/test_harness_settings.py` (the hook
+is wired) and `tests/ci/workflows/branches/` (the GitHub rebase) pass; the tests of `tests/harness/tickets/test_branches.py` (verdicts, backup before deletion, dry run, workers
+kept while a ticket is open, GitHub branches, leftover folders) and of `tests/harness/gitflow/test_gitflow.py` (the
+PreToolUse hook `.claude/hooks/guard_git.py` refuses a rebase, a reset or a forced push of `develop` or `master`; the
+pre-push hook refuses deleting them) pass; `grep -n 'tkt-25' .claude/rules/tickets.md docs/harness/rules/tkt-25.md`
+finds the index entry and the heading.

@@ -7,3 +7,15 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+
+# Claude Code worktrees of the bootstrap harness, and personal Claude Code settings, stay local
+.claude/worktrees/
+.claude/settings.local.json
+
+# Editor settings stay local to each person, but for the workspace settings that keep VS Code off the harness's
+# worktrees and caches
+.vscode/*
+!.vscode/settings.json
+
+# Test reports written at the repository root (pytest --junitxml), anchored: .claude/scripts/reports/ is code
+/reports/

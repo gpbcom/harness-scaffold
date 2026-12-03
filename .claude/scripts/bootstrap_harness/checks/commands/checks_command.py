@@ -1,0 +1,257 @@
+from __future__ import annotations
+
+# Standard library imports
+import json
+import sys
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, List, Optional
+
+# First-party imports
+from bootstrap_harness.checks.check_commands import CheckCommands
+from bootstrap_harness.checks.check_repository import CheckRepository
+from bootstrap_harness.checks.load.heavy_slots import HeavySlots
+from bootstrap_harness.checks.models.check_base import CheckBase
+from bootstrap_harness.checks.models.exceptions import SEDevelopConflictError
+from bootstrap_harness.checks.ticket_verifier import TicketVerifier
+from bootstrap_harness.checks.trees.clean_trees import CleanTrees
+from bootstrap_harness.checks.trees.develop_base import DevelopBase
+from bootstrap_harness.checks.verdicts.verdict_key import VerdictKey
+from bootstrap_harness.checks.verdicts.verdict_store import VerdictStore
+from bootstrap_harness.commands.harness_command import HarnessCommand
+from bootstrap_harness.layout.derived_files import DerivedFiles
+
+
+class ChecksCommand(HarnessCommand):
+    """The command ``checks.py --ticket <ID> [--base develop] [--no-reuse]``: the done check of a ticket (TKT-6).
+
+    Attributes:
+        USAGE (str): What the command prints to stderr when its arguments are wrong.
+        TICKET_OPTION (str): The option that names the ticket.
+        BASE_OPTION (str): The option that names the base branch.
+        NO_REUSE_OPTION (str): The option that runs every check whatever was recorded.
+        DEFAULT_BASE (str): The base branch when none is given.
+        runner (CheckCommands): Runs the commands of the checks.
+        repository (CheckRepository): Reads the repository and the ticket's own files.
+        trees (CleanTrees): Makes and removes the clean tree.
+        develop (DevelopBase): Fetches the ``origin/develop`` the ticket's changes are checked onto.
+        keys (VerdictKey): The key of what the code checks judge.
+        store (VerdictStore): Records and reuses the verdict that passed.
+        verifier (TicketVerifier): Runs the checks.
+        derived (DerivedFiles): Writes again, in the clean tree, the files that belong to no ticket.
+        slots (HeavySlots): The machine-wide queue the code checks wait in, at most ``HS_HEAVY_SLOTS`` at once.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - Run every applicable check of a ticket deterministically, save the evidence, and print the verdict as JSON.
+        - Usage, from the repository root, on the ticket branch:
+            python3 .claude/scripts/tickets/checks.py --ticket T0.01 [--base develop] [--no-reuse]
+        - Which checks apply is decided here, never by a model (TKT-6): a check whose target does not exist yet (no
+          Python source for mypy) is reported under
+          ``not_applicable`` with its reason. Only project code is checked with the AGENT.md tools (``src/``,
+          ``tests/``, ``.claude/``, ``.github/``), as CI runs them; the
+          ticket's documents are covered by ``ticket_refs.py check`` (TICKET.md, PLAN.md and PROGRESS.md refer to the
+          specification, TKT-2), which always runs, and ``plan.py check`` (the readable view of PLAN.md is up to
+          date). Each check's output is saved to ``docs/tickets/<ID>/tests-evidences/<check>.txt``. The last line
+          printed is the JSON verdict: ``{"passed": bool, "failures": [{"check", "file", "detail", "environment"}],
+          "not_applicable": [...], "passed_checks": [...]}``. A failure with ``environment: true`` comes from a
+          missing tool or module, not from the code. A wrong ticket prints the usage on stderr and exits 2.
+        - Several tickets share the main checkout (TKT-16), and the AGENT.md tools read a whole workspace, so another
+          ticket's half-built work would fail this one. When the ticket has recorded its own files, every check runs in
+          a clean temporary worktree of ``HEAD`` holding only the ticket's own changes (TKT-6), made beside the main
+          checkout and removed afterwards, whatever happens (TKT-27); the evidence is still written to the ticket's
+          folder.
+        - The checks judge the ticket as CI will (TKT-6): once ``origin/develop``, fetched, holds commits the shared
+          branch lacks (a rule merged while the tickets run), the clean tree is ``HEAD`` with the ticket's own changes
+          merged onto it (``onto develop``). A change that does not merge fails on each file that conflicts, and no
+          code check runs on the old base. Without a remote, the checks run on ``HEAD`` and ``onto develop`` is not
+          applicable, with its reason (TKT-24).
+        - A verdict that passed is recorded with the key of what it checked; a later run with the same key reuses it
+          instead of running the code checks again (``"reused"`` in the verdict, TKT-18), and the ticket's documents
+          are always checked again. ``--no-reuse`` runs every check whatever was recorded.
+        - **The code checks queue for a heavy-work slot** (``HeavySlots``, TKT-16): from the clean tree to its
+          removal, a run holds one of the ``HS_HEAVY_SLOTS`` slots (2 by default) of
+          ``<git common dir>/erp/locks/heavy/``, and a third run waits, saying for whom. A reused verdict holds
+          none. On 2026-12-01 one or two tickets' checks, with their workers' hooks, took the load to 100 to 150 on
+          22 cores and filled memory and swap.
+        - **The derived files are written again in the clean tree before the checks** (TKT-16, TKT-29, D576):
+          ``backend/models/importers.yaml`` and the graphs of the container folders belong to no ticket, and
+          ``finish`` commits them written from the ticket's own files, so the checks judge them as they will be
+          committed.
+    """
+
+    USAGE: ClassVar[
+        str
+    ] = """Run every applicable check of a ticket deterministically, save the evidence, and print the verdict as JSON.
+
+Usage, from the repository root, on the ticket branch:
+    python3 .claude/scripts/tickets/checks.py --ticket T0.01 [--base develop] [--no-reuse]
+
+Which checks apply is decided here, never by a model (TKT-6): a check whose target does not exist yet (no Python source for
+mypy) is reported under
+``not_applicable`` with its reason. Only project code is checked with the AGENT.md tools (``src/``, ``tests/``,
+``.claude/``, ``.github/``), as CI runs them; the ticket's documents are
+covered by ``ticket_refs.py check`` (TICKET.md, PLAN.md and PROGRESS.md refer to the specification, TKT-2), which
+always runs, and ``plan.py check`` (the readable view of PLAN.md is up to date). Each check's output is saved to
+``docs/tickets/<ID>/tests-evidences/<check>.txt``. The last line printed is the JSON verdict:
+``{"passed": bool, "failures": [{"check", "file", "detail", "environment"}], "not_applicable": [...], "passed_checks": [...]}``.
+A failure with ``environment: true`` comes from a missing tool or module, not from the code.
+
+Several tickets share the main checkout (TKT-16), and the AGENT.md tools read a whole workspace (``uv`` the
+whole project), so another ticket's half-built work would fail this one. When
+the ticket has recorded its own files, every check runs in a clean temporary worktree of ``HEAD`` holding only the
+ticket's own changes (TKT-6), made on disk beside the main checkout (``.<repository>-erp-checks/``, never ``/tmp``)
+and removed afterwards; the evidence is still written to the ticket's folder. Because that tree leaves the other
+tickets out, ``structure with open tickets`` counts the Python files of each folder with every open ticket's files.
+
+The code checks wait for one of the machine's heavy-work slots, ``<git common dir>/erp/locks/heavy/slot-<n>.lock``,
+and hold it from the clean tree to its removal: at most ``HS_HEAVY_SLOTS`` (2 by default) runs of checks.py and of
+the SubagentStop hook do heavy work at once, and the others wait, printing for whom. Every command runs in a process
+group of its own, killed whole on a timeout or when checks.py is stopped, so that no child outlives it.
+
+The ticket is checked as CI will check it: ``origin/develop`` is fetched, and when it holds commits the shared branch
+lacks (a rule merged while the tickets run), the clean tree is ``HEAD`` with the ticket's own changes merged onto it
+(``git merge-tree``, check ``onto develop``). A change that does not merge fails ``onto develop`` on each file that
+conflicts, and no code check runs on the old base. Without a remote or an ``origin/develop``, the checks run on
+``HEAD`` and ``onto develop`` is not applicable, with its reason.
+
+A verdict that passed is recorded in ``<git common dir>/erp/<ID>/verified.json`` with the key of what it checked: the
+tree of ``HEAD`` with the ticket's own changes outside ``docs/tickets/<ID>/`` (a git tree written on a temporary
+index, as ``ticket_tree.py`` writes its trees), the files changed, the base, the commit of ``origin/develop``, this
+script and the tools on the ``PATH``, and the other open tickets' files. A later run with the same key reuses that verdict instead of running the
+code checks again (``"reused"`` in the verdict, TKT-18); the ticket's documents are always checked again, since the
+documents change between runs. ``--no-reuse`` runs every check whatever was recorded.
+"""  # noqa: E501
+    TICKET_OPTION: ClassVar[str] = "--ticket"
+    BASE_OPTION: ClassVar[str] = "--base"
+    NO_REUSE_OPTION: ClassVar[str] = "--no-reuse"
+    DEFAULT_BASE: ClassVar[str] = "develop"
+
+    def __init__(self, logger: Optional[Logger] = None) -> None:
+        """Create the command.
+
+        Args:
+            logger (Optional[Logger]): Logger instance.
+        """
+        super().__init__(logger if logger else getLogger(__name__))
+        self.runner = CheckCommands()
+        self.repository = CheckRepository(self.runner)
+        self.trees = CleanTrees(self.runner, self.repository)
+        self.develop = DevelopBase(self.runner)
+        self.keys = VerdictKey(self.runner, self.repository, self.trees)
+        self.store = VerdictStore(self.repository)
+        self.verifier = TicketVerifier(self.runner)
+        self.derived = DerivedFiles()
+        self.slots = HeavySlots(self.repository)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _option(self, args: List[str], option: str, default: str) -> str:
+        """Return the value that follows an option on the command line.
+
+        Args:
+            args (List[str]): The arguments.
+            option (str): The option.
+            default (str): The value when the option is absent.
+
+        Returns:
+            str: The value.
+        """
+        return args[args.index(option) + 1] if option in args else default
+
+    def _refresh_derived(self, tree: Path, changed: List[str]) -> None:
+        """Write again, in the clean tree, the derived files the ticket's changes make stale.
+
+        Args:
+            tree (Path): The clean tree.
+            changed (List[str]): The files the ticket changed.
+        """
+        written, notes = self.derived.refresh(tree, changed)
+        for note in notes:
+            self.logger.warning("A derived file is left as it is: %s", note)
+        self.logger.debug("Wrote %d derived files in the clean tree.", len(written))
+
+    def _tree(self, ticket: str, changed: List[str], onto: CheckBase) -> Path:
+        """Return the tree the checks run in: onto ``origin/develop`` when it moved, else ``HEAD`` with the changes.
+
+        Args:
+            ticket (str): The ticket ID.
+            changed (List[str]): The files the ticket changed.
+            onto (CheckBase): The commits the changes are checked on.
+
+        Returns:
+            Path: A clean tree, or the main checkout for a ticket that recorded no file of its own on an unmoved base.
+
+        Raises:
+            SEDevelopConflictError: When the changes do not merge onto ``origin/develop``.
+        """
+        if onto.ahead:
+            self.logger.debug("%s is checked onto origin/develop %s.", ticket, onto.develop[:12])
+            return self.trees.develop_tree(changed, onto)
+        if self.repository.own_paths(ticket) is not None:
+            return self.trees.isolated_tree(changed)
+        return self.repository.ROOT
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def handle(self, argv: List[str]) -> int:
+        """Run the checks of the ticket named on the command line and print the JSON verdict.
+
+        Args:
+            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse]``.
+
+        Returns:
+            int: 0 when every check passed, 1 when one failed, 2 on a usage error.
+
+        Raises:
+            Exception: Any error that stops a check, after it is reported on stderr and the clean tree is removed.
+
+        Notes:
+            A verdict recorded for the same ticket, base, ``origin/develop`` and files is reused unless ``--no-reuse``
+            is given, and the clean tree is removed whatever happens (TKT-27). Changes that do not merge onto
+            ``origin/develop`` fail on the files that conflict. A check that stops on an error reports it on stderr, and
+            the error ends the command.
+        """
+        args = list(argv)
+        ticket = self._option(args, self.TICKET_OPTION, "")
+        base = self._option(args, self.BASE_OPTION, self.DEFAULT_BASE)
+        if not self.repository.TICKET_ID.fullmatch(ticket):
+            self.logger.info("Refused the arguments of checks.py.")
+            print(self.USAGE, file=sys.stderr)
+            return 2
+        root = self.repository.ROOT
+        onto = self.develop.resolve()
+        changed = self.repository.changed_files(base, ticket)
+        self.trees.sweep_stale_trees()
+        key = self.keys.verify_key(ticket, base, changed, develop=onto.develop)
+        recorded = None if self.NO_REUSE_OPTION in args else self.store.recorded_verdict(ticket, key)
+        if recorded is not None:
+            verdict = self.verifier.reused_checks(ticket, recorded)
+            print(json.dumps(verdict))
+            return 0 if verdict["passed"] else 1
+        with self.slots.held(root, f"checks.py {ticket}"):
+            try:
+                tree = self._tree(ticket, changed, onto)
+            except SEDevelopConflictError as error:
+                verdict = self.verifier.conflict_checks(ticket, onto, error.files)
+                print(json.dumps(verdict))
+                return 1
+            try:
+                if tree != root:
+                    self._refresh_derived(tree, changed)
+                verdict = self.verifier.run_checks(ticket, base, changed, tree, onto)
+            except Exception as error:
+                self.logger.error("The checks of %s stopped on %s.", ticket, type(error).__name__)
+                print(f"The checks stopped: {type(error).__name__}: {error}", file=sys.stderr)
+                raise
+            finally:
+                if tree != root:
+                    self.trees.remove_tree(tree)
+        if verdict["passed"]:
+            self.store.record_verdict(ticket, key, verdict, self.store.code_check_names(verdict))
+        print(json.dumps(verdict))
+        return 0 if verdict["passed"] else 1

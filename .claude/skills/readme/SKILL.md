@@ -1,0 +1,45 @@
+---
+name: readme
+description: Write or update the README.md of a folder of SimpleERP (a service, a shared library, a front end, a package, an infra module, a pack, the plugins or the SDK) in the shape of the root README, with its graphify code graph, its Mermaid diagram and the prose of how it works (technical, business logic, tree), then check it (TKT-29). Use whenever a ticket or a task adds or changes a folder that has a README, or adds a package.
+---
+
+# Write the README of a folder (TKT-29)
+
+Every `README.md` of the repository, but the root one and those of `docs/`, `.claude/` and `.github/`, is written for
+the people who open the folder on GitHub: a new developer, an operator, a reviewer, a curious user. It is as
+professional as the root `README.md`, which is its model, and follows `templates/README.md` of this skill.
+
+1. **Read before writing.** The folder's code (`src/`, `conf/`, `package.json`, `Chart.yaml`, `*.tf`), its tests, its
+   `pyproject.toml`, the current README, the specification pages it delivers (`docs/specs/`, by their IDs), the design
+   pages of `docs/technical/` and the decisions it applies (`Dnnn`). Nothing is invented: what the code does not do
+   yet is said to come, with the phase or ticket that brings it, as the root README does (TKT-8).
+2. **Draw the graph** of the folder, with the pinned graphify, from its code without its tests:
+
+   ```bash
+   python3 .claude/scripts/docs/readmes.py graph --folder <folder>
+   ```
+
+   It writes `<folder>/.graphify/graph.svg` (stamped with the digest of its sources and its node count) and
+   `<folder>/.graphify/GRAPH_REPORT.md` (communities, god nodes). Draw it again whenever the folder's code changes.
+   The graphs of the container folders above it (`backend/shared` above `backend/shared/outbox`, `backend` above
+   both) belong to no ticket: `ticket_tree.py integrate` redraws them, and `finish` commits them drawn from the
+   ticket's own files (TKT-16, TKT-29). Outside a ticket, draw them yourself.
+3. **Write the README** from `templates/README.md`, every section in its order:
+
+   | Section | Holds |
+   | --- | --- |
+   | Header | Centred title with an emoji, badges for what the folder really uses, a one-paragraph pitch with the key words in bold, then a `> [!NOTE]` status callout: what exists, what comes next and when |
+   | 📑 Table of contents | One link per section |
+   | 🔭 Overview | What the folder is, who uses it, where it sits in SimpleERP (D438), and the specification IDs it delivers, each a link |
+   | 💼 Business logic | The rules it enforces in business terms, with their IDs (`BR-F6-01`, `REQ-T01-01`, `Dnnn`): why a company needs them |
+   | ⚙️ How it works | At least one Mermaid diagram (flowchart, sequence or class), then the mechanism step by step in the order it runs, each step linked to its file |
+   | 🕸️ Code graph | `![...](.graphify/graph.svg)`, how to read it (node, colour, dashed edge), its god nodes from `GRAPH_REPORT.md`, the link to that report and the command that redraws it. When the graph is empty, a line `> No code graph: <why>` instead of the image |
+   | 📁 Structure | The tree of the folder in a ```` ```text ```` block, one comment per entry |
+   | Then, as they apply | 🚀 Usage, 🔧 Configuration, ✅ Testing, 📖 Related documentation, and a centred footer |
+
+4. **Write it well:** plain British English (`initialise`, `behaviour`, `catalogue`), no em dashes, short sentences,
+   tables where a reader compares, every file a relative link, every specification ID a link to its page. Keep what
+   the current README says that is still true (commands, configuration tables).
+5. **Check it:** `python3 .claude/scripts/docs/readmes.py check --folder <folder>` prints nothing when the sections,
+   the diagram, the graph and its freshness are right. `tests/harness/docs/test_readmes.py` runs the same check on
+   every README of the repository, in CI.

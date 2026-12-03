@@ -1,0 +1,328 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, Dict, List, Optional, Set, Tuple
+
+# First-party imports
+from bootstrap_harness.layout.derived_files import DerivedFiles
+from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
+from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
+from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
+from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
+from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
+
+
+class SharedBranch:
+    """The branch ``feature/tickets`` that every running ticket shares in the main checkout (TKT-5, TKT-16).
+
+    Attributes:
+        git (TicketGit): Runs git.
+        trees (GitTrees): Writes the trees and patches.
+        states (TicketStates): Reads and writes the tickets' states.
+        homes (TicketHomes): Finds the tickets' homes.
+        derived (DerivedFiles): The files that belong to no ticket.
+        logger (Logger): Logger instance.
+        CONFLICT_MARKERS (Tuple[bytes, ...]): The lines git writes in a file it could not merge.
+
+    Notes:
+        - ``prepare`` puts the main checkout on the shared branch, from ``origin/develop`` when no other ticket runs,
+          and records where the ticket starts. Run again, it keeps the ticket's state.
+        - ``follow_develop`` moves the branch to ``origin/develop`` once ``develop`` holds every commit of it, so that
+          a harness fix merged on ``develop`` reaches the running tickets. Their uncommitted work stays: a file only
+          ``develop`` changed is updated, a file both changed gets a three-way merge, and nothing changes at all when
+          one of them conflicts.
+        - **Every path ``develop`` deleted or moved away is removed from the main checkout**, unless a running ticket
+          changed it (then it conflicts), with the bytecode of a removed Python file and the folders left empty: the
+          old paths of the files #942 moved, and the ``__pycache__`` folders of deleted sources, stayed behind and
+          confused the hooks, the scanners and later runs.
+        - **A derived file never conflicts** (D576): ``importers.yaml`` and a container's graph that both ``develop``
+          and the checkout changed take ``develop``'s version, then are written again from the checkout once the
+          branch has moved (``derived``), since they belong to no ticket.
+        - **A file named ``resolved`` keeps its working copy** when it conflicts: the person or a fixer already
+          merged ``develop``'s version into it, so the old base no longer tells the change apart. It is refused while
+          it still holds a conflict marker, and a resolved file that does not conflict is merged as any other.
+    """
+
+    CONFLICT_MARKERS: ClassVar[Tuple[bytes, ...]] = (b"<<<<<<< ", b"\n=======\n", b">>>>>>> ")
+
+    def __init__(
+        self,
+        git: Optional[TicketGit] = None,
+        trees: Optional[GitTrees] = None,
+        states: Optional[TicketStates] = None,
+        homes: Optional[TicketHomes] = None,
+        derived: Optional[DerivedFiles] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the access to the shared branch.
+
+        Args:
+            git (Optional[TicketGit]): Runs git. Defaults to a new one.
+            trees (Optional[GitTrees]): Writes the trees and patches. Defaults to new ones on ``git``.
+            states (Optional[TicketStates]): Reads and writes the states. Defaults to new ones on ``git``.
+            homes (Optional[TicketHomes]): Finds the homes. Defaults to new ones on ``git``.
+            derived (Optional[DerivedFiles]): The files that belong to no ticket. Defaults to new ones.
+            logger (Optional[Logger]): Logger instance.
+        """
+        self.git = git if git else TicketGit()
+        self.trees = trees if trees else GitTrees(self.git)
+        self.states = states if states else TicketStates(self.git)
+        self.homes = homes if homes else TicketHomes(self.git)
+        self.derived = derived if derived else DerivedFiles()
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _kept(self, name: str, ours: Optional[bytes], resolved: Set[str]) -> bool:
+        """Tell whether a conflicting file keeps its working copy, because it was named resolved.
+
+        Args:
+            name (str): The file, relative to the checkout.
+            ours (Optional[bytes]): Its working copy, or ``None`` when the checkout deleted it.
+            resolved (Set[str]): The files named resolved.
+
+        Returns:
+            bool: ``True`` when the file was named resolved and holds no conflict marker.
+
+        Raises:
+            SETicketTreeError: When a file named resolved still holds a conflict marker.
+        """
+        if name not in resolved:
+            return False
+        if ours is not None and any(marker in ours for marker in self.CONFLICT_MARKERS):
+            self.logger.error("Refused follow-develop: %s still holds conflict markers.", name)
+            raise SETicketTreeError(
+                f"{name} is named resolved but still holds conflict markers. "  # noqa: E501
+                f"Finish its merge, then run again."
+            )
+        self.logger.debug("Kept the working copy of %s, named resolved.", name)
+        return True
+
+    def _clean_after(self, home: Path, removed: List[str]) -> List[str]:
+        """Remove the bytecode of the removed Python files and the folders the removed files leave empty.
+
+        Args:
+            home (Path): The main checkout.
+            removed (List[str]): The files removed, relative to the checkout.
+
+        Returns:
+            List[str]: The bytecode files and the folders (ending in ``/``) removed, relative to the checkout.
+
+        Notes:
+            Only what no work can hold goes: the ``__pycache__`` entries of a source that is gone, then each folder
+            with nothing left in it. A folder that still holds any file, ignored or not, such as a ticket's new file,
+            stays.
+        """
+        cleaned: List[str] = []
+        folders: Set[Path] = set()
+        for name in removed:
+            path = home / name
+            folders.add(path.parent)
+            if path.suffix == ".py":
+                cache = path.parent / "__pycache__"
+                for stale in sorted(cache.glob(f"{path.stem}.*.pyc")):
+                    stale.unlink(missing_ok=True)
+                    cleaned.append(stale.relative_to(home).as_posix())
+                folders.add(cache)
+        for folder in sorted(folders, key=lambda path: len(path.parts), reverse=True):
+            current = folder
+            while current != home and current.is_dir() and not any(current.iterdir()):
+                current.rmdir()
+                cleaned.append(current.relative_to(home).as_posix() + "/")
+                current = current.parent
+        self.logger.debug("Removed %d stale caches and empty folders.", len(cleaned))
+        return cleaned
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def shared_start(self, main: Path) -> str:
+        """Return where the shared branch starts.
+
+        Args:
+            main (Path): The main checkout.
+
+        Returns:
+            str: ``origin/develop``, fetched, when there is a remote, else ``develop``.
+        """
+        self.logger.debug("Shared start: main %s.", main)
+        if self.git.has_remote(main):
+            self.git.command(main, "fetch", "--quiet", self.git.REMOTE, self.git.DEVELOP, check=False)
+            remote_develop = f"{self.git.REMOTE}/{self.git.DEVELOP}"
+            if self.git.command(main, "rev-parse", "--verify", "--quiet", remote_develop, check=False)[0] == 0:
+                return remote_develop
+        return self.git.DEVELOP
+
+    def prepare(self, top: Path, ticket: str) -> JsonTypes.Object:
+        """Put the main checkout on the shared branch and record where the ticket starts (TKT-16).
+
+        Args:
+            top (Path): The checkout the command runs in.
+            ticket (str): The ticket ID.
+
+        Returns:
+            JsonTypes.Object: The branch, the home, the base commit, the tree, the integrated tasks and the ticket's
+            own files.
+
+        Raises:
+            SETicketTreeError: When it runs in a worker worktree, when ``develop`` has changes, or when the main
+                checkout is on another branch.
+        """
+        if self.homes.is_worker(top):
+            self.logger.error("Refused prepare in a worker worktree.")
+            raise SETicketTreeError("Run prepare in the main checkout, not in a worker worktree.")
+        shared = self.homes.SHARED_BRANCH
+        develop = self.git.DEVELOP
+        home = self.homes.find_home(top, ticket)
+        if home is None:
+            home = self.git.main_checkout(top)
+            branch = self.git.current_branch(home)
+            others = [other for other in self.states.open_states(home) if other != ticket]
+            if branch == develop:
+                if not self.git.is_clean(home):
+                    self.logger.error("Refused prepare: %s has changes.", develop)
+                    raise SETicketTreeError(
+                        f"{develop} has changes to tracked files in {home}: commit them on a feature branch or put "
+                        f"them aside, then run again. The tickets work on {shared}."
+                    )
+                self.git.command(home, "checkout", "--quiet", "-B", shared, self.shared_start(home))
+            elif branch == shared:
+                start_point = self.shared_start(home)
+                caught_up = self.git.command(home, "merge-base", "--is-ancestor", "HEAD", start_point, check=False)[0]
+                if not others and caught_up == 0:
+                    self.git.command(home, "merge", "--quiet", "--ff-only", start_point, check=False)
+            else:
+                self.logger.error("Refused prepare: the main checkout is on %s.", branch or "a detached HEAD")
+                raise SETicketTreeError(
+                    f"The main checkout is on {branch or 'a detached HEAD'}: the tickets work on {shared}, "
+                    f"started from {develop}. Switch it to {develop} or {shared}, then run again."
+                )
+        state = self.states.load_state(home, ticket)
+        if not state.get("base"):
+            state["base"] = self.git.head(home)
+        if self.homes.find_home(top, ticket) is None and self.states.PATHS_KEY not in state:
+            state[self.states.PATHS_KEY] = [self.states.ticket_folder(ticket)]
+        state["tree"] = self.trees.snapshot(home)
+        state["home"] = str(home)
+        self.states.save_state(home, ticket, state)
+        patch = self.states.state_dir(home, ticket) / self.states.INTEGRATED_PATCH
+        self.trees.write_patch(home, str(state["base"]), str(state["tree"]), patch)
+        self.logger.info("Prepared %s in %s.", ticket, home)
+        return {
+            "branch": self.git.current_branch(home),
+            "home": str(home),
+            "base": state["base"],
+            "tree": state["tree"],
+            "integrated": list(self.states.integrated_ids(state)),
+            "paths": list(self.states.ticket_paths(state, ticket)),
+        }
+
+    def follow_develop(self, top: Path, resolved: Optional[List[str]] = None) -> JsonTypes.Object:
+        """Move the shared branch to ``origin/develop``, keeping every running ticket's uncommitted work (TKT-16).
+
+        Args:
+            top (Path): A checkout of the repository.
+            resolved (Optional[List[str]]): The files, relative to the checkout, already merged with ``develop`` by
+                hand, whose working copy is kept when they conflict.
+
+        Returns:
+            JsonTypes.Object: Whether the branch moved, its head, and, once moved, the files written (``updated``),
+            the files ``develop`` deleted or moved away that were removed from the checkout (``removed``), the stale
+            bytecode and empty folders removed after them (``cleaned``), the derived files written again
+            (``derived``), the files named resolved whose working copy was kept (``kept``), and the open tickets.
+
+        Raises:
+            SETicketTreeError: When the main checkout is not on the shared branch, when the branch holds commits
+                ``develop`` lacks, when ``develop`` and the running tickets changed a file in ways that conflict, or
+                when a file named resolved still holds a conflict marker.
+        """
+        home = self.git.main_checkout(top)
+        shared = self.homes.SHARED_BRANCH
+        develop = self.git.DEVELOP
+        if self.git.current_branch(home) != shared:
+            self.logger.error("Refused follow-develop: the main checkout is not on %s.", shared)
+            raise SETicketTreeError(f"The main checkout is not on {shared}: there is no shared branch to move.")
+        target = self.git.command(home, "rev-parse", self.shared_start(home))[1]
+        current = self.git.head(home)
+        if current == target:
+            self.logger.debug("%s is already at %s.", shared, target)
+            return {"moved": False, "head": current}
+        if self.git.command(home, "merge-base", "--is-ancestor", current, target, check=False)[0] != 0:
+            self.logger.error("Refused follow-develop: %s holds commits of its own.", shared)
+            raise SETicketTreeError(
+                f"{shared} holds commits {develop} does not have yet: let their pull request merge, then run again."
+            )
+        upstream = self.trees.changed_names(home, current, target)
+        local = set(self.trees.changed_names(home, current, self.trees.snapshot(home)))
+        merged: Dict[str, Optional[bytes]] = {}
+        conflicts: List[str] = []
+        kept: List[str] = []
+        named = set(resolved or [])
+        containers = self.derived.container_folders(home)
+        for name in upstream:
+            theirs = self.trees.blob(home, target, name)
+            if name not in local or self.derived.is_derived(name, containers):
+                merged[name] = theirs
+                continue
+            base = self.trees.blob(home, current, name)
+            ours = (home / name).read_bytes() if (home / name).is_file() else None
+            if theirs == ours:
+                continue
+            result = (
+                None if base is None or ours is None or theirs is None else self.trees.three_way(base, ours, theirs)
+            )
+            if result is not None:
+                merged[name] = result
+            elif self._kept(name, ours, named):
+                kept.append(name)
+            else:
+                conflicts.append(name)
+        ignored = sorted(named - set(kept))
+        if ignored:
+            self.logger.info("Named resolved but not in conflict, merged as usual: %s", " ".join(ignored))
+        if conflicts:
+            self.logger.error("Refused follow-develop: %d files conflict.", len(conflicts))
+            raise SETicketTreeError(
+                f"{develop} and the running tickets both changed these files and they do not merge: "
+                f"{', '.join(conflicts)}. Nothing was changed."
+            )
+        self.git.command(home, "reset", "--quiet", "--mixed", target)
+        removed: List[str] = []
+        for name, content in merged.items():
+            path = home / name
+            if content is None:
+                if path.is_file() or path.is_symlink():
+                    path.unlink()
+                    removed.append(name)
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+        cleaned = self._clean_after(home, removed)
+        derived, notes = self.derived.refresh(home, sorted(local))
+        if notes:
+            self.logger.warning("%d derived files were not written again: %s", len(notes), " ".join(notes))
+        for ticket in self.states.open_states(home):
+            state = self.states.load_state(home, ticket)
+            state["base"] = target
+            state["tree"] = self.trees.snapshot(home)
+            self.states.save_state(home, ticket, state)
+            patch = self.states.state_dir(home, ticket) / self.states.INTEGRATED_PATCH
+            self.trees.write_patch(home, target, str(state["tree"]), patch)
+        written = sorted(name for name, content in merged.items() if content is not None)
+        self.logger.info("Moved %s to %s, %d files updated, %d removed.", shared, target, len(written), len(removed))
+        return {
+            "moved": True,
+            "head": target,
+            "updated": list(written),
+            "removed": list(sorted(removed)),
+            "cleaned": list(cleaned),
+            "derived": list(derived),
+            "kept": list(sorted(kept)),
+            "tickets": list(self.states.open_states(home)),
+        }

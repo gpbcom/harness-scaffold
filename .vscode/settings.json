@@ -1,0 +1,29 @@
+{
+    "files.watcherExclude": {
+        "**/.claude/worktrees/**": true,
+        "**/.venv/**": true,
+        "**/node_modules/**": true,
+        "**/.mypy_cache/**": true,
+        "**/.ruff_cache/**": true,
+        "**/.pytest_cache/**": true
+    },
+    "search.exclude": {
+        "**/.claude/worktrees/**": true,
+        "**/.graphify/**": true,
+        "**/.venv/**": true,
+        "**/node_modules/**": true,
+        "**/.mypy_cache/**": true,
+        "**/.ruff_cache/**": true,
+        "**/.pytest_cache/**": true
+    },
+    "git.repositoryScanIgnoredFolders": [
+        ".claude/worktrees",
+        "node_modules",
+        ".venv"
+    ],
+    "python.analysis.exclude": [
+        "**/.claude/worktrees/**",
+        "**/.venv/**",
+        "**/node_modules/**"
+    ]
+}

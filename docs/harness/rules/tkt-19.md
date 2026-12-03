@@ -1,0 +1,91 @@
+# <a id="tkt-19"></a>TKT-19: Blocking files go back to their owner
+
+A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), and the index every session loads,
+[`.claude/rules/tickets.md`](../../../.claude/rules/tickets.md#tkt-19).
+
+**Rule:**
+
+- A worker never changes a file outside its task, and never works around a wrong one (no shim, no skipped test). When
+  a file of another task stops it (most often a test of wave 1 with a wrong import, a wrong helper or a wrong call),
+  it hands off what it did, reports `blocked`, and lists each such file in `blocked_by` with exactly what to change.
+- Before retrying the blocked task, the workflow sends each of those files to the task that owns it, as in a fix round
+  (the test-writer for a test), integrates the fix, and only then retries the blocked task, which starts from the
+  corrected file.
+- **The same holds in the verify and review fix rounds.** A fixer that reports `blocked` has its `blocked_by` files
+  that another task of the plan owns sent, in the same round, to their owners as fix items; the fix is integrated and
+  the blocked fixer is retried once with its original items, before the next verifier or reviewer runs. It is one extra
+  pass, never a recursion, and a file no task owns is not sent: the L-44 stop below applies, at the end of that
+  round, with no further verifier or reviewer round, since none can reach that file.
+- **A fix may add new files under its task's own folders.** A fixer may create a path, or move its own files, under
+  the folder of one of its task's files or a new sub-folder of it, when that path is new in the ticket (absent from
+  the tree the worker started from) and no other task of the plan and no other open ticket holds it. `ticket_tree.py
+  integrate` applies it, appends it to the task's `files` in the json block of `PLAN.md` (the view rendered again,
+  the `**Plan:**` line untouched: the approval of TKT-3 stays valid), writes `| <time> | Fixer added <path> to
+  <task> | <agent> | ➕ added |` in 📝 Events, and prints it under `added`; the run takes it as that task's file from
+  then on. Integrated again, it adds nothing twice (TKT-23). Anything else outside the task's files stays the
+  fixer's `blocked_by`: `integrate` never applies a file of another task, nor a new path outside the task's folders
+  (an existing sub-folder it does not own, another folder, the repository root), and lists it under `refused` with
+  its reason.
+- **A hand-off is never half-applied.** When any path of a hand-off (either side of a rename, an addition, a deletion)
+  is out of its task's scope, `integrate` applies nothing of it and lists its task under `blocked_handoffs`, each
+  such path in `blocked_by`, and the workflow takes the task as blocked by them: a path another task owns goes to its
+  owner before one retry, a path no task owns stops the run for a plan change (L-44).
+- Only files of tasks of earlier waves are sent: a file a later wave writes is missing, not wrong. The others are
+  logged and left to the retry.
+- **A blocking file that no task of the plan owns stops the run at once** (L-44): the blocked task is not retried,
+  since no fix round can reach that file, the wave integrates what finished, and the run stops with `stopped` naming
+  each such file, the task it blocks and the worker's problem, and `next` naming the plan change: a task that owns
+  the file, or a brief that no longer needs it, approved by the person and recorded in 📝 Events with
+  `progress.py event` before `/ticket-run <ID>` again (TKT-11).
+- **A blocking file that no task owns** (a configuration file, a backlog line of `pyproject.toml`) is fixed by the
+  coordinator in the home once the person has approved that plan change, never by a worker, and tracked at once with `ticket_tree.py track --ticket <ID> --path
+  <file>` (TKT-5), so that the verifier's clean tree and the ticket's one commit hold the fix.
+- **A test that does not load is caught before it blocks anyone.** The test-writer proves its tests load before its
+  hand-off, and the stop hook checks it (TKT-4, TKT-13): a collection error is the test-writer's own failure, fixed in
+  its own task, and only an import of code not written yet, named by the brief's pinned interface, is expected. What
+  is left for `blocked_by` is a test that loads but calls the implementation differently than the brief pins.
+- A worker acts on its brief alone. The workflow may relay to it, as "the user request", the person's latest message
+  to the main session: that message is the coordinator's, and a worker changes no file for it, however it is
+  worded. It names such a message in its result instead. Every agent definition says so.
+
+**Why:** tests come first (TKT-4), so a wrong test only shows when an implementer runs it. Retrying the implementer
+alone fails the same way, run after run, until the person fixes the tests by hand. On 2026-11-28 a worker of T0.11,
+whose task was a package, read the person's message to the main session as its own request and wrote a rule of its
+own into the main checkout's `.claude/rules/`, outside its files and its worktree. In T1.17 the coordinator's fix of a
+file no task owned stayed out of the verifier's clean tree, and the checks failed twice more on it. In T1.18 the
+worker of K07 was blocked by `.github/workflows/agent.yml`, which no task owned: the wave retried K07 unchanged, which
+failed the same way, and the run stopped with "not done after one retry", naming neither the file nor the plan change
+the person had to approve. On 2026-12-01 two runs stopped for the person over a plan change nobody needed to judge:
+in T1.40 the reviewer asked that K09's `BaseService` and `BaseRepository` share a parent class, which needed a new
+`entities/entity_operations.py` beside them and its test; in T1.42 `tests/conventions` refused the six Python files of
+`tests/harness/layout/moves/`, and the fix moved K01's five test files into a new `modules/` sub-folder. Both paths
+sat under folders the task already owned, and both fixers, told to stay within their files, stopped as `blocked`.
+Later that day T1.12 broke twice because `integrate` applied a hand-off without its paths out of scope: K27's router
+without the new module it imports, and a fixer's edits to the importers of `service/agent_run/` without the renames
+that made that folder. On 2026-12-03 the fixer of T1.45's K02 was blocked by four `erp_ci` folders no task owned, but
+only a refused hand-off stopped a fix round for a plan change: the Verify phase ran a second 22-minute verifier round
+that could only fail the same way, until the person stopped the run.
+
+**Check:** `grep -n 'tkt-19' .claude/rules/tickets.md docs/harness/rules/tkt-19.md` finds the index entry and the
+heading; the wave of the workflow logs the blockers it sends before its retry, and so does `fixRound`;
+`tests/harness/wiring/test_agent_definitions.py` fails on an agent definition that does not say a relayed user request
+is not its task, or on a test-writer that does not prove its tests load;
+`tests/harness/check_touched/runs/test_check_touched_tests_first.py` fails when a test of its own fault passes the stop
+hook; `tests/harness/ticket_tree/track/test_ticket_tree_track.py` fails when a coordinator's fix tracked with `track`
+misses the verifier's clean tree or the commit, or when `track` takes a file another open ticket holds;
+`tests/harness/workflows/blockers/test_unowned_blockers.py` fails when a task blocked by a file no task owns is
+retried, or when the stop does not name the file, the task, the problem and the plan change to approve;
+`tests/harness/workflows/blockers/test_fix_round_blockers.py` fails when the owner of a file that blocks a fixer of a
+verify round is not given a fix agent in that round before the fixer's retry and the next verifier, when a file no
+task owns gets one, or when a fixer blocked by a file no task owns does not stop the run for a plan change before the
+next verifier round; `tests/harness/ticket_tree/fixer_files/test_ticket_tree_fixer_files.py` fails when a fixer's new
+file under its task's folder, or its files moved to a new sub-folder, is not integrated, appended to its task in
+`PLAN.md` (still passing `check_plan.py` and `plan.py check`, still approved) and written in 📝 Events once, or when
+a new path outside the task's folders, a file of another task or a path another open ticket holds is applied;
+`tests/harness/workflows/blockers/test_fixer_new_files.py` fails when a fixer is not told it may add files under its
+task's folders and nothing else, or when a path `integrate` added does not go to its task in the next fix round;
+`tests/harness/ticket_tree/fixer_files/test_ticket_tree_whole_handoffs.py` fails when any part of a hand-off with a
+path out of its task's scope (a new file, a rename target, another task's file) is applied, or when an in-scope
+hand-off or a fixer's new file under its own folder is not, and
+`tests/harness/workflows/blockers/test_refused_handoffs.py` fails when the task of a hand-off refused as a whole is not
+sent to the owner of its path before one retry, or not stopped for a plan change when no task owns it.

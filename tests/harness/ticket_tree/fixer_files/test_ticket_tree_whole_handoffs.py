@@ -1,0 +1,155 @@
+"""Integrate never half-applies a hand-off: one path out of its task's scope and nothing of it is applied (TKT-19).
+
+On 2026-12-01 T1.12 broke twice this way. K27 created ``api/v1/runs/run_problem_builder.py``, outside its files: its
+router importing that module was applied, the module was dropped, and the verifier met a ``ModuleNotFoundError``. A
+fixer renamed ``service/runs/`` to ``service/agent_run/`` (``R`` lines): its edits to the importers were applied, the
+renames were dropped, and six checks failed.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Dict, List
+
+from bootstrap_harness.models.json_types import JsonTypes
+from tests.harness.ticket_tree.fixer_files.helpers import (
+    BASE_REPOSITORY,
+    BASE_SERVICE,
+    NEW_MODULE,
+    THING,
+    own_paths,
+    plan_files,
+    planned_repo,
+)
+from tests.harness.ticket_tree.helpers import TICKET, add_worktree, run, run_json, worker_writes
+
+OUTSIDE = "backend/svc/src/erp_svc/builders/problem_builder.py"
+RENAMED = "backend/svc/src/erp_svc/entity/base_service.py"
+SERVICE = "class BaseService:\n    pass\n"
+REPOSITORY = "class BaseRepository:\n    pass\n"
+IMPORTS_OUTSIDE = "from erp_svc.builders.problem_builder import build\n"
+IMPORTS_RENAMED = "from erp_svc.entity.base_service import BaseService\n"
+
+
+def state_folder(main: Path) -> Path:
+    return main / ".git" / "erp" / TICKET
+
+
+def integrated_tasks(main: Path) -> List[str]:
+    state = json.loads((state_folder(main) / "state.json").read_text(encoding="utf-8"))
+    return [str(task) for task in state.get("integrated") or []]
+
+
+def blocked_files(result: JsonTypes.Object) -> Dict[str, List[str]]:
+    blocked = result["blocked_handoffs"]
+    assert isinstance(blocked, list)
+    return {str(entry["task"]): [str(item["file"]) for item in entry["blocked_by"]] for entry in blocked}
+
+
+def worker_renames(main: Path, name: str, task: str, moves: Dict[str, str], files: Dict[str, str]) -> Path:
+    """Start a worker that renames files and edits others, as the fixer of T1.12 did, and hand it all off."""
+    worker = add_worktree(main, name)
+    assert run(worker, "start").returncode == 0
+    for old, new in moves.items():
+        (worker / new).parent.mkdir(parents=True, exist_ok=True)
+        (worker / old).rename(worker / new)
+    for relative, text in files.items():
+        (worker / relative).write_text(text, encoding="utf-8")
+    assert run(worker, "handoff", "--task", task).returncode == 0
+    return worker
+
+
+class TestTicketTreeWholeHandoffs:
+    def test_a_hand_off_with_an_out_of_scope_new_file_applies_nothing(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        worker = worker_writes(
+            main, "w1", "K01", {BASE_SERVICE: IMPORTS_OUTSIDE, OUTSIDE: "def build() -> None: ...\n"}
+        )
+        result = run_json(main, "integrate", "--task", "K01")
+        assert (main / BASE_SERVICE).read_text(encoding="utf-8") == SERVICE
+        assert not (main / OUTSIDE).exists()
+        assert result["integrated"] == []
+        assert blocked_files(result) == {"K01": [OUTSIDE]}
+        assert "K01" not in integrated_tasks(main)
+        assert BASE_SERVICE not in own_paths(main)
+        assert not worker.exists()
+
+    def test_the_blocked_by_names_the_reason_and_where_the_patch_is_kept(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        worker_writes(main, "w1", "K01", {BASE_SERVICE: IMPORTS_OUTSIDE, OUTSIDE: "def build() -> None: ...\n"})
+        result = run_json(main, "integrate", "--task", "K01")
+        blocked = result["blocked_handoffs"]
+        assert isinstance(blocked, list)
+        problem = str(blocked[0]["blocked_by"][0]["problem"])
+        kept = state_folder(main) / "refused" / "001-K01.patch"
+        assert problem.startswith("Out of the scope of K01: a new path outside the folders of K01 (TKT-19).")
+        assert str(kept) in problem
+        assert OUTSIDE in kept.read_text(encoding="utf-8")
+        assert not list((state_folder(main) / "pending").glob("*"))
+        assert result["refused"] == [
+            {"task": "K01", "file": OUTSIDE, "owner": "", "reason": "a new path outside the folders of K01 (TKT-19)"}
+        ]
+
+    def test_a_hand_off_with_an_out_of_scope_rename_target_applies_nothing(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        worker_renames(main, "w1", "K01", {BASE_SERVICE: RENAMED}, {BASE_REPOSITORY: IMPORTS_RENAMED})
+        result = run_json(main, "integrate", "--task", "K01")
+        assert (main / BASE_REPOSITORY).read_text(encoding="utf-8") == REPOSITORY
+        assert (main / BASE_SERVICE).read_text(encoding="utf-8") == SERVICE
+        assert not (main / RENAMED).exists()
+        assert "K01" not in integrated_tasks(main)
+        assert blocked_files(result) == {"K01": [RENAMED]}
+
+    def test_a_hand_off_that_changes_another_task_s_file_applies_nothing(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        worker_writes(main, "w1", "K01", {BASE_SERVICE: "from erp_svc.other.thing import NEW\n", THING: "NEW = 2\n"})
+        result = run_json(main, "integrate", "--task", "K01")
+        assert (main / BASE_SERVICE).read_text(encoding="utf-8") == SERVICE
+        assert (main / THING).read_text(encoding="utf-8") == "THING = 1\n"
+        assert blocked_files(result) == {"K01": [THING]}
+
+    def test_an_in_scope_hand_off_is_applied_as_before(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        worker_writes(main, "w1", "K01", {BASE_SERVICE: "class BaseService:\n    x = 1\n", BASE_REPOSITORY: "y = 2\n"})
+        result = run_json(main, "integrate", "--task", "K01")
+        assert result["blocked_handoffs"] == []
+        assert result["refused"] == []
+        assert result["integrated"] == ["K01"]
+        assert (main / BASE_SERVICE).read_text(encoding="utf-8") == "class BaseService:\n    x = 1\n"
+        assert (main / BASE_REPOSITORY).read_text(encoding="utf-8") == "y = 2\n"
+        assert "K01" in integrated_tasks(main)
+
+    def test_a_fixer_s_new_file_under_its_own_folder_is_still_applied_with_the_rest(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        files = {BASE_SERVICE: "from erp_svc.entities.entity_operations import x\n", NEW_MODULE: "x = 1\n"}
+        worker_writes(main, "w1", "FIX-K01+K02", files)
+        result = run_json(main, "integrate", "--task", "FIX-K01+K02")
+        assert result["blocked_handoffs"] == []
+        assert result["added"] == [{"task": "K01", "file": NEW_MODULE}]
+        assert result["integrated"] == ["FIX-K01+K02"]
+        assert (main / NEW_MODULE).read_text(encoding="utf-8") == "x = 1\n"
+        assert (main / BASE_SERVICE).read_text(encoding="utf-8") == files[BASE_SERVICE]
+        assert NEW_MODULE in plan_files(main, "K01")
+
+    def test_the_other_hand_offs_of_the_call_are_still_integrated(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        worker_writes(main, "w1", "K01", {BASE_SERVICE: IMPORTS_OUTSIDE, OUTSIDE: "def build() -> None: ...\n"})
+        worker_writes(main, "w2", "K02", {THING: "THING = 2\n"})
+        result = run_json(main, "integrate", "--task", "K01", "--task", "K02")
+        assert result["integrated"] == ["K02"]
+        assert result["remaining"] == []
+        assert blocked_files(result) == {"K01": [OUTSIDE]}
+        assert (main / THING).read_text(encoding="utf-8") == "THING = 2\n"
+        assert integrated_tasks(main) == ["K02"]
+        assert OUTSIDE not in own_paths(main)
+
+    def test_a_retried_hand_off_within_its_scope_is_then_integrated(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        worker_writes(main, "w1", "K01", {BASE_SERVICE: IMPORTS_OUTSIDE, OUTSIDE: "def build() -> None: ...\n"})
+        run_json(main, "integrate", "--task", "K01")
+        worker_writes(main, "w2", "K01", {BASE_SERVICE: "class BaseService:\n    x = 1\n"})
+        again = run_json(main, "integrate", "--task", "K01")
+        assert again["integrated"] == ["K01"]
+        assert again["blocked_handoffs"] == []
+        assert "K01" in integrated_tasks(main)

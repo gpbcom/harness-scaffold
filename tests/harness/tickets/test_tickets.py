@@ -7,6 +7,7 @@ from pathlib import Path
 from tests.harness.tickets.helpers import (
     DONE,
     FIELD,
+    ISSUES,
     NEXT,
     OTHER_AREA,
     SAME_AREA,
@@ -42,6 +43,12 @@ class TestTickets:
         git(main, "add", "-A")
         git(main, "commit", "-m", f"{NEXT}: finished, pull request open")
         assert run(main, "check", "--ticket", OTHER_AREA).returncode == 0
+
+    def test_a_prerequisite_whose_issue_is_closed_counts_as_done(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path)
+        result = run(main, "check", "--ticket", OTHER_AREA, closed=str(ISSUES[NEXT]))
+        assert result.returncode == 0, result.stdout
+        assert result.stdout == ""
 
     def test_a_ticket_waits_while_an_open_ticket_changes_the_same_area(self, tmp_path: Path) -> None:
         main = make_repo(tmp_path)

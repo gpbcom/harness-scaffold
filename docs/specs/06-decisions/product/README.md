@@ -1,0 +1,35 @@
+🏠 [Harness-Scaffold specifications](../../README.md) › 📜 [Decisions](../README.md) › 🧩 Product
+
+# 🧩 Product
+
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+
+One file per decision.
+
+## Contents
+
+| | ID | Page | Status |
+|---|---|---|---|
+| 📜 | D3 | [Language packs](d3-language-packs.md) | ✅ |
+| 📜 | D5 | [Git hosts of the first release](d5-git-hosts-of-the-first-release.md) | ✅ |
+| 📜 | D6 | [Project-management tools of the first release](d6-project-management-tools-of-the-first-release.md) | ✅ |
+| 📜 | D7 | [AI coding tools of the first release](d7-ai-coding-tools-of-the-first-release.md) | ✅ |
+| 📜 | D9 | [Modules of the first release](d9-modules-of-the-first-release.md) | ✅ |
+| 📜 | D10 | [`init` creates the harness and the project skeleton](d10-init-creates-the-harness-and-the-skeleton.md) | ✅ |
+| 📜 | D11 | [`adopt` extracts the rules from four sources](d11-adopt-extracts-from-four-sources.md) | ✅ |
+| 📜 | D12 | [Wizard and configuration file, equal paths](d12-wizard-and-configuration-file.md) | ✅ |
+| 📜 | D14 | [The QA fleet is a module built with Harness-Scaffold](d14-qa-fleet-module-built-with-it.md) | ✅ |
+| 📜 | D15 | [Managed files plus overrides](d15-managed-files-plus-overrides.md) | ✅ |
+| 📜 | D22 | [One default toolchain per pack](d22-one-default-toolchain-per-pack.md) | ✅ |
+| 📜 | D24 | [Project or global scope for the AI coding tool](d24-project-or-global-scope.md) | ✅ |
+| 📜 | D25 | [Specification templates adapted to a developer tool](d25-spec-templates-adapted-to-a-developer-tool.md) | 🔄 |
+| 📜 | D27 | [Several people work on one project with the tool](d27-several-people-work-with-the-tool.md) | ✅ |
+| 📜 | D28 | [Mock-ups and screenshots of graphical interfaces, and their reverse engineering](d28-gui-mock-ups-and-screenshots.md) | ✅ |
+| 📜 | D29 | [Flowcharts are mandatory](d29-flowcharts-are-mandatory.md) | ✅ |
+| 📜 | D30 | [A requirements interview skill whose record generates the specifications](d30-requirements-interview-skill.md) | ✅ |
+| 📜 | D32 | [A colourised terminal with icons](d32-colourised-terminal-with-icons.md) | ✅ |
+| 📜 | D33 | [As many tickets at once as allowed, the cap set by the team](d33-as-many-tickets-at-once-as-allowed.md) | ✅ |
+
+---
+
+⬅️ [Vision and project](../vision/README.md) · ⬆️ [Up](../README.md) · ➡️ [Technical](../technical/README.md)

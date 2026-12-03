@@ -1,0 +1,33 @@
+🏠 [Harness-Scaffold specifications](../../README.md) › 📜 [Decisions](../README.md) › 🎯 [Vision and project](README.md) › 📜 D26 SimpleERP moves onto the engine
+
+# 📜 D26 SimpleERP moves onto the engine
+
+**Status:** ✅ decided by the owner on 2026-12-03
+
+## Context
+
+Harness-Scaffold is built from SimpleERP's harness.
+
+## Options
+
+The brief states it.
+
+## Choice
+
+Once Harness-Scaffold is finished, SimpleERP uses it, its own harness replaced by the engine.
+
+## Decided by
+
+The owner, in the brief of the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
+
+## Consequences
+
+- The last phase, P10, migrates SimpleERP and removes what becomes redundant.
+
+## Related
+
+[P10 on the roadmap](../../00-vision/roadmap/README.md)
+
+---
+
+⬅️ [D21 Harness-Scaffold's own code follows SimpleERP's AGENT.md](d21-own-rules-are-simpleerp-s-agent-md.md) · ⬆️ [Up](README.md)

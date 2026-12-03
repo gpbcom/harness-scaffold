@@ -1,0 +1,20 @@
+🏠 [Harness-Scaffold specifications](../../README.md) › 📜 [Decisions](../README.md) › ⚙️ Technical
+
+# ⚙️ Technical
+
+**Status:** ✅ decided by the owner on 2026-12-03
+
+One file per decision.
+
+## Contents
+
+| | ID | Page | Status |
+|---|---|---|---|
+| 📜 | D13 | [The engine orchestrates the agents](d13-engine-orchestrator.md) | ✅ |
+| 📜 | D19 | [Credentials in the OS keyring, overridden by environment variables](d19-os-keyring-and-environment-variables.md) | ✅ |
+| 📜 | D34 | [A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md) | ✅ |
+| 📜 | D35 | [AI tool settings and hooks are managed files, specified as T13](d35-ai-tool-settings-and-hooks-are-managed-files.md) | ✅ |
+
+---
+
+⬅️ [Product](../product/README.md) · ⬆️ [Up](../README.md) · ➡️ [Distribution and documentation](../distribution/README.md)

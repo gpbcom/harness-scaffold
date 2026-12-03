@@ -1,0 +1,23 @@
+🏠 [Harness-Scaffold specifications](../../../README.md) › 🧩 [Functional capabilities](../../README.md) › 📚 [F4 Specifications](../README.md) › 📏 Business rules
+
+# 📏 Business rules
+
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+
+One page per item.
+
+## Contents
+
+| | ID | Page | Status |
+|---|---|---|---|
+| 📏 | BR-F4-01 | [One page per item, with its ID](br-f4-01-one-page-per-item-with-its-id.md) | 🔄 |
+| 📏 | BR-F4-02 | [IDs never change and are never reused](br-f4-02-ids-never-change-and-are-never-reused.md) | 🔄 |
+| 📏 | BR-F4-03 | [A page keeps its template's sections, in order, none blank](br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md) | 🔄 |
+| 📏 | BR-F4-04 | [Nothing is invented](br-f4-04-nothing-is-invented.md) | 🔄 |
+| 📏 | BR-F4-05 | [Every item the code adds is specified](br-f4-05-every-item-the-code-adds-is-specified.md) | 🔄 |
+| 📏 | BR-F4-06 | [A project may override the templates](br-f4-06-a-project-may-override-the-templates.md) | 🔄 |
+| 📏 | BR-F4-07 | [Every use case and every flow has its flowchart](br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md) | 🔄 |
+
+---
+
+⬅️ [Flows](../flows/README.md) · ⬆️ [Up](../README.md) · ➡️ [Data](../data/README.md)

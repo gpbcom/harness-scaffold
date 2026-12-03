@@ -1,0 +1,54 @@
+🏠 [Harness-Scaffold specifications](../../README.md) › 🧩 [Functional capabilities](../README.md) › 🔍 F2 Project adoption
+
+# 🔍 F2 Project adoption
+
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+
+Phase: P7 of the [roadmap](../../00-vision/roadmap/README.md).
+
+## Summary
+
+A maintainer brings an existing project under the harness with `hscaffold adopt`. The tool scans the project, extracts the rules it already has from four sources (the AI coding tool instructions, the linter and formatter configuration, CI and hooks, and the conventions an agent infers from the code), proposes them as rules with their sources and enforcers, and installs the harness once the maintainer has confirmed them.
+
+## Scope
+
+- **Scan:** languages, package managers, Git host, CI, AI coding tool files, specifications if any.
+- **Extraction:** one proposed rule per instruction, enforced setting or check found, each citing its file and line.
+- **Inference:** conventions the code follows without a written rule, proposed by a read-only agent as "(Proposed)".
+- **Review:** the maintainer confirms, edits or rejects each proposed rule.
+- **Installation:** the harness installed beside what exists, every replaced file backed up first.
+
+## Personas
+
+[U03 Maintainer of an existing project](../../01-users/personas/u03-maintainer-of-an-existing-project.md), [U01 Team lead](../../01-users/personas/u01-team-lead.md).
+
+## Out of scope
+
+- Specifying the existing code: F4 (retro-specs).
+- An empty project: F1.
+
+## Technical capabilities used
+
+- [T2 Language packs](../../03-technical/t02-language-packs/README.md)
+- [T3 Git host adapters](../../03-technical/t03-git-host-adapters/README.md)
+- [T5 AI coding tool adapters](../../03-technical/t05-ai-coding-tool-adapters/README.md)
+- [T6 Orchestrator](../../03-technical/t06-orchestrator/README.md)
+- [T7 Templates and managed files](../../03-technical/t07-templates-and-managed-files/README.md)
+
+## Decisions
+
+[D11](../../06-decisions/product/d11-adopt-extracts-from-four-sources.md)
+
+## Contents
+
+| | ID | Page | Status |
+|---|---|---|---|
+| 📝 |  | [Use cases](use-cases/README.md) | 🔄 |
+| 🔀 |  | [Flows](flows/README.md) | 🔄 |
+| 📏 |  | [Business rules](business-rules/README.md) | 🔄 |
+| 🗃️ |  | [Data](data/README.md) | 🔄 |
+| 🖥️ |  | [Terminal screens](screens/README.md) | 🔄 |
+
+---
+
+⬅️ [F1 Project setup](../f01-project-setup/README.md) · ⬆️ [Up](../README.md) · ➡️ [F3 Harness lifecycle](../f03-harness-lifecycle/README.md)

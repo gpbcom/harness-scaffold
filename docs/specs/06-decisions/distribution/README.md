@@ -1,0 +1,20 @@
+🏠 [Harness-Scaffold specifications](../../README.md) › 📜 [Decisions](../README.md) › 📦 Distribution and documentation
+
+# 📦 Distribution and documentation
+
+**Status:** ✅ decided by the owner on 2026-12-03
+
+One file per decision.
+
+## Contents
+
+| | ID | Page | Status |
+|---|---|---|---|
+| 📜 | D17 | [Install channels](d17-install-channels.md) | ✅ |
+| 📜 | D18 | [MkDocs Material documentation site](d18-mkdocs-material-site.md) | ✅ |
+| 📜 | D23 | [The logo is provided by the owner](d23-logo-provided-by-the-owner.md) | ✅ |
+| 📜 | D31 | [Repository description and topics, battle tested on SimpleERP](d31-repository-description-and-topics.md) | ✅ |
+
+---
+
+⬅️ [Technical](../technical/README.md) · ⬆️ [Up](../README.md)

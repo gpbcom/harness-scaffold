@@ -1,0 +1,193 @@
+🏠 [Harness-Scaffold specifications](../../../README.md) › 🎯 [Vision](../../README.md) › 🛣️ [Roadmap](../README.md) › 🗓️ [Phases](README.md) › 🛣️ P6: Board, GitFlow and release
+
+# 🛣️ P6: Board, GitFlow and release
+
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+
+> [!NOTE]
+> P6 builds the board on every project-management tool, kept in step with the tickets, GitFlow with automerge pull requests on every Git host, branch verdicts and pruning, the release, the customer issue forms, and the work of several people on one project ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
+> It builds on the adapters of P4 and the tickets of P5. The QA fleet that files bugs is P8, and the distribution of the engine itself is P9.
+
+## <a id="goal"></a>🎯 Goal
+
+At the end of P6, a [team lead](../../../01-users/personas/u01-team-lead.md) can create the board of the roadmap in GitHub
+Projects, Jira or GitLab with one command, watch the cards move as tickets progress, and release a version that reaches
+the main branch by itself. A [developer](../../../01-users/personas/u02-developer.md) publishes a branch with its automerge
+pull request, and a [product owner](../../../01-users/personas/u05-product-owner.md) sees the board in the terminal. Several people can work on the project at once: the team lead names them and their approval roles, a [developer](../../../01-users/personas/u02-developer.md) claims a ticket from their own machine, and everyone sees who works on what.
+
+- **One board item per phase, epic and ticket**, created from the roadmap's files on the configured
+  project-management tool ([BR-F6-05](../../../02-functional/f06-board-gitflow-and-release/README.md), [T4](../../../03-technical/t04-project-management-adapters/README.md)).
+- **Columns map to each tool's own states**, as `harness.yaml` says
+  ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/README.md), [REQ-T04-05](../../../03-technical/t04-project-management-adapters/README.md)).
+- **Moving a card never changes a tracked file** ([BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/README.md)).
+- **Long-lived branches change only through pull requests**, and a branch is published with its automerge pull request
+  on GitHub, GitLab or Bitbucket ([BR-F6-01](../../../02-functional/f06-board-gitflow-and-release/README.md), [D5](../../../06-decisions/product/d5-git-hosts-of-the-first-release.md)).
+- **A branch lives as long as its work.** Each branch has one verdict, and only a backed-up branch is deleted
+  ([BR-F6-04](../../../02-functional/f06-board-gitflow-and-release/README.md)).
+- **A release reaches the main branch by itself**: every suite runs, the changelog and notes are written, and the
+  release is merged, tagged and published ([BR-F6-03](../../../02-functional/f06-board-gitflow-and-release/README.md)).
+- **Customers report issues through forms** that wait for a maintainer's approval label.
+- **People and their approval roles are named in the shared configuration**, matched to their Git host accounts ([UC-F9-01](../../../02-functional/f09-team-collaboration/README.md), [D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md), [E-F9-01](../../../02-functional/f09-team-collaboration/README.md)).
+- **One person per ticket.** A claim is made on the board item, and is released when the ticket is done, handed over or left idle ([BR-F9-01](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-07](../../../02-functional/f09-team-collaboration/README.md)).
+- **The start rule holds across every person's open tickets and pull requests**, read through the adapters ([BR-F9-04](../../../02-functional/f09-team-collaboration/README.md)).
+- **An approval is given only by the people named for it**, and records who gave it and when ([BR-F9-02](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-03](../../../02-functional/f09-team-collaboration/README.md)).
+- **Everyone sees who works on what** ([S-F9-01](../../../02-functional/f09-team-collaboration/README.md)), and the shared configuration changes only through a pull request while each person keeps their own credentials and settings ([BR-F9-05](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-06](../../../02-functional/f09-team-collaboration/README.md)).
+
+## <a id="scope"></a>🧺 Scope
+
+**Capabilities**
+
+- [F6 Board, GitFlow and release](../../../02-functional/f06-board-gitflow-and-release/README.md)
+- [F9 Team collaboration](../../../02-functional/f09-team-collaboration/README.md), with its decision [D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)
+
+**Use cases, rules and screens touched**
+
+| Item | What P6 builds | Closed in |
+| --- | --- | --- |
+| UC-F6-01 ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)) | Create the board from the roadmap | P6 |
+| UC-F6-02 and FL-F6-01 ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)) | Move a card as its ticket progresses, from Backlog to Done | P6 |
+| UC-F6-03 and S-F6-01 ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)) | Show the board in the terminal | P6 |
+| UC-F6-04 ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)) | Publish a branch with its automerge pull request | P6 |
+| UC-F6-05 and E-F6-02 ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)) | Give each branch its verdict and prune | P6 |
+| UC-F6-06, FL-F6-02 and E-F6-03 ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)) | Release a version | P6 |
+| UC-F6-07 ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)) | Report a customer issue | P6 |
+| BR-F6-01 to BR-F6-06 and E-F6-01 ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)) | Each business rule, enforced by the engine and checked by a test | P6 |
+| REQ-T04-05 ([T4](../../../03-technical/t04-project-management-adapters/README.md)) | The columns mapped in `harness.yaml`, read by every adapter | P6 |
+| REQ-T03-01 ([T3](../../../03-technical/t03-git-host-adapters/README.md)) | The Git host interface used for GitFlow, with no change to it (Proposed) | P4 |
+| REQ-T08-04 ([T8](../../../03-technical/t08-credentials-and-safety/README.md)) | The release and the merge stay actions of the workflow on the host, never of an agent | P6 |
+| UC-F9-01 ([F9](../../../02-functional/f09-team-collaboration/README.md)) | Name the people of the project and their roles in the shared configuration | P6 (T6.08) |
+| UC-F9-02 and FL-F9-02 ([F9](../../../02-functional/f09-team-collaboration/README.md)) | Join a project already on the harness: install, store credentials, `doctor` | P6 (T6.08) |
+| UC-F9-03, UC-F9-06 and S-F9-02 ([F9](../../../02-functional/f09-team-collaboration/README.md)) | Claim a ticket, hand it over, and the claim conflict screen | P6 (T6.09) |
+| UC-F9-04 and FL-F9-01 ([F9](../../../02-functional/f09-team-collaboration/README.md)) | Run tickets from several machines at once, two people on one phase | P6 (T6.10) |
+| UC-F9-05 ([F9](../../../02-functional/f09-team-collaboration/README.md)) | Approve as the person named for it | P6 (T6.11) |
+| UC-F9-07 and S-F9-01 ([F9](../../../02-functional/f09-team-collaboration/README.md)) | See everyone's work in progress | P6 (T6.12) |
+| UC-F9-08 ([F9](../../../02-functional/f09-team-collaboration/README.md)) | Change the shared configuration through a pull request | P6 (T6.08) |
+| BR-F9-01 to BR-F9-07 and E-F9-01 to E-F9-05 ([F9](../../../02-functional/f09-team-collaboration/README.md)) | One person per ticket, approvals by the named people and recorded, the start rule across every person, shared configuration by pull request, personal credentials and settings, idle claims released | P6 |
+| REQ-T03-07 ([T3](../../../03-technical/t03-git-host-adapters/README.md)) | The Git host adapters know the person behind each account | P6 (T6.08) |
+| REQ-T04-07 ([T4](../../../03-technical/t04-project-management-adapters/README.md)) | The project-management adapters know the assignee of each item | P6 (T6.09) |
+
+## <a id="epics"></a>🪜 Epics
+
+| ID | Epic | Delivers | Where | Tickets | Parallel tasks for the agents |
+| --- | --- | --- | --- | --- | --- |
+| E6.1 | Board | The board created from the roadmap, moved as tickets progress, shown in the terminal | `src/hscaffold/modules/board/`, `src/hscaffold/commands/`, `tests/modules/board/` | 3: T6.01 to T6.03 | Creation, state mapping and moves, terminal view |
+| E6.2 | GitFlow and release | Publishing, branch verdicts, the release and the customer issue forms | `src/hscaffold/modules/board/`, `src/hscaffold/adapters/git/`, `tests/modules/board/`, `docs/` | 4: T6.04 to T6.07 | One agent per command, the release workflow templates per host beside their adapters |
+| E6.3 | Working as a team | The people and their approval roles, the claim of a ticket, the start rule across every person's tickets, approvals by the people named for them, and everyone's work in progress ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)) | `src/hscaffold/config/`, `src/hscaffold/modules/board/`, `src/hscaffold/modules/tickets/`, `src/hscaffold/adapters/git/`, `src/hscaffold/adapters/pm/`, `src/hscaffold/commands/`, `tests/modules/board/` | 5: T6.08 to T6.12 | The people model and its Git host matching; the claim per project-management adapter; the start rule across people; the approval record; the terminal view of work in progress |
+
+**Total: 3 epics, 12 tickets.**
+
+## <a id="sprints"></a>🗓️ Sprint plan
+
+Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprints
+are numbered across the whole roadmap, so P6 holds S16 and S17.
+
+| Sprint | Tickets | Sprint goal | What can be shown |
+| --- | --- | --- | --- |
+| [S16](#s16) | T6.01 Board created from the roadmap · T6.02 Cards moved as tickets progress · T6.03 Board in the terminal · T6.04 Publish a branch with its automerge pull request · T6.08 People and their approval roles · T6.09 Claim a ticket | The board, the pull request and the claim | The board created on a sample tool, cards moving as a ticket runs, a branch published with its automerge pull request, two people named and a ticket claimed by one of them |
+| [S17](#s17) | T6.05 Branch verdicts and prune · T6.06 Release with its changelog and notes · T6.07 Customer issue forms and the approval label · T6.10 Start rule across every person's tickets · T6.11 Approvals by the people named for them · T6.12 Everyone's work in progress | GitFlow, release and teamwork complete | The [demo](#demo) of this page |
+
+**Total: 12 tickets** (S16 6, S17 6).
+
+### <a id="s16"></a>S16: the board, the pull request and the claim
+
+| Ticket | Delivers | Where | Done when |
+| --- | --- | --- | --- |
+| T6.01 Board created from the roadmap | `hscaffold board create` reads the phases, epics and tickets of the roadmap's files and creates one board item per phase, epic and ticket through the project-management adapter, linked as parent and child, in the columns of `harness.yaml` ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/README.md), [BR-F6-05](../../../02-functional/f06-board-gitflow-and-release/README.md), [E-F6-01](../../../02-functional/f06-board-gitflow-and-release/README.md)). With no tool, it does nothing and says so ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/README.md)) | `src/hscaffold/modules/board/`, `src/hscaffold/commands/`, `tests/modules/board/` | On a sample roadmap of 2 phases, 3 epics and 6 tickets and a stand-in tool per adapter, 11 items exist with their links. Running it again creates none twice. The "no tool" adapter creates nothing and exits zero. Tests pass on three systems |
+| T6.02 Cards moved as tickets progress | The ticket states mapped to columns (Backlog, Ready, Planned, Running, In review, Done, as the project's `harness.yaml` names them, Proposed) and the moves made by the ticket commands of P5 at each step ([UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/README.md), [FL-F6-01](../../../02-functional/f06-board-gitflow-and-release/README.md), [BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/README.md)). A move never changes a tracked file ([BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/README.md)). A tool that is down delays the move and never stops a run | `src/hscaffold/modules/board/`, `src/hscaffold/modules/tickets/`, `tests/modules/board/` | Running a sample ticket moves its card through each column in order on every stand-in tool, and `git status` shows no file changed by the moves. With the tool unreachable, the run ends and the move is reported |
+| T6.03 Board in the terminal | `hscaffold board` shows the board with the terminal kit ([UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/README.md), [S-F6-01](../../../02-functional/f06-board-gitflow-and-release/README.md), [T9](../../../03-technical/t09-terminal-experience/README.md)): what is ready to start, planned, running, in review and done per phase, with each ticket's worktree and pull request. A plain form for CI and pipes | `src/hscaffold/modules/board/`, `src/hscaffold/terminal/`, `tests/modules/board/` | On the sample roadmap, the output lists each ticket under its column. The plain form holds no colour codes, and a snapshot test passes on three systems |
+| T6.04 Publish a branch with its automerge pull request | The command `hscaffold board publish` (name Proposed, the layout lists no `publish` command) pushes a branch and opens its pull request with the automerge label through the Git host adapter ([UC-F6-04](../../../02-functional/f06-board-gitflow-and-release/README.md), [BR-F6-01](../../../02-functional/f06-board-gitflow-and-release/README.md)). It refuses the long-lived branches and any branch name outside GitFlow's prefixes (`feature/`, `bugfix/`, `release/`, `hotfix/`). Hooks of the generated harness refuse a direct push to them. The merge is done by the host's automerge once CI passes, never by an agent | `src/hscaffold/modules/board/`, `src/hscaffold/adapters/git/`, `tests/modules/board/`, `tests/contracts/` | On a stand-in host for each of GitHub, GitLab and Bitbucket, a feature branch is pushed and one pull request is opened with the automerge setting. Publishing from the main branch exits non-zero. On plain Git, only the push is done and the lack of the pull request is reported. Running it twice opens one pull request |
+| T6.08 People and their approval roles | The people of the project and the roles that approve plans, code and releases, named in the shared configuration and matched to their Git host accounts through the adapter ([UC-F9-01](../../../02-functional/f09-team-collaboration/README.md), [UC-F9-02](../../../02-functional/f09-team-collaboration/README.md), [UC-F9-08](../../../02-functional/f09-team-collaboration/README.md), [E-F9-01](../../../02-functional/f09-team-collaboration/README.md), [E-F9-02](../../../02-functional/f09-team-collaboration/README.md), [E-F9-05](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-05](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-06](../../../02-functional/f09-team-collaboration/README.md), [REQ-T03-07](../../../03-technical/t03-git-host-adapters/README.md)). A newcomer installs, stores their own credentials and is ready with `hscaffold doctor` ([FL-F9-02](../../../02-functional/f09-team-collaboration/README.md)). The key names of the configuration are set in the ticket (Proposed) | `src/hscaffold/config/`, `src/hscaffold/adapters/git/`, `src/hscaffold/commands/`, `tests/modules/board/` | On a sample project with two people, each matched to an account of a stand-in host, `hscaffold doctor` lists both with their roles. A person who names an unknown account or an unknown role is refused with the line. Credentials and personal settings are not in the shared configuration. Tests pass on three systems |
+| T6.09 Claim a ticket | A person claims a ticket and the claim is written on the board item through the project-management adapter, so that everyone sees it ([UC-F9-03](../../../02-functional/f09-team-collaboration/README.md), [UC-F9-06](../../../02-functional/f09-team-collaboration/README.md), [E-F9-03](../../../02-functional/f09-team-collaboration/README.md), [S-F9-02](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-01](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-07](../../../02-functional/f09-team-collaboration/README.md), [REQ-T04-07](../../../03-technical/t04-project-management-adapters/README.md)). A second claim on a claimed ticket is refused on the claim conflict screen. A ticket is handed over to another person, and a claim left idle is released after a set time, whose default is recorded as an assumption in the ticket (Proposed) | `src/hscaffold/modules/board/`, `src/hscaffold/adapters/pm/`, `src/hscaffold/commands/`, `tests/modules/board/` | On a stand-in tool per adapter, one person claims a ticket and the item names them. A second person's claim exits non-zero and names the first. A hand-over changes the name. With the idle time passed, the claim is released. On a tool with no assignee, the lack is reported |
+
+### <a id="s17"></a>S17: branches, release, customer issues and teamwork
+
+| Ticket | Delivers | Where | Done when |
+| --- | --- | --- | --- |
+| T6.05 Branch verdicts and prune | Every branch has one verdict: live, merged, abandoned or to keep ([UC-F6-05](../../../02-functional/f06-board-gitflow-and-release/README.md), [E-F6-02](../../../02-functional/f06-board-gitflow-and-release/README.md), verdict names Proposed). Only a live one is rebased onto the base branch. `prune` deletes the others after a backup bundle ([BR-F6-04](../../../02-functional/f06-board-gitflow-and-release/README.md)). The long-lived branches are never rewritten or deleted | `src/hscaffold/modules/board/`, `tests/modules/board/` | On a sample repository with four kinds of branch, each gets its verdict. After `prune`, the backup bundle exists and restores a deleted branch. `develop` and the main branch survive a `prune --force` attempt. A repository with no `develop` and a shallow clone both work |
+| T6.06 Release with its changelog and notes | `hscaffold release <version>` starts the release workflow of the host ([UC-F6-06](../../../02-functional/f06-board-gitflow-and-release/README.md), [FL-F6-02](../../../02-functional/f06-board-gitflow-and-release/README.md), [E-F6-03](../../../02-functional/f06-board-gitflow-and-release/README.md)): every suite runs, the changelog, the release notes and the test reports are written on `release/<version>`, and automerge merges, tags, publishes and brings it back to the development branch ([BR-F6-03](../../../02-functional/f06-board-gitflow-and-release/README.md)). The workflow file of each host is rendered from templates beside its adapter and managed like any generated file. The command asks the person before it starts ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/README.md)) | `src/hscaffold/modules/board/`, `src/hscaffold/adapters/git/{github,gitlab,bitbucket}/templates/`, `tests/modules/board/` | On a sample repository, the changelog groups the merged tickets since the last tag, and the notes and a test report file exist. Each host's rendered workflow passes its syntax check. A release with a failing suite stops before any tag. With no host, the command writes the files and says what it did not do |
+| T6.07 Customer issue forms and the approval label | The issue forms of each host that a customer fills to report a bug or ask a feature ([UC-F6-07](../../../02-functional/f06-board-gitflow-and-release/README.md)), generated as managed files with the host adapter's issue form call ([T3](../../../03-technical/t03-git-host-adapters/README.md)). An issue an agent creates carries an approval label and stays in the first column until a maintainer removes it. No agent removes it ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/README.md)) | `src/hscaffold/adapters/git/{github,gitlab,bitbucket}/templates/`, `src/hscaffold/modules/board/`, `tests/modules/board/` | Each host's form file is rendered and passes its schema. An issue created through the adapter by an agent carries the label, and a test shows the agent role's call to remove it refused. The form files are listed in the manifest |
+| T6.10 Start rule across every person's tickets | The start rule reads the open tickets and pull requests of every person, through the adapters, from each person's own clone, and refuses a ticket that overlaps another person's ([UC-F9-04](../../../02-functional/f09-team-collaboration/README.md), [FL-F9-01](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-04](../../../02-functional/f09-team-collaboration/README.md), [T6](../../../03-technical/t06-orchestrator/README.md)). The areas and files it compares are the ones the start rule of P5 already compares | `src/hscaffold/modules/tickets/`, `src/hscaffold/modules/board/`, `src/hscaffold/adapters/git/`, `tests/modules/board/` | With two clones and a stand-in host, person A has a ticket open on a folder and person B's start on the same folder is refused and names A. A ticket on another folder starts. With the host unreachable, the start is refused with the reason, never allowed by guess (Proposed) |
+| T6.11 Approvals by the people named for them | Every approval of a plan, of code and of a release is given only by a person who holds the role, and is recorded with their name and the time ([UC-F9-05](../../../02-functional/f09-team-collaboration/README.md), [E-F9-04](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-02](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-03](../../../02-functional/f09-team-collaboration/README.md)). The record is kept with the ticket's other files and the person is found through the account of the adapter | `src/hscaffold/modules/tickets/`, `src/hscaffold/modules/board/`, `src/hscaffold/config/`, `tests/modules/board/` | An approval by a person without the role is refused and the ticket does not move. An approval by the named person is written with their name and time. A release asks the person named for releases. Tests pass on three systems |
+| T6.12 Everyone's work in progress | `hscaffold board` (or a view of it, name Proposed) shows who works on what: each person, their claimed tickets and their pull requests, in colour and in a plain form ([UC-F9-07](../../../02-functional/f09-team-collaboration/README.md), [S-F9-01](../../../02-functional/f09-team-collaboration/README.md), [T9](../../../03-technical/t09-terminal-experience/README.md)) | `src/hscaffold/modules/board/`, `src/hscaffold/terminal/`, `tests/modules/board/` | On the sample project with two people, the output lists each person with their tickets. The plain form holds no colour codes, and a snapshot test passes on three systems |
+
+## <a id="demo"></a>🎤 Demo
+
+At the end of S17, a [team lead](../../../01-users/personas/u01-team-lead.md) shows, on a sample project on GitHub, then on
+a second one on GitLab:
+
+1. **The board.** `hscaffold board create` creates the items of the roadmap. `hscaffold board` shows them in the terminal.
+2. **A ticket moves the cards.** `hscaffold ticket run T1.01` of [P5](06-p5-orchestrator-and-tickets.md): the card goes Planned, Running, In review. `git status` shows no file changed by it.
+3. **A branch, published.** `hscaffold board publish` (Proposed name) pushes a `feature/` branch and opens its pull request with automerge. CI passes and the host merges it.
+4. **Branches.** `hscaffold board branches` (Proposed name) lists each branch's verdict. `prune` deletes the merged ones after a backup bundle, and the bundle restores one.
+5. **A release.** `hscaffold release 0.1.0` asks for confirmation, then the workflow runs every suite and writes the changelog and notes. The pull request merges, the tag exists and the development branch has the release back.
+6. **A customer issue.** A customer files a bug with the form. The issue waits for the label to be removed by the maintainer.
+7. **A team.** The team lead names a second person and their roles. The second person joins from their own clone with `hscaffold doctor`, claims a ticket, and `hscaffold board` shows who works on what. A claim on the same ticket is refused, and so is a start on the first person's folder. A plan approved by a person without the role is refused, and by the named person it is recorded with their name.
+8. **A second tool.** The same steps with Jira in place of GitHub Projects, and plain Git, which reports what it cannot do.
+
+## <a id="exit"></a>🚪 Exit criteria
+
+**Board**
+
+- [ ] The board is created from the roadmap's files on GitHub Projects, Jira and GitLab, with one item per phase, epic and ticket, and creating it twice makes no duplicate.
+- [ ] A ticket's card moves through its columns as the ticket progresses, and no moved card changes a tracked file.
+- [ ] `hscaffold board` shows the board in colour and in plain form.
+
+**GitFlow**
+
+- [ ] A branch is published with its automerge pull request on GitHub, GitLab and Bitbucket, and on plain Git the lack is reported.
+- [ ] A direct push to a long-lived branch is refused by the generated hooks and by the host's branch protection.
+- [ ] `prune` deletes only branches with a verdict that allows it, after a backup bundle, and never `develop` or the main branch.
+
+**Release and issues**
+
+- [ ] `hscaffold release <version>` ends with the changelog, the notes, the test reports, the tag and the merge, with no manual commit.
+- [ ] A release with a failing suite creates no tag.
+- [ ] The issue forms of each host are generated, and an agent's issue carries the approval label that only a maintainer removes.
+
+**Team**
+
+- [ ] The people and their roles are named in the shared configuration and matched to their Git host accounts, and an unknown account or role is refused.
+- [ ] A ticket has one person at a time, the claim is on the board item, and a claim left idle is released (BR-F9-01, BR-F9-07).
+- [ ] The start rule refuses a ticket that overlaps another person's open ticket or pull request, read from each person's own clone (BR-F9-04).
+- [ ] An approval by a person without the role is refused, and each approval records its author and time (BR-F9-02, BR-F9-03).
+- [ ] The shared configuration changes only through a pull request, and credentials and personal settings stay out of it (BR-F9-05, BR-F9-06).
+- [ ] `hscaffold board` lists each person with their tickets, in colour and in plain form.
+
+**Quality**
+
+- [ ] The convention tests, type check and tests pass on Windows, macOS and Linux.
+- [ ] Each of BR-F6-01 to BR-F6-06 and BR-F9-01 to BR-F9-07 has a test that fails without its enforcement.
+
+## <a id="dependencies"></a>⛓️ Dependencies
+
+**Previous phases:** [P4](05-p4-git-hosts-project-management-and-credentials.md) (the Git host and project-management
+adapters and the credential store) and [P5](06-p5-orchestrator-and-tickets.md) (the ticket states and the pull request
+step). The templates of the workflow and form files use the managed files of [P1](02-p1-managed-files-and-ai-tools.md).
+
+**Decisions:** [D5](../../../06-decisions/product/d5-git-hosts-of-the-first-release.md), [D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md), [D9](../../../06-decisions/product/d9-modules-of-the-first-release.md), [D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md), [D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md) (several people work on one project).
+
+**What P6 hands to the next phases**
+
+| Phase | Takes from P6 |
+| --- | --- |
+| P8 QA persona fleet | The board and the issue forms, where the fleet's bugs are filed, and the people and roles the fleet's findings are assigned to (Proposed) |
+| P9 Distribution, documentation and 1.0 | The release workflow that publishes every install channel and the 1.0 release |
+| P10 SimpleERP on Harness-Scaffold | The board, GitFlow and release that replace SimpleERP's own scripts |
+
+## <a id="risks"></a>🎲 Risks
+
+| Risk | Effect | Mitigation |
+| --- | --- | --- |
+| Hosts and tools lack some features | Behaviour differs per host or tool | The contract suites of P4 and a lack always reported, with the "no tool" and plain Git paths tested |
+| A release that fails halfway | A tag without a merge, or the reverse | Every suite runs before any tag, and the workflow does its steps in an order that a re-run can finish |
+| Deleting a branch loses work | Unmerged work gone | A backup bundle first, the verdict decides, and the long-lived branches are never touched |
+| Board and tickets drift | A card says Done for a ticket not merged | Done is defined once, by the ticket's merge, and the board only follows it (Proposed) |
+| Customer forms invite abuse | Spam or secrets in issues | The approval label keeps new issues in the first column, and the forms warn against secrets (Proposed) |
+| Two people start on the same files from two machines | The start rule of one clone misses the other's work | The rule reads open tickets and pull requests through the adapters, never a local state only ([BR-F9-04](../../../02-functional/f09-team-collaboration/README.md)), and a test with two clones proves it |
+| A tool or a host has no assignee or account matching | A claim or an approval cannot name its person | The lack is reported, and the claim or the approval is refused rather than recorded without an author (Proposed) |
+| An approval is given by the wrong person | A plan or a release goes ahead unreviewed | Roles are in the shared configuration, changed only through a pull request, and an approval records who gave it ([BR-F9-02](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-05](../../../02-functional/f09-team-collaboration/README.md)) |
+| A claim is never released | A ticket is stuck on a person who left | An idle claim is released after a set time ([BR-F9-07](../../../02-functional/f09-team-collaboration/README.md)), and a ticket can be handed over |
+
+---
+
+⬅️ [P5: Orchestrator and tickets](06-p5-orchestrator-and-tickets.md) · ⬆️ [Up](README.md) · ➡️ [P7: Project adoption](08-p7-project-adoption.md)

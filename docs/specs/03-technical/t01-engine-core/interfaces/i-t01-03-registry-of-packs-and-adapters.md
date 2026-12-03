@@ -1,0 +1,50 @@
+🏠 [Harness-Scaffold specifications](../../../README.md) › ⚙️ [Technical capabilities](../../README.md) › ⚙️ [T1 Engine core](../README.md) › 🔌 [Interfaces](README.md) › 🔌 I-T01-03 Registry of packs and adapters
+
+# 🔌 I-T01-03 Registry of packs and adapters
+
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+
+## Purpose
+
+The registry of language packs and adapters: how the engine finds what is installed beside it, whether first-party or third-party ([REQ-T01-05](../../../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [D3](../../../06-decisions/product/d3-language-packs.md)). It is the one way a new language, Git host, project-management tool or AI coding tool reaches the engine, so that none changes it ([U07](../../../01-users/personas/u07-adapter-contributor.md)).
+
+## Operations
+
+| Operation | Inputs | Output | Errors |
+| --- | --- | --- | --- |
+| `kinds()` | None | The four kinds: `language_pack`, `git_host`, `pm_tool`, `ai_tool` (Proposed names) | None |
+| `names(kind)` | A kind | The installed names of that kind, sorted | None |
+| `get(kind, name)` | A kind and a name | The registered class, loaded and checked | Unknown name: the name and the installed names. Import failure or failed interface check: the package and the cause |
+| `describe(kind, name)` | As `get` | The name, the package, its version and the interface version it speaks, for `doctor` and the wizard | As `get` |
+| `check(kind, name)` | As `get` | The contract check of the interface (the operations exist, the interface version is supported) | The missing operation, by name |
+| `reload()` | None | Reads the entry points again | A duplicated name: both packages named |
+
+The registry reads Python entry points. The groups are `hscaffold.language_packs`, `hscaffold.git_hosts`, `hscaffold.pm_tools` and `hscaffold.ai_tools` (Proposed). An entry point's name is the id used in `harness.yaml` (`python`, `github`, `jira`, `claude_code`) and its value is the class that implements the interface of its kind ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)).
+
+## Data exchanged
+
+The registry takes entry points and returns classes; it holds no model. It describes each class as a name, a package, a package version and an interface version (a string such as `1`, Proposed). It never imports a pack or an adapter before one is asked for, so that a broken third-party package does not slow down or break the others (Proposed).
+
+## Errors
+
+`SERegistryUnknownNameError`, `SERegistryDuplicateNameError`, `SERegistryContractError` and `SERegistryImportError` (Proposed names, one family in `registry_errors.py`). The command that asks reports the message of [REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md) and exits 2 for an unknown name in `harness.yaml`, and 1 for a package that fails to import. A package that fails is listed by `hscaffold doctor` and does not stop the listing of the others.
+
+## Implementations
+
+The first-party packs (`python`, `typescript`) and adapters (`github`, `gitlab`, `bitbucket`, `plain`, `github_projects`, `jira`, `gitlab`, `claude_code`, `codex`, `gemini`, `cursor`) are declared in the engine's own `pyproject.toml` under the same groups a third-party package uses (the repository layout page). A third-party package declares its entry point in its `pyproject.toml`, is installed with `pip`, `uv` or `pipx` beside the engine, and is found by the next command. No other registration step exists. A frozen binary holds the first-party ones only (Proposed, [D17](../../../06-decisions/distribution/d17-install-channels.md)).
+
+## Versioning
+
+Each kind's interface has a version, and an implementation declares the version it speaks. The engine supports the current interface version and the one before it. A change that adds an optional operation with a default keeps the version; a change that removes or changes an operation raises it and is a major version of the engine. A pack or an adapter on an unsupported version is refused with the versions it needs, never half loaded.
+
+## Tests
+
+`tests/registry/` installs a throw-away package that declares one entry point per kind and finds each, asks for an unknown name, installs two packages with the same name, and installs one that fails to import. `tests/contracts/` runs the contract suite of the kind on every registered implementation. Run on the three systems.
+
+## Open questions
+
+None.
+
+---
+
+⬅️ [I-T01-02 `harness.yaml` schema](i-t01-02-harness-yaml-schema.md) · ⬆️ [Up](README.md)

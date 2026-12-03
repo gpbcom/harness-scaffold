@@ -1,0 +1,8 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.packs.pack import Pack
+
+
+class PythonRules(Pack):
+    """The Python rules."""

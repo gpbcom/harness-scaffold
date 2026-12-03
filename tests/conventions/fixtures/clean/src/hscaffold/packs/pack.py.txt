@@ -1,0 +1,4 @@
+from __future__ import annotations
+
+class Pack:
+    """The pack interface."""

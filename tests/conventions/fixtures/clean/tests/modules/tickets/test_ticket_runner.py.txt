@@ -1,0 +1,5 @@
+from __future__ import annotations
+
+class TestTicketRunner:
+    def test_a_name(self) -> None:
+        assert True

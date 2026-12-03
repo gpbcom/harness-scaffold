@@ -26,6 +26,7 @@ The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.
 ## Consequences
 
 - The Python pack's rules are proven on the engine itself.
+- The owner decided on 2026-12-03 that the coding rules (`AGENT.md`, `CLAUDE.md` and the others) are copied from SimpleERP, not rewritten: `AGENT.md` is a verbatim copy with one section at its top for what differs here (T0.02), and `CLAUDE.md`, `.claude/` and the rest come with the bootstrap harness of T0.04 ([D34](../technical/d34-bootstrap-harness-copied-from-simpleerp.md)).
 
 ## Related
 

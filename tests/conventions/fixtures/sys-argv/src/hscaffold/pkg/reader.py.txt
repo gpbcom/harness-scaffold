@@ -1,0 +1,8 @@
+from __future__ import annotations
+
+import sys
+
+
+class Reader:
+    def read(self) -> None:
+        sys.argv

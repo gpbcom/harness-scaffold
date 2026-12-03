@@ -1,0 +1,15 @@
+from __future__ import annotations
+
+# Standard library imports
+from enum import StrEnum, unique
+
+
+@unique
+class TicketKind(StrEnum):
+    """The kinds of ticket.
+
+    Attributes:
+        BUG: A defect.
+    """
+
+    BUG = "bug"

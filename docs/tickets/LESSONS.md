@@ -58,6 +58,7 @@ happened, so that each problem is closed once and never met twice
 | [L-56](#l-56) | 2026-12-03 | The harness cited lessons that no page of this repository held | 🟢 Closed |
 | [L-57](#l-57) | 2026-12-03 | A ticket's finish drew graphs with an older drawer than develop's, so CI's full graph check failed | 🟡 Worked around |
 | [L-58](#l-58) | 2026-12-03 | A redrawn code graph ran Playwright | ⚪ By design |
+| [L-59](#l-59) | 2026-12-04 | The start rule ignored a prerequisite closed on GitHub | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -542,3 +543,16 @@ happened, so that each problem is closed once and never met twice
   test stayed in SimpleERP.
 - **Test:** `tests/ci/detect_changes/e2e/test_e2e_changes.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-59"></a>L-59: The start rule ignored a prerequisite closed on GitHub
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.05
+- **What happened:** tickets.py check held T0.05 back because T0.01 to T0.04 were not done, although their issues were
+  closed and the board showed them Done.
+- **Cause:** StartRule.problems counted a prerequisite done only when merged through the harness (its EXPLAIN.md on
+  develop) or committed on feature/tickets, while done_tickets(), the one definition of done (TKT-23), also counts a
+  ticket whose issue is closed. T0.01 to T0.04 were delivered before the harness existed.
+- **Fix:** StartRule.problems counts every ticket of done_tickets() as a met prerequisite.
+- **Test:** `tests/harness/tickets/test_tickets.py`
+- **Rule:** [TKT-23](../../.claude/rules/tickets.md#tkt-23)

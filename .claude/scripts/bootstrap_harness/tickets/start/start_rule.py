@@ -32,8 +32,9 @@ class StartRule:
         logger (Logger): Logger instance.
 
     Notes:
-        - A ticket waits for a prerequisite that is not done (merged on ``origin/develop``, or committed on
-          ``feature/tickets`` with its pull request open), for an open ticket that changes one of the same areas (area
+        - A ticket waits for a prerequisite that is not done (merged on ``origin/develop``, committed on
+          ``feature/tickets`` with its pull request open, or in ``done_tickets()``: its issue closed on GitHub, TKT-23),
+          for an open ticket that changes one of the same areas (area
           lock), for a ticket open or committed and not merged yet whose plan changes one of the files of its plan
           (file lock), and for the external item its ``field`` entry follows.
         - A ticket committed and not merged yet no longer locks its areas, but still locks the files of its plan.
@@ -192,10 +193,12 @@ class StartRule:
             merged = self.ledger.merged_tickets(main, ref) if merged is None else merged
             done = merged | self.ledger.finished_tickets(main, ref) if done is None else done
         found: List[str] = []
-        waiting = [dep for dep in self.graph_file.deps_of(tickets, ticket) if dep not in done]
+        finished = set(self.done.done_tickets(main)) if finished is None else finished
+        waiting = [dep for dep in self.graph_file.deps_of(tickets, ticket) if dep not in done | finished]
         if waiting:
+            self.logger.debug("%s waits for %s.", ticket, ", ".join(waiting))
             found.append(
-                f"{', '.join(waiting)} not done yet (merged, or committed on {shared_branch}): "
+                f"{', '.join(waiting)} not done yet (merged, committed on {shared_branch}, or its issue closed): "
                 f"{ticket} builds on {'it' if len(waiting) == 1 else 'them'}."
             )
         field = info.get("field")
@@ -203,7 +206,6 @@ class StartRule:
             found.append(
                 f"{ticket} follows {field.get('after')}: it starts once that has happened ({field.get('start')})."
             )
-        finished = set(self.done.done_tickets(main)) if finished is None else finished
         found.extend(self.gate.gate_problems(main, tickets.keys(), finished, ticket, self.ledger.develop_ref(main)))
         mine = self.areas_of(main, tickets, ticket)
         running = self.ledger.open_tickets(main)

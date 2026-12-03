@@ -1035,6 +1035,11 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/test_ticket_tree.py",
     "what": "finish run again after a failed push publishes the ticket's commit; it still refuses once the ticket is published"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/test_tickets.py",
+    "what": "a prerequisite whose issue is closed counts as done for the start rule, as done_tickets says"
    }
   ],
   "TKT-24": [

@@ -109,7 +109,7 @@ class ProgressReport:
         commands = ReportCommands(self.logger)
         self.groups = groups if groups else TicketGroups(logger=self.logger)
         self.guard = ReportGuard(self.logger)
-        self.reader = RunReader(located, transcripts, formatter, self.logger)
+        self.reader = RunReader(located, transcripts, formatter)
         self.milestone = MilestoneSection(self.groups, group_report, bars, self.logger)
         self.runs = RunsSection(
             self.reader, self.groups.workflows, self.groups.rule.ledger, bars, formatter, self.logger

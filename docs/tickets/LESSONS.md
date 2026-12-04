@@ -65,6 +65,7 @@ happened, so that each problem is closed once and never met twice
 | [L-63](#l-63) | 2026-12-04 | A model validator without @classmethod failed ruff | 🟢 Closed |
 | [L-64](#l-64) | 2026-12-04 | A Validators banner spread into every model of T0.06 | 🟢 Closed |
 | [L-65](#l-65) | 2026-12-04 | roadmap_gantt.py pilots lists pilots that are already merged | 🟢 Closed |
+| [L-66](#l-66) | 2026-12-04 | A workflow run whose session process died stays live | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -641,3 +642,18 @@ happened, so that each problem is closed once and never met twice
   origin/develop to a local develop, as TicketLedger.develop_ref() does; the schedule keeps its EXPLAIN.md measurement.
 - **Test:** `tests/harness/roadmap_gantt/test_roadmap_gantt_pilots.py`
 - **Rule:** [TKT-23](../../.claude/rules/tickets.md#tkt-23)
+
+### <a id="l-66"></a>L-66: A workflow run whose session process died stays live
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.11 re-run, 2026-12-04
+- **What happened:** After a session restart killed T0.11's run wf_add4c26e-367, progress.py still showed its agents
+  working, and the next headless /ticket-run took the dead run for another session's live run and stopped itself; the
+  start rule held its area for 20 minutes.
+- **Cause:** RunReader and LiveWorkflows judge a run by its journal alone: an end event, or every agent returned and 90
+  s quiet, or 20 min without a change. A killed session writes no end event, so its run looked live.
+- **Fix:** SessionProcesses reads <claude config>/sessions/<pid>.json and tells whether the session that owns a run's
+  folder still runs (the pid alive and, on Linux, its procStart unchanged). RunReader ends such a run as stopped, its
+  working agents ❌, and LiveWorkflows treats it as dead at once; without a sessions folder both keep the journal rules.
+- **Test:** `tests/harness/progress/live/test_session_processes.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)

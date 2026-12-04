@@ -22,6 +22,7 @@ from tests.harness.tickets.helpers import (
     OTHER_AREA,
     PHASE,
     SAME_AREA,
+    a_session,
     finish_on_shared_branch,
     lines,
     make_repo,
@@ -238,3 +239,17 @@ class TestGroups:
         assert "CAN START" not in report
         assert f"✋ {NEXT} starts now: wait for it · area lock on the same area" in report
         assert lines(run(main, "next", PHASE)) == []
+
+    @pytest.mark.parametrize("alive", [True, False], ids=["its session runs", "its session exited"])
+    def test_a_ticket_run_holds_its_area_only_while_its_session_runs(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, alive: bool
+    ) -> None:
+        main = make_repo(tmp_path)
+        write_plan(main, NEXT, APPROVED)
+        write_plan(main, SAME_AREA, APPROVED)
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
+        plan_run(tmp_path / "config", main, NEXT, returned=False, age_s=0, workflow="ticket-run")
+        a_session(tmp_path / "config", "session", alive)
+        report = run(main, "watch", PHASE, "--once").stdout
+        assert (f"🔄 {NEXT}" in report) is alive
+        assert (f"▶️ CAN START {NEXT}" in report) is not alive

@@ -63,7 +63,7 @@ class RunsSection:
         """
         self.logger = logger if logger else getLogger(__name__)
         self.runs = runs if runs else RunReader(logger=self.logger)
-        self.workflows = workflows if workflows else LiveWorkflows(self.logger)
+        self.workflows = workflows if workflows else LiveWorkflows()
         self.ledger = ledger if ledger else TicketLedger(logger=self.logger)
         self.bars = bars if bars else ProgressBars(self.logger)
         self.formatter = formatter if formatter else ProgressFormat(self.logger)

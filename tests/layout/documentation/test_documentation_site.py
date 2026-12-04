@@ -1,0 +1,143 @@
+from __future__ import annotations
+
+# Standard library imports
+import subprocess
+import tomllib
+from pathlib import Path
+from typing import ClassVar, List, Tuple
+
+# Third-party imports
+import yaml
+from pydantic import JsonValue
+
+Built = Tuple[subprocess.CompletedProcess[str], Path]
+
+
+class TestDocumentationSite:
+    ROOT: ClassVar[Path] = Path(__file__).resolve().parents[3]
+    MANUAL_PAGES: ClassVar[List[str]] = [
+        "manual/index.md",
+        "manual/install.md",
+        "manual/f01-project-setup.md",
+        "manual/f02-project-adoption.md",
+        "manual/f03-harness-lifecycle.md",
+        "manual/f04-specifications.md",
+        "manual/f05-tickets.md",
+        "manual/f06-board-gitflow-and-release.md",
+        "manual/f07-rules-and-enforcement.md",
+        "manual/f08-qa-persona-fleet.md",
+        "manual/f09-team-collaboration.md",
+        "manual/f10-ui-mock-ups-and-screenshots.md",
+        "manual/f11-requirements-interview.md",
+    ]
+    SECTIONS: ClassVar[List[str]] = ["Home", "User manual", "Technical documentation"]
+
+    def _get(self, *keys: str) -> JsonValue:
+        with open(self.ROOT / "mkdocs.yml", encoding="utf-8") as handle:
+            value: JsonValue = yaml.safe_load(handle)
+        for key in keys:
+            assert isinstance(value, dict), key
+            value = value[key]
+        return value
+
+    def _nav(self) -> List[JsonValue]:
+        nav = self._get("nav")
+        assert isinstance(nav, list)
+        return nav
+
+    def _paths(self, item: JsonValue) -> List[str]:
+        if isinstance(item, str):
+            return [item]
+        if isinstance(item, dict):
+            return [path for value in item.values() for path in self._paths(value)]
+        if isinstance(item, list):
+            return [path for entry in item for path in self._paths(entry)]
+        return []
+
+    def test_the_configuration_loads_as_plain_yaml(self) -> None:
+        assert isinstance(self._get(), dict)
+
+    def test_the_site_has_its_identity(self) -> None:
+        assert self._get("site_name") == "Harness-Scaffold"
+        assert self._get("repo_url") == "https://github.com/gpbcom/harness-scaffold"
+        assert self._get("docs_dir") == "docs"
+
+    def test_the_theme_is_material_with_the_search_plugin(self) -> None:
+        assert self._get("theme", "name") == "material"
+        plugins = self._get("plugins")
+        assert isinstance(plugins, list)
+        names: List[str] = []
+        for entry in plugins:
+            if isinstance(entry, dict):
+                names.extend(entry)
+            elif isinstance(entry, str):
+                names.append(entry)
+        assert "search" in names
+
+    def test_the_validation_levels_warn(self) -> None:
+        assert self._get("validation", "nav", "omitted_files") == "warn"
+        assert self._get("validation", "nav", "not_found") == "warn"
+        assert self._get("validation", "links", "not_found") == "warn"
+        assert self._get("validation", "links", "anchors") == "warn"
+
+    def test_the_navigation_is_exactly_the_planned_one(self) -> None:
+        nav = self._nav()
+        sections = []
+        for entry in nav:
+            assert isinstance(entry, dict)
+            sections.append(next(iter(entry)))
+        assert sections == self.SECTIONS
+        assert self._paths(nav[0]) == ["index.md"]
+        assert self._paths(nav[1]) == self.MANUAL_PAGES
+        assert self._paths(nav[2]) == ["technical/index.md"]
+
+    def test_every_navigation_page_exists_and_starts_with_a_title(self) -> None:
+        for path in self._paths(self._nav()):
+            page = self.ROOT / "docs" / path
+            assert page.is_file(), path
+            with open(page, encoding="utf-8") as handle:
+                assert handle.readline().startswith("# "), path
+
+    def test_the_build_exits_zero_without_a_warning(self, built_site: Built) -> None:
+        result, _ = built_site
+        assert result.returncode == 0, result.stderr
+        for line in (result.stdout + result.stderr).splitlines():
+            assert "WARNING" not in line, line
+
+    def test_each_manual_page_is_built_at_its_html_path(self, built_site: Built) -> None:
+        _, site = built_site
+        expected = [site / "index.html", site / "technical" / "index.html", site / "manual" / "index.html"]
+        for path in self.MANUAL_PAGES[1:]:
+            expected.append(site / "manual" / Path(path).stem / "index.html")
+        missing = [str(page) for page in expected if not page.is_file()]
+        assert missing == []
+
+    def test_the_specifications_and_tickets_are_not_in_the_site(self, built_site: Built) -> None:
+        _, site = built_site
+        assert site.is_dir()
+        assert not (site / "specs").exists()
+        assert not (site / "tickets").exists()
+
+    def test_the_logo_of_the_site_is_the_logo_mark(self, built_site: Built) -> None:
+        _, site = built_site
+        logo = self._get("theme", "logo")
+        assert isinstance(logo, str)
+        built = site / logo
+        assert built.is_file()
+        assert built.read_bytes() == (self.ROOT / "assets" / "logo-mark.svg").read_bytes()
+
+    def test_the_dev_group_holds_mkdocs_and_its_material_theme(self) -> None:
+        with open(self.ROOT / "pyproject.toml", "rb") as handle:
+            dev = tomllib.load(handle)["dependency-groups"]["dev"]
+        names: List[str] = []
+        for entry in dev:
+            name = entry
+            for mark in "<>=!~;[ ":
+                name = name.split(mark)[0]
+            names.append(name)
+        assert "mkdocs" in names
+        assert "mkdocs-material" in names
+
+    def test_the_built_site_is_ignored_by_git(self) -> None:
+        with open(self.ROOT / ".gitignore", encoding="utf-8") as handle:
+            assert "/site/" in handle.read().splitlines()

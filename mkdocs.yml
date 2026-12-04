@@ -1,0 +1,52 @@
+site_name: Harness-Scaffold
+repo_url: https://github.com/gpbcom/harness-scaffold
+docs_dir: docs
+theme:
+  name: material
+  custom_dir: assets
+  logo: logo-mark.svg
+  favicon: logo-mark.svg
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+plugins:
+  - search
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+  links:
+    not_found: warn
+    anchors: warn
+exclude_docs: |
+  README.md
+  **/README.md
+  /specs/
+  /tickets/
+  /harness/
+  /INTERVIEW.md
+  /BENCHMARK.md
+nav:
+  - Home: index.md
+  - User manual:
+      - manual/index.md
+      - manual/install.md
+      - manual/f01-project-setup.md
+      - manual/f02-project-adoption.md
+      - manual/f03-harness-lifecycle.md
+      - manual/f04-specifications.md
+      - manual/f05-tickets.md
+      - manual/f06-board-gitflow-and-release.md
+      - manual/f07-rules-and-enforcement.md
+      - manual/f08-qa-persona-fleet.md
+      - manual/f09-team-collaboration.md
+      - manual/f10-ui-mock-ups-and-screenshots.md
+      - manual/f11-requirements-interview.md
+  - Technical documentation:
+      - technical/index.md

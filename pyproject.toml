@@ -23,6 +23,8 @@ module-name = "hscaffold"
 
 [dependency-groups]
 dev = [
+    "mkdocs>=1.6",
+    "mkdocs-material>=9.5,<9.7",
     "mypy>=1.18.0",
     "pydantic>=2.9",
     "pytest>=8.4.0",

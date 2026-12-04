@@ -19,3 +19,6 @@ build/
 
 # Test reports written at the repository root (pytest --junitxml), anchored: .claude/scripts/reports/ is code
 /reports/
+
+# MkDocs default build folder
+/site/

@@ -14,6 +14,7 @@ One file per decision.
 | 📜 | D19 | [Credentials in the OS keyring, overridden by environment variables](d19-os-keyring-and-environment-variables.md) | ✅ |
 | 📜 | D34 | [A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md) | ✅ |
 | 📜 | D35 | [AI tool settings and hooks are managed files, specified as T13](d35-ai-tool-settings-and-hooks-are-managed-files.md) | ✅ |
+| 📜 | D36 | [SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md) | ✅ |
 
 ---
 

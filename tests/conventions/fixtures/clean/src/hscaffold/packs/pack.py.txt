@@ -1,4 +1,10 @@
 from __future__ import annotations
 
-class Pack:
-    """The pack interface."""
+# Standard library imports
+from typing import Generic, TypeVar
+
+SettingsT = TypeVar("SettingsT")
+
+
+class Pack(Generic[SettingsT]):
+    """The pack interface, generic over the settings of the pack."""

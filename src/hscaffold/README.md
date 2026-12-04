@@ -104,6 +104,7 @@ src/hscaffold/
 ├── terminal/                 # Version flag, log set-up, secret mask and error report (T0.05, T0.08); the rich kit with T0.09
 ├── config/                   # The harness.yaml models and their validation (technical capability T1)
 ├── registry/                 # Discovery of packs and adapters through entry points (T1)
+├── runnables/                # Runnable, AsyncRunnable and the generic RunnableFactory, as SimpleERP's (D36)
 ├── managed/                  # Templates, rendering, manifest, overrides and drift (T7)
 ├── credentials/              # Keyring and environment variables (T8)
 ├── orchestrator/             # Task graph, agent runs, worktrees, hand-offs and progress (T6)

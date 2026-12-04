@@ -9,6 +9,7 @@ from tests.conventions.scanners.annotations.unannotated_scanner import Unannotat
 from tests.conventions.scanners.annotations.union_scanner import UnionScanner
 from tests.conventions.scanners.banners.async_order_scanner import AsyncOrderScanner
 from tests.conventions.scanners.banners.banner_order_scanner import BannerOrderScanner
+from tests.conventions.scanners.banners.banner_shape_scanner import BannerShapeScanner
 from tests.conventions.scanners.banners.internal_helper_scanner import InternalHelperScanner
 from tests.conventions.scanners.commands.argv_scanner import ArgvScanner
 from tests.conventions.scanners.commands.command_line_library_scanner import CommandLineLibraryScanner
@@ -30,6 +31,7 @@ from tests.conventions.scanners.imports.import_placement_scanner import ImportPl
 from tests.conventions.scanners.layout.pack_adapter_import_scanner import PackAdapterImportScanner
 from tests.conventions.scanners.lifecycle.runnable_scanner import RunnableScanner
 from tests.conventions.scanners.lifecycle.task_node_scanner import TaskNodeScanner
+from tests.conventions.scanners.loggers.logger_passed_scanner import LoggerPassedScanner
 from tests.conventions.scanners.logs.lazy_log_scanner import LazyLogScanner
 from tests.conventions.scanners.logs.logger_argument_scanner import LoggerArgumentScanner
 from tests.conventions.scanners.logs.raise_log_scanner import RaiseLogScanner
@@ -64,6 +66,7 @@ class RuleCatalog:
             ConventionRule("exception-exports", ExceptionExportScanner, "does not export SEConfigError"),
             ConventionRule("internal-helper-names", InternalHelperScanner, "Helper.public"),
             ConventionRule("banner-order", BannerOrderScanner, "Helper puts Public"),
+            ConventionRule("banner-shape", BannerShapeScanner, "pkg/dashed.py"),
             ConventionRule("async-after-sync", AsyncOrderScanner, "Helper.second"),
             ConventionRule("future-import", FutureImportScanner, "pkg/plain.py"),
             ConventionRule("import-groups", ImportGroupScanner, "belongs under # Standard library imports"),
@@ -76,6 +79,7 @@ class RuleCatalog:
             ConventionRule("docstring-sections", DocstringSectionScanner, "Some prose"),
             ConventionRule("docstring-completeness", DocstringCompletenessScanner, "Args: missing x"),
             ConventionRule("logger-argument", LoggerArgumentScanner, "Worker"),
+            ConventionRule("logger-not-passed", LoggerPassedScanner, "pkg/builder.py"),
             ConventionRule("lazy-log", LazyLogScanner, "not lazy"),
             ConventionRule("raise-log", RaiseLogScanner, "no ERROR log"),
             ConventionRule("silent-function", SilentFunctionScanner, "logs nothing"),

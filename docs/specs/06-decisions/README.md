@@ -5,8 +5,8 @@
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
 Every decision, one file each, grouped by area. D1 to D24 and D26 are the owner's answers in the founding
-interview of 2026-12-03 ([record](../../INTERVIEW.md)), D27 to D33 and D35 the owner's requests and answers after reading
-the first specifications; D25 is proposed by Claude, and D34 was left to Claude by the owner.
+interview of 2026-12-03 ([record](../../INTERVIEW.md)), D27 to D33, D35 and D36 the owner's requests and answers after reading
+the first specifications and reviewing the first tickets; D25 is proposed by Claude, and D34 was left to Claude by the owner.
 
 ## Contents
 

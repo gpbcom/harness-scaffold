@@ -60,6 +60,7 @@ happened, so that each problem is closed once and never met twice
 | [L-58](#l-58) | 2026-12-03 | A redrawn code graph ran Playwright | ⚪ By design |
 | [L-59](#l-59) | 2026-12-04 | The start rule ignored a prerequisite closed on GitHub | 🟢 Closed |
 | [L-60](#l-60) | 2026-12-04 | Two convention rules refused every command class that logs | 🟢 Closed |
+| [L-61](#l-61) | 2026-12-04 | Agents wrote dashed banners and passed loggers down | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -569,5 +570,19 @@ happened, so that each problem is closed once and never met twice
   commands/ that logs could pass both rules.
 - **Fix:** command-logic accepts the one assignment logger-argument requires, in __init__ only; the clean fixture's
   command class now logs.
+- **Test:** `tests/conventions/test_broken_fixtures.py`
+- **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)
+
+### <a id="l-61"></a>L-61: Agents wrote dashed banners and passed loggers down
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.08
+- **What happened:** The owner's review of T0.08 found method banners written as dashed lines in seven classes of T0.05
+  and T0.08, and four places that created a class with the caller's logger, where SimpleERP boxes its banners and lets
+  each class make its own logger.
+- **Cause:** No convention test checked the shape of a banner or the arguments of a constructor call: the scanners only
+  found a banner by its name, and logger-argument checked how a class takes its logger, not how code creates it.
+- **Fix:** Two convention rules, banner-shape and logger-not-passed, with their broken fixtures; AGENT.md states both
+  (D36).
 - **Test:** `tests/conventions/test_broken_fixtures.py`
 - **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)

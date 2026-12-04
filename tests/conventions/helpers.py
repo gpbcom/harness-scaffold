@@ -26,4 +26,6 @@ FORCED_ANNOTATIONS: FrozenSet[str] = frozenset(
 )
 # The folders below ``src/hscaffold/`` that are about no entity, each with the reason (D580), as paths relative to the
 # root in posix form. The entity-folder rule leaves their files alone. Empty until a folder needs it.
-NO_ENTITY_FOLDERS: Dict[str, str] = {}
+NO_ENTITY_FOLDERS: Dict[str, str] = {
+    "src/hscaffold/runnables/factories": "The generic base of every factory that builds a runnable, as in SimpleERP.",
+}

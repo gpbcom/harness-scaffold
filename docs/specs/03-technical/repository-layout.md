@@ -22,6 +22,7 @@ harness-scaffold/
 │   │                                #   spec, rule, ticket, board, release, qa, hook (T1)
 │   ├── config/                      # the harness.yaml models and their validation (T1)
 │   ├── registry/                    # discovery of packs and adapters through entry points (T1)
+│   ├── runnables/                   # Runnable, AsyncRunnable and the generic RunnableFactory, as SimpleERP's (D36)
 │   ├── terminal/                    # the rich kit: theme, prompts, progress, plain and non-interactive output (T9)
 │   ├── managed/                     # templates, rendering, manifest, overrides, drift (T7)
 │   ├── credentials/                 # keyring and environment variables (T8)

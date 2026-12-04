@@ -35,4 +35,4 @@ The owner, on 2026-12-03, asking for the settings and hooks to be specified. The
 
 ---
 
-⬅️ [D34 A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md) · ⬆️ [Up](README.md)
+⬅️ [D34 A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md) · ⬆️ [Up](README.md) · ➡️ [D36 SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md)

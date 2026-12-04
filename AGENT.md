@@ -44,7 +44,7 @@ every rule and must pass them all, and a new empty package must pass too.
 | `one-class-per-file` | File shape: never more than one class in one file, but `enums.py` and grouped exceptions (source and tests) | `tests/conventions/scanners/shape/class_per_file_scanner.py` | `tests/conventions/fixtures/one-class-per-file/` |
 | `files-per-folder` | File shape: never more than five Python files in one folder, `__init__.py` and `conftest.py` left out (source and tests) | `tests/conventions/scanners/shape/folder_limit_scanner.py` | `tests/conventions/fixtures/files-per-folder/` |
 | `entity-folders` | File shape: one folder per entity (D580), below a feature folder; folders about no entity go in `NO_ENTITY_FOLDERS` of `helpers.py` | `tests/conventions/scanners/shape/entity_folder_scanner.py` | `tests/conventions/fixtures/entity-folders/` |
-| `module-level-code` | File shape: nothing at module level but the docstring, imports, classes and `__all__` | `tests/conventions/scanners/shape/module_level_scanner.py` | `tests/conventions/fixtures/module-level-code/` |
+| `module-level-code` | File shape: nothing at module level but the docstring, imports, classes, `__all__` and type variables | `tests/conventions/scanners/shape/module_level_scanner.py` | `tests/conventions/fixtures/module-level-code/` |
 | `enum-placement` | Data and enums: an enum is in its folder's `enums.py` | `tests/conventions/scanners/enumerations/enum_placement_scanner.py` | `tests/conventions/fixtures/enum-placement/` |
 | `enum-order` | File shape: the enums of an `enums.py` are sorted by name | `tests/conventions/scanners/enumerations/enum_order_scanner.py` | `tests/conventions/fixtures/enum-order/` |
 | `enum-unique` | Data and enums: every enum has `@unique` | `tests/conventions/scanners/enumerations/enum_unique_scanner.py` | `tests/conventions/fixtures/enum-unique/` |
@@ -55,6 +55,7 @@ every rule and must pass them all, and a new empty package must pass too.
 | `exception-exports` | Exceptions: `exceptions/__init__.py` re-exports every exception through a sorted `__all__` | `tests/conventions/scanners/exceptions/exception_export_scanner.py` | `tests/conventions/fixtures/exception-exports/` |
 | `internal-helper-names` | File shape: every method under "Internal Helpers Methods" starts with an underscore | `tests/conventions/scanners/banners/internal_helper_scanner.py` | `tests/conventions/fixtures/internal-helper-names/` |
 | `banner-order` | File shape: the Internal banner comes before the Public banner | `tests/conventions/scanners/banners/banner_order_scanner.py` | `tests/conventions/fixtures/banner-order/` |
+| `banner-shape` | File shape: each method banner is a box of 28 `#` | `tests/conventions/scanners/banners/banner_shape_scanner.py` | `tests/conventions/fixtures/banner-shape/` |
 | `async-after-sync` | File shape: async methods after the sync ones within each banner section | `tests/conventions/scanners/banners/async_order_scanner.py` | `tests/conventions/fixtures/async-after-sync/` |
 | `future-import` | Imports: `from __future__ import annotations` first in every non-empty file | `tests/conventions/scanners/imports/future_import_scanner.py` | `tests/conventions/fixtures/future-import/` |
 | `import-groups` | Imports: every import under the comment of its own group | `tests/conventions/scanners/imports/import_group_scanner.py` | `tests/conventions/fixtures/import-groups/` |
@@ -67,6 +68,7 @@ every rule and must pass them all, and a new empty package must pass too.
 | `docstring-sections` | Docstrings: after the summary line, only Google sections | `tests/conventions/scanners/docstrings/docstring_section_scanner.py` | `tests/conventions/fixtures/docstring-sections/` |
 | `docstring-completeness` | Docstrings: every parameter in `Args:`, `Returns:` and `Raises:` where they apply | `tests/conventions/scanners/docstrings/docstring_completeness_scanner.py` | `tests/conventions/fixtures/docstring-completeness/` |
 | `logger-argument` | Logging: a class that logs takes the logger as its last constructor argument | `tests/conventions/scanners/logs/logger_argument_scanner.py` | `tests/conventions/fixtures/logger-argument/` |
+| `logger-not-passed` | Logging: `src/` never passes a logger when it creates a class | `tests/conventions/scanners/loggers/logger_passed_scanner.py` | `tests/conventions/fixtures/logger-not-passed/` |
 | `lazy-log` | Logging: lazy arguments, never an f-string | `tests/conventions/scanners/logs/lazy_log_scanner.py` | `tests/conventions/fixtures/lazy-log/` |
 | `raise-log` | Logging: log at `ERROR` just before each `raise` | `tests/conventions/scanners/logs/raise_log_scanner.py` | `tests/conventions/fixtures/raise-log/` |
 | `silent-function` | Logging: every function of several statements logs, but the exempt kinds | `tests/conventions/scanners/logs/silent_function_scanner.py` | `tests/conventions/fixtures/silent-function/` |
@@ -298,6 +300,9 @@ after the entity or action it is about, never after its layer or kind: `Customer
 **Classes of one layer that share a public method name share a base class.** `TaskNode` has `__call__`, and
 `YamlCatalog` has `load`. If two methods only happen to share a name and mean different things, rename one instead.
 
+**Similar logic is written once, in a generic base class** (`TypeVar`, `TypeVarTuple` or `ParamSpec`), as
+`RunnableFactory[ImportJob]` does (D36).
+
 **NEVER more than five Python files in one folder.** When a folder would go past five, create sub-folders and dispatch
 its files by entity type: `storage/customers/repositories/` for the repositories, `models/customers/exceptions/` for the
 exceptions. This applies to `src/` and `tests/`, including `exceptions/` folders. `__init__.py` and `conftest.py` do not
@@ -314,12 +319,13 @@ from its `enums` module (`from models.customers.enums import CustomerStatus`). O
 `from service.customers.customer import CustomerService`.
 
 Nothing else sits at module level, so there are no module constants, helper functions, module-level loggers or
-module-level applications. The only exceptions are `__all__` and a service's `api/`: a router module holds its
+module-level applications. The only exceptions are `__all__`, a type variable named `<Name>T` (Python 3.11 has no
+`class Name[T]`), and a service's `api/`: a router module holds its
 `router = APIRouter(...)` and the endpoints it decorates, and `api/dependencies.py` the `get_<x>` providers. Constants
 become `ClassVar` attributes in `UPPER_CASE`, above the constructor.
 
 Inside a class, the order is: constants and fields, `__init__`, validators, then these two banners. Leave out a banner
-whose section would be empty.
+whose section would be empty. Each banner is SimpleERP's box: its name between two lines of 28 `#`.
 
 `@property` and `@classmethod` constructors such as `load` are public, so they go under the second banner.
 
@@ -336,7 +342,8 @@ banner.
 
 ## Lifecycle and factories
 
-Every runnable class except the nodes subclasses `Runnable` or `AsyncRunnable`, and has exactly these methods:
+Every runnable class except the nodes subclasses `Runnable` or `AsyncRunnable` of `hscaffold.runnables` (D36), and
+has exactly these methods:
 
 | Method | Does |
 | --- | --- |
@@ -350,6 +357,7 @@ Every runnable class except the nodes subclasses `Runnable` or `AsyncRunnable`, 
 - Runnables are created by an abstract factory in their layer's `factories/` package, with concrete ones in its
   sub-folders: `JobFactory` in `service/factories/`, and `ImportJobFactory` in `service/factories/imports/`. Do not
   call a runnable's constructor in `src/` outside a factory.
+- Every factory subclasses `RunnableFactory[<Runnable>]`.
 - The FastAPI application is not a runnable: `AppFactory` builds it and uvicorn runs it. A job that runs beside it is
   initialised in the application's lifespan and closed when the lifespan ends.
 
@@ -467,6 +475,8 @@ def __init__(self, config: DatabaseConfig, logger: Optional[Logger] = None) -> N
     self.config = config
     self.logger = logger if logger else getLogger(__name__)
 ```
+
+- **`src/` never passes a logger when it creates a class** (`SecretMask()`), which makes its own.
 
 - Use lazy arguments, never an f-string: `self.logger.info("Created customer %s in %d ms.", name, duration_ms)`.
 - Use the levels this way:

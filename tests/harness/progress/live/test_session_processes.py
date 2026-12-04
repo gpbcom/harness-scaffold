@@ -36,7 +36,9 @@ class TestSessionProcesses:
         run = a_run(tmp_path)
         a_session(tmp_path, SESSION, alive=True)
         entry = next((tmp_path / "sessions").glob("*.json"))
-        entry.write_text(entry.read_text(encoding="utf-8").replace('"procStart": "', '"procStart": "1'), "utf-8")
+        entry.write_text(
+            entry.read_text(encoding="utf-8").replace('"procStart": "', '"procStart": "1'), encoding="utf-8"
+        )
         assert SessionProcesses().run_alive(run) is False
 
     def test_an_unreadable_session_file_is_skipped(self, tmp_path: Path) -> None:

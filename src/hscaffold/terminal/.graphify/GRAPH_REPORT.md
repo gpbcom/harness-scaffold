@@ -1,11 +1,11 @@
 # Graph Report - terminal
 
 ## Corpus Check
-- 29 files · ~7,981 words
+- 29 files · ~8,093 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 307 nodes · 448 edges · 23 communities (2 shown, 21 thin omitted)
+- 307 nodes · 448 edges · 25 communities (2 shown, 23 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 13 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
@@ -16,13 +16,15 @@
 - SecretMask
 - ProgressTracker
 - ModeProbe
-- error_report.py
 - Prompt
 - ConfirmPrompt
 - LineWrapper
+- error_report.py
 - SummaryTable
-- LogSetup
+- ErrorReport
 - MultipleChoicePrompt
+- ChoicePrompt
+- VersionFlag
 
 ## God Nodes (most connected - your core abstractions)
 1. `TerminalConsole` - 31 edges
@@ -51,33 +53,33 @@
 ## Import Cycles
 - None detected.
 
-## Communities (23 total, 21 thin omitted)
+## Communities (25 total, 23 thin omitted)
 
 ### Community 1 - "Theme"
 Cohesion: 0.08
 Nodes (3): LineKind, ThemeRole, Theme
 
-### Community 6 - "error_report.py"
-Cohesion: 0.11
-Nodes (5): SETerminalError, SETerminalNonInteractiveError, SETerminalProgressError, SETerminalUnknownIconError, VersionFlag
+### Community 9 - "error_report.py"
+Cohesion: 0.21
+Nodes (4): SETerminalError, SETerminalNonInteractiveError, SETerminalProgressError, SETerminalUnknownIconError
 
 ## Knowledge Gaps
-- **21 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **23 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TerminalConsole` connect `TerminalConsole` to `typing`, `Theme`, `ProgressTracker`, `ModeProbe`, `Prompt`, `ConfirmPrompt`, `LineWrapper`, `SummaryTable`, `MultipleChoicePrompt`?**
+- **Why does `TerminalConsole` connect `TerminalConsole` to `typing`, `Theme`, `ProgressTracker`, `ModeProbe`, `Prompt`, `ConfirmPrompt`, `LineWrapper`, `SummaryTable`, `MultipleChoicePrompt`, `ChoicePrompt`?**
   _High betweenness centrality (0.464) - this node is a cross-community bridge._
 - **Are the 10 inferred relationships involving `TerminalConsole` (e.g. with `LineWrapper` and `ModeProbe`) actually correct?**
   _`TerminalConsole` has 10 INFERRED edges - model-reasoned connections that need verification._
 - **Should `typing` be split into smaller, more focused modules?**
-  _Cohesion score 0.06531204644412192 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08416389811738649 - nodes in this community are weakly interconnected._
 - **Why does `ProgressTracker` connect `ProgressTracker` to `typing`, `TerminalConsole`?**
   _High betweenness centrality (0.149) - this node is a cross-community bridge._
 - **Should `Theme` be split into smaller, more focused modules?**
   _Cohesion score 0.08143939393939394 - nodes in this community are weakly interconnected._
-- **Why does `Theme` connect `Theme` to `typing`, `LineWrapper`, `TerminalConsole`?**
+- **Why does `Theme` connect `Theme` to `LineWrapper`, `typing`, `TerminalConsole`?**
   _High betweenness centrality (0.141) - this node is a cross-community bridge._
 - **Should `TerminalConsole` be split into smaller, more focused modules?**
   _Cohesion score 0.11330049261083744 - nodes in this community are weakly interconnected._

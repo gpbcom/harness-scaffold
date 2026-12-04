@@ -1,13 +1,18 @@
 # Graph Report - hscaffold
 
 ## Corpus Check
-- 123 files · ~17,027 words
+- 123 files · ~17,139 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
 - 805 nodes · 1147 edges · 116 communities (10 shown, 106 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 61 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `2ab7c9c0`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - SEInvalidHarnessConfigException

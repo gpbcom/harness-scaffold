@@ -15,6 +15,7 @@ from tests.conventions.scanners.banners.internal_helper_scanner import InternalH
 from tests.conventions.scanners.commands.argv_scanner import ArgvScanner
 from tests.conventions.scanners.commands.command_line_library_scanner import CommandLineLibraryScanner
 from tests.conventions.scanners.commands.command_logic_scanner import CommandLogicScanner
+from tests.conventions.scanners.docstrings.attribute_docstring_scanner import AttributeDocstringScanner
 from tests.conventions.scanners.docstrings.docstring_completeness_scanner import DocstringCompletenessScanner
 from tests.conventions.scanners.docstrings.docstring_section_scanner import DocstringSectionScanner
 from tests.conventions.scanners.docstrings.missing_docstring_scanner import MissingDocstringScanner
@@ -32,6 +33,7 @@ from tests.conventions.scanners.imports.import_group_scanner import ImportGroupS
 from tests.conventions.scanners.imports.import_placement_scanner import ImportPlacementScanner
 from tests.conventions.scanners.layout.layer_import_scanner import LayerImportScanner
 from tests.conventions.scanners.layout.pack_adapter_import_scanner import PackAdapterImportScanner
+from tests.conventions.scanners.lifecycle.runnable_factory_scanner import RunnableFactoryScanner
 from tests.conventions.scanners.lifecycle.runnable_scanner import RunnableScanner
 from tests.conventions.scanners.lifecycle.task_node_scanner import TaskNodeScanner
 from tests.conventions.scanners.loggers.logger_passed_scanner import LoggerPassedScanner
@@ -39,8 +41,11 @@ from tests.conventions.scanners.logs.lazy_log_scanner import LazyLogScanner
 from tests.conventions.scanners.logs.logger_argument_scanner import LoggerArgumentScanner
 from tests.conventions.scanners.logs.raise_log_scanner import RaiseLogScanner
 from tests.conventions.scanners.logs.silent_function_scanner import SilentFunctionScanner
+from tests.conventions.scanners.messages.message_line_scanner import MessageLineScanner
 from tests.conventions.scanners.names.kebab_file_scanner import KebabFileScanner
 from tests.conventions.scanners.names.kebab_value_scanner import KebabValueScanner
+from tests.conventions.scanners.names.unit_name_scanner import UnitNameScanner
+from tests.conventions.scanners.prose.british_spelling_scanner import BritishSpellingScanner
 from tests.conventions.scanners.shape.class_per_file_scanner import ClassPerFileScanner
 from tests.conventions.scanners.shape.classmethod_scanner import ClassmethodScanner
 from tests.conventions.scanners.shape.entity_folder_scanner import EntityFolderScanner
@@ -89,6 +94,9 @@ class RuleCatalog:
             ConventionRule("missing-docstring", MissingDocstringScanner, "Plain has no docstring"),
             ConventionRule("docstring-sections", DocstringSectionScanner, "Some prose"),
             ConventionRule("docstring-completeness", DocstringCompletenessScanner, "Args: missing x"),
+            ConventionRule(
+                "attribute-docs", AttributeDocstringScanner, "Order does not list under Attributes: ['lines']"
+            ),
             ConventionRule("logger-argument", LoggerArgumentScanner, "Worker"),
             ConventionRule("logger-not-passed", LoggerPassedScanner, "pkg/builder.py"),
             ConventionRule("lazy-log", LazyLogScanner, "not lazy"),
@@ -96,6 +104,7 @@ class RuleCatalog:
             ConventionRule("silent-function", SilentFunctionScanner, "logs nothing"),
             ConventionRule("runnable-lifecycle", RunnableScanner, "uses start or stop"),
             ConventionRule("task-node", TaskNodeScanner, "CheckNode"),
+            ConventionRule("runnable-factory", RunnableFactoryScanner, "pkg/launcher.py:12 builds the runnable Job"),
             ConventionRule("command-line-library", CommandLineLibraryScanner, "imports typer"),
             ConventionRule("sys-argv", ArgvScanner, "reads sys.argv"),
             ConventionRule("command-logic", CommandLogicScanner, "holds logic: If"),
@@ -104,6 +113,9 @@ class RuleCatalog:
             ConventionRule("file-encoding", EncodingScanner, "open has no encoding"),
             ConventionRule("except-name", ExceptNameScanner, "named e"),
             ConventionRule("em-dash", EmDashScanner, "em dash"),
+            ConventionRule("message-lines", MessageLineScanner, "pkg/order_check.py:20 holds two sentences"),
+            ConventionRule("british-english", BritishSpellingScanner, "American 'Initialize'"),
+            ConventionRule("unit-names", UnitNameScanner, "timeout is a duration or a size without its unit"),
             ConventionRule("print-call", PrintScanner, "calls print"),
             ConventionRule("pytest-files", PytestFileScanner, "tests/test_something.py"),
         ]

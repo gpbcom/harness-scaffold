@@ -18,7 +18,7 @@ class ModeProbe:
         DUMB_TERM (str): Terminal type that cannot draw rich output.
         CI_VARIABLE (str): Environment variable set by continuous integration.
         COLUMNS_VARIABLE (str): Environment variable that forces the width.
-        WIDTH_MIN (int): Width below which no wrapping is added.
+        WIDTH_COLS_MIN (int): Width below which no wrapping is added.
         RICH_MARKUP (str): Markup mode of a help drawn by Rich.
         environment (Mapping[str, str]): The environment read.
         stdout (Optional[TextIO]): The given out stream.
@@ -33,7 +33,7 @@ class ModeProbe:
     DUMB_TERM: ClassVar[str] = "dumb"
     CI_VARIABLE: ClassVar[str] = "CI"
     COLUMNS_VARIABLE: ClassVar[str] = "COLUMNS"
-    WIDTH_MIN: ClassVar[int] = 40
+    WIDTH_COLS_MIN: ClassVar[int] = 40
     RICH_MARKUP: ClassVar[Literal["rich"]] = "rich"
 
     def __init__(
@@ -169,7 +169,7 @@ class ModeProbe:
         """Return the current width of the terminal, never cached.
 
         Returns:
-            Optional[int]: The width, ``None`` when unknown or below ``WIDTH_MIN``.
+            Optional[int]: The width, ``None`` when unknown or below ``WIDTH_COLS_MIN``.
         """
         stream = self.out_stream()
         if not self._is_tty(stream):
@@ -184,8 +184,8 @@ class ModeProbe:
             except (OSError, ValueError, io.UnsupportedOperation):
                 self.logger.debug("The width of the terminal is unknown.")
                 return None
-        if columns < self.WIDTH_MIN:
-            self.logger.debug("The width is below %d, so it is treated as unknown.", self.WIDTH_MIN)
+        if columns < self.WIDTH_COLS_MIN:
+            self.logger.debug("The width is below %d, so it is treated as unknown.", self.WIDTH_COLS_MIN)
             return None
         return columns
 

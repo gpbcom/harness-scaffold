@@ -36,6 +36,20 @@ class TestRunGateAndIntegration:
         assert ran["result"]["stopped"] == "The start rule refuses this ticket for now (TKT-16)"
         assert ran["result"]["problems"] == ["❌ T9.99 waits for T9.98 (prerequisite)."]
 
+    def test_a_finished_ticket_is_routed_to_its_fixup(self, tmp_path: Path) -> None:
+        finished = step(
+            [
+                "❌ T9.99 is already finished: its commit waits in the pull request of feature/tickets. "
+                "Fix a red check with ticket_tree.py fixup --ticket T9.99 (L-70)."
+            ],
+            1,
+        )
+        ran = simulate(tmp_path, RUN, gate_commands(**{"tickets.py check": finished}), {})
+        assert "is finished" in ran["result"]["stopped"]
+        assert "ticket_tree.py fixup --ticket T9.99 --subject" in ran["result"]["next"]
+        assert "--force" not in ran["result"]["next"]
+        assert "ticket_tree.py prepare" not in str(calls_of(ran, "runner")[1:])
+
     def test_a_failing_plan_check_stops_the_run(self, tmp_path: Path) -> None:
         failing = step(["docs/tickets/T9.99/PLAN.md: task K02: wave 1 is not after K01 in wave 1."], 1)
         ran = simulate(tmp_path, RUN, gate_commands(**{"check_plan.py": failing}), {})

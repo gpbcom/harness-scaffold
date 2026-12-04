@@ -69,6 +69,7 @@ happened, so that each problem is closed once and never met twice
 | [L-67](#l-67) | 2026-12-04 | Local checks ran pytest outside GitHub Actions' environment | 🟢 Closed |
 | [L-68](#l-68) | 2026-12-04 | The verifier blamed one failing test on every file a dumped text named | 🟢 Closed |
 | [L-69](#l-69) | 2026-12-04 | A refused hand-off dropped the in-scope fix it carried | 🟢 Closed |
+| [L-70](#l-70) | 2026-12-04 | No harness command fixed a finished ticket whose pull request went red | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -703,3 +704,19 @@ happened, so that each problem is closed once and never met twice
   another open ticket holds, still refuses the whole hand-off.
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_whole_handoffs.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-70"></a>L-70: No harness command fixed a finished ticket whose pull request went red
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.09, 2026-12-04
+- **What happened:** T0.09's pull request failed in CI after finish: /ticket-run refused the ticket (already finished),
+  finish had removed its state, and the guard refused a commit by hand in the main checkout, so the fix went through a
+  branch made by hand (#179).
+- **Cause:** The harness had one commit per ticket and no path for a second one: once finish had run, nothing could
+  commit or push a fix of that ticket.
+- **Fix:** ticket_tree.py fixup --ticket <ID> --subject <what> --path <file> commits only those files as a second commit
+  of the ticket on feature/tickets, under the finish lock, and pushes it to the same open pull request; it refuses a
+  ticket with no commit waiting, no open pull request, another open ticket's file or no change. /ticket-run on a
+  finished ticket stops with that command as its next step.
+- **Test:** `tests/harness/ticket_tree/fixups/test_ticket_tree_fixup.py`
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)

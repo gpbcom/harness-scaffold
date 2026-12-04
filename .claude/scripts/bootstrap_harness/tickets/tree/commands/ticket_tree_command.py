@@ -88,6 +88,7 @@ Usage (any command but start and handoff may run from the main checkout or from 
     python3 .claude/scripts/tickets/ticket_tree.py docs      --ticket T0.07                 (prints nothing when all is well)
     python3 .claude/scripts/tickets/ticket_tree.py follow-develop --ticket T0.07 [--resolved <file> ...]
     python3 .claude/scripts/tickets/ticket_tree.py finish    --ticket T0.07 [--no-pull-request]
+    python3 .claude/scripts/tickets/ticket_tree.py fixup     --ticket T0.07 --subject <what it fixes> --path <file> [--path ...]
 
 Every ticket lives in its own worktree, its *home*: ``<repository>-tickets/<ID>/`` beside the main checkout, on the
 GitFlow branch ``feature/<ID>`` (TKT-15). The main checkout stays on ``develop``, so several tickets run at once
@@ -153,6 +154,10 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   --lockfile-only``) in a clean tree of ``HEAD`` with the ticket's own files only, never the shared checkout's lock,
   which holds every running ticket's changes; that working copy is left as it is. A missing ``uv`` or ``pnpm`` leaves
   the lock as it is, with a note.
+- ``fixup`` fixes a finished ticket whose pull request is open and red (L-70): run in the main checkout on
+  ``feature/tickets``, it commits only the ``--path`` files, as a second commit of the ticket (``<ID>: <subject>``),
+  and pushes it to the same pull request. It refuses a ticket with no commit that ``develop`` lacks, a branch with no
+  open pull request, a file another open ticket holds, and paths with no change, and then commits nothing.
 
 Each command prints JSON (or the diff or table asked for) on stdout, and a failure on stderr with exit code 1.
 """  # noqa: E501
@@ -170,6 +175,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
         "docs",
         "finish",
         "follow-develop",
+        "fixup",
     )
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
@@ -237,6 +243,9 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 command.add_argument("--name-only", action="store_true")
             if name == "finish":
                 command.add_argument("--no-pull-request", action="store_true")
+            if name == "fixup":
+                command.add_argument("--subject", required=True)
+                command.add_argument("--path", action="append", required=True)
             if name == "changes":
                 mode = command.add_mutually_exclusive_group()
                 mode.add_argument("--write", action="store_true")
@@ -327,6 +336,8 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 return self.table.changes(top, ticket, mode)
             case "docs":
                 return self.documents.documents(top, ticket)
+            case "fixup":
+                return self.finisher.fixup(top, ticket, args.subject, args.path), 0
             case _:
                 return self.finisher.finish(top, ticket, not args.no_pull_request), 0
 
@@ -363,7 +374,11 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
             print(f"❌ {error}", file=sys.stderr)
             return 1
         self._print_notes()
-        if args.command == "finish" and isinstance(output, dict) and output.get(TicketPublisher.PULL_REQUEST_ERROR):
+        if (
+            args.command in ("finish", "fixup")
+            and isinstance(output, dict)
+            and output.get(TicketPublisher.PULL_REQUEST_ERROR)
+        ):
             print(f"❌ Committed and pushed, but {output[TicketPublisher.PULL_REQUEST_ERROR]}", file=sys.stderr)
             code = 1
         text = output if isinstance(output, str) else json.dumps(output)

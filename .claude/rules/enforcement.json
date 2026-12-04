@@ -194,6 +194,16 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/track/test_ticket_tree_track.py",
     "what": "a tracked fix reaches the diff, the verifier's clean tree and the one commit; tracking again adds nothing; a file another open ticket holds, a worker worktree, a ticket not prepared or a path outside the repository is refused with nothing added"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixups/test_ticket_tree_fixup.py",
+    "what": "ticket_tree.py fixup commits only the paths given as a second commit of a finished ticket and pushes it to its open pull request; it refuses a ticket with no commit waiting, a branch with no open pull request, another open ticket's file, paths with no change and another branch, committing nothing (L-70)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/test_run_gate_and_integration.py",
+    "what": "/ticket-run on a finished ticket stops with ticket_tree.py fixup as its next step, never --force (L-70)"
    }
   ],
   "TKT-6": [

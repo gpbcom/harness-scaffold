@@ -90,7 +90,11 @@ class TicketPublisher:
                     return int(issue["number"])
         return None
 
-    def _tickets_on_branch(self, home: Path) -> List[Tuple[str, str]]:
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def tickets_on_branch(self, home: Path) -> List[Tuple[str, str]]:
         """Return the ticket commits of the branch that ``develop`` does not hold yet.
 
         Args:
@@ -110,7 +114,7 @@ class TicketPublisher:
                 found.append((match.group(1), subject))
         return found
 
-    def _open_pull_request(self, home: Path, branch: str) -> List[JsonTypes.Value]:
+    def open_pull_requests(self, home: Path, branch: str) -> List[JsonTypes.Value]:
         """Return the open pull request of a branch, as ``gh pr list`` gives it.
 
         Args:
@@ -129,10 +133,6 @@ class TicketPublisher:
             self.logger.debug("gh pr list printed no JSON.")
             found = []
         return found if isinstance(found, list) else []
-
-    ############################
-    # Publicly Exposed Methods #
-    ############################
 
     def run_tool(self, cwd: Path, *args: str) -> Tuple[int, str]:
         """Run a command other than git (``gh``, a sibling script).
@@ -165,7 +165,7 @@ class TicketPublisher:
         Raises:
             SETicketTreeError: When the pull request cannot be opened or updated.
         """
-        tickets = self._tickets_on_branch(home)
+        tickets = self.tickets_on_branch(home)
         lines = []
         for ticket, subject in tickets:
             number = self._issue_number(home, ticket)
@@ -185,7 +185,7 @@ class TicketPublisher:
             "--description",
             "Merged into develop once CI passes",
         )
-        found = self._open_pull_request(home, branch)
+        found = self.open_pull_requests(home, branch)
         if found and isinstance(found[0], dict):
             pull_number, url = found[0].get("number"), str(found[0].get("url") or "")
             updates = (

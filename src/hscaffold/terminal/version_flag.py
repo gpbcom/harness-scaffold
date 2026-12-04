@@ -27,9 +27,9 @@ class VersionFlag:
         self.version = version
         self.logger = logger if logger else getLogger(__name__)
 
-    # ------------------------------------------------------------------
-    # Publicly Exposed Methods
-    # ------------------------------------------------------------------
+    ############################
+    # Publicly Exposed Methods #
+    ############################
 
     def show(self, given: bool, stop: Callable[[], NoReturn]) -> None:
         """Write the version to standard output and stop when the flag is given.

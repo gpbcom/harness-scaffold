@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import sys
 from logging import Logger, getLogger
 from typing import Annotated, ClassVar, Optional
 
@@ -9,6 +10,9 @@ import typer
 
 # First-party imports
 from hscaffold.commands.package_version import PackageVersion
+from hscaffold.terminal.error_report import ErrorReport
+from hscaffold.terminal.log_setup import LogSetup
+from hscaffold.terminal.secret_mask import SecretMask
 from hscaffold.terminal.version_flag import VersionFlag
 
 
@@ -35,11 +39,11 @@ class HscaffoldCommand:
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.logger = logger if logger else getLogger(__name__)
-        self.version = version or PackageVersion(self.logger)
+        self.version = version or PackageVersion()
 
-    # ------------------------------------------------------------------
-    # Internal Helpers Methods
-    # ------------------------------------------------------------------
+    ############################
+    # Internal Helpers Methods #
+    ############################
 
     def _root(
         self,
@@ -53,11 +57,11 @@ class HscaffoldCommand:
             version (bool): Whether ``--version`` was given.
         """
         self.logger.debug("Root callback, version flag %s.", version)
-        VersionFlag(self.NAME, self.version.read(), self.logger).show(version, ctx.exit)
+        VersionFlag(self.NAME, self.version.read()).show(version, ctx.exit)
 
-    # ------------------------------------------------------------------
-    # Publicly Exposed Methods
-    # ------------------------------------------------------------------
+    ############################
+    # Publicly Exposed Methods #
+    ############################
 
     def application(self) -> typer.Typer:
         """Build the Typer application.
@@ -78,5 +82,15 @@ class HscaffoldCommand:
 
     @classmethod
     def main(cls) -> None:
-        """Run the command line, as the console script does."""
-        cls().application()(prog_name=cls.NAME)
+        """Run the command line, as the console script does.
+
+        Notes:
+            - Logs go to stderr at ``HSCAFFOLD_LOG_LEVEL``, so stdout keeps only the command's own output.
+            - The process exits with the code of ``ErrorReport.guard``: 0 on success, 1 on an ``SE`` exception,
+              2 on a usage error.
+        """
+        mask = SecretMask()
+        LogSetup(mask=mask).configure()
+        command = cls()
+        command.logger.debug("Starting %s.", cls.NAME)
+        sys.exit(ErrorReport(mask).guard(command.application(), cls.NAME))

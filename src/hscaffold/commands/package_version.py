@@ -24,9 +24,9 @@ class PackageVersion:
         """
         self.logger = logger if logger else getLogger(__name__)
 
-    # ------------------------------------------------------------------
-    # Publicly Exposed Methods
-    # ------------------------------------------------------------------
+    ############################
+    # Publicly Exposed Methods #
+    ############################
 
     def read(self) -> str:
         """Read the installed version of the distribution.

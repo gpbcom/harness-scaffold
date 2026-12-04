@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+# Standard library imports
+from logging import Logger, getLogger
+from typing import Optional
+
 # Third-party imports
 import typer
 
@@ -8,7 +12,23 @@ from hscaffold.modules.tickets.ticket_runner import TicketRunner
 
 
 class InitCommand:
-    """The ``init`` command: it calls the setup module and holds no logic."""
+    """The ``init`` command: it calls the setup module and holds no logic.
+
+    Attributes:
+        logger (Logger): The logger.
+    """
+
+    def __init__(self, logger: Optional[Logger] = None) -> None:
+        """Take the logger, the one default a command class may write.
+
+        Args:
+            logger (Optional[Logger]): The logger.
+        """
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
 
     def init(self, name: str) -> None:
         """Call the module.
@@ -16,4 +36,5 @@ class InitCommand:
         Args:
             name (str): The name of the project.
         """
+        self.logger.info("Initialised %s.", name)
         typer.echo(TicketRunner(name).name)

@@ -3,7 +3,8 @@
 The workflow scripts run in the Workflow tool, which no test can start. ``simulate`` runs the script's body as an async
 function with ``agent``, ``log`` and ``phase`` replaced: each agent answers from ``ANSWERS`` below, and a runner answers
 a batched command line as the shell would, step by step, from the outputs and exit codes the test gives, skipping a
-step whose ``when`` guard names a step that failed. It returns the workflow's result, every agent call and every log.
+step whose ``when`` guard names a step that failed. A command given a list of outputs answers with the next one at each
+run, then keeps the last. It returns the workflow's result, every agent call and every log.
 ``replies`` replaces the runner's first answers, one per runner call, so that a test can make a runner report nothing:
 ``"shell"`` in it answers as the shell would.
 """
@@ -47,7 +48,8 @@ function runnerAnswer(prompt) {
     const name = m[2]
     const command = m[3]
     const key = Object.keys(given.commands).find(k => command.includes(k))
-    const step = key ? given.commands[key] : { exit: 0, output: [] }
+    let step = key ? given.commands[key] : { exit: 0, output: [] }
+    if (Array.isArray(step)) step = step.length > 1 ? step.shift() : step[0]
     exits[name] = step.exit
     output.push(`HS_STEP=${name}`, ...step.output, `HS_EXIT_CODE=${name}:${step.exit}`)
   }

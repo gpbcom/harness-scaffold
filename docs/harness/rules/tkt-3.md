@@ -43,7 +43,9 @@ stale. On 2026-12-03 the planners of T1.33 and T1.46 numbered their tasks `T01`.
 
 **Check:** `/ticket-run` reads the status first and stops when it is not approved. `python3 .claude/skills/ticket/scripts/check_plan.py <ID>`
 prints nothing (graph, waves, file ownership, tests first, and the pinned interfaces): `/ticket-plan` runs it after
-writing `PLAN.md`, and `/ticket-run` runs it at the gate. The tests of `tests/harness/check_plan/test_check_plan_interfaces.py`
+writing `PLAN.md`, gives a refused plan back to the planner once with the check's problems, moves the card to 📝 Planned
+only when the check passes, and stops saying so when the fixed plan still fails (L-72,
+`tests/harness/workflows/plan_fixes/test_plan_fix_round.py`); `/ticket-run` runs it at the gate. The tests of `tests/harness/check_plan/test_check_plan_interfaces.py`
 (a test-writer or an implementer that pins no interface is refused, so is an interface that points to another
 task's text, a plan from before is not), `tests/harness/wiring/test_ticket_workflows.py` (the plan schema accepts
 only `K<nn>` ids and the prompt asks for interfaces written in full),

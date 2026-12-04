@@ -54,7 +54,7 @@
    {
     "kind": "workflow",
     "path": ".claude/workflows/ticket-plan.js",
-    "what": "writes the facts before the planner, points the planner at them, and copies each task's pinned interface into its brief; its plan schema accepts only the task ids K01, K02..., and its prompt has every interface written in full"
+    "what": "writes the facts before the planner, points the planner at them, and copies each task's pinned interface into its brief; its plan schema accepts only the task ids K01, K02..., and its prompt has every interface written in full; a plan check_plan.py refuses goes back to the planner once with its problems, the card moves to Planned only when the check passes, and a plan that still fails stops the run (L-72)"
    },
    {
     "kind": "test",
@@ -105,6 +105,11 @@
     "kind": "test",
     "path": "tests/harness/workflows/stale_paths/test_stale_plan_paths_gate.py",
     "what": "a stale path stops the run at the gate before prepare, with next telling the person to fix, approve and re-run the plan; --force notes it and goes on"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/plan_fixes/test_plan_fix_round.py",
+    "what": "a refused plan goes back to the planner once with the problems and is written and checked again; the card's move is guarded by the plan check; a plan that still fails stops the run (L-72)"
    }
   ],
   "TKT-4": [

@@ -256,59 +256,66 @@ if (!ticketCheck || !ticketCheck.passed) {
 phase('Plan')
 const factsReady = Boolean(facts && facts.passed)
 if (!factsReady) log(`planner_facts.py did not write the facts (exit ${facts ? facts.exit_code : '?'}): the planner finds them itself`)
-const plan = await agent(
+const PLAN_RULES =
+  `Number the tasks K01, K02, K03... in plan order, and use those ids in depends_on (TKT-3). ` +
+  `Every brief links the specification pages of TICKET.md that its task applies (TKT-2). ` +
+  `In interface, pin for each test-writer task and for the implementer task its tests are for the same interface: module paths, classes, ` +
+  `method signatures and exceptions, so that the tests and the code meet (LV-P0-03); leave it empty for a task that creates no module. ` +
+  `A worker reads only its own brief, so write every interface in full: never "same text as K03" or another pointer to a task's interface.`
+let plan = await agent(
   `Plan ticket ${ID} from docs/tickets/${ID}/TICKET.md as a task graph for parallel worker agents. ` +
   (factsReady
     ? `Read ${FACTS} first: the open tickets' files, the shared files, the folders near the folder limit and the interfaces of the prerequisites, ` +
       `gathered by a script just now. Use them as they are and do not search for them again (LV-P0-06). `
     : '') +
-  `Number the tasks K01, K02, K03... in plan order, and use those ids in depends_on (TKT-3). ` +
-  `Every brief links the specification pages of TICKET.md that its task applies (TKT-2). ` +
-  `In interface, pin for each test-writer task and for the implementer task its tests are for the same interface: module paths, classes, ` +
-  `method signatures and exceptions, so that the tests and the code meet (LV-P0-03); leave it empty for a task that creates no module. ` +
-  `A worker reads only its own brief, so write every interface in full: never "same text as K03" or another pointer to a task's interface.`,
+  PLAN_RULES,
   { agentType: 'planner', schema: PLAN_SCHEMA, label: `planner ${ID}` },
 )
 if (!plan || !plan.tasks.length) throw new Error(`planner returned no task for ${ID}`)
 // LV-P0-03: the pinned interface goes into the brief too, which the worker reads (plan.py task) and the person sees.
-for (const t of plan.tasks) {
-  t.interface = String(t.interface || '').trim()
-  if (t.interface && !t.brief.includes(t.interface)) t.brief = `${t.brief}\n\nInterface (the tests and the code meet on it): ${t.interface}`
+function shapeOf(planned) {
+  for (const t of planned.tasks) {
+    t.interface = String(t.interface || '').trim()
+    if (t.interface && !t.brief.includes(t.interface)) t.brief = `${t.brief}\n\nInterface (the tests and the code meet on it): ${t.interface}`
+  }
+  const graph = computeWaves(planned.tasks)
+  const waves = Math.max(...graph.map(t => t.wave))
+  const widest = Math.max(...Array.from({ length: waves }, (_, i) => graph.filter(t => t.wave === i + 1).length))
+  log(`${graph.length} tasks in ${waves} waves, widest wave ${widest} (at most 8 agents run at once)`)
+  return { graph, waves, widest }
 }
-const graph = computeWaves(plan.tasks)
-const waves = Math.max(...graph.map(t => t.wave))
-const widest = Math.max(...Array.from({ length: waves }, (_, i) => graph.filter(t => t.wave === i + 1).length))
-log(`${graph.length} tasks in ${waves} waves, widest wave ${widest} (at most 8 agents run at once)`)
+let shape = shapeOf(plan)
 
 phase('Write')
-const written = await agent(
-  `Write docs/tickets/${ID}/PLAN.md for ticket ${ID} (${ticket.title}) with the status line "**Plan:** 🟡 Awaiting approval", ` +
-  `this summary: ${JSON.stringify(plan.summary)}, the assumptions ${JSON.stringify([...ticket.assumptions, ...plan.assumptions])}, ` +
-  `then a "## Task graph" heading and this task graph in a json block, exactly: ${JSON.stringify(graph)}. ` +
-  `Then run python3 .claude/scripts/tickets/plan.py render --ticket ${ID}, which pretty-prints the json block and writes from it the waves table, ` +
-  `the dependency graph and one section per task for the person; it must print nothing. Write nothing else: the Events table, the ` +
-  `references, the timings and the board are written by commands after you. ` +
-  `Return in problems every line plan.py render printed (none when all is well).`,
-  { agentType: 'scribe', schema: WRITE_SCHEMA, label: `scribe ${ID}` },
-)
+async function writePlan(label) {
+  return agent(
+    `Write docs/tickets/${ID}/PLAN.md for ticket ${ID} (${ticket.title}) with the status line "**Plan:** 🟡 Awaiting approval", ` +
+    `this summary: ${JSON.stringify(plan.summary)}, the assumptions ${JSON.stringify([...ticket.assumptions, ...plan.assumptions])}, ` +
+    `then a "## Task graph" heading and this task graph in a json block, exactly: ${JSON.stringify(shape.graph)}. ` +
+    `Then run python3 .claude/scripts/tickets/plan.py render --ticket ${ID}, which pretty-prints the json block and writes from it the waves table, ` +
+    `the dependency graph and one section per task for the person; it must print nothing. Write nothing else: the Events table, the ` +
+    `references, the timings and the board are written by commands after you. ` +
+    `Return in problems every line plan.py render printed (none when all is well).`,
+    { agentType: 'scribe', schema: WRITE_SCHEMA, label },
+  )
+}
 // LV-P0-04, LV-P0-09: what follows the plan is fixed commands, in one runner step, each verdict its own exit code: the
 // event row (progress.py event, TKT-10), the references of TICKET.md copied into PLAN.md and PROGRESS.md (TKT-2), the
-// timings, the card moved to 📝 Planned (TKT-17), then the three checks of the written plan: check_plan.py (TKT-3,
-// TKT-21, LV-P0-03), ticket_refs.py check (TKT-2) and plan.py check (the view is up to date).
-const PLAN_ROW = `| Plan written: ${graph.length} tasks, ${waves} waves | ticket-plan | ⏳ Awaiting approval |`
-const writtenChecks = await runSteps('', [
-  { name: 'event', command: `python3 .claude/scripts/reports/progress.py event --ticket ${ID} --row ${shellQuote(PLAN_ROW)}` },
-  { name: 'sync', command: `python3 .claude/scripts/tickets/ticket_refs.py sync --ticket ${ID}` },
-  { name: 'timings', command: `python3 .claude/scripts/reports/progress.py timings --ticket ${ID} --write` },
-  { name: 'board', command: `python3 .claude/scripts/github/board.py move --ticket ${ID} --status planned` },
-  { name: 'plan', command: `python3 .claude/skills/ticket/scripts/check_plan.py ${ID}` },
-  { name: 'refs', command: `python3 .claude/scripts/tickets/ticket_refs.py check --ticket ${ID}` },
-  { name: 'view', command: `python3 .claude/scripts/tickets/plan.py check --ticket ${ID}` },
-], { label: `check PLAN.md ${ID}` })
-const planVerdict = writtenChecks ? verdictOf(writtenChecks.plan, { exit: 0, quiet: true }) : null
-// A card that cannot move (gh missing or offline) and timings that cannot be measured never stop the plan (TKT-24).
-for (const n of ['timings', 'board']) {
-  if (writtenChecks && writtenChecks[n].exit_code !== 0) log(`${n} step exited ${writtenChecks[n].exit_code}: ${writtenChecks[n].output.join(' | ')}`)
+// timings, the three checks of the written plan: check_plan.py (TKT-3, TKT-21, LV-P0-03), ticket_refs.py check (TKT-2)
+// and plan.py check (the view is up to date), and the card moved to 📝 Planned (TKT-17).
+// L-72: the card moves only when check_plan.py passes (its `when` guard), so a plan the check refuses is never shown as
+// planned; and such a plan goes back to the planner once with the check's problems, as TICKET.md goes back to the
+// ticket-writer, before the run stops and says so.
+async function checkWritten(row, label) {
+  return runSteps('', [
+    { name: 'event', command: `python3 .claude/scripts/reports/progress.py event --ticket ${ID} --row ${shellQuote(row)}` },
+    { name: 'sync', command: `python3 .claude/scripts/tickets/ticket_refs.py sync --ticket ${ID}` },
+    { name: 'timings', command: `python3 .claude/scripts/reports/progress.py timings --ticket ${ID} --write` },
+    { name: 'plan', command: `python3 .claude/skills/ticket/scripts/check_plan.py ${ID}` },
+    { name: 'board', command: `python3 .claude/scripts/github/board.py move --ticket ${ID} --status planned`, when: ['plan'] },
+    { name: 'refs', command: `python3 .claude/scripts/tickets/ticket_refs.py check --ticket ${ID}` },
+    { name: 'view', command: `python3 .claude/scripts/tickets/plan.py check --ticket ${ID}` },
+  ], { label })
 }
 // TKT-11: a checkout whose progress.py has no event command yet exits non-zero, and the scribe writes the row instead.
 async function writeRow(ran, row, label) {
@@ -317,7 +324,40 @@ async function writeRow(ran, row, label) {
   await agent(`Append to the Events table of docs/tickets/${ID}/PROGRESS.md this row (Event | By | Result): ${row} Change nothing else.`,
     { agentType: 'scribe', schema: WRITE_SCHEMA, label })
 }
-await writeRow(writtenChecks && writtenChecks.event, PLAN_ROW, `scribe events ${ID}`)
+async function writeAndCheck(row, label) {
+  const scribed = await writePlan(`scribe ${label}`)
+  const checks = await checkWritten(row, `check PLAN.md ${label}`)
+  await writeRow(checks && checks.event, row, `scribe events ${label}`)
+  const verdict = checks ? verdictOf(checks.plan, { exit: 0, quiet: true }) : null
+  return { scribed, checks, verdict }
+}
+const rowOf = (verb, s) => `| Plan ${verb}: ${s.graph.length} tasks, ${s.waves} waves | ticket-plan | ⏳ Awaiting approval |`
+let round = await writeAndCheck(rowOf('written', shape), ID)
+if (!round.verdict || !round.verdict.passed) {
+  const first = (round.verdict && round.verdict.problems) || ['the verifier returned no result']
+  log(`PLAN.md fails check_plan.py: ${first.join(' | ')}: the planner fixes it (L-72)`)
+  const fixed = await agent(
+    `Your task graph for ticket ${ID} fails python3 .claude/skills/ticket/scripts/check_plan.py ${ID}. Its problems: ${JSON.stringify(first)}. ` +
+    `Return the whole task graph again, with the same summary and assumptions, changed only where these problems say, so that the check passes. ` +
+    `Your graph was: ${JSON.stringify(plan.tasks)}. ` + PLAN_RULES,
+    { agentType: 'planner', schema: PLAN_SCHEMA, label: `planner fix ${ID}` },
+  )
+  if (fixed && fixed.tasks && fixed.tasks.length) {
+    plan = fixed
+    shape = shapeOf(plan)
+    round = await writeAndCheck(rowOf('fixed', shape), `fix ${ID}`)
+  } else {
+    log(`the planner fix of ${ID} returned no task: the first plan stays`)
+  }
+}
+const { graph, waves, widest } = shape
+const written = round.scribed
+const writtenChecks = round.checks
+// A card that cannot move (gh missing or offline) and timings that cannot be measured never stop the plan (TKT-24). A
+// card held back by a failed check_plan.py was rightly not moved.
+for (const n of ['timings', 'board']) {
+  if (writtenChecks && writtenChecks[n].exit_code !== null && writtenChecks[n].exit_code !== 0) log(`${n} step exited ${writtenChecks[n].exit_code}: ${writtenChecks[n].output.join(' | ')}`)
+}
 const problems = [
   ...((written && written.problems) || ['the scribe returned no result']),
   ...(writtenChecks
@@ -327,17 +367,17 @@ const problems = [
 if (problems.length) log(`PLAN.md, PROGRESS.md or TICKET.md fails its checks: ${problems.join(' | ')}`)
 
 let planCheck = 'passed'
-if (!planVerdict || !planVerdict.passed) {
-  const planProblems = (planVerdict && planVerdict.problems) || ['the verifier returned no result']
+if (!round.verdict || !round.verdict.passed) {
+  const planProblems = (round.verdict && round.verdict.problems) || ['the verifier returned no result']
   planCheck = planProblems
-  log(`PLAN.md fails check_plan.py: ${planProblems.join(' | ')}`)
+  log(`PLAN.md still fails check_plan.py: ${planProblems.join(' | ')}`)
   const failedRow = `| Plan check failed: ${planProblems.length} problems | ticket-plan | ⚠️ |`
   const ran = await runExactly('', `python3 .claude/scripts/reports/progress.py event --ticket ${ID} --row ${shellQuote(failedRow)}`,
     { exit: 0, quiet: false }, { label: `event plan check ${ID}` })
   await writeRow(ran, failedRow, `scribe plan check ${ID}`)
 }
 
-return {
+const result = {
   ticket: ID,
   title: ticket.title,
   tasks: graph.length,
@@ -350,3 +390,8 @@ return {
   assumptions: [...ticket.assumptions, ...plan.assumptions],
   next: `Review docs/tickets/${ID}/PLAN.md, change its status to "**Plan:** 🟢 Approved", then run /ticket-run ${ID}: it runs in the main checkout on feature/tickets, beside the other running tickets (TKT-16)`,
 }
+if (planCheck !== 'passed') {
+  result.stopped = 'PLAN.md fails check_plan.py'
+  result.next = `PLAN.md fails check_plan.py after one fix by the planner, and its card stays where it was: fix the problems in planCheck, or run /ticket-plan ${ID} again; tickets.py approve leaves it out until the check passes`
+}
+return result

@@ -1,0 +1,11 @@
+from __future__ import annotations
+
+from hscaffold.exceptions import SEInvalidModelException
+
+
+class SEInvalidTicketLimitException(SEInvalidModelException):
+    """Exception raised when an invalid TicketLimit is provided."""
+
+
+class SETicketLimitInvalidCount(SEInvalidTicketLimitException):
+    """Exception raised when an invalid ``count`` is provided."""

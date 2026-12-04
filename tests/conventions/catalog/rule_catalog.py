@@ -28,6 +28,7 @@ from tests.conventions.scanners.exceptions.exception_shape_scanner import Except
 from tests.conventions.scanners.imports.future_import_scanner import FutureImportScanner
 from tests.conventions.scanners.imports.import_group_scanner import ImportGroupScanner
 from tests.conventions.scanners.imports.import_placement_scanner import ImportPlacementScanner
+from tests.conventions.scanners.layout.layer_import_scanner import LayerImportScanner
 from tests.conventions.scanners.layout.pack_adapter_import_scanner import PackAdapterImportScanner
 from tests.conventions.scanners.lifecycle.runnable_scanner import RunnableScanner
 from tests.conventions.scanners.lifecycle.task_node_scanner import TaskNodeScanner
@@ -37,6 +38,7 @@ from tests.conventions.scanners.logs.logger_argument_scanner import LoggerArgume
 from tests.conventions.scanners.logs.raise_log_scanner import RaiseLogScanner
 from tests.conventions.scanners.logs.silent_function_scanner import SilentFunctionScanner
 from tests.conventions.scanners.shape.class_per_file_scanner import ClassPerFileScanner
+from tests.conventions.scanners.shape.classmethod_scanner import ClassmethodScanner
 from tests.conventions.scanners.shape.entity_folder_scanner import EntityFolderScanner
 from tests.conventions.scanners.shape.folder_limit_scanner import FolderLimitScanner
 from tests.conventions.scanners.shape.module_level_scanner import ModuleLevelScanner
@@ -56,6 +58,7 @@ class RuleCatalog:
             ConventionRule("files-per-folder", FolderLimitScanner, "src/hscaffold/crowded"),
             ConventionRule("entity-folders", EntityFolderScanner, "config/profiles/connection.py"),
             ConventionRule("module-level-code", ModuleLevelScanner, "pkg/limit.py"),
+            ConventionRule("no-classmethod", ClassmethodScanner, "pkg/factory.py"),
             ConventionRule("enum-placement", EnumPlacementScanner, "pkg/status.py"),
             ConventionRule("enum-order", EnumOrderScanner, "pkg/enums.py"),
             ConventionRule("enum-unique", EnumUniqueScanner, "pkg/enums.py"),
@@ -89,6 +92,7 @@ class RuleCatalog:
             ConventionRule("sys-argv", ArgvScanner, "reads sys.argv"),
             ConventionRule("command-logic", CommandLogicScanner, "holds logic: If"),
             ConventionRule("pack-adapter-imports", PackAdapterImportScanner, "imports packs/typescript"),
+            ConventionRule("layer-imports", LayerImportScanner, "models imports hscaffold.registry"),
             ConventionRule("file-encoding", EncodingScanner, "open has no encoding"),
             ConventionRule("except-name", ExceptNameScanner, "named e"),
             ConventionRule("em-dash", EmDashScanner, "em dash"),

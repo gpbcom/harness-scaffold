@@ -1,0 +1,14 @@
+from __future__ import annotations
+
+
+class Factory:
+    """A factory with a class-level constructor."""
+
+    @classmethod
+    def build(cls) -> Factory:
+        """Build a factory.
+
+        Returns:
+            Factory: The factory.
+        """
+        return cls()

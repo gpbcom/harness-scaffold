@@ -80,17 +80,19 @@ class HscaffoldCommand:
         self.logger.debug("Built the %s application.", self.NAME)
         return app
 
-    @classmethod
-    def main(cls) -> None:
+    @staticmethod
+    def main() -> None:
         """Run the command line, as the console script does.
 
         Notes:
+            - A static method, because the console script needs a callable and nothing sits at module level, and
+              no method is a class method (D37).
             - Logs go to stderr at ``HSCAFFOLD_LOG_LEVEL``, so stdout keeps only the command's own output.
             - The process exits with the code of ``ErrorReport.guard``: 0 on success, 1 on an ``SE`` exception,
               2 on a usage error.
         """
         mask = SecretMask()
         LogSetup(mask=mask).configure()
-        command = cls()
-        command.logger.debug("Starting %s.", cls.NAME)
-        sys.exit(ErrorReport(mask).guard(command.application(), cls.NAME))
+        command = HscaffoldCommand()
+        command.logger.debug("Starting %s.", command.NAME)
+        sys.exit(ErrorReport(mask).guard(command.application(), command.NAME))

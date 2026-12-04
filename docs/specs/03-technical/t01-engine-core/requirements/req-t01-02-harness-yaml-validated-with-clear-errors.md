@@ -41,7 +41,7 @@ Must.
 
 ## Open questions
 
-[Q8](../../../07-questions/q8-pydantic-in-the-engine.md) (Pydantic or the standard library for the models).
+None: [Q8](../../../07-questions/q8-pydantic-in-the-engine.md) is answered by [D37](../../../06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) (Pydantic models in `src/hscaffold/models/`).
 
 ---
 

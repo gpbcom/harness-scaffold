@@ -17,7 +17,7 @@ Every open or answered question, one file each.
 | ❓ | Q5 | [Telemetry](q5-telemetry.md) | ❓ |
 | ❓ | Q6 | [A module to interview the owner](q6-specification-interview-module.md) | ✅ |
 | ❓ | Q7 | [Several language packs in one project](q7-several-language-packs-in-one-project.md) | ❓ |
-| ❓ | Q8 | [Pydantic in the engine](q8-pydantic-in-the-engine.md) | ❓ |
+| ❓ | Q8 | [Pydantic in the engine](q8-pydantic-in-the-engine.md) | ✅ |
 | ❓ | Q9 | [Cursor's headless runs](q9-cursor-headless-runs.md) | ❓ |
 | ❓ | Q10 | [Hooks on Windows](q10-hooks-on-windows.md) | ❓ |
 | ❓ | Q11 | [Cost limits of agent runs](q11-cost-limits-of-agent-runs.md) | ❓ |

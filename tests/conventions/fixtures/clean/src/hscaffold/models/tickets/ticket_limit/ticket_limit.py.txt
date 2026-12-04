@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+# Standard library imports
+from typing import ClassVar
+
+# Third-party imports
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+
+# First-party imports
+from hscaffold.models.tickets.ticket_limit.exceptions import SETicketLimitInvalidCount
+
+
+class TicketLimit(BaseModel):
+    """The most tickets that run at once.
+
+    Attributes:
+        COUNT_MIN (ClassVar[int]): The smallest count.
+        COUNT_MAX (ClassVar[int]): The largest count.
+        count (int): The most tickets that run at once.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    COUNT_MIN: ClassVar[int] = 1
+    COUNT_MAX: ClassVar[int] = 8
+
+    count: int = Field(default=2, description="The most tickets that run at once.")
+
+    ##############
+    # Validators #
+    ##############
+
+    @field_validator("count", mode="before")
+    def validate_count(cls, value: JsonValue) -> JsonValue:
+        """Validate ``count``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            JsonValue: The count, or the default when none is given.
+
+        Raises:
+            SETicketLimitInvalidCount: When it is not a whole number between the bounds.
+        """
+        if value is None:
+            return 2
+        if isinstance(value, bool) or not isinstance(value, int) or not cls.COUNT_MIN <= value <= cls.COUNT_MAX:
+            raise SETicketLimitInvalidCount(
+                f"Invalid count: {value!r}.",
+                f"Give a whole number from {cls.COUNT_MIN} to {cls.COUNT_MAX}.",
+            )
+        return value

@@ -34,4 +34,4 @@ The owner, on 2026-12-04, reviewing T0.08: the place, the timing (one pull reque
 
 ---
 
-⬅️ [D35 AI tool settings and hooks are managed files, specified as T13](d35-ai-tool-settings-and-hooks-are-managed-files.md) · ⬆️ [Up](README.md)
+⬅️ [D35 AI tool settings and hooks are managed files, specified as T13](d35-ai-tool-settings-and-hooks-are-managed-files.md) · ⬆️ [Up](README.md) · ➡️ [D37 Pydantic models in one models package, in layers, with no class methods](d37-pydantic-models-layers-and-no-classmethods.md)

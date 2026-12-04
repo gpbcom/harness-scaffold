@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+from hscaffold.exceptions import SEInvalidModelException
+from hscaffold.registry.registry import Registry
+
+
+class Leaky:
+    """A model that reaches up into a domain."""
+
+    def __init__(self, registry: Registry) -> None:
+        self.registry = registry
+        self.error = SEInvalidModelException

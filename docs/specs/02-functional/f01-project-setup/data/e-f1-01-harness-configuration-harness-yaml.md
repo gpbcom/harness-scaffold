@@ -56,7 +56,7 @@ Other top-level keys (`team`, `gui`, `specs`, `rules`, `tickets`, `orchestrator`
 
 ## Open questions
 
-[Q8](../../../07-questions/q8-pydantic-in-the-engine.md) (the validation library), [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md) (several packs in `languages`).
+[Q7](../../../07-questions/q7-several-language-packs-in-one-project.md) (several packs in `languages`).
 
 ---
 

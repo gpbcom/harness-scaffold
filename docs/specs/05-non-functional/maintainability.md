@@ -55,7 +55,7 @@ Must for NFR-MAINT-01, 02, 03, 04, 05 and 07. Should for NFR-MAINT-06, 08 and 09
 
 ## Open questions
 
-[D34](../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md) (the bootstrap harness that enforces the rules while the engine is built), [Q8](../07-questions/q8-pydantic-in-the-engine.md) (Pydantic or the standard library in the engine).
+[D34](../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md) (the bootstrap harness that enforces the rules while the engine is built).
 
 ---
 

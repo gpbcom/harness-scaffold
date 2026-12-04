@@ -1,0 +1,38 @@
+🏠 [Harness-Scaffold specifications](../../README.md) › 📜 [Decisions](../README.md) › ⚙️ [Technical](README.md) › 📜 D37 Pydantic models in one models package, in layers, with no class methods
+
+# 📜 D37 Pydantic models in one models package, in layers, with no class methods
+
+**Status:** ✅ decided by the owner on 2026-12-04
+
+## Context
+
+[Q8](../../07-questions/q8-pydantic-in-the-engine.md) left open whether the engine's models are Pydantic models or standard-library dataclasses. The first runs of T0.06 and T0.07 wrote the `harness.yaml` models and the registry's entries as frozen dataclasses, beside the code that reads them, with class methods that build and validate them. Reviewing them, the owner asked for Pydantic models, located in a models module, inside SimpleERP's layered architecture, and for no class methods.
+
+## Options
+
+- Where the models go: one package `src/hscaffold/models/` by domain then entity, as SimpleERP's `erp_models`; a `models/` package inside each domain, as SimpleERP's closed devops service; or SimpleERP's `service`, `storage` and `models` layers inside each domain.
+- How far "no class methods" goes: all of `src/`, with a convention test, or only the new code.
+- What happens to the dataclass code already built: discarded and planned again, or kept and adapted.
+
+## Choice
+
+The models are Pydantic models in one package, `src/hscaffold/models/<domain>/<entity>/`, with their enums and their model exceptions. The domain packages (`config/`, `registry/` and the others) keep only behaviour. The layers are `commands` → the domains and modules → `models`: `models` imports only `hscaffold.models` and `hscaffold.exceptions`, and never logs. No method of `src/` is a class method.
+
+## Decided by
+
+The owner, on 2026-12-04, reviewing the first runs of T0.06 and T0.07: the models package, no class method anywhere in `src/` with a convention test, the dataclass code discarded and both tickets planned again, and these rules merged before they are.
+
+## Consequences
+
+- Q8 is answered: Pydantic is a run-time dependency of the engine, and the rules of "Pydantic models" in `AGENT.md` apply as written. A validator is written without `@classmethod`, as in SimpleERP.
+- Two convention tests: `no-classmethod` and `layer-imports`. The entity-folder rule counts `models/<domain>/` as the feature folder, and the logging rules leave `models/` out.
+- `HscaffoldCommand.main`, which the console script calls, becomes a static method, because nothing sits at module level.
+- T0.06 and T0.07 are planned again: their models go in `models/config/` and `models/registry/`, and `config/` and `registry/` keep reading, writing and discovery.
+
+## Related
+
+[Q8](../../07-questions/q8-pydantic-in-the-engine.md), [the repository layout](../../03-technical/repository-layout.md), [REQ-T01-02](../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md), [REQ-T01-06](../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md), [D36 SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md)
+
+---
+
+⬅️ [D36 SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md) · ⬆️ [Up](README.md)

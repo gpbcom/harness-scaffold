@@ -20,7 +20,8 @@ harness-scaffold/
 ├── src/hscaffold/
 │   ├── commands/                    # one Typer command class per command: init, adopt, upgrade, doctor, uninstall,
 │   │                                #   spec, rule, ticket, board, release, qa, hook (T1)
-│   ├── config/                      # the harness.yaml models and their validation (T1)
+│   ├── models/                      # the Pydantic models by domain and entity, their enums and exceptions (D37)
+│   ├── config/                      # reading, validating and writing harness.yaml (T1)
 │   ├── registry/                    # discovery of packs and adapters through entry points (T1)
 │   ├── runnables/                   # Runnable, AsyncRunnable and the generic RunnableFactory, as SimpleERP's (D36)
 │   ├── terminal/                    # the rich kit: theme, prompts, progress, plain and non-interactive output (T9)
@@ -55,13 +56,14 @@ harness-scaffold/
 ## Rules of the layout
 
 - `commands/` holds no logic: each command class calls a module (Proposed).
+- The layers are `commands/` → the domains and modules → `models/`: `models/` imports only `models/` and `exceptions/`, never logs, and no method of `src/` is a class method ([D37](../06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
 - A pack or an adapter imports the engine's interfaces, never another pack or adapter (Proposed).
 - Templates live beside the pack or adapter that renders them, in its `templates/` folder (Proposed).
 - The repository's own harness, while P0 to P4 build the engine, is a copy of SimpleERP's ([D34](../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)), removed once P5 is done.
 
 ## Open questions
 
-[Q8](../07-questions/q8-pydantic-in-the-engine.md).
+None.
 
 ---
 

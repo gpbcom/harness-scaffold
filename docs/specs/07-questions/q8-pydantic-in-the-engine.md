@@ -2,7 +2,7 @@
 
 # ❓ Q8 Pydantic in the engine
 
-**Status:** ❓ open
+**Status:** ✅ answered on 2026-12-04
 
 ## Question
 
@@ -23,7 +23,7 @@ The owner of Harness-Scaffold.
 
 ## Answer
 
-Open.
+The owner answered on 2026-12-04: "Use Pydantic instead of Python dataclasses. Locate them in a model module and KEEP the layered architechure." The engine's models are Pydantic models in `src/hscaffold/models/`, with no class methods ([D37](../06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
 
 ---
 

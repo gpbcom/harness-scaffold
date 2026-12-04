@@ -15,6 +15,7 @@ One file per decision.
 | 📜 | D34 | [A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md) | ✅ |
 | 📜 | D35 | [AI tool settings and hooks are managed files, specified as T13](d35-ai-tool-settings-and-hooks-are-managed-files.md) | ✅ |
 | 📜 | D36 | [SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md) | ✅ |
+| 📜 | D37 | [Pydantic models in one models package, in layers, with no class methods](d37-pydantic-models-layers-and-no-classmethods.md) | ✅ |
 
 ---
 

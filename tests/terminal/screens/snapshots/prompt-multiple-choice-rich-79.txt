@@ -1,0 +1,13 @@
+1. [x] claude-code
+2. [ ] codex
+3. [ ] gemini-cli
+4. [ ] cursor
+\x1b[1mWhich AI tools do you use? (numbers separated by commas) [1]\x1b[0m
+> 7
+\x1b[33m⚠️ warning\x1b[0m Answer numbers from 1 to 4, separated by commas.
+1. [x] claude-code
+2. [ ] codex
+3. [ ] gemini-cli
+4. [ ] cursor
+\x1b[1mWhich AI tools do you use? (numbers separated by commas) [1]\x1b[0m
+> 1,3

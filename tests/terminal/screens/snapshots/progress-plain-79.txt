@@ -1,0 +1,6 @@
+step 1/3 Claude Code (project): [>] running
+step 1/3 Claude Code (project): [ok] done, 38 files, 0.2 s
+step 2/3 Specifications: [>] running
+step 2/3 Specifications: [ok] done, 12 pages, 0.2 s
+step 3/3 Board: [>] running
+step 3/3 Board: [skip] skipped, no board configured, 0.2 s

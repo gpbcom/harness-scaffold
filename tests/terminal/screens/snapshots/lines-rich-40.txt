@@ -1,0 +1,30 @@
+\x1b[1m🧰 init: Set up the harness of this\x1b[0m
+\x1b[1mproject\x1b[0m
+\x1b[90m────────────────────────────────────────\x1b[0m
+\x1b[32m✅ done\x1b[0m Wrote the managed files of the
+        done group in the project
+        folder.
+\x1b[31m❌ failed\x1b[0m Wrote the managed files of the
+          failed group in the project
+          folder.
+\x1b[36mℹ️ information\x1b[0m Wrote the managed files
+               of the information group
+               in the project folder.
+\x1b[36m💡 next step\x1b[0m Wrote the managed files of
+             the next-step group in the
+             project folder.
+\x1b[33m🔒 refused\x1b[0m Wrote the managed files of
+           the refused group in the
+           project folder.
+\x1b[34m🔄 running\x1b[0m Wrote the managed files of
+           the running group in the
+           project folder.
+\x1b[90m⏭️ skipped\x1b[0m Wrote the managed files of
+           the skipped group in the
+           project folder.
+\x1b[90m⏳ waiting\x1b[0m Wrote the managed files of
+           the waiting group in the
+           project folder.
+\x1b[33m⚠️ warning\x1b[0m Wrote the managed files of
+           the warning group in the
+           project folder.

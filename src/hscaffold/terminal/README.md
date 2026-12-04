@@ -10,15 +10,16 @@
 
 <p align="center">
   <b>The terminal kit</b> of <code>hscaffold</code> is the code that writes to the terminal. Its logs and its errors go to
-  <b>standard error</b>, and keep <b>standard output</b> stable for scripts, with no <b>secret</b> in either.
+  <b>standard error</b>, and keep <b>standard output</b> stable for scripts, with no <b>secret</b> in either. Its rich
+  output, with colours and icons, falls back to <b>plain text</b> when no person is watching.
 </p>
 
 > [!NOTE]
 > **Status:** T0.05 adds `version_flag.py`, with `VersionFlag`, which writes the version for `hscaffold --version`.
 > T0.08 adds the logging and error modules: `secret_mask.py` (`SecretMask`), `log_setup.py` (`LogSetup`) and
-> `error_report.py` (`ErrorReport`). T0.09 brings the rest of the kit: the rich theme, the colours and icons, the
-> prompts, the progress, and the plain and non-interactive output
-> ([t09-terminal-experience](../../../docs/specs/03-technical/t09-terminal-experience/README.md)).
+> `error_report.py` (`ErrorReport`). T0.09 delivered the kit: one theme and one icon set, the console, the prompts, the
+> summaries and the progress tracker, with the rich or plain mode, the non-interactive mode and the narrow-terminal
+> wrapping ([t09-terminal-experience](../../../docs/specs/03-technical/t09-terminal-experience/README.md)).
 
 ## 📑 Table of contents
 
@@ -44,7 +45,12 @@ goes with it. Its users are the people who run the command line and the scripts 
 | Logs on stderr, a stable stdout for scripts | [REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) |
 | Errors that say what to do | [REQ-T09-06](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md) |
 | No credential in a log or an error | [REQ-T08-03](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md), [NFR-SEC-02](../../../docs/specs/05-non-functional/security.md#measure) |
-| The rich kit: theme, prompts, progress, plain and non-interactive output | [t09-terminal-experience](../../../docs/specs/03-technical/t09-terminal-experience/README.md) (T0.09) |
+| Rich prompts, summaries and progress bars | [REQ-T09-01](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md) |
+| A non-interactive mode that asks nothing | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
+| Plain output without a terminal, or with no colour | [REQ-T09-03](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md) |
+| Every terminal of Windows, macOS and Linux | [REQ-T09-04](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md) |
+| Narrow terminals | [REQ-T09-05](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md) |
+| Colours and icons in every output | [REQ-T09-07](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md), [D32](../../../docs/specs/06-decisions/product/d32-colourised-terminal-with-icons.md) |
 
 ## 💼 Business logic
 
@@ -62,8 +68,21 @@ goes with it. Its users are the people who run the command line and the scripts 
   an error, never its text
   ([REQ-T08-03](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md),
   [NFR-SEC-02](../../../docs/specs/05-non-functional/security.md#measure)).
-- **Plain output for machines and CI.** The rest of the kit, which comes with T0.09, keeps the output plain when no
-  person is watching ([t09-terminal-experience](../../../docs/specs/03-technical/t09-terminal-experience/README.md)).
+- **Rich or plain, decided in one place.** `ModeProbe` gives plain output when plain output was asked for, when nobody can
+  answer a prompt, when the output is not a terminal, when `NO_COLOR` is set, when `TERM` is `dumb`, or when the
+  output encoding is not UTF-8 ([REQ-T09-03](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)).
+- **Non-interactive mode asks nothing.** Nobody can answer a prompt when non-interactive mode is asked for, when the
+  `CI` variable is set, or when the input is not a terminal. A text prompt then refuses with
+  `SETerminalNonInteractiveError`, naming the option or key that answers it, which ends the command with exit code `2`.
+  A confirm prompt answers `ConfirmAnswer.UNATTENDED`, with nothing written or read
+  ([REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
+- **One theme and one icon set.** Every kind of line has one colour role, one emoji and one word, and an ASCII marker
+  that replaces the emoji in plain output, so the colours and icons are the same in every command
+  ([REQ-T09-07](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md),
+  [D32](../../../docs/specs/06-decisions/product/d32-colourised-terminal-with-icons.md)).
+- **Narrow terminals are wrapped.** Text is wrapped on spaces without cutting a word, and icons and wide letters count
+  as two columns. A terminal narrower than 40 columns is treated as of unknown width, so no wrapping is added
+  ([REQ-T09-05](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)).
 - **Typer and rich for the terminal** ([D2](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md)).
 
 ## ⚙️ How it works
@@ -78,21 +97,50 @@ flowchart LR
     report -->|cause and action, masked| err[stderr]
     report -->|exit code| stop[Process ends]
     flag[Root callback] -->|version flag| out[VersionFlag.show: stdout]
+    probe[ModeProbe] -->|plain or rich, interactive, width| console[TerminalConsole]
+    palette[ThemePalette] -->|styles| console
+    icons[ThemeIcons] -->|emoji or ASCII marker| console
+    console -->|wraps lines| wrapper[LineWrapper]
+    console -->|header, lines, tables| summary[SummaryTable]
+    text[TextPrompt, ChoicePrompt, MultipleChoicePrompt, ConfirmPrompt] -->|questions and answers| console
+    text -->|nobody can answer| refuse[SETerminalNonInteractiveError]
+    tracker[ProgressTracker] -->|live line and end lines| console
+    summary -->|answers and files to write| console
 ```
 
-1. **The level.** `LogSetup` reads `HSCAFFOLD_LOG_LEVEL` ([`log_setup.py`](log_setup.py)). It accepts `CRITICAL`,
-   `DEBUG`, `ERROR`, `INFO` and `WARNING`, in any case. An unset, empty or unknown value gives `WARNING`, and an
-   unknown one also logs a warning.
-2. **The handler.** `LogSetup.configure` puts one stderr handler on the `hscaffold` logger, replacing any handler it
-   added before, and attaches the mask to it. Logs of other loggers are not touched.
-3. **The mask.** [`secret_mask.py`](secret_mask.py) holds the registered secrets. `SecretMask.filter` masks the message,
-   the exception text and the stack of each record, the longest secret first, and replaces each with `***`.
-4. **The error.** `ErrorReport.guard` ([`error_report.py`](error_report.py)) runs the Typer application with the
-   program name. When it raises an `SEException`, `ErrorReport.write` writes its cause and its action on stderr, masked,
-   and returns its exit code.
-5. **The version.** [`version_flag.py`](version_flag.py) writes `hscaffold <version>` to standard output when the flag is
-   given, then calls the stop function, which ends the command with exit code `0`. When the flag is not given,
-   `VersionFlag.show` only logs a debug line and returns.
+1. **The mode.** `ModeProbe` ([`modes/mode_probe.py`](modes/mode_probe.py)) tells whether anyone can answer a prompt,
+   whether the output is plain, and the current width of the terminal, which is read each time and is unknown below 40
+   columns. The `COLUMNS` variable forces the width.
+2. **The theme and the icons.** [`themes/theme_palette.py`](themes/theme_palette.py) builds the rich theme, one style
+   per role of `ThemeRole`. [`themes/theme_icons.py`](themes/theme_icons.py) gives each `LineKind` its emoji, word,
+   ASCII marker and role, and each command its own emoji.
+3. **The console.** [`consoles/console.py`](consoles/console.py) `TerminalConsole` prints through rich when the output
+   is not plain, and as plain writes otherwise. It writes a header with a rule, lines behind their badge, wrapped text
+   and two-column tables. It replaces what the output encoding cannot hold, and never crashes on it.
+4. **The wrapping.** [`lines/line_wrapper.py`](lines/line_wrapper.py) `LineWrapper` wraps a text greedily on spaces to
+   the width, counting icons and wide letters as two columns.
+5. **The prompts.** [`prompts/prompt.py`](prompts/prompt.py) `Prompt` asks a question until it is answered, and
+   refuses with `SETerminalNonInteractiveError` when nobody can answer, and each prompt gives its `answer_from` option
+   or key in that error. `TextPrompt` answers with text, and `ConfirmPrompt` with `ConfirmAnswer`, which answers
+   `UNATTENDED` when nobody can. [`prompts/choices/`](prompts/choices/) holds `ChoicePrompt`, which takes one choice
+   typed by its value, ignoring case and shown as `(a/b/c)`, and `MultipleChoicePrompt`, which takes several choices
+   numbered from one to the count of choices.
+6. **The summaries.** [`summaries/summary_table.py`](summaries/summary_table.py) `SummaryTable` collects the answers,
+   each with its `harness.yaml` key, and the groups of files to write, then draws them under a title.
+7. **The progress.** [`progress/progress_tracker.py`](progress/progress_tracker.py) `ProgressTracker` runs steps one at a
+   time: `begin_step` shows the running step, `advance` counts its units, and `end_step` ends it as `done`, `failed` or
+   `skipped` (its `StepState`), and writes its line. The live line is redrawn at most a few times a second, and it
+   refuses an advance when no step is running, and a step begun while another runs.
+8. **The errors.** [`exceptions/terminal_errors.py`](exceptions/terminal_errors.py) holds the family `SETerminalError`
+   and its three errors: a prompt with nobody to answer it, which exits with `2`, a misused progress step, and an icon
+   asked for a command the set does not hold.
+9. **The logs and the errors.** [`log_setup.py`](log_setup.py), [`secret_mask.py`](secret_mask.py) and
+   [`error_report.py`](error_report.py) are described in the status above. `LogSetup` reads `HSCAFFOLD_LOG_LEVEL`
+   and puts one stderr handler on the `hscaffold` logger, `SecretMask` masks the registered secrets in every record, and
+   `ErrorReport.guard` writes an `SEException` on stderr and returns its exit code.
+10. **The version.** [`version_flag.py`](version_flag.py) writes `hscaffold <version>` to standard output when the flag is
+    given, then calls the stop function, which ends the command with exit code `0`. When the flag is not given,
+    `VersionFlag.show` only logs a debug line and returns.
 
 > [!NOTE]
 > `HscaffoldCommand.main` in [`commands/`](../commands/hscaffold_command.py) builds the `SecretMask`, configures
@@ -104,8 +152,10 @@ flowchart LR
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. It shows the four classes of the folder, `VersionFlag`,
-`SecretMask`, `LogSetup` and `ErrorReport`; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+and a dashed edge a link graphify inferred rather than read. It shows the classes of the folder, from `VersionFlag`,
+`SecretMask`, `LogSetup` and `ErrorReport` to the kit's `ModeProbe`, `TerminalConsole`, `ThemePalette`, `ThemeIcons`,
+`LineWrapper`, the prompts, `SummaryTable` and `ProgressTracker`. The [graph report](.graphify/GRAPH_REPORT.md) lists
+its communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/terminal
@@ -120,7 +170,17 @@ src/hscaffold/terminal/
 ├── error_report.py           # ErrorReport: writes an SE exception on stderr and returns its exit code
 ├── log_setup.py              # LogSetup: one stderr handler on the hscaffold logger, at HSCAFFOLD_LOG_LEVEL
 ├── secret_mask.py            # SecretMask: log filter that masks registered secrets as ***
-└── version_flag.py           # VersionFlag: writes the version for hscaffold --version
+├── version_flag.py           # VersionFlag: writes the version for hscaffold --version
+├── exceptions/               # SETerminalError and its errors: non-interactive, progress, unknown icon (T0.09)
+├── modes/                    # ModeProbe: plain or rich, interactive or not, and the width (T0.09)
+├── themes/                   # ThemePalette (the rich theme), ThemeIcons (emoji and markers), LineKind and ThemeRole
+├── lines/                    # LineWrapper: wraps text to the width, counting wide characters (T0.09)
+├── consoles/                 # TerminalConsole: the one place that writes headers, lines, tables and questions (T0.09)
+├── prompts/                  # Prompt and its answers: text, confirm (T0.09)
+│   ├── choices/              # ChoicePrompt and MultipleChoicePrompt (T0.09)
+│   └── enums.py              # ConfirmAnswer: yes, no or unattended
+├── summaries/                # SummaryTable: the answers and the files to write, before a write (T0.09)
+└── progress/                 # ProgressTracker and StepState: the steps and their live line (T0.09)
 ```
 
 ## 🚀 Usage
@@ -133,17 +193,53 @@ HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 The first command prints `hscaffold <version>` on standard output and exits. The second prints the same line, and its
 debug logs on standard error, so `2>/dev/null` gives a script the same output at any level.
 
+A command that uses the kit builds one console, asks its questions through it, and reports its steps:
+
+```python
+from hscaffold.terminal.consoles.console import TerminalConsole
+from hscaffold.terminal.progress.progress_tracker import ProgressTracker
+from hscaffold.terminal.prompts.prompt_text import TextPrompt
+from hscaffold.terminal.summaries.summary_table import SummaryTable
+
+console = TerminalConsole()
+console.header("init", "Set up the harness")
+name = TextPrompt(console, "Project name?", "project-name", default="my-project").ask()
+summary = SummaryTable(console, "Ready to write")
+summary.answer("project-name", name)
+summary.file_group("harness.yaml", 1)
+summary.show()
+tracker = ProgressTracker(console, total_steps=1)
+tracker.begin_step("Write files", total=1)
+tracker.advance()
+tracker.end_step()
+```
+
+When nobody can answer, `TextPrompt.ask` raises `SETerminalNonInteractiveError`, and `ConfirmPrompt.ask` returns
+`ConfirmAnswer.UNATTENDED`.
+Run `HSCAFFOLD_UPDATE_SNAPSHOTS=1` to rewrite the screen snapshots after a deliberate change to the output.
+
 ## ✅ Testing
 
 ```bash
 uv run pytest tests/terminal -n 2
 ```
 
+The tests mirror this folder under [`tests/terminal/`](../../../tests/terminal), with one folder per sub-folder. The
+screen snapshots of `tests/terminal/screens/` pin the rich and the plain output of each screen. They are rewritten by
+running the tests with `HSCAFFOLD_UPDATE_SNAPSHOTS=1`, and the new snapshots are then reviewed before they are committed.
+
 ## 📖 Related documentation
 
 - [t09-terminal-experience](../../../docs/specs/03-technical/t09-terminal-experience/README.md), the terminal kit.
-- [REQ-T01-04, logs on stderr and a stable stdout](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md).
+- [REQ-T09-01, rich prompts, summaries and progress bars](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md).
+- [REQ-T09-02, a non-interactive mode that asks nothing](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
+- [REQ-T09-03, plain output without a terminal or with no colour](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md).
+- [REQ-T09-04, every terminal of Windows, macOS and Linux](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md).
+- [REQ-T09-05, narrow terminals](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md).
 - [REQ-T09-06, errors that say what to do](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md).
+- [REQ-T09-07, colours and icons in every output](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md).
+- [D32, a colourised terminal with icons](../../../docs/specs/06-decisions/product/d32-colourised-terminal-with-icons.md).
+- [REQ-T01-04, logs on stderr and a stable stdout](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md).
 - [REQ-T08-03, no credential in a configuration file or a log](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md).
 - [I-T01-01, the command line](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 - [NFR-SEC-02, security measures](../../../docs/specs/05-non-functional/security.md#measure).

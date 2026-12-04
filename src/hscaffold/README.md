@@ -21,8 +21,10 @@
 > error report of [`terminal/`](terminal/README.md). T0.06 adds [`config/`](config/README.md) and
 > [`models/config/`](models/config/README.md), the reader and the writer of `harness.yaml`, and T0.07 adds
 > [`registry/`](registry/README.md) and [`models/registry/`](models/registry/), the discovery of packs and adapters
-> through entry points. Every other folder holds an empty package, filled by the technical
-> capability named in its row below.
+> through entry points. T0.09 delivers the terminal kit of [`terminal/`](terminal/README.md): one theme and one icon
+> set, the console, the prompts, the summaries and the progress tracker, with the rich or plain output and the
+> non-interactive mode. Every other folder holds an empty package, filled by the technical capability named in its row
+> below.
 
 ## 📑 Table of contents
 
@@ -117,7 +119,7 @@ src/hscaffold/
 ├── __init__.py               # Makes the package importable
 ├── commands/                 # One Typer command class per command: HscaffoldCommand, PackageVersion (T0.05)
 ├── exceptions/               # The three roots of the errors and their exit codes (T0.08)
-├── terminal/                 # Version flag, log set-up, secret mask and error report (T0.05, T0.08); the rich kit with T0.09
+├── terminal/                 # Version flag, log set-up, secret mask, error report (T0.05, T0.08); theme, console, prompts, summaries, progress (T0.09)
 ├── models/                   # The Pydantic models by domain and entity, with their enums and exceptions (D37)
 ├── config/                   # Reading, validating and writing harness.yaml (technical capability T1)
 ├── registry/                 # Discovery of packs and adapters through entry points (T1)

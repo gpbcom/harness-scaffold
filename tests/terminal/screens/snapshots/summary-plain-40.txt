@@ -1,0 +1,10 @@
+Summary
+Answers
+project.name: my-app
+git.host: github
+git.main-branch: master
+ai-tools: claude-code, gemini-cli
+Files to write
+Claude Code (project): 38 files
+Specifications: 12 files
+Rules: 1 file

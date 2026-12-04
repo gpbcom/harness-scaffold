@@ -1,0 +1,5 @@
+Write these files now? [Y/n]
+> maybe
+[!] warning Answer y or n.
+Write these files now? [Y/n]
+> YES

@@ -1,0 +1,82 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from typing import Annotated, ClassVar, Optional
+
+# Third-party imports
+import typer
+
+# First-party imports
+from hscaffold.commands.package_version import PackageVersion
+from hscaffold.terminal.version_flag import VersionFlag
+
+
+class HscaffoldCommand:
+    """Root command class of ``hscaffold``, with its Typer application and the console-script entry.
+
+    Attributes:
+        NAME (str): Name of the command line.
+        HELP (str): Help of the command line.
+        VERSION_HELP (str): Help of the ``--version`` option.
+        version (PackageVersion): Reader of the installed version.
+        logger (Logger): Logger of the command.
+    """
+
+    NAME: ClassVar[str] = "hscaffold"
+    HELP: ClassVar[str] = "Battle-tested AI-agent harness and full SDLC for spec-driven development."
+    VERSION_HELP: ClassVar[str] = "Print the version and exit."
+
+    def __init__(self, version: Optional[PackageVersion] = None, logger: Optional[Logger] = None) -> None:
+        """Create the command.
+
+        Args:
+            version (Optional[PackageVersion]): Reader of the version, a default one when ``None``.
+            logger (Optional[Logger]): Logger to use, a default one when ``None``.
+        """
+        self.logger = logger if logger else getLogger(__name__)
+        self.version = version or PackageVersion(self.logger)
+
+    # ------------------------------------------------------------------
+    # Internal Helpers Methods
+    # ------------------------------------------------------------------
+
+    def _root(
+        self,
+        ctx: typer.Context,
+        version: Annotated[bool, typer.Option("--version", help=HscaffoldCommand.VERSION_HELP, is_eager=True)] = False,
+    ) -> None:
+        """Run the root callback, which handles ``--version``.
+
+        Args:
+            ctx (typer.Context): Context of the invocation.
+            version (bool): Whether ``--version`` was given.
+        """
+        self.logger.debug("Root callback, version flag %s.", version)
+        VersionFlag(self.NAME, self.version.read(), self.logger).show(version, ctx.exit)
+
+    # ------------------------------------------------------------------
+    # Publicly Exposed Methods
+    # ------------------------------------------------------------------
+
+    def application(self) -> typer.Typer:
+        """Build the Typer application.
+
+        Returns:
+            typer.Typer: The application, with no sub-command yet.
+        """
+        app = typer.Typer(
+            name=self.NAME,
+            help=self.HELP,
+            add_completion=False,
+            no_args_is_help=True,
+            pretty_exceptions_show_locals=False,
+        )
+        app.callback(invoke_without_command=True, help=self.HELP)(self._root)
+        self.logger.debug("Built the %s application.", self.NAME)
+        return app
+
+    @classmethod
+    def main(cls) -> None:
+        """Run the command line, as the console script does."""
+        cls().application()(prog_name=cls.NAME)

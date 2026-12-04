@@ -1,5 +1,131 @@
-# ⚙️ `hscaffold/`
+<p align="center">
+  <h1 align="center">⚙️ <code>hscaffold/</code></h1>
+</p>
 
-The `hscaffold` package: the engine, the first-party language packs and the adapters, in one installable package whose packs and adapters register through the same entry points a third-party package uses.
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Typer" src="https://img.shields.io/badge/cli-Typer-009688">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
 
-Specified in [repository-layout](../../docs/specs/03-technical/repository-layout.md). Filled from T0.05 of the [roadmap](../../docs/specs/00-vision/roadmap/README.md) on.
+<p align="center">
+  <b>The <code>hscaffold</code> package</b> is the <b>engine</b> of Harness-Scaffold, with its first-party language
+  packs and adapters, in <b>one installable package</b>. Its packs and adapters register through the same entry points
+  a third-party package uses.
+</p>
+
+> [!NOTE]
+> **Status:** T0.05 builds the package's one command, `hscaffold --version` and `hscaffold --help`, in
+> [`commands/`](commands/README.md), and the `--version` flag in [`terminal/`](terminal/README.md). Every other folder
+> holds an empty package, filled by the technical capability named in its row below.
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [🚀 Usage](#-usage)
+- [✅ Testing](#-testing)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+`hscaffold` is the Python package that the `hscaffold` command runs. It holds the engine, the packs that know a
+language, and the adapters that talk to a git host, a project manager or an AI tool. It is laid out as in the
+[repository layout](../../docs/specs/03-technical/repository-layout.md), one package under `src/hscaffold/`, and it
+is the only package of the repository's `src/`.
+
+It is built by [`pyproject.toml`](../../pyproject.toml), which declares the console script, and tested from
+[`tests/`](../../tests), which mirrors the package folder by folder.
+
+| Delivers | Specification |
+| --- | --- |
+| One installable package with one console script | [REQ-T01-01](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md) |
+| Packs and adapters that register through entry points, as third-party ones do | [REQ-T01-05](../../docs/specs/03-technical/t01-engine-core/README.md) |
+
+## 💼 Business logic
+
+- **One package to install and to update.** A company runs one `hscaffold` command on every machine and in CI, with
+  no second package to keep in step ([REQ-T01-01](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md)).
+- **Packs and adapters are replaceable.** A first-party pack or adapter uses the same plugin interface as a third-party
+  one, so a company can add its own without changing the engine
+  ([repository layout](../../docs/specs/03-technical/repository-layout.md)).
+- **The command line is one contract.** Standard output and exit codes are what scripts rely on
+  ([I-T01-01](../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)).
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    script[hscaffold console script] --> commands[commands/ HscaffoldCommand]
+    commands --> terminal[terminal/ VersionFlag]
+    commands --> version[commands/ PackageVersion]
+    commands -.->|later tickets| modules[modules/]
+    modules -.-> packs[packs/]
+    modules -.-> adapters[adapters/]
+```
+
+1. **The console script.** `pyproject.toml` points `hscaffold` at `HscaffoldCommand.main` in
+   [`commands/hscaffold_command.py`](commands/hscaffold_command.py), so nothing needs a module-level entry.
+2. **The command.** [`commands/`](commands/README.md) builds the Typer application and its root callback, which hands
+   `--version` to [`terminal/`](terminal/README.md).
+3. **The version.** [`commands/package_version.py`](commands/package_version.py) reads the installed metadata of the
+   distribution.
+4. **The folders still empty.** `config/`, `registry/`, `orchestrator/`, `managed/`, `credentials/`, `modules/`,
+   `packs/` and `adapters/` hold only their package files. The dashed arrows above show where later tickets connect
+   them, and are not built yet.
+
+## 🕸️ Code graph
+
+![graphify graph of hscaffold](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of the package, its tests left
+out, and is redrawn with the package's folders at each ticket's integration (TKT-29). Its most connected nodes are
+listed in the [graph report](.graphify/GRAPH_REPORT.md), which lists its communities. The graphs of the folders are in
+their own READMEs: [`commands/`](commands/README.md) and [`terminal/`](terminal/README.md).
+
+## 📁 Structure
+
+```text
+src/hscaffold/
+├── __init__.py               # Makes the package importable
+├── commands/                 # One Typer command class per command: HscaffoldCommand, PackageVersion (T0.05)
+├── terminal/                 # The rich kit: VersionFlag now, the rest with T0.09
+├── config/                   # The harness.yaml models and their validation (technical capability T1)
+├── registry/                 # Discovery of packs and adapters through entry points (T1)
+├── managed/                  # Templates, rendering, manifest, overrides and drift (T7)
+├── credentials/              # Keyring and environment variables (T8)
+├── orchestrator/             # Task graph, agent runs, worktrees, hand-offs and progress (T6)
+├── modules/                  # The features: setup, adoption, lifecycle, specs, tickets, board, rules, qa (F1 to F8)
+├── packs/                    # Language packs: python and typescript (T2)
+└── adapters/                 # git, pm and ai adapters, each with its templates (T3, T4, T5)
+```
+
+## 🚀 Usage
+
+After `uv sync`, from the repository root:
+
+```bash
+uv run hscaffold --version
+uv run hscaffold --help
+```
+
+## ✅ Testing
+
+```bash
+uv run pytest tests/commands tests/terminal -n 2
+```
+
+The tests of the package mirror its folders under [`tests/`](../../tests).
+
+## 📖 Related documentation
+
+- [Repository layout](../../docs/specs/03-technical/repository-layout.md), which gives the tree of the package.
+- [t01-engine-core](../../docs/specs/03-technical/t01-engine-core/README.md), the engine's technical capability.
+- [t09-terminal-experience](../../docs/specs/03-technical/t09-terminal-experience/README.md), the terminal kit.
+- [D2, Python with Rich and Typer](../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md) and
+  [D16, the names Harness-Scaffold and hscaffold](../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md).
+
+<p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

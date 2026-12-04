@@ -12,7 +12,8 @@ class EntityFolderScanner(RuleScanner):
 
     The feature folder is the first folder below ``src/hscaffold/``, or the second below ``modules/`` and ``packs/``,
     or the third below ``adapters/``. Files directly in a feature folder are about no entity. A folder's entity is its
-    name made singular, and a file belongs to it when its name, without ``test_``, starts with it.
+    name made singular, and a file belongs to it when its name, without ``test_``, starts with it. A domain's
+    ``exceptions/`` folder holds the grouped files of its models and families, which ``exception-shape`` judges.
     """
 
     EXEMPT_FILES: ClassVar[FrozenSet[str]] = frozenset({"__init__.py", "conftest.py", "helpers.py", "enums.py"})
@@ -29,6 +30,8 @@ class EntityFolderScanner(RuleScanner):
 
     def _breach(self, path: Path) -> Optional[str]:
         if path.name in self.EXEMPT_FILES or self.relative(path.parent) in NO_ENTITY_FOLDERS:
+            return None
+        if path.parent.name == "exceptions":
             return None
         parts = path.relative_to(self.root / SOURCE_FOLDER).parts
         rest = parts[self.DEEP_CONTAINERS.get(parts[0], 1) :]

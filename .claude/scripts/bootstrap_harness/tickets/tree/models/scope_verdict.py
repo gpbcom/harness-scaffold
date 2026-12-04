@@ -11,9 +11,11 @@ class ScopeVerdict:
 
     Attributes:
         added (Dict[str, str]): Each new path under a folder the task owns, with the task of the plan it is added to.
-        refused (Dict[str, str]): Each path never applied, with its owner: another task of the plan, another open
-            ticket, or nothing for a new path outside the task's folders.
-        reasons (Dict[str, str]): Why each refused path is refused, in a few words.
+        refused (Dict[str, str]): Each path that refuses the whole hand-off, with its owner: another task of the plan
+            for a path new in the ticket, another open ticket, or nothing for a new path outside the task's folders.
+        sent (Dict[str, str]): Each existing file another task of the plan owns, with that task: never applied, and
+            sent to its owner, while the rest of the hand-off is applied (L-69).
+        reasons (Dict[str, str]): Why each refused or sent path is not applied, in a few words.
 
     Notes:
         A path the task lists, and an existing file no task of the plan owns, are in none of them: they are applied as
@@ -22,4 +24,5 @@ class ScopeVerdict:
 
     added: Dict[str, str] = field(default_factory=dict)
     refused: Dict[str, str] = field(default_factory=dict)
+    sent: Dict[str, str] = field(default_factory=dict)
     reasons: Dict[str, str] = field(default_factory=dict)

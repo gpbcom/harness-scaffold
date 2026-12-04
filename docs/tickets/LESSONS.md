@@ -67,6 +67,8 @@ happened, so that each problem is closed once and never met twice
 | [L-65](#l-65) | 2026-12-04 | roadmap_gantt.py pilots lists pilots that are already merged | 🟢 Closed |
 | [L-66](#l-66) | 2026-12-04 | A workflow run whose session process died stays live | 🟢 Closed |
 | [L-67](#l-67) | 2026-12-04 | Local checks ran pytest outside GitHub Actions' environment | 🟢 Closed |
+| [L-68](#l-68) | 2026-12-04 | The verifier blamed one failing test on every file a dumped text named | 🟢 Closed |
+| [L-69](#l-69) | 2026-12-04 | A refused hand-off dropped the in-scope fix it carried | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -672,3 +674,32 @@ happened, so that each problem is closed once and never met twice
   environment.
 - **Test:** `tests/harness/checks/runs/test_checks_python.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-68"></a>L-68: The verifier blamed one failing test on every file a dumped text named
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.11, 2026-12-04
+- **What happened:** A failing test quoted the whole README in its assertion, with escaped newlines, so the verifier
+  read every path the README mentions as a failing file and sent three implementers to mkdocs.yml, pyproject.toml and
+  uv.lock, all blocked.
+- **Cause:** failing_files read the paths of the whole E line, quoted text included, so a test that compares a
+  document's text blamed every file the document names.
+- **Fix:** FailingFiles drops quoted text and escaped newlines from a failure's lines before it reads their paths: the
+  test's own source line and its traceback still name the failing files.
+- **Test:** `tests/harness/checks/failures/test_checks_dumped_text.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-69"></a>L-69: A refused hand-off dropped the in-scope fix it carried
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.09 K16, 2026-12-04
+- **What happened:** A fix brief told K16 to regenerate the snapshots, which wrote K17's 42 files: integrate refused the
+  whole hand-off, dropped K16's own tracker fix, and still counted K16 as done; the fix was applied by hand from its
+  refused patch.
+- **Cause:** TaskScope refused a hand-off as a whole for any file outside the task's scope, even an existing file
+  another task of the same ticket owns, which its owner can simply be sent.
+- **Fix:** An existing file another task owns is left out of the hand-off and sent to its owner (the sent key of
+  integrate, a fix round for that owner in ticket-run.js); the rest is applied. A new path out of scope, or a file
+  another open ticket holds, still refuses the whole hand-off.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_whole_handoffs.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

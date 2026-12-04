@@ -26,10 +26,15 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   fixer's `blocked_by`: `integrate` never applies a file of another task, nor a new path outside the task's folders
   (an existing sub-folder it does not own, another folder, the repository root), and lists it under `refused` with
   its reason.
-- **A hand-off is never half-applied.** When any path of a hand-off (either side of a rename, an addition, a deletion)
-  is out of its task's scope, `integrate` applies nothing of it and lists its task under `blocked_handoffs`, each
-  such path in `blocked_by`, and the workflow takes the task as blocked by them: a path another task owns goes to its
-  owner before one retry, a path no task owns stops the run for a plan change (L-44).
+- **An existing file of another task is sent to it, and the rest is applied** (L-69). `integrate` leaves the file out,
+  lists it under `sent` with its owner and the patch to read, and integrates the rest of the hand-off; the workflow
+  writes an event and sends the file to its owner in a fix round, without retrying the task. In T0.09 K16's fix came
+  with 42 snapshots of K17, and refusing the whole hand-off lost the fix twice.
+- **A hand-off with a new path it may not add is never half-applied.** When a path of a hand-off new in the ticket
+  (either side of a rename, an addition) is out of its task's scope, `integrate` applies nothing of it and lists its
+  task under `blocked_handoffs`, each such path and each file it would have sent in `blocked_by`, and the workflow
+  takes the task as blocked by them: a path another task owns goes to its owner before one retry, a path no task owns
+  stops the run for a plan change (L-44). The applied part could import the new path (T1.12).
 - Only files of tasks of earlier waves are sent: a file a later wave writes is missing, not wrong. The others are
   logged and left to the retry.
 - **A blocking file that no task of the plan owns stops the run at once** (L-44): the blocked task is not retried,
@@ -85,7 +90,8 @@ a new path outside the task's folders, a file of another task or a path another 
 `tests/harness/workflows/blockers/test_fixer_new_files.py` fails when a fixer is not told it may add files under its
 task's folders and nothing else, or when a path `integrate` added does not go to its task in the next fix round;
 `tests/harness/ticket_tree/fixer_files/test_ticket_tree_whole_handoffs.py` fails when any part of a hand-off with a
-path out of its task's scope (a new file, a rename target, another task's file) is applied, or when an in-scope
-hand-off or a fixer's new file under its own folder is not, and
-`tests/harness/workflows/blockers/test_refused_handoffs.py` fails when the task of a hand-off refused as a whole is not
-sent to the owner of its path before one retry, or not stopped for a plan change when no task owns it.
+new path out of its task's scope (a new file, a rename target) is applied, when an existing file of another task is
+applied or its hand-off's rest is not, or when an in-scope hand-off or a fixer's new file under its own folder is not,
+and `tests/harness/workflows/blockers/test_refused_handoffs.py` fails when the task of a hand-off refused as a whole is
+not sent to the owner of its path before one retry, not stopped for a plan change when no task owns it, or when a file
+left out of an applied hand-off does not go to its owner without a retry.

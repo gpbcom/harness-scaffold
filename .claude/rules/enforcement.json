@@ -316,6 +316,11 @@
     "kind": "test",
     "path": "tests/harness/checks/runs/test_checks_python.py",
     "what": "every pytest of the done check runs with GitHub Actions' variables (CI, GITHUB_ACTIONS), the engine, harness and convention tests alike, so a test that fails only in CI fails here (L-67)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/failures/test_checks_dumped_text.py",
+    "what": "a failure whose assertion quotes a whole document blames only the files of its own source line and traceback, never every path the quoted text names (L-68)"
    }
   ],
   "TKT-7": [
@@ -937,6 +942,11 @@
     "kind": "test",
     "path": "tests/harness/workflows/blockers/test_refused_handoffs.py",
     "what": "the task of a hand-off refused as a whole is blocked by its paths: one another task owns goes to that owner before one retry, one no task owns stops the run for a plan change, in a wave and in a fix round"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_whole_handoffs.py",
+    "what": "an existing file another task owns is left out of a hand-off and sent to its owner while the rest is applied; a new path out of scope still refuses the whole hand-off (L-69)"
    }
   ],
   "TKT-20": [

@@ -44,12 +44,17 @@ class TicketIntegrator:
           ``derived``.
         - **A hand-off's file its task does not list is judged against the plan** (TKT-19): a new path under the
           task's own folders (a fixer's new module, or its own files moved to a new sub-folder) is applied, appended
-          to the task's ``files`` in ``PLAN.md`` and written in 📝 Events, listed under ``added``; a file of another
-          task, or a new path outside the task's folders, is never applied and is listed under ``refused`` with its
-          reason. Integrated again, an added path is the task's own and is added nothing twice (TKT-23).
-        - **A hand-off is never half-applied** (TKT-19): when one of its paths is refused (either side of a rename, an
-          addition, a deletion), nothing of it is applied, its task is not recorded as integrated, and it is listed
-          under ``blocked_handoffs`` with each refused path in ``blocked_by``, the patch kept in ``refused/``. In T1.12
+          to the task's ``files`` in ``PLAN.md`` and written in 📝 Events, listed under ``added``; a new file of
+          another task, or a new path outside the task's folders, is never applied and is listed under ``refused``
+          with its reason. Integrated again, an added path is the task's own and is added nothing twice (TKT-23).
+        - **An existing file another task of the plan owns is sent to that task** (L-69): it is never applied, it is
+          listed under ``sent`` with its owner, and the rest of the hand-off is integrated, so that a correct change is
+          not lost with a file it should not have touched (T0.09: K16's fix and 42 snapshots of K17). The patch, kept
+          in ``applied/``, still holds the owner's part for it to read.
+        - **A hand-off with a new path it may not add is never half-applied** (TKT-19): when one of its paths is
+          refused (either side of a rename, an addition), nothing of it is applied, its task is not recorded as
+          integrated, and it is listed under ``blocked_handoffs`` with each refused or sent path in ``blocked_by``, the
+          patch kept in ``refused/``. In T1.12
           K27's router was applied without the module it imports, outside K27's files, and a fixer's edits to the
           importers of ``service/agent_run/`` without the renames that made that folder: the tree no longer loaded.
     """
@@ -104,14 +109,46 @@ class TicketIntegrator:
         Returns:
             List[JsonTypes.Value]: One entry per refused path, with its task, its owner and, for the plan's, its
             reason.
+
+        Notes:
+            A file sent to its owner is refused only with its whole hand-off: otherwise it is listed under ``sent``.
         """
         self.logger.debug("Refusals: task %s, %d foreign.", task, len(foreign))
         entries: List[JsonTypes.Value] = []
         for name, owner in sorted(foreign.items()):
             entries.append({"task": task, "file": name, "owner": owner})
-        for name, owner in sorted(verdict.refused.items()):
+        whole = {**verdict.refused, **verdict.sent} if verdict.refused else {}
+        for name, owner in sorted(whole.items()):
             entries.append({"task": task, "file": name, "owner": owner, "reason": verdict.reasons[name]})
         return entries
+
+    def _sent(self, task: str, verdict: ScopeVerdict, patch: Path) -> List[JsonTypes.Value]:
+        """Return the files of an applied hand-off that go to their owner instead, each with what to change.
+
+        Args:
+            task (str): The task ID of the hand-off.
+            verdict (ScopeVerdict): The judgement of the hand-off.
+            patch (Path): Where the applied patch, with the owners' parts, is kept.
+
+        Returns:
+            List[JsonTypes.Value]: One entry per sent file: the task, the file, its owner and the problem to fix.
+        """
+        if verdict.sent:
+            self.logger.warning(
+                "Applied the hand-off of %s without %d files of other tasks, sent to their owners (TKT-19).",
+                task,
+                len(verdict.sent),
+            )
+        return [
+            {
+                "task": task,
+                "file": name,
+                "owner": owner,
+                "problem": f"{task} changed this file of {owner} with its own work: its change was not applied. "  # noqa: E501
+                f"Read it in {patch} and make it if {owner}'s work needs it.",
+            }
+            for name, owner in sorted(verdict.sent.items())
+        ]
 
     def _block(
         self, top: Path, folder: Path, task: str, meta: JsonTypes.Object, verdict: ScopeVerdict
@@ -151,7 +188,7 @@ class TicketIntegrator:
                 "problem": f"Out of the scope of {task}: {verdict.reasons[name]}. "  # noqa: E501
                 f"Nothing of its hand-off was applied, kept in {kept}.",
             }
-            for name in sorted(verdict.refused)
+            for name in sorted({**verdict.refused, **verdict.sent})
         ]
         self.logger.warning(
             "Applied nothing of the hand-off of %s: %d paths out of its scope (TKT-19).", task, len(blocked_by)
@@ -191,8 +228,9 @@ class TicketIntegrator:
 
         Returns:
             Tuple[JsonTypes.Object, int]: The tasks integrated, the conflicts, the files refused, the hand-offs
-            refused as a whole with what blocks each, the paths added to their task, the tasks left, the derived files
-            written again and the tree of the integrated work; and 1 on a conflict, else 0.
+            refused as a whole with what blocks each, the paths added to their task, the files sent to their owners,
+            the tasks left, the derived files written again and the tree of the integrated work; and 1 on a conflict,
+            else 0.
 
         Raises:
             SETicketTreeError: When ``.rej`` files are left, or a task has no hand-off.
@@ -210,6 +248,7 @@ class TicketIntegrator:
         refused: List[JsonTypes.Value] = []
         blocked: List[JsonTypes.Value] = []
         added: List[JsonTypes.Value] = []
+        sent: List[JsonTypes.Value] = []
         remaining = list(tasks)
         containers = self.derived.container_folders(top)
         applied_names: List[str] = []
@@ -242,7 +281,7 @@ class TicketIntegrator:
                 blocked.append(self._block(top, folder, task, meta, verdict))
                 remaining.pop(0)
                 continue
-            excluded = [f"--exclude={name}" for name in [*foreign, *derived]]
+            excluded = [f"--exclude={name}" for name in [*foreign, *derived, *verdict.sent]]
             if not resolved and patch.stat().st_size:
                 apply = ["apply", "--binary", "--whitespace=nowarn", *excluded]
                 code, _ = self.git.command(top, *apply, "--check", str(patch), check=False)
@@ -254,11 +293,13 @@ class TicketIntegrator:
                 self.git.command(top, *apply, str(patch))
             refused.extend(self._refusals(task, foreign, verdict))
             added.extend(dict(entry) for entry in self.additions.record(top, ticket, verdict.added))
-            kept = [name for name in names if name not in foreign]
+            kept = [name for name in names if name not in foreign and name not in verdict.sent]
             applied = folder / self.states.APPLIED
             applied.mkdir(parents=True, exist_ok=True)
             number = len(list(applied.glob("*.patch"))) + 1
-            patch.replace(applied / f"{number:03d}-{self.states.slug(task)}.patch")
+            kept_patch = applied / f"{number:03d}-{self.states.slug(task)}.patch"
+            patch.replace(kept_patch)
+            sent.extend(self._sent(task, verdict, kept_patch))
             if meta_path.is_file():
                 meta_path.replace(applied / f"{number:03d}-{self.states.slug(task)}.json")
             integrated = state.get("integrated")
@@ -285,6 +326,7 @@ class TicketIntegrator:
             "refused": refused,
             "blocked_handoffs": blocked,
             "added": added,
+            "sent": sent,
             "remaining": list(remaining),
             "derived": list(written),
             "tree": state.get("tree") or "",

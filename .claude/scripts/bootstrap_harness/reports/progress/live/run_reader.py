@@ -70,7 +70,7 @@ class RunReader:
         self.reader = reader if reader else TranscriptReader(self.logger)
         self.paths = paths if paths else ProgressPaths(self.reader, logger=self.logger)
         self.formatter = formatter if formatter else ProgressFormat(self.logger)
-        self.sessions = sessions if sessions else SessionProcesses(self.logger)
+        self.sessions = sessions if sessions else SessionProcesses()
 
     ############################
     # Internal Helpers Methods #

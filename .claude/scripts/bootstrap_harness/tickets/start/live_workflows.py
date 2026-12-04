@@ -58,7 +58,7 @@ class LiveWorkflows:
             logger (Optional[Logger]): Logger instance.
         """
         self.logger = logger if logger else getLogger(__name__)
-        self.sessions = sessions if sessions else SessionProcesses(self.logger)
+        self.sessions = sessions if sessions else SessionProcesses()
 
     ############################
     # Internal Helpers Methods #

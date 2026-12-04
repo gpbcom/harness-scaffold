@@ -1,36 +1,45 @@
 # Graph Report - hscaffold
 
 ## Corpus Check
-- 52 files · ~2,686 words
+- 85 files · ~6,952 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 195 nodes · 209 edges · 50 communities (1 shown, 49 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 12 edges (avg confidence: 0.94)
+- 426 nodes · 531 edges · 73 communities (8 shown, 65 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- ExitCode
-- HscaffoldCommand
+- HarnessConfig
 - SecretMask
-- runnable_factory.py
+- HscaffoldCommand
+- SEInvalidHarnessConfigException
+- ExitCode
+- AiToolConfig
+- HarnessSection
+- GitConfig
 - AsyncRunnable
+- runnable_factory.py
+- SEHarnessFileError
 - Runnable
-- LogSetup
+- SEInvalidGitConfigException
+- ProjectManagementConfig
+- SEInvalidProjectManagementConfigException
+- ProjectConfig
 - VersionFlag
-- BaseRunnable
+- SEInvalidProjectConfigException
 
 ## God Nodes (most connected - your core abstractions)
-1. `SecretMask` - 12 edges
-2. `HscaffoldCommand` - 11 edges
-3. `ExitCode` - 11 edges
-4. `SEException` - 10 edges
-5. `LogSetup` - 9 edges
-6. `AsyncRunnable` - 8 edges
-7. `Runnable` - 8 edges
-8. `ErrorReport` - 8 edges
-9. `PackageVersion` - 6 edges
-10. `BaseRunnable` - 6 edges
+1. `HarnessConfig` - 15 edges
+2. `SEInvalidHarnessConfigException` - 14 edges
+3. `HarnessSection` - 14 edges
+4. `SecretMask` - 12 edges
+5. `HscaffoldCommand` - 11 edges
+6. `ExitCode` - 11 edges
+7. `SEException` - 10 edges
+8. `GitConfig` - 10 edges
+9. `LogSetup` - 9 edges
+10. `HarnessConfigLoader` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `HscaffoldCommand` --uses--> `ErrorReport`  [INFERRED]
@@ -41,35 +50,63 @@
   commands/hscaffold_command.py → terminal/secret_mask.py
 - `HscaffoldCommand` --uses--> `VersionFlag`  [INFERRED]
   commands/hscaffold_command.py → terminal/version_flag.py
-- `ErrorReport` --uses--> `ExitCode`  [INFERRED]
-  terminal/error_report.py → exceptions/enums.py
+- `SEHarnessFileError` --inherits--> `SEError`  [EXTRACTED]
+  config/exceptions/harness_file_errors.py → exceptions/base_exceptions.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (50 total, 49 thin omitted)
+## Communities (73 total, 65 thin omitted)
 
-### Community 0 - "ExitCode"
+### Community 1 - "HarnessConfig"
+Cohesion: 0.08
+Nodes (3): HarnessConfigLoader, HarnessConfig, ModulesConfig
+
+### Community 4 - "SEInvalidHarnessConfigException"
 Cohesion: 0.10
+Nodes (12): SEAiToolConfigInvalidId, SEAiToolConfigInvalidScope, SEInvalidAiToolConfigException, SEHarnessConfigCredential, SEHarnessConfigInvalidAiTools, SEHarnessConfigInvalidLanguages, SEHarnessConfigInvalidSection, SEHarnessConfigMissingKey (+4 more)
+
+### Community 5 - "ExitCode"
+Cohesion: 0.11
 Nodes (5): SEError, SEException, SEInvalidModelException, ExitCode, ErrorReport
 
+### Community 6 - "AiToolConfig"
+Cohesion: 0.11
+Nodes (4): AiToolConfig, AiToolId, AiToolScope, ProjectManagementTool
+
+### Community 11 - "SEHarnessFileError"
+Cohesion: 0.23
+Nodes (5): SEHarnessFileError, SEHarnessFileMissing, SEHarnessFileUnparsable, SEHarnessFileUnreadable, SEHarnessFileUnwritable
+
+### Community 13 - "SEInvalidGitConfigException"
+Cohesion: 0.25
+Nodes (5): SEGitConfigInvalidDevelopmentBranch, SEGitConfigInvalidHost, SEGitConfigInvalidMainBranch, SEGitConfigSameBranches, SEInvalidGitConfigException
+
+### Community 15 - "SEInvalidProjectManagementConfigException"
+Cohesion: 0.31
+Nodes (4): SEInvalidProjectManagementConfigException, SEProjectManagementConfigInvalidProject, SEProjectManagementConfigInvalidSite, SEProjectManagementConfigInvalidTool
+
+### Community 18 - "SEInvalidProjectConfigException"
+Cohesion: 0.38
+Nodes (3): SEInvalidProjectConfigException, SEProjectConfigInvalidDescription, SEProjectConfigInvalidName
+
 ## Knowledge Gaps
-- **49 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **65 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `HscaffoldCommand` connect `HscaffoldCommand` to `ExitCode`, `typing`, `SecretMask`, `LogSetup`, `VersionFlag`?**
-  _High betweenness centrality (0.180) - this node is a cross-community bridge._
+- **Why does `HarnessConfig` connect `HarnessConfig` to `typing`, `AiToolConfig`, `HarnessSection`, `GitConfig`, `ProjectManagementConfig`, `ProjectConfig`?**
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
+- **Are the 6 inferred relationships involving `HarnessConfig` (e.g. with `HarnessConfigLoader` and `AiToolConfig`) actually correct?**
+  _`HarnessConfig` has 6 INFERRED edges - model-reasoned connections that need verification._
+- **Should `typing` be split into smaller, more focused modules?**
+  _Cohesion score 0.07777777777777778 - nodes in this community are weakly interconnected._
+- **Why does `HarnessSection` connect `HarnessSection` to `typing`, `HarnessConfig`, `AiToolConfig`, `GitConfig`, `ProjectManagementConfig`, `ProjectConfig`?**
+  _High betweenness centrality (0.078) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `SecretMask` (e.g. with `HscaffoldCommand` and `ErrorReport`) actually correct?**
   _`SecretMask` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **Should `ExitCode` be split into smaller, more focused modules?**
-  _Cohesion score 0.10256410256410256 - nodes in this community are weakly interconnected._
-- **Why does `SecretMask` connect `SecretMask` to `ExitCode`, `HscaffoldCommand`, `typing`, `LogSetup`?**
-  _High betweenness centrality (0.124) - this node is a cross-community bridge._
-- **Are the 5 inferred relationships involving `HscaffoldCommand` (e.g. with `PackageVersion` and `ErrorReport`) actually correct?**
-  _`HscaffoldCommand` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **Should `HscaffoldCommand` be split into smaller, more focused modules?**
-  _Cohesion score 0.09057971014492754 - nodes in this community are weakly interconnected._
-- **Why does `ErrorReport` connect `ExitCode` to `HscaffoldCommand`, `typing`, `SecretMask`?**
-  _High betweenness centrality (0.118) - this node is a cross-community bridge._
+- **Should `HarnessConfig` be split into smaller, more focused modules?**
+  _Cohesion score 0.07899159663865546 - nodes in this community are weakly interconnected._
+- **Why does `GitConfig` connect `GitConfig` to `typing`, `HarnessConfig`, `HarnessSection`?**
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._

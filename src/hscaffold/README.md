@@ -18,7 +18,10 @@
 > **Status:** T0.05 builds the package's one command, `hscaffold --version` and `hscaffold --help`, in
 > [`commands/`](commands/README.md), and the `--version` flag in [`terminal/`](terminal/README.md). T0.08 adds the
 > three roots of the exceptions, [`exceptions/`](exceptions/README.md), and the log set-up, the secret mask and the
-> error report of [`terminal/`](terminal/README.md). Every other folder holds an empty package, filled by the technical
+> error report of [`terminal/`](terminal/README.md). T0.06 adds [`config/`](config/README.md) and
+> [`models/config/`](models/config/README.md), the reader and the writer of `harness.yaml`, and T0.07 adds
+> [`registry/`](registry/README.md) and [`models/registry/`](models/registry/), the discovery of packs and adapters
+> through entry points. Every other folder holds an empty package, filled by the technical
 > capability named in its row below.
 
 ## 📑 Table of contents
@@ -66,6 +69,9 @@ flowchart LR
     commands -->|log set-up and error guard| errors[terminal/ LogSetup, ErrorReport]
     errors -->|raises and maps| exceptions[exceptions/ SEException roots]
     commands --> version[commands/ PackageVersion]
+    commands --> config[config/ HarnessConfigLoader, HarnessConfigWriter]
+    config -->|validates against| models[models/config/ HarnessConfig]
+    config -->|raises| exceptions
     commands -.->|later tickets| modules[modules/]
     modules -.-> packs[packs/]
     modules -.-> adapters[adapters/]
@@ -80,9 +86,16 @@ flowchart LR
    distribution.
 4. **The errors.** [`exceptions/`](exceptions/README.md) holds the three roots, `SEException`, `SEError` (exit code `1`)
    and `SEInvalidModelException` (exit code `2`). The families of errors come with the tickets that raise them.
-5. **The folders still empty.** `models/`, `config/`, `registry/`, `orchestrator/`, `managed/`, `credentials/`,
-   `modules/`, `packs/` and `adapters/` hold only their package files. The dashed arrows above show where later tickets connect
-   them, and are not built yet.
+5. **The configuration.** [`config/`](config/README.md) reads `harness.yaml` with `HarnessConfigLoader`, validates it
+   through the root model `HarnessConfig` of [`models/config/`](models/config/README.md), and writes it back with
+   `HarnessConfigWriter`, which refuses a credential before anything is written. Its refusals derive from `SEError`.
+6. **The registry.** [`registry/`](registry/README.md) scans the entry points of the groups `hscaffold.language-packs`,
+   `hscaffold.git-hosts`, `hscaffold.pm-tools` and `hscaffold.ai-tools` with `EntryPointScanner`, checks that a class
+   speaks the interface its kind requires with `ContractVerifier`, and hands the class to the command that asked for it
+   through `Registry`. Its models are in [`models/registry/`](models/registry/).
+7. **The folders still empty.** `orchestrator/`, `managed/`, `credentials/`, `modules/`, `packs/` and
+   `adapters/` hold only their package files. The dashed arrows above show where later tickets connect them, and are not
+   built yet.
 
 ## 🕸️ Code graph
 
@@ -90,9 +103,12 @@ flowchart LR
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of the package, its tests left
 out, and is redrawn with the package's folders at each ticket's integration (TKT-29). Its most connected nodes are
-listed in the [graph report](.graphify/GRAPH_REPORT.md), which lists its communities. The graphs of the folders are in
-their own READMEs: [`commands/`](commands/README.md), [`exceptions/`](exceptions/README.md) and
-[`terminal/`](terminal/README.md).
+listed in the [graph report](.graphify/GRAPH_REPORT.md), which lists its communities. Its hubs are `RegistryEntry`,
+`ExitCode`, `HarnessConfig`, `SEInvalidHarnessConfigException` and `SecretMask`. `ExitCode` and the exception roots are
+the hubs of [`exceptions/`](exceptions/README.md), `HarnessConfig` is the root model of
+[`models/config/`](models/config/README.md), read and written by [`config/`](config/README.md), and `SecretMask` is the
+hub of [`terminal/`](terminal/README.md). The graphs of the folders are in their own READMEs: [`commands/`](commands/README.md),
+[`config/`](config/README.md), [`exceptions/`](exceptions/README.md) and [`terminal/`](terminal/README.md).
 
 ## 📁 Structure
 

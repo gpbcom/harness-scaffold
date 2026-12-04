@@ -66,6 +66,7 @@ happened, so that each problem is closed once and never met twice
 | [L-64](#l-64) | 2026-12-04 | A Validators banner spread into every model of T0.06 | 🟢 Closed |
 | [L-65](#l-65) | 2026-12-04 | roadmap_gantt.py pilots lists pilots that are already merged | 🟢 Closed |
 | [L-66](#l-66) | 2026-12-04 | A workflow run whose session process died stays live | 🟢 Closed |
+| [L-67](#l-67) | 2026-12-04 | Local checks ran pytest outside GitHub Actions' environment | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -657,3 +658,17 @@ happened, so that each problem is closed once and never met twice
   working agents ❌, and LiveWorkflows treats it as dead at once; without a sessions folder both keep the journal rules.
 - **Test:** `tests/harness/progress/live/test_session_processes.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-67"></a>L-67: Local checks ran pytest outside GitHub Actions' environment
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.09 PR #178, 2026-12-04
+- **What happened:** checks.py passed T0.09, then its pull request went red in CI: under GITHUB_ACTIONS, Typer forced
+  Rich's terminal styles into the piped help, and no harness command could fix the finished ticket.
+- **Cause:** PythonChecks ran pytest with the local environment only, so a test whose result depends on CI or
+  GITHUB_ACTIONS passed locally and failed on GitHub's runners.
+- **Fix:** PythonChecks.CI_ENVIRONMENT (CI=true, GITHUB_ACTIONS=true) is added to the environment of every pytest check:
+  the engine tests, the harness tests and the convention tests, as on GitHub's runners; ruff and mypy keep the local
+  environment.
+- **Test:** `tests/harness/checks/runs/test_checks_python.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)

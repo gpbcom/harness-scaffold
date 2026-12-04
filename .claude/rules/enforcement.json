@@ -311,6 +311,11 @@
     "kind": "agent",
     "path": ".claude/agents/verifier.md",
     "what": "the verifier runs checks.py once in the foreground and reports a timeout as an environment failure, never relaunching it"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/runs/test_checks_python.py",
+    "what": "every pytest of the done check runs with GitHub Actions' variables (CI, GITHUB_ACTIONS), the engine, harness and convention tests alike, so a test that fails only in CI fails here (L-67)"
    }
   ],
   "TKT-7": [

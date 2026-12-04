@@ -9,10 +9,10 @@ from typing import ClassVar, Dict, List, Optional, Tuple, cast
 from bootstrap_harness.layout.backend_layout import BackendLayout
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.reports.gantt.areas.area_resolver import AreaResolver
-from bootstrap_harness.reports.gantt.roadmap.git_history import GitHistory
 from bootstrap_harness.reports.gantt.roadmap.roadmap_graph import RoadmapGraph
 from bootstrap_harness.reports.gantt.roadmap.roadmap_paths import RoadmapPaths
 from bootstrap_harness.reports.gantt.roadmap.ticket_text import TicketText
+from bootstrap_harness.tickets.group.done_tickets import DoneTickets
 
 
 class PilotFinder:
@@ -23,7 +23,7 @@ class PilotFinder:
             matches an area names its kind.
         paths (RoadmapPaths): Where the roadmap is.
         graphs (RoadmapGraph): The ticket graph.
-        history (GitHistory): The tickets merged on develop.
+        done (DoneTickets): The one definition of done (TKT-23).
         resolver (AreaResolver): The areas of a ticket.
         text (TicketText): The reading of ticket IDs.
         logger (Logger): Logger instance.
@@ -33,8 +33,10 @@ class PilotFinder:
         - An area is new when no ticket of an earlier phase names it. The harness meets a new area for the first
           time there (its image, its CI job, its Compose service, its README), so its gaps show on the first ticket
           of each kind.
-        - **A kind is rehearsed once a ticket of the phase with a new area of that kind is merged**: it then has no
-          pilot left.
+        - **A kind is rehearsed once a ticket of the phase with a new area of that kind is done**, as
+          ``done_tickets()`` defines it (TKT-23): merged on ``origin/develop`` or its issue closed on GitHub. It then
+          has no pilot left. A ticket with no ``EXPLAIN.md`` (the bootstrap tickets) or a stale local ``develop``
+          never makes a done ticket a pilot again.
     """
 
     AREA_KINDS: ClassVar[Tuple[Tuple[re.Pattern[str], str], ...]] = (
@@ -59,7 +61,7 @@ class PilotFinder:
         self,
         paths: Optional[RoadmapPaths] = None,
         graphs: Optional[RoadmapGraph] = None,
-        history: Optional[GitHistory] = None,
+        done: Optional[DoneTickets] = None,
         resolver: Optional[AreaResolver] = None,
         logger: Optional[Logger] = None,
     ) -> None:
@@ -68,14 +70,14 @@ class PilotFinder:
         Args:
             paths (Optional[RoadmapPaths]): Where the roadmap is. Defaults to the environment's repository.
             graphs (Optional[RoadmapGraph]): The ticket graph.
-            history (Optional[GitHistory]): The tickets merged on develop.
+            done (Optional[DoneTickets]): The one definition of done. Defaults to a new one.
             resolver (Optional[AreaResolver]): The areas of a ticket.
             logger (Optional[Logger]): Logger instance.
         """
         self.logger = logger if logger else getLogger(__name__)
         self.paths = paths if paths else RoadmapPaths()
         self.graphs = graphs if graphs else RoadmapGraph(self.paths)
-        self.history = history if history else GitHistory(self.paths)
+        self.done = done if done else DoneTickets()
         self.resolver = resolver if resolver else AreaResolver(self.paths)
         self.text = TicketText()
 
@@ -140,7 +142,7 @@ class PilotFinder:
             ticket: {area for area in found_areas[ticket] - earlier if self._kind_of(area)} for ticket in members
         }
         deps = {ticket: [d for d in nodes[ticket].deps if d in members] for ticket in members}
-        done = self.history.merged().done
+        done = set(self.done.done_tickets(self.paths.root))
         memo: Dict[str, int] = {}
         found: List[JsonTypes.Object] = []
         for kind in sorted({self._kind_of(area) for ticket in members for area in new_areas[ticket]}):

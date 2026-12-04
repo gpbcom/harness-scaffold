@@ -58,16 +58,20 @@ class GitHistory:
     ############################
 
     def develop_ref(self, root: Union[str, Path, None] = None) -> str:
-        """Return ``develop``, else ``origin/develop``, else ``HEAD`` (a CI checkout of a pull request has neither).
+        """Return ``origin/develop``, else ``develop``, else ``HEAD`` (a CI checkout of a pull request has neither).
 
         Args:
             root (Union[str, Path, None]): The repository to ask. Defaults to the one the roadmap is read from.
 
         Returns:
             str: The first of the three references that exists.
+
+        Notes:
+            ``origin/develop`` comes first, as in ``TicketLedger.develop_ref``: a local ``develop`` left behind it
+            would hide the tickets merged since (TKT-24).
         """
         folder = root if root is not None else self.paths.root
-        for ref in ("develop", "origin/develop"):
+        for ref in ("origin/develop", "develop"):
             found = subprocess.run(
                 ["git", "-C", str(folder), "rev-parse", "--verify", "--quiet", ref], capture_output=True, check=False
             )

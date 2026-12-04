@@ -25,7 +25,7 @@ def develop_ref(repo: Path) -> str:
 
 
 class TestDevelopRef:
-    def test_the_local_develop_comes_first(self, tmp_path: Path) -> None:
+    def test_a_repository_without_a_remote_reads_its_local_develop(self, tmp_path: Path) -> None:
         git(tmp_path, "init", "-b", "develop")
         git(tmp_path, "commit", "--allow-empty", "-m", "one")
         assert develop_ref(tmp_path) == "develop"
@@ -39,6 +39,17 @@ class TestDevelopRef:
         clone = tmp_path / "clone"
         git(clone, "checkout", "--quiet", "--detach")
         git(clone, "branch", "-D", "develop")
+        assert develop_ref(clone) == "origin/develop"
+
+    def test_a_stale_local_develop_gives_way_to_origin_develop(self, tmp_path: Path) -> None:
+        origin = tmp_path / "origin"
+        origin.mkdir()
+        git(origin, "init", "-b", "develop")
+        git(origin, "commit", "--allow-empty", "-m", "one")
+        git(tmp_path, "clone", "--quiet", str(origin), "clone")
+        clone = tmp_path / "clone"
+        git(origin, "commit", "--allow-empty", "-m", "two")
+        git(clone, "fetch", "--quiet", "origin")
         assert develop_ref(clone) == "origin/develop"
 
     def test_a_ci_checkout_of_a_pull_request_uses_its_own_commit(self, tmp_path: Path) -> None:

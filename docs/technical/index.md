@@ -1,0 +1,3 @@
+# 🛠️ Technical documentation
+
+The technical documentation of Harness-Scaffold. It is written in P9 of the [roadmap](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md), and its specification is in [T11 Documentation](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t11-documentation/README.md).

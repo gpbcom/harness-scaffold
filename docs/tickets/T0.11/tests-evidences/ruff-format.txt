@@ -1,0 +1,5 @@
+$ uv run ruff format --check tests/layout/documentation/conftest.py tests/layout/documentation/test_documentation_site.py tests/layout/documentation/test_root_readme.py
+(cwd ., on the ticket's own files only)
+
+3 files already formatted
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/simple-erp/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead

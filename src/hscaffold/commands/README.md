@@ -38,7 +38,8 @@ runs it from a terminal; the engine's modules do the work behind it. The folder 
 [repository layout](../../../docs/specs/03-technical/repository-layout.md), and the package is described in its
 [README](../README.md).
 
-It imports the terminal kit's [`VersionFlag`](../terminal/version_flag.py) and its own
+It imports the terminal kit's [`VersionFlag`](../terminal/version_flag.py), [`ErrorReport`](../terminal/error_report.py),
+[`LogSetup`](../terminal/log_setup.py) and [`SecretMask`](../terminal/secret_mask.py), and its own
 [`PackageVersion`](package_version.py). Nothing imports it except the console script declared in
 [`pyproject.toml`](../../../pyproject.toml).
 
@@ -46,6 +47,8 @@ It imports the terminal kit's [`VersionFlag`](../terminal/version_flag.py) and i
 | --- | --- |
 | One installable package with one console script, and one command class per command | [REQ-T01-01](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md) |
 | The command line: stdout and exit codes are the contract | [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md) |
+| Logs on stderr, a stable stdout for scripts | [REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) |
+| Errors that say what to do, with their exit code | [REQ-T09-06](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md) |
 | Every command can run again and does nothing twice | [REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
 
 ## 💼 Business logic
@@ -57,6 +60,11 @@ It imports the terminal kit's [`VersionFlag`](../terminal/version_flag.py) and i
   ([REQ-T01-01](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md)).
 - **Scripts can rely on the output.** Standard output and the exit codes are the contract, so a CI step or a hook can
   parse them ([I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)).
+  Standard output is the same at every log level: `HSCAFFOLD_LOG_LEVEL` only changes what goes to stderr
+  ([REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)).
+- **Errors say what to do.** A failed run prints its message on stderr, with the exit code `1` for a failed run or
+  check and `2` for a usage or configuration error, and no secret is printed
+  ([REQ-T09-06](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)).
 - **Running a command twice changes nothing the second time.** Every command has a second-run test in
   [`tests/commands/`](../../../tests/commands/test_second_run.py)
   ([REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
@@ -69,22 +77,32 @@ It imports the terminal kit's [`VersionFlag`](../terminal/version_flag.py) and i
 flowchart LR
     shell[Terminal] --> script[hscaffold console script]
     script --> main[HscaffoldCommand.main]
-    main --> app[HscaffoldCommand.application]
+    main --> mask[SecretMask]
+    main --> logs[LogSetup.configure, stderr]
+    main --> guard[ErrorReport.guard]
+    guard --> app[HscaffoldCommand.application]
     app --> callback[Root callback]
     callback -->|--version| flag[VersionFlag.show]
     flag --> reader[PackageVersion.read]
     reader --> meta[(Installed metadata)]
     flag --> out[stdout, exit 0]
+    guard -->|SE exception| report[stderr message, exit 1 or 2]
+    main --> exit[sys.exit with the code]
 ```
 
 1. **The console script.** `pyproject.toml` declares `hscaffold` as
    `hscaffold.commands.hscaffold_command:HscaffoldCommand.main`, a class method, because nothing sits at module level
    ([`pyproject.toml`](../../../pyproject.toml)).
-2. **The class method.** `HscaffoldCommand.main` creates the command and runs its Typer application under the name
-   `hscaffold`, in [`hscaffold_command.py`](hscaffold_command.py).
+2. **The class method.** `HscaffoldCommand.main` builds one `SecretMask`, configures logging with `LogSetup`, which
+   sends logs to stderr at `HSCAFFOLD_LOG_LEVEL` (`WARNING` by default), then runs the Typer application through
+   `ErrorReport.guard` and exits with its code, in [`hscaffold_command.py`](hscaffold_command.py). The class holds no
+   logic of its own: it only calls these modules.
 3. **The application.** `HscaffoldCommand.application()` builds the Typer application, with no sub-command yet, and
    registers its root callback, `_root`, in [`hscaffold_command.py`](hscaffold_command.py). With no argument, Typer
    prints the help.
+4. **The guard.** `ErrorReport.guard` runs the application and returns `0` when it returns. An `SE` exception is
+   written to stderr by `ErrorReport.write`, which returns its exit code: `1` for a failed run or check, `2` for a
+   usage or configuration error ([`error_report.py`](../terminal/error_report.py)).
 4. **The root callback.** `_root` declares the `--version` option, eager so that it is handled first, and hands its
    value to `VersionFlag.show`, in [`hscaffold_command.py`](hscaffold_command.py).
 5. **The flag.** When `--version` is given, `VersionFlag.show` writes `hscaffold <version>` to standard output and ends
@@ -123,9 +141,11 @@ After `uv sync`, from the repository root:
 ```bash
 uv run hscaffold --version
 uv run hscaffold --help
+HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 ```
 
-`--version` prints `hscaffold <version>` and exits with code `0`. `--help` prints the help of the command line.
+`--version` prints `hscaffold <version>` and exits with code `0`. `--help` prints the help of the command line. With
+`HSCAFFOLD_LOG_LEVEL=DEBUG`, the logs of the run appear on stderr, and the line on stdout is the same as without it.
 
 ## ✅ Testing
 
@@ -141,7 +161,10 @@ command and the version reader, and run `--version` and `--help` twice to check 
 - [t01-engine-core](../../../docs/specs/03-technical/t01-engine-core/README.md), the technical capability of the engine,
   with [REQ-T01-01](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md),
   [REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) and
-  [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
+  [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md),
+  [REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md).
+- [t09-terminal-experience](../../../docs/specs/03-technical/t09-terminal-experience/README.md), with
+  [REQ-T09-06](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md).
 - [D2, Python with Rich and Typer](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md) and
   [D16, the names Harness-Scaffold and hscaffold](../../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md).
 - [Repository layout](../../../docs/specs/03-technical/repository-layout.md).

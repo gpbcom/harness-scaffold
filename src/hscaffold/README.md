@@ -16,8 +16,10 @@
 
 > [!NOTE]
 > **Status:** T0.05 builds the package's one command, `hscaffold --version` and `hscaffold --help`, in
-> [`commands/`](commands/README.md), and the `--version` flag in [`terminal/`](terminal/README.md). Every other folder
-> holds an empty package, filled by the technical capability named in its row below.
+> [`commands/`](commands/README.md), and the `--version` flag in [`terminal/`](terminal/README.md). T0.08 adds the
+> three roots of the exceptions, [`exceptions/`](exceptions/README.md), and the log set-up, the secret mask and the
+> error report of [`terminal/`](terminal/README.md). Every other folder holds an empty package, filled by the technical
+> capability named in its row below.
 
 ## 📑 Table of contents
 
@@ -60,7 +62,9 @@ It is built by [`pyproject.toml`](../../pyproject.toml), which declares the cons
 ```mermaid
 flowchart LR
     script[hscaffold console script] --> commands[commands/ HscaffoldCommand]
-    commands --> terminal[terminal/ VersionFlag]
+    commands -->|version flag| terminal[terminal/ VersionFlag]
+    commands -->|log set-up and error guard| errors[terminal/ LogSetup, ErrorReport]
+    errors -->|raises and maps| exceptions[exceptions/ SEException roots]
     commands --> version[commands/ PackageVersion]
     commands -.->|later tickets| modules[modules/]
     modules -.-> packs[packs/]
@@ -70,10 +74,13 @@ flowchart LR
 1. **The console script.** `pyproject.toml` points `hscaffold` at `HscaffoldCommand.main` in
    [`commands/hscaffold_command.py`](commands/hscaffold_command.py), so nothing needs a module-level entry.
 2. **The command.** [`commands/`](commands/README.md) builds the Typer application and its root callback, which hands
-   `--version` to [`terminal/`](terminal/README.md).
+   `--version` to [`terminal/`](terminal/README.md). The command's `main` also sets up the logs and runs the application
+   under the error guard of [`terminal/`](terminal/README.md), which turns an `SEException` into its exit code.
 3. **The version.** [`commands/package_version.py`](commands/package_version.py) reads the installed metadata of the
    distribution.
-4. **The folders still empty.** `config/`, `registry/`, `orchestrator/`, `managed/`, `credentials/`, `modules/`,
+4. **The errors.** [`exceptions/`](exceptions/README.md) holds the three roots, `SEException`, `SEError` (exit code `1`)
+   and `SEInvalidModelException` (exit code `2`). The families of errors come with the tickets that raise them.
+5. **The folders still empty.** `config/`, `registry/`, `orchestrator/`, `managed/`, `credentials/`, `modules/`,
    `packs/` and `adapters/` hold only their package files. The dashed arrows above show where later tickets connect
    them, and are not built yet.
 
@@ -84,7 +91,8 @@ flowchart LR
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of the package, its tests left
 out, and is redrawn with the package's folders at each ticket's integration (TKT-29). Its most connected nodes are
 listed in the [graph report](.graphify/GRAPH_REPORT.md), which lists its communities. The graphs of the folders are in
-their own READMEs: [`commands/`](commands/README.md) and [`terminal/`](terminal/README.md).
+their own READMEs: [`commands/`](commands/README.md), [`exceptions/`](exceptions/README.md) and
+[`terminal/`](terminal/README.md).
 
 ## 📁 Structure
 
@@ -92,7 +100,8 @@ their own READMEs: [`commands/`](commands/README.md) and [`terminal/`](terminal/
 src/hscaffold/
 ├── __init__.py               # Makes the package importable
 ├── commands/                 # One Typer command class per command: HscaffoldCommand, PackageVersion (T0.05)
-├── terminal/                 # The rich kit: VersionFlag now, the rest with T0.09
+├── exceptions/               # The three roots of the errors and their exit codes (T0.08)
+├── terminal/                 # Version flag, log set-up, secret mask and error report (T0.05, T0.08); the rich kit with T0.09
 ├── config/                   # The harness.yaml models and their validation (technical capability T1)
 ├── registry/                 # Discovery of packs and adapters through entry points (T1)
 ├── managed/                  # Templates, rendering, manifest, overrides and drift (T7)

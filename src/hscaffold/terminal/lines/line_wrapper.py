@@ -32,12 +32,12 @@ class LineWrapper:
     # Internal Helpers Methods #
     ############################
 
-    def _wrap_line(self, line: str, width: int, indent: int, keep: Optional[str] = None) -> List[str]:
+    def _wrap_line(self, line: str, width_cols: int, indent: int, keep: Optional[str] = None) -> List[str]:
         """Wrap one source line greedily on spaces.
 
         Args:
             line (str): The source line, without a line break.
-            width (int): The width in columns.
+            width_cols (int): The width in columns.
             indent (int): The number of spaces that start the second and later lines.
             keep (Optional[str]): A text that is never broken, such as an icon and its word, ``None`` for none.
 
@@ -53,7 +53,7 @@ class LineWrapper:
         lines: List[str] = []
         current = words[0]
         for word in words[1:]:
-            if self.cell_width(current) + 1 + self.cell_width(word) <= width:
+            if self.cell_width(current) + 1 + self.cell_width(word) <= width_cols:
                 current = f"{current} {word}"
             else:
                 lines.append(current)
@@ -90,12 +90,12 @@ class LineWrapper:
         self.logger.debug("Counted %d columns for %d characters.", total, len(text))
         return total
 
-    def wrap(self, text: str, width: Optional[int], indent: int = 0, keep: Optional[str] = None) -> List[str]:
+    def wrap(self, text: str, width_cols: Optional[int], indent: int = 0, keep: Optional[str] = None) -> List[str]:
         """Wrap a text to a width without cutting a word.
 
         Args:
             text (str): The text, whose source lines are split on a line break.
-            width (Optional[int]): The width in columns, ``None`` for no wrapping.
+            width_cols (Optional[int]): The width in columns, ``None`` for no wrapping.
             indent (int): The number of spaces that start the second and later lines of a source line.
             keep (Optional[str]): A text never broken at its spaces, such as a badge, ``None`` for none.
 
@@ -107,11 +107,11 @@ class LineWrapper:
             - A kept text moves whole to the next line when it does not fit.
         """
         source = text.split("\n")
-        if width is None:
+        if width_cols is None:
             self.logger.debug("Kept %d source lines unwrapped.", len(source))
             return source
         lines: List[str] = []
         for line in source:
-            lines.extend(self._wrap_line(line, width, indent, keep))
+            lines.extend(self._wrap_line(line, width_cols, indent, keep))
         self.logger.debug("Wrapped %d source lines into %d lines.", len(source), len(lines))
         return lines

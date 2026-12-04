@@ -23,7 +23,7 @@ class TerminalConsole:
 
     Attributes:
         RULE_MAX (int): The longest rule drawn under a header, in columns.
-        TABLE_MIN_WIDTH (int): The width from which a two-column table is drawn as a rich table.
+        TABLE_WIDTH_COLS_MIN (int): The width from which a two-column table is drawn as a rich table.
         INPUT_MARKER (str): The text written after a question, with no line break.
         RICH_RULE (str): The character of a rich rule.
         PLAIN_RULE (str): The character of a plain rule.
@@ -34,7 +34,7 @@ class TerminalConsole:
     """
 
     RULE_MAX: ClassVar[int] = 80
-    TABLE_MIN_WIDTH: ClassVar[int] = 80
+    TABLE_WIDTH_COLS_MIN: ClassVar[int] = 80
     INPUT_MARKER: ClassVar[str] = "> "
     RICH_RULE: ClassVar[str] = "─"
     PLAIN_RULE: ClassVar[str] = "-"
@@ -208,7 +208,7 @@ class TerminalConsole:
             headers (Tuple[str, str]): The two column headers.
         """
         width = self.probe.width()
-        if not self.probe.is_plain() and width is not None and width >= self.TABLE_MIN_WIDTH:
+        if not self.probe.is_plain() and width is not None and width >= self.TABLE_WIDTH_COLS_MIN:
             self.logger.debug("Drew a table of %d rows.", len(rows))
             table = Table(highlight=False, header_style=ThemeRole.ACCENT.value, footer_style="none")
             table.add_column(headers[0])

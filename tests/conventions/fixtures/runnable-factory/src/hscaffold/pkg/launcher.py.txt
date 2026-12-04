@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.pkg.job import Job
+
+
+class Launcher:
+    """The launcher of the job."""
+
+    def launch(self) -> None:
+        """Launch the job."""
+        Job().execute()

@@ -23,19 +23,29 @@ class ProgressTracker:
 
     Attributes:
         REFRESH_PER_SECOND (int): The most redraws of the live line in one second.
-        BAR_MIN_WIDTH (int): The terminal width from which a bar is drawn beside the count.
-        BAR_WIDTH (int): The width of the bar, in columns.
+        TERMINAL_WIDTH_COLS_MIN (int): The terminal width from which a bar is drawn beside the count.
+        BAR_WIDTH_COLS (int): The width of the bar, in columns.
         INDENT (int): The indent of the continuation lines of the start and end lines.
         STATE_KINDS (Dict[StepState, LineKind]): The kind of line of each state.
         console (TerminalConsole): The console every line goes through.
         total_steps (int): The number of steps the command announced.
         clock (Callable[[], float]): Gives the time in seconds.
         logger (Logger): Logger of the tracker.
+        begun (int): The number of steps begun so far, the running one included.
+        running (bool): Whether a step is running.
+        name (str): The name of the running step.
+        unit (str): What the running step counts, such as ``files``.
+        total (Optional[int]): The number of units of the running step, ``None`` when unknown.
+        done (int): The number of units of the running step done so far.
+        advanced (bool): Whether the running step counted any unit.
+        begin_time (float): When the running step began, read from ``clock``.
+        last_refresh (Optional[float]): When the live line was last redrawn, ``None`` before the first redraw.
+        live (Optional[Live]): The live line of rich mode, ``None`` in plain mode or between steps.
     """
 
     REFRESH_PER_SECOND: ClassVar[int] = 10
-    BAR_MIN_WIDTH: ClassVar[int] = 80
-    BAR_WIDTH: ClassVar[int] = 20
+    TERMINAL_WIDTH_COLS_MIN: ClassVar[int] = 80
+    BAR_WIDTH_COLS: ClassVar[int] = 20
     INDENT: ClassVar[int] = 2
     STATE_KINDS: ClassVar[Dict[StepState, LineKind]] = {
         StepState.DONE: LineKind.DONE,
@@ -115,13 +125,13 @@ class ProgressTracker:
         if self.total is None:
             grid.add_column()
             grid.add_row(head, Text(f"{elapsed:.1f} s"))
-        elif width is not None and width >= self.BAR_MIN_WIDTH:
+        elif width is not None and width >= self.TERMINAL_WIDTH_COLS_MIN:
             grid.add_column()
             grid.add_column()
             bar = ProgressBar(
                 total=self.total,
                 completed=self.done,
-                width=self.BAR_WIDTH,
+                width=self.BAR_WIDTH_COLS,
                 style=ThemeRole.MUTED.value,
                 complete_style=ThemeRole.RUNNING.value,
                 finished_style=ThemeRole.SUCCESS.value,

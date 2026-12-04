@@ -20,7 +20,7 @@ from hscaffold.terminal.prompts.prompt_confirm import ConfirmPrompt
 from hscaffold.terminal.prompts.prompt_text import TextPrompt
 from hscaffold.terminal.summaries.summary_table import SummaryTable
 from hscaffold.terminal.themes.enums import LineKind
-from hscaffold.terminal.themes.theme_icons import ThemeIcons
+from hscaffold.terminal.themes.theme import Theme
 
 
 class TestScreenSnapshots:
@@ -203,9 +203,9 @@ class TestScreenSnapshots:
         width: int,
     ) -> None:
         text = self._stripped(self._render(terminal_streams, screen, "rich", width))
-        for kind, icon in ThemeIcons.ICONS.items():
+        for kind, icon in Theme.ICONS.items():
             for after in text.split(icon)[1:]:
-                assert after.startswith(" " + ThemeIcons.WORDS[kind]), icon
+                assert after.startswith(" " + Theme.WORDS[kind]), icon
 
     @pytest.mark.parametrize("width", WIDTHS)
     @pytest.mark.parametrize("screen", SCREENS)
@@ -217,9 +217,9 @@ class TestScreenSnapshots:
     ) -> None:
         raw = self._render(terminal_streams, screen, "plain", width)
         text = re.sub(r"(?m)^\d+\. \[[x ]\] ", "", raw)
-        for kind, marker in ThemeIcons.MARKERS.items():
+        for kind, marker in Theme.MARKERS.items():
             for after in text.split(marker)[1:]:
-                assert re.match(r" " + re.escape(ThemeIcons.WORDS[kind]), after), marker
+                assert re.match(r" " + re.escape(Theme.WORDS[kind]), after), marker
 
     def test_the_snapshot_folder_holds_the_42_snapshots_and_no_other_file(self) -> None:
         names = self._snapshot_names()

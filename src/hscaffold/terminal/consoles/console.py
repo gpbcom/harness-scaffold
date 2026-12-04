@@ -15,8 +15,7 @@ from rich.text import Text
 from hscaffold.terminal.lines.line_wrapper import LineWrapper
 from hscaffold.terminal.modes.mode_probe import ModeProbe
 from hscaffold.terminal.themes.enums import LineKind, ThemeRole
-from hscaffold.terminal.themes.theme_icons import ThemeIcons
-from hscaffold.terminal.themes.theme_palette import ThemePalette
+from hscaffold.terminal.themes.theme import Theme
 
 
 class TerminalConsole:
@@ -29,8 +28,7 @@ class TerminalConsole:
         RICH_RULE (str): The character of a rich rule.
         PLAIN_RULE (str): The character of a plain rule.
         probe (ModeProbe): Tells the mode, the width, the encoding and the streams.
-        palette (ThemePalette): The colour theme.
-        icons (ThemeIcons): The icons, words and markers.
+        theme (Theme): The icons, words, markers and colours.
         wrapper (LineWrapper): Wraps the lines to the width.
         logger (Logger): Logger of the console.
     """
@@ -44,8 +42,7 @@ class TerminalConsole:
     def __init__(
         self,
         probe: Optional[ModeProbe] = None,
-        palette: Optional[ThemePalette] = None,
-        icons: Optional[ThemeIcons] = None,
+        theme: Optional[Theme] = None,
         wrapper: Optional[LineWrapper] = None,
         logger: Optional[Logger] = None,
     ) -> None:
@@ -53,14 +50,12 @@ class TerminalConsole:
 
         Args:
             probe (Optional[ModeProbe]): The mode probe, a default one when ``None``.
-            palette (Optional[ThemePalette]): The palette, a default one when ``None``.
-            icons (Optional[ThemeIcons]): The icon set, a default one when ``None``.
+            theme (Optional[Theme]): The theme, a default one when ``None``.
             wrapper (Optional[LineWrapper]): The line wrapper, a default one when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.probe = probe if probe else ModeProbe()
-        self.palette = palette if palette else ThemePalette()
-        self.icons = icons if icons else ThemeIcons()
+        self.theme = theme if theme else Theme()
         self.wrapper = wrapper if wrapper else LineWrapper()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -150,7 +145,7 @@ class TerminalConsole:
             force_terminal=not plain,
             no_color=plain,
             color_system=None if plain else "standard",
-            theme=self.palette.theme(),
+            theme=self.theme.rich_theme(),
             highlight=False,
             markup=False,
             emoji=False,
@@ -174,7 +169,7 @@ class TerminalConsole:
             title (str): The title of the command.
         """
         plain = self.probe.is_plain()
-        text = f"{command}: {title}" if plain else f"{self.icons.command_icon(command)} {command}: {title}"
+        text = f"{command}: {title}" if plain else f"{self.theme.command_icon(command)} {command}: {title}"
         lines = self.wrapper.wrap(text, self.probe.width())
         self.logger.debug("Printed the header of %s.", command)
         self._print_lines([*self._styled(lines, ThemeRole.ACCENT), self._rule()])
@@ -187,13 +182,13 @@ class TerminalConsole:
             text (str): The text.
         """
         plain = self.probe.is_plain()
-        badge = self.icons.badge(kind, plain)
+        badge = self.theme.badge(kind, plain)
         indent = self.wrapper.cell_width(badge) + 1
         lines = self.wrapper.wrap(f"{badge} {text}", self.probe.width(), indent)
         texts = self._styled(lines, None)
         self.logger.debug("Printed a %s line.", kind.value)
         if not plain:
-            texts[0].stylize(self.icons.role(kind).value, 0, len(badge))
+            texts[0].stylize(self.theme.role(kind).value, 0, len(badge))
         self._print_lines(texts)
 
     def text(self, text: str, role: Optional[ThemeRole] = None) -> None:

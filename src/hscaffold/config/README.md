@@ -61,32 +61,32 @@ beside [`models/`](../models/README.md), and delivers the following specificatio
 
 ```mermaid
 flowchart LR
-    file[(harness.yaml)] -->|read as UTF-8| loader[HarnessConfigLoader]
-    loader -->|parse YAML| parse{valid YAML?}
+    file[(harness.yaml)] -->|read as UTF-8| load[HarnessConfigFile.load]
+    load -->|parse YAML| parse{valid YAML?}
     parse -->|no| unparsable[SEHarnessFileUnparsable]
     parse -->|yes| validate[HarnessConfig.model_validate]
     validate -->|refused| refused[SEInvalidHarnessConfigException, path added]
     validate -->|accepted| config[HarnessConfig]
-    config --> writer[HarnessConfigWriter]
-    writer -->|credential key found| credential[SEHarnessConfigCredential]
-    writer -->|dump canonical YAML| text[UTF-8 text, LF line ends]
+    config --> write[HarnessConfigFile.write]
+    write -->|credential key found| credential[SEHarnessConfigCredential]
+    write -->|dump canonical YAML| text[UTF-8 text, LF line ends]
     text -->|write| file
 ```
 
-1. **Read.** [`HarnessConfigLoader.load`](harness_config_loader.py) reads the file as UTF-8, with any line end accepted.
+1. **Read.** [`HarnessConfigFile.load`](harness_config_file.py), the one class of the file, reads the file as UTF-8, with any line end accepted.
    A missing path raises `SEHarnessFileMissing`, and a path that is a folder or is not UTF-8 raises
    `SEHarnessFileUnreadable`.
 2. **Parse.** The text goes through `yaml.safe_load`. A text that is not YAML raises `SEHarnessFileUnparsable`, with the
    line and the column of the problem.
-3. **Validate.** `HarnessConfigLoader.validate` gives the data to `HarnessConfig.model_validate`, the root model of
+3. **Validate.** `HarnessConfigFile.validate` gives the data to `HarnessConfig.model_validate`, the root model of
    [`models/config/`](../models/config/README.md). The first error of Pydantic becomes an
    `SEInvalidHarnessConfigException` that names the field, and `load` puts the path of the file in front of the cause, so
    that the person knows which file to fix.
-4. **Dump.** [`HarnessConfigWriter.dump`](harness_config_writer.py) turns a model into YAML: `model_dump` in JSON mode,
+4. **Dump.** `HarnessConfigFile.dump` turns a model into YAML: `model_dump` in JSON mode,
    without the `None` values and with the keys in kebab-case, then `yaml.safe_dump` with the keys in the model's order.
 5. **Credential guard.** Before any text is made, `_find_credential` walks the dumped data and finds the first key that
-   names a credential. The writer then raises `SEHarnessConfigCredential` and writes nothing.
-6. **Write.** `HarnessConfigWriter.write` writes the text with `encoding="utf-8"` and `newline="\n"`, so that every system
+   names a credential. `dump` then raises `SEHarnessConfigCredential` and writes nothing.
+6. **Write.** `HarnessConfigFile.write` writes the text with `encoding="utf-8"` and `newline="\n"`, so that every system
    gets the same bytes. A file that cannot be written raises `SEHarnessFileUnwritable`.
 7. **Errors.** Every error of the folder derives from `SEHarnessFileError`, which derives from `SEError`, so the command
    line ends it with exit code `1`. The family is in [`exceptions/`](exceptions/README.md).
@@ -98,8 +98,8 @@ flowchart LR
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
 Three nodes are the hubs. `SEHarnessFileError` is the family that every refusal of the folder belongs to, with its four
-subclasses around it. `HarnessConfigLoader` and `HarnessConfigWriter` are the two classes the commands use, and each
-bridges the family to its own module. The [graph report](.graphify/GRAPH_REPORT.md) lists the communities.
+subclasses around it. `HarnessConfigFile` is the one class the commands use, and it
+bridges the family to the models. The [graph report](.graphify/GRAPH_REPORT.md) lists the communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/config
@@ -115,8 +115,7 @@ src/hscaffold/config/
 ├── exceptions/                       # The family SEHarnessFileError and its four refusals
 │   ├── __init__.py                   # Re-exports the family through a sorted __all__
 │   └── harness_file_errors.py        # SEHarnessFileError and its subclasses
-├── harness_config_loader.py          # HarnessConfigLoader: read, parse and validate
-└── harness_config_writer.py          # HarnessConfigWriter: credential guard, canonical YAML and write
+└── harness_config_file.py            # HarnessConfigFile: read, parse, validate, credential guard and write
 ```
 
 ## 🚀 Usage
@@ -124,11 +123,11 @@ src/hscaffold/config/
 ```python
 from pathlib import Path
 
-from hscaffold.config.harness_config_loader import HarnessConfigLoader
-from hscaffold.config.harness_config_writer import HarnessConfigWriter
+from hscaffold.config.harness_config_file import HarnessConfigFile
 
-config = HarnessConfigLoader().load(Path("harness.yaml"))
-HarnessConfigWriter().write(config, Path("harness.yaml"))
+harness_file = HarnessConfigFile()
+config = harness_file.load(Path("harness.yaml"))
+harness_file.write(config, Path("harness.yaml"))
 ```
 
 ## ✅ Testing
@@ -139,7 +138,7 @@ uv run pytest tests/config -n 2
 
 ## 📖 Related documentation
 
-- [Models of harness.yaml](../models/config/README.md), the Pydantic models the loader validates against.
+- [Models of harness.yaml](../models/config/README.md), the Pydantic models `HarnessConfigFile` validates against.
 - [Exceptions of the engine](../exceptions/README.md), the roots of the errors.
 - [E-F1-01, the configuration of harness.yaml](../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
 - [I-T01-02, the schema of harness.yaml](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).

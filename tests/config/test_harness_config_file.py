@@ -1,0 +1,271 @@
+from __future__ import annotations
+
+# Standard library imports
+import logging
+from pathlib import Path
+from typing import ClassVar, Dict, Optional, Type
+
+# Third-party imports
+import pytest
+import yaml
+
+# First-party imports
+from hscaffold.config.exceptions import (
+    SEHarnessFileMissing,
+    SEHarnessFileUnparsable,
+    SEHarnessFileUnreadable,
+    SEHarnessFileUnwritable,
+)
+from hscaffold.config.harness_config_file import HarnessConfigFile
+from hscaffold.models.config.git.exceptions import SEGitConfigInvalidHost
+from hscaffold.models.config.harness_config.exceptions import (
+    SEHarnessConfigCredential,
+    SEHarnessConfigInvalidLanguages,
+    SEHarnessConfigInvalidSection,
+    SEHarnessConfigUnknownKey,
+)
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from tests.config.sample_section import SampleSection
+from tests.config.token_section import TokenSection
+
+
+class TestHarnessConfigFile:
+    SECRET: ClassVar[str] = "s3cr3t-value"
+    CANONICAL: ClassVar[str] = (
+        "project:\n"
+        "  name: acme-api\n"
+        "  description: Billing API for Acme\n"
+        "languages:\n"
+        "- python\n"
+        "- typescript\n"
+        "git:\n"
+        "  host: github\n"
+        "  main-branch: main\n"
+        "  development-branch: develop\n"
+        "project-management:\n"
+        "  tool: jira\n"
+        "  site: https://acme.atlassian.net\n"
+        "  project: PRJ\n"
+        "ai-tools:\n"
+        "- id: claude-code\n"
+        "  scope: project\n"
+        "modules:\n"
+        "  tickets: true\n"
+        "  specs: true\n"
+        "  board: true\n"
+        "  rules: true\n"
+        "  qa: false\n"
+    )
+
+    @staticmethod
+    def a_file(path: Path, text: str) -> Path:
+        path.write_bytes(text.encode("utf-8"))
+        return path
+
+    @staticmethod
+    def a_snapshot(folder: Path) -> Dict[str, bytes]:
+        return {
+            str(item.relative_to(folder)): item.read_bytes() for item in sorted(folder.rglob("*")) if item.is_file()
+        }
+
+    def test_the_canonical_file_loads_and_is_written_back_with_the_same_bytes(self, tmp_path: Path) -> None:
+        source = self.a_file(tmp_path / "harness.yaml", self.CANONICAL)
+        config = HarnessConfigFile().load(source)
+        target = tmp_path / "copy.yaml"
+        HarnessConfigFile().write(config, target)
+        assert target.read_bytes() == self.CANONICAL.encode("utf-8")
+
+    def test_the_canonical_file_with_windows_line_ends_loads(self, tmp_path: Path) -> None:
+        crlf = self.a_file(tmp_path / "crlf.yaml", self.CANONICAL.replace("\n", "\r\n"))
+        lf = self.a_file(tmp_path / "lf.yaml", self.CANONICAL)
+        assert HarnessConfigFile().load(crlf) == HarnessConfigFile().load(lf)
+
+    def test_an_unknown_git_host_is_refused_with_the_path_the_field_and_the_value(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", self.CANONICAL.replace("host: github", "host: svn"))
+        with pytest.raises(SEGitConfigInvalidHost) as raised:
+            HarnessConfigFile().load(path)
+        assert str(path) in raised.value.cause
+        assert "git.host" in raised.value.cause
+        assert "'svn'" in raised.value.cause
+        for host in ("github", "gitlab", "bitbucket", "plain"):
+            assert host in raised.value.action
+
+    def test_an_unknown_top_level_key_is_refused_with_the_keys_allowed(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", self.CANONICAL + "colour: blue\n")
+        with pytest.raises(SEHarnessConfigUnknownKey) as raised:
+            HarnessConfigFile().load(path)
+        assert "colour" in raised.value.cause
+        for key in ("project", "languages", "git", "project-management", "ai-tools", "modules"):
+            assert key in raised.value.action
+
+    def test_an_unknown_key_inside_git_is_refused_with_the_keys_allowed(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", self.CANONICAL.replace("git:\n", "git:\n  remote: origin\n"))
+        with pytest.raises(SEHarnessConfigUnknownKey) as raised:
+            HarnessConfigFile().load(path)
+        assert "remote" in raised.value.cause
+        assert "host, main-branch, development-branch" in raised.value.action
+
+    def test_languages_that_is_not_a_list_is_refused_with_the_list_expected(self, tmp_path: Path) -> None:
+        text = self.CANONICAL.replace("languages:\n- python\n- typescript\n", "languages: python\n")
+        path = self.a_file(tmp_path / "harness.yaml", text)
+        with pytest.raises(SEHarnessConfigInvalidLanguages) as raised:
+            HarnessConfigFile().load(path)
+        assert "languages" in raised.value.cause
+        assert "list" in raised.value.action
+
+    def test_a_credential_is_refused_and_its_value_is_never_shown_or_logged(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        text = self.CANONICAL.replace("  project: PRJ\n", "  project: PRJ\n  token: s3cr3t-value\n")
+        path = self.a_file(tmp_path / "harness.yaml", text)
+        with caplog.at_level(logging.DEBUG), pytest.raises(SEHarnessConfigCredential) as raised:
+            HarnessConfigFile().load(path)
+        assert "s3cr3t-value" not in str(raised.value)
+        assert "s3cr3t-value" not in caplog.text
+
+    def test_a_missing_file_is_refused_with_its_path(self, tmp_path: Path) -> None:
+        path = tmp_path / "absent.yaml"
+        with pytest.raises(SEHarnessFileMissing) as raised:
+            HarnessConfigFile().load(path)
+        assert str(path) in raised.value.cause
+
+    def test_a_folder_is_refused_as_unreadable_with_its_path(self, tmp_path: Path) -> None:
+        folder = tmp_path / "harness.yaml"
+        folder.mkdir()
+        with pytest.raises(SEHarnessFileUnreadable) as raised:
+            HarnessConfigFile().load(folder)
+        assert str(folder) in raised.value.cause
+
+    def test_bytes_that_are_not_utf_8_are_refused_as_unreadable_with_the_path(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        path.write_bytes(b"project:\n  name: \xff\xfe\n")
+        with pytest.raises(SEHarnessFileUnreadable) as raised:
+            HarnessConfigFile().load(path)
+        assert str(path) in raised.value.cause
+
+    def test_yaml_that_does_not_parse_is_refused_with_the_path(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", "project: [unclosed\n  name: x\n")
+        with pytest.raises(SEHarnessFileUnparsable) as raised:
+            HarnessConfigFile().load(path)
+        assert str(path) in raised.value.cause
+
+    def test_an_empty_file_is_refused_as_an_invalid_section(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", "")
+        with pytest.raises(SEHarnessConfigInvalidSection):
+            HarnessConfigFile().load(path)
+
+    @pytest.mark.parametrize(
+        ("text", "error"),
+        [
+            (CANONICAL, None),
+            (CANONICAL.replace("host: github", "host: svn"), SEGitConfigInvalidHost),
+            (CANONICAL + "colour: blue\n", SEHarnessConfigUnknownKey),
+        ],
+    )
+    def test_a_load_writes_nothing_after_success_or_refusal(
+        self, tmp_path: Path, text: str, error: Optional[Type[Exception]]
+    ) -> None:
+        folder = tmp_path / "work"
+        folder.mkdir()
+        path = self.a_file(folder / "harness.yaml", text)
+        before = self.a_snapshot(folder)
+        if error is None:
+            HarnessConfigFile().load(path)
+        else:
+            with pytest.raises(error):
+                HarnessConfigFile().load(path)
+        assert self.a_snapshot(folder) == before
+
+    def test_validate_returns_a_config_equal_to_the_loaded_one(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", self.CANONICAL)
+        data = yaml.safe_load(self.CANONICAL)
+        harness_file = HarnessConfigFile()
+        validated = harness_file.validate(data)
+        assert isinstance(validated, HarnessConfig)
+        assert validated == harness_file.load(path)
+
+    @staticmethod
+    def a_sample() -> SampleSection:
+        return SampleSection(
+            title="Hello",
+            tags=["b", "a"],
+            enabled=False,
+            nested={"zeta": "1", "beta": "2"},
+            alpha="x",
+        )
+
+    @staticmethod
+    def a_token() -> TokenSection:
+        return TokenSection.model_construct(token=TestHarnessConfigFile.SECRET)
+
+    def test_dump_keeps_the_field_order_in_block_style(self) -> None:
+        text = HarnessConfigFile().dump(self.a_sample())
+        assert text == "title: Hello\ntags:\n- b\n- a\nenabled: false\nnested:\n  zeta: '1'\n  beta: '2'\nalpha: x\n"
+
+    def test_dump_ends_with_one_line_end(self) -> None:
+        text = HarnessConfigFile().dump(self.a_sample())
+        assert text.endswith("\n")
+        assert not text.endswith("\n\n")
+
+    def test_dump_leaves_none_fields_out(self) -> None:
+        text = HarnessConfigFile().dump(self.a_sample())
+        assert "description" not in text
+        assert "token-key" not in text
+
+    def test_dump_writes_non_ascii_characters_as_they_are(self) -> None:
+        text = HarnessConfigFile().dump(SampleSection(description="Grüße"))
+        assert "description: Grüße\n" in text
+        assert "\\x" not in text
+
+    def test_dump_writes_a_token_key_value(self) -> None:
+        text = HarnessConfigFile().dump(SampleSection.model_validate({"token-key": "my-secret-entry"}))
+        assert "token-key: my-secret-entry\n" in text
+
+    def test_write_gives_utf_8_bytes_with_line_feeds_only(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        HarnessConfigFile().write(SampleSection(description="Grüße"), path)
+        data = path.read_bytes()
+        assert b"\r" not in data
+        assert "Grüße".encode() in data
+        assert data.endswith(b"\n")
+
+    def test_writing_twice_gives_the_same_bytes(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        harness_file = HarnessConfigFile()
+        harness_file.write(self.a_sample(), path)
+        first = path.read_bytes()
+        harness_file.write(self.a_sample(), path)
+        assert path.read_bytes() == first
+
+    def test_dump_refuses_a_credential(self) -> None:
+        with pytest.raises(SEHarnessConfigCredential) as raised:
+            HarnessConfigFile().dump(self.a_token())
+        assert "token" in raised.value.cause
+        assert self.SECRET not in str(raised.value)
+
+    def test_write_refuses_a_credential_and_creates_no_file(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        with pytest.raises(SEHarnessConfigCredential) as raised:
+            HarnessConfigFile().write(self.a_token(), path)
+        assert "token" in raised.value.cause
+        assert self.SECRET not in str(raised.value)
+        assert not path.exists()
+
+    def test_write_refusing_a_credential_leaves_an_existing_file_unchanged(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        path.write_bytes(b"before: 1\n")
+        with pytest.raises(SEHarnessConfigCredential):
+            HarnessConfigFile().write(self.a_token(), path)
+        assert path.read_bytes() == b"before: 1\n"
+
+    def test_a_refused_credential_value_is_never_logged(self, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+        with caplog.at_level(logging.DEBUG), pytest.raises(SEHarnessConfigCredential):
+            HarnessConfigFile().write(self.a_token(), tmp_path / "harness.yaml")
+        assert self.SECRET not in caplog.text
+
+    def test_a_missing_parent_folder_is_unwritable(self, tmp_path: Path) -> None:
+        path = tmp_path / "missing" / "harness.yaml"
+        with pytest.raises(SEHarnessFileUnwritable) as raised:
+            HarnessConfigFile().write(self.a_sample(), path)
+        assert str(path) in raised.value.cause
+        assert isinstance(raised.value.__cause__, OSError)

@@ -2,15 +2,18 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, FrozenSet, List, Optional
+
+# Third-party imports
+import rich.theme
 
 # First-party imports
 from hscaffold.terminal.exceptions import SETerminalUnknownIconError
 from hscaffold.terminal.themes.enums import LineKind, ThemeRole
 
 
-class ThemeIcons:
-    """The one icon set of the engine: an icon, a word, a plain marker and a colour role for each kind of line.
+class Theme:
+    """The one theme of the engine: the icon, word, marker and colour of each kind of line, and each command's emoji.
 
     Attributes:
         ICONS (ClassVar[Dict[LineKind, str]]): The emoji of each kind of line.
@@ -18,7 +21,12 @@ class ThemeIcons:
         MARKERS (ClassVar[Dict[LineKind, str]]): The ASCII marker that replaces the icon in plain output.
         ROLES (ClassVar[Dict[LineKind, ThemeRole]]): The colour role of each kind of line.
         COMMAND_ICONS (ClassVar[Dict[str, str]]): The emoji of each command.
-        logger (Logger): Logger of the icon set.
+        STYLES (ClassVar[Dict[ThemeRole, str]]): The rich style of each role.
+        BASE_COLOURS (ClassVar[FrozenSet[str]]): The 16 base ANSI colour names of rich.
+        logger (Logger): Logger of the theme.
+
+    Notes:
+        - The colours are the 16 base ANSI colours, so that a terminal's own theme shows.
     """
 
     ICONS: ClassVar[Dict[LineKind, str]] = {
@@ -88,8 +96,38 @@ class ThemeIcons:
         "unmanage": "♻️",
     }
 
+    STYLES: ClassVar[Dict[ThemeRole, str]] = {
+        ThemeRole.SUCCESS: "green",
+        ThemeRole.WARNING: "yellow",
+        ThemeRole.ERROR: "red",
+        ThemeRole.INFORMATION: "cyan",
+        ThemeRole.RUNNING: "blue",
+        ThemeRole.MUTED: "bright_black",
+        ThemeRole.ACCENT: "bold",
+    }
+    BASE_COLOURS: ClassVar[FrozenSet[str]] = frozenset(
+        {
+            "black",
+            "red",
+            "green",
+            "yellow",
+            "blue",
+            "magenta",
+            "cyan",
+            "white",
+            "bright_black",
+            "bright_red",
+            "bright_green",
+            "bright_yellow",
+            "bright_blue",
+            "bright_magenta",
+            "bright_cyan",
+            "bright_white",
+        }
+    )
+
     def __init__(self, logger: Optional[Logger] = None) -> None:
-        """Create the icon set.
+        """Create the theme.
 
         Args:
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
@@ -186,3 +224,24 @@ class ThemeIcons:
             List[str]: The values of ``ICONS`` then of ``COMMAND_ICONS``.
         """
         return list(type(self).ICONS.values()) + list(type(self).COMMAND_ICONS.values())
+
+    def style(self, role: ThemeRole) -> str:
+        """Return the rich style of a role.
+
+        Args:
+            role (ThemeRole): The role.
+
+        Returns:
+            str: The style, such as ``green``.
+        """
+        return type(self).STYLES[role]
+
+    def rich_theme(self) -> rich.theme.Theme:
+        """Build the rich theme, one style per role named by the role's value.
+
+        Returns:
+            rich.theme.Theme: The theme, for rich's console.
+        """
+        styles = {role.value: style for role, style in type(self).STYLES.items()}
+        self.logger.debug("Built a theme of %d styles.", len(styles))
+        return rich.theme.Theme(styles, inherit=False)

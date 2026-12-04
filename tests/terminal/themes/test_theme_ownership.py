@@ -10,7 +10,7 @@ from typing import List
 import pytest
 
 # First-party imports
-from hscaffold.terminal.themes.theme_icons import ThemeIcons
+from hscaffold.terminal.themes.theme import Theme
 
 
 class TestThemeOwnership:
@@ -20,7 +20,7 @@ class TestThemeOwnership:
     )
 
     def _scan(self, root: Path, skip: Path) -> List[str]:
-        forbidden = list(ThemeIcons().every_icon()) + list(ThemeIcons.MARKERS.values()) + ["\x1b"]
+        forbidden = list(Theme().every_icon()) + list(Theme.MARKERS.values()) + ["\x1b"]
         found: List[str] = []
         for path in sorted(root.rglob("*.py")):
             if skip in path.parents:

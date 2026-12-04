@@ -35,7 +35,7 @@ Usability issues and ambiguities cite the specification they touch when there is
 
 ## Configurable
 
-The 25 words limit is the design's default and is configurable (Proposed: `qa.quote_max_words`). The citation itself is not.
+The 25 words limit is the design's default and is configurable (Proposed: `qa.quote-max-words`). The citation itself is not.
 
 ## Open questions
 

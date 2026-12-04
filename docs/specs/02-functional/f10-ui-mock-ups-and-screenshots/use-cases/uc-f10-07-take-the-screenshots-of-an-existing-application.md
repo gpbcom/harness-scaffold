@@ -128,7 +128,7 @@ sequenceDiagram
     participant App as Running application
     Persona->>H: hscaffold spec gui capture
     H->>H: check accounts are kind test
-    H->>App: start_command
+    H->>App: start-command
     H->>K: read the account credential
     K-->>H: credential, never printed
     H->>C: sign in

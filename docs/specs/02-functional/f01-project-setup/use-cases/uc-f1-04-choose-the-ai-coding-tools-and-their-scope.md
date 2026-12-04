@@ -31,7 +31,7 @@ Once per project. The global scope may be chosen again on every new machine.
 
 ## Postconditions
 
-- **Success:** `ai_tools` holds one entry per chosen tool with its scope, for example `claude_code` at `project` and `gemini` at `global` (Proposed).
+- **Success:** `ai-tools` holds one entry per chosen tool with its scope, for example `claude-code` at `project` and `gemini` at `global` (Proposed).
 - **Failure:** the answer is not kept and the persona stays on the step.
 
 ## Main flow
@@ -49,7 +49,7 @@ Once per project. The global scope may be chosen again on every new machine.
 - **3a. The tool supports only the project scope.** The question is skipped and the scope is `project`.
 - **2b. No tool is selected.** Allowed after a confirmation: only `harness.yaml`, the skeleton and the project-level files are generated (Proposed).
 
-- **2c. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `ai_tools`, with their scope. The step shows it pre-filled with the mark "from the interview" (Proposed) and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
+- **2c. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `ai-tools`, with their scope. The step shows it pre-filled with the mark "from the interview" (Proposed) and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
 
 ## Error flows
 
@@ -64,11 +64,11 @@ Once per project. The global scope may be chosen again on every new machine.
 
 ## Entities
 
-[E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) (`ai_tools`), [E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md).
+[E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) (`ai-tools`), [E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md).
 
 ## Commands and configuration
 
-- `harness.yaml` key `ai_tools`, a list of `{id, scope}` with `id` in `claude_code`, `codex`, `gemini`, `cursor` and `scope` in `project`, `global` (Proposed).
+- `harness.yaml` key `ai-tools`, a list of `{id, scope}` with `id` in `claude-code`, `codex`, `gemini`, `cursor` and `scope` in `project`, `global` (Proposed).
 - The interface [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
 
 ## Files written
@@ -96,7 +96,7 @@ flowchart TD
     C --> D{"At least one tool?"}
     D -- "No" --> D1{"Confirm no AI tool?"}
     D1 -- "No" --> C
-    D1 -- "Yes" --> Z["Hold empty ai_tools"]
+    D1 -- "Yes" --> Z["Hold empty ai-tools"]
     D -- "Yes" --> E{"More than one scope supported?"}
     E -- "No" --> F["Scope is project"]
     E -- "Yes" --> G["Ask the scope"]
@@ -137,7 +137,7 @@ sequenceDiagram
 ## Acceptance criteria
 
 1. Given the four adapters are registered, when the step shows, then Claude Code and Codex come first, each with its supported scopes.
-2. Given Claude Code is selected, when the persona answers "global", then `ai_tools` holds `claude_code` with scope `global` and the printed list of project-only files includes the specifications and the CI.
+2. Given Claude Code is selected, when the persona answers "global", then `ai-tools` holds `claude-code` with scope `global` and the printed list of project-only files includes the specifications and the CI.
 3. Given a tool that supports only the project scope, when it is selected, then no scope question is asked.
 4. Given `~/.claude/` is read-only, when the global scope is chosen, then the tool names the folder and offers the project scope.
 5. Given `codex` is on the path, when the step shows, then Codex is preselected, and the default can be changed.

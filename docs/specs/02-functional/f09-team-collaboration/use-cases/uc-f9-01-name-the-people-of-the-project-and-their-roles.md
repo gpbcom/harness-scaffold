@@ -80,7 +80,7 @@ Once at set-up, then each time someone joins, leaves or changes role. Rarely mor
 
 ## Adapters involved
 
-The Git host adapter (look up an account, [REQ-T03-07](../../../03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)); the project-management adapter, when `pm_account` differs ([REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
+The Git host adapter (look up an account, [REQ-T03-07](../../../03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)); the project-management adapter, when `pm-account` differs ([REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
 
 ## AI involvement
 

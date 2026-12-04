@@ -38,7 +38,7 @@ The end of the functional part and of the technical part ([UC-F11-02](../../../0
 
  Not applicable (4)   FT-07, TT-14 to TT-16: no graphical interface
 
- Keys written to harness.yaml: languages, git.host, ai_tools, modules, team, gui
+ Keys written to harness.yaml: languages, git.host, ai-tools, modules, team, gui
  Technical coverage of the catalogue: 24 of 24 topics asked
 
  💡 To confirm: answer or accept the 3 proposals.   c confirm   r review   t topic   q quit
@@ -58,7 +58,7 @@ The end of the functional part and of the technical part ([UC-F11-02](../../../0
 
 ## Actions
 
-- **c:** confirm the record, allowed only when no topic is `pending`, `in_progress`, `to_review` or `proposed` ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)).
+- **c:** confirm the record, allowed only when no topic is `pending`, `in-progress`, `to-review` or `proposed` ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)).
 - **r:** go through the proposals and open topics one by one ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)).
 - **t:** open one topic by its ID ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)).
 - **q:** leave. Nothing changes.
@@ -68,7 +68,7 @@ The end of the functional part and of the technical part ([UC-F11-02](../../../0
 
 - **Loading:** "Reading INTERVIEW.md..." on one line.
 - **Empty:** a record with no answer prints "No question answered yet. Start with `/interview`." and the counts at zero.
-- **Partial:** topics `pending` or `in_progress` are counted in the "To do" column and listed (Proposed).
+- **Partial:** topics `pending` or `in-progress` are counted in the "To do" column and listed (Proposed).
 - **Complete:** "Every topic has a state. The record can be confirmed."
 - **Confirmed:** the header shows `status: confirmed on <date> by <name>` and the next step line names the generation ([UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)).
 - **Error:** an unparsable record prints the line and the reason ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)) and no counts.

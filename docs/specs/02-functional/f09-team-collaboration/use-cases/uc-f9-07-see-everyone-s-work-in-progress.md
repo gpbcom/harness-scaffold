@@ -68,7 +68,7 @@ Several times a day, at the start of a working day and before choosing a ticket.
 ## Commands and configuration
 
 - `hscaffold board --team [--person <id>] [--sync] [--plain] [--json]` (Proposed).
-- `harness.yaml`: `team.people`, `project_management.columns`, `board.cache_file`.
+- `harness.yaml`: `team.people`, `project-management.columns`, `board.cache-file`.
 
 ## Files written
 

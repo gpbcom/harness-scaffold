@@ -14,7 +14,7 @@ The person answers the functional topics of the [question catalogue](../question
 
 ## Goal
 
-Every functional topic is `answered`, `open` or `not_applicable` with its reason ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)), so that the specifications can later be generated from the record ([UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)).
+Every functional topic is `answered`, `open` or `not-applicable` with its reason ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)), so that the specifications can later be generated from the record ([UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)).
 
 ## Trigger
 
@@ -32,7 +32,7 @@ Once per project, in one sitting or several ([UC-F11-04](../../../02-functional/
 ## Postconditions
 
 - **Success:** each functional topic has a state. Each answer holds its text, its date and who gave it ([E-F11-04](../../../02-functional/f11-requirements-interview/data/e-f11-04-answer.md)). The record is saved after every answer, never only at the end.
-- **Failure or stop:** the answers already given stay in the record, the topic being answered stays `in_progress`, and the interview can resume ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)).
+- **Failure or stop:** the answers already given stay in the record, the topic being answered stays `in-progress`, and the interview can resume ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)).
 
 ## Main flow
 
@@ -49,7 +49,7 @@ Once per project, in one sitting or several ([UC-F11-04](../../../02-functional/
 
 - **4a. The person answers "propose".** The tool proposes an answer from what is already in the record, and, on an existing project, from the adoption scan ([UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)). The answer is written in state `proposed`, marked "(Proposed)", with its source. It stays a proposal until the person chooses it ([BR-F11-03](../../../02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)).
 - **4b. The person answers "later".** The tool asks for a reason in one line, or writes "to be decided" when none is given. The topic becomes `open`, and the review will list it as an open question ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
-- **4c. The person answers "not applicable".** The tool asks why and records the reason. The topic becomes `not_applicable`.
+- **4c. The person answers "not applicable".** The tool asks why and records the reason. The topic becomes `not-applicable`.
 - **4d. The person asks for help.** The tool explains the question with an example and asks it again. It adds no option of its own to the record.
 - **4e. The person gives several answers in one message.** The tool splits them across the questions they answer, shows the split and asks to confirm it (Proposed).
 - **5a. The person goes back.** "Back" (Proposed) re-opens the previous answer. Changing it keeps the old one in the topic's history ([E-F11-04](../../../02-functional/f11-requirements-interview/data/e-f11-04-answer.md)).
@@ -152,7 +152,7 @@ sequenceDiagram
 2. Given a question shown to the person, when it appears, then it has two to four options, the first marked "(Recommended)", and a free answer is accepted.
 3. Given the answer "later", when it is given, then the topic is `open` and the review lists it.
 4. Given the answer "propose", when it is given, then the recorded answer is in state `proposed`, is marked "(Proposed)" and is not counted as answered until the person chooses it.
-5. Given a project with no graphical interface, when the functional part runs, then no topic about screens, devices, themes or mock-ups is asked and each is `not_applicable` with its reason.
+5. Given a project with no graphical interface, when the functional part runs, then no topic about screens, devices, themes or mock-ups is asked and each is `not-applicable` with its reason.
 6. Given the session is closed after three answers, when the interview is resumed, then the three answers are in the record and the fourth question is shown.
 7. Given an answer that contradicts an earlier one, when it is given, then both are shown and neither is written over the other until the person chooses.
 

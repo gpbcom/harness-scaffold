@@ -18,7 +18,7 @@ The engine must reach every AI coding tool only through one adapter interface ([
 2. Given a stand-in adapter that a test package registers through an entry point, when the engine installs files and builds the command line of a headless run through it, then both work with no change to the engine.
 3. Given the source tree, when a convention test searches `commands/`, `modules/`, `orchestrator/` and `managed/` for the names of the four tools and their command lines, then it finds none: they appear only under `adapters/ai/` and in tests.
 4. Given an adapter that imports another adapter, when the convention tests run, then they fail and name the import.
-5. Given `ai_tools` in `harness.yaml` names an `id` that no adapter registers, when any command reads it, then the command refuses it, names the `id` and lists the registered ones.
+5. Given `ai-tools` in `harness.yaml` names an `id` that no adapter registers, when any command reads it, then the command refuses it, names the `id` and lists the registered ones.
 
 ## Measure
 

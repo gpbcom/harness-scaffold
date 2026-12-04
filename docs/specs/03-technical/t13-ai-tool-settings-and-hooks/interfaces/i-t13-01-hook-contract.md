@@ -20,7 +20,7 @@ The hook contract lies between an AI coding tool and `hscaffold hook <name>`. Th
 
 ## Data exchanged
 
-- **`HookEvent` (Proposed):** the hook name; the tool's id; the kind (`before_shell`, `before_write`, `after_write`, `agent_stop`, `session_start`, `before_tool`); the command or the tool name; the file paths, relative to the project; the agent's task id when the orchestrator started it; the working folder; the mode.
+- **`HookEvent` (Proposed):** the hook name; the tool's id; the kind (`before-shell`, `before-write`, `after-write`, `agent-stop`, `session-start`, `before-tool`); the command or the tool name; the file paths, relative to the project; the agent's task id when the orchestrator started it; the working folder; the mode.
 - **`HookDecision` (Proposed):** `allow`; `refuse`, with the rule broken and the allowed way; or `report`, with the failures sent back to the agent (`check-touched`).
 - **Claude Code:** `guard-git` on `PreToolUse` for `Bash`; `guard-ownership` on `PreToolUse` for `Edit`, `Write`, `MultiEdit` and `NotebookEdit`; `format-edited` on `PostToolUse`; `check-touched` on `SubagentStop`; `sync-branches` on `SessionStart`; `guard-role` on `PreToolUse` for every tool, in the CI settings only. A refusal exits 2 with its message on the standard error, which Claude Code shows to the agent.
 - **The other tools:** the adapter maps each hook to the tool's own event where it has one; a hook with no event is a `Lack`, and the orchestrator runs its formatting and checks at hand-back instead.

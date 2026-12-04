@@ -19,7 +19,7 @@ The orchestrator must start every agent through the adapter of the project's AI 
 3. Given a read-only agent kind, when its command is built, then its tool limits allow only reading, searching and listing.
 4. Given the tool is not installed or not signed in, when a run starts, then it does not start, and the message names the tool and the way to fix it ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 5. Given an agent returns no result, or output the adapter cannot read, when the run reads it, then the task is retried once, and if it is silent again it is `failed`, never read as a pass (Proposed, as the retry of SimpleERP's runner).
-6. Given an agent runs longer than `orchestrator.agent_timeout_s` (Proposed), when the time passes, then its process group is stopped and the task is `failed` with the reason.
+6. Given an agent runs longer than `orchestrator.agent-timeout-s` (Proposed), when the time passes, then its process group is stopped and the task is `failed` with the reason.
 
 ## Measure
 

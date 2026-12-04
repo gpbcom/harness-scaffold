@@ -16,9 +16,9 @@ A laptop that freezes fails the checks on load and costs the person's time. Simp
 
 | Case | Result |
 |---|---|
-| A wave of ten tasks, `max_agents` 8 | Eight run, two wait |
+| A wave of ten tasks, `max-agents` 8 | Eight run, two wait |
 | Memory in use over the limit | No new agent starts until it drops |
-| Two tickets running the code checks, `heavy_slots` 2 | Both run, a third waits |
+| Two tickets running the code checks, `heavy-slots` 2 | Both run, a third waits |
 | A running agent when a limit is passed | Never killed, only no new start |
 
 ## Applies to
@@ -34,7 +34,7 @@ None.
 
 ## Configurable
 
-Yes: `orchestrator.max_agents` (default 8, Proposed), `orchestrator.max_cpu_percent`, `orchestrator.max_memory_percent`, `orchestrator.heavy_slots` (default 2). See [REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md).
+Yes: `orchestrator.max-agents` (default 8, Proposed), `orchestrator.max-cpu-percent`, `orchestrator.max-memory-percent`, `orchestrator.heavy-slots` (default 2). See [REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md).
 
 ## Open questions
 

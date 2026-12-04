@@ -78,7 +78,7 @@ Occasional: when a project adds a language, switches AI coding tool or turns a m
 ## Commands and configuration
 
 - `hscaffold add language|adapter|module <name>` and `hscaffold remove language|adapter|module <name>` (Proposed).
-- `harness.yaml`: `languages`, `ai_tools` and `modules`.
+- `harness.yaml`: `languages`, `ai-tools` and `modules`.
 
 ## Files written
 

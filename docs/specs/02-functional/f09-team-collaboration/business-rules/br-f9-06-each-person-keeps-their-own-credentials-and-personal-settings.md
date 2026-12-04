@@ -19,7 +19,7 @@ A token in `harness.yaml` would give its owner's rights to everyone who clones. 
 | Ben stores a GitHub token with `hscaffold credentials set github` | It goes to his operating system's keyring |
 | In CI, `HSCAFFOLD_GITHUB_TOKEN` is set | The variable wins over the keyring |
 | `harness.yaml` holds a field that looks like a token | Refused at load ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)) |
-| Ben sets `orchestrator.max_agents` to 2 in his personal settings | Applies on his machine only |
+| Ben sets `orchestrator.max-agents` to 2 in his personal settings | Applies on his machine only |
 | Ben sets `team.approvers.plan` in his personal settings | Refused: a shared key cannot be set personally (Proposed) |
 | Two people use the same machine | Each has their own user account, keyring and personal file |
 

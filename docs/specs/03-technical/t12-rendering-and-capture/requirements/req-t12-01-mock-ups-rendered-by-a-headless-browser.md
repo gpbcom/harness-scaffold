@@ -21,7 +21,7 @@ Harness-Scaffold must render the HTML mock-ups of a project with a headless brow
 5. Given the frozen binary of [REQ-T10-01](../../../03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md), when a capture runs, then it uses the browser installed beside the tool or in the user's cache, and the binary does not bundle one (Proposed).
 6. Given a render, when it ends or fails, then the browser process and its temporary profile are removed.
 7. Given the same mock-up on Windows, macOS and Linux, when it is rendered, then the page loads and the state is reached on each; pixel identity across systems is not required ([REQ-T12-06](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)).
-8. Given a render that exceeds its time (Proposed: `gui.capture.timeout_s`, default 30), when it times out, then the command reports the screen and the state, and goes on to the next.
+8. Given a render that exceeds its time (Proposed: `gui.capture.timeout-s`, default 30), when it times out, then the command reports the screen and the state, and goes on to the next.
 
 ## Measure
 

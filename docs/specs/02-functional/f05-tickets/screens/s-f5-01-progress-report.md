@@ -15,7 +15,7 @@ Lets the person see, every two minutes, what each agent does and what it costs, 
 
 ## Entry points
 
-- Printed every `orchestrator.report_interval_s` seconds during `hscaffold ticket run`.
+- Printed every `orchestrator.report-interval-s` seconds during `hscaffold ticket run`.
 - `hscaffold ticket status [<refs>]` prints it once ([UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)).
 
 ## Mock-up
@@ -41,7 +41,7 @@ Lets the person see, every two minutes, what each agent does and what it costs, 
 | Doing now | text |  | The agent's last step, cut to the column |
 | Result so far | text | `-` | Files handed off, tests passing, or the stop reason |
 | Tokens | number | `0` | Each API call counted once, `not known` if the tool gives none |
-| Machine line | text |  | Agents at once against `orchestrator.max_agents`, CPU and RAM against their limits |
+| Machine line | text |  | Agents at once against `orchestrator.max-agents`, CPU and RAM against their limits |
 
 ## Actions
 

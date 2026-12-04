@@ -31,7 +31,7 @@ A few times a year per project, usually after a decision or a release.
 
 ## Postconditions
 
-- **Success:** the topic holds the new answer, with its date and the person's name. The old answer is in the topic's history. The topics that depended on the answer are `to_review`. The record's status is `in_review`. A harness answer is changed in `harness.yaml` too. The tool names what to regenerate: `hscaffold upgrade` for the harness files ([UC-F3-07](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-07-add-or-remove-a-language-an-adapter-or-a-module.md)) and the generation of [UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md) for the specifications.
+- **Success:** the topic holds the new answer, with its date and the person's name. The old answer is in the topic's history. The topics that depended on the answer are `to-review`. The record's status is `in-review`. A harness answer is changed in `harness.yaml` too. The tool names what to regenerate: `hscaffold upgrade` for the harness files ([UC-F3-07](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-07-add-or-remove-a-language-an-adapter-or-a-module.md)) and the generation of [UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md) for the specifications.
 - **Failure or stop:** the old answer stands, in the record and in `harness.yaml`.
 
 ## Main flow
@@ -41,17 +41,17 @@ A few times a year per project, usually after a decision or a release.
 3. The tool asks the topic's questions again, with the current answer shown and offered as the first option, "Keep" (Proposed).
 4. The person gives a new answer to one or more questions.
 5. The tool writes the new answer. It moves the previous one to the answer's history with the date of the change ([E-F11-04](../../../02-functional/f11-requirements-interview/data/e-f11-04-answer.md)).
-6. The tool finds the topics that depend on this answer (the catalogue's `depends_on`, [E-F11-03](../../../02-functional/f11-requirements-interview/data/e-f11-03-topic.md)) and sets them `to_review`. When a condition turns true, the topics it gates become `pending`, for example the screens topics when a graphical interface is added ([BR-F11-05](../../../02-functional/f11-requirements-interview/business-rules/br-f11-05-graphical-interface-topics-are-asked-only-of-a-project-that-has-one.md)).
-7. The tool asks whether to go through the topics `to_review` now or later.
-8. The tool sets the record to `in_review` and shows what to run next.
+6. The tool finds the topics that depend on this answer (the catalogue's `depends-on`, [E-F11-03](../../../02-functional/f11-requirements-interview/data/e-f11-03-topic.md)) and sets them `to-review`. When a condition turns true, the topics it gates become `pending`, for example the screens topics when a graphical interface is added ([BR-F11-05](../../../02-functional/f11-requirements-interview/business-rules/br-f11-05-graphical-interface-topics-are-asked-only-of-a-project-that-has-one.md)).
+7. The tool asks whether to go through the topics `to-review` now or later.
+8. The tool sets the record to `in-review` and shows what to run next.
 
 ## Alternative flows
 
 - **3a. The person changes nothing.** The tool leaves the record untouched, with no new date.
-- **4a. The change makes a topic not applicable.** For example, the interface is removed: the screens topics become `not_applicable` with the reason, their answers are kept in the history, and the person is asked to confirm.
+- **4a. The change makes a topic not applicable.** For example, the interface is removed: the screens topics become `not-applicable` with the reason, their answers are kept in the history, and the person is asked to confirm.
 - **4b. The change is in a harness topic.** The new value is validated and written to `harness.yaml` ([UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)). The tool warns that the change touches managed files and that `hscaffold upgrade` shows them first ([REQ-T07-06](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md)).
 - **7a. The person goes through the dependent topics now.** Each is asked as in [UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md) or [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), with its previous answer offered first.
-- **7b. Later.** The topics stay `to_review` and block the confirmation ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
+- **7b. Later.** The topics stay `to-review` and block the confirmation ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
 
 ## Error flows
 
@@ -139,12 +139,12 @@ sequenceDiagram
 
 ## Acceptance criteria
 
-1. Given a confirmed record, when a topic is changed, then the new answer is written, the old one is in the history with its date, and the status is `in_review`.
-2. Given an answer that others depend on, when it changes, then the topics that depend on it are `to_review`.
+1. Given a confirmed record, when a topic is changed, then the new answer is written, the old one is in the history with its date, and the status is `in-review`.
+2. Given an answer that others depend on, when it changes, then the topics that depend on it are `to-review`.
 3. Given a project that had no interface and now has one, when the `gui` answer changes, then the screens topics become `pending` and are asked.
 4. Given a harness answer changed to an invalid value, when it is typed, then neither the record nor `harness.yaml` changes.
 5. Given the person keeps every current answer, when the revisit ends, then the file is unchanged byte for byte.
-6. Given a topic left `to_review`, when the review is asked, then the record cannot be confirmed.
+6. Given a topic left `to-review`, when the review is asked, then the record cannot be confirmed.
 
 ## Non-functional notes
 

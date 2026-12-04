@@ -40,7 +40,7 @@ With no tool, there is no column: the states are shown from the files.
 
 ## Configurable
 
-Yes: `project_management.columns` maps each of the six states to the tool's name for it, with a default per adapter ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)). The six states and their order are fixed.
+Yes: `project-management.columns` maps each of the six states to the tool's name for it, with a default per adapter ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)). The six states and their order are fixed.
 
 ## Open questions
 

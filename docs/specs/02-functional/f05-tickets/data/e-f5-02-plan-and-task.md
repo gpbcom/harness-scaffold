@@ -15,10 +15,10 @@ A plan is a ticket's task graph, written in the json block of `PLAN.md`. A task 
 | `id` | string | yes | Unique in the plan, `K01`, `K02`... | `K03` |
 | `title` | string | yes | Short, starts with a verb | `Write the graph validator` |
 | `agent` | string | yes | An agent kind of the project | `implementer` |
-| `depends_on` | list of task IDs | yes, may be empty | No cycle, no unknown task | `["K01"]` |
+| `depends-on` | list of task IDs | yes, may be empty | No cycle, no unknown task | `["K01"]` |
 | `files` | list of paths | yes | The files the task alone may change in its wave ([BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)) | `["src/x/graph.py"]` |
 | `brief` | string | yes | What to do, linking the pages it applies | `Implement ...` |
-| `done_when` | string | yes | A check the engine or the reviewer can run | `The tests of K01 pass` |
+| `done-when` | string | yes | A check the engine or the reviewer can run | `The tests of K01 pass` |
 | `interface` | string | for a task that creates a module | The module paths, classes, signatures and exceptions, the same text for the tests and the code | `class Graph: def waves(self) -> ...` |
 
 ## Relations
@@ -41,7 +41,7 @@ A plan is a ticket's task graph, written in the json block of `PLAN.md`. A task 
 
 ## Format and validation
 
-Markdown holding a json block. The engine validates the graph (known agents, no cycle, every `depends_on` a known task, a test task before each code task, a file owned by one task per wave) and `hscaffold ticket plan --check <ID>` prints nothing when the view is current (Proposed). An invalid plan is reported with the task and the field.
+Markdown holding a json block. The engine validates the graph (known agents, no cycle, every `depends-on` a known task, a test task before each code task, a file owned by one task per wave) and `hscaffold ticket plan --check <ID>` prints nothing when the view is current (Proposed). An invalid plan is reported with the task and the field.
 
 ## Used by
 

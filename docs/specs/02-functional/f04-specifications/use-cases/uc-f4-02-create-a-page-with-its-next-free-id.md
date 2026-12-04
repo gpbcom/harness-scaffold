@@ -57,7 +57,7 @@ Many times a day while a project is specified. Agents also run it, one page at a
 
 - **2b. The kind is unknown.** The command lists the kinds and exits 2.
 - **2c. The owner has no folder.** The command names the folder it expected and creates none: a new folder is a decision of the person ([BR-F4-01](../../../02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)).
-- **3a. Another run holds the lock.** The command waits up to a timeout (`specs.lock_timeout_s`, Proposed), then stops and names the holder.
+- **3a. Another run holds the lock.** The command waits up to a timeout (`specs.lock-timeout-s`, Proposed), then stops and names the holder.
 - **6b. The write fails.** The ID is not taken, nothing else is written, and the reason is printed.
 - **7a. The Contents of the folder README cannot be parsed.** The page is not created, and the command names the line to fix.
 
@@ -72,7 +72,7 @@ Many times a day while a project is specified. Agents also run it, one page at a
 ## Commands and configuration
 
 - `hscaffold spec new <kind> --owner <owner> --title "<title>" [--flow <folder>] [--batch <file.json>]` (Proposed).
-- `harness.yaml`: `specs.folder`, `specs.templates`, `specs.lock_timeout_s` (Proposed).
+- `harness.yaml`: `specs.folder`, `specs.templates`, `specs.lock-timeout-s` (Proposed).
 
 ## Files written
 

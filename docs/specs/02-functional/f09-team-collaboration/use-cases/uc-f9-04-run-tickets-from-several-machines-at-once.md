@@ -71,7 +71,7 @@ At every start of a ticket: a few times a day per person.
 ## Commands and configuration
 
 - `hscaffold ticket run <ID>`, `hscaffold ticket next [<refs>]`, `--force`.
-- `harness.yaml`: `git.host`, `project_management.tool`, `orchestrator.max_agents`.
+- `harness.yaml`: `git.host`, `project-management.tool`, `orchestrator.max-agents`.
 
 ## Files written
 

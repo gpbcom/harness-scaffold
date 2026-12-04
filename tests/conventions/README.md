@@ -1,6 +1,7 @@
 # 📏 `conventions/`
 
-The convention tests of SimpleERP's `AGENT.md`, run against every Python file of `src/hscaffold/` and `tests/`.
+The convention tests of SimpleERP's `AGENT.md`, run against every Python file of `src/hscaffold/` and `tests/`,
+and against the names of the other files there (D38).
 
 One scanner per rule lives in `scanners/<topic>/`, each reading a repository tree and returning its breaches as
 `path:line` texts. `catalog/` lists the rules, `base/` holds the shared scanner and the fixture loader, and `fixtures/`

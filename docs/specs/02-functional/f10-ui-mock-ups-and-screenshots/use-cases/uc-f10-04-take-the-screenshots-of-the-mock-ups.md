@@ -57,7 +57,7 @@ After mock-ups are drawn or redrawn, and in every pull request that changes a so
 - **2b. A mock-up listed has no file.** The state is named and the check of [UC-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md) fails; the command goes on with the others.
 - **4b. No headless browser.** The command names it, offers the install, exits 2.
 - **4c. A desktop interface on a native toolkit.** Its screens are reported "not captured" and the run does not fail on them, until [Q13](../../../07-questions/q13-capture-of-native-desktop-applications.md) is answered.
-- **5a. The page loads slowly or never settles.** After a timeout (`gui.capture.timeout_s`, Proposed) the screenshot is reported failed with the page and the request that did not finish; no file is written.
+- **5a. The page loads slowly or never settles.** After a timeout (`gui.capture.timeout-s`, Proposed) the screenshot is reported failed with the page and the request that did not finish; no file is written.
 - **5b. Real-looking personal data on the page.** The screenshot is not saved ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
 - **6a. The folder is not writable.** The reason is printed and the manifest is not changed.
 
@@ -72,7 +72,7 @@ After mock-ups are drawn or redrawn, and in every pull request that changes a so
 ## Commands and configuration
 
 - `hscaffold spec gui screenshots [--screen <ID>] [--device <name>] [--theme <name>] [--force] [--format text|json]` (Proposed).
-- `harness.yaml`: `gui.interfaces[].devices[]`, `gui.interfaces[].themes`, `gui.screenshots.folder`, `gui.capture.clock`, `gui.capture.locale`, `gui.capture.timezone`, `gui.capture.timeout_s` (Proposed).
+- `harness.yaml`: `gui.interfaces[].devices[]`, `gui.interfaces[].themes`, `gui.screenshots.folder`, `gui.capture.clock`, `gui.capture.locale`, `gui.capture.timezone`, `gui.capture.timeout-s` (Proposed).
 
 ## Files written
 

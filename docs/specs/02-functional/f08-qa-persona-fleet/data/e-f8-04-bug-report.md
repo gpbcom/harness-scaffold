@@ -12,22 +12,22 @@ A bug report is one finding of a run, once classified: a bug, a usability issue,
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `fingerprint` | string | yes | `bug`, `ux`, `amb` or `td`, an underscore and the first 16 hex characters of a SHA-256 of the kind, the primary reference, the persona scope, the surface and the symptom class, after normalisation | `bug_5c0d2f19a7e3b641` |
-| `kind` | `bug`, `usability_issue`, `ambiguity`, `test_defect` or `not_yet_delivered` | yes | Set by triage ([UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)) | `bug` |
+| `fingerprint` | string | yes | `bug`, `ux`, `amb` or `td`, an underscore and the first 16 hex characters of a SHA-256 of the kind, the primary reference, the persona scope, the surface and the symptom class, after normalisation | `bug-5c0d2f19a7e3b641` |
+| `kind` | `bug`, `usability-issue`, `ambiguity`, `test-defect` or `not-yet-delivered` | yes | Set by triage ([UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)) | `bug` |
 | `severity` | `S1` to `S4` | for a bug | See below | `S1` |
 | `impact` | `low`, `medium` or `high` | for a usability issue | | `medium` |
 | `persona` | persona id or `*` | yes | `*` for a rule common to every persona | `field-technician` |
-| `spec_refs` | list of specification IDs | for a bug | At least one, delivered in the manifest ([BR-F8-03](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)) | `[UC-A1-04]` |
+| `spec-refs` | list of specification IDs | for a bug | At least one, delivered in the manifest ([BR-F8-03](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)) | `[UC-A1-04]` |
 | `quote` | string | for a bug | At most 25 words, a line of the specification | |
 | `expected`, `actual` | strings | yes | Behaviour only, no guess at the implementation | |
 | `steps` | list of strings | yes | Reproducible, on a restored environment | |
 | `script` | path | for a bug | The script that reproduces it | |
-| `scenario`, `rule_refs` | ids | yes | | `SC-1.4-TECH-0042` |
+| `scenario`, `rule-refs` | ids | yes | | `SC-1.4-TECH-0042` |
 | `evidence` | list of links | yes | Redacted traces, screenshots, response logs | |
 | `intermittent` | boolean | no | True when the outcome differed between attempts | `false` |
 | `occurrences` | list | yes | Run, build and date of each sighting | |
 | `remote` | reference | no | The item the adapter created | `PROJ-132` |
-| `replay` | string | yes | The command that replays it | `hscaffold qa replay bug_5c0d2f19a7e3b641` |
+| `replay` | string | yes | The command that replays it | `hscaffold qa replay bug-5c0d2f19a7e3b641` |
 | `state` | see the lifecycle | yes | | `reported` |
 
 The surface of a fingerprint is `ui:<screen>#<role>:<name>`, `api:<METHOD> <path-template>`, `cli:<command>` or `document:<type>`. Normalisation lower-cases and collapses spaces, and replaces numbers, dates, amounts, identifiers and the run tag by placeholders, so one broken common rule seen by four personas is one bug with four occurrences.
@@ -47,15 +47,15 @@ The surface of a fingerprint is `ui:<screen>#<role>:<name>`, `api:<METHOD> <path
 
 ## Lifecycle
 
-`new`, `reported` (item created, and again on each sighting), `passing_once` (passes on a build), `close_proposed` (passes on two consecutive builds), `closed` (the team closed the item), `reopened` (fails again after a close), `wont_fix` and `duplicate` (read from the tool). The team's decisions in the tool win: the ledger follows them at each report.
+`new`, `reported` (item created, and again on each sighting), `passing-once` (passes on a build), `close-proposed` (passes on two consecutive builds), `closed` (the team closed the item), `reopened` (fails again after a close), `wont-fix` and `duplicate` (read from the tool). The team's decisions in the tool win: the ledger follows them at each report.
 
 ## Where it is stored
 
-The ledger: `<qa.ledger_dir>/<fingerprint>.json` in the project, written only by the engine and committed with the project (Proposed path). The item's text in the tool is a rendering of it.
+The ledger: `<qa.ledger-dir>/<fingerprint>.json` in the project, written only by the engine and committed with the project (Proposed path). The item's text in the tool is a rendering of it.
 
 ## Format and validation
 
-JSON, UTF-8. A model refuses a bug without `spec_refs`, `quote` or `script`, a quote of more than 25 words, a fingerprint that does not match its parts, and any value that looks like a token, a cookie or an authorisation header. A JSON Schema and an example ship with the module (T8.01).
+JSON, UTF-8. A model refuses a bug without `spec-refs`, `quote` or `script`, a quote of more than 25 words, a fingerprint that does not match its parts, and any value that looks like a token, a cookie or an authorisation header. A JSON Schema and an example ship with the module (T8.01).
 
 ## Used by
 

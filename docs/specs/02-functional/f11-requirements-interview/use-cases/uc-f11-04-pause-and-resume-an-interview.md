@@ -27,12 +27,12 @@ An interview of a real project is stopped and resumed several times (Proposed): 
 
 ## Preconditions
 
-- `INTERVIEW.md` exists and at least one topic is not `answered`, `open` or `not_applicable`.
+- `INTERVIEW.md` exists and at least one topic is not `answered`, `open` or `not-applicable`.
 - For a resume, the `interview` skill is installed for the tool in use, or can be rendered ([UC-F11-01](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)).
 
 ## Postconditions
 
-- **Stop:** the record holds every answer given up to the last saved one, with the topic being answered in state `in_progress` and the next question noted in the record's header (Proposed). `harness.yaml` holds the keys answered.
+- **Stop:** the record holds every answer given up to the last saved one, with the topic being answered in state `in-progress` and the next question noted in the record's header (Proposed). `harness.yaml` holds the keys answered.
 - **Resume:** the interview is on the first question without an answer, and the record's header is updated with the date of the resume.
 - **Failure:** nothing is lost, and the record is not changed by the failed resume.
 
@@ -44,12 +44,12 @@ An interview of a real project is stopped and resumed several times (Proposed): 
 4. The tool shows where the interview stood: the coverage ([S-F11-02](../../../02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)), the last answer and its date, and the next topic.
 5. The tool asks "Resume where you stopped?" and the person confirms.
 6. The tool checks that the record is still valid: its machine-readable part parses, its topics match the catalogue of the installed version, and `harness.yaml` still holds the values the record says it holds.
-7. The tool shows the first unanswered question, or the one of the topic that was `in_progress`, with the answers of that topic so far.
+7. The tool shows the first unanswered question, or the one of the topic that was `in-progress`, with the answers of that topic so far.
 
 ## Alternative flows
 
 - **1a. The person says "pause" in the conversation.** The tool writes a line "Paused on <date>" in the record's header and ends the session politely.
-- **5a. The person prefers another topic.** The tool opens it (`--topic <id>`, Proposed). The paused topic stays `in_progress`.
+- **5a. The person prefers another topic.** The tool opens it (`--topic <id>`, Proposed). The paused topic stays `in-progress`.
 - **5b. The person wants the review instead.** The tool goes to [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md).
 - **6a. The catalogue changed.** After `hscaffold upgrade`, new topics are added to the record as `pending` and listed. A topic that no longer exists is kept in the record under its old ID, marked `retired`, never deleted (Proposed).
 - **6b. `harness.yaml` changed since the stop.** The tool lists the differing keys and asks, for each, which value stands. The record or the file is then updated to match ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).

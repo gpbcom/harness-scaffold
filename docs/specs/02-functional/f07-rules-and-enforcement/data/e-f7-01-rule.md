@@ -12,9 +12,9 @@ A rule of the harness: its statement, its reason and its check, in an index entr
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `id` | string | yes | The project's prefix and the next free number, never reused (`rules.id_prefix`, default `RULE`, Proposed) | `RULE-14` |
+| `id` | string | yes | The project's prefix and the next free number, never reused (`rules.id-prefix`, default `RULE`, Proposed) | `RULE-14` |
 | `title` | string | yes | One line, the heading of the page | `Tests come first` |
-| `statement` | string | yes | At most `rules.statement_lines_max` lines (default 3) | `Tasks write their tests before their code.` |
+| `statement` | string | yes | At most `rules.statement-lines-max` lines (default 3) | `Tasks write their tests before their code.` |
 | `rule` | Markdown | yes | The page's **Rule** part: what must hold | A list of obligations |
 | `why` | Markdown | yes | The page's **Why** part: the past failure or the choice behind it | `In phase P0, 17 runs stopped on ...` |
 | `check` | Markdown | yes | The page's **Check** part: the tests and commands that prove it | `uv run pytest tests/rules` |
@@ -33,9 +33,9 @@ A rule has one or more enforcers ([E-F7-02](../../../02-functional/f07-rules-and
 
 ## Where it is stored
 
-- The index: `rules.index_path`, one entry for each rule, in the project scope.
-- The page: `<rules.pages_dir>/<id>.md`, one for each rule, in the project scope.
-- The enforcers: the registry, `rules.registry_path`.
+- The index: `rules.index-path`, one entry for each rule, in the project scope.
+- The page: `<rules.pages-dir>/<id>.md`, one for each rule, in the project scope.
+- The enforcers: the registry, `rules.registry-path`.
 - The rendered copy: the instruction file of each chosen tool, at the scope the adapter supports ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)). Paths are Proposed.
 
 ## Format and validation

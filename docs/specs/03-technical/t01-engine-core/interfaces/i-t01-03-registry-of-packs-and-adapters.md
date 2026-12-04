@@ -12,14 +12,14 @@ The registry of language packs and adapters: how the engine finds what is instal
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
-| `kinds()` | None | The four kinds: `language_pack`, `git_host`, `pm_tool`, `ai_tool` (Proposed names) | None |
+| `kinds()` | None | The four kinds: `language-pack`, `git-host`, `pm-tool`, `ai-tool` (Proposed names) | None |
 | `names(kind)` | A kind | The installed names of that kind, sorted | None |
 | `get(kind, name)` | A kind and a name | The registered class, loaded and checked | Unknown name: the name and the installed names. Import failure or failed interface check: the package and the cause |
 | `describe(kind, name)` | As `get` | The name, the package, its version and the interface version it speaks, for `doctor` and the wizard | As `get` |
 | `check(kind, name)` | As `get` | The contract check of the interface (the operations exist, the interface version is supported) | The missing operation, by name |
 | `reload()` | None | Reads the entry points again | A duplicated name: both packages named |
 
-The registry reads Python entry points. The groups are `hscaffold.language_packs`, `hscaffold.git_hosts`, `hscaffold.pm_tools` and `hscaffold.ai_tools` (Proposed). An entry point's name is the id used in `harness.yaml` (`python`, `github`, `jira`, `claude_code`) and its value is the class that implements the interface of its kind ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)).
+The registry reads Python entry points. The groups are `hscaffold.language-packs`, `hscaffold.git-hosts`, `hscaffold.pm-tools` and `hscaffold.ai-tools` (Proposed). An entry point's name is the id used in `harness.yaml` (`python`, `github`, `jira`, `claude-code`) and its value is the class that implements the interface of its kind ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)).
 
 ## Data exchanged
 
@@ -31,7 +31,7 @@ The registry takes entry points and returns classes; it holds no model. It descr
 
 ## Implementations
 
-The first-party packs (`python`, `typescript`) and adapters (`github`, `gitlab`, `bitbucket`, `plain`, `github_projects`, `jira`, `gitlab`, `claude_code`, `codex`, `gemini`, `cursor`) are declared in the engine's own `pyproject.toml` under the same groups a third-party package uses (the repository layout page). A third-party package declares its entry point in its `pyproject.toml`, is installed with `pip`, `uv` or `pipx` beside the engine, and is found by the next command. No other registration step exists. A frozen binary holds the first-party ones only (Proposed, [D17](../../../06-decisions/distribution/d17-install-channels.md)).
+The first-party packs (`python`, `typescript`) and adapters (`github`, `gitlab`, `bitbucket`, `plain`, `github-projects`, `jira`, `gitlab`, `claude-code`, `codex`, `gemini`, `cursor`) are declared in the engine's own `pyproject.toml` under the same groups a third-party package uses (the repository layout page). A third-party package declares its entry point in its `pyproject.toml`, is installed with `pip`, `uv` or `pipx` beside the engine, and is found by the next command. No other registration step exists. A frozen binary holds the first-party ones only (Proposed, [D17](../../../06-decisions/distribution/d17-install-channels.md)).
 
 ## Versioning
 

@@ -38,7 +38,7 @@ The start rule of a ticket reads the open tickets and pull requests of every per
 
 ## Configurable
 
-No for the rule. Which adapters answer is the project's `git.host` and `project_management.tool`. The way each person's areas and plan files are published for the others to read is Proposed in [UC-F9-04](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md).
+No for the rule. Which adapters answer is the project's `git.host` and `project-management.tool`. The way each person's areas and plan files are published for the others to read is Proposed in [UC-F9-04](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md).
 
 ## Open questions
 

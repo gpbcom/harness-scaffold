@@ -71,7 +71,7 @@ Creates [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extra
 
 ## Commands and configuration
 
-`hscaffold adopt`. Keys (Proposed): `rules.adoption.inference.enabled` (default `true`), `rules.adoption.inference.ai_tool` (default: the first of `ai_tools` that supports headless runs), and the limits of [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md).
+`hscaffold adopt`. Keys (Proposed): `rules.adoption.inference.enabled` (default `true`), `rules.adoption.inference.ai-tool` (default: the first of `ai-tools` that supports headless runs), and the limits of [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md).
 
 ## Files written
 

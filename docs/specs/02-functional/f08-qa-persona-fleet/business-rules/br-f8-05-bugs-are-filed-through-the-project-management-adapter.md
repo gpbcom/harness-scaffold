@@ -35,7 +35,7 @@ None for the product's board. The file sink serves dry runs, tests and projects 
 
 ## Configurable
 
-`qa.max_new_items` (Proposed, default 50), `qa.sink` (Proposed) and the labels or fields that carry the fingerprint (Proposed). The adapter itself is `project_management`.
+`qa.max-new-items` (Proposed, default 50), `qa.sink` (Proposed) and the labels or fields that carry the fingerprint (Proposed). The adapter itself is `project-management`.
 
 ## Open questions
 

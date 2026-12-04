@@ -18,7 +18,7 @@ A branch verdict is the single judgement the engine gives each branch, local and
 | `reason` | string | yes | `protected` or `open` for keep; `ancestor` or `integrated` for merged; `superseded` for abandoned; `own commits` for live | `integrated` |
 | `base` | string | yes | The branch judged against: the development branch, else the main branch | `develop` |
 | `worktree` | path | no | The worktree to remove with it | `../repo-tickets/T6.03` |
-| `ticket` | `roadmap_id` | no | The open or done ticket it belongs to | `T6.03` |
+| `ticket` | `roadmap-id` | no | The open or done ticket it belongs to | `T6.03` |
 | `action` | `none`, `rebase` or `delete` | yes | What `prune` does | `delete` |
 
 ## Relations

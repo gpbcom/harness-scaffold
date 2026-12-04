@@ -15,7 +15,7 @@ In CI nobody watches the agent, and the token it runs with can do more than its 
 ## Acceptance criteria
 
 1. Given the CI pipeline, when it starts an agent, then the tool is started with the CI settings file (for Claude Code, `claude --settings <file>`), and a local session never loads it.
-2. Given an agent role and its list of tools, kept in `orchestrator.ci_roles` (Proposed key, the answer to [TT-16](../../../02-functional/f11-requirements-interview/question-catalogue.md#tt-16)), when the agent calls a tool outside the list, then `guard-role` refuses and names the role and the tool.
+2. Given an agent role and its list of tools, kept in `orchestrator.ci-roles` (Proposed key, the answer to [TT-16](../../../02-functional/f11-requirements-interview/question-catalogue.md#tt-16)), when the agent calls a tool outside the list, then `guard-role` refuses and names the role and the tool.
 3. Given any role, when an agent runs a command of the CI deny list, then it is refused.
 4. Given a tool with no settings file for CI, when the pipeline is generated, then the lack is reported ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)) and the role's limits are passed on the command line where the tool allows it.
 

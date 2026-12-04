@@ -33,7 +33,7 @@ A file the team keeps by hand in the overrides folder ([REQ-T07-03](../../../03-
 
 ## Configurable
 
-Which tools: the `ai_tools` key. The scope of the files for a tool that supports both: `ai_tools.<tool>.scope` (Proposed key, [D24](../../../06-decisions/product/d24-project-or-global-scope.md)).
+Which tools: the `ai-tools` key. The scope of the files for a tool that supports both: `ai-tools.<tool>.scope` (Proposed key, [D24](../../../06-decisions/product/d24-project-or-global-scope.md)).
 
 ## Open questions
 

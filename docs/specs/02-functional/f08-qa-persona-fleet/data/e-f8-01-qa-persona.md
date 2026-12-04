@@ -13,15 +13,15 @@ A QA persona is one kind of user of the product under test, drawn from its speci
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
 | `id` | string | yes | Lower-case kebab-case, stable forever, unique | `field-technician` |
-| `spec_name` | string | yes | The name the specifications use | `Field technician` |
-| `spec_refs` | list of specification IDs | yes | At least one, every ID exists in the specifications | `[U03, UC-A1-04]` |
+| `spec-name` | string | yes | The name the specifications use | `Field technician` |
+| `spec-refs` | list of specification IDs | yes | At least one, every ID exists in the specifications | `[U03, UC-A1-04]` |
 | `kind` | `direct` or `indirect` | yes | `indirect` for people or systems that never use the interface | `direct` |
 | `surfaces` | list of `gui`, `api`, `cli` | yes | At least one, each one the product offers | `[gui]` |
 | `skill` | `novice`, `intermediate` or `expert` | yes | Sets the patience (Proposed: 2, 4 and 6 dead ends) | `intermediate` |
 | `language` | string | no | A language tag, default the project's | `en-GB` |
 | `device` | object | no | Viewport or terminal size, for a graphical product | `{viewport: [1366, 768]}` |
 | `vocabulary` | list of strings | no | Words the persona uses | `["work order"]` |
-| `never_does` | list of strings | no | Things the persona does not do, such as reading code | `["use the console"]` |
+| `never-does` | list of strings | no | Things the persona does not do, such as reading code | `["use the console"]` |
 | `habits` | list of strings | no | How the persona works | `["keyboard first"]` |
 | `priority` | `pilot`, `wave2` or `later` | no | The order of the personas (Proposed) | `pilot` |
 | `status` | `draft` or `approved` | yes | `draft` makes the persona's verdicts provisional (Proposed) | `approved` |
@@ -39,11 +39,11 @@ A QA persona is one kind of user of the product under test, drawn from its speci
 
 ## Where it is stored
 
-In the project, versioned with it: `<qa.personas_dir>/<id>.yaml` and `index.yaml` (Proposed). There is no user-scope copy, because a persona belongs to one product.
+In the project, versioned with it: `<qa.personas-dir>/<id>.yaml` and `index.yaml` (Proposed). There is no user-scope copy, because a persona belongs to one product.
 
 ## Format and validation
 
-YAML, UTF-8. A model validates it: every field has a rule, an unknown key is refused, an empty string is refused, and `spec_refs` must name existing IDs, so a persona with no specification reference, or one that cites a missing ID, is refused with the field named. A JSON Schema file and an example ship with the module (T8.01).
+YAML, UTF-8. A model validates it: every field has a rule, an unknown key is refused, an empty string is refused, and `spec-refs` must name existing IDs, so a persona with no specification reference, or one that cites a missing ID, is refused with the field named. A JSON Schema file and an example ship with the module (T8.01).
 
 ## Used by
 

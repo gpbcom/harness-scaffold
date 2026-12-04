@@ -15,7 +15,7 @@ Every AI coding tool adapter must declare the scopes it supports, project and gl
 ## Acceptance criteria
 
 1. Given an adapter, when it is asked for its scopes, then it returns each scope it supports, the root of each, and the kinds of file that may go there.
-2. Given a scope the adapter does not declare, when `ai_tools[].scope` asks for it, then `harness.yaml` is refused with the scope and the supported scopes named ([E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)).
+2. Given a scope the adapter does not declare, when `ai-tools[].scope` asks for it, then `harness.yaml` is refused with the scope and the supported scopes named ([E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)).
 3. Given `global` scope, when the harness is installed, then no kind marked repository-only (the specifications, the rule index and `enforcement.json`, the hooks that call repository scripts, the CI files) is written outside the project ([BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
 4. Given the same file name at both scopes, when the adapter writes the files, then the project file is the one in force and `hscaffold doctor` lists each name present in both ([BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
 5. Given a temporary home folder, when the global scope is installed on Windows, macOS and Linux, then the root resolves to the user's profile folder of the system and every file stays inside it.

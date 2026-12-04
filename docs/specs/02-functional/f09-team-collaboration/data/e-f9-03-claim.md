@@ -12,12 +12,12 @@ A claim is the mark that one person works on one ticket. The engine needs it so 
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `ticket` | `roadmap_id` | yes | A ticket of the roadmap that is not Done | `T6.09` |
+| `ticket` | `roadmap-id` | yes | A ticket of the roadmap that is not Done | `T6.09` |
 | `person` | person `id` | yes | An active person of [E-F9-01](../../../02-functional/f09-team-collaboration/data/e-f9-01-person.md) | `ana` |
-| `claimed_at` | UTC time | yes | When the claim was written | `2026-12-03T09:15:00Z` |
-| `last_activity_at` | UTC time | yes | The last commit, run event or pull request update of the ticket by the person. Read, never written by hand | `2026-12-04T16:02:00Z` |
-| `handed_over_from` | person `id` | no | The previous claimant after a hand-over or a take-over | `ben` |
-| `release_reason` | `done`, `handed-over`, `idle`, `manual` | no | Written when the claim ends | `idle` |
+| `claimed-at` | UTC time | yes | When the claim was written | `2026-12-03T09:15:00Z` |
+| `last-activity-at` | UTC time | yes | The last commit, run event or pull request update of the ticket by the person. Read, never written by hand | `2026-12-04T16:02:00Z` |
+| `handed-over-from` | person `id` | no | The previous claimant after a hand-over or a take-over | `ben` |
+| `release-reason` | `done`, `handed-over`, `idle`, `manual` | no | Written when the claim ends | `idle` |
 
 ## Relations
 
@@ -35,7 +35,7 @@ A claim is the mark that one person works on one ticket. The engine needs it so 
 
 ## Where it is stored
 
-- **On the tool:** the assignee of the board item, and a comment holding `claimed_at` and the previous claimant, where the tool has comments (Proposed). The tool is the one source everyone reads ([REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
+- **On the tool:** the assignee of the board item, and a comment holding `claimed-at` and the previous claimant, where the tool has comments (Proposed). The tool is the one source everyone reads ([REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
 - **Untracked, per clone:** a copy in the board cache (`.git/hscaffold/board-items.json`, Proposed path of [E-F6-01](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)), for the plain view.
 - A tool with no assignee holds no claim: the engine says so and refuses to claim in a team of more than one person (Proposed).
 

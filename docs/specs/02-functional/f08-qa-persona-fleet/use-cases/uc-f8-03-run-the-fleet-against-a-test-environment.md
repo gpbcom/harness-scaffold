@@ -60,12 +60,12 @@ Once per release, and again on a new build of the same release.
 
 ## Error flows
 
-1. Step 3: the export holds a source-code file or its checksum differs. The run aborts as `aborted_isolation`, writes `ISOLATION_INCIDENT.md` that names the file and not its content, and sends nothing.
+1. Step 3: the export holds a source-code file or its checksum differs. The run aborts as `aborted-isolation`, writes `ISOLATION_INCIDENT.md` that names the file and not its content, and sends nothing.
 2. Step 4: the container runtime is missing. The command stops and names the runtime to install.
-3. Step 5: the test environment does not answer. The run aborts as `aborted_env`.
-4. Step 7: an agent crashes. The engine retries it once, then records `explore_incomplete` for that persona and goes on.
+3. Step 5: the test environment does not answer. The run aborts as `aborted-env`.
+4. Step 7: an agent crashes. The engine retries it once, then records `explore-incomplete` for that persona and goes on.
 5. Step 7: an agent tries to reach a host that is not allowed. The proxy refuses it and the attempt is logged.
-6. Step 9: the canary is found in any output. The run aborts as `aborted_isolation` and the incident procedure of [BR-F8-04](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) starts.
+6. Step 9: the canary is found in any output. The run aborts as `aborted-isolation` and the incident procedure of [BR-F8-04](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) starts.
 7. Any step: the spend passes the configured hard limit ([Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)). The run stops the agent steps and finishes the judging and the report from what exists (Proposed).
 
 ## Business rules
@@ -79,12 +79,12 @@ Once per release, and again on a new build of the same release.
 ## Commands and configuration
 
 - `hscaffold qa run --release <id> [--force] [--dry-run]` (Proposed), `hscaffold qa doctor` (Proposed).
-- `harness.yaml`: `qa.surfaces` (Proposed: a list of `gui`, `api`, `cli`, default drawn from `gui` and the project's interfaces), `qa.target.url` and `qa.target.build` (Proposed: the product's public address and build identifier), `qa.runner.image` (Proposed), `qa.egress_allowlist` (Proposed), `qa.max_agents` through `orchestrator.max_agents`, `qa.cost_hard_limit` (Proposed, [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)).
+- `harness.yaml`: `qa.surfaces` (Proposed: a list of `gui`, `api`, `cli`, default drawn from `gui` and the project's interfaces), `qa.target.url` and `qa.target.build` (Proposed: the product's public address and build identifier), `qa.runner.image` (Proposed), `qa.egress-allowlist` (Proposed), `qa.max-agents` through `orchestrator.max-agents`, `qa.cost-hard-limit` (Proposed, [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)).
 
 ## Files written
 
-- `<qa.runs_dir>/<run-id>/`: the run record, the step files with timings and tokens by model, the results, the evidence, the agents' folders (Proposed paths).
-- `<qa.runs_dir>/<run-id>/ISOLATION_INCIDENT.md` only on an incident.
+- `<qa.runs-dir>/<run-id>/`: the run record, the step files with timings and tokens by model, the results, the evidence, the agents' folders (Proposed paths).
+- `<qa.runs-dir>/<run-id>/ISOLATION_INCIDENT.md` only on an incident.
 
 ## Adapters involved
 
@@ -111,12 +111,12 @@ flowchart TD
     C -->|yes| D["Print the stored verdict and stop"]
     C -->|no| E["Build the specification export"]
     E --> F{"Checksum ok and no code file?"}
-    F -->|no| X1["Error: aborted_isolation, incident file written"]
+    F -->|no| X1["Error: aborted-isolation, incident file written"]
     F -->|yes| G{"Container runtime installed?"}
     G -->|no| X2["Error: command stops, runtime named"]
     G -->|yes| H["Start the ephemeral runner with its allowlist"]
     H --> I{"Test environment answers?"}
-    I -->|no| X3["Error: aborted_env"]
+    I -->|no| X3["Error: aborted-env"]
     I -->|yes| J{"Test-environment contract offered?"}
     J -->|no| K["Run in degraded mode, cannot pass"]
     J -->|yes| L["Restore the starting state and set the clock"]
@@ -124,7 +124,7 @@ flowchart TD
     L --> M
     M --> N["Start the persona agents"]
     N --> O{"Agent crashed?"}
-    O -->|yes| P["Retry once, then record explore_incomplete"]
+    O -->|yes| P["Retry once, then record explore-incomplete"]
     O -->|no| Q["Collect evidence"]
     P --> Q
     Q --> R{"Canary or forbidden file in any output?"}
@@ -163,7 +163,7 @@ sequenceDiagram
 1. Given the same release, build, specification export and fleet version, when the same event is delivered twice, then one run is produced.
 2. Given a runner, when an agent requests a host that is not on the allowlist, then the request is refused and logged, and one allowed host is reachable.
 3. Given a sample code folder with a planted canary, when a run ends, then the canary is found in no output of the run.
-4. Given a specification export that holds a source-code file, when the run starts, then it is refused as `aborted_isolation`.
+4. Given a specification export that holds a source-code file, when the run starts, then it is refused as `aborted-isolation`.
 5. Given a product with no test-environment contract, when a run completes, then it is labelled degraded and its release verdict is never pass.
 6. Given a product with a graphical interface, when persona agents run, then they act through the browser, the emulator or the desktop driver, and a project with no graphical interface produces no screenshot.
 7. Given the runner on Windows, macOS and Linux hosts with a container runtime, when a run starts, then it behaves the same on each.

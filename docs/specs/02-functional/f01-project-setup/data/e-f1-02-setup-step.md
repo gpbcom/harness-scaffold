@@ -17,11 +17,11 @@ One step of the generation, recorded as it ends, so that an interrupted setup re
 | `order` | integer | yes | Position in the run, from 1 | `2` |
 | `state` | `pending`, `running`, `done`, `failed`, `skipped` | yes | See Lifecycle | `done` |
 | `files` | list of paths | yes | Relative to the folder, or to the scope's folder for a global file | `pyproject.toml` |
-| `started_at` | timestamp | no | UTC, set at `running` | `2026-12-03T10:00:00Z` |
-| `ended_at` | timestamp | no | UTC, set at `done`, `failed` or `skipped` | `2026-12-03T10:00:02Z` |
+| `started-at` | timestamp | no | UTC, set at `running` | `2026-12-03T10:00:00Z` |
+| `ended-at` | timestamp | no | UTC, set at `done`, `failed` or `skipped` | `2026-12-03T10:00:02Z` |
 | `reason` | string | no | The cause of `failed` or `skipped`; no secret | `adapter not available yet` |
 
-The state also holds `config_hash`, the hash of `harness.yaml` at the confirmation, and the engine version (Proposed).
+The state also holds `config-hash`, the hash of `harness.yaml` at the confirmation, and the engine version (Proposed).
 
 ## Relations
 
@@ -39,7 +39,7 @@ The state also holds `config_hash`, the hash of `harness.yaml` at the confirmati
 ## Format and validation
 
 - JSON, UTF-8, written to a temporary name and renamed after each change.
-- Validated on read by the engine. A file that does not parse, or whose `config_hash` differs from `harness.yaml`, is reported with its path and refused ([UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md)).
+- Validated on read by the engine. A file that does not parse, or whose `config-hash` differs from `harness.yaml`, is reported with its path and refused ([UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md)).
 - It holds no credential ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 
 ## Used by

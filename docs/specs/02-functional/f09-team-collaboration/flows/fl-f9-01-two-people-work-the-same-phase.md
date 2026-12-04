@@ -81,7 +81,7 @@ sequenceDiagram
 - **An overlap.** The start is refused naming the other person ([BR-F9-04](../../../02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md)).
 - **An approval by someone without the role.** Refused, and the ticket does not move ([BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
 - **The host or the tool is unreachable.** The start and the claim are refused with the reason.
-- **A claim idle too long.** Released after `team.claim_idle_days` ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)).
+- **A claim idle too long.** Released after `team.claim-idle-days` ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)).
 
 ## Open questions
 

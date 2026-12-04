@@ -19,7 +19,7 @@ The person always knows what each agent does, what it costs and whether the mach
 
 ## Trigger
 
-A run starts. The report prints every `orchestrator.report_interval_s` seconds (default 120), and on `hscaffold ticket status`.
+A run starts. The report prints every `orchestrator.report-interval-s` seconds (default 120), and on `hscaffold ticket status`.
 
 ## Frequency
 
@@ -66,7 +66,7 @@ Every two minutes of a run. The efficiency report once per phase.
 ## Commands and configuration
 
 - `hscaffold ticket status [<refs>]`, `hscaffold ticket efficiency P<n>` (Proposed).
-- `harness.yaml`: `orchestrator.report_interval_s` (default 120, Proposed), `tickets.cost_limits.per_run` and `per_ticket` (off by default, waiting for [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md), Proposed).
+- `harness.yaml`: `orchestrator.report-interval-s` (default 120, Proposed), `tickets.cost-limits.per-run` and `per-ticket` (off by default, waiting for [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md), Proposed).
 
 ## Files written
 

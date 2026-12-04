@@ -72,7 +72,7 @@ Type a number, or "later", "not applicable" or "back".
 
 - **Asking:** as in the mock-ups.
 - **Proposed:** the first option reads `(Proposed, from <source>)` and a line says it counts as an answer only when chosen.
-- **Error:** the line under the field, for example `Invalid git.main_branch: "my branch". Use no spaces.`
+- **Error:** the line under the field, for example `Invalid git.main-branch: "my branch". Use no spaces.`
 - **Not available:** an option whose adapter or pack is not built is dimmed with `(not available yet)` and cannot be chosen.
 - **Saved:** a line `Saved: TT-02.1 = GitLab` stays above the next question, so that each answer is visible once written.
 - **Several independent questions:** shown one after the other on one screen, up to four, each with its own options ([BR-F11-04](../../../02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)).

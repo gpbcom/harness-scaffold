@@ -12,16 +12,16 @@ What a project-management tool gives the engine: a board with columns, and items
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
-| `describe()` | None | The tool id, the interface version and the capabilities: `parent_links`, `blocked_by_links`, `milestones`, `assignees`, `labels`, `transitions` | None |
+| `describe()` | None | The tool id, the interface version and the capabilities: `parent-links`, `blocked-by-links`, `milestones`, `assignees`, `labels`, `transitions` | None |
 | `check_access()` | None | The account, the permissions it has against those the adapter needs, for `doctor` ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)) | Credential missing or refused: names the credential |
-| `ensure_project()` | `project_management.project`, `.site` | The project or board, found or created, with its address | Not allowed to create: reported |
+| `ensure_project()` | `project-management.project`, `.site` | The project or board, found or created, with its address | Not allowed to create: reported |
 | `columns()` | None | The columns, statuses or states the tool has now | As `check_access` |
-| `check_columns(mapping)` | `project_management.columns` | Each state's column exists, or the states whose column is missing ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md), `doctor`) | None: a missing column is the answer |
+| `check_columns(mapping)` | `project-management.columns` | Each state's column exists, or the states whose column is missing ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md), `doctor`) | None: a missing column is the answer |
 | `create_item(kind, roadmap_id, title, body, labels, milestone)` | A phase, epic or ticket and its text | The item: tool id and address; an item whose title starts with the same roadmap ID is returned, not created again | The tool refuses; rate limit |
 | `update_item(tool_id, title, body, labels)` | An item and its new text | The item, keeping the labels and assignee a person added ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)) | Not found |
 | `read_item(tool_id)` | An item | The item with its column, closed flag, assignee, labels and milestone ([E-F6-01](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)) | Not found |
 | `list_items()` | None | Every item of the project, for `sync` and `board` | Tool unreachable |
-| `link(kind, from_id, to_id)` | `parent` or `blocked_by`, two items | The link exists, or the closest link the tool has, reported ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)) | No link kind at all: a degradation |
+| `link(kind, from_id, to_id)` | `parent` or `blocked-by`, two items | The link exists, or the closest link the tool has, reported ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)) | No link kind at all: a degradation |
 | `move_item(tool_id, state)` | An item and a ticket state | The item is in the column the mapping gives for that state (engine only) | Column missing, transition not allowed, tool unreachable: reported, kept pending ([UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)) |
 | `close_item(tool_id)` | An item | The item is closed (engine only), then its epic and phase by the engine's own call | Cannot close: reported, `sync` closes it later |
 | `ensure_milestone(name)`, `close_milestone(name)` | A phase's name | The milestone exists, or is closed when none of its items is open | Not supported: a degradation |
@@ -29,7 +29,7 @@ What a project-management tool gives the engine: a board with columns, and items
 | `assign(tool_id, account)` | An item and a tool account | The item's assignee is set ([REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)) | Already claimed by another account: names it |
 | `unassign(tool_id)` | An item | The assignee is removed | Not found |
 | `find_account(handle)` | A handle from `team.people` | The tool's account, or none | None |
-| `remove_label(tool_id, label)` (reserved) | An item and the approval label (`board.approval_label`) | The label is removed; only a person may, never an agent ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)) | Refused for an agent's role |
+| `remove_label(tool_id, label)` (reserved) | An item and the approval label (`board.approval-label`) | The label is removed; only a person may, never an agent ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)) | Refused for an agent's role |
 | `file_issue(title, body, labels, fingerprint)` | A bug or a customer issue and its fingerprint | The issue; one with the same fingerprint is returned, not created again ([UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [UC-F6-07](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md)) | The tool refuses; rate limit |
 | `board_url()` | None | The address of the board, printed by `board create` | None |
 
@@ -40,12 +40,12 @@ The no-tool adapter answers every operation as a no-op that says so once per run
 | Model | Holds |
 | --- | --- |
 | `BoardItem` | The fields of [E-F6-01](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md): roadmap ID, kind, title, tool id, address, parent, blocked by, column, closed, assignee, milestone, labels, pull request |
-| `ColumnMapping` | The six ticket states and the column of each, from `project_management.columns` ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)) |
+| `ColumnMapping` | The six ticket states and the column of each, from `project-management.columns` ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)) |
 | `ToolAccount` | The tool's id for a person, the display name, never a token |
 | `FiledIssue` | Tool id, address, fingerprint, kind (bug, usability, ambiguity, customer) |
 | `Degradation` | Operation, reason, what a person does instead |
 
-The ticket states are Backlog, Ready, Planned, Running, In review and Done ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)). The configuration is [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md): `project_management.tool`, `.site`, `.project`, `.columns`, and `board.*`. The identifiers the tool gave are recorded by the engine in the tracked board file, and the columns in its local cache ([BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)); an adapter writes neither.
+The ticket states are Backlog, Ready, Planned, Running, In review and Done ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)). The configuration is [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md): `project-management.tool`, `.site`, `.project`, `.columns`, and `board.*`. The identifiers the tool gave are recorded by the engine in the tracked board file, and the columns in its local cache ([BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)); an adapter writes neither.
 
 ## Errors
 
@@ -63,7 +63,7 @@ An error names the adapter, the operation and the cause, and logs before it is r
 
 ## Implementations
 
-First release: `github_projects` ([REQ-T04-02](../../../03-technical/t04-project-management-adapters/requirements/req-t04-02-github-projects.md)), `jira` ([REQ-T04-03](../../../03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md)), `gitlab` ([REQ-T04-04](../../../03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)) and `none` ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)), in `src/hscaffold/adapters/pm/<tool>/`. A new tool (Azure DevOps boards, Linear) is its own package with an entry point in the group `hscaffold.pm_tools` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)); its name is the value of `project_management.tool`. It passes the contract suite and documents its permissions ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)). The guide is [REQ-T11-05](../../../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
+First release: `github-projects` ([REQ-T04-02](../../../03-technical/t04-project-management-adapters/requirements/req-t04-02-github-projects.md)), `jira` ([REQ-T04-03](../../../03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md)), `gitlab` ([REQ-T04-04](../../../03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)) and `none` ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)), in `src/hscaffold/adapters/pm/<tool>/`. A new tool (Azure DevOps boards, Linear) is its own package with an entry point in the group `hscaffold.pm-tools` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)); its name is the value of `project-management.tool`. It passes the contract suite and documents its permissions ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)). The guide is [REQ-T11-05](../../../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
 
 ## Versioning
 

@@ -31,11 +31,11 @@ The person answers for what reaches the development branch, and a pull request i
 
 ## Exceptions
 
-A project may turn the gate off for its own tickets (Proposed, `tickets.push_approval: false`), recorded in `harness.yaml` and in each `PROGRESS.md`.
+A project may turn the gate off for its own tickets (Proposed, `tickets.push-approval: false`), recorded in `harness.yaml` and in each `PROGRESS.md`.
 
 ## Configurable
 
-Yes, by the `tickets.push_approval` key (Proposed, default `true`). Who may approve is under `team`.
+Yes, by the `tickets.push-approval` key (Proposed, default `true`). Who may approve is under `team`.
 
 ## Open questions
 

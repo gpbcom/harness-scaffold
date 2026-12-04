@@ -17,7 +17,7 @@ The tool must write, for each scope, a manifest that lists every file it generat
 1. Given a generation, when it ends, then the manifest of the scope lists every file written, with `path`, `tool`, `kind`, `template` and `hash`, sorted by `path`.
 2. Given the project scope, when the manifest is written, then it is `.hscaffold/manifest.json` in the project, and at global scope `~/.hscaffold/manifest.json` (Proposed), each in JSON with sorted keys, `\n` line endings and UTF-8 without a byte order mark.
 3. Given a second generation of the same input, when it ends, then no file and not the manifest is changed ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
-4. Given a manifest with an unknown `manifest_version`, a path outside `root`, a duplicate path or a malformed hash, when a command reads it, then the command refuses it, names the file and the field, and writes nothing.
+4. Given a manifest with an unknown `manifest-version`, a path outside `root`, a duplicate path or a malformed hash, when a command reads it, then the command refuses it, names the file and the field, and writes nothing.
 5. Given a generation fails halfway, when it ends, then the manifest lists only the files that are really written, and the files it created before the failure are removed.
 6. Given a team removes a file from the manifest (`hscaffold unmanage <path>`, Proposed), when the next upgrade runs, then the file is not touched.
 7. Given any manifest, when it is searched, then it holds no credential.

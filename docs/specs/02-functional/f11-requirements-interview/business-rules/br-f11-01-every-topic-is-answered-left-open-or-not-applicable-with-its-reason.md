@@ -19,11 +19,11 @@ An interview whose silences are not recorded looks complete when it is not. A to
 | Topic answered with an option | Yes | `answered` |
 | Topic answered "later", reason "waiting for the budget" | Yes | `open`, listed as an open question |
 | Topic answered "later", no reason | Yes | `open`, reason "to be decided" |
-| Screens topic of a project with no graphical interface | Yes | `not_applicable`, reason "no graphical interface" |
+| Screens topic of a project with no graphical interface | Yes | `not-applicable`, reason "no graphical interface" |
 | "Not applicable" with no reason | No | The tool asks for a reason |
 | A topic never reached | No | `pending`: the review refuses to confirm |
-| A topic stopped in the middle | No | `in_progress`: the review refuses to confirm |
-| A topic whose dependency changed | No | `to_review`: the review refuses to confirm |
+| A topic stopped in the middle | No | `in-progress`: the review refuses to confirm |
+| A topic whose dependency changed | No | `to-review`: the review refuses to confirm |
 
 ## Applies to
 
@@ -31,11 +31,11 @@ An interview whose silences are not recorded looks complete when it is not. A to
 
 ## Exceptions
 
-None for the confirmation. A project may mark a whole group of topics `not_applicable` in one answer, and each topic then holds the reason (Proposed).
+None for the confirmation. A project may mark a whole group of topics `not-applicable` in one answer, and each topic then holds the reason (Proposed).
 
 ## Configurable
 
-No. The states are fixed. Which topics exist is the catalogue's, and a project cannot remove a topic from it, only mark it `not_applicable` with a reason.
+No. The states are fixed. Which topics exist is the catalogue's, and a project cannot remove a topic from it, only mark it `not-applicable` with a reason.
 
 ## Open questions
 

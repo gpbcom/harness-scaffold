@@ -27,8 +27,8 @@ Once per project, then again whenever the roadmap's pages, the ticket graph or t
 ## Preconditions
 
 - The roadmap has at least one phase page. With none, the command says so and stops.
-- `project_management.tool` names GitHub Projects, Jira or GitLab, and the credentials are in the keyring or the environment ([REQ-T08-01](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md), [REQ-T08-02](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
-- `project_management.columns` is set, or its defaults are accepted ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)).
+- `project-management.tool` names GitHub Projects, Jira or GitLab, and the credentials are in the keyring or the environment ([REQ-T08-01](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md), [REQ-T08-02](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
+- `project-management.columns` is set, or its defaults are accepted ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)).
 
 ## Postconditions
 
@@ -51,7 +51,7 @@ Once per project, then again whenever the roadmap's pages, the ticket graph or t
 
 - **3a. The roadmap changed since the last run.** The command creates the new items and links, updates every item whose title or body differs from the pages, and keeps the labels and assignees a person added ([UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)).
 - **5a. `--dry-run`.** Nothing is created and the exit code is zero.
-- **6a. No project-management tool (`project_management.tool: none`).** The command creates nothing, says the roadmap stays in files only, and exits zero ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)).
+- **6a. No project-management tool (`project-management.tool: none`).** The command creates nothing, says the roadmap stays in files only, and exits zero ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)).
 - **6b. The tool has no parent and child link** (a Jira project without epics, for example). The adapter uses the closest link the tool has and the command reports which one (Proposed).
 
 ## Error flows
@@ -74,9 +74,9 @@ Once per project, then again whenever the roadmap's pages, the ticket graph or t
 ## Commands and configuration
 
 - `hscaffold board create [--dry-run]`, and `hscaffold board refresh [--dry-run]` (Proposed).
-- `project_management.tool`: `github_projects`, `jira`, `gitlab` or `none` (Proposed).
-- `project_management.project`: the project, key or path on the tool (Proposed).
-- `project_management.columns`: the column of each ticket state ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
+- `project-management.tool`: `github-projects`, `jira`, `gitlab` or `none` (Proposed).
+- `project-management.project`: the project, key or path on the tool (Proposed).
+- `project-management.columns`: the column of each ticket state ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
 
 ## Files written
 
@@ -147,7 +147,7 @@ sequenceDiagram
 
 1. Given a sample roadmap of 2 phases, 3 epics and 6 tickets and a stand-in tool per adapter, when `hscaffold board create` runs, then 11 items exist, each ticket is linked to its epic and each epic to its phase.
 2. Given the board was just created, when the command runs again, then no item is created and the count of items created is zero.
-3. Given `project_management.tool: none`, when the command runs, then nothing is created, the output says the roadmap stays in files, and the exit code is zero.
+3. Given `project-management.tool: none`, when the command runs, then nothing is created, the output says the roadmap stays in files, and the exit code is zero.
 4. Given `--dry-run`, when the command runs, then the stand-in tool received no write call.
 5. Given the tool fails on the fourth item, when the command runs, then the first three are recorded, the exit code is non-zero, and a second run creates the remaining items only.
 6. Given a roadmap with no phase page, when the command runs, then it says so and creates nothing.

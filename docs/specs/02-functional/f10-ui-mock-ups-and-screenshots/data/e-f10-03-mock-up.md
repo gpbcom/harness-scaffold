@@ -17,7 +17,7 @@ A mock-up is one self-contained HTML file that shows one state of one screen, fo
 | `device` | Device name | Yes | A device name of the interface | `desktop` |
 | `persona` | Persona ID | No | Set when the persona sees the state differently | `U05` |
 | `sources` | Fingerprint | Yes | Hash of the screen page, entity pages, persona page and design tokens it was drawn from, in a `<meta name="hscaffold-sources">` tag (Proposed) | `sha256:9f2c...` |
-| `generated_by` | Text | Yes | The command and engine version, in a `<meta>` tag | `hscaffold 0.1.0` |
+| `generated-by` | Text | Yes | The command and engine version, in a `<meta>` tag | `hscaffold 0.1.0` |
 | `data` | Fictional values | Yes | Drawn from the entities, no real personal data ([BR-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md), [BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)) | `Alex Example` |
 
 ## Relations

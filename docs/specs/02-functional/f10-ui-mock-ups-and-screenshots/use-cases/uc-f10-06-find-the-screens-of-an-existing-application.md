@@ -28,7 +28,7 @@ Once when the project adopts the harness, then again after large changes to its 
 
 - The project declares a graphical interface ([UC-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md), [BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
 - The language pack of the project can scan its routes (Proposed: web frameworks of the Python and TypeScript packs).
-- `gui.adopt.start_command` and `gui.adopt.base_url` are given, and test accounts are declared ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
+- `gui.adopt.start-command` and `gui.adopt.base-url` are given, and test accounts are declared ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
 
 ## Postconditions
 
@@ -40,9 +40,9 @@ Once when the project adopts the harness, then again after large changes to its 
 1. The persona runs `hscaffold adopt`, or `hscaffold spec gui discover`.
 2. `hscaffold` checks the project declares a graphical interface ([BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
 3. The language pack scans the code for routes and screens and returns them with their files and lines ([REQ-T02-01](../../../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)).
-4. The engine starts the application with `gui.adopt.start_command` and waits until `gui.adopt.base_url` answers.
+4. The engine starts the application with `gui.adopt.start-command` and waits until `gui.adopt.base-url` answers.
 5. It signs in with each declared test account ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)) and drives the application to each route found, then to the states it can reach (empty list, error after a bad input, offline) through the capture interface ([REQ-T12-07](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md)).
-6. It adds the screens it reaches that the scan did not find (links followed from the pages), within the limit `gui.adopt.max_screens` (Proposed).
+6. It adds the screens it reaches that the scan did not find (links followed from the pages), within the limit `gui.adopt.max-screens` (Proposed).
 7. It stops the application and writes the inventory and the coverage rows.
 8. It prints the screens found, the states reached and the ones it could not reach.
 
@@ -73,7 +73,7 @@ Once when the project adopts the harness, then again after large changes to its 
 ## Commands and configuration
 
 - `hscaffold adopt` (the wizard step) and `hscaffold spec gui discover [--base-url <url>] [--format text|json]` (Proposed).
-- `harness.yaml`: `gui.adopt.start_command`, `gui.adopt.base_url`, `gui.adopt.accounts[]` (`name`, `role`, `kind`, `credential_key`), `gui.adopt.max_screens`, `gui.adopt.start_timeout_s` (Proposed). A `credential_key` names an entry of the keyring or an environment variable, never a secret ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+- `harness.yaml`: `gui.adopt.start-command`, `gui.adopt.base-url`, `gui.adopt.accounts[]` (`name`, `role`, `kind`, `credential-key`), `gui.adopt.max-screens`, `gui.adopt.start-timeout-s` (Proposed). A `credential-key` names an entry of the keyring or an environment variable, never a secret ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
 ## Files written
 
@@ -134,8 +134,8 @@ sequenceDiagram
     Persona->>H: hscaffold adopt
     H->>P: scan routes and screens
     P-->>H: routes, files, lines
-    H->>App: start_command
-    App-->>H: answers at base_url
+    H->>App: start-command
+    App-->>H: answers at base-url
     H->>C: sign in with a test account
     C->>App: sign in
     loop each route and state
@@ -153,7 +153,7 @@ sequenceDiagram
 1. Given a sample web application with three routes, when the step runs, then the inventory has three screens, each with its route and its states.
 2. Given a command-line project, when the step runs, then it says it has no graphical interface, writes nothing and exits 0.
 3. Given an account without `kind: test`, when the step runs, then the run refuses to start and names the account.
-4. Given the application does not answer within `gui.adopt.start_timeout_s`, when the step runs, then it exits 1 and the application's process is gone.
+4. Given the application does not answer within `gui.adopt.start-timeout-s`, when the step runs, then it exits 1 and the application's process is gone.
 5. Given a run that ends, when the application's folder is compared with its state before, then nothing in it changed.
 6. Given the step runs twice on the same application, when both end, then the inventories are the same.
 7. Given the step runs on Windows, macOS and Linux, then the start command is run through the system's shell and the application is stopped on each.

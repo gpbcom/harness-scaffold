@@ -14,9 +14,9 @@ The orchestrator must keep the number of agents at once, the CPU and the memory 
 
 ## Acceptance criteria
 
-1. Given `orchestrator.max_agents` (default 8, Proposed), when more tasks are ready, then no more than that number of agents run at once.
-2. Given `orchestrator.max_cpu_percent` and `orchestrator.max_memory_percent` (Proposed, defaults 85 and 80), when the machine is above one, then no new agent starts until it drops, and a running agent is never stopped for it.
-3. Given `orchestrator.heavy_slots` (default 2, Proposed), when more fixed commands that build or test are ready, then no more than that number run at once, across every run of the same repository.
+1. Given `orchestrator.max-agents` (default 8, Proposed), when more tasks are ready, then no more than that number of agents run at once.
+2. Given `orchestrator.max-cpu-percent` and `orchestrator.max-memory-percent` (Proposed, defaults 85 and 80), when the machine is above one, then no new agent starts until it drops, and a running agent is never stopped for it.
+3. Given `orchestrator.heavy-slots` (default 2, Proposed), when more fixed commands that build or test are ready, then no more than that number run at once, across every run of the same repository.
 4. Given two ticket runs on one repository, when both start agents, then both share the same limits and the same slots, held in lock files of the Git directory that the system releases when a process dies.
 5. Given an agent waits for a slot, when the report is printed, then it shows it as waiting and why ([S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md)).
 6. Given a limit is read on Windows, macOS and Linux, when the machine line is built, then the figures come from the same library of the engine and are `not known` only if the system gives none.

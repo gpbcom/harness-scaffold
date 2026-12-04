@@ -38,6 +38,8 @@ from tests.conventions.scanners.logs.lazy_log_scanner import LazyLogScanner
 from tests.conventions.scanners.logs.logger_argument_scanner import LoggerArgumentScanner
 from tests.conventions.scanners.logs.raise_log_scanner import RaiseLogScanner
 from tests.conventions.scanners.logs.silent_function_scanner import SilentFunctionScanner
+from tests.conventions.scanners.names.kebab_file_scanner import KebabFileScanner
+from tests.conventions.scanners.names.kebab_value_scanner import KebabValueScanner
 from tests.conventions.scanners.shape.class_per_file_scanner import ClassPerFileScanner
 from tests.conventions.scanners.shape.classmethod_scanner import ClassmethodScanner
 from tests.conventions.scanners.shape.entity_folder_scanner import EntityFolderScanner
@@ -64,6 +66,8 @@ class RuleCatalog:
             ConventionRule("enum-order", EnumOrderScanner, "pkg/enums.py"),
             ConventionRule("enum-unique", EnumUniqueScanner, "pkg/enums.py"),
             ConventionRule("enum-tests", EnumTestScanner, "pkg/enums.py"),
+            ConventionRule("kebab-case-values", KebabValueScanner, "'claude_code'"),
+            ConventionRule("kebab-case-files", KebabFileScanner, "pkg/release_notes.md"),
             ConventionRule("enum-folder", EnumFolderScanner, "src/hscaffold/enums"),
             ConventionRule("exception-names", ExceptionNameScanner, "BadError"),
             ConventionRule("exception-shape", ExceptionShapeScanner, "oops.py"),

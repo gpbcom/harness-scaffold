@@ -38,7 +38,7 @@ Each time a developer or a tester wants to reproduce or confirm a bug, often aft
 
 ## Main flow
 
-1. The tester types `hscaffold qa replay bug_5c0d2f19a7e3b641`.
+1. The tester types `hscaffold qa replay bug-5c0d2f19a7e3b641`.
 2. The engine reads the finding from the ledger and checks that its script and its scenario still exist.
 3. The engine starts the runner as for a run ([UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)) with the same fixtures and the same clock as the scenario.
 4. The engine restores the environment to the starting state of the scenario.
@@ -57,7 +57,7 @@ Each time a developer or a tester wants to reproduce or confirm a bug, often aft
 
 1. Step 2: the fingerprint is unknown. The command lists the closest fingerprints (Proposed) and exits non-zero.
 2. Step 2: the script is missing from the project. The command names the path and stops.
-3. Step 4: the environment cannot be restored. The command stops with `aborted_env`.
+3. Step 4: the environment cannot be restored. The command stops with `aborted-env`.
 4. Step 5: the script is in quarantine. The command runs it, prints that it is quarantined, and does not record a verdict on the finding.
 5. Step 5: the target answers with a build older than the one the bug was seen on. The command warns and runs on, because the person asked for that address (Proposed).
 
@@ -72,11 +72,11 @@ Each time a developer or a tester wants to reproduce or confirm a bug, often aft
 ## Commands and configuration
 
 - `hscaffold qa replay <fingerprint> [--item <ref>] [--target <url>] [--times <n>] [--local]` (Proposed).
-- `harness.yaml`: `qa.target.url`, `qa.ledger_dir` (Proposed).
+- `harness.yaml`: `qa.target.url`, `qa.ledger-dir` (Proposed).
 
 ## Files written
 
-- The replay entry in `<qa.ledger_dir>/<fingerprint>.json` and the evidence in `<qa.runs_dir>/replay-<fingerprint>-<n>/` (Proposed paths).
+- The replay entry in `<qa.ledger-dir>/<fingerprint>.json` and the evidence in `<qa.runs-dir>/replay-<fingerprint>-<n>/` (Proposed paths).
 
 ## Adapters involved
 
@@ -104,7 +104,7 @@ flowchart TD
     E -->|no| X2["Error: script path named"]
     E -->|yes| F["Start the runner, same fixtures and clock"]
     F --> G{"Environment restored?"}
-    G -->|no| X3["Error: aborted_env"]
+    G -->|no| X3["Error: aborted-env"]
     G -->|yes| H["Run the stored script"]
     H --> I{"Script fails?"}
     I -->|yes| J["Print the failed line and its specification quote"]

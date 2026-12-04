@@ -69,7 +69,7 @@ Several times a day, per person.
 ## Commands and configuration
 
 - `hscaffold board [--sync] [--plain] [--phase <id>] [--json]` (the options are Proposed).
-- `project_management.columns`, `project_management.tool`. The terminal theme is that of [T9](../../../03-technical/t09-terminal-experience/README.md).
+- `project-management.columns`, `project-management.tool`. The terminal theme is that of [T9](../../../03-technical/t09-terminal-experience/README.md).
 
 ## Files written
 

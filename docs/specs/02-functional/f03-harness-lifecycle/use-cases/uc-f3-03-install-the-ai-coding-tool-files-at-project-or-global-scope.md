@@ -20,7 +20,7 @@ The agents, skills and rules of the harness are where the AI coding tool reads t
 
 ## Trigger
 
-The person runs `hscaffold upgrade` (or, from P2, `init`) with an `ai_tools` entry whose scope is `project` or `global`.
+The person runs `hscaffold upgrade` (or, from P2, `init`) with an `ai-tools` entry whose scope is `project` or `global`.
 
 ## Frequency
 
@@ -39,7 +39,7 @@ Once per tool per scope, then again at each upgrade.
 
 ## Main flow
 
-1. The person sets `ai_tools[].scope` to `project` or `global` in `harness.yaml`, or answers the wizard ([UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md)).
+1. The person sets `ai-tools[].scope` to `project` or `global` in `harness.yaml`, or answers the wizard ([UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md)).
 2. The person runs `hscaffold upgrade`.
 3. For each tool, the adapter lists every file it generates with its kind (instructions, agent, skill or command, hook, permissions, rule index) and where it goes in the scope.
 4. The engine splits the files: kinds that are repository-only go to the project, whatever the scope ([BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
@@ -75,7 +75,7 @@ Once per tool per scope, then again at each upgrade.
 ## Commands and configuration
 
 - `hscaffold upgrade --scope project|global`.
-- `harness.yaml`: `ai_tools` as a list whose entries hold `name` and `scope` (`project` or `global`, `project` by default, Proposed spelling).
+- `harness.yaml`: `ai-tools` as a list whose entries hold `name` and `scope` (`project` or `global`, `project` by default, Proposed spelling).
 
 ## Files written
 

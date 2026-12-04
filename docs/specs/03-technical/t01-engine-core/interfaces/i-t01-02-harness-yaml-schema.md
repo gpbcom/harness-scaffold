@@ -17,7 +17,7 @@ The schema of `harness.yaml`: the one file that holds every answer of the wizard
 | `dump(config)` | The models | The text of the file, keys in the model's order, UTF-8, `\n` line ends | A field that would hold a credential is refused |
 | `section(name)` | A top-level key | The model of that section | A key no model is registered for |
 | `register_section(name, model)` | A top-level key and its model, from a module or a pack | The section is validated like the others | A name already taken, or outside the list of top-level keys |
-| `check_registry(config)` | The configuration and the registry | Every name the file uses (`languages`, `git.host`, `project_management.tool`, `ai_tools`) is installed | The name, and the installed names of that kind ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)) |
+| `check_registry(config)` | The configuration and the registry | Every name the file uses (`languages`, `git.host`, `project-management.tool`, `ai-tools`) is installed | The name, and the installed names of that kind ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)) |
 
 A load or a validation never writes anything. `dump` is the only writer, and it is called by the commands that own the file ([F1](../../../02-functional/f01-project-setup/README.md), [F3](../../../02-functional/f03-harness-lifecycle/README.md)).
 
@@ -25,21 +25,21 @@ A load or a validation never writes anything. `dump` is the only writer, and it 
 
 | Top-level key | Holds | Defined by |
 | --- | --- | --- |
-| `project` | `name`, `description`; `config_version` (Proposed) | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) |
+| `project` | `name`, `description`; `config-version` (Proposed) | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) |
 | `languages` | The list of language pack ids | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [T2](../../../03-technical/t02-language-packs/README.md) |
-| `git` | `host`, `main_branch`, `development_branch`, `branch_prefixes`, `keep_branches`, `automerge_label`, `pull_request` | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [UC-F6-04](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md), [T3](../../../03-technical/t03-git-host-adapters/README.md) |
-| `project_management` | `tool`, `site`, `project`, `columns` | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md), [T4](../../../03-technical/t04-project-management-adapters/README.md) |
-| `ai_tools` | A list of `{id, scope}` | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [T5](../../../03-technical/t05-ai-coding-tool-adapters/README.md) |
+| `git` | `host`, `main-branch`, `development-branch`, `branch-prefixes`, `keep-branches`, `automerge-label`, `pull-request` | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [UC-F6-04](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md), [T3](../../../03-technical/t03-git-host-adapters/README.md) |
+| `project-management` | `tool`, `site`, `project`, `columns` | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md), [T4](../../../03-technical/t04-project-management-adapters/README.md) |
+| `ai-tools` | A list of `{id, scope}` | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [T5](../../../03-technical/t05-ai-coding-tool-adapters/README.md) |
 | `modules` | `tickets`, `specs`, `board`, `rules`, `qa`, each true or false | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) |
 | `team` | The people, their accounts and their approval roles, such as `approvers` | [F9](../../../02-functional/f09-team-collaboration/README.md) |
 | `gui` | The settings of mock-ups and screenshots | [F10](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
 | `specs`, `rules`, `tickets` | The settings of the modules of the same name | [F4](../../../02-functional/f04-specifications/README.md), [F7](../../../02-functional/f07-rules-and-enforcement/README.md), [F5](../../../02-functional/f05-tickets/README.md) |
-| `orchestrator` | The limits of agent runs: concurrency, CPU and memory; `ci_roles`, each agent role's tools in CI (Proposed, [REQ-T13-05](../../t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)) | [T6](../../../03-technical/t06-orchestrator/README.md) |
-| `board` | `close_done`, `backup_dir`, `cache_file`, `ids_file`, `issue_labels`, `issue_forms`, `approval_label` | [F6](../../../02-functional/f06-board-gitflow-and-release/README.md) |
-| `release` | `notes_dir`, `groups`, `first_version` | [F6](../../../02-functional/f06-board-gitflow-and-release/README.md) |
+| `orchestrator` | The limits of agent runs: concurrency, CPU and memory; `ci-roles`, each agent role's tools in CI (Proposed, [REQ-T13-05](../../t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)) | [T6](../../../03-technical/t06-orchestrator/README.md) |
+| `board` | `close-done`, `backup-dir`, `cache-file`, `ids-file`, `issue-labels`, `issue-forms`, `approval-label` | [F6](../../../02-functional/f06-board-gitflow-and-release/README.md) |
+| `release` | `notes-dir`, `groups`, `first-version` | [F6](../../../02-functional/f06-board-gitflow-and-release/README.md) |
 | `qa` | The settings of the QA persona fleet | [F8](../../../02-functional/f08-qa-persona-fleet/README.md) |
 
-These are the only top-level keys. The sub-keys marked in a functional page as Proposed stay Proposed. A key ending `_key` names an entry of the keyring and never holds a secret ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+These are the only top-level keys. The sub-keys marked in a functional page as Proposed stay Proposed. A key ending `-key` names an entry of the keyring and never holds a secret ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 
 ## Errors
 
@@ -51,7 +51,7 @@ One implementation, in `src/hscaffold/config/`, one class per model ([REQ-T01-06
 
 ## Versioning
 
-The file carries `project.config_version` (Proposed). The engine reads the current version and the one before it. A change that renames or removes a key raises the version, and `hscaffold upgrade` migrates the file with a preview and a backup before it writes ([F3](../../../02-functional/f03-harness-lifecycle/README.md)). A key added with a default is not a new version. A third-party pack or adapter reads its own section only.
+The file carries `project.config-version` (Proposed). The engine reads the current version and the one before it. A change that renames or removes a key raises the version, and `hscaffold upgrade` migrates the file with a preview and a backup before it writes ([F3](../../../02-functional/f03-harness-lifecycle/README.md)). A key added with a default is not a new version. A third-party pack or adapter reads its own section only.
 
 ## Tests
 

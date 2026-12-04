@@ -15,8 +15,8 @@ A run is in the background and the person must see it move without opening anyth
 ## Acceptance criteria
 
 1. Given a run of four agents, when the clock is set to two minutes in a test, then one report is printed per interval with four agent lines, each with its task, what it is doing, its result so far and its tokens.
-2. Given `orchestrator.report_interval_s` is set, when a run starts, then the interval is that value, 120 by default.
-3. Given the machine line, when a report is printed, then it shows the agents at once against `orchestrator.max_agents` and the CPU and RAM against their limits ([REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)).
+2. Given `orchestrator.report-interval-s` is set, when a run starts, then the interval is that value, 120 by default.
+3. Given the machine line, when a report is printed, then it shows the agents at once against `orchestrator.max-agents` and the CPU and RAM against their limits ([REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)).
 4. Given standard output is not a terminal or `NO_COLOR` is set, when a report is printed, then it holds no colour code and no cursor movement ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)).
 5. Given a figure cannot be read, when a report is printed, then it shows `not known` and the report still prints.
 6. Given `hscaffold ticket status` runs, when it is asked, then it prints the same report once.

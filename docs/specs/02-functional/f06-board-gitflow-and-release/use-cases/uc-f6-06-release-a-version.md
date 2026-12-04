@@ -81,10 +81,10 @@ Per release: once per sprint or per milestone, as the team decides.
 ## Commands and configuration
 
 - `hscaffold release [<version>] [--dry-run] [--yes] [--follow <version>]` (the options after `--dry-run` Proposed).
-- `release.first_version`: `0.1.0` by default (Proposed).
-- `release.notes_dir`: `docs/releases` by default (Proposed).
+- `release.first-version`: `0.1.0` by default (Proposed).
+- `release.notes-dir`: `docs/releases` by default (Proposed).
 - `release.groups`: the kinds that group the changelog lines (Proposed).
-- `git.host`, `git.main_branch`, `git.development_branch`.
+- `git.host`, `git.main-branch`, `git.development-branch`.
 
 ## Files written
 

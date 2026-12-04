@@ -69,7 +69,7 @@ Once for each finished phase.
 ## Commands and configuration
 
 - `hscaffold rule efficiency collect --phase <P> [--json]`, `hscaffold rule efficiency check --phase <P>` (Proposed).
-- `harness.yaml`: `rules.efficiency.dir`, `rules.efficiency.required_before_next_phase` (Proposed, default `true`).
+- `harness.yaml`: `rules.efficiency.dir`, `rules.efficiency.required-before-next-phase` (Proposed, default `true`).
 
 ## Files written
 

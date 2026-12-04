@@ -77,7 +77,7 @@ Rare: when a project leaves the harness, or when a person moves from global to p
 ## Commands and configuration
 
 - `hscaffold uninstall --scope project|global [--dry-run] [--yes] [--purge-overrides]`. `--purge-overrides` is Proposed.
-- `harness.yaml` is not changed: the person removes the tool from `ai_tools` when they want it gone for good (Proposed).
+- `harness.yaml` is not changed: the person removes the tool from `ai-tools` when they want it gone for good (Proposed).
 
 ## Files written
 

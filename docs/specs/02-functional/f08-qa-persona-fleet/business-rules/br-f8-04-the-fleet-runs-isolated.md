@@ -19,7 +19,7 @@ Isolation is what makes [BR-F8-01](../../../02-functional/f08-qa-persona-fleet/b
 | The runner reaches one allowed host and a non-allowed host is refused | `qa doctor` passes |
 | The runner holds a credential for the code repository or the image registry | Fails |
 | The specification export is read-only and its checksum matches | Passes |
-| A source-code file is in the export | Run refused as `aborted_isolation` |
+| A source-code file is in the export | Run refused as `aborted-isolation` |
 | A canary string is found in an output | Isolation incident: run aborted, nothing filed |
 | The same release, build, export, fleet version and seed arrive twice | One run |
 | A new build of the same release | A new run key and a full run |
@@ -36,7 +36,7 @@ A replay may run outside the runner with `--local` (Proposed), with a warning, b
 
 ## Configurable
 
-The egress allowlist (`qa.egress_allowlist`, Proposed), the runner image (`qa.runner.image`, Proposed) and the cap on new items are configurable. The isolation controls are not: a run cannot be started with fewer of them.
+The egress allowlist (`qa.egress-allowlist`, Proposed), the runner image (`qa.runner.image`, Proposed) and the cap on new items are configurable. The isolation controls are not: a run cannot be started with fewer of them.
 
 ## Open questions
 

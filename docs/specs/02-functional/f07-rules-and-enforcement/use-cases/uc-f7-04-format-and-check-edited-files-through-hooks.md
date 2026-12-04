@@ -42,7 +42,7 @@ The format hook runs after every edit, so tens of times for each ticket task. Th
 4. When a worker agent stops, the tool starts `hscaffold hook check`.
 5. The engine finds the worker's worktree and the files it changed, and groups them by layer with the packs' layer checks.
 6. The engine runs the checks of the layers touched (lint, format check, type check, the tests of the change's own parts), in the worker's worktree, never a clean tree.
-7. The engine returns the failures to the agent, which fixes them, up to `rules.hooks.max_fix_rounds` times (default 2, from SimpleERP's TKT-13).
+7. The engine returns the failures to the agent, which fixes them, up to `rules.hooks.max-fix-rounds` times (default 2, from SimpleERP's TKT-13).
 8. After the last round, the hook lets the worker finish, and the verifier's full done check decides ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
 
 ## Alternative flows
@@ -72,7 +72,7 @@ None: a hook reads the pack's formatter and check lists and writes no entity of 
 ## Commands and configuration
 
 - `hscaffold hook format` and `hscaffold hook check` (Proposed names, [Q10](../../../07-questions/q10-hooks-on-windows.md)).
-- `harness.yaml`: `rules.hooks.format`, `rules.hooks.check`, `rules.hooks.max_fix_rounds` (Proposed).
+- `harness.yaml`: `rules.hooks.format`, `rules.hooks.check`, `rules.hooks.max-fix-rounds` (Proposed).
 - Each pack's formatter list and layer-check list, as pack data (Proposed): name, a pattern on the path, the command with `{file}` or `{files}`, the files it needs.
 
 ## Files written

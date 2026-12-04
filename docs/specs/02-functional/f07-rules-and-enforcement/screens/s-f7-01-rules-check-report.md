@@ -23,7 +23,7 @@ The report of `hscaffold rule check`: for each rule, whether it has its page, it
 ```text
 📏 hscaffold rule check                                           project: acme-shop
 
-Rules  12 in the index, 12 pages, registry rules.registry_path
+Rules  12 in the index, 12 pages, registry rules.registry-path
  RULE        ENFORCERS                       VERDICT
  RULE-1      test, script                    ✅ ok
  RULE-2      test                            ✅ ok
@@ -67,7 +67,7 @@ None: it prints and exits. The exit code is 0 when everything passes and non-zer
 - **Loading:** a one-line progress bar "Reading the rules" on a terminal, nothing without one.
 - **Empty:** no rule in the index: `No rules in the index. Add one with hscaffold rule new.`
 - **Partial:** a rule whose page is missing is listed with its other findings; the check goes on.
-- **Error:** the registry is unreadable: `Registry rules.registry_path is not valid JSON at line 14.` Exit code 2 (Proposed).
+- **Error:** the registry is unreadable: `Registry rules.registry-path is not valid JSON at line 14.` Exit code 2 (Proposed).
 - **Done:** `All 12 rules are enforced and within the budget.` Exit code 0.
 
 ## Non-interactive mode

@@ -25,13 +25,13 @@ One entry per topic (Proposed):
 | `group` | Text | Technical topics only | One of the groups of the technical part: conventions, harness, architecture, data, interfaces, security, AI, operations, quality, front end | `architecture` |
 | `title` | Text | Yes | 1 to 80 characters, unique in the catalogue | `Multi-tenancy and data isolation` |
 | `condition` | List of conditions | Yes | Each one of `always`, `gui`, `module:<name>`, `language:<pack>`, `answer:<topic ID>`, `existing`, joined by `and` or `or`; `answer:` names an earlier topic | `[always]` |
-| `questions` | List of questions | Yes | At least one; each with an `id` unique in its topic (`TT-29.1`), its `text`, its `options` and `own_answer` | See below |
+| `questions` | List of questions | Yes | At least one; each with an `id` unique in its topic (`TT-29.1`), its `text`, its `options` and `own-answer` | See below |
 | `questions[].options` | List of options | Yes | At least one; at most one `recommended: true`, and it comes first; each option a label of at most 200 characters | `[{label: "One per installation", recommended: true}]` |
-| `questions[].own_answer` | Boolean | No | Default `true`: the person may answer in their own words ([BR-F11-04](../../../02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)) | `true` |
+| `questions[].own-answer` | Boolean | No | Default `true`: the person may answer in their own words ([BR-F11-04](../../../02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)) | `true` |
 | `sets` | List of `harness.yaml` keys | No | Each under a top-level key of [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md); a product topic sets none | `[git.host]` |
-| `becomes` | List of page kinds | Yes | Each one of `vision`, `persona`, `capability`, `item`, `requirement`, `non_functional`, `decision`, `rule`, `design`; `open_question` is implied for a topic left open | `[decision, capability, requirement]` |
+| `becomes` | List of page kinds | Yes | Each one of `vision`, `persona`, `capability`, `item`, `requirement`, `non-functional`, `decision`, `rule`, `design`; `open-question` is implied for a topic left open | `[decision, capability, requirement]` |
 | `version` | Text | Yes, once per catalogue | The catalogue's version, the tool's version that ships it | `1.0.0` |
-| `added_by` | Text | No | The language pack that added a question or an option; empty for the catalogue's own | `python` |
+| `added-by` | Text | No | The language pack that added a question or an option; empty for the catalogue's own | `python` |
 
 ## Relations
 

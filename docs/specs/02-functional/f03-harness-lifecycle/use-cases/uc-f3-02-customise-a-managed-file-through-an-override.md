@@ -74,7 +74,7 @@ Per project, a few times in its life; more often in the first weeks.
 ## Commands and configuration
 
 - `hscaffold override add <path>` (Proposed) and `hscaffold upgrade`.
-- `harness.yaml`: `project.overrides_dir` (Proposed), the folder, `.hscaffold/overrides` by default.
+- `harness.yaml`: `project.overrides-dir` (Proposed), the folder, `.hscaffold/overrides` by default.
 
 ## Files written
 

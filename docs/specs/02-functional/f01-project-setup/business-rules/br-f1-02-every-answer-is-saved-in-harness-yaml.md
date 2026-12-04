@@ -17,7 +17,7 @@ The owner chose the wizard and the configuration file as equal paths: the wizard
 | Case | Result |
 | --- | --- |
 | The persona picks Python and TypeScript | Passes: `languages: [python, typescript]` |
-| The persona picks Claude Code at the global scope | Passes: `ai_tools` holds `claude_code` with scope `global` |
+| The persona picks Claude Code at the global scope | Passes: `ai-tools` holds `claude-code` with scope `global` |
 | The persona turns the QA module off | Passes: `modules.qa: false`, written explicitly |
 | A default is accepted | Passes: the default value is written too, so a new engine default cannot change the replay |
 | A question whose answer is stored only in the setup state | Fails: the answer needs a key |

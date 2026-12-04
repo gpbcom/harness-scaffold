@@ -71,7 +71,7 @@ Once per project, then when an interface or a device is added or removed.
 
 - `hscaffold init` and `hscaffold adopt`: the wizard step; `hscaffold init --config harness.yaml` replays it.
 - `hscaffold spec gui check` to validate the key without drawing anything (Proposed).
-- `harness.yaml`: `gui.interfaces`, `gui.states`, `gui.default_language`, `gui.mockups.folder`, `gui.screenshots.folder` (Proposed).
+- `harness.yaml`: `gui.interfaces`, `gui.states`, `gui.default-language`, `gui.mockups.folder`, `gui.screenshots.folder` (Proposed).
 
 ## Files written
 
@@ -138,7 +138,7 @@ sequenceDiagram
 1. Given a wizard answer of one `web` interface with the devices `desktop` and `mobile`, when the run ends, then `harness.yaml` holds `gui.interfaces` with that interface and both devices, and the two GUI templates exist.
 2. Given the answer "no graphical interface", when the run ends, then `harness.yaml` has no interface, no GUI template is installed, and `hscaffold spec gui check` exits 0 saying the capability is off.
 3. Given `kind: terminal`, when `harness.yaml` is validated, then it is refused with exit code 2, naming the key and the three valid kinds.
-4. Given a device with no `width_px` or `height_px` and not one of the three default names, when the key is validated, then it is refused and the device is named.
+4. Given a device with no `width-px` or `height-px` and not one of the three default names, when the key is validated, then it is refused and the device is named.
 5. Given a saved `harness.yaml`, when `hscaffold init --config harness.yaml` runs on a clean folder, then no question is asked and the same `gui` key results, on Windows, macOS and Linux.
 6. Given a project that overrides the screen template, when the declaration is made again, then the override is kept.
 

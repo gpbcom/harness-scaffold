@@ -12,13 +12,13 @@ Where a rule comes from: one file and line, one host setting, or one piece of in
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `kind` | enum | yes | `ai_instruction`, `linter_config`, `ci`, `hook`, `codeowners`, `branch_protection`, `inferred` | `ai_instruction` |
+| `kind` | enum | yes | `ai-instruction`, `linter-config`, `ci`, `hook`, `codeowners`, `branch-protection`, `inferred` | `ai-instruction` |
 | `path` | string | yes | Relative to the project root, with forward slashes; or the host resource for branch protection | `CLAUDE.md` |
-| `line_start` | integer | no | 1 or more; absent for a host setting | `42` |
-| `line_end` | integer | no | At least `line_start` | `44` |
+| `line-start` | integer | no | 1 or more; absent for a host setting | `42` |
+| `line-end` | integer | no | At least `line-start` | `44` |
 | `setting` | string | no | Key path of a configuration setting | `tool.ruff.line-length` |
 | `excerpt` | string | no | At most 200 characters, with any secret removed ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)) | `Lines are at most 120 characters` |
-| `read_by` | string | yes | The pack or adapter id | `claude_code` |
+| `read-by` | string | yes | The pack or adapter id | `claude-code` |
 | `tool` | string | no | The tool whose file it is | `ruff` |
 
 ## Relations
@@ -35,7 +35,7 @@ Inside its rule, in the review file and in the report.
 
 ## Format and validation
 
-YAML. `path` must exist in the project at the time of the run, except for host resources. `line_start` must exist in the file. A source with no `path` is refused ([BR-F2-02](../../../02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)).
+YAML. `path` must exist in the project at the time of the run, except for host resources. `line-start` must exist in the file. A source with no `path` is refused ([BR-F2-02](../../../02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)).
 
 ## Used by
 

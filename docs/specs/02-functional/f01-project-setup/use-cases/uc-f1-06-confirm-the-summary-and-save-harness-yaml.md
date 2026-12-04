@@ -69,7 +69,7 @@ Once per project, and again on each retry after a change of answers.
 ## Commands and configuration
 
 - `hscaffold init --dry-run` (Proposed).
-- The whole `harness.yaml`: `project`, `languages`, `git`, `project_management`, `ai_tools`, `modules`.
+- The whole `harness.yaml`: `project`, `languages`, `git`, `project-management`, `ai-tools`, `modules`.
 
 ## Files written
 

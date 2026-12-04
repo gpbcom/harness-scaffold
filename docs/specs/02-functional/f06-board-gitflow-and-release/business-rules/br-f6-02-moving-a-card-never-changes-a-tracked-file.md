@@ -33,7 +33,7 @@ A run moves several cards. If each move changed a tracked file, every run would 
 
 ## Configurable
 
-No. Only the place of the cache and of the tracked file are configurable (`board.cache_file`, `board.ids_file`, both Proposed). The cache is always untracked and the tool never commits it.
+No. Only the place of the cache and of the tracked file are configurable (`board.cache-file`, `board.ids-file`, both Proposed). The cache is always untracked and the tool never commits it.
 
 ## Open questions
 

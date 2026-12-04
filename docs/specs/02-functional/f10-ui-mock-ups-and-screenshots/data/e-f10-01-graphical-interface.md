@@ -16,21 +16,21 @@ All are keys of `harness.yaml`, under `gui` (Proposed).
 | --- | --- | --- | --- | --- |
 | `gui.interfaces[].name` | Text | Yes | Unique in the project, letters, digits and dashes | `backoffice` |
 | `gui.interfaces[].kind` | `web`, `mobile`, `desktop` | Yes | One of the three | `web` |
-| `gui.interfaces[].devices[]` | List of objects `name`, `width_px`, `height_px`, `scale_factor`, `mobile` | No | Default: `mobile` 390x844, `tablet` 768x1024 and `desktop` 1440x900, scale factor 1; `mobile: true` sets mobile emulation, touch and user agent | `{name: mobile, width_px: 390, height_px: 844, mobile: true}` |
+| `gui.interfaces[].devices[]` | List of objects `name`, `width-px`, `height-px`, `scale-factor`, `mobile` | No | Default: `mobile` 390x844, `tablet` 768x1024 and `desktop` 1440x900, scale factor 1; `mobile: true` sets mobile emulation, touch and user agent | `{name: mobile, width-px: 390, height-px: 844, mobile: true}` |
 | `gui.interfaces[].themes` | List of theme names | No | Default `[light, dark]` | `[light, dark]` |
-| `gui.interfaces[].design_tokens` | Path | No | A file of the project (JSON or YAML) with colours, fonts and spacing; if absent, the mock-ups use a neutral style and the check says so | `docs/design/tokens.json` |
-| `gui.interfaces[].screens_owner` | `F<n>` or `T<nn>` | No | Capability whose folder holds the screen pages | `F6` |
+| `gui.interfaces[].design-tokens` | Path | No | A file of the project (JSON or YAML) with colours, fonts and spacing; if absent, the mock-ups use a neutral style and the check says so | `docs/design/tokens.json` |
+| `gui.interfaces[].screens-owner` | `F<n>` or `T<nn>` | No | Capability whose folder holds the screen pages | `F6` |
 | `gui.states` | List of state names | No | Default `normal`, `empty`, `loading`, `error`, `read-only`, `offline` | |
-| `gui.capture.clock`, `gui.capture.locale`, `gui.capture.timezone`, `gui.capture.timeout_s` | ISO time, language code, zone, seconds | No | Defaults `2026-01-15T09:00:00Z`, `en`, `UTC`, 30 | |
-| `gui.default_language` | Language code | No | Default `en` | `en` |
+| `gui.capture.clock`, `gui.capture.locale`, `gui.capture.timezone`, `gui.capture.timeout-s` | ISO time, language code, zone, seconds | No | Defaults `2026-01-15T09:00:00Z`, `en`, `UTC`, 30 | |
+| `gui.default-language` | Language code | No | Default `en` | `en` |
 | `gui.mockups.folder` | Path | No | Default `<specs.folder>/04-ux/mockups` | |
 | `gui.screenshots.folder` | Path | No | Default `<specs.folder>/04-ux/screenshots` | |
-| `gui.adopt.start_command` | Text | Only to capture an existing application | The command that starts the application | `pnpm dev` |
-| `gui.adopt.base_url` | URL | Only to capture an existing application | Where the started application answers | `http://localhost:5173` |
+| `gui.adopt.start-command` | Text | Only to capture an existing application | The command that starts the application | `pnpm dev` |
+| `gui.adopt.base-url` | URL | Only to capture an existing application | Where the started application answers | `http://localhost:5173` |
 
 ## Relations
 
-- Referenced by every screen page of its `screens_owner` ([E-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md)), and by the mock-ups and screenshots drawn for it ([E-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md), [E-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md)).
+- Referenced by every screen page of its `screens-owner` ([E-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md)), and by the mock-ups and screenshots drawn for it ([E-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md), [E-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md)).
 - Its settings are part of `harness.yaml` ([D12](../../../06-decisions/product/d12-wizard-and-configuration-file.md)), validated with the rest of the file.
 
 ## Lifecycle

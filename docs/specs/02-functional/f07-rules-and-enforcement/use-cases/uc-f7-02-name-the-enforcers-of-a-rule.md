@@ -31,7 +31,7 @@ Once for each rule, and again each time an enforcer is added, moved or removed. 
 
 ## Postconditions
 
-- **Succeeded:** the registry (`rules.registry_path`, Proposed key, default a JSON file beside the index as SimpleERP's `enforcement.json`) lists the enforcer under the rule's ID, and `hscaffold rule check` passes for the rule.
+- **Succeeded:** the registry (`rules.registry-path`, Proposed key, default a JSON file beside the index as SimpleERP's `enforcement.json`) lists the enforcer under the rule's ID, and `hscaffold rule check` passes for the rule.
 - **Failed:** the registry is unchanged, and the check names the rule and the reason.
 
 ## Main flow
@@ -69,11 +69,11 @@ Once for each rule, and again each time an enforcer is added, moved or removed. 
 
 - `hscaffold rule enforce <id> --kind <kind> --path <path> --what "<text>" [--remove <path>]` (Proposed).
 - `hscaffold rule check` ([S-F7-01](../../../02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md)).
-- `harness.yaml`: `rules.registry_path` (Proposed).
+- `harness.yaml`: `rules.registry-path` (Proposed).
 
 ## Files written
 
-The registry file of the project (`rules.registry_path`). No other file.
+The registry file of the project (`rules.registry-path`). No other file.
 
 ## Adapters involved
 

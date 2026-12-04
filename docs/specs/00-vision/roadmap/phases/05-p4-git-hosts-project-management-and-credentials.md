@@ -113,8 +113,8 @@ At the end of S12, a [platform engineer](../../../01-users/personas/u04-platform
 
 1. **A token that stays secret.** `hscaffold credentials set github` asks for the token with no echo. `hscaffold credentials show github` prints it masked. The operating system's keyring tool shows the entry. A grep of the log folder for the token finds nothing.
 2. **CI overrides the keyring.** With the environment variable of the credential set, `hscaffold doctor` reports that the variable is used and not the keyring (the variable names are fixed in T4.01, Proposed).
-3. **Four hosts, one contract.** `uv run pytest tests/contracts -k git_host` passes for GitHub, GitLab, Bitbucket and plain Git.
-4. **Three tools, one contract.** `uv run pytest tests/contracts -k project_management` passes for GitHub Projects, Jira, GitLab and the "no tool" adapter.
+3. **Four hosts, one contract.** `uv run pytest tests/contracts -k git-host` passes for GitHub, GitLab, Bitbucket and plain Git.
+4. **Three tools, one contract.** `uv run pytest tests/contracts -k project-management` passes for GitHub Projects, Jira, GitLab and the "no tool" adapter.
 5. **Plain Git says what it lacks.** With `git: plain` in `harness.yaml`, `hscaffold doctor` lists the hosting features that are off.
 6. **Pipelines.** `hscaffold upgrade --dry-run` shows the pipeline file of the configured host. Editing it by hand makes the drift check fail.
 

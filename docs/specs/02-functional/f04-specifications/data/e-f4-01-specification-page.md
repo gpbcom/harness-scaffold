@@ -20,7 +20,7 @@ A specification page is the unit of the specifications: one item of a project (a
 | `breadcrumb` | Links | Yes | Home, section, folder, page; every link resolves | `🏠 ... › 📏 Business rules › BR-F4-07` |
 | `sections` | Ordered list of headings | Yes | The `##` headings of its template, in order, none blank ([BR-F4-03](../../../02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md)) | `## Statement` |
 | `footer` | Links | Yes | Previous, up and next page of its folder | `⬅️ ... · ⬆️ Up · ➡️ ...` |
-| `contents_row` | Table row | Yes | A row in the Contents of its folder README with its ID, title and status | `\| 📏 \| BR-F4-07 \| ... \| 🔄 \|` |
+| `contents-row` | Table row | Yes | A row in the Contents of its folder README with its ID, title and status | `\| 📏 \| BR-F4-07 \| ... \| 🔄 \|` |
 | `origin` | `written` or `drawn from the code` | Yes | Set at creation; `drawn from the code` pages also carry that status until confirmed | `written` |
 
 ## Relations

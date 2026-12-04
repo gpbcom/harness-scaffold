@@ -41,7 +41,7 @@ Lets the person read a plan in one sitting before approving it: the waves, each 
 | Field | Kind | Default | Rule |
 |---|---|---|---|
 | Plan and Push status | text | `AWAITING APPROVAL`, `-` | From the two lines of `PLAN.md` |
-| Wave | number |  | Computed from `depends_on` |
+| Wave | number |  | Computed from `depends-on` |
 | Task, agent, title, depends on, files | text |  | From [E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md) |
 | Held by | text | `nothing` | The start rule's verdict ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)): a prerequisite, a ticket or a file |
 | Assumptions | list | `none` | Listed from the plan, to be checked by the reviewer |

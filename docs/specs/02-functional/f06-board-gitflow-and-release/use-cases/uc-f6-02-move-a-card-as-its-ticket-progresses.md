@@ -38,7 +38,7 @@ About six moves per ticket, and one `sync` when a person wants it or when the bo
 
 1. A ticket command reaches a step: the plan is written, the run starts, the code waits for review, the pull request is merged ([FL-F6-01](../../../02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md)).
 2. The engine names the ticket's new state: Backlog, Ready, Planned, Running, In review or Done.
-3. It reads `project_management.columns` and finds the tool's own column for that state ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)).
+3. It reads `project-management.columns` and finds the tool's own column for that state ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)).
 4. The project-management adapter moves the item.
 5. The engine updates the local cache with the new column. The tracked board file is not opened ([BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)).
 6. The engine recomputes the column of the epic and of the phase from their children: Done when every child is, Running while one child is planned, running or in review or some are done, Ready when one can start, Backlog otherwise (as SimpleERP does; a parent whose children only wait never shows as Running).
@@ -71,8 +71,8 @@ About six moves per ticket, and one `sync` when a person wants it or when the bo
 ## Commands and configuration
 
 - `hscaffold board sync [--dry-run]` (Proposed). The moves made by the ticket commands have no command of their own.
-- `project_management.columns`: one tool column per state ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
-- `board.close_done` (Proposed): `true` by default, closes the items of what is done.
+- `project-management.columns`: one tool column per state ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
+- `board.close-done` (Proposed): `true` by default, closes the items of what is done.
 
 ## Files written
 
@@ -142,7 +142,7 @@ sequenceDiagram
 4. Given every child of an epic is Done, when the last one is merged, then the epic is Done and closed, and so is its phase when all its epics are.
 5. Given an epic whose children only wait, then it never shows as Running.
 6. Given a card moved by hand to a wrong column, when `hscaffold board sync` runs, then it returns to the column the repository gives.
-7. Given `project_management.columns` names a column the tool lacks, when a move is due, then no move is made and the message names the state and the column.
+7. Given `project-management.columns` names a column the tool lacks, when a move is due, then no move is made and the message names the state and the column.
 8. Given a claimed ticket, when its card moves, then its assignee is unchanged.
 9. Given the same sample on Windows, macOS and Linux, then the moves and the cache are identical.
 

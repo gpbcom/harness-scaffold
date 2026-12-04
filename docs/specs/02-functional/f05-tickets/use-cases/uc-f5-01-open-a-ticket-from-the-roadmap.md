@@ -29,7 +29,7 @@ Once per ticket, by the developer who takes it. Running it again on an opened ti
 
 - `harness.yaml` has the `tickets` module on, and the project holds a roadmap with phase pages and a ticket graph.
 - The ticket `<ID>` is in the roadmap and is not done or finished ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
-- The AI coding tool of `ai_tools` is installed and signed in, for the `ticket-writer` agent.
+- The AI coding tool of `ai-tools` is installed and signed in, for the `ticket-writer` agent.
 
 ## Postconditions
 
@@ -73,7 +73,7 @@ Once per ticket, by the developer who takes it. Running it again on an opened ti
 ## Commands and configuration
 
 - `hscaffold ticket open <ID>`.
-- `harness.yaml`: `tickets.folder` (default `docs/tickets`, Proposed), `modules.tickets`, `ai_tools` for the agent's tool and tier.
+- `harness.yaml`: `tickets.folder` (default `docs/tickets`, Proposed), `modules.tickets`, `ai-tools` for the agent's tool and tier.
 
 ## Files written
 

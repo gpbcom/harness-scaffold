@@ -14,7 +14,7 @@ The tools differ: one has no hooks, one has one model only, one has no headless 
 
 ## Acceptance criteria
 
-1. Given an adapter, when it is asked what it lacks, then it returns a list of lacks, each with the capability (`instructions`, `agents`, `skills`, `commands`, `hooks`, `permissions`, `headless`, `tiers`, `tool_limits`, `structured_output`; Proposed names), what replaces it, and a message.
+1. Given an adapter, when it is asked what it lacks, then it returns a list of lacks, each with the capability (`instructions`, `agents`, `skills`, `commands`, `hooks`, `permissions`, `headless`, `tiers`, `tool-limits`, `structured-output`; Proposed names), what replaces it, and a message.
 2. Given a capability that an adapter neither implements nor lists as lacking, when the contract suite runs, then it fails and names the adapter and the capability.
 3. Given an adapter lists a lack, when `hscaffold doctor` runs, then the report prints it and says what replaces it ([S-F3-02](../../../02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md)).
 4. Given a tool with one model only, when the tiers are mapped, then every tier maps to it and the report says so ([BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)).

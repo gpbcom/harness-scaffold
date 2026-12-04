@@ -16,10 +16,10 @@ A screen page is written from the GUI screen template (or the list-view template
 | --- | --- | --- | --- | --- |
 | `screen` | ID | Yes | The page's own ID, `S-F<n>-NN` | `S-F6-01` |
 | `state` | Name | Yes | One of `gui.states` | `empty` |
-| `what_shows` | Text | Yes | What the state shows and what is disabled | `No customer yet, with a "New customer" button` |
+| `what-shows` | Text | Yes | What the state shows and what is disabled | `No customer yet, with a "New customer" button` |
 | `personas` | Links | Yes | The persona pages who see it, and what each sees differently | `U05` |
 | `entities` | Links | No | The entity pages whose fields it shows | `E-F6-02` |
-| `entity_states` | Table | No | Entity, state, what changes | `Customer, archived, badge and no edit` |
+| `entity-states` | Table | No | Entity, state, what changes | `Customer, archived, badge and no edit` |
 | `devices` | Names | Yes | Devices of the interface it is drawn for | `desktop, mobile` |
 | `images` | `none: <reason>` or generated | Yes | `none` only for a system state the person never sees | `none: the loading state of a background job` |
 | `source` | `specified` or `drawn` | Yes | `drawn` for a page of [UC-F10-08](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md), whose statements are "(Proposed)" | `specified` |

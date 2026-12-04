@@ -84,7 +84,7 @@ Per project, after each engine release, or after each change to `harness.yaml`: 
 ## Commands and configuration
 
 - `hscaffold upgrade [--scope project|global] [--dry-run] [--yes]`. `--scope`, `--dry-run` and `--yes` follow the words of the phase pages and T9 (Proposed as option names).
-- `harness.yaml`: `ai_tools` (each tool with its scope), `languages`, `modules` and `project` decide which templates are rendered ([E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
+- `harness.yaml`: `ai-tools` (each tool with its scope), `languages`, `modules` and `project` decide which templates are rendered ([E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
 - Exit codes (Proposed): `0` done or nothing to do, `1` a file could not be written or a drifted file was skipped, `2` a configuration or usage error.
 
 ## Files written
@@ -95,7 +95,7 @@ Per project, after each engine release, or after each change to `harness.yaml`: 
 
 ## Adapters involved
 
-The AI coding tool adapters of `ai_tools` ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)): each supplies its templates, its target folders per scope and what it lacks. The Git host and project-management adapters supply their templates (for example the pipeline file) when they are configured (P4).
+The AI coding tool adapters of `ai-tools` ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)): each supplies its templates, its target folders per scope and what it lacks. The Git host and project-management adapters supply their templates (for example the pipeline file) when they are configured (P4).
 
 ## AI involvement
 

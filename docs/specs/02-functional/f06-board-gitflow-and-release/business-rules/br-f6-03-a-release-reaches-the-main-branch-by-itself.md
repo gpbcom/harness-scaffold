@@ -36,7 +36,7 @@ When a release needs a person to branch, write the notes, merge, tag and merge b
 
 ## Configurable
 
-The version scheme, the first version, the notes folder and the changelog's groups: `release.first_version`, `release.notes_dir`, `release.groups` (Proposed). The rule itself, with its test reports, is not configurable. Who may start a release is a role ([BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
+The version scheme, the first version, the notes folder and the changelog's groups: `release.first-version`, `release.notes-dir`, `release.groups` (Proposed). The rule itself, with its test reports, is not configurable. Who may start a release is a role ([BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
 
 ## Open questions
 

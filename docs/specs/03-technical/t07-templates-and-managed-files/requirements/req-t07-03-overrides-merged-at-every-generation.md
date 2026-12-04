@@ -20,7 +20,7 @@ A team's changes must live in an overrides folder that is merged into the render
 4. Given an override whose target is no longer generated, when the generation runs, then it is kept and listed as an orphan, never deleted.
 5. Given an `extend` override whose anchor is not in a newer template, when `upgrade` runs, then the file is marked as needing review and the merged render is not written (Proposed).
 6. Given the manifest, when an override is merged, then the manifest entry holds the override's path and the hash of the merged content.
-7. Given the overrides folder is set by `project.overrides_dir` (Proposed), when it is not the default, then every command reads that one.
+7. Given the overrides folder is set by `project.overrides-dir` (Proposed), when it is not the default, then every command reads that one.
 
 ## Measure
 

@@ -14,12 +14,12 @@ The efficiency report of one finished phase: where the harness spent time and to
 | --- | --- | --- | --- | --- |
 | `phase` | string | yes | The finished phase | `P3` |
 | `status` | callout | yes | The report's status line | `Written from the facts of 2026-12-03` |
-| `at_a_glance` | section | yes | Tickets, runs, time and tokens of the phase | 8 tickets |
+| `at-a-glance` | section | yes | Tickets, runs, time and tokens of the phase | 8 tickets |
 | `time` | section | yes | Where the time went: agent time, waiting time, by workflow step | |
 | `tokens` | section | yes | Tokens by model and agent kind, each call counted once | |
 | `rework` | section | yes | Verify rounds, review rounds, blocking findings, stops | |
 | `gaps` | section | yes | The harness gaps met during the phase, with the change that closed each | |
-| `person_load` | section | yes | The person's review and decision time | |
+| `person-load` | section | yes | The person's review and decision time | |
 | `levers` | table | yes | One row for each lever: `LV-P<n>-<nn>`, evidence, expected gain, cost (S, M or L), the rule or file to change, priority | `LV-P3-01` |
 | `sources` | section | yes | The files and queries the figures come from | |
 

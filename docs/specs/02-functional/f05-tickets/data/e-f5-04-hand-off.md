@@ -13,11 +13,11 @@ A hand-off is the uncommitted patch a worker produces in its worktree for its ta
 | Field | Type | Required | Rule | Example |
 |---|---|---|---|---|
 | `task` | task ID | yes |  | `K03` |
-| `base_tree` | tree hash | yes | The tree the worker started from | `4b825dc...` |
-| `patch` | unified diff | yes | Only changes since `base_tree`, only the task's files | `pending/K03.patch` |
+| `base-tree` | tree hash | yes | The tree the worker started from | `4b825dc...` |
+| `patch` | unified diff | yes | Only changes since `base-tree`, only the task's files | `pending/K03.patch` |
 | `files` | list of paths | yes | Each in the task's `files`, or new under its own folders | `src/x/graph.py` |
 | `status` | enum | yes | `done`, `blocked`, `failed` | `blocked` |
-| `blocked_by` | list of path and change | when blocked | Each file of another task with exactly what to change | `tests/x.py: fix the import` |
+| `blocked-by` | list of path and change | when blocked | Each file of another task with exactly what to change | `tests/x.py: fix the import` |
 | `assumptions` | list of strings | no | Recorded in `PROGRESS.md` ([BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)) | `Used the default port` |
 
 ## Relations

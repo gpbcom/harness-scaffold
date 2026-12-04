@@ -28,18 +28,18 @@ Once for each new rule: a few per week on a young project, a few per month on a 
 
 - The `rules` module is switched on in `harness.yaml` ([D9](../../../06-decisions/product/d9-modules-of-the-first-release.md)).
 - The project is a Git repository with the harness installed ([UC-F1-01](../../../02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md)).
-- The rule index and the pages folder exist: `rules.index_path` and `rules.pages_dir` (Proposed keys).
+- The rule index and the pages folder exist: `rules.index-path` and `rules.pages-dir` (Proposed keys).
 
 ## Postconditions
 
-- **Succeeded:** the index holds one new entry (ID, title, statement of at most three lines, link to its page), the page `<pages_dir>/<id>.md` holds the headings Rule, Why and Check, and the next free ID is taken. No enforcer is registered yet, so `hscaffold rule check` reports the rule as unenforced until [UC-F7-02](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md) is done.
+- **Succeeded:** the index holds one new entry (ID, title, statement of at most three lines, link to its page), the page `<pages-dir>/<id>.md` holds the headings Rule, Why and Check, and the next free ID is taken. No enforcer is registered yet, so `hscaffold rule check` reports the rule as unenforced until [UC-F7-02](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md) is done.
 - **Failed:** no file is changed.
 
 ## Main flow
 
 1. The person runs `hscaffold rule new "<title>"` with `--statement`, `--why` and `--check`, or answers the prompts of the command.
-2. The engine reads the index and finds the highest ID of the project's prefix (`rules.id_prefix`, default `RULE`, Proposed). The new rule takes the next one. An ID is never reused, even after a rule is retired.
-3. The engine checks that the statement fits in at most `rules.statement_lines_max` lines (default 3, from SimpleERP's TKT-22).
+2. The engine reads the index and finds the highest ID of the project's prefix (`rules.id-prefix`, default `RULE`, Proposed). The new rule takes the next one. An ID is never reused, even after a rule is retired.
+3. The engine checks that the statement fits in at most `rules.statement-lines-max` lines (default 3, from SimpleERP's TKT-22).
 4. The engine writes the page from its template, a managed template that the project may override ([REQ-T07-03](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)), with the heading `# <a id="<id>"></a><ID>: <title>` and the three parts **Rule**, **Why** and **Check**.
 5. The engine adds the entry to the index, at the end, with its anchor and its link to the page.
 6. The engine measures the index against its byte budget ([BR-F7-02](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)) and prints the new rule with its next step: name its enforcers.
@@ -71,11 +71,11 @@ Once for each new rule: a few per week on a young project, a few per month on a 
 ## Commands and configuration
 
 - `hscaffold rule new "<title>" [--statement ...] [--why ...] [--check ...] [--non-interactive]` (Proposed).
-- `harness.yaml`: `rules.index_path`, `rules.pages_dir`, `rules.id_prefix`, `rules.statement_lines_max` (all Proposed keys of `rules`).
+- `harness.yaml`: `rules.index-path`, `rules.pages-dir`, `rules.id-prefix`, `rules.statement-lines-max` (all Proposed keys of `rules`).
 
 ## Files written
 
-- `<rules.pages_dir>/<id>.md`, the new page, and `<rules.index_path>`, the index, in the project.
+- `<rules.pages-dir>/<id>.md`, the new page, and `<rules.index-path>`, the index, in the project.
 - The instruction file of each chosen AI coding tool, rendered again from the index ([UC-F7-04](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) does not write them).
 - The manifest of the project scope.
 

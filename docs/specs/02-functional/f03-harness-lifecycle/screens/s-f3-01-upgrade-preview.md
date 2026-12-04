@@ -62,7 +62,7 @@ The wording and the backup folder are Proposed. The columns shown are the change
 - **Loading:** a progress bar "Rendering templates" with the count of files ([REQ-T09-01](../../../03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md)).
 - **Nothing to change:** `Already up to date. 9 managed files, 2 overrides.`
 - **Partial:** the list above, with the drifted files in a separate block, as shown.
-- **Error:** `Error: harness.yaml, field ai_tools[0].scope: "local" is not a scope. Expected project or global.` followed by the command to run ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)); nothing is written.
+- **Error:** `Error: harness.yaml, field ai-tools[0].scope: "local" is not a scope. Expected project or global.` followed by the command to run ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)); nothing is written.
 - **Done:** `Written: 4 files. Removed: 1. Skipped: 1. Manifest updated.`
 
 ## Non-interactive mode

@@ -12,7 +12,7 @@
 4. **NFR-PERF-04.** The cost of a gate must grow with the change, not with the project: the check of a pull request reads the changed files only.
 5. **NFR-PERF-05.** Hooks must add little: the format hook adds under 2 seconds for a typical file, and the default timeouts are 120 seconds for the format hook and 1,800 seconds for the check hook (Proposed defaults).
 6. **NFR-PERF-06.** Network time must be bounded: each call to a host or tool times out (Proposed: 10 seconds, 5 seconds for the check of a tool's version), and a screen that shows a board prints in under 1 second without `--sync`, because it never waits for the tool.
-7. **NFR-PERF-07.** The machine must never be saturated: at most 8 agents run at once, heavy runs are limited by `orchestrator.heavy_slots`, and limits on agents, CPU and memory are shared by every running ticket; the progress report comes every 2 minutes.
+7. **NFR-PERF-07.** The machine must never be saturated: at most 8 agents run at once, heavy runs are limited by `orchestrator.heavy-slots`, and limits on agents, CPU and memory are shared by every running ticket; the progress report comes every 2 minutes.
 8. **NFR-PERF-08.** Collecting the efficiency report of a phase of 30 tickets must take under 5 minutes, and a QA replay of a recorded failure a few minutes and no agent call (Proposed).
 
 ## Why

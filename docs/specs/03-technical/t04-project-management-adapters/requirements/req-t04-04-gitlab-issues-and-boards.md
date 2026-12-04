@@ -18,7 +18,7 @@ GitLab teams keep their issues and their board where their code is ([D6](../../.
 2. Given the roadmap, when the board is created, then one issue exists per phase, epic and ticket, with labels and a milestone per phase, linked parent to child, and a board whose lists are the mapped columns.
 3. Given a ticket, when it is moved, then the scoped label of its column replaces the previous one (for example `status::running`, as in [BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)), and a Done ticket is closed.
 4. Given an instance without epics, when a parent link is asked for, then the closest link the instance has is used and reported ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)).
-5. Given `project_management.site` and `project_management.project` (the project path), when a call is made, then it goes to that instance and project.
+5. Given `project-management.site` and `project-management.project` (the project path), when a call is made, then it goes to that instance and project.
 6. Given the GitLab credential, when both GitLab adapters run, then they read the same entry of the store ([T8](../../../03-technical/t08-credentials-and-safety/README.md)), and the scopes the two need together are documented ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)).
 7. Given a label that is missing on the project, when it is needed, then the adapter creates it once.
 

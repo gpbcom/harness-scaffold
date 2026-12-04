@@ -12,8 +12,8 @@ The manifest lists every file the tool generated in one scope, with the template
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `manifest_version` | integer | yes | The schema version, so that a later engine can read an older manifest | `1` |
-| `engine_version` | string | yes | The version of `hscaffold` that wrote it | `0.3.0` |
+| `manifest-version` | integer | yes | The schema version, so that a later engine can read an older manifest | `1` |
+| `engine-version` | string | yes | The version of `hscaffold` that wrote it | `0.3.0` |
 | `scope` | enum | yes | `project` or `global` ([E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)) | `project` |
 | `root` | string | yes | The folder the paths are relative to | `.` |
 | `files` | list | yes | One entry per managed file, sorted by `path` | |
@@ -51,7 +51,7 @@ An entry's file is: clean (hash equal), drifted (hash differs), missing, or remo
 
 ## Format and validation
 
-JSON (Proposed), written with sorted keys and `\n` line endings, UTF-8 without a byte order mark, so that the same input gives the same bytes on every system. The engine validates it when it reads it: an unknown `manifest_version`, a path outside `root`, a duplicate path or a malformed hash makes the commands refuse it, name the file and the field, and write nothing ([UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) E5).
+JSON (Proposed), written with sorted keys and `\n` line endings, UTF-8 without a byte order mark, so that the same input gives the same bytes on every system. The engine validates it when it reads it: an unknown `manifest-version`, a path outside `root`, a duplicate path or a malformed hash makes the commands refuse it, name the file and the field, and write nothing ([UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) E5).
 
 ## Used by
 

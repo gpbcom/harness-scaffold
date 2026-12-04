@@ -1,0 +1,5 @@
+from __future__ import annotations
+
+from hscaffold.modules.tickets.exceptions.ticket_errors import SETicketError, SETicketMissingError
+
+__all__ = ["SETicketError", "SETicketMissingError"]

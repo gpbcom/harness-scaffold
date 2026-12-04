@@ -70,6 +70,7 @@ happened, so that each problem is closed once and never met twice
 | [L-68](#l-68) | 2026-12-04 | The verifier blamed one failing test on every file a dumped text named | 🟢 Closed |
 | [L-69](#l-69) | 2026-12-04 | A refused hand-off dropped the in-scope fix it carried | 🟢 Closed |
 | [L-70](#l-70) | 2026-12-04 | No harness command fixed a finished ticket whose pull request went red | 🟢 Closed |
+| [L-71](#l-71) | 2026-12-04 | A file no task owned stopped the run for a plan change | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -720,3 +721,20 @@ happened, so that each problem is closed once and never met twice
   finished ticket stops with that command as its next step.
 - **Test:** `tests/harness/ticket_tree/fixups/test_ticket_tree_fixup.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
+
+### <a id="l-71"></a>L-71: A file no task owned stopped the run for a plan change
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.05, T0.06, T0.07, T0.11, 2026-12-04
+- **What happened:** Five runs of P0 stopped for a plan change on a file no task of the approved plan owned: the README
+  of a parent folder (T0.07: src/hscaffold/README.md and its graphs), a graph left out of a plan (T0.05's
+  src/hscaffold/terminal), a test file mypy flagged (T0.06). Each stop waited for the person and a re-run.
+- **Cause:** check_plan.py never checked that the README folders above a plan's files had an owner, though the planner
+  was told to give them one, and the workflow stopped on any blocking file no task owned, even one no other ticket held.
+- **Fix:** check_plan.py refuses a plan whose project README folder has no single task owning its README.md and
+  .graphify/, or whose root manifest and lock file belong to different tasks (PlanSharedFiles). At run time,
+  ticket_tree.py adopt gives a blocking file no task owns to the blocked task in PLAN.md, with an event, and
+  ticket-run.js retries it once; a file another task owns or another open ticket holds, or one that blocks again, still
+  stops the run.
+- **Test:** `tests/harness/workflows/blockers/test_adopted_blockers.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

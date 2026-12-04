@@ -13,6 +13,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   one is an import of code not written yet that the brief's pinned interface names, which it reports. The SubagentStop
   hook runs the same collection on a change made only of tests (TKT-13), and sends it back on any other error.
 - Within a wave, a file belongs to one task only; a task that needs a file owned by another waits for the next wave.
+- **Shared files have their owner in the plan** (LV-P0-02): `check_plan.py` refuses a plan in which a README folder
+  above its files that holds a project (no container) has no single task owning both its `README.md` and its
+  `.graphify/`, or in which a root manifest and its lock file (`pyproject.toml` and `uv.lock`, `package.json` and
+  `pnpm-lock.yaml`) belong to different tasks. `tests/harness/check_plan/test_check_plan_shared_files.py` fails when
+  such a plan passes, or when a container's README is required.
 - At most **8 agents run at once** (balanced tier).
 - Documentation and specification updates are separate tasks running beside the code.
 

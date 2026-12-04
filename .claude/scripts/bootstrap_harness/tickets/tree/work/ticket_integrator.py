@@ -332,3 +332,33 @@ class TicketIntegrator:
             "tree": state.get("tree") or "",
         }
         return result, 1 if conflicts else 0
+
+    def adopt(self, top: Path, ticket: str, task: str, paths: List[str]) -> JsonTypes.Object:
+        """Give a task the files it needs that no task of the plan owns, in ``PLAN.md`` and 📝 Events (LV-P0-02).
+
+        Args:
+            top (Path): The ticket's home.
+            ticket (str): The ticket ID.
+            task (str): The task blocked by them.
+            paths (List[str]): The files that block it.
+
+        Returns:
+            JsonTypes.Object: ``adopted`` (each file given, with its ``task``), ``refused`` (each file another task
+                or ticket holds, with its ``owner`` and ``reason``) and ``derived`` (the derived files, which block
+                nothing: ``integrate`` redraws them).
+
+        Notes:
+            - A file the task already lists is in none of them: it was the task's already.
+            - Run again, it gives nothing twice (TKT-23).
+        """
+        names = sorted({name.strip().removeprefix("./") for name in paths if name.strip()})
+        containers = self.derived.container_folders(top)
+        derived = [name for name in names if self.derived.is_derived(name, containers)]
+        verdict = self.scope.adopt(top, ticket, task, [name for name in names if name not in derived])
+        adopted = self.additions.record(top, ticket, verdict.added, PlanAdditions.ADOPTED)
+        refused: List[JsonTypes.Value] = [
+            {"file": name, "owner": owner, "reason": verdict.reasons.get(name, "")}
+            for name, owner in sorted(verdict.refused.items())
+        ]
+        self.logger.info("Gave %d files to %s of %s, %d refused.", len(adopted), task, ticket, len(refused))
+        return {"adopted": [dict(entry) for entry in adopted], "refused": refused, "derived": list(derived)}

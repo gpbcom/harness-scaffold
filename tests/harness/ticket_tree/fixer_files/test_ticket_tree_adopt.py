@@ -1,0 +1,89 @@
+"""``ticket_tree.py adopt`` gives a blocked task the files no task of the plan owns (LV-P0-02).
+
+In P0 five runs stopped for a plan change on such a file, T0.06 and T0.07 on the README of a parent folder. The
+workflow now gives the file to the task in ``PLAN.md``, with an event, and retries it. A file another task owns, or
+another open ticket holds, is refused.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import List
+
+from bootstrap_harness.models.json_types import JsonTypes
+from tests.harness.ticket_tree.fixer_files.helpers import (
+    BASE_SERVICE,
+    HELD_BY_OTHER,
+    other_ticket_holds,
+    plan_files,
+    planned_repo,
+    write,
+)
+from tests.harness.ticket_tree.helpers import OTHER, TICKET_FOLDER, git, run, run_json
+
+README = "backend/svc/README.md"
+
+
+def readme_repo(tmp_path: Path) -> Path:
+    main = planned_repo(tmp_path)
+    write(main, {README: "# svc\n"})
+    git(main, "add", "--", README)
+    git(main, "commit", "-q", "-m", "readme")
+    return main
+
+
+def adopt(main: Path, task: str, *paths: str) -> JsonTypes.Object:
+    arguments = [argument for path in paths for argument in ("--path", path)]
+    return run_json(main, "adopt", "--task", task, *arguments)
+
+
+def refused_owners(result: JsonTypes.Object) -> List[List[str]]:
+    refused = result["refused"]
+    assert isinstance(refused, list)
+    return [[str(entry["file"]), str(entry["owner"])] for entry in refused if isinstance(entry, dict)]
+
+
+class TestTicketTreeAdopt:
+    def test_a_file_no_task_owns_is_given_to_the_task_in_the_plan_with_an_event(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        result = adopt(main, "K02", README)
+        assert result["adopted"] == [{"task": "K02", "file": README}]
+        assert result["refused"] == []
+        assert README in plan_files(main, "K02")
+        progress = (main / TICKET_FOLDER / "PROGRESS.md").read_text(encoding="utf-8")
+        assert f"No task owned {README}: given to K02" in progress
+
+    def test_run_again_it_gives_nothing_twice(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        adopt(main, "K02", README)
+        assert adopt(main, "K02", README)["adopted"] == []
+        assert plan_files(main, "K02").count(README) == 1
+
+    def test_a_file_another_task_owns_is_refused_with_its_owner(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        result = adopt(main, "K02", BASE_SERVICE)
+        assert result["adopted"] == []
+        assert refused_owners(result) == [[BASE_SERVICE, "K01"]]
+        assert BASE_SERVICE not in plan_files(main, "K02")
+
+    def test_a_file_another_open_ticket_holds_is_refused_with_that_ticket(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        other_ticket_holds(main, HELD_BY_OTHER)
+        result = adopt(main, "K02", HELD_BY_OTHER)
+        assert refused_owners(result) == [[HELD_BY_OTHER, OTHER]]
+
+    def test_a_task_the_plan_does_not_know_gets_nothing(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        result = adopt(main, f"FIX-{README}", README)
+        assert result["adopted"] == []
+        assert refused_owners(result) == [[README, ""]]
+
+    def test_a_fix_task_of_several_tasks_gives_the_file_to_the_first(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        assert adopt(main, "FIX-K01+K02", README)["adopted"] == [{"task": "K01", "file": README}]
+
+    def test_a_ticket_with_no_plan_gives_nothing(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        result = run(main, "adopt", "--task", "K02", "--path", README, ticket="T9.77")
+        assert '"adopted": []' in result.stdout
+        assert README not in plan_files(main, "K02")

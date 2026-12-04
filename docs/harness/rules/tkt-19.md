@@ -37,11 +37,16 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   stops the run for a plan change (L-44). The applied part could import the new path (T1.12).
 - Only files of tasks of earlier waves are sent: a file a later wave writes is missing, not wrong. The others are
   logged and left to the retry.
-- **A blocking file that no task of the plan owns stops the run at once** (L-44): the blocked task is not retried,
-  since no fix round can reach that file, the wave integrates what finished, and the run stops with `stopped` naming
-  each such file, the task it blocks and the worker's problem, and `next` naming the plan change: a task that owns
-  the file, or a brief that no longer needs it, approved by the person and recorded in 📝 Events with
-  `progress.py event` before `/ticket-run <ID>` again (TKT-11).
+- **A blocking file that no task of the plan owns is given to the task it blocks** (LV-P0-02): `ticket_tree.py adopt`
+  appends it to that task's `files` in `PLAN.md` with a ➕ event, and the task, or the fixer of a verify or review
+  round, is retried once. P0 stopped five times for a plan change on such a file, T0.06 and T0.07 on the README of a
+  parent folder. A derived file (a container's graph) blocks nothing, since `integrate` redraws it, and the task is
+  retried too.
+- **A blocking file that `adopt` refuses stops the run at once** (L-44): a file another open ticket holds, or one
+  given once that blocks the same task again. The blocked task is not retried again, the wave integrates what
+  finished, and the run stops with `stopped` naming each such file, the task it blocks and the worker's problem, and
+  `next` naming the plan change: a task that owns the file, or a brief that no longer needs it, approved by the person
+  and recorded in 📝 Events with `progress.py event` before `/ticket-run <ID>` again (TKT-11).
 - **A blocking file that no task owns** (a configuration file, a backlog line of `pyproject.toml`) is fixed by the
   coordinator in the home once the person has approved that plan change, never by a worker, and tracked at once with `ticket_tree.py track --ticket <ID> --path
   <file>` (TKT-5), so that the verifier's clean tree and the ticket's one commit hold the fix.
@@ -94,4 +99,9 @@ new path out of its task's scope (a new file, a rename target) is applied, when 
 applied or its hand-off's rest is not, or when an in-scope hand-off or a fixer's new file under its own folder is not,
 and `tests/harness/workflows/blockers/test_refused_handoffs.py` fails when the task of a hand-off refused as a whole is
 not sent to the owner of its path before one retry, not stopped for a plan change when no task owns it, or when a file
-left out of an applied hand-off does not go to its owner without a retry.
+left out of an applied hand-off does not go to its owner without a retry;
+`tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py` fails when `adopt` does not give a file no task
+owns to the task in `PLAN.md` with its event, gives it twice, or gives a file another task owns or another open ticket
+holds; and `tests/harness/workflows/blockers/test_adopted_blockers.py` fails when a task or a fixer blocked by a file
+`adopt` gave it is not retried once, when a refused file or a file that blocks again does not stop the run, or when a
+derived file stops it.

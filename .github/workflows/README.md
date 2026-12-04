@@ -1,9 +1,138 @@
-# ⚙️ `workflows/`
+<p align="center">
+  <h1 align="center">⚙️ <code>workflows/</code></h1>
+</p>
 
-The CI on Windows, macOS and Linux, and the release pipeline.
+<p align="center">
+  <img alt="GitHub Actions" src="https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white">
+  <img alt="Python 3.11" src="https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white">
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-555">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
 
-Specified in [t10-distribution](../../docs/specs/03-technical/t10-distribution/README.md). Filled from T0.03 of the [roadmap](../../docs/specs/00-vision/roadmap/README.md) on.
+<p align="center">
+  <b>The workflows</b> run the <b>checks</b> of <b>Harness-Scaffold</b> on every pull request and every push to
+  <code>develop</code> and <code>master</code>, on Windows, macOS and Linux, and freeze the <b>binaries</b> that the
+  install channels ship. Nothing here runs the engine for a user.
+</p>
 
-| Workflow | Runs | Jobs |
-|---|---|---|
-| [`ci.yml`](ci.yml) | Every pull request, and every push to `develop` and `master` | `ruff check`, `ruff format --check`, `mypy` and `pytest` on Windows, macOS and Linux with Python 3.11, and on Linux with Python 3.14 |
+> [!NOTE]
+> **Status:** `ci.yml` (T0.03) runs the checks and the `freeze` job (T0.10) builds the frozen binaries on three
+> runners. `automerge.yml` and `gitflow.yml` keep the GitFlow branches in order (TKT-15). The release pipeline is
+> **Proposed** for P9 and not written yet.
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [🚀 Usage](#-usage)
+- [✅ Testing](#-testing)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+This folder holds the GitHub Actions workflows of the repository: the CI, the GitFlow checks and the automatic merge of
+pull requests. The maintainers read it, and every pull request runs through it. It sits in `.github/` beside the CI
+scripts, in the layout of [D438](../../docs/specs/06-decisions/technical/d438-repository-layout.md) (see the
+[repository layout](../../docs/specs/03-technical/repository-layout.md)).
+
+| Delivers | Specification |
+| --- | --- |
+| Frozen binaries for every platform, built in CI | [REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md) |
+| The install channels the binaries are shipped through | [D17](../../docs/specs/06-decisions/distribution/d17-install-channels.md) |
+| The whole distribution technical capability | [T10](../../docs/specs/03-technical/t10-distribution/README.md) |
+
+## 💼 Business logic
+
+- **Every change is checked on three systems.** The engine must work on Windows, macOS and Linux, so `ci.yml` runs the
+  checks on all three, on the lowest Python the project supports
+  ([NFR-PLAT-02](../../docs/specs/05-non-functional/platforms.md)).
+- **The binaries are built where they run.** The `freeze` job builds the frozen programs on each operating system, so
+  that a binary is never cross-compiled
+  ([REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)).
+- **Each binary is kept as an artefact.** Every build is uploaded, so that a person can test or ship the exact build a
+  check ran on ([D17](../../docs/specs/06-decisions/distribution/d17-install-channels.md)).
+- **A person merges a change to the workflows.** GitHub never lets the automatic token change `.github/workflows/`, so
+  a change to CI is merged by a maintainer, not by `automerge.yml` (TKT-15).
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    pr[Pull request or push] --> ci[ci.yml]
+    ci --> checks[checks: ruff, format, mypy, pytest]
+    ci --> harness[harness: tests of the bootstrap harness]
+    ci --> freeze[freeze: cx_Freeze build]
+    freeze --> artefact[(Artefact hscaffold-os-arch)]
+```
+
+1. **`checks`.** On Windows, macOS and Linux with Python 3.11, and on Linux with Python 3.14, the job runs `ruff check`,
+   `ruff format --check`, `mypy` and `pytest` ([`ci.yml`](ci.yml)).
+2. **`harness`.** The tests of the bootstrap harness run in a job of their own, on Linux with Python 3.13, since the
+   harness is written for that version ([`ci.yml`](ci.yml)).
+3. **`freeze`.** The job runs on three runners, `ubuntu-latest`, `macos-latest` and `windows-latest`, with
+   `fail-fast: false`, so that one system failing does not stop the others. It installs the `freeze` group with
+   `uv sync --locked --group freeze --no-editable`, then runs [`freeze_setup.py`](../../packaging/freeze/freeze_setup.py)
+   with `uv run --no-sync`, then runs `pytest tests/packaging/freeze` with `HSCAFFOLD_FROZEN_BUILD=build/freeze`
+   ([`ci.yml`](ci.yml)).
+4. **The artefact.** The build folder `build/freeze` is uploaded as `hscaffold-<os>-<arch>`
+   (`${{ runner.os }}` and `${{ runner.arch }}`). The upload runs even when the tests fail, but only once the freeze
+   itself has succeeded, and it fails when no file is found ([`ci.yml`](ci.yml)).
+5. **Merging.** `automerge.yml` merges a pull request into `develop` once its checks pass, and never a change to
+   `.github/workflows/`, which a person merges ([`automerge.yml`](automerge.yml)).
+
+**The `freeze` job at a glance:**
+
+| Part | Value |
+| --- | --- |
+| Runners | `ubuntu-latest`, `macos-latest`, `windows-latest` |
+| Python | 3.11, set through `astral-sh/setup-uv` |
+| Steps | Install, Freeze, Binary (tests on the build), Upload |
+| Artefact | `hscaffold-${{ runner.os }}-${{ runner.arch }}`, the folder `build/freeze` |
+| Timeout | 30 minutes per runner |
+
+## 🕸️ Code graph
+
+![graphify graph of .github/workflows](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the files of this folder. Its logic is the steps above, and the code the jobs run is drawn in the graphs of [`packaging/`](../../packaging/README.md) and of `src/hscaffold/`.
+
+## 📁 Structure
+
+```text
+.github/workflows/
+├── README.md        # This page
+├── ci.yml           # The checks on three systems, the harness tests and the freeze job
+├── automerge.yml    # Merges a pull request once its checks pass, GitFlow (TKT-15)
+└── gitflow.yml      # Checks the GitFlow branches of a pull request
+```
+
+## 🚀 Usage
+
+The workflows run by themselves on each pull request and push. To run the freeze locally, as the `freeze` job does,
+see the usage of [`packaging/`](../../packaging/README.md).
+
+## ✅ Testing
+
+A workflow is tested by the pull request that changes it: its jobs run on the pull request, and a failing step fails
+the check. The freeze is tested with:
+
+```bash
+HSCAFFOLD_FROZEN_BUILD=build/freeze uv run --no-sync pytest tests/packaging/freeze
+```
+
+## 📖 Related documentation
+
+- [T10, distribution](../../docs/specs/03-technical/t10-distribution/README.md), and
+  [REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md).
+- [D17, install channels](../../docs/specs/06-decisions/distribution/d17-install-channels.md).
+- [NFR-PLAT-02, platforms](../../docs/specs/05-non-functional/platforms.md) and
+  [NFR-PERF-01, performance](../../docs/specs/05-non-functional/performance.md).
+- [`packaging/`](../../packaging/README.md), the freeze set-up that the `freeze` job runs.
+
+**Proposed for P9, not built here:** the release pipeline (the release workflow, its publication of the binaries and
+the install channels), and the timing targets of [NFR-PERF-01](../../docs/specs/05-non-functional/performance.md).
+
+<p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

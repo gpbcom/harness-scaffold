@@ -26,10 +26,6 @@ class TicketLimit(BaseModel):
 
     count: int = Field(default=2, description="The most tickets that run at once.")
 
-    ##############
-    # Validators #
-    ##############
-
     @field_validator("count", mode="before")
     def validate_count(cls, value: JsonValue) -> JsonValue:
         """Validate ``count``.

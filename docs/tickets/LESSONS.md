@@ -63,6 +63,7 @@ happened, so that each problem is closed once and never met twice
 | [L-61](#l-61) | 2026-12-04 | Agents wrote dashed banners and passed loggers down | 🟢 Closed |
 | [L-62](#l-62) | 2026-12-04 | Two test_enums.py files could not both be collected | 🟢 Closed |
 | [L-63](#l-63) | 2026-12-04 | A model validator without @classmethod failed ruff | 🟢 Closed |
+| [L-64](#l-64) | 2026-12-04 | A Validators banner spread into every model of T0.06 | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -611,3 +612,16 @@ happened, so that each problem is closed once and never met twice
 - **Fix:** classmethod-decorators lists pydantic.field_validator and pydantic.model_validator
 - **Test:** `tests/layout/test_ruff_settings.py`
 - **Rule:** [TKT-22](../../.claude/rules/tickets.md#tkt-22)
+
+### <a id="l-64"></a>L-64: A Validators banner spread into every model of T0.06
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.06 run, 2026-12-04
+- **What happened:** The clean convention fixture's model carried a boxed Validators banner; the planner copied it into
+  every brief, and the workers wrote a third banner into seven models, which the owner refused
+- **Cause:** AGENT.md names only the two method banners, but no convention test refused a boxed banner of another name,
+  so the clean fixture itself broke the rule unnoticed
+- **Fix:** Convention rule banner-names refuses any boxed banner but Internal Helpers Methods and Publicly Exposed
+  Methods; the clean fixture loses its Validators banner
+- **Test:** `tests/conventions/test_broken_fixtures.py`
+- **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)

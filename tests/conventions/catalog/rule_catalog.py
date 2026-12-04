@@ -8,6 +8,7 @@ from tests.conventions.scanners.annotations.builtin_generic_scanner import Built
 from tests.conventions.scanners.annotations.unannotated_scanner import UnannotatedScanner
 from tests.conventions.scanners.annotations.union_scanner import UnionScanner
 from tests.conventions.scanners.banners.async_order_scanner import AsyncOrderScanner
+from tests.conventions.scanners.banners.banner_name_scanner import BannerNameScanner
 from tests.conventions.scanners.banners.banner_order_scanner import BannerOrderScanner
 from tests.conventions.scanners.banners.banner_shape_scanner import BannerShapeScanner
 from tests.conventions.scanners.banners.internal_helper_scanner import InternalHelperScanner
@@ -70,6 +71,7 @@ class RuleCatalog:
             ConventionRule("internal-helper-names", InternalHelperScanner, "Helper.public"),
             ConventionRule("banner-order", BannerOrderScanner, "Helper puts Public"),
             ConventionRule("banner-shape", BannerShapeScanner, "pkg/dashed.py"),
+            ConventionRule("banner-names", BannerNameScanner, "the Validators banner"),
             ConventionRule("async-after-sync", AsyncOrderScanner, "Helper.second"),
             ConventionRule("future-import", FutureImportScanner, "pkg/plain.py"),
             ConventionRule("import-groups", ImportGroupScanner, "belongs under # Standard library imports"),

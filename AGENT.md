@@ -39,9 +39,9 @@ temporary tree as `.py` so that no tool reads them as code, fails it exactly onc
 
 | Rule | What it enforces | Scanner | Broken fixture |
 | --- | --- | --- | --- |
-| `one-class-per-file` | File shape: never more than one class in one file, but `enums.py` and grouped exceptions (source and tests) | `tests/conventions/scanners/shape/class_per_file_scanner.py` | `tests/conventions/fixtures/one-class-per-file/` |
-| `files-per-folder` | File shape: never more than five Python files in one folder, `__init__.py` and `conftest.py` left out (source and tests) | `tests/conventions/scanners/shape/folder_limit_scanner.py` | `tests/conventions/fixtures/files-per-folder/` |
-| `entity-folders` | File shape: one folder per entity (D580), below a feature folder; folders about no entity go in `NO_ENTITY_FOLDERS` of `helpers.py`, and a domain's `exceptions/` is exempt | `tests/conventions/scanners/shape/entity_folder_scanner.py` | `tests/conventions/fixtures/entity-folders/` |
+| `one-class-per-file` | File shape: one class per file, but `enums.py` and grouped exceptions | `tests/conventions/scanners/shape/class_per_file_scanner.py` | `tests/conventions/fixtures/one-class-per-file/` |
+| `files-per-folder` | File shape: at most five Python files per folder, but `__init__.py` and `conftest.py` | `tests/conventions/scanners/shape/folder_limit_scanner.py` | `tests/conventions/fixtures/files-per-folder/` |
+| `entity-folders` | File shape: one folder per entity (D580), below a feature folder; others in `NO_ENTITY_FOLDERS` of `helpers.py`; a domain's `exceptions/` exempt | `tests/conventions/scanners/shape/entity_folder_scanner.py` | `tests/conventions/fixtures/entity-folders/` |
 | `module-level-code` | File shape: nothing at module level but the docstring, imports, classes, `__all__` and type variables | `tests/conventions/scanners/shape/module_level_scanner.py` | `tests/conventions/fixtures/module-level-code/` |
 | `no-classmethod` | No `@classmethod` in `src/` (D37) | `tests/conventions/scanners/shape/classmethod_scanner.py` | `tests/conventions/fixtures/no-classmethod/` |
 | `enum-placement` | Data and enums: an enum is in its folder's `enums.py` | `tests/conventions/scanners/enumerations/enum_placement_scanner.py` | `tests/conventions/fixtures/enum-placement/` |
@@ -50,11 +50,12 @@ temporary tree as `.py` so that no tool reads them as code, fails it exactly onc
 | `enum-tests` | Tests: each `enums.py` is mirrored by a `test_enums.py` | `tests/conventions/scanners/enumerations/enum_test_scanner.py` | `tests/conventions/fixtures/enum-tests/` |
 | `enum-folder` | File shape: no folder is named `enums` | `tests/conventions/scanners/enumerations/enum_folder_scanner.py` | `tests/conventions/fixtures/enum-folder/` |
 | `exception-names` | Exceptions: every exception starts with `SE` | `tests/conventions/scanners/exceptions/exception_name_scanner.py` | `tests/conventions/fixtures/exception-names/` |
-| `exception-shape` | Exceptions: grouped files `exceptions/<model>_exceptions.py` and `exceptions/<domain>_errors.py`, base class first | `tests/conventions/scanners/exceptions/exception_shape_scanner.py` | `tests/conventions/fixtures/exception-shape/` |
-| `exception-exports` | Exceptions: `exceptions/__init__.py` re-exports every exception through a sorted `__all__` | `tests/conventions/scanners/exceptions/exception_export_scanner.py` | `tests/conventions/fixtures/exception-exports/` |
+| `exception-shape` | Exceptions: grouped in `<model>_exceptions.py` and `<domain>_errors.py`, base class first | `tests/conventions/scanners/exceptions/exception_shape_scanner.py` | `tests/conventions/fixtures/exception-shape/` |
+| `exception-exports` | Exceptions: `exceptions/__init__.py` re-exports every exception in a sorted `__all__` | `tests/conventions/scanners/exceptions/exception_export_scanner.py` | `tests/conventions/fixtures/exception-exports/` |
 | `internal-helper-names` | File shape: every method under "Internal Helpers Methods" starts with an underscore | `tests/conventions/scanners/banners/internal_helper_scanner.py` | `tests/conventions/fixtures/internal-helper-names/` |
 | `banner-order` | File shape: the Internal banner comes before the Public banner | `tests/conventions/scanners/banners/banner_order_scanner.py` | `tests/conventions/fixtures/banner-order/` |
 | `banner-shape` | File shape: each method banner is a box of 28 `#` | `tests/conventions/scanners/banners/banner_shape_scanner.py` | `tests/conventions/fixtures/banner-shape/` |
+| `banner-names` | File shape: only the two method banners | `tests/conventions/scanners/banners/banner_name_scanner.py` | `tests/conventions/fixtures/banner-names/` |
 | `async-after-sync` | File shape: async methods after the sync ones within each banner section | `tests/conventions/scanners/banners/async_order_scanner.py` | `tests/conventions/fixtures/async-after-sync/` |
 | `future-import` | Imports: `from __future__ import annotations` first in every non-empty file | `tests/conventions/scanners/imports/future_import_scanner.py` | `tests/conventions/fixtures/future-import/` |
 | `import-groups` | Imports: every import under the comment of its own group | `tests/conventions/scanners/imports/import_group_scanner.py` | `tests/conventions/fixtures/import-groups/` |
@@ -66,7 +67,7 @@ temporary tree as `.py` so that no tool reads them as code, fails it exactly onc
 | `missing-docstring` | Docstrings: every class and method of `src/` has one, private ones included | `tests/conventions/scanners/docstrings/missing_docstring_scanner.py` | `tests/conventions/fixtures/missing-docstring/` |
 | `docstring-sections` | Docstrings: after the summary line, only Google sections | `tests/conventions/scanners/docstrings/docstring_section_scanner.py` | `tests/conventions/fixtures/docstring-sections/` |
 | `docstring-completeness` | Docstrings: every parameter in `Args:`, `Returns:` and `Raises:` where they apply | `tests/conventions/scanners/docstrings/docstring_completeness_scanner.py` | `tests/conventions/fixtures/docstring-completeness/` |
-| `logger-argument` | Logging: a class that logs takes the logger as its last constructor argument | `tests/conventions/scanners/logs/logger_argument_scanner.py` | `tests/conventions/fixtures/logger-argument/` |
+| `logger-argument` | Logging: a class that logs takes its logger as its last argument | `tests/conventions/scanners/logs/logger_argument_scanner.py` | `tests/conventions/fixtures/logger-argument/` |
 | `logger-not-passed` | Logging: `src/` never passes a logger when it creates a class | `tests/conventions/scanners/loggers/logger_passed_scanner.py` | `tests/conventions/fixtures/logger-not-passed/` |
 | `lazy-log` | Logging: lazy arguments, never an f-string | `tests/conventions/scanners/logs/lazy_log_scanner.py` | `tests/conventions/fixtures/lazy-log/` |
 | `raise-log` | Logging: log at `ERROR` just before each `raise` | `tests/conventions/scanners/logs/raise_log_scanner.py` | `tests/conventions/fixtures/raise-log/` |
@@ -75,7 +76,7 @@ temporary tree as `.py` so that no tool reads them as code, fails it exactly onc
 | `task-node` | File shape: a task graph node works in `async def __call__`, never `run` | `tests/conventions/scanners/lifecycle/task_node_scanner.py` | `tests/conventions/fixtures/task-node/` |
 | `command-line-library` | Harness-Scaffold: Typer only in `src/hscaffold/commands/`, never `argparse` | `tests/conventions/scanners/commands/command_line_library_scanner.py` | `tests/conventions/fixtures/command-line-library/` |
 | `sys-argv` | Harness-Scaffold: nothing reads `sys.argv`, Typer's entry does | `tests/conventions/scanners/commands/argv_scanner.py` | `tests/conventions/fixtures/sys-argv/` |
-| `command-logic` | Harness-Scaffold: a command class holds no logic and calls a module; its one `if` is the logger default of the constructor | `tests/conventions/scanners/commands/command_logic_scanner.py` | `tests/conventions/fixtures/command-logic/` |
+| `command-logic` | Harness-Scaffold: a command class holds no logic and calls a module; its one `if` is the logger default | `tests/conventions/scanners/commands/command_logic_scanner.py` | `tests/conventions/fixtures/command-logic/` |
 | `pack-adapter-imports` | Harness-Scaffold: a pack or an adapter never imports another pack or adapter | `tests/conventions/scanners/layout/pack_adapter_import_scanner.py` | `tests/conventions/fixtures/pack-adapter-imports/` |
 | `layer-imports` | Layers (D37): `models/` imports only `models`, `exceptions`, never `logging`; only `commands/` imports `commands` | `tests/conventions/scanners/layout/layer_import_scanner.py` | `tests/conventions/fixtures/layer-imports/` |
 | `file-encoding` | Data and enums: open files with `encoding="utf-8"` | `tests/conventions/scanners/style/encoding_scanner.py` | `tests/conventions/fixtures/file-encoding/` |

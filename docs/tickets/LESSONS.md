@@ -64,6 +64,7 @@ happened, so that each problem is closed once and never met twice
 | [L-62](#l-62) | 2026-12-04 | Two test_enums.py files could not both be collected | 🟢 Closed |
 | [L-63](#l-63) | 2026-12-04 | A model validator without @classmethod failed ruff | 🟢 Closed |
 | [L-64](#l-64) | 2026-12-04 | A Validators banner spread into every model of T0.06 | 🟢 Closed |
+| [L-65](#l-65) | 2026-12-04 | roadmap_gantt.py pilots lists pilots that are already merged | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -625,3 +626,18 @@ happened, so that each problem is closed once and never met twice
   Methods; the clean fixture loses its Validators banner
 - **Test:** `tests/conventions/test_broken_fixtures.py`
 - **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)
+
+### <a id="l-65"></a>L-65: roadmap_gantt.py pilots lists pilots that are already merged
+
+- **Status:** 🟢 Closed
+- **Seen:** /issue-run T0.09 T0.10 T0.11
+- **What happened:** pilots --phase P0 listed T0.02, T0.03 and T0.04 as pilots still to rehearse, though all three are
+  merged on origin/develop and tickets.py resolve T0.02 T0.03 T0.04 says they are done.
+- **Cause:** PilotFinder took done from GitHistory.merged(), which counts only tickets with an EXPLAIN.md on develop,
+  not done_tickets() of tickets.py (TKT-23): the bootstrap tickets T0.02 to T0.04 have none, their issues are closed.
+  And GitHistory.develop_ref() preferred a local develop, 33 commits behind origin/develop, so even tickets with an
+  EXPLAIN.md were missed (TKT-24).
+- **Fix:** PilotFinder uses done_tickets() as the one definition of done, and GitHistory.develop_ref() prefers
+  origin/develop to a local develop, as TicketLedger.develop_ref() does; the schedule keeps its EXPLAIN.md measurement.
+- **Test:** `tests/harness/roadmap_gantt/test_roadmap_gantt_pilots.py`
+- **Rule:** [TKT-23](../../.claude/rules/tickets.md#tkt-23)

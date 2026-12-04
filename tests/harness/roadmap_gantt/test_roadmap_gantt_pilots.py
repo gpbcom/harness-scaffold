@@ -11,10 +11,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+# Third-party imports
+import pytest
+
 # First-party imports
-from tests.harness.roadmap_gantt.helpers import make_roadmap_repo, run_script
+from tests.harness.roadmap_gantt.helpers import git, make_roadmap_repo, run_script
 
 SCRIPT = "reports/roadmap_gantt.py"
+CLOSED_ENV = "HS_CLOSED_ISSUES"
 
 
 class TestRoadmapGanttPilots:
@@ -43,6 +47,35 @@ class TestRoadmapGanttPilots:
             ("🖥️ front end", "T0.02"),
             ("🧩 shared library", "T0.03"),
         ]
+
+    def test_a_ticket_whose_issue_is_closed_is_done_without_an_explain(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        repo = make_roadmap_repo(tmp_path)
+        (repo / ".claude").mkdir()
+        (repo / ".claude" / "github.json").write_text(
+            json.dumps({"issues": {"T0.02": {"number": 12}}, "subissues": []}), encoding="utf-8"
+        )
+        monkeypatch.setenv(CLOSED_ENV, "12")
+        result = run_script(SCRIPT, repo, "pilots", "--phase", "P0", "--json")
+        assert result.returncode == 0, result.stderr
+        assert [(item["kind"], item["pilot"]) for item in json.loads(result.stdout)] == [("🧩 shared library", "T0.03")]
+
+    def test_a_stale_local_develop_does_not_hide_a_merged_ticket(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv(CLOSED_ENV, raising=False)
+        origin = make_roadmap_repo(tmp_path)
+        clone = tmp_path / "clone"
+        git(tmp_path, "clone", "--quiet", str(origin), str(clone))
+        (origin / "docs" / "tickets" / "T0.02").mkdir()
+        (origin / "docs" / "tickets" / "T0.02" / "EXPLAIN.md").write_text("# Explain\n", encoding="utf-8")
+        git(origin, "add", "-A")
+        git(origin, "commit", "-q", "-m", "T0.02: done")
+        git(clone, "fetch", "--quiet", "origin")
+        result = run_script(SCRIPT, clone, "pilots", "--phase", "P0", "--json")
+        assert result.returncode == 0, result.stderr
+        assert [(item["kind"], item["pilot"]) for item in json.loads(result.stdout)] == [("🧩 shared library", "T0.03")]
 
     def test_a_phase_with_every_kind_rehearsed_says_so(self, tmp_path: Path) -> None:
         repo = make_roadmap_repo(tmp_path)

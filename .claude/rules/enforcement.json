@@ -1050,6 +1050,11 @@
     "kind": "test",
     "path": "tests/harness/tickets/test_tickets.py",
     "what": "a prerequisite whose issue is closed counts as done for the start rule, as done_tickets says"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/roadmap_gantt/test_roadmap_gantt_pilots.py",
+    "what": "roadmap_gantt.py pilots takes done from done_tickets: a ticket merged without an EXPLAIN.md, or behind a stale local develop, is no pilot"
    }
   ],
   "TKT-24": [
@@ -1077,6 +1082,11 @@
     "kind": "ci",
     "path": ".github/workflows/ci.yml",
     "what": "CI's harness job runs the harness tests in a shallow checkout without develop"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/board/test_develop_ref.py",
+    "what": "a stale local develop gives way to origin/develop"
    }
   ],
   "TKT-25": [

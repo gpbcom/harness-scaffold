@@ -7,7 +7,8 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 
 - **Done is defined once**, by `done_tickets()` in `.claude/scripts/tickets/tickets.py`: a ticket merged on `origin/develop`
   (its `EXPLAIN.md` is there) or whose issue is closed on GitHub. A ticket **finished** has its commit on
-  `feature/tickets`, its pull request open. Every script that needs it (`tickets.py`, `board.py`) uses that function.
+  `feature/tickets`, its pull request open. Every script that needs it (`tickets.py`, `board.py`, `efficiency.py`,
+  `roadmap_gantt.py pilots`) uses that function, never a count of its own.
 - `/ticket-plan` (`tickets.py done`) and `/ticket-run` (`tickets.py check`) refuse a ticket done or finished, even with
   `--force`; `/issue-plan`, `/issue-run`, `tickets.py approve` and `tickets.py next` leave such tickets out.
 - **Every harness command can run again on the same input** and does nothing twice: a resumed bootstrap counts what
@@ -26,6 +27,7 @@ ticket again. Each came from a command that assumed it ran once, on fresh input.
 
 **Check:** the tests of `tests/harness/ticket_tree/test_ticket_tree.py` (`finish` run again after a failed push
 publishes the commit it made, and still refuses once the ticket is published), the tests of
-`tests/harness/tickets/test_groups.py` (done tickets never planned, approved or run again)
-and of `tests/harness/board/test_board.py` (resume) pass; `grep -n 'done_tickets' .claude/scripts/github/board.py` finds the
-board using it.
+`tests/harness/tickets/test_groups.py` (done tickets never planned, approved or run again), of
+`tests/harness/board/test_board.py` (resume) and of `tests/harness/roadmap_gantt/test_roadmap_gantt_pilots.py` (a
+ticket done without an `EXPLAIN.md`, or behind a stale local `develop`, is no pilot) pass;
+`grep -n 'done_tickets' .claude/scripts/github/board.py` finds the board using it.

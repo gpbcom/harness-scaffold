@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.reports.progress.live.session_processes import SessionProcesses
 from bootstrap_harness.reports.progress.models.journal_agent import JournalAgent
 from bootstrap_harness.reports.progress.models.report.live_run import LiveRun
 from bootstrap_harness.reports.progress.models.report.run_agent import RunAgent
@@ -25,21 +26,26 @@ class RunReader:
         RUNNING_TYPES (Tuple[str, ...]): The journal events that say the workflow still runs.
         QUIET_END_S (int): The seconds a journal stays quiet, with every agent returned, before the run counts as ended.
         FAILED_WORDS (Tuple[str, ...]): The words of an end event that make the run failed or stopped.
+        SESSION_EXITED (str): The end of a run whose session's process exited.
         TICKET_ID (re.Pattern[str]): A ticket ID in an agent's label.
         BLOCKED_WIDTH (int): The characters of each reason a blocked agent gives, before it is cut.
         paths (ProgressPaths): Finds the run's workflow script.
         reader (TranscriptReader): Reads the journal and the transcripts.
         formatter (ProgressFormat): Writes the models and the results.
+        sessions (SessionProcesses): Tells whether the session that started the run still runs.
         logger (Logger): Logger instance.
 
     Notes:
-        It reads only the run's own files (its journal, its agents' transcripts and meta files) and never a session's
-        transcript, so the report shows what each agent did without reading what it said.
+        - It reads only the run's own files (its journal, its agents' transcripts and meta files) and never a
+          session's transcript, so the report shows what each agent did without reading what it said.
+        - **A run whose session's process exited has ended**, stopped, with no end event in its journal: its agents
+          that had not returned show ❌, never 🔄 (L-66).
     """
 
     RUNNING_TYPES: ClassVar[Tuple[str, ...]] = ("launched", "started", "result")
     QUIET_END_S: ClassVar[int] = 90
     FAILED_WORDS: ClassVar[Tuple[str, ...]] = ("fail", "error", "abort", "kill", "stop", "cancel")
+    SESSION_EXITED: ClassVar[str] = "stopped: its session's process exited"
     TICKET_ID: ClassVar[re.Pattern[str]] = re.compile(r"T\d{1,2}\.\d{2}")
     BLOCKED_WIDTH: ClassVar[int] = 160
 
@@ -48,6 +54,7 @@ class RunReader:
         paths: Optional[ProgressPaths] = None,
         reader: Optional[TranscriptReader] = None,
         formatter: Optional[ProgressFormat] = None,
+        sessions: Optional[SessionProcesses] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the reader.
@@ -56,12 +63,14 @@ class RunReader:
             paths (Optional[ProgressPaths]): Finds the run's workflow script. Defaults to a new one.
             reader (Optional[TranscriptReader]): Reads the journal and the transcripts. Defaults to a new one.
             formatter (Optional[ProgressFormat]): Writes the models and the results. Defaults to a new one.
+            sessions (Optional[SessionProcesses]): Tells whether a run's session still runs. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         self.logger = logger if logger else getLogger(__name__)
         self.reader = reader if reader else TranscriptReader(self.logger)
         self.paths = paths if paths else ProgressPaths(self.reader, logger=self.logger)
         self.formatter = formatter if formatter else ProgressFormat(self.logger)
+        self.sessions = sessions if sessions else SessionProcesses(self.logger)
 
     ############################
     # Internal Helpers Methods #
@@ -186,6 +195,9 @@ class RunReader:
         quiet_s = time.time() - (run / "journal.jsonl").stat().st_mtime
         if not ended and agents and all(agent.done for agent in agents.values()) and quiet_s > self.QUIET_END_S:
             ended = "completed"
+        if not ended and self.sessions.run_alive(run) is False:
+            self.logger.debug("Run %s ended with its session.", run.name)
+            ended = self.SESSION_EXITED
         by_model: Dict[str, int] = {}
         rows: List[RunAgent] = []
         for key in order:

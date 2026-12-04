@@ -11,6 +11,7 @@ from typing import ClassVar, FrozenSet, List, Optional, Set
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.reports.progress.live.session_processes import SessionProcesses
 
 
 class LiveWorkflows:
@@ -24,6 +25,7 @@ class LiveWorkflows:
         RUN_STALLED_S (int): How long a run may leave its files untouched before it counts as killed.
         TICKET_IN_LABEL (re.Pattern[str]): A ticket ID in the label of an agent.
         CONFIG_ENV (str): The variable that moves Claude Code's configuration folder.
+        sessions (SessionProcesses): Tells whether the session that started a run still runs.
         logger (Logger): Logger instance.
 
     Notes:
@@ -48,13 +50,15 @@ class LiveWorkflows:
     TICKET_IN_LABEL: ClassVar[re.Pattern[str]] = re.compile(r"T\d+\.\d{2}")
     CONFIG_ENV: ClassVar[str] = "CLAUDE_CONFIG_DIR"
 
-    def __init__(self, logger: Optional[Logger] = None) -> None:
+    def __init__(self, sessions: Optional[SessionProcesses] = None, logger: Optional[Logger] = None) -> None:
         """Create the reading of the journals.
 
         Args:
+            sessions (Optional[SessionProcesses]): Tells whether a run's session still runs. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         self.logger = logger if logger else getLogger(__name__)
+        self.sessions = sessions if sessions else SessionProcesses(self.logger)
 
     ############################
     # Internal Helpers Methods #
@@ -74,6 +78,8 @@ class LiveWorkflows:
             - **The one rule of a run that still runs**, for ``plan_run_active`` and ``running_runs``: it has no end
               event, a file of it changed in the last 20 minutes (a killed run stops there), and an agent has not
               returned or its journal changed in the last 90 seconds (the gap between two agents).
+            - **A run whose session's process exited is dead at once**, whatever its journal says: a session restart
+              writes no end event, and its runs held their tickets and areas for 20 minutes (L-66).
             - The times are read before the journal, so that the many runs that ended long ago cost one ``stat``.
         """
         journal = run / "journal.jsonl"
@@ -101,6 +107,9 @@ class LiveWorkflows:
         returned = {str(event.get("key")) for event in events if event.get("type") == "result"}
         if started <= returned and quiet_s > self.JOURNAL_QUIET_S:
             self.logger.debug("Run %s is between two agents for too long.", run.name)
+            return None
+        if self.sessions.run_alive(run) is False:
+            self.logger.debug("Run %s died with its session.", run.name)
             return None
         self.logger.debug("Run %s still runs.", run.name)
         return events

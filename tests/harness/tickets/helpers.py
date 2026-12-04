@@ -183,3 +183,20 @@ def plan_run(
     journal.write_text("\n".join(json.dumps(event) for event in events) + "\n", encoding="utf-8")
     moment = time.time() - age_s
     os.utime(journal, (moment, moment))
+
+
+def a_session(config: Path, session: str, alive: bool) -> None:
+    """Register a Claude Code session as ``<config>/sessions/<pid>.json``: this test's process, or one that exited."""
+    if alive:
+        pid = os.getpid()
+    else:
+        child = subprocess.Popen([sys.executable, "-c", ""])
+        child.wait()
+        pid = child.pid
+    stat = Path("/proc") / str(pid) / "stat"
+    text = stat.read_text(encoding="utf-8") if stat.is_file() else ""
+    started = text[text.rindex(")") + 2 :].split()[19] if text else ""
+    folder = config / "sessions"
+    folder.mkdir(parents=True, exist_ok=True)
+    entry = {"pid": pid, "sessionId": session, "procStart": started, "kind": "interactive"}
+    (folder / f"{pid}.json").write_text(json.dumps(entry), encoding="utf-8")

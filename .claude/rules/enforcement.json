@@ -437,6 +437,16 @@
     "kind": "test",
     "path": "tests/harness/progress/report/test_worktrees_section.py",
     "what": "caches are no edit, the pull requests with their CI counts from gh pr checks, only the repository's own clean trees and task worktrees hidden"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/live/test_session_processes.py",
+    "what": "a run lives as long as its session's process: an exited process, a pid given again to another process or a session never registered make it dead, and no sessions folder leaves it unknown (L-66)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/report/test_runs_section.py",
+    "what": "a run whose session exited is not live, and a followed one shows it stopped, its working agents \u274c (L-66)"
    }
   ],
   "TKT-10": [
@@ -776,6 +786,11 @@
     "kind": "test",
     "path": "tests/harness/check_touched/runs/test_check_touched_worktree.py",
     "what": "the stop hook holds a heavy-work slot while its checks run"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/test_groups.py",
+    "what": "a ticket run holds its area only while its session runs: a dead session's run lets the ticket start again (L-66)"
    }
   ],
   "TKT-17": [

@@ -10,7 +10,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   TKT-16; harness work is `feature/harness-<name>`), `bugfix/<name>`, `release/<version>`, `hotfix/<name>`.
 - `develop` and `master` change **only through pull requests**, merged with a merge commit (squash and rebase merges
   are turned off). The pull request of `feature/tickets` goes to `develop`: one commit and one `Closes #<issue>` per
-  finished ticket, titled with the ticket's `TICKET.md` title when it holds one ticket
+  finished ticket (and a `<ID>: <subject>` fix-up commit when its checks went red, `ticket_tree.py fixup`, L-70), titled with the ticket's `TICKET.md` title when it holds one ticket
   (`T0.10: Observability base`), `Tickets T0.10, T0.12` when it holds several. A release goes `release/<version>` →
   `master`, tagged `v<version>`, then back to `develop` by its own pull request, all by itself (TKT-26); a hotfix the
   same way.

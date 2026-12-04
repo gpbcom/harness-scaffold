@@ -59,8 +59,13 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   rebuilt stops the commit with the tool's output; a missing `uv` or `pnpm` leaves the lock as it is, with a note
   (TKT-24).
 - A ticket that stops keeps its work uncommitted in its home, and `/ticket-run` continues it (TKT-11).
-- **Only `finish` pushes**, and only `feature/tickets`. Nothing is ever pushed to `develop` or `master` by hand
-  (TKT-15).
+- **Only `finish` and `fixup` push**, and only `feature/tickets`. Nothing is ever pushed to `develop` or `master` by
+  hand (TKT-15).
+- A finished ticket whose pull request goes red is fixed by `ticket_tree.py fixup --ticket <ID> --subject <what it
+  fixes> --path <file>...`, in the main checkout on `feature/tickets` (L-70): it commits only the paths given, as a
+  second commit of the ticket (`<ID>: <subject>`), and pushes it to the same pull request, under the finish lock. It
+  refuses a ticket with no commit that `develop` lacks, a branch with no open pull request, a file another open ticket
+  holds, and paths with no change. `/ticket-run` on such a ticket stops with that command as its next step.
 
 **Why:** the history of `develop` gets one readable commit per ticket and its merge, instead of one commit per task
 and one merge per wave, and a ticket that stops halfway leaves nothing half-finished in the history. Parallel agents

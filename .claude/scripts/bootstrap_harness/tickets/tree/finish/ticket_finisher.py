@@ -29,6 +29,7 @@ class TicketFinisher:
     """The one commit of a finished ticket on the shared branch, then its push or its local merge (TKT-5, TKT-15).
 
     Attributes:
+        FIXUP_BODY (str): The body of a fix-up commit.
         FINISH_LOCK (str): The lock, in the state folder, that lets one finish run at a time.
         BLOB_MODE (str): The mode a rebuilt or derived file is committed with when the index holds no mode for it.
         notes (List[str]): The notes for the person, in the order they arise: the command prints them on stderr.
@@ -53,9 +54,14 @@ class TicketFinisher:
         - **A commit whose push failed is published by the next finish** (TKT-23): on 2026-11-28 GitHub refused a push
           while ``automerge`` merged and deleted ``feature/tickets``, the commit stayed local, and a second finish
           found nothing to commit.
+        - **A finished ticket whose pull request goes red is fixed by ``fixup``** (L-70): a second commit of the ticket
+          on the shared branch, ``<ID>: <subject>``, pushed to the same open pull request. Before it, no harness
+          command could commit once ``finish`` had removed the state, and T0.09's fix went through a branch made by
+          hand (#179).
     """
 
     FINISH_LOCK: ClassVar[str] = "finish.lock"
+    FIXUP_BODY: ClassVar[str] = "A fix of the ticket's open pull request, committed by ticket_tree.py fixup (TKT-15)."
     BLOB_MODE: ClassVar[str] = "100644"
 
     def __init__(
@@ -216,6 +222,50 @@ class TicketFinisher:
                 return sha
         return ""
 
+    def _fixup_locked(self, home: Path, ticket: str, subject: str, paths: List[str]) -> JsonTypes.Object:
+        """Commit and push the fix of a finished ticket, the finish lock held.
+
+        Args:
+            home (Path): The main checkout, on the shared branch.
+            ticket (str): The ticket ID.
+            subject (str): What the fix does, after ``<ID>:`` in the commit's subject.
+            paths (List[str]): The files of the fix.
+
+        Returns:
+            JsonTypes.Object: The commit, the branch, the paths committed, and the push with its pull request.
+
+        Raises:
+            SETicketTreeError: When the ticket has no commit waiting in an open pull request, a path is another open
+                ticket's, or the paths hold no change.
+        """
+        branch = self.git.current_branch(home)
+        if ticket not in [name for name, _ in self.publisher.tickets_on_branch(home)]:
+            self.logger.error("Refused fixup: %s has no commit on %s that develop lacks.", ticket, branch)
+            raise SETicketTreeError(
+                f"{ticket} has no commit on {branch} that develop lacks. "  # noqa: E501
+                "A fix-up only follows a finished ticket whose pull request is still open."
+            )
+        if not self.publisher.open_pull_requests(home, branch):
+            self.logger.error("Refused fixup: no pull request of %s is open.", branch)
+            raise SETicketTreeError(
+                f"No pull request of {branch} is open. "  # noqa: E501
+                f"A fix-up only updates the open pull request that holds {ticket}."
+            )
+        owners = self.states.owners_of_files(home, ticket)
+        held = {path: self.states.owner_of(path, owners) for path in paths}
+        taken = sorted(f"{path} ({owner})" for path, owner in held.items() if owner)
+        if taken:
+            self.logger.error("Refused fixup: %d paths belong to other open tickets.", len(taken))
+            raise SETicketTreeError(f"These files belong to other open tickets (TKT-16): {', '.join(taken)}.")
+        if not self.git.command(home, "status", "--porcelain", "--", *paths)[1].strip():
+            self.logger.error("Refused fixup: the paths of %s hold no change.", ticket)
+            raise SETicketTreeError(f"There is nothing to commit in {', '.join(paths)}.")
+        commit = self._commit_paths(home, paths, f"{ticket}: {subject}", self.FIXUP_BODY)
+        result: JsonTypes.Object = {"commit": commit, "branch": branch, "paths": sorted(paths)}
+        result.update(self.publisher.publish(home, ticket, True))
+        self.logger.info("Pushed the fix-up %s of %s.", commit, ticket)
+        return result
+
     def _finish_locked(self, home: Path, ticket: str, open_pull_request: bool) -> JsonTypes.Object:
         """Commit and publish the ticket, the finish lock held.
 
@@ -298,3 +348,40 @@ class TicketFinisher:
         with lock_path.open("w", encoding="utf-8") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             return self._finish_locked(home, ticket, open_pull_request)
+
+    def fixup(self, top: Path, ticket: str, subject: str, paths: List[str]) -> JsonTypes.Object:
+        """Commit a fix of a finished ticket whose pull request is open, as a second commit of it, and push it.
+
+        Args:
+            top (Path): The checkout the command runs in: the main checkout, on the shared branch.
+            ticket (str): The ticket ID.
+            subject (str): What the fix does, after ``<ID>:`` in the commit's subject.
+            paths (List[str]): The files of the fix, changed in the working tree.
+
+        Returns:
+            JsonTypes.Object: The commit, the branch, the paths committed, and the push with its pull request.
+
+        Raises:
+            SETicketTreeError: When the checkout is not on the shared branch or has no remote, the subject is empty,
+                or ``_fixup_locked`` refuses.
+
+        Notes:
+            - Only the paths given are committed, on a temporary index as ``finish`` does: the running tickets' work
+              stays uncommitted (TKT-16).
+            - One fix-up or finish runs at a time: they share the finish lock.
+        """
+        branch = self.git.current_branch(top)
+        if branch != self.homes.SHARED_BRANCH or not self.git.has_remote(top):
+            self.logger.error("Refused fixup: %s is not the shared branch of a checkout with a remote.", branch)
+            raise SETicketTreeError(
+                f"Run fixup in the main checkout on {self.homes.SHARED_BRANCH}, with its remote. "  # noqa: E501
+                f"This checkout is on {branch or 'no branch'}."
+            )
+        if not subject.strip():
+            self.logger.error("Refused fixup: the subject is empty.")
+            raise SETicketTreeError("Give the fix a --subject: what it fixes, for the commit's subject.")
+        lock_path = self.git.common_dir(top) / self.states.STATE_FOLDER / self.FINISH_LOCK
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with lock_path.open("w", encoding="utf-8") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            return self._fixup_locked(top, ticket, subject.strip(), paths)

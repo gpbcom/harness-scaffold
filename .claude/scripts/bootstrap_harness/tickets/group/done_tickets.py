@@ -146,5 +146,8 @@ class DoneTickets:
         if ticket in done:
             return f"{ticket} is already done ({done[ticket]}): there is nothing to plan or run."
         if ticket in self.ledger.finished_tickets(main, self.ledger.develop_ref(main)):
-            return f"{ticket} is already finished: its commit waits in the pull request of {TicketHomes.SHARED_BRANCH}."
+            return (
+                f"{ticket} is already finished: its commit waits in the pull request of {TicketHomes.SHARED_BRANCH}. "
+                f"Fix a red check with ticket_tree.py fixup --ticket {ticket} (L-70)."
+            )
         return ""

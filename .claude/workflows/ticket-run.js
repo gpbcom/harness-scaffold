@@ -631,6 +631,15 @@ if (!planCheck.passed) {
   return { ticket: ID, stopped: 'PLAN.md fails check_plan.py', problems: planCheck.problems.length ? planCheck.problems : ['check_plan.py did not report'] }
 }
 const startRule = verdictOf(gate.start, { exit: 0, quiet: false })
+// L-70: a finished ticket whose pull request goes red has no run left (finish removed its state), and nothing could
+// commit its fix: T0.09's went through a branch made by hand (#179). The run routes it to ticket_tree.py fixup, which
+// commits the fix as a second commit of the ticket and pushes it to the same pull request.
+if (!startRule.passed && startRule.problems.some(p => String(p).includes('already finished'))) {
+  return { ticket: ID, stopped: `${ID} is finished: its commit waits in the open pull request of feature/tickets (TKT-23)`, problems: startRule.problems,
+    next: `If that pull request is red, fix the files in the main checkout on feature/tickets, then run ` +
+      `python3 .claude/scripts/tickets/ticket_tree.py fixup --ticket ${ID} --subject "<what the fix does>" --path <file> [--path <file> ...]: ` +
+      `it commits only those files as a second commit of ${ID} and pushes it to the same pull request (L-70).` }
+}
 if (!startRule.passed) {
   return { ticket: ID, stopped: 'The start rule refuses this ticket for now (TKT-16)', problems: startRule.problems.length ? startRule.problems : ['tickets.py check did not report'],
     next: `Wait for what it names, or run /ticket-run ${ID} --force to start anyway.` }

@@ -58,7 +58,8 @@ ignore = ["UP006", "UP007", "UP035", "UP045", "RUF012", "RUF100", "D100", "D104"
 "tests/**" = ["D"]
 
 [tool.ruff.lint.pep8-naming]
-classmethod-decorators = ["pydantic.field_validator"]
+# Pydantic validators are written without @classmethod (D37), and take cls.
+classmethod-decorators = ["pydantic.field_validator", "pydantic.model_validator"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

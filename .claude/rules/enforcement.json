@@ -996,6 +996,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/layout/test_ruff_settings.py",
+    "what": "ruff lets both Pydantic validators take cls without @classmethod, as D37 asks (L-63)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/lessons/test_lessons_checker.py",
     "what": "the repository's LESSONS.md passes; a page out of its shape, a closed lesson without its proof, or a cited lesson the page does not hold fails"
    },

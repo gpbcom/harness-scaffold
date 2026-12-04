@@ -38,6 +38,12 @@ class TestExceptionCatalog:
                 failed.append(name)
         return failed
 
+    def _build(self, exception_class: Type[SEException]) -> SEException:
+        parameters = inspect.signature(exception_class).parameters
+        if "adapter_id" in parameters:
+            return exception_class("claude-code", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
+        return exception_class(self.CAUSE, self.ACTION)
+
     def _holds(self, check: str, exception_class: Type[BaseException]) -> bool:
         if check == "name":
             return exception_class.__name__.startswith("SE")
@@ -45,7 +51,7 @@ class TestExceptionCatalog:
             return issubclass(exception_class, SEException)
         if not issubclass(exception_class, SEException):
             return False
-        error = exception_class(self.CAUSE, self.ACTION)
+        error = self._build(exception_class)
         if check == "exit-code-class":
             return exception_class.EXIT_CODE in (ExitCode.FAILURE, ExitCode.USAGE)
         if check == "message":

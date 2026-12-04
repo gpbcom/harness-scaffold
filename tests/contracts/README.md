@@ -1,5 +1,183 @@
-# 🤝 `contracts/`
+<p align="center">
+  <h1 align="center">🤝 <code>contracts/</code></h1>
+</p>
 
-The contract tests every language pack and adapter passes, first-party and third-party alike.
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+</p>
 
-Specified in [03-technical](../../docs/specs/03-technical/README.md). Filled from P1 of the [roadmap](../../docs/specs/00-vision/roadmap/README.md) on.
+<p align="center">
+  <b>The contract suite</b> holds the checks that every adapter of a kind passes, first-party and third-party alike. Today
+  it covers the <b>AI coding tool adapters</b>: one set of checks that an adapter for Claude Code, Codex, Cursor, Gemini
+  or any other tool must pass before the harness trusts it, with the <b>key words</b> in bold. It guarantees that a tool
+  writes only inside its scope, that nothing of one repository leaks into the global scope, and that no capability is
+  lost without a report.
+</p>
+
+> [!NOTE]
+> **Status:** the AI coding tool contract suite exists, built by ticket `T1.05` (`ai_adapters/`). The other kinds of
+> adapter, and the language pack contracts, come with their phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [🚀 Usage](#-usage)
+- [✅ Testing](#-testing)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+`tests/contracts/` holds the contract tests of the adapters. An adapter is the piece of code that lets the harness drive
+one AI coding tool. Every adapter subclasses `AiToolAdapter` ([`ai_tool_adapter.py`](../../src/hscaffold/adapters/ai/ai_tool_adapter.py)),
+and the contract suite runs the same checks on each of them, so a new tool is accepted by the same rules as the others.
+The suite is run by the test runner only: it is not shipped in the engine. It sits beside the tests of the packages it
+checks, and it imports the engine but never the other way round.
+
+| Delivers | Specification |
+| --- | --- |
+| One interface for every AI coding tool | [REQ-T05-01](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md) |
+| The adapter interface, version 1 | [I-T05-01](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) |
+| Project and global scopes | [REQ-T05-06](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md) |
+| A missing capability is degraded and reported | [REQ-T05-07](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) |
+| The installation scope of a file | [E-F3-03](../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) |
+
+## 💼 Business logic
+
+The suite protects the company from an adapter that would quietly damage its work. Each rule below is checked for every
+adapter, the fakes included.
+
+- **Scopes are declared and honest.** An adapter declares each scope it uses, with the kinds of file it writes there,
+  and its description lists the same scopes (REQ-T05-06).
+- **Nothing escapes the root of its scope.** Every target path stays inside the root of its scope, with `/` as the
+  separator on every system, so that the same adapter writes the same paths wherever it runs (REQ-T05-06,
+  [Platforms](../../docs/specs/05-non-functional/platforms.md)).
+- **A scope the tool does not support is refused, and writes nothing.** The refusal names the scope and the supported
+  ones.
+- **What belongs to one repository never goes to the global scope.** A repository-only kind of file is refused at global
+  scope (BR-F3-05).
+- **No capability is lost in silence.** Every capability is either implemented or listed in `lacks()`, with a
+  replacement and a message, and never both (REQ-T05-07).
+- **A headless run is always complete.** Each tier, and the read-only and the editing agent, gets a headless command with
+  arguments, an environment, a working folder and stdin text. A tool with no headless mode says so by raising
+  `SEAdapterHeadlessUnavailable`.
+- **A missing tool is reported, never raised.** Without its executable, `check_available()` answers "not installed".
+- **Reading writes nothing.** An empty folder holds no instruction file, and reading one does not create anything in it.
+- **The interface is version 1,** and the forbidden actions are distinct, non-empty strings.
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    suite[Test classes] --> contract[AiAdapterContract]
+    conftest[conftest.py] -->|parametrises adapter_class| suite
+    registry[(Registry, kind ai-tool)] --> conftest
+    fake[FakeAiToolAdapter] --> conftest
+    silent[SilentAiToolAdapter] -.->|refused by the failure tests| contract
+    project[ProjectOnlyAiToolAdapter] --> conftest
+    contract -->|checks| adapter[AiToolAdapter]
+    fake -->|subclasses| adapter
+    silent -->|subclasses| fake
+    project -->|subclasses| fake
+```
+
+1. **The adapters under test are collected.** `pytest_generate_tests` in
+   [`conftest.py`](ai_adapters/conftest.py) runs every test that takes `adapter_class` once per adapter: the
+   `FakeAiToolAdapter` first, then each adapter the `Registry` lists under the `ai-tool` kind.
+2. **Each test calls one check.** [`test_ai_adapter_contract.py`](ai_adapters/test_ai_adapter_contract.py) holds one
+   `TestAiAdapterContract` class with a test per rule. Each test hands the adapter to a `check_*` method of
+   [`ai_adapter_contract.py`](ai_adapters/ai_adapter_contract.py) (`AiAdapterContract`).
+3. **The checks raise on the first failure.** Each `check_*` method raises `AssertionError` with the adapter's ID and
+   the problem, so the failing test names the adapter that broke the rule.
+4. **The fixtures give each check its inputs.** `conftest.py` supplies the `HarnessConfig` of one project, an agent
+   request builder, and a project and a home folder under `tmp_path`, so that no check writes into the working tree.
+5. **The failure tests prove the checks bite.** [`test_ai_adapter_contract_failures.py`](ai_adapters/test_ai_adapter_contract_failures.py)
+   feeds the contract the broken fakes, and each must fail with its own message.
+
+### The fakes
+
+The fakes are in [`fakes/`](ai_adapters/fakes/). None of them is a real tool, and each one exists for a test:
+
+| Fake | Role |
+| --- | --- |
+| [`fake_ai_tool_adapter.py`](ai_adapters/fakes/fake_ai_tool_adapter.py) (`FakeAiToolAdapter`) | The reference adapter. It is correct, implements the capabilities it claims and lists the others in `lacks()`, and every adapter is checked against it too. |
+| [`silent_ai_tool_adapter.py`](ai_adapters/fakes/silent_ai_tool_adapter.py) (`SilentAiToolAdapter`) | A broken adapter that neither implements a capability nor reports it lacking. The contract must refuse it. |
+| [`project_only_ai_tool_adapter.py`](ai_adapters/fakes/project_only_ai_tool_adapter.py) (`ProjectOnlyAiToolAdapter`) | An adapter whose tool has only the project scope. The suite checks that it refuses the global scope without writing. |
+
+### Adding an adapter to the suite
+
+A new adapter joins the suite with no change to the tests:
+
+1. Write it in its own folder under `src/hscaffold/adapters/ai/<tool>/`, subclassing `AiToolAdapter`, with its `ID`.
+2. Register it under the `ai-tool` kind of the `Registry`.
+3. Run the suite. `conftest.py` parametrises every test over it, so its scopes, paths, capabilities and headless
+   commands are checked the first time.
+
+## 🕸️ Code graph
+
+![graphify graph of tests/contracts](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
+out: each node is a module, a class, a function or a method, each colour a community of code that works together,
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `AiAdapterContract` (18 edges),
+`FakeAiToolAdapter` (17), `TestAiAdapterContract` (12), `TestAiAdapterContractFailures` (10) and the fixture
+`an_agent_request()` (6); the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder tests/contracts
+```
+
+## 📁 Structure
+
+```text
+tests/contracts/
+├── README.md                                   # This page
+└── ai_adapters/
+    ├── ai_adapter_contract.py                  # AiAdapterContract: the checks, one check_* per rule
+    ├── conftest.py                             # Parametrises adapter_class over the fakes and the registry
+    ├── test_ai_adapter_contract.py             # TestAiAdapterContract: runs every check on every adapter
+    ├── test_ai_adapter_contract_failures.py    # TestAiAdapterContractFailures: the broken fakes must fail
+    └── fakes/                                  # The reference, silent and project-only adapters
+        ├── fake_ai_tool_adapter.py
+        ├── silent_ai_tool_adapter.py
+        └── project_only_ai_tool_adapter.py
+```
+
+## 🚀 Usage
+
+The suite runs with the other tests of the repository. To run it on its own, from the root of the repository:
+
+```bash
+uv run pytest tests/contracts -n 2
+```
+
+A failure names the adapter and the rule, for instance `Adapter 'claude-code': the global scope allows the
+repository-only kind ...`, so the fix is in that adapter, never in the check.
+
+## ✅ Testing
+
+```bash
+uv run pytest tests/contracts -n 2
+```
+
+The failure tests check the contract itself: a contract that passes a broken adapter would be a gap in the suite, not
+in the adapter.
+
+## 📖 Related documentation
+
+- [I-T05-01, the adapter interface](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
+- [REQ-T05-01, one interface for every AI coding tool](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)
+- [REQ-T05-06, project and global scopes](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
+- [REQ-T05-07, what a tool lacks is degraded and reported](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
+- [E-F3-03, installation scope](../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)
+- [BR-F3-05, what belongs to one repository never goes to the global scope](../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)
+- [Platforms](../../docs/specs/05-non-functional/platforms.md)
+- [The adapters of the AI coding tools](../../src/hscaffold/adapters/ai/README.md)
+
+<p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of SimpleERP's ticket harness · AGPL-3.0</sub></p>

@@ -2,7 +2,10 @@ from __future__ import annotations
 
 # Standard library imports
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Set, Tuple
+
+# Third-party imports
+import pytest
 
 # First-party imports
 from bootstrap_harness.checks.kinds.python_checks import PythonChecks
@@ -65,3 +68,24 @@ class TestChecksPython:
         commands, skipped = python_run(tmp_path, [".claude/rules/tickets.md"])
         assert commands == []
         assert skipped == ["python: no Python project file changed"]
+
+    @pytest.mark.parametrize(
+        ("changed", "expected"),
+        [([SOURCE], {"pytest"}), ([".claude/scripts/tool.py"], {"pytest harness", "pytest conventions"})],
+        ids=["engine", "harness"],
+    )
+    def test_every_pytest_runs_with_the_variables_of_github_actions(
+        self, tmp_path: Path, changed: List[str], expected: Set[str]
+    ) -> None:
+        for folder in ("src", "tests/harness", "tests/ci", "tests/conventions"):
+            (tmp_path / folder).mkdir(parents=True, exist_ok=True)
+        for name in changed:
+            (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / name).write_text("", encoding="utf-8")
+        runner = RecordingCommands()
+        checks = TicketChecks("T9.03", tmp_path, runner=runner, repository=tmp_path)
+        PythonChecks().apply(checks, changed)
+        pytests = [env for command, env in runner.calls if "pytest" in command]
+        assert len(pytests) == len(expected)
+        assert all(env == {"CI": "true", "GITHUB_ACTIONS": "true"} for env in pytests)
+        assert all(not env for command, env in runner.calls if "pytest" not in command)

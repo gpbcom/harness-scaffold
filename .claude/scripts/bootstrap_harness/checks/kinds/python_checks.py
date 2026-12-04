@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.checks.kinds.code_check import CodeCheck
@@ -20,6 +20,7 @@ class PythonChecks(CodeCheck):
         WORKSPACE_FILES (Tuple[str, ...]): The files every job of CI depends on.
         ENGINE_MYPY (Tuple[str, ...]): The mypy arguments of CI's engine job.
         ENGINE_IGNORES (Tuple[str, ...]): What CI's engine job leaves out of pytest: the harness's own tests.
+        CI_ENVIRONMENT (Dict[str, str]): The variables GitHub Actions sets on every job, given to each pytest.
         packages (PythonPackages): The Python packages, their test folders and the pytest command.
         logger (Logger): Logger instance.
 
@@ -30,6 +31,9 @@ class PythonChecks(CodeCheck):
           ruff and ``pytest tests/harness tests/ci``, with ``tests/conventions``, which judges that code too. The
           harness job runs no mypy.
         - A change to ``pyproject.toml`` or ``uv.lock`` reaches every job, so it gets both.
+        - **Every pytest runs with ``CI_ENVIRONMENT``, as on GitHub's runners**: Typer and Rich force a terminal's
+          styles under ``GITHUB_ACTIONS``, so a test of piped output passed here and failed in CI, and the ticket's pull
+          request went red after its checks passed (T0.09, L-67).
     """
 
     PROJECT_PREFIXES: ClassVar[Tuple[str, ...]] = ("src/", "tests/", ".claude/", ".github/")
@@ -37,6 +41,7 @@ class PythonChecks(CodeCheck):
     WORKSPACE_FILES: ClassVar[Tuple[str, ...]] = ("pyproject.toml", "uv.lock")
     ENGINE_MYPY: ClassVar[Tuple[str, ...]] = ("src", "tests", "--exclude", "^tests/(harness|ci)/")
     ENGINE_IGNORES: ClassVar[Tuple[str, ...]] = ("--ignore=tests/harness", "--ignore=tests/ci")
+    CI_ENVIRONMENT: ClassVar[Dict[str, str]] = {"CI": "true", "GITHUB_ACTIONS": "true"}
 
     def __init__(self, packages: Optional[PythonPackages] = None, logger: Optional[Logger] = None) -> None:
         """Create the Python checks.
@@ -81,16 +86,29 @@ class PythonChecks(CodeCheck):
                 checks.skip("mypy", "not run, no source folder of a Python package in the tree")
             tests = self.packages.ENGINE_TESTS
             if (root / tests).is_dir():
-                checks.check("pytest", self.packages.pytest_command(tests, root, self.ENGINE_IGNORES), tests)
+                checks.check(
+                    "pytest",
+                    self.packages.pytest_command(tests, root, self.ENGINE_IGNORES),
+                    tests,
+                    env=self.CI_ENVIRONMENT,
+                )
             else:
                 checks.skip("pytest", "no test folder in the tree")
         if harness:
             folders = [f for f in self.packages.HARNESS_TESTS if (root / f).is_dir()]
             if folders:
                 checks.check(
-                    "pytest harness", self.packages.pytest_command(folders[0], root, tuple(folders[1:])), folders[0]
+                    "pytest harness",
+                    self.packages.pytest_command(folders[0], root, tuple(folders[1:])),
+                    folders[0],
+                    env=self.CI_ENVIRONMENT,
                 )
             conventions = self.packages.CONVENTIONS
             if not engine and (root / conventions).is_dir():
-                checks.check("pytest conventions", self.packages.pytest_command(conventions, root), conventions)
+                checks.check(
+                    "pytest conventions",
+                    self.packages.pytest_command(conventions, root),
+                    conventions,
+                    env=self.CI_ENVIRONMENT,
+                )
         self.logger.debug("Checked %d Python files.", len(files))

@@ -74,7 +74,7 @@ every rule and must pass them all, and a new empty package must pass too.
 | `task-node` | File shape: a task graph node works in `async def __call__`, never `run` | `tests/conventions/scanners/lifecycle/task_node_scanner.py` | `tests/conventions/fixtures/task-node/` |
 | `command-line-library` | Harness-Scaffold: Typer only in `src/hscaffold/commands/`, never `argparse` | `tests/conventions/scanners/commands/command_line_library_scanner.py` | `tests/conventions/fixtures/command-line-library/` |
 | `sys-argv` | Harness-Scaffold: nothing reads `sys.argv`, Typer's entry does | `tests/conventions/scanners/commands/argv_scanner.py` | `tests/conventions/fixtures/sys-argv/` |
-| `command-logic` | Harness-Scaffold: a command class holds no logic and calls a module | `tests/conventions/scanners/commands/command_logic_scanner.py` | `tests/conventions/fixtures/command-logic/` |
+| `command-logic` | Harness-Scaffold: a command class holds no logic and calls a module; its one `if` is the logger default of the constructor | `tests/conventions/scanners/commands/command_logic_scanner.py` | `tests/conventions/fixtures/command-logic/` |
 | `pack-adapter-imports` | Harness-Scaffold: a pack or an adapter never imports another pack or adapter | `tests/conventions/scanners/layout/pack_adapter_import_scanner.py` | `tests/conventions/fixtures/pack-adapter-imports/` |
 | `file-encoding` | Data and enums: open files with `encoding="utf-8"` | `tests/conventions/scanners/style/encoding_scanner.py` | `tests/conventions/fixtures/file-encoding/` |
 | `except-name` | Naming: `error` for a caught exception | `tests/conventions/scanners/style/except_name_scanner.py` | `tests/conventions/fixtures/except-name/` |

@@ -59,6 +59,7 @@ happened, so that each problem is closed once and never met twice
 | [L-57](#l-57) | 2026-12-03 | A ticket's finish drew graphs with an older drawer than develop's, so CI's full graph check failed | 🟡 Worked around |
 | [L-58](#l-58) | 2026-12-03 | A redrawn code graph ran Playwright | ⚪ By design |
 | [L-59](#l-59) | 2026-12-04 | The start rule ignored a prerequisite closed on GitHub | 🟢 Closed |
+| [L-60](#l-60) | 2026-12-04 | Two convention rules refused every command class that logs | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -556,3 +557,17 @@ happened, so that each problem is closed once and never met twice
 - **Fix:** StartRule.problems counts every ticket of done_tickets() as a met prerequisite.
 - **Test:** `tests/harness/tickets/test_tickets.py`
 - **Rule:** [TKT-23](../../.claude/rules/tickets.md#tkt-23)
+
+### <a id="l-60"></a>L-60: Two convention rules refused every command class that logs
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.05
+- **What happened:** K06 of T0.05 could not write PackageVersion in src/hscaffold/commands/: logger-argument wants the
+  exact line self.logger = logger if logger else getLogger(__name__), and command-logic refused that conditional
+  expression in a command class.
+- **Cause:** command-logic counted every IfExp as logic, the logger default AGENT.md prescribes included, so no class of
+  commands/ that logs could pass both rules.
+- **Fix:** command-logic accepts the one assignment logger-argument requires, in __init__ only; the clean fixture's
+  command class now logs.
+- **Test:** `tests/conventions/test_broken_fixtures.py`
+- **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)

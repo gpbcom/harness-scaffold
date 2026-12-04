@@ -1520,6 +1520,11 @@
     "kind": "test",
     "path": "tests/conventions/test_repository_conventions.py",
     "what": "the rules of AGENT.md on the bootstrap harness's tests (tests/harness, tests/ci), as on the engine's; .claude/ itself was judged by SimpleERP's convention tests before it was copied (D34)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/conventions/test_broken_fixtures.py",
+    "what": "each convention rule fails its broken fixture once and passes the clean one, where a command class logs as AGENT.md says"
    }
   ]
  }

@@ -26,7 +26,7 @@ class TestSecondRun:
         return entries
 
     def _run(self, arguments: List[str], folder: Path) -> Tuple[int, str, str]:
-        environment = {**os.environ, "NO_COLOR": "1", "COLUMNS": "120"}
+        environment = {**os.environ, "NO_COLOR": "1", "COLUMNS": "120", "TERM": "dumb"}
         result = subprocess.run(
             [self._script(), *arguments],
             cwd=folder,

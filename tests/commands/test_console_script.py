@@ -21,7 +21,7 @@ class TestConsoleScript:
         return found
 
     def _environment(self) -> Dict[str, str]:
-        return {**os.environ, "NO_COLOR": "1", "COLUMNS": "120"}
+        return {**os.environ, "NO_COLOR": "1", "COLUMNS": "120", "TERM": "dumb"}
 
     def _run(self, script: str, arguments: List[str], folder: Path) -> subprocess.CompletedProcess:
         return subprocess.run(

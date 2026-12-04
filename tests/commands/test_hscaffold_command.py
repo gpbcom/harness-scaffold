@@ -11,7 +11,7 @@ from hscaffold.commands.package_version import PackageVersion
 
 
 class TestHscaffoldCommand:
-    ENV = {"NO_COLOR": "1", "COLUMNS": "120"}
+    ENV = {"NO_COLOR": "1", "COLUMNS": "120", "TERM": "dumb"}
 
     def _invoke(self, runner: CliRunner, args: List[str], command: Optional[HscaffoldCommand] = None) -> Result:
         application = (command or HscaffoldCommand()).application()

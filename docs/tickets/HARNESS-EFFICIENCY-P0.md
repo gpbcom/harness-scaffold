@@ -44,7 +44,7 @@ P0 has 11 tickets. T0.01 to T0.04 were delivered before the harness ran tickets 
 | ⏱️ Wall time (first start to last merge) | **not known** | 🟡 same cause; the coordinator's window of `HARNESS-WORK-P0.md` runs from 2026-12-04 00:40:32 to 17:35:32 |
 | Most tickets in flight at once (start to merge) | 4 | 🟢 |
 | Most workflow runs at once (plan or run) | 3 | 🟡 well under TKT-4's 8 agents: sprints S02 and S03 held 4 and 3 tickets |
-| Most ticket-run workflows at once | 2 | 🟡 T0.09, T0.10 and T0.11 (S03) were approved together at 13:41 and ran one after the other; no event says why (open point) |
+| Most ticket-run workflows at once | 2 | 🟡 T0.09, T0.10 and T0.11 (S03) were approved together at 13:41 and ran one after the other: all three change `pyproject.toml` and `uv.lock`, so the start rule's file lock let one hold them at a time. T0.10 started at 14:50, after T0.09 merged at 14:48 (#179), and T0.11 at 16:06, when T0.10 merged (#181) |
 | ⏱️ Wall time with at least one run working | 3h44m52s | 🟢 |
 | ⏱️ Sum of overall ticket times | 16h40m31s | 🟡 summed over tickets that overlap |
 | 🤖 Sum of agent time (runs) | 5h10m56s | 🟢 |
@@ -103,8 +103,8 @@ at 34m12s of agent time):
 | [T0.06](T0.06/PROGRESS.md) `harness.yaml` model | 1h28m41s | 34m12s | 2.6 | 3h04m54s | 1h36m13s | 7 | 🔴 three plans: runs 1 to 3 superseded (below) |
 | [T0.09](T0.09/PROGRESS.md) Terminal kit | 1h05m09s | 34m12s | 1.9 | 1h20m49s | 15m40s | 6 | 🔴 12 ❌ implementer steps, 3 wave stops |
 | [T0.07](T0.07/PROGRESS.md) Registry | 58m30s | 34m12s | 1.7 | 3h06m39s | 2h08m09s | 7 | 🔴 three plans, as T0.06 |
-| [T0.11](T0.11/PROGRESS.md) README and MkDocs skeleton | 27m16s | 34m12s | 0.8 | 3h55m55s | 3h28m39s | 6 | 🟡 agent time fine; 2h45m between plan approval (13:41) and its run (16:26), no event says why |
-| [T0.10](T0.10/PROGRESS.md) First frozen binary | 24m22s | 34m12s | 0.7 | 2h30m51s | 2h06m29s | 3 | 🟡 agent time fine; run at 15:01 after a 13:41 approval, no event says why |
+| [T0.11](T0.11/PROGRESS.md) README and MkDocs skeleton | 27m16s | 34m12s | 0.8 | 3h55m55s | 3h28m39s | 6 | 🟡 agent time fine; 2h45m between plan approval (13:41) and its run (16:26): it waited for T0.10's file lock on `pyproject.toml` and `uv.lock` until #181 merged at 16:06, and its first run died with the main session's restart at about 16:10 |
+| [T0.10](T0.10/PROGRESS.md) First frozen binary | 24m22s | 34m12s | 0.7 | 2h30m51s | 2h06m29s | 3 | 🟡 agent time fine; run at 15:01 after a 13:41 approval: it waited for T0.09's file lock on `pyproject.toml` and `uv.lock` until T0.09 merged at 14:48 (#179, which fixed #178's red CI) |
 | [T0.08](T0.08/PROGRESS.md) Logging and errors | 24m08s | 34m12s | 0.7 | 45m17s | 21m09s | 4 | 🟢 |
 | [T0.05](T0.05/PROGRESS.md) Package and `--version` | 22m50s | 34m12s | 0.7 | 1h56m06s | 1h33m16s | 5 | 🟡 two wave stops on files no task owned |
 
@@ -184,7 +184,8 @@ of which the tickets' branch took 4h05m30s and 45.48M, 40 % of the phase's ticke
 2.15M, the rest 6m16s and 503k. With the workflows' 113.14M, the phase cost 161.27M tokens. 🟡 What the coordinator's
 45.48M went to (progress reports, hand fixes, re-plans) is **not known**: the report splits it by branch only
 (LV-P0-08). The conventions pull requests #170 to #175 add up to 13,060 changed lines and only 3m46s of harness-branch
-work is recorded: where they were made is **not known** (open point).
+work is recorded: they were made by the main session in worktrees beside the main checkout, from a session started in
+SimpleERP's folder, whose transcripts sit under SimpleERP's project, where the collector does not look.
 
 ## 🔁 Rework
 

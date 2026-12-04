@@ -1,0 +1,10 @@
+$ uv run ruff check tests/packaging/freeze/test_freeze_group.py tests/packaging/freeze/test_freeze_job.py tests/packaging/freeze/test_frozen_binary.py tests/packaging/freeze/test_registry_listing_entry.py
+(cwd ., on the ticket's own files only)
+
+All checks passed!
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/simple-erp/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3538980-fr1s84x8
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3538980-fr1s84x8
+Installed 28 packages in 13ms

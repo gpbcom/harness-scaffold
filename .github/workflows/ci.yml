@@ -64,3 +64,34 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           uv run pytest -n 2 tests/harness tests/ci
+
+  freeze:
+    name: Freeze · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Install
+        run: uv sync --locked --group freeze --no-editable
+      - name: Freeze
+        id: freeze
+        run: uv run --no-sync python packaging/freeze/freeze_setup.py
+      - name: Binary
+        env:
+          HSCAFFOLD_FROZEN_BUILD: build/freeze
+        run: uv run --no-sync pytest tests/packaging/freeze
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        if: always() && steps.freeze.outcome == 'success'
+        with:
+          name: hscaffold-${{ runner.os }}-${{ runner.arch }}
+          path: build/freeze
+          if-no-files-found: error

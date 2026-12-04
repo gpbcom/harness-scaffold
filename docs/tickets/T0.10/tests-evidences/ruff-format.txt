@@ -1,0 +1,5 @@
+$ uv run ruff format --check tests/packaging/freeze/test_freeze_group.py tests/packaging/freeze/test_freeze_job.py tests/packaging/freeze/test_frozen_binary.py tests/packaging/freeze/test_registry_listing_entry.py
+(cwd ., on the ticket's own files only)
+
+4 files already formatted
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/simple-erp/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead

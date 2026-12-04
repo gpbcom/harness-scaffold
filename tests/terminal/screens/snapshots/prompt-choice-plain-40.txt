@@ -1,0 +1,9 @@
+Which Git host do you use?
+(github/gitlab/bitbucket) [github]
+> svn
+[!] warning 'svn' is not offered. Choose
+            one of: github, gitlab,
+            bitbucket.
+Which Git host do you use?
+(github/gitlab/bitbucket) [github]
+> gitlab

@@ -6,7 +6,7 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = ["typer>=0.12", "pydantic>=2.14", "pyyaml>=6.0"]
+dependencies = ["typer>=0.12", "pydantic>=2.14", "pyyaml>=6.0", "rich"]
 
 [project.scripts]
 hscaffold = "hscaffold.commands.hscaffold_command:HscaffoldCommand.main"
@@ -43,7 +43,7 @@ select = ["E", "W", "F", "I", "N", "D", "UP", "B", "SIM", "G", "PT", "RUF"]
 # one-class-per-file package needs no module docstrings. `RUF100`: the `# noqa: E501` on a multi-sentence message stops
 # `ruff format` from joining its lines back into one.
 # `➖` marks a ticket that builds no screen in the bootstrap harness: it is data, not a typo of `-`.
-allowed-confusables = ["➖", "›"]
+allowed-confusables = ["➖", "›", "ℹ"]
 ignore = ["UP006", "UP007", "UP035", "UP045", "RUF012", "RUF100", "D100", "D104", "N818"]
 
 [tool.ruff.per-file-target-version]

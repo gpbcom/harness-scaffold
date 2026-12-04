@@ -1,0 +1,29 @@
+init: Set up the harness of this project
+----------------------------------------
+[ok] done Wrote the managed files of the
+          done group in the project
+          folder.
+[x] failed Wrote the managed files of
+           the failed group in the
+           project folder.
+[i] information Wrote the managed files
+                of the information group
+                in the project folder.
+[next] next step Wrote the managed files
+                 of the next-step group
+                 in the project folder.
+[lock] refused Wrote the managed files
+               of the refused group in
+               the project folder.
+[>] running Wrote the managed files of
+            the running group in the
+            project folder.
+[skip] skipped Wrote the managed files
+               of the skipped group in
+               the project folder.
+[..] waiting Wrote the managed files of
+             the waiting group in the
+             project folder.
+[!] warning Wrote the managed files of
+            the warning group in the
+            project folder.

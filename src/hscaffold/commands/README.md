@@ -99,7 +99,8 @@ flowchart LR
    logic of its own: it only calls these modules.
 3. **The application.** `HscaffoldCommand.application()` builds the Typer application, with no sub-command yet, and
    registers its root callback, `_root`, in [`hscaffold_command.py`](hscaffold_command.py). With no argument, Typer
-   prints the help.
+   prints the help, in plain text when `ModeProbe.help_markup()` finds plain mode (no terminal, `NO_COLOR`,
+   `TERM=dumb`).
 4. **The guard.** `ErrorReport.guard` runs the application and returns `0` when it returns. An `SE` exception is
    written to stderr by `ErrorReport.write`, which returns its exit code: `1` for a failed run or check, `2` for a
    usage or configuration error ([`error_report.py`](../terminal/error_report.py)).

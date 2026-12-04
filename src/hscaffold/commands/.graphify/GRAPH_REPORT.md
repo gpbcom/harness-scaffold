@@ -1,11 +1,11 @@
 # Graph Report - commands
 
 ## Corpus Check
-- 3 files · ~485 words
+- 3 files · ~541 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 36 nodes · 39 edges · 7 communities (0 shown, 7 thin omitted)
+- 38 nodes · 41 edges · 7 communities (0 shown, 7 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 2 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
@@ -40,7 +40,7 @@
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `HscaffoldCommand` connect `HscaffoldCommand` to `._root`, `hscaffold_command.py`, `PackageVersion`, `.__init__`?**
-  _High betweenness centrality (0.627) - this node is a cross-community bridge._
-- **Why does `PackageVersion` connect `PackageVersion` to `HscaffoldCommand`, `package_version.py`, `.__init__`?**
-  _High betweenness centrality (0.360) - this node is a cross-community bridge._
+- **Why does `HscaffoldCommand` connect `HscaffoldCommand` to `hscaffold_command.py`, `._root`, `PackageVersion`, `.__init__`?**
+  _High betweenness centrality (0.625) - this node is a cross-community bridge._
+- **Why does `PackageVersion` connect `PackageVersion` to `HscaffoldCommand`, `.__init__`, `package_version.py`?**
+  _High betweenness centrality (0.344) - this node is a cross-community bridge._

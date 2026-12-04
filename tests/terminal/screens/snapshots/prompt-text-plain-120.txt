@@ -1,0 +1,5 @@
+What is the name of the project? [my-app] (? for help)
+> ?
+[i] information The name shown in the README and on the board.
+What is the name of the project? [my-app] (? for help)
+> 

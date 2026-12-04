@@ -1,0 +1,5 @@
+\x1b[1mWhat is the name of the project? [my-app] (? for help)\x1b[0m
+> ?
+\x1b[36mℹ️ information\x1b[0m The name shown in the README and on the board.
+\x1b[1mWhat is the name of the project? [my-app] (? for help)\x1b[0m
+> 

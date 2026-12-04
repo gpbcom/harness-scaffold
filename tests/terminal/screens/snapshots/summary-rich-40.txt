@@ -1,0 +1,10 @@
+\x1b[1mSummary\x1b[0m
+\x1b[1mAnswers\x1b[0m
+project.name: my-app
+git.host: github
+git.main-branch: master
+ai-tools: claude-code, gemini-cli
+\x1b[1mFiles to write\x1b[0m
+Claude Code (project): 38 files
+Specifications: 12 files
+Rules: 1 file

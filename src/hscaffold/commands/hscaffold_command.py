@@ -12,6 +12,7 @@ import typer
 from hscaffold.commands.package_version import PackageVersion
 from hscaffold.terminal.error_report import ErrorReport
 from hscaffold.terminal.log_setup import LogSetup
+from hscaffold.terminal.modes.mode_probe import ModeProbe
 from hscaffold.terminal.secret_mask import SecretMask
 from hscaffold.terminal.version_flag import VersionFlag
 
@@ -24,6 +25,7 @@ class HscaffoldCommand:
         HELP (str): Help of the command line.
         VERSION_HELP (str): Help of the ``--version`` option.
         version (PackageVersion): Reader of the installed version.
+        probe (ModeProbe): Probe of the terminal, which tells whether the help is plain.
         logger (Logger): Logger of the command.
     """
 
@@ -31,15 +33,22 @@ class HscaffoldCommand:
     HELP: ClassVar[str] = "Battle-tested AI-agent harness and full SDLC for spec-driven development."
     VERSION_HELP: ClassVar[str] = "Print the version and exit."
 
-    def __init__(self, version: Optional[PackageVersion] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        version: Optional[PackageVersion] = None,
+        probe: Optional[ModeProbe] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the command.
 
         Args:
             version (Optional[PackageVersion]): Reader of the version, a default one when ``None``.
+            probe (Optional[ModeProbe]): Probe of the terminal, a default one when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.logger = logger if logger else getLogger(__name__)
         self.version = version or PackageVersion()
+        self.probe = probe or ModeProbe()
 
     ############################
     # Internal Helpers Methods #
@@ -68,6 +77,9 @@ class HscaffoldCommand:
 
         Returns:
             typer.Typer: The application, with no sub-command yet.
+
+        Notes:
+            - In plain mode the help and the usage errors are Click's plain text (``ModeProbe.help_markup``).
         """
         app = typer.Typer(
             name=self.NAME,
@@ -75,6 +87,7 @@ class HscaffoldCommand:
             add_completion=False,
             no_args_is_help=True,
             pretty_exceptions_show_locals=False,
+            rich_markup_mode=self.probe.help_markup(),
         )
         app.callback(invoke_without_command=True, help=self.HELP)(self._root)
         self.logger.debug("Built the %s application.", self.NAME)

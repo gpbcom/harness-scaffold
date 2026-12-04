@@ -1,0 +1,211 @@
+<p align="center">
+  <h1 align="center">🧾 <code>models/config/</code></h1>
+</p>
+
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
+
+<p align="center">
+  <b>The models of <code>harness.yaml</code></b>: one <b>Pydantic model</b> per section of the file, which
+  <b>refuses</b> an unknown key, a credential or a missing required key, and says <b>what to do</b> about it.
+</p>
+
+> [!NOTE]
+> **Status:** T0.06 writes the models of every section of `harness.yaml`, with their enums and their exceptions. The
+> loader that reads the file and the commands that write it come with the tickets that use them. The configuration is
+> specified by [E-F1-01](../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
+> and [I-T01-02](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+`harness.yaml` is the one file in which a project declares how the harness works on it: its name, its repository, its
+project management tool, the AI tools that read its rules, and the modules switched on. This folder holds the models
+that read that file. Each section of the file has its own folder, and one entity per folder, as the
+[one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md) rule asks:
+
+| Folder | Entity | Section of `harness.yaml` |
+| --- | --- | --- |
+| [`harness_config/`](harness_config/) | `HarnessConfig`, the whole file | the root |
+| [`project/`](project/) | `ProjectConfig` | `project` |
+| [`git/`](git/) | `GitConfig` | `git` |
+| [`project_management/`](project_management/) | `ProjectManagementConfig` | `project-management` |
+| [`ai_tools/`](ai_tools/) | `AiToolConfig`, one per AI tool | `ai-tools` |
+| [`modules/`](modules/) | `ModulesConfig` | `modules` |
+
+[`harness_section.py`](harness_section.py) holds `HarnessSection`, the base class that every section shares. It is the
+only file of this folder about no entity.
+
+The models deliver the following specifications:
+
+| Delivers | Specification |
+| --- | --- |
+| The keys, their values and their defaults of `harness.yaml` | [E-F1-01](../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) |
+| The schema of the file, section by section | [I-T01-02](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md) |
+| A file validated, with a clear error for each problem | [REQ-T01-02](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md) |
+| No credential written to the file | [BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md) |
+| The layer rule of the models | [D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
+
+## 💼 Business logic
+
+- **A project declares its setup in one file.** A person sets the name, the repository, the tool and the AI tools once,
+  and every command reads the same answer ([E-F1-01](../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
+- **No credential is ever written to the file** ([BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+  A key whose name holds a credential word (`credential`, `key`, `passphrase`, `password`, `secret` or `token`) is
+  refused. A key ending in `-key` is allowed, because it only names an entry of the keyring that holds the secret.
+- **An unknown key is refused,** so that a typing mistake never passes unnoticed, and a missing required key is refused
+  too ([REQ-T01-02](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
+
+The fields, their values and their defaults:
+
+| Section | Field | Rule and values | Default |
+| --- | --- | --- | --- |
+| root | `project` | Required, a `project` section | none |
+| root | `languages` | A list of distinct, non-empty language pack ids, possibly empty | none, required |
+| root | `git` | Required, a `git` section | none |
+| root | `project-management` | Required, a `project-management` section | none |
+| root | `ai-tools` | A list, possibly empty, each AI tool id once | none, required |
+| root | `modules` | A `modules` section | all modules on, but `qa` |
+| `project` | `name` | Required, from 1 to 100 characters | none |
+| `project` | `description` | At most 200 characters | none |
+| `git` | `host` | One of `github`, `gitlab`, `bitbucket`, `plain` | none, required |
+| `git` | `main-branch` | A valid branch name, the branch that holds the releases | `main` |
+| `git` | `development-branch` | A valid branch name, different from `main-branch`, that integrates the work | `develop` |
+| `project-management` | `tool` | One of `github-projects`, `jira`, `gitlab`, `none` | none, required |
+| `project-management` | `site` | An `http` or `https` address with no space | none |
+| `project-management` | `project` | The name of the project in the tool, with no space at its ends | none |
+| `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor` | none, required |
+| `ai-tools` item | `scope` | `project` (in the project) or `global` (in the user's home) | none, required |
+| `modules` | `tickets`, `specs`, `board`, `rules` | A boolean | `true` |
+| `modules` | `qa` | A boolean | `false` |
+
+A branch name is refused when it is empty, holds `..`, a space or one of `~^:?*[\`, starts with `-` or `/`, or ends with
+`/`, `.` or `.lock`. The order of the fields in the models is the order of the written file.
+
+## ⚙️ How it works
+
+The models form one tree. The root, `HarnessConfig`, holds one model per section, and each section model derives from
+`HarnessSection`, which checks the keys before any field is read.
+
+```mermaid
+classDiagram
+    direction TB
+    class HarnessSection {
+        +SECTION str
+        +CREDENTIAL_WORDS tuple
+        +KEYRING_SUFFIX str
+        +is_credential(key) bool
+        +validate_keys(value) JsonValue
+    }
+    class HarnessConfig {
+        +project ProjectConfig
+        +languages list
+        +git GitConfig
+        +project_management ProjectManagementConfig
+        +ai_tools list
+        +modules ModulesConfig
+    }
+    class ProjectConfig
+    class GitConfig
+    class ProjectManagementConfig
+    class AiToolConfig
+    class ModulesConfig
+    HarnessSection <|-- HarnessConfig
+    HarnessSection <|-- ProjectConfig
+    HarnessSection <|-- GitConfig
+    HarnessSection <|-- ProjectManagementConfig
+    HarnessSection <|-- AiToolConfig
+    HarnessSection <|-- ModulesConfig
+    HarnessConfig *-- ProjectConfig
+    HarnessConfig *-- GitConfig
+    HarnessConfig *-- ProjectManagementConfig
+    HarnessConfig *-- AiToolConfig
+    HarnessConfig *-- ModulesConfig
+```
+
+The mechanism, in the order it runs:
+
+1. **The keys are checked first.** `HarnessSection.validate_keys` is a `mode="before"` model validator. It accepts an
+   instance of the model as it is, and otherwise requires a mapping. It refuses, in this order, a credential key
+   (`SEHarnessConfigCredential`), an unknown key (`SEHarnessConfigUnknownKey`) and a missing required field
+   (`SEHarnessConfigMissingKey`). It is the only place these checks happen, so every section gets them the same way
+   ([`harness_section.py`](harness_section.py)).
+   The keys of the file are kebab-case ([D38](../../../../docs/specs/06-decisions/technical/d38-kebab-case-data-names.md)) while
+   the fields keep their snake_case names: `HarnessSection` sets an alias generator that turns `_` into `-`, validates by
+   alias only and serialises by alias, so `main-branch` is read and written, and `main_branch` is refused as an unknown
+   key.
+2. **Each field is validated by its own validator.** A `@field_validator` named `validate_<field>` checks the value and
+   raises its model's own exception, for example `SEGitConfigInvalidHost` for `git.host`. Every such exception derives
+   from the model's `SEInvalid<Model>Exception`, which derives from `SEInvalidHarnessConfigException`, so a caller can
+   catch the whole file or one section ([`harness_config/exceptions/`](harness_config/exceptions/),
+   [`git/exceptions/`](git/exceptions/) and the other `exceptions/` folders).
+3. **The rules across fields are checked last.** `GitConfig` refuses equal branches, and `HarnessConfig` refuses an AI
+   tool named twice in its `ai-tools` list and a `languages` list with a repeated id. Each check is a
+   `@model_validator(mode="after")`, or a validator that sees the whole value.
+4. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
+   ([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
+   only `hscaffold.models` and `hscaffold.exceptions`, and no `@classmethod` is written: validators take `cls` as the
+   first argument of `field_validator`, which the project's ruff configuration allows.
+
+The enums of each section sit in its folder's `enums.py`: [`git/enums.py`](git/enums.py),
+[`ai_tools/enums.py`](ai_tools/enums.py) and [`project_management/enums.py`](project_management/enums.py), each a
+`StrEnum` marked `@unique`.
+
+## 🕸️ Code graph
+
+![Code graph of models/config](.graphify/graph.svg)
+
+The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
+inheritance, and a dashed edge is a link the analysis infers. The most connected nodes (the god nodes) are listed in
+[`.graphify/GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md). Redraw both with:
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/models/config
+```
+
+## 📁 Structure
+
+```text
+config/
+├── __init__.py                       # Package marker, no code
+├── harness_section.py                # HarnessSection, the base of every section and its key checks
+├── harness_config/                   # HarnessConfig, the whole of harness.yaml
+│   ├── harness_config.py             # The root model and its list and rule checks
+│   └── exceptions/                   # The errors of the root, grouped by family
+├── project/                          # ProjectConfig, the project section
+│   ├── project_config.py             # Name and description, with their bounds
+│   └── exceptions/                   # The errors of the project section
+├── git/                              # GitConfig, the git section
+│   ├── enums.py                      # GitHost, the hosts the engine knows
+│   ├── git_config.py                 # Host, branches and their name rules
+│   └── exceptions/                   # The errors of the git section
+├── project_management/               # ProjectManagementConfig, the project management section
+│   ├── enums.py                      # ProjectManagementTool, the tools the engine knows
+│   ├── project_management_config.py  # Tool, site and project
+│   └── exceptions/                   # The errors of the project management section
+├── ai_tools/                         # AiToolConfig, one entry of the ai-tools list
+│   ├── enums.py                      # AiToolId and AiToolScope
+│   ├── ai_tool_config.py             # Id and scope
+│   └── exceptions/                   # The errors of an AI tool entry
+└── modules/                          # ModulesConfig, the modules switched on or off
+    ├── modules_config.py             # The five flags and their defaults
+    └── exceptions/                   # The errors of the modules section
+```
+
+## 📖 Related documentation
+
+- [`src/hscaffold/models/README.md`](../README.md): the models layer, which this folder is part of.
+- [`src/hscaffold/exceptions/README.md`](../../exceptions/README.md): the roots every error derives from.
+- [Repository layout](../../../../docs/specs/03-technical/repository-layout.md): where the package sits in the engine.

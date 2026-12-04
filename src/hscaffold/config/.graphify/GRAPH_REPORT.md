@@ -1,20 +1,30 @@
 # Graph Report - config
 
 ## Corpus Check
-- 1 files · ~0 words
+- 5 files · ~1,083 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1 nodes · 0 edges · 1 communities (0 shown, 1 thin omitted)
-- Extraction: 0% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
+- 57 nodes · 74 edges · 8 communities (1 shown, 7 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
-## Graph Freshness
-- Built from commit: `8d72db9d`
-- Run `git rev-parse HEAD` and compare to check if the graph is stale.
-- Run `graphify update .` after code changes (no API cost).
+## Community Hubs (Navigation)
+- SEHarnessFileError
+- HarnessConfigLoader
+- HarnessConfigWriter
 
 ## God Nodes (most connected - your core abstractions)
+1. `SEHarnessFileError` - 7 edges
+2. `HarnessConfigLoader` - 7 edges
+3. `HarnessConfigWriter` - 6 edges
+4. `SEHarnessFileMissing` - 3 edges
+5. `SEHarnessFileUnparsable` - 3 edges
+6. `SEHarnessFileUnreadable` - 3 edges
+7. `SEHarnessFileUnwritable` - 3 edges
+8. `Base class for every error raised while reading or writing harness.yaml.` - 1 edges
+9. `Raised when harness.yaml does not exist at the path given.` - 1 edges
+10. `Raised when harness.yaml is not valid YAML.` - 1 edges
 
 ## Surprising Connections (you probably didn't know these)
 - None detected - all connections are within the same source files.
@@ -22,10 +32,19 @@
 ## Import Cycles
 - None detected.
 
-## Communities (1 total, 1 thin omitted)
+## Communities (8 total, 7 thin omitted)
+
+### Community 0 - "SEHarnessFileError"
+Cohesion: 0.21
+Nodes (5): SEHarnessFileError, SEHarnessFileMissing, SEHarnessFileUnparsable, SEHarnessFileUnreadable, SEHarnessFileUnwritable
 
 ## Knowledge Gaps
-- **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **7 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
-_Not enough signal to generate questions. This usually means the corpus has no AMBIGUOUS edges, no bridge nodes, no INFERRED relationships, and all communities are tightly cohesive. Add more files or run with --mode deep to extract richer edges._
+_Questions this graph is uniquely positioned to answer:_
+
+- **Why does `HarnessConfigLoader` connect `HarnessConfigLoader` to `harness_config_loader.py`, `.__init__`?**
+  _High betweenness centrality (0.278) - this node is a cross-community bridge._
+- **Why does `HarnessConfigWriter` connect `HarnessConfigWriter` to `harness_config_loader.py`, `.__init__`?**
+  _High betweenness centrality (0.256) - this node is a cross-community bridge._

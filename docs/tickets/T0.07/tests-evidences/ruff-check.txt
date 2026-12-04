@@ -1,0 +1,10 @@
+$ uv run ruff check src/hscaffold/models/registry/__init__.py src/hscaffold/models/registry/contracts/__init__.py src/hscaffold/models/registry/contracts/contract.py src/hscaffold/models/registry/contracts/exceptions/__init__.py src/hscaffold/models/registry/contracts/exceptions/registry_contract_exceptions.py src/hscaffold/models/registry/entries/__init__.py src/hscaffold/models/registry/entries/entry.py src/hscaffold/models/registry/entries/exceptions/__init__.py src/hscaffold/models/registry/entries/exceptions/registry_entry_exceptions.py src/hscaffold/models/registry/enums.py src/hscaffold/registry/contract_verifier.py src/hscaffold/registry/entry_point_scanner.py src/hscaffold/registry/exceptions/__init__.py src/hscaffold/registry/exceptions/registry_errors.py src/hscaffold/registry/registry.py tests/models/registry/contracts/test_contract.py tests/models/registry/entries/test_entry.py tests/models/registry/test_enums.py tests/registry/conftest.py tests/registry/exceptions/test_registry_errors.py tests/registry/test_contract_verifier.py tests/registry/test_entry_point_scanner.py tests/registry/test_name_list.py tests/registry/test_registry.py tests/registry/throw_away_package.py
+(cwd ., on the ticket's own files only)
+
+All checks passed!
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/simple-erp/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2280985-sobeernx
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2280985-sobeernx
+Installed 28 packages in 17ms

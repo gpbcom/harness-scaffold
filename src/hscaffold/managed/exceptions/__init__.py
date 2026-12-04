@@ -1,5 +1,16 @@
 from __future__ import annotations
 
+from hscaffold.managed.exceptions.generation_errors import (
+    SEGenerationError,
+    SEGenerationFileUnwritable,
+)
+from hscaffold.managed.exceptions.manifest_file_errors import (
+    SEManifestFileError,
+    SEManifestFileMissing,
+    SEManifestFileUnparsable,
+    SEManifestFileUnreadable,
+    SEManifestFileUnwritable,
+)
 from hscaffold.managed.exceptions.template_errors import (
     SETemplateError,
     SETemplateNotFound,
@@ -13,6 +24,13 @@ from hscaffold.managed.exceptions.text_file_errors import (
 )
 
 __all__ = [
+    "SEGenerationError",
+    "SEGenerationFileUnwritable",
+    "SEManifestFileError",
+    "SEManifestFileMissing",
+    "SEManifestFileUnparsable",
+    "SEManifestFileUnreadable",
+    "SEManifestFileUnwritable",
     "SETemplateError",
     "SETemplateNotFound",
     "SETemplateVariableInvalid",

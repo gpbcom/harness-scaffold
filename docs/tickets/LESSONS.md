@@ -61,6 +61,7 @@ happened, so that each problem is closed once and never met twice
 | [L-59](#l-59) | 2026-12-04 | The start rule ignored a prerequisite closed on GitHub | 🟢 Closed |
 | [L-60](#l-60) | 2026-12-04 | Two convention rules refused every command class that logs | 🟢 Closed |
 | [L-61](#l-61) | 2026-12-04 | Agents wrote dashed banners and passed loggers down | 🟢 Closed |
+| [L-62](#l-62) | 2026-12-04 | Two test_enums.py files could not both be collected | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -586,3 +587,15 @@ happened, so that each problem is closed once and never met twice
   (D36).
 - **Test:** `tests/conventions/test_broken_fixtures.py`
 - **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)
+
+### <a id="l-62"></a>L-62: Two test_enums.py files could not both be collected
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.06 and T0.07 verify, 2026-12-04
+- **What happened:** pytest refused tests/registry/test_enums.py: import file mismatch with
+  tests/exceptions/test_enums.py, and T0.06's tests/config/test_enums.py would clash too
+- **Cause:** HS's pytest addopts lacked SimpleERP's --import-mode=importlib, while AGENT.md asks for a test_enums.py
+  beside every enums.py and tests have no __init__.py
+- **Fix:** addopts gains --import-mode=importlib, as in SimpleERP's packages
+- **Test:** `tests/layout/test_pytest_settings.py`
+- **Rule:** [TKT-22](../../.claude/rules/tickets.md#tkt-22)

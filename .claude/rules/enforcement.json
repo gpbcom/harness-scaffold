@@ -991,6 +991,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/layout/test_pytest_settings.py",
+    "what": "pytest imports test files by path, so a test_enums.py beside every enums.py never clashes at collection (L-62)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/lessons/test_lessons_checker.py",
     "what": "the repository's LESSONS.md passes; a page out of its shape, a closed lesson without its proof, or a cited lesson the page does not hold fails"
    },

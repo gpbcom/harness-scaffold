@@ -83,4 +83,5 @@ testpaths = ["tests"]
 # `.claude/scripts` and `.github/scripts` hold the bootstrap harness and its CI scripts, copied from SimpleERP (D34),
 # which tests/harness and tests/ci import.
 pythonpath = [".", ".claude/scripts", ".github/scripts"]
-addopts = "--strict-markers --timeout=300"
+# Test files are imported by path, so two folders may each hold a `test_enums.py` (AGENT.md, Tests), as in SimpleERP.
+addopts = "--strict-markers --timeout=300 --import-mode=importlib"

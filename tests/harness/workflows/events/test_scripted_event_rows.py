@@ -116,8 +116,9 @@ class TestScriptedEventRows:
     def test_a_failing_plan_check_is_recorded_by_progress_py(self, tmp_path: Path) -> None:
         ran = simulate(tmp_path, PLAN, self.plan_commands(plan_exit=1), PLAN_ANSWERS)
         steps = self.event_steps(ran)
-        assert len(steps) == 2
-        assert "--row '| Plan check failed: 1 problems | ticket-plan | ⚠️ |'" in steps[1]
+        assert len(steps) == 3
+        assert "--row '| Plan fixed: 2 tasks, 2 waves | ticket-plan | ⏳ Awaiting approval |'" in steps[1]
+        assert "--row '| Plan check failed: 1 problems | ticket-plan | ⚠️ |'" in steps[2]
         assert not [c for c in calls_of(ran, "scribe") if APPEND in str(c["prompt"])]
 
     def test_a_plan_whose_checkout_has_no_event_command_gets_its_row_from_the_scribe(self, tmp_path: Path) -> None:

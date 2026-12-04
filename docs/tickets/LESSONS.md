@@ -71,6 +71,7 @@ happened, so that each problem is closed once and never met twice
 | [L-69](#l-69) | 2026-12-04 | A refused hand-off dropped the in-scope fix it carried | 🟢 Closed |
 | [L-70](#l-70) | 2026-12-04 | No harness command fixed a finished ticket whose pull request went red | 🟢 Closed |
 | [L-71](#l-71) | 2026-12-04 | A file no task owned stopped the run for a plan change | 🟢 Closed |
+| [L-72](#l-72) | 2026-12-04 | A plan check_plan.py refuses is left as it is, and shown as planned | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -738,3 +739,17 @@ happened, so that each problem is closed once and never met twice
   stops the run.
 - **Test:** `tests/harness/workflows/blockers/test_adopted_blockers.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-72"></a>L-72: A plan check_plan.py refuses is left as it is, and shown as planned
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.06, T0.07, T1.08 (2026-12-04, /issue-plan P1)
+- **What happened:** ticket-plan.js logged the failed check and an event row, but sent nothing back to the planner,
+  moved the card to Planned before the check, and ended as completed; the report showed the bundled step's exit 0.
+  T1.08's plan reached the person with 8 missing interfaces.
+- **Cause:** TICKET.md had a fix round by its writer; PLAN.md had none, and the board move ran in the same batch before
+  check_plan.py, with no guard.
+- **Fix:** A plan check_plan.py refuses goes back to the planner once with the problems and its graph, is written and
+  checked again; the board move is guarded by the plan check; a plan that still fails returns stopped with what to do.
+- **Test:** `tests/harness/workflows/plan_fixes/test_plan_fix_round.py`
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)

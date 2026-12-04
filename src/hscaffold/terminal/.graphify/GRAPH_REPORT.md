@@ -1,36 +1,35 @@
 # Graph Report - terminal
 
 ## Corpus Check
-- 30 files · ~8,002 words
+- 30 files · ~8,090 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 313 nodes · 457 edges · 26 communities (2 shown, 24 thin omitted)
+- 315 nodes · 460 edges · 24 communities (3 shown, 21 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 14 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- ThemeIcons
+- typing
 - SecretMask
+- ThemeIcons
 - TerminalConsole
 - ProgressTracker
 - LineWrapper
-- Prompt
 - ModeProbe
+- Prompt
 - ConfirmPrompt
 - SummaryTable
 - MultipleChoicePrompt
-- ErrorReport
 - terminal_errors.py
-- TextPrompt
 - ChoicePrompt
 - VersionFlag
 
 ## God Nodes (most connected - your core abstractions)
 1. `TerminalConsole` - 32 edges
 2. `Prompt` - 16 edges
-3. `ProgressTracker` - 13 edges
-4. `ModeProbe` - 12 edges
+3. `ModeProbe` - 13 edges
+4. `ProgressTracker` - 13 edges
 5. `ThemeIcons` - 12 edges
 6. `SecretMask` - 11 edges
 7. `LineKind` - 10 edges
@@ -53,33 +52,37 @@
 ## Import Cycles
 - None detected.
 
-## Communities (26 total, 24 thin omitted)
+## Communities (24 total, 21 thin omitted)
 
-### Community 1 - "ThemeIcons"
+### Community 1 - "SecretMask"
+Cohesion: 0.06
+Nodes (3): ErrorReport, LogSetup, SecretMask
+
+### Community 2 - "ThemeIcons"
 Cohesion: 0.09
 Nodes (3): LineKind, ThemeRole, ThemeIcons
 
-### Community 12 - "terminal_errors.py"
+### Community 11 - "terminal_errors.py"
 Cohesion: 0.24
 Nodes (4): SETerminalError, SETerminalNonInteractiveError, SETerminalProgressError, SETerminalUnknownIconError
 
 ## Knowledge Gaps
-- **24 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **21 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TerminalConsole` connect `TerminalConsole` to `typing`, `ThemeIcons`, `ProgressTracker`, `LineWrapper`, `Prompt`, `ModeProbe`, `ConfirmPrompt`, `SummaryTable`, `MultipleChoicePrompt`, `TextPrompt`, `ChoicePrompt`?**
-  _High betweenness centrality (0.467) - this node is a cross-community bridge._
+- **Why does `TerminalConsole` connect `TerminalConsole` to `typing`, `ThemeIcons`, `ProgressTracker`, `LineWrapper`, `ModeProbe`, `Prompt`, `ConfirmPrompt`, `SummaryTable`, `MultipleChoicePrompt`, `ChoicePrompt`?**
+  _High betweenness centrality (0.468) - this node is a cross-community bridge._
 - **Are the 11 inferred relationships involving `TerminalConsole` (e.g. with `LineWrapper` and `ModeProbe`) actually correct?**
   _`TerminalConsole` has 11 INFERRED edges - model-reasoned connections that need verification._
 - **Should `typing` be split into smaller, more focused modules?**
-  _Cohesion score 0.09487179487179487 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07183673469387755 - nodes in this community are weakly interconnected._
 - **Why does `ProgressTracker` connect `ProgressTracker` to `typing`, `TerminalConsole`?**
-  _High betweenness centrality (0.147) - this node is a cross-community bridge._
-- **Are the 2 inferred relationships involving `ProgressTracker` (e.g. with `TerminalConsole` and `StepState`) actually correct?**
-  _`ProgressTracker` has 2 INFERRED edges - model-reasoned connections that need verification._
+  _High betweenness centrality (0.146) - this node is a cross-community bridge._
+- **Should `SecretMask` be split into smaller, more focused modules?**
+  _Cohesion score 0.06342780026990553 - nodes in this community are weakly interconnected._
+- **Why does `ModeProbe` connect `ModeProbe` to `typing`, `TerminalConsole`, `LineWrapper`?**
+  _High betweenness centrality (0.130) - this node is a cross-community bridge._
 - **Should `ThemeIcons` be split into smaller, more focused modules?**
   _Cohesion score 0.09359605911330049 - nodes in this community are weakly interconnected._
-- **Why does `ModeProbe` connect `ModeProbe` to `typing`, `TerminalConsole`, `LineWrapper`?**
-  _High betweenness centrality (0.119) - this node is a cross-community bridge._

@@ -27,7 +27,13 @@ class TestConsoleOutput:
         {"PYTHONIOENCODING": "ascii"},
         {"PYTHONIOENCODING": "cp1252"},
     ]
-    COMMAND_CASES: ClassVar[List[Dict[str, str]]] = [{}, {"NO_COLOR": "1"}, {"TERM": "dumb"}]
+    COMMAND_CASES: ClassVar[List[Dict[str, str]]] = [
+        {},
+        {"NO_COLOR": "1"},
+        {"TERM": "dumb"},
+        {"GITHUB_ACTIONS": "true"},
+        {"GITHUB_ACTIONS": "true", "NO_COLOR": "1"},
+    ]
 
     def _environment(self, extra: Dict[str, str]) -> Dict[str, str]:
         environment = {key: value for key, value in os.environ.items() if key not in self.CLEARED}

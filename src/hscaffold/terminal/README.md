@@ -110,7 +110,8 @@ flowchart LR
 
 1. **The mode.** `ModeProbe` ([`modes/mode_probe.py`](modes/mode_probe.py)) tells whether anyone can answer a prompt,
    whether the output is plain, and the current width of the terminal, which is read each time and is unknown below 40
-   columns. The `COLUMNS` variable forces the width.
+   columns. The `COLUMNS` variable forces the width. `help_markup()` gives the command help its markup: none in plain
+   mode, so that the help is plain text even where Typer would force Rich's styles, as under `GITHUB_ACTIONS`.
 2. **The theme and the icons.** [`themes/theme_palette.py`](themes/theme_palette.py) builds the rich theme, one style
    per role of `ThemeRole`. [`themes/theme_icons.py`](themes/theme_icons.py) gives each `LineKind` its emoji, word,
    ASCII marker and role, and each command its own emoji.

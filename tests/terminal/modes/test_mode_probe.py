@@ -52,6 +52,17 @@ class TestModeProbe:
         probe = ModeProbe(environment, a_tty(monkeypatch), a_tty(monkeypatch))
         assert probe.is_plain() is True
 
+    def test_the_help_is_rich_on_a_rich_terminal(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        probe = ModeProbe(RICH_ENVIRONMENT, a_tty(monkeypatch), a_tty(monkeypatch))
+        assert probe.help_markup() == "rich"
+
+    @pytest.mark.parametrize("environment", [{"TERM": "xterm", "NO_COLOR": "1"}, {"TERM": "dumb"}])
+    def test_the_help_is_plain_text_in_plain_mode(
+        self, monkeypatch: pytest.MonkeyPatch, environment: Dict[str, str]
+    ) -> None:
+        assert ModeProbe(environment, a_tty(monkeypatch), a_tty(monkeypatch)).help_markup() is None
+        assert ModeProbe(RICH_ENVIRONMENT, io.StringIO(), a_tty(monkeypatch)).help_markup() is None
+
     def test_the_plain_option_is_plain(self, monkeypatch: pytest.MonkeyPatch) -> None:
         probe = ModeProbe(RICH_ENVIRONMENT, a_tty(monkeypatch), a_tty(monkeypatch), plain=True)
         assert probe.is_plain() is True

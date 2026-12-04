@@ -6,7 +6,7 @@ import io
 import os
 import sys
 from logging import Logger, getLogger
-from typing import ClassVar, Mapping, Optional, TextIO
+from typing import ClassVar, Literal, Mapping, Optional, TextIO
 
 
 class ModeProbe:
@@ -19,6 +19,7 @@ class ModeProbe:
         CI_VARIABLE (str): Environment variable set by continuous integration.
         COLUMNS_VARIABLE (str): Environment variable that forces the width.
         WIDTH_MIN (int): Width below which no wrapping is added.
+        RICH_MARKUP (str): Markup mode of a help drawn by Rich.
         environment (Mapping[str, str]): The environment read.
         stdout (Optional[TextIO]): The given out stream.
         stdin (Optional[TextIO]): The given in stream.
@@ -33,6 +34,7 @@ class ModeProbe:
     CI_VARIABLE: ClassVar[str] = "CI"
     COLUMNS_VARIABLE: ClassVar[str] = "COLUMNS"
     WIDTH_MIN: ClassVar[int] = 40
+    RICH_MARKUP: ClassVar[Literal["rich"]] = "rich"
 
     def __init__(
         self,
@@ -186,3 +188,17 @@ class ModeProbe:
             self.logger.debug("The width is below %d, so it is treated as unknown.", self.WIDTH_MIN)
             return None
         return columns
+
+    def help_markup(self) -> Optional[Literal["rich"]]:
+        """Choose the markup mode of the command help and the usage errors.
+
+        Returns:
+            Optional[Literal["rich"]]: ``None`` in plain mode, for plain text, and ``"rich"`` otherwise.
+
+        Notes:
+            - **Typer forces Rich's terminal styles when ``GITHUB_ACTIONS`` is set, even piped or with
+              ``NO_COLOR``,** and only a markup mode of ``None`` turns them off (REQ-T09-03).
+        """
+        plain = self.is_plain()
+        self.logger.debug("Help markup: %s.", "plain" if plain else self.RICH_MARKUP)
+        return None if plain else self.RICH_MARKUP

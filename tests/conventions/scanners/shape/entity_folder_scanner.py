@@ -17,7 +17,7 @@ class EntityFolderScanner(RuleScanner):
     """
 
     EXEMPT_FILES: ClassVar[FrozenSet[str]] = frozenset({"__init__.py", "conftest.py", "helpers.py", "enums.py"})
-    DEEP_CONTAINERS: ClassVar[Dict[str, int]] = {"modules": 2, "packs": 2, "adapters": 3}
+    DEEP_CONTAINERS: ClassVar[Dict[str, int]] = {"models": 2, "modules": 2, "packs": 2, "adapters": 3}
 
     def _singular(self, name: str) -> str:
         if name.endswith("ies"):

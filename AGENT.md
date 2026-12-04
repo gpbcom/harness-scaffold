@@ -15,29 +15,27 @@ graphify graphs of "READMEs". The engine is one package, `src/hscaffold/`, laid 
 
 - Typer is imported only in `src/hscaffold/commands/`, and `argparse`, `optparse` and `getopt` never.
 - A command class holds no logic (no branch, loop, `try`, `with` or comprehension): it calls a module.
-- Nothing reads `sys.argv`: Typer's entry does. The console script of `pyproject.toml` points to a class method of
+- Nothing reads `sys.argv`: Typer's entry does. The console script of `pyproject.toml` points to a static method of
   `commands/`, because nothing sits at module level.
 
-**Open question Q8 (Pydantic in the engine):** the rules of "Pydantic models" are written for the shape of a model, so
-they hold whether the engine's models are Pydantic models or frozen dataclasses: every field is described, validated at
-construction and refused when unknown, and a model that must not change is frozen. No convention test depends on
-Pydantic.
+**Models (D37):** Pydantic models, never dataclasses, in `src/hscaffold/models/<domain>/<entity>/` with their enums
+and exceptions. Layers: `commands` → domains and modules → `models`, which imports only `hscaffold.models` and
+`hscaffold.exceptions` and never logs. No `@classmethod` in `src/`.
 
 **Layout rule:** a pack (`hscaffold/packs/<name>/`) or an adapter (`hscaffold/adapters/<kind>/<name>/`) imports the
 engine's interfaces, and never another pack or adapter.
 
-**Entity folders:** the feature folder is the first folder below `src/hscaffold/`, the second below `modules/` and
-`packs/`, the third below `adapters/`. Files directly in it are about no entity; a folder below it is one entity.
+**Entity folders:** the feature folder is the first folder below `src/hscaffold/`, the second below `models/`,
+`modules/` and `packs/`, the third below `adapters/`. Its own files are about no entity; a folder below it is one.
 
 **Exceptions:** the roots of the hierarchy, `SEException`, `SEError` and `SEInvalidModelException`, are the only
 exceptions that fit no grouped file, in `src/hscaffold/exceptions/base_exceptions.py` only.
 
 **The convention tests and their broken fixtures** are in `tests/conventions/`, and run with
-`uv run pytest tests/conventions -n 2`. Each rule has a scanner in `tests/conventions/scanners/` that reads the Python
-files of `src/hscaffold/` and `tests/`, so that a new package is covered with no change to the tests. Each rule has one
-broken fixture, a folder of `*.py.txt` files that the test copies into a temporary tree as `.py`, so that no tool reads
-a fixture as code: the rule must fail on it exactly once and name the file. `tests/conventions/fixtures/clean/` follows
-every rule and must pass them all, and a new empty package must pass too.
+`uv run pytest tests/conventions -n 2`. Each rule's scanner in `tests/conventions/scanners/` reads every Python file of
+`src/hscaffold/` and `tests/`, so a new package is covered unchanged. Its broken fixture, `*.py.txt` files copied into a
+temporary tree as `.py` so that no tool reads them as code, fails it exactly once and names the file.
+`tests/conventions/fixtures/clean/` and a new empty package pass every rule.
 
 | Rule | What it enforces | Scanner | Broken fixture |
 | --- | --- | --- | --- |
@@ -45,6 +43,7 @@ every rule and must pass them all, and a new empty package must pass too.
 | `files-per-folder` | File shape: never more than five Python files in one folder, `__init__.py` and `conftest.py` left out (source and tests) | `tests/conventions/scanners/shape/folder_limit_scanner.py` | `tests/conventions/fixtures/files-per-folder/` |
 | `entity-folders` | File shape: one folder per entity (D580), below a feature folder; folders about no entity go in `NO_ENTITY_FOLDERS` of `helpers.py`, and a domain's `exceptions/` is exempt | `tests/conventions/scanners/shape/entity_folder_scanner.py` | `tests/conventions/fixtures/entity-folders/` |
 | `module-level-code` | File shape: nothing at module level but the docstring, imports, classes, `__all__` and type variables | `tests/conventions/scanners/shape/module_level_scanner.py` | `tests/conventions/fixtures/module-level-code/` |
+| `no-classmethod` | No `@classmethod` in `src/` (D37) | `tests/conventions/scanners/shape/classmethod_scanner.py` | `tests/conventions/fixtures/no-classmethod/` |
 | `enum-placement` | Data and enums: an enum is in its folder's `enums.py` | `tests/conventions/scanners/enumerations/enum_placement_scanner.py` | `tests/conventions/fixtures/enum-placement/` |
 | `enum-order` | File shape: the enums of an `enums.py` are sorted by name | `tests/conventions/scanners/enumerations/enum_order_scanner.py` | `tests/conventions/fixtures/enum-order/` |
 | `enum-unique` | Data and enums: every enum has `@unique` | `tests/conventions/scanners/enumerations/enum_unique_scanner.py` | `tests/conventions/fixtures/enum-unique/` |
@@ -78,6 +77,7 @@ every rule and must pass them all, and a new empty package must pass too.
 | `sys-argv` | Harness-Scaffold: nothing reads `sys.argv`, Typer's entry does | `tests/conventions/scanners/commands/argv_scanner.py` | `tests/conventions/fixtures/sys-argv/` |
 | `command-logic` | Harness-Scaffold: a command class holds no logic and calls a module; its one `if` is the logger default of the constructor | `tests/conventions/scanners/commands/command_logic_scanner.py` | `tests/conventions/fixtures/command-logic/` |
 | `pack-adapter-imports` | Harness-Scaffold: a pack or an adapter never imports another pack or adapter | `tests/conventions/scanners/layout/pack_adapter_import_scanner.py` | `tests/conventions/fixtures/pack-adapter-imports/` |
+| `layer-imports` | Layers (D37): `models/` imports only `models`, `exceptions`, never `logging`; only `commands/` imports `commands` | `tests/conventions/scanners/layout/layer_import_scanner.py` | `tests/conventions/fixtures/layer-imports/` |
 | `file-encoding` | Data and enums: open files with `encoding="utf-8"` | `tests/conventions/scanners/style/encoding_scanner.py` | `tests/conventions/fixtures/file-encoding/` |
 | `except-name` | Naming: `error` for a caught exception | `tests/conventions/scanners/style/except_name_scanner.py` | `tests/conventions/fixtures/except-name/` |
 | `em-dash` | Formatting and prose: no em dash | `tests/conventions/scanners/style/em_dash_scanner.py` | `tests/conventions/fixtures/em-dash/` |

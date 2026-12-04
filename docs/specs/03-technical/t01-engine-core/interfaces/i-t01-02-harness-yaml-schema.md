@@ -59,7 +59,7 @@ The file carries `project.config_version` (Proposed). The engine reads the curre
 
 ## Open questions
 
-[Q8](../../../07-questions/q8-pydantic-in-the-engine.md) (Pydantic or the standard library), [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md) (several packs in `languages`).
+[Q7](../../../07-questions/q7-several-language-packs-in-one-project.md) (several packs in `languages`).
 
 ---
 

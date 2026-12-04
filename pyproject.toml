@@ -6,7 +6,7 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = ["typer>=0.12"]
+dependencies = ["typer>=0.12", "pydantic>=2.14"]
 
 [project.scripts]
 hscaffold = "hscaffold.commands.hscaffold_command:HscaffoldCommand.main"

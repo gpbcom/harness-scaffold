@@ -91,9 +91,9 @@ flowchart LR
 ```
 
 1. **The console script.** `pyproject.toml` declares `hscaffold` as
-   `hscaffold.commands.hscaffold_command:HscaffoldCommand.main`, a class method, because nothing sits at module level
-   ([`pyproject.toml`](../../../pyproject.toml)).
-2. **The class method.** `HscaffoldCommand.main` builds one `SecretMask`, configures logging with `LogSetup`, which
+   `hscaffold.commands.hscaffold_command:HscaffoldCommand.main`, a static method, because nothing sits at module level
+   and no method is a class method ([D37](../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md), [`pyproject.toml`](../../../pyproject.toml)).
+2. **The static method.** `HscaffoldCommand.main` builds one `HscaffoldCommand` and one `SecretMask`, configures logging with `LogSetup`, which
    sends logs to stderr at `HSCAFFOLD_LOG_LEVEL` (`WARNING` by default), then runs the Typer application through
    `ErrorReport.guard` and exits with its code, in [`hscaffold_command.py`](hscaffold_command.py). The class holds no
    logic of its own: it only calls these modules.

@@ -6,10 +6,14 @@ from pathlib import Path
 from typing import ClassVar, FrozenSet, List, Set, Tuple, Union
 
 from tests.conventions.base.rule_scanner import FunctionNode, RuleScanner
+from tests.conventions.helpers import SOURCE_FOLDER
 
 
 class LogScanner(RuleScanner, ABC):
-    """The base of the logging rules: log-call and data-holder detection, over the source files, tests left out."""
+    """The base of the logging rules: log-call and data-holder detection, over the source files.
+
+    Tests and ``models/`` are left out: a model raises and never logs, which ``layer-imports`` enforces.
+    """
 
     LOG_METHODS: ClassVar[FrozenSet[str]] = frozenset({"debug", "info", "warning", "error", "exception", "critical"})
     ERROR_METHODS: ClassVar[FrozenSet[str]] = frozenset({"error", "exception", "critical"})
@@ -60,4 +64,5 @@ class LogScanner(RuleScanner, ABC):
         return found
 
     def scanned_files(self) -> List[Path]:
-        return self.source_files()
+        models = self.root / SOURCE_FOLDER / "models"
+        return [path for path in self.source_files() if not path.is_relative_to(models)]

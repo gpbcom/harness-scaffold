@@ -80,8 +80,8 @@ flowchart LR
    distribution.
 4. **The errors.** [`exceptions/`](exceptions/README.md) holds the three roots, `SEException`, `SEError` (exit code `1`)
    and `SEInvalidModelException` (exit code `2`). The families of errors come with the tickets that raise them.
-5. **The folders still empty.** `config/`, `registry/`, `orchestrator/`, `managed/`, `credentials/`, `modules/`,
-   `packs/` and `adapters/` hold only their package files. The dashed arrows above show where later tickets connect
+5. **The folders still empty.** `models/`, `config/`, `registry/`, `orchestrator/`, `managed/`, `credentials/`,
+   `modules/`, `packs/` and `adapters/` hold only their package files. The dashed arrows above show where later tickets connect
    them, and are not built yet.
 
 ## 🕸️ Code graph
@@ -102,7 +102,8 @@ src/hscaffold/
 ├── commands/                 # One Typer command class per command: HscaffoldCommand, PackageVersion (T0.05)
 ├── exceptions/               # The three roots of the errors and their exit codes (T0.08)
 ├── terminal/                 # Version flag, log set-up, secret mask and error report (T0.05, T0.08); the rich kit with T0.09
-├── config/                   # The harness.yaml models and their validation (technical capability T1)
+├── models/                   # The Pydantic models by domain and entity, with their enums and exceptions (D37)
+├── config/                   # Reading, validating and writing harness.yaml (technical capability T1)
 ├── registry/                 # Discovery of packs and adapters through entry points (T1)
 ├── runnables/                # Runnable, AsyncRunnable and the generic RunnableFactory, as SimpleERP's (D36)
 ├── managed/                  # Templates, rendering, manifest, overrides and drift (T7)

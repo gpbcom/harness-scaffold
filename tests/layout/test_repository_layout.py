@@ -10,6 +10,7 @@ class TestRepositoryLayout:
     PACKAGES = (
         "src/hscaffold",
         "src/hscaffold/commands",
+        "src/hscaffold/models",
         "src/hscaffold/config",
         "src/hscaffold/registry",
         "src/hscaffold/terminal",

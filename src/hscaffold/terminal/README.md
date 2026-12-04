@@ -98,8 +98,7 @@ flowchart LR
     report -->|exit code| stop[Process ends]
     flag[Root callback] -->|version flag| out[VersionFlag.show: stdout]
     probe[ModeProbe] -->|plain or rich, interactive, width| console[TerminalConsole]
-    palette[ThemePalette] -->|styles| console
-    icons[ThemeIcons] -->|emoji or ASCII marker| console
+    theme[Theme] -->|styles, emoji or ASCII marker| console
     console -->|wraps lines| wrapper[LineWrapper]
     console -->|header, lines, tables| summary[SummaryTable]
     text[TextPrompt, ChoicePrompt, MultipleChoicePrompt, ConfirmPrompt] -->|questions and answers| console
@@ -112,9 +111,8 @@ flowchart LR
    whether the output is plain, and the current width of the terminal, which is read each time and is unknown below 40
    columns. The `COLUMNS` variable forces the width. `help_markup()` gives the command help its markup: none in plain
    mode, so that the help is plain text even where Typer would force Rich's styles, as under `GITHUB_ACTIONS`.
-2. **The theme and the icons.** [`themes/theme_palette.py`](themes/theme_palette.py) builds the rich theme, one style
-   per role of `ThemeRole`. [`themes/theme_icons.py`](themes/theme_icons.py) gives each `LineKind` its emoji, word,
-   ASCII marker and role, and each command its own emoji.
+2. **The theme.** `Theme` ([`themes/theme.py`](themes/theme.py)) builds the rich theme, one style per role of
+   `ThemeRole`, and gives each `LineKind` its emoji, word, ASCII marker and role, and each command its own emoji.
 3. **The console.** [`consoles/console.py`](consoles/console.py) `TerminalConsole` prints through rich when the output
    is not plain, and as plain writes otherwise. It writes a header with a rule, lines behind their badge, wrapped text
    and two-column tables. It replaces what the output encoding cannot hold, and never crashes on it.
@@ -154,7 +152,7 @@ flowchart LR
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. It shows the classes of the folder, from `VersionFlag`,
-`SecretMask`, `LogSetup` and `ErrorReport` to the kit's `ModeProbe`, `TerminalConsole`, `ThemePalette`, `ThemeIcons`,
+`SecretMask`, `LogSetup` and `ErrorReport` to the kit's `ModeProbe`, `TerminalConsole`, `Theme`,
 `LineWrapper`, the prompts, `SummaryTable` and `ProgressTracker`. The [graph report](.graphify/GRAPH_REPORT.md) lists
 its communities.
 
@@ -174,7 +172,7 @@ src/hscaffold/terminal/
 ├── version_flag.py           # VersionFlag: writes the version for hscaffold --version
 ├── exceptions/               # SETerminalError and its errors: non-interactive, progress, unknown icon (T0.09)
 ├── modes/                    # ModeProbe: plain or rich, interactive or not, and the width (T0.09)
-├── themes/                   # ThemePalette (the rich theme), ThemeIcons (emoji and markers), LineKind and ThemeRole
+├── themes/                   # Theme (the rich theme, emoji and markers), LineKind and ThemeRole
 ├── lines/                    # LineWrapper: wraps text to the width, counting wide characters (T0.09)
 ├── consoles/                 # TerminalConsole: the one place that writes headers, lines, tables and questions (T0.09)
 ├── prompts/                  # Prompt and its answers: text, confirm (T0.09)

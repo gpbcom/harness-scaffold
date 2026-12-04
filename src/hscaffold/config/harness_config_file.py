@@ -14,24 +14,30 @@ from hscaffold.config.exceptions import (
     SEHarnessFileMissing,
     SEHarnessFileUnparsable,
     SEHarnessFileUnreadable,
+    SEHarnessFileUnwritable,
 )
-from hscaffold.models.config.harness_config.exceptions import SEInvalidHarnessConfigException
+from hscaffold.models.config.harness_config.exceptions import (
+    SEHarnessConfigCredential,
+    SEInvalidHarnessConfigException,
+)
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.config.harness_section import HarnessSection
 
 
-class HarnessConfigLoader:
-    """Read, parse and validate a harness.yaml file, and never write it.
+class HarnessConfigFile:
+    """The harness.yaml file: read, parsed and validated, or written, by this class only.
 
     Attributes:
-        logger (Logger): The logger of the loader.
+        logger (Logger): The logger of the file.
 
     Notes:
         - **No value of the file, no YAML text and no exception message is ever logged**, only paths and type names.
-        - The writer of the file is ``HarnessConfigWriter``.
+        - **A credential is refused before anything is written**, and its value is never logged.
+        - The text written is the same bytes on every system: UTF-8, LF line ends, keys in the model's order.
     """
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
-        """Create the loader.
+        """Create the file's reader and writer.
 
         Args:
             logger (Optional[Logger]): The logger to use, a module logger by default.
@@ -97,6 +103,32 @@ class HarnessConfigLoader:
             ) from error
         return data
 
+    def _find_credential(self, value: JsonValue, prefix: str) -> Optional[str]:
+        """Find the first mapping key that names a credential.
+
+        Args:
+            value (JsonValue): A mapping, a list or a scalar of the dumped model.
+            prefix (str): The dotted path of the value, empty at the root.
+
+        Returns:
+            Optional[str]: The dotted path of the first credential key, or ``None``.
+        """
+        self.logger.debug("Looking for a credential key under %r.", prefix)
+        if isinstance(value, dict):
+            for key, item in value.items():
+                path = f"{prefix}.{key}" if prefix else str(key)
+                if HarnessSection.is_credential(str(key)):
+                    return path
+                found = self._find_credential(item, path)
+                if found:
+                    return found
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                found = self._find_credential(item, f"{prefix}[{index}]")
+                if found:
+                    return found
+        return None
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -149,3 +181,48 @@ class HarnessConfigLoader:
                 f"Invalid {location}.",
                 "Check the field against the harness.yaml schema.",
             ) from error
+
+    def dump(self, config: HarnessSection) -> str:
+        """Render a model as YAML text.
+
+        Args:
+            config (HarnessSection): The model to render.
+
+        Returns:
+            str: The YAML text, keys in the model's order, ending with one line end.
+
+        Raises:
+            SEHarnessConfigCredential: If a key of the model names a credential.
+        """
+        self.logger.debug("Dumping %s to YAML.", type(config).__name__)
+        data = config.model_dump(mode="json", exclude_none=True)
+        path = self._find_credential(data, "")
+        if path:
+            self.logger.error("Refused to write the credential key %s of %s.", path, type(config).__name__)
+            raise SEHarnessConfigCredential(
+                f"Invalid {path}: harness.yaml never holds a credential.",
+                "Keep the credential in the keyring and name its entry in a key ending '-key'.",
+            )
+        return yaml.safe_dump(data, allow_unicode=True, default_flow_style=False, sort_keys=False, width=4096)
+
+    def write(self, config: HarnessSection, path: Path) -> None:
+        """Write a model to harness.yaml.
+
+        Args:
+            config (HarnessSection): The model to write.
+            path (Path): The file to write.
+
+        Raises:
+            SEHarnessConfigCredential: If a key of the model names a credential, and then nothing is written.
+            SEHarnessFileUnwritable: If the file cannot be written.
+        """
+        text = self.dump(config)
+        try:
+            path.write_text(text, encoding="utf-8", newline="\n")
+        except OSError as error:
+            self.logger.error("Cannot write %s: %s.", path, type(error).__name__)
+            raise SEHarnessFileUnwritable(
+                f"Cannot write {path}.",
+                "Check that the folder exists and that you may write to it.",
+            ) from error
+        self.logger.info("Wrote %s.", path)

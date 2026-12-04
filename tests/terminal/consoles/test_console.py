@@ -10,7 +10,7 @@ from hscaffold.terminal.consoles.console import TerminalConsole
 from hscaffold.terminal.lines.line_wrapper import LineWrapper
 from hscaffold.terminal.modes.mode_probe import ModeProbe
 from hscaffold.terminal.themes.enums import LineKind
-from hscaffold.terminal.themes.theme_icons import ThemeIcons
+from hscaffold.terminal.themes.theme import Theme
 
 
 class TestConsole:
@@ -57,8 +57,8 @@ class TestConsole:
     ) -> None:
         console = rich_console(120)
         console.line(kind, "text")
-        icons = ThemeIcons()
-        assert self.ANSI.sub("", self._out(console)).startswith(f"{icons.icon(kind)} {icons.word(kind)}")
+        theme = Theme()
+        assert self.ANSI.sub("", self._out(console)).startswith(f"{theme.icon(kind)} {theme.word(kind)}")
 
     @pytest.mark.parametrize("make", ["piped_console", "no_color_console"])
     def test_plain_output_has_a_marker_no_escape_no_return_and_only_ascii(

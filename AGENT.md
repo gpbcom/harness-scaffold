@@ -28,6 +28,11 @@ files that are not Python are kebab-case (`ai-tool`). Python names keep snake_ca
 **Layout rule:** a pack (`hscaffold/packs/<name>/`) or an adapter (`hscaffold/adapters/<kind>/<name>/`) imports the
 engine's interfaces, and never another pack or adapter.
 
+**One class and one file per entity:** every operation on one entity (read, validate, write...) is a method of one
+class in one file, never a loader beside a writer or a reader beside a saver: `HarnessConfigFile` reads and writes
+`harness.yaml`, and `Theme` holds the icons and the colours. A source file's several test classes still share a folder
+of its name (see "Tests" below).
+
 **Entity folders:** the feature folder is the first folder below `src/hscaffold/`, the second below `models/`,
 `modules/` and `packs/`, the third below `adapters/`. Its own files are about no entity; a folder below it is one.
 
@@ -43,6 +48,7 @@ temporary tree as `.py` so that no tool reads them as code, fails it exactly onc
 | Rule | What it enforces | Scanner, in `tests/conventions/` | Broken fixture, in `tests/conventions/` |
 | --- | --- | --- | --- |
 | `one-class-per-file` | File shape: one class per file, but `enums.py` and grouped exceptions | `scanners/shape/class_per_file_scanner.py` | `fixtures/one-class-per-file/` |
+| `one-class-per-entity` | File shape: one class and one file per entity, never split by operation (`HarnessConfigFile`, not a loader and a writer): no two classes of a folder whose names differ only in their last word, but `SE` exceptions, enums and `Test` classes | `scanners/entities/class_per_entity_scanner.py` | `fixtures/one-class-per-entity/` |
 | `files-per-folder` | File shape: at most five Python files per folder, but `__init__.py` and `conftest.py` | `scanners/shape/folder_limit_scanner.py` | `fixtures/files-per-folder/` |
 | `entity-folders` | File shape: one folder per entity (D580), below a feature folder; others in `NO_ENTITY_FOLDERS` of `helpers.py`; a domain's `exceptions/` exempt | `scanners/shape/entity_folder_scanner.py` | `fixtures/entity-folders/` |
 | `module-level-code` | File shape: nothing at module level but the docstring, imports, classes, `__all__` and type variables | `scanners/shape/module_level_scanner.py` | `fixtures/module-level-code/` |

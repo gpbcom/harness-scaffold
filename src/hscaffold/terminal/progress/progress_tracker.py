@@ -106,10 +106,10 @@ class ProgressTracker:
         """
         width = self.console.probe.width()
         self.logger.debug("Built the live line of step %d at width %s.", self.begun, width)
-        badge = self.console.icons.badge(LineKind.RUNNING, False)
+        badge = self.console.theme.badge(LineKind.RUNNING, False)
         elapsed = self.clock() - self.begin_time
         head = Text(f"{badge} {self._label()}")
-        head.stylize(self.console.icons.role(LineKind.RUNNING).value, 0, len(badge))
+        head.stylize(self.console.theme.role(LineKind.RUNNING).value, 0, len(badge))
         grid = Table.grid(padding=(0, 1))
         grid.add_column()
         if self.total is None:
@@ -159,7 +159,7 @@ class ProgressTracker:
         plain = self.console.probe.is_plain()
         kind = self.STATE_KINDS[state]
         self.logger.debug("Wrote the end line of step %d in %s mode.", self.begun, "plain" if plain else "rich")
-        badge = self.console.icons.badge(kind, plain)
+        badge = self.console.theme.badge(kind, plain)
         text = f"{self._label()}: {badge}"
         if self.advanced:
             text += f", {self.done} {self.unit}"
@@ -172,7 +172,7 @@ class ProgressTracker:
                 self.console.write(line)
             return
         renderer = self.console.renderer()
-        role = self.console.icons.role(kind).value
+        role = self.console.theme.role(kind).value
         for line in lines:
             styled = Text(line)
             at = line.find(badge)
@@ -216,7 +216,7 @@ class ProgressTracker:
         self.last_refresh = None
         self.logger.debug("Began step %d, %s.", self.begun, name)
         if self.console.probe.is_plain():
-            badge = self.console.icons.badge(LineKind.RUNNING, True)
+            badge = self.console.theme.badge(LineKind.RUNNING, True)
             start = self.console.wrapper.wrap(
                 f"{self._label()}: {badge}", self.console.probe.width(), self.INDENT, badge
             )

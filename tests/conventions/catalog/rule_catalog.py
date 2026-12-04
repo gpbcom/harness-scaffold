@@ -18,6 +18,7 @@ from tests.conventions.scanners.commands.command_logic_scanner import CommandLog
 from tests.conventions.scanners.docstrings.docstring_completeness_scanner import DocstringCompletenessScanner
 from tests.conventions.scanners.docstrings.docstring_section_scanner import DocstringSectionScanner
 from tests.conventions.scanners.docstrings.missing_docstring_scanner import MissingDocstringScanner
+from tests.conventions.scanners.entities.class_per_entity_scanner import ClassPerEntityScanner
 from tests.conventions.scanners.enumerations.enum_folder_scanner import EnumFolderScanner
 from tests.conventions.scanners.enumerations.enum_order_scanner import EnumOrderScanner
 from tests.conventions.scanners.enumerations.enum_placement_scanner import EnumPlacementScanner
@@ -58,6 +59,7 @@ class RuleCatalog:
     def rules(self) -> List[ConventionRule]:
         return [
             ConventionRule("one-class-per-file", ClassPerFileScanner, "pkg/two_classes.py"),
+            ConventionRule("one-class-per-entity", ClassPerEntityScanner, "OrderReader, OrderWriter"),
             ConventionRule("files-per-folder", FolderLimitScanner, "src/hscaffold/crowded"),
             ConventionRule("entity-folders", EntityFolderScanner, "config/profiles/connection.py"),
             ConventionRule("module-level-code", ModuleLevelScanner, "pkg/limit.py"),

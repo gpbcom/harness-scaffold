@@ -71,7 +71,7 @@ flowchart LR
     commands -->|log set-up and error guard| errors[terminal/ LogSetup, ErrorReport]
     errors -->|raises and maps| exceptions[exceptions/ SEException roots]
     commands --> version[commands/ PackageVersion]
-    commands --> config[config/ HarnessConfigLoader, HarnessConfigWriter]
+    commands --> config[config/ HarnessConfigFile]
     config -->|validates against| models[models/config/ HarnessConfig]
     config -->|raises| exceptions
     commands -.->|later tickets| modules[modules/]
@@ -88,9 +88,9 @@ flowchart LR
    distribution.
 4. **The errors.** [`exceptions/`](exceptions/README.md) holds the three roots, `SEException`, `SEError` (exit code `1`)
    and `SEInvalidModelException` (exit code `2`). The families of errors come with the tickets that raise them.
-5. **The configuration.** [`config/`](config/README.md) reads `harness.yaml` with `HarnessConfigLoader`, validates it
+5. **The configuration.** [`config/`](config/README.md) reads `harness.yaml` with `HarnessConfigFile`, validates it
    through the root model `HarnessConfig` of [`models/config/`](models/config/README.md), and writes it back with
-   `HarnessConfigWriter`, which refuses a credential before anything is written. Its refusals derive from `SEError`.
+   the same class, which refuses a credential before anything is written. Its refusals derive from `SEError`.
 6. **The registry.** [`registry/`](registry/README.md) scans the entry points of the groups `hscaffold.language-packs`,
    `hscaffold.git-hosts`, `hscaffold.pm-tools` and `hscaffold.ai-tools` with `EntryPointScanner`, checks that a class
    speaks the interface its kind requires with `ContractVerifier`, and hands the class to the command that asked for it

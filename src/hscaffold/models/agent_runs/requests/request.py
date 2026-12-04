@@ -1,0 +1,187 @@
+from __future__ import annotations
+
+# Standard library imports
+from typing import ClassVar, List, Optional
+
+# Third-party imports
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+
+# First-party imports
+from hscaffold.models.agent_runs.enums import AgentTier, AgentTool
+from hscaffold.models.agent_runs.requests.exceptions import (
+    SEAgentRequestInvalidPrompt,
+    SEAgentRequestInvalidTaskId,
+    SEAgentRequestInvalidTier,
+    SEAgentRequestInvalidTimeout,
+    SEAgentRequestInvalidTools,
+    SEAgentRequestInvalidWorktree,
+)
+
+
+class AgentRequest(BaseModel):
+    """What the engine asks an AI tool to do in one headless run.
+
+    Attributes:
+        TIMEOUT_S_MIN (ClassVar[int]): The smallest timeout, in seconds.
+        task_id (str): The identifier of the task the run is for.
+        tier (AgentTier): The capability tier asked for.
+        prompt (str): The instruction given to the agent.
+        tools (List[AgentTool]): The generic tools the agent may use.
+        worktree (str): The folder the agent works in.
+        timeout_s (int): The time the run may take, in seconds.
+
+    Notes:
+        - Only the subset of I-T06-01 that I-T05-01 pins is built now.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    TIMEOUT_S_MIN: ClassVar[int] = 1
+
+    task_id: str = Field(description="The identifier of the task the run is for.")
+    tier: AgentTier = Field(description="The capability tier asked for.")
+    prompt: str = Field(description="The instruction given to the agent.")
+    tools: List[AgentTool] = Field(default_factory=list, description="The generic tools the agent may use.")
+    worktree: str = Field(description="The folder the agent works in.")
+    timeout_s: int = Field(description="The time the run may take, in seconds.")
+
+    @field_validator("task_id", mode="before")
+    def validate_task_id(cls, value: JsonValue) -> str:
+        """Check that the task id is a non-empty string.
+
+        Args:
+            value (JsonValue): The raw task id.
+
+        Returns:
+            str: The stripped task id.
+
+        Raises:
+            SEAgentRequestInvalidTaskId: If the value is not a non-empty string.
+        """
+        if not isinstance(value, str) or not value.strip():
+            raise SEAgentRequestInvalidTaskId(
+                f"Invalid task_id: {value!r}.",
+                "Must be a non-empty string.",
+            )
+        return value.strip()
+
+    @field_validator("tier", mode="before")
+    def validate_tier(cls, value: JsonValue) -> AgentTier:
+        """Check that the tier is an ``AgentTier`` or its string value.
+
+        Args:
+            value (JsonValue): The raw tier.
+
+        Returns:
+            AgentTier: The tier.
+
+        Raises:
+            SEAgentRequestInvalidTier: If the value is not a tier.
+        """
+        if isinstance(value, AgentTier):
+            return value
+        if isinstance(value, str) and value in {tier.value for tier in AgentTier}:
+            return AgentTier(value)
+        raise SEAgentRequestInvalidTier(
+            f"Invalid tier: {value!r}.",
+            f"Must be one of {', '.join(tier.value for tier in AgentTier)}.",
+        )
+
+    @field_validator("prompt", mode="before")
+    def validate_prompt(cls, value: JsonValue) -> str:
+        """Check that the prompt is a non-empty string.
+
+        Args:
+            value (JsonValue): The raw prompt.
+
+        Returns:
+            str: The stripped prompt.
+
+        Raises:
+            SEAgentRequestInvalidPrompt: If the value is not a non-empty string.
+        """
+        if not isinstance(value, str) or not value.strip():
+            raise SEAgentRequestInvalidPrompt(
+                f"Invalid prompt: {value!r}.",
+                "Must be a non-empty string.",
+            )
+        return value.strip()
+
+    @field_validator("tools", mode="before")
+    def validate_tools(cls, value: Optional[JsonValue]) -> List[AgentTool]:
+        """Check that the tools are a list of distinct ``AgentTool`` members or their values.
+
+        Args:
+            value (Optional[JsonValue]): The raw tools.
+
+        Returns:
+            List[AgentTool]: The tools.
+
+        Raises:
+            SEAgentRequestInvalidTools: If the value is not such a list.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise SEAgentRequestInvalidTools(
+                f"Invalid tools: {value!r}.",
+                "Must be a list of tools.",
+            )
+        names = {tool.value for tool in AgentTool}
+        tools: List[AgentTool] = []
+        for item in value:
+            if isinstance(item, AgentTool):
+                tools.append(item)
+            elif isinstance(item, str) and item in names:
+                tools.append(AgentTool(item))
+            else:
+                raise SEAgentRequestInvalidTools(
+                    f"Invalid tools: {value!r}.",
+                    f"Must hold only {', '.join(sorted(names))}.",
+                )
+        if len(set(tools)) != len(tools):
+            raise SEAgentRequestInvalidTools(
+                f"Invalid tools: {value!r}.",
+                "Must hold each tool once.",
+            )
+        return tools
+
+    @field_validator("worktree", mode="before")
+    def validate_worktree(cls, value: JsonValue) -> str:
+        """Check that the worktree is a non-empty string.
+
+        Args:
+            value (JsonValue): The raw worktree.
+
+        Returns:
+            str: The stripped worktree.
+
+        Raises:
+            SEAgentRequestInvalidWorktree: If the value is not a non-empty string.
+        """
+        if not isinstance(value, str) or not value.strip():
+            raise SEAgentRequestInvalidWorktree(
+                f"Invalid worktree: {value!r}.",
+                "Must be a non-empty string.",
+            )
+        return value.strip()
+
+    @field_validator("timeout_s", mode="before")
+    def validate_timeout_s(cls, value: JsonValue) -> int:
+        """Check that the timeout is an integer of at least ``TIMEOUT_S_MIN``.
+
+        Args:
+            value (JsonValue): The raw timeout.
+
+        Returns:
+            int: The timeout, in seconds.
+
+        Raises:
+            SEAgentRequestInvalidTimeout: If the value is not such an integer.
+        """
+        if isinstance(value, bool) or not isinstance(value, int) or value < cls.TIMEOUT_S_MIN:
+            raise SEAgentRequestInvalidTimeout(
+                f"Invalid timeout_s: {value!r}.",
+                f"Must be an integer of at least {cls.TIMEOUT_S_MIN}.",
+            )
+        return value

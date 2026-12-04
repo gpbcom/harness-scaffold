@@ -24,7 +24,8 @@
 > through entry points. T0.09 delivers the terminal kit of [`terminal/`](terminal/README.md): one theme and one icon
 > set, the console, the prompts, the summaries and the progress tracker, with the rich or plain output and the
 > non-interactive mode. Every other folder holds an empty package, filled by the technical capability named in its row
-> below.
+> below. T1.01 adds [`managed/`](managed/README.md), the renderer of the templates and the text files, with its models in
+> [`models/managed/`](models/managed/README.md).
 
 ## 📑 Table of contents
 
@@ -67,6 +68,7 @@ It is built by [`pyproject.toml`](../../pyproject.toml), which declares the cons
 ```mermaid
 flowchart LR
     script[hscaffold console script] --> commands[commands/ HscaffoldCommand]
+    commands -.->|later tickets| managed[managed/ TemplateRenderer, TextFile]
     commands -->|version flag| terminal[terminal/ VersionFlag]
     commands -->|log set-up and error guard| errors[terminal/ LogSetup, ErrorReport]
     errors -->|raises and maps| exceptions[exceptions/ SEException roots]
@@ -95,7 +97,12 @@ flowchart LR
    `hscaffold.git-hosts`, `hscaffold.pm-tools` and `hscaffold.ai-tools` with `EntryPointScanner`, checks that a class
    speaks the interface its kind requires with `ContractVerifier`, and hands the class to the command that asked for it
    through `Registry`. Its models are in [`models/registry/`](models/registry/).
-7. **The folders still empty.** `orchestrator/`, `managed/`, `credentials/`, `modules/`, `packs/` and
+7. **The managed files.** [`managed/`](managed/README.md) fills a template with the validated `harness.yaml`:
+   `TemplateRenderer` finds the template by its id, renders every placeholder and writes the result, and `TextFile` is
+   the only code that reads and writes text, as UTF-8 with LF line ends and no byte order mark. The refusals derive from
+   `SEError` (`SETemplateError` and `SETextFileError`), and the models `Template` and `RenderedFile` are in
+   [`models/managed/`](models/managed/README.md). The manifest and the overrides come with later tickets.
+8. **The folders still empty.** `orchestrator/`, `credentials/`, `modules/`, `packs/` and
    `adapters/` hold only their package files. The dashed arrows above show where later tickets connect them, and are not
    built yet.
 
@@ -110,7 +117,7 @@ listed in the [graph report](.graphify/GRAPH_REPORT.md), which lists its communi
 the hubs of [`exceptions/`](exceptions/README.md), `HarnessConfig` is the root model of
 [`models/config/`](models/config/README.md), read and written by [`config/`](config/README.md), and `SecretMask` is the
 hub of [`terminal/`](terminal/README.md). The graphs of the folders are in their own READMEs: [`commands/`](commands/README.md),
-[`config/`](config/README.md), [`exceptions/`](exceptions/README.md) and [`terminal/`](terminal/README.md).
+[`config/`](config/README.md), [`exceptions/`](exceptions/README.md), [`managed/`](managed/README.md) and [`terminal/`](terminal/README.md).
 
 ## 📁 Structure
 
@@ -124,7 +131,7 @@ src/hscaffold/
 ├── config/                   # Reading, validating and writing harness.yaml (technical capability T1)
 ├── registry/                 # Discovery of packs and adapters through entry points (T1)
 ├── runnables/                # Runnable, AsyncRunnable and the generic RunnableFactory, as SimpleERP's (D36)
-├── managed/                  # Templates, rendering, manifest, overrides and drift (T7)
+├── managed/                  # Template rendering and text files (T1.01); manifest, overrides and drift later (T7)
 ├── credentials/              # Keyring and environment variables (T8)
 ├── orchestrator/             # Task graph, agent runs, worktrees, hand-offs and progress (T6)
 ├── modules/                  # The features: setup, adoption, lifecycle, specs, tickets, board, rules, qa (F1 to F8)

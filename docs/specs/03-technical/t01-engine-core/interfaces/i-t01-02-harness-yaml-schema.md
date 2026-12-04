@@ -39,7 +39,7 @@ A load or a validation never writes anything. `dump` is the only writer, and it 
 | `release` | `notes-dir`, `groups`, `first-version` | [F6](../../../02-functional/f06-board-gitflow-and-release/README.md) |
 | `qa` | The settings of the QA persona fleet | [F8](../../../02-functional/f08-qa-persona-fleet/README.md) |
 
-These are the only top-level keys. The sub-keys marked in a functional page as Proposed stay Proposed. A key ending `_key` names an entry of the keyring and never holds a secret ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+These are the only top-level keys. The sub-keys marked in a functional page as Proposed stay Proposed. A key ending `-key` names an entry of the keyring and never holds a secret ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 
 ## Errors
 

@@ -38,7 +38,7 @@ class TestConsole:
 
     def _bytes_console(self, encoding: str) -> Tuple[TerminalConsole, io.BytesIO]:
         buffer = io.BytesIO()
-        stdout = io.TextIOWrapper(buffer, encoding=encoding)
+        stdout = io.TextIOWrapper(buffer, encoding=encoding, newline="\n")
         probe = ModeProbe(environment={"TERM": "xterm-256color"}, stdout=stdout, stdin=io.StringIO())
         return TerminalConsole(probe=probe), buffer
 

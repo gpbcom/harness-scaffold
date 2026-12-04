@@ -53,6 +53,10 @@ tasks:
   project of its own: `backend`, `backend/shared`, `frontend`...) and `backend/models/importers.yaml`, which belong
   to no task: `ticket_tree.py integrate` redraws them (TKT-16, TKT-29). Its `done_when` is `python3
   .claude/scripts/docs/readmes.py check --folder <folder>` for each folder that is no container.
+  `check_plan.py` refuses a plan in which a README folder above its files that is no container has no single task
+  owning both its `README.md` and its `.graphify/`, or in which `pyproject.toml` and `uv.lock` (`package.json` and
+  `pnpm-lock.yaml`) belong to different tasks (LV-P0-02). A container's README text is left to the run: a task
+  blocked by it is given it then.
 - **Files:** list the exact files each task may create or change; two tasks of the same wave never share a file.
 - **Briefs:** each brief is self-contained: what to do, which specification pages and rules apply, the files, and
   `done_when` as a command or an observable result. Every brief links, as relative paths from the repository root,

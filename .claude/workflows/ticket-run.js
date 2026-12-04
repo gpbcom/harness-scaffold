@@ -329,13 +329,56 @@ function blockHandOffs(results, merge, label) {
 // the round ends (L-44). T1.45 (2026-12-03): a fixer blocked by four erp_ci folders no task owned was not held, so the
 // Verify phase ran a second 22-minute verifier round that could only fail the same way.
 const planChanges = []
-function holdUnowned(results, label) {
-  const stuck = results.filter(r => r.handOffRefused || (r.result && r.result.status === 'blocked')).flatMap(unownedBlockers)
+function stuckOf(results) {
+  return results.filter(r => r.handOffRefused || (r.result && r.result.status === 'blocked')).flatMap(unownedBlockers)
+}
+function holdUnowned(stuck, label) {
   for (const u of stuck) {
     planChanges.push(u)
     note(`${label}: ${u.file} blocks ${u.task} and no task of the plan owns it, plan change needed`, 'workflow', '⛔')
   }
   return new Set(stuck.map(u => u.task))
+}
+// LV-P0-02: a file no task of the plan owns that blocks a task is given to that task (ticket_tree.py adopt: appended
+// to its files in PLAN.md, with a ➕ event), and the task is retried once, instead of stopping the run for a plan change:
+// P0 stopped five times so, T0.06 and T0.07 on the README of a parent folder. A file another task owns, or another open
+// ticket holds, is refused and still stops the run; so does a file given once that blocks the same task again. A
+// derived file (a container's graph) blocks nothing: integrate redraws it. Returns the blockers that still stop the run.
+const given = new Set()
+async function adoptUnowned(stuck, label) {
+  const kept = stuck.filter(u => given.has(`${u.task}\n${u.file}`))
+  const byTask = {}
+  for (const u of stuck.filter(x => !kept.includes(x))) (byTask[u.task] = byTask[u.task] || []).push(u)
+  const ids = Object.keys(byTask)
+  if (!ids.length) return kept
+  const steps = ids.map((id, i) => ({
+    name: `adopt${i}`,
+    command: `python3 .claude/scripts/tickets/ticket_tree.py adopt --ticket ${ID} --task ${JSON.stringify(id)} ` +
+      [...new Set(byTask[id].map(u => u.file))].map(f => `--path ${JSON.stringify(f)}`).join(' '),
+  }))
+  const ran = await runSteps(HOME, steps, { phase: label, label: `adopt ${label}` })
+  ids.forEach((id, i) => {
+    const step = ran && ran[`adopt${i}`]
+    const verdict = step ? verdictOf(step, { exit: 0, quiet: false }) : null
+    const printed = verdict && verdict.passed ? jsonOf(verdict.problems) : null
+    if (!printed || !Array.isArray(printed.adopted)) { kept.push(...byTask[id]); return }
+    const refused = new Set((printed.refused || []).map(r => r.file))
+    const derived = new Set(printed.derived || [])
+    for (const a of printed.adopted) {
+      const t = tasks.find(x => x.id === a.task)
+      if (t && !t.files.includes(a.file)) t.files.push(a.file)
+    }
+    for (const u of byTask[id]) {
+      if (refused.has(u.file)) { kept.push(u); continue }
+      given.add(`${u.task}\n${u.file}`)
+      if (derived.has(u.file)) {
+        note(`${label}: ${u.file} blocked ${u.task}, a derived file that integrate redraws; ${u.task} retried once (TKT-16)`, 'ticket_tree.py', '🔄')
+      } else {
+        note(`${label}: ${u.file} blocked ${u.task} and no task owned it: given to ${u.task}, retried once (LV-P0-02)`, 'ticket_tree.py', '➕')
+      }
+    }
+  })
+  return kept
 }
 // L-44: the stop for a plan change, naming each file no task of the approved plan owns, the task it blocks and the
 // problem, and the change the person approves and records before /ticket-run again (TKT-11).
@@ -550,23 +593,30 @@ async function fixRound(items, label) {
   const handed = results.filter(r => !r.direct)
   collect(handed)
   await integrate(handed, label)
-  const held = holdUnowned(handed, label)
+  const stuck = stuckOf(handed)
+  const held = holdUnowned(await adoptUnowned(stuck, label), label)
+  const adopters = groups.filter(g => stuck.some(u => u.task === g.task.id) && !held.has(g.task.id))
+  for (const g of adopters) {
+    stuck.filter(u => u.task === g.task.id && !g.task.files.includes(u.file)).forEach(u => g.task.files.push(u.file))
+  }
   const blockers = blockersOf(results.filter(r => !held.has(r.task.id)))
-  if (!blockers.length) return
+  if (!blockers.length && !adopters.length) return
   const blocked = [...new Set(blockers.map(b => b.by))]
-  log(`${label}: ${blockers.length} file(s) of other tasks block ${blocked.map(t => t.id).join(', ')}; their owners fix them before the retry (TKT-19)`)
-  note(`${label}: ${blockers.length} blocking file(s) sent to their owners: ${blockers.map(b => b.file).join(', ')}`, 'workers', '🔁')
-  const owned = await runFixers(groupFixes(blockers.map(({ by, ...item }) => item)), label)
-  const ownedHanded = owned.filter(r => !r.direct)
-  collect(ownedHanded)
-  await integrate(ownedHanded, label)
-  holdUnowned(ownedHanded, label)
-  const retry = groups.filter(g => blocked.includes(g.task))
+  if (blockers.length) {
+    log(`${label}: ${blockers.length} file(s) of other tasks block ${blocked.map(t => t.id).join(', ')}; their owners fix them before the retry (TKT-19)`)
+    note(`${label}: ${blockers.length} blocking file(s) sent to their owners: ${blockers.map(b => b.file).join(', ')}`, 'workers', '🔁')
+    const owned = await runFixers(groupFixes(blockers.map(({ by, ...item }) => item)), label)
+    const ownedHanded = owned.filter(r => !r.direct)
+    collect(ownedHanded)
+    await integrate(ownedHanded, label)
+    holdUnowned(stuckOf(ownedHanded), label)
+  }
+  const retry = groups.filter(g => blocked.includes(g.task) || adopters.includes(g))
   log(`${label}: retrying ${retry.length} blocked fixer(s) once`)
   const again = (await runFixers(retry, label)).filter(r => !r.direct)
   collect(again)
   await integrate(again, label)
-  holdUnowned(again, label)
+  holdUnowned(stuckOf(again), label)
 }
 // TKT-19 (2026-12-01): a fix that needs a new path under the task's own folders (T1.40's entity_operations.py beside
 // K09's base classes, T1.42's K01 tests moved to a new modules/ sub-folder) no longer stops for a plan change.
@@ -736,7 +786,7 @@ for (let w = 1; w <= waveCount; w++) {
   if (!waveTasks.length) { log(`Wave ${w}/${waveCount}: nothing left`); continue }
   log(`Wave ${w}/${waveCount}: ${waveTasks.length} tasks`)
   let results = (await runTasks(waveTasks, 'Waves')).map(r => laterOnly(r, w))
-  const unowned = results.flatMap(unownedBlockers)
+  const unowned = await adoptUnowned(results.flatMap(unownedBlockers), `Wave ${w}`)
   const held = new Set(unowned.map(u => u.task))
   if (unowned.length) {
     log(`Wave ${w}: ${unowned.length} blocking file(s) no task of the plan owns, ${[...held].join(', ')} not retried (L-44): ${unowned.map(u => u.file).join(', ')}`)
@@ -781,16 +831,18 @@ for (let w = 1; w <= waveCount; w++) {
   // TKT-19: a hand-off integrate refused as a whole blocks its task. A path no task owns holds it for a plan change
   // (L-44); otherwise each path goes to its owner (a task of this wave or an earlier one, already integrated), then the
   // task is retried once and integrated again.
-  for (const u of results.filter(r => r.handOffRefused).flatMap(unownedBlockers)) {
+  for (const u of await adoptUnowned(results.filter(r => r.handOffRefused).flatMap(unownedBlockers), `Wave ${w}`)) {
     unowned.push(u)
     held.add(u.task)
     note(`Wave ${w}: ${u.file} blocks ${u.task} and no task of the plan owns it, plan change needed`, 'workflow', '⛔')
   }
   const refusedAgain = results.filter(r => r.handOffRefused && !held.has(r.task.id))
   if (refusedAgain.length) {
-    const sent = refusedAgain.flatMap(r => r.result.blocked_by.map(b => ({
-      file: b.file, check: 'a file that stops another task', detail: `${b.problem} (needed by the hand-off of ${r.task.id})`,
-    }))).filter(b => ownersOf({ file: b.file }).every(o => Number.isInteger(o.wave) && o.wave <= w))
+    const sent = refusedAgain.flatMap(r => r.result.blocked_by
+      .filter(b => !given.has(`${r.task.id}\n${normalise(b.file) || String(b.file)}`))
+      .map(b => ({
+        file: b.file, check: 'a file that stops another task', detail: `${b.problem} (needed by the hand-off of ${r.task.id})`,
+      }))).filter(b => ownersOf({ file: b.file }).every(o => Number.isInteger(o.wave) && o.wave <= w))
     if (sent.length) {
       log(`Wave ${w}: ${sent.length} file(s) of other tasks in refused hand-offs go to their owners before the retry (TKT-19)`)
       await fixRound(sent, 'Waves')

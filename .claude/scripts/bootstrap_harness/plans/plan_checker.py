@@ -11,6 +11,7 @@ from typing import ClassVar, List, Optional, Tuple
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.plans.plan_graph import PlanGraph
 from bootstrap_harness.plans.plan_interfaces import PlanInterfaces
+from bootstrap_harness.plans.plan_shared_files import PlanSharedFiles
 from bootstrap_harness.tickets.ticket_screens import TicketScreens
 
 
@@ -24,6 +25,7 @@ class PlanChecker:
         E2E_FILE (re.Pattern[str]): A file of a front end's Playwright tests.
         graph (PlanGraph): Checks the tasks and their waves.
         interfaces (PlanInterfaces): Checks the pinned interfaces.
+        shared (PlanSharedFiles): Checks the owners of the shared files: READMEs, graphs and lock files.
         screens (TicketScreens): Reads the screens of the plan's ticket.
         logger (Logger): Logger instance.
 
@@ -46,6 +48,7 @@ class PlanChecker:
         """
         self.graph = PlanGraph()
         self.interfaces = PlanInterfaces()
+        self.shared = PlanSharedFiles()
         self.screens = TicketScreens()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -125,5 +128,6 @@ class PlanChecker:
         problems.extend(self.graph.check_graph(data, min_parallel))
         problems.extend(self._check_screens(path, data))
         problems.extend(self.interfaces.check_interfaces(data))
+        problems.extend(self.shared.check_shared_files(path.parents[3], data))
         self.logger.info("Checked the plan %s: %d problems.", path, len(problems))
         return problems

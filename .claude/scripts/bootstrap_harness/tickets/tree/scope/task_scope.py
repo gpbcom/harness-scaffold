@@ -43,6 +43,9 @@ class TaskScope:
           applied as before (a lock file a manifest rewrote).
         - A task the plan does not know (a fix task named after a file no task owns) is not judged: its files are
           applied as before.
+        - **A file no task of the plan owns that a task needs is given to it by ``adopt``** (LV-P0-02): before, the
+          run stopped for a plan change (five stops in P0, T0.06 and T0.07 on the README of a parent folder). A file
+          another task owns, or one another open ticket holds, is never given.
         - The repository root is no folder of a task: a top-level file owns no folder. The ticket's own folder,
           ``docs/tickets/<ID>/``, is the ticket's, never judged.
     """
@@ -289,5 +292,47 @@ class TaskScope:
             len(verdict.added),
             len(verdict.sent),
             len(verdict.refused),
+        )
+        return verdict
+
+    def adopt(self, top: Path, ticket: str, task: str, paths: List[str]) -> ScopeVerdict:
+        """Judge the files a task needs that no task of the plan owns, to give them to it (LV-P0-02).
+
+        Args:
+            top (Path): The ticket's home.
+            ticket (str): The ticket ID.
+            task (str): The task that needs them, a fix task of several tasks included (``FIX-K01+K02``).
+            paths (List[str]): The files.
+
+        Returns:
+            ScopeVerdict: Under ``added``, each path given to the task (the first of a fix task's); under ``refused``,
+                each path another task of the plan or another open ticket holds, with it, or every path when the plan
+                does not know the task. A path the task already lists is in neither.
+        """
+        graph = self.plan_tasks(top, ticket)
+        mine = self.tasks_of(task, graph)
+        verdict = ScopeVerdict()
+        own = [entry for item in mine for entry in self._files(item)]
+        others = [item for item in graph if item not in mine]
+        for name in sorted(set(paths)):
+            if not mine:
+                verdict.refused[name] = ""
+                verdict.reasons[name] = f"{task} is no task of the plan of {ticket}"
+                continue
+            if any(self._covers(entry, name) for entry in own):
+                continue
+            owner = next((str(o.get("id")) for o in others if any(self._covers(e, name) for e in self._files(o))), "")
+            if owner:
+                verdict.refused[name] = owner
+                verdict.reasons[name] = f"owned by {owner}, which a fix round sends it to (TKT-19)"
+                continue
+            holder = self._holder(top, ticket, name)
+            if holder:
+                verdict.refused[name] = holder
+                verdict.reasons[name] = f"held by the open ticket {holder} (TKT-16)"
+                continue
+            verdict.added[name] = str(mine[0].get("id"))
+        self.logger.info(
+            "Adoption for %s of %s: %d paths given, %d refused.", task, ticket, len(verdict.added), len(verdict.refused)
         )
         return verdict

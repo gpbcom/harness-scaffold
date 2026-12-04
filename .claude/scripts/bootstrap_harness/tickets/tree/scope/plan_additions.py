@@ -21,6 +21,7 @@ class PlanAdditions:
 
     Attributes:
         EVENT (str): The event of one path added, with the path and the task.
+        ADOPTED (str): The event of one file no task owned, given to the task that needed it (LV-P0-02).
         RESULT (str): The result of that event.
         EVENT_TIME (str): The time format of an event row, to the minute.
         states (TicketStates): Finds the ticket's folder.
@@ -41,6 +42,7 @@ class PlanAdditions:
     """
 
     EVENT: ClassVar[str] = "Fixer added {path} to {task}"
+    ADOPTED: ClassVar[str] = "No task owned {path}: given to {task}"
     RESULT: ClassVar[str] = "\N{HEAVY PLUS SIGN} added"
     EVENT_TIME: ClassVar[str] = "%Y-%m-%d %H:%M"
 
@@ -71,13 +73,14 @@ class PlanAdditions:
     # Publicly Exposed Methods #
     ############################
 
-    def record(self, top: Path, ticket: str, added: Dict[str, str]) -> List[Dict[str, str]]:
+    def record(self, top: Path, ticket: str, added: Dict[str, str], event: str = EVENT) -> List[Dict[str, str]]:
         """Append each path to its task's files in ``PLAN.md``, render the plan again, and write one event per path.
 
         Args:
             top (Path): The ticket's home.
             ticket (str): The ticket ID.
             added (Dict[str, str]): Each path with the task it is added to.
+            event (str): The event of one path, ``EVENT`` or ``ADOPTED``, with ``{path}`` and ``{task}``.
 
         Returns:
             List[Dict[str, str]]: Each path added, with its ``task`` and ``file``, none when the task listed it.
@@ -109,7 +112,7 @@ class PlanAdditions:
         path.write_text(text, encoding="utf-8")
         when = time.strftime(self.EVENT_TIME)
         rows = [
-            EventRow(when, self.EVENT.format(path=entry["file"], task=entry["task"]), entry["agent"], self.RESULT)
+            EventRow(when, event.format(path=entry["file"], task=entry["task"]), entry["agent"], self.RESULT)
             for entry in recorded
         ]
         self.events.add_events(ticket, rows, folder / "PROGRESS.md")

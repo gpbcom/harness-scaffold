@@ -83,6 +83,7 @@ Usage (any command but start and handoff may run from the main checkout or from 
     python3 .claude/scripts/tickets/ticket_tree.py integrate --ticket T0.07 --task K01 [--task K02 ...] [--resolved]
     python3 .claude/scripts/tickets/ticket_tree.py integrate-team --ticket T1.13 --contract <file> --handoff <file> [--handoff ...]
     python3 .claude/scripts/tickets/ticket_tree.py track     --ticket T0.07 --path <file> [--path ...]   (coordinator only)
+    python3 .claude/scripts/tickets/ticket_tree.py adopt     --ticket T0.07 --task K07 --path <file> [--path ...]
     python3 .claude/scripts/tickets/ticket_tree.py diff      --ticket T0.07 [--from TREE] [--name-only]
     python3 .claude/scripts/tickets/ticket_tree.py changes   --ticket T0.07 [--write | --check]
     python3 .claude/scripts/tickets/ticket_tree.py docs      --ticket T0.07                 (prints nothing when all is well)
@@ -124,6 +125,10 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   worktree beside the main checkout. A conflict aborts the pick and sends the contract back to Draft for the
   architect (BR-F25-26); a clean run runs the contract's checks and records a candidate or a rejected one. It
   merges, pushes and resolves nothing. The record is ``<git common dir>/erp/<ID>/team/integration.json``.
+- ``adopt`` gives a task the files it needs that no task of ``PLAN.md`` owns (LV-P0-02): ``ticket-run.js`` runs it
+  for a task blocked by such a file, then retries the task once, instead of stopping for a plan change. Each file is
+  appended to the task's ``files`` and written in 📝 Events; a file another task owns or another open ticket holds is
+  listed under ``refused``, and a derived file under ``derived``.
 - ``track`` adds files the coordinator (the person's session, never a worker) changed in the home outside the plan,
   such as a backlog line in ``pyproject.toml``, to the ticket's own files, so that ``diff``, ``changes``, the
   verifier's clean tree and ``finish`` include them (TKT-5, TKT-19). It refuses a path that names no file, a worker
@@ -176,6 +181,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
         "finish",
         "follow-develop",
         "fixup",
+        "adopt",
     )
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
@@ -233,8 +239,10 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 command.add_argument("--resolved", action="append", default=[])
             if name in ("status", "prepare"):
                 command.add_argument("--brief", action="store_true")
-            if name == "track":
+            if name in ("track", "adopt"):
                 command.add_argument("--path", action="append", required=True)
+            if name == "adopt":
+                command.add_argument("--task", required=True)
             if name == "integrate-team":
                 command.add_argument("--contract", required=True)
                 command.add_argument("--handoff", action="append", required=True)
@@ -329,6 +337,8 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 return self._integrate_team(top, ticket, Path(args.contract).resolve(), handoffs)
             case "track":
                 return self.tracker.track(top, ticket, args.path), 0
+            case "adopt":
+                return self.integrator.adopt(top, ticket, args.task, args.path), 0
             case "diff":
                 return self.reads.diff(top, ticket, args.from_tree, args.name_only), 0
             case "changes":

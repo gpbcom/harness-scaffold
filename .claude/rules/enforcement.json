@@ -132,6 +132,11 @@
     "kind": "agent",
     "path": ".claude/agents/test-writer.md",
     "what": "proves its tests load before its hand-off and reports each expected import"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_plan/test_check_plan_shared_files.py",
+    "what": "check_plan.py refuses a plan whose project README folder has no single task owning its README.md and .graphify/, or whose root manifest and lock file belong to different tasks; a container's README is never required (LV-P0-02)"
    }
   ],
   "TKT-5": [
@@ -957,6 +962,16 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_whole_handoffs.py",
     "what": "an existing file another task owns is left out of a hand-off and sent to its owner while the rest is applied; a new path out of scope still refuses the whole hand-off (L-69)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
+    "what": "ticket_tree.py adopt gives a file no task owns to the blocked task in PLAN.md with its event, once, and refuses a file another task owns or another open ticket holds (LV-P0-02)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/blockers/test_adopted_blockers.py",
+    "what": "a task or a fixer blocked by a file no task owns is given it and retried once; a refused file, or one that blocks again, still stops the run for a plan change (LV-P0-02)"
    }
   ],
   "TKT-20": [

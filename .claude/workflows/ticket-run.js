@@ -70,6 +70,15 @@ const MERGE = {
         required: ['task', 'blocked_by'],
       },
     },
+    // L-69: the existing files of other tasks of the plan that integrate left out of an applied hand-off.
+    sent: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { task: { type: 'string' }, file: { type: 'string' }, owner: { type: 'string' }, problem: { type: 'string' } },
+        required: ['task', 'file', 'owner', 'problem'],
+      },
+    },
     tree: { type: 'string' },
     home: { type: 'string' },
     pull_request: { type: 'string' },
@@ -364,6 +373,7 @@ async function integrate(results, label) {
     merge = {
       integrated: printed.integrated, conflicts_resolved: [], blocked: refusedOf(printed),
       blocked_handoffs: Array.isArray(printed.blocked_handoffs) ? printed.blocked_handoffs : [], tree: String(printed.tree || ''),
+      sent: Array.isArray(printed.sent) ? printed.sent : [],
     }
     adoptAdded(printed)
   } else {
@@ -376,12 +386,16 @@ async function integrate(results, label) {
       `Resolve each conflict as your definition says (the .rej files by hand, then --resolved), then integrate the remaining tasks in order. ` +
       `ticket_tree.py prints a list "refused": the files another open ticket owns, never applied (TKT-16). Put every entry of it in blocked, as "<file> (owned by <owner>)". ` +
       `It also prints "blocked_handoffs": the hand-offs it refused as a whole, nothing of them applied (TKT-19). Copy every entry of it, as printed, into blocked_handoffs. ` +
+      `And it prints "sent": the files of other tasks it left out of a hand-off it applied (L-69). Copy every entry of it, as printed, into sent. ` +
       `Then run the quick checks for what the conflicting tasks changed (ruff check, mypy, or pnpm typecheck as relevant). Commit nothing (TKT-5).`),
       { agentType: 'integrator', schema: MERGE, phase: label, label: `integrator ${label}` },
     )
   }
   if (merge && merge.blocked.length) log(`Integrate (${label}): blocked or refused: ${merge.blocked.join(', ')}`)
   blockHandOffs(results, merge, label)
+  for (const s of (merge && merge.sent) || []) {
+    note(`Integrate (${label}): ${s.file} of ${s.owner} left out of the hand-off of ${s.task}, the rest applied; sent to ${s.owner}`, 'ticket_tree.py', '📨')
+  }
   note(`Integrate (${label})`, by, merge ? `✅ ${merge.integrated.length} integrated, ${merge.blocked.length} blocked, not committed` : '❌ failed')
   if (merge && /^[0-9a-f]{7,40}$/.test(merge.tree)) currentTree = merge.tree
   return merge
@@ -744,7 +758,17 @@ for (let w = 1; w <= waveCount; w++) {
     results = results.filter(r => (r.result && r.result.status === 'done') || held.has(r.task.id)).concat(again.map(r => laterOnly(r, w)))
   }
   collect(results)
-  await integrate(results, 'Waves')
+  const merged = await integrate(results, 'Waves')
+  // L-69: an existing file of another task that a hand-off changed was left out of it and the rest applied (T0.09:
+  // K16's fix lost twice with 42 snapshots of K17). Its owner, of this wave or an earlier one, makes the change if its
+  // own work needs it; a later wave's task writes that file anyway.
+  const sentBack = ((merged && merged.sent) || []).map(s => ({
+    file: s.file, check: 'a change another task made to this file', detail: s.problem,
+  })).filter(b => ownersOf({ file: b.file }).every(o => Number.isInteger(o.wave) && o.wave <= w))
+  if (sentBack.length) {
+    log(`Wave ${w}: ${sentBack.length} file(s) left out of hand-offs go to their owners (L-69)`)
+    await fixRound(sentBack, 'Waves')
+  }
   // TKT-19: a hand-off integrate refused as a whole blocks its task. A path no task owns holds it for a plan change
   // (L-44); otherwise each path goes to its owner (a task of this wave or an earlier one, already integrated), then the
   // task is retried once and integrated again.

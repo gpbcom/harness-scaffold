@@ -34,9 +34,13 @@ class TaskScope:
           does not list is added to it when it is new in the ticket (absent from the tree the worker started from),
           no other task of the plan and no other open ticket holds it, and the deepest folder above it that exists
           there is the folder of one of the task's files: that folder itself, or a new sub-folder of it.
-        - **Anything else the task does not list goes back, as before** (TKT-19): a file of another task of the plan,
-          and a new path outside the task's folders, are refused, never applied, and so is the rest of their hand-off
-          (``TicketIntegrator``). An existing file no task owns is applied as before (a lock file a manifest rewrote).
+        - **An existing file another task of the plan owns is sent to that task, and the rest is applied** (L-69):
+          T0.09's K16 changed 42 snapshots of K17 with its fix, and the whole hand-off was refused twice, its correct
+          fix lost. The owner's file was there before, so nothing applied can need it to load.
+        - **A new path the task may not add refuses the whole hand-off, as before** (TKT-19): a new file of another
+          task, a new path outside the task's folders or one another open ticket holds, never applied, and nor is the
+          rest (``TicketIntegrator``), since the applied code may import it (T1.12). An existing file no task owns is
+          applied as before (a lock file a manifest rewrote).
         - A task the plan does not know (a fix task named after a file no task owns) is not judged: its files are
           applied as before.
         - The repository root is no folder of a task: a top-level file owns no folder. The ticket's own folder,
@@ -254,6 +258,10 @@ class TaskScope:
             if any(self._covers(entry, name) for entry in own):
                 continue
             owner = next((str(o.get("id")) for o in others if any(self._covers(e, name) for e in self._files(o))), "")
+            if owner and name not in new:
+                verdict.sent[name] = owner
+                verdict.reasons[name] = f"owned by {owner}, not by {task}: sent to {owner} (TKT-19)"
+                continue
             if owner:
                 verdict.refused[name] = owner
                 verdict.reasons[name] = f"owned by {owner}, not by {task} (TKT-19)"
@@ -275,6 +283,11 @@ class TaskScope:
                 continue
             verdict.added[name] = str(home.get("id"))
         self.logger.info(
-            "Judged %s of %s: %d paths added, %d refused.", task, ticket, len(verdict.added), len(verdict.refused)
+            "Judged %s of %s: %d paths added, %d sent to their owner, %d refused.",
+            task,
+            ticket,
+            len(verdict.added),
+            len(verdict.sent),
+            len(verdict.refused),
         )
         return verdict

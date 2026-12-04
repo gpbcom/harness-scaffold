@@ -124,19 +124,26 @@ class TestTicketTreeFixerFiles:
         assert name not in own_paths(main)
         assert "Fixer added" not in progress(main)
 
-    @pytest.mark.parametrize("name", [REGISTRY, THING])
-    def test_a_path_another_task_owns_is_refused_with_its_owner(self, tmp_path: Path, name: str) -> None:
+    def test_a_new_path_another_task_owns_is_refused_with_its_owner(self, tmp_path: Path) -> None:
         main = planned_repo(tmp_path)
-        worker_writes(main, "w1", "K01", {name: "taken = 1\n"})
+        worker_writes(main, "w1", "K01", {REGISTRY: "taken = 1\n"})
         result = run_json(main, "integrate", "--task", "K01")
         assert result["refused"] == [
-            {"task": "K01", "file": name, "owner": "K02", "reason": "owned by K02, not by K01 (TKT-19)"}
+            {"task": "K01", "file": REGISTRY, "owner": "K02", "reason": "owned by K02, not by K01 (TKT-19)"}
         ]
         assert result["added"] == []
-        assert (main / name).is_file() is (name == THING)
-        if name == THING:
-            assert (main / name).read_text(encoding="utf-8") == "THING = 1\n"
-        assert name not in plan_files(main, "K01")
+        assert not (main / REGISTRY).exists()
+        assert REGISTRY not in plan_files(main, "K01")
+
+    def test_an_existing_file_another_task_owns_is_sent_to_its_owner(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        worker_writes(main, "w1", "K01", {THING: "taken = 1\n"})
+        result = run_json(main, "integrate", "--task", "K01")
+        assert result["refused"] == []
+        assert [(entry["file"], entry["owner"]) for entry in result["sent"]] == [(THING, "K02")]
+        assert result["added"] == []
+        assert (main / THING).read_text(encoding="utf-8") == "THING = 1\n"
+        assert THING not in plan_files(main, "K01")
 
     def test_a_new_path_another_open_ticket_holds_is_refused_with_that_ticket(self, tmp_path: Path) -> None:
         main = planned_repo(tmp_path)

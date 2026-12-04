@@ -21,6 +21,8 @@ class FailingFiles:
         IMAGE_TESTS (str): The folder of a package's image tests.
         ERROR_LINE (re.Pattern[str]): A line of pytest's failure explanation, which starts with ``E``.
         EXCERPT_MAX (int): The most characters kept of a line for one of the several files it names.
+        QUOTED (re.Pattern[str]): A string literal as pytest prints it, in single or double quotes.
+        ESCAPED_NEWLINE (str): The escape of a line end inside a printed string literal.
         logger (Logger): Logger instance.
 
     Notes:
@@ -31,6 +33,10 @@ class FailingFiles:
           offending file. Read as a list, it sent the failure to none of them. Each file named by a line that names
           several keeps only its own part of the line, from its path to the next file's, so that its fixer reads its
           own offence first.
+        - **A string that holds a line end is a file's text, and names no file** (L-68): a test that asserts a README
+          holds a heading has its whole text quoted on one ``E`` line, and the files that text mentions were sent the
+          failure (T0.11: ``mkdocs.yml``, ``pyproject.toml`` and ``uv.lock``, whose fixers were blocked on the
+          README). The file the test reads is still named, on the source line pytest prints above.
     """
 
     FAILING_FILES_MAX: ClassVar[int] = 10
@@ -40,6 +46,8 @@ class FailingFiles:
     IMAGE_TESTS: ClassVar[str] = "/tests/image/"
     ERROR_LINE: ClassVar[re.Pattern[str]] = re.compile(r"^E\s")
     EXCERPT_MAX: ClassVar[int] = 400
+    QUOTED: ClassVar[re.Pattern[str]] = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"")
+    ESCAPED_NEWLINE: ClassVar[str] = "\\n"
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the routing.
@@ -68,6 +76,23 @@ class FailingFiles:
         printed = [path for path in self.PRINTED_PATH.findall(line) if name.endswith("/" + path)]
         self.logger.debug("%s is printed from a package root in %d places.", name, len(printed))
         return line.index(printed[0]) if printed else -1
+
+    def _without_quoted_text(self, line: str) -> str:
+        """Return a line of output without the string literals that hold a line end: the text of a file, quoted.
+
+        Args:
+            line (str): A line of the output.
+
+        Returns:
+            str: The line, each such literal replaced by ``'...'``.
+        """
+        if self.ESCAPED_NEWLINE not in line:
+            return line
+        kept = self.QUOTED.sub(
+            lambda found: "'...'" if self.ESCAPED_NEWLINE in found.group(0) else found.group(0), line
+        )
+        self.logger.debug("Left out the quoted text of a line: %d of %d characters kept.", len(kept), len(line))
+        return kept
 
     def _excerpt(self, line: str, name: str, changed: List[str]) -> str:
         """Return the part of a line about one changed file, when the line names several (L-45).
@@ -129,7 +154,7 @@ class FailingFiles:
         """
         lines = [
             line
-            for line in out.splitlines()
+            for line in map(self._without_quoted_text, out.splitlines())
             if self.ERROR_LINE.match(line)
             or sum(self.names_file(line, name) for name in changed) <= self.LIST_LINE_FILES
         ]

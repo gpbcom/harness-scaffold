@@ -1,9 +1,12 @@
-"""Integrate never half-applies a hand-off: one path out of its task's scope and nothing of it is applied (TKT-19).
+"""Integrate never half-applies a hand-off with a new path out of its task's scope: nothing of it is applied (TKT-19).
 
 On 2026-12-01 T1.12 broke twice this way. K27 created ``api/v1/runs/run_problem_builder.py``, outside its files: its
 router importing that module was applied, the module was dropped, and the verifier met a ``ModuleNotFoundError``. A
 fixer renamed ``service/runs/`` to ``service/agent_run/`` (``R`` lines): its edits to the importers were applied, the
 renames were dropped, and six checks failed.
+
+An existing file of another task is different (L-69): in T0.09 K16's fix came with 42 snapshots of K17, the whole
+hand-off was refused twice and the fix was lost. That file is sent to its owner and the rest is applied.
 """
 
 from __future__ import annotations
@@ -101,13 +104,39 @@ class TestTicketTreeWholeHandoffs:
         assert "K01" not in integrated_tasks(main)
         assert blocked_files(result) == {"K01": [RENAMED]}
 
-    def test_a_hand_off_that_changes_another_task_s_file_applies_nothing(self, tmp_path: Path) -> None:
+    def test_a_hand_off_that_changes_an_existing_file_of_another_task_applies_the_rest(self, tmp_path: Path) -> None:
         main = planned_repo(tmp_path)
-        worker_writes(main, "w1", "K01", {BASE_SERVICE: "from erp_svc.other.thing import NEW\n", THING: "NEW = 2\n"})
+        fix = "class BaseService:\n    fixed = True\n"
+        worker_writes(main, "w1", "K01", {BASE_SERVICE: fix, THING: "THING = 2\n"})
+        result = run_json(main, "integrate", "--task", "K01")
+        assert (main / BASE_SERVICE).read_text(encoding="utf-8") == fix
+        assert (main / THING).read_text(encoding="utf-8") == "THING = 1\n"
+        assert result["integrated"] == ["K01"]
+        assert result["blocked_handoffs"] == []
+        assert result["refused"] == []
+        assert "K01" in integrated_tasks(main)
+        assert THING not in own_paths(main)
+
+    def test_the_file_sent_to_its_owner_names_the_change_to_read(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        worker_writes(main, "w1", "K01", {BASE_SERVICE: "class BaseService:\n    fixed = True\n", THING: "THING = 2\n"})
+        result = run_json(main, "integrate", "--task", "K01")
+        sent = result["sent"]
+        assert isinstance(sent, list)
+        assert [(entry["task"], entry["file"], entry["owner"]) for entry in sent] == [("K01", THING, "K02")]
+        kept = state_folder(main) / "applied" / "001-K01.patch"
+        assert str(kept) in str(sent[0]["problem"])
+        assert "THING = 2" in kept.read_text(encoding="utf-8")
+
+    def test_a_hand_off_with_a_new_path_out_of_scope_still_applies_nothing_and_lists_both(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        worker_writes(main, "w1", "K01", {BASE_SERVICE: IMPORTS_OUTSIDE, OUTSIDE: "x = 1\n", THING: "THING = 2\n"})
         result = run_json(main, "integrate", "--task", "K01")
         assert (main / BASE_SERVICE).read_text(encoding="utf-8") == SERVICE
         assert (main / THING).read_text(encoding="utf-8") == "THING = 1\n"
-        assert blocked_files(result) == {"K01": [THING]}
+        assert result["integrated"] == []
+        assert result["sent"] == []
+        assert blocked_files(result) == {"K01": [OUTSIDE, THING]}
 
     def test_an_in_scope_hand_off_is_applied_as_before(self, tmp_path: Path) -> None:
         main = planned_repo(tmp_path)

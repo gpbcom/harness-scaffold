@@ -62,6 +62,7 @@ happened, so that each problem is closed once and never met twice
 | [L-60](#l-60) | 2026-12-04 | Two convention rules refused every command class that logs | 🟢 Closed |
 | [L-61](#l-61) | 2026-12-04 | Agents wrote dashed banners and passed loggers down | 🟢 Closed |
 | [L-62](#l-62) | 2026-12-04 | Two test_enums.py files could not both be collected | 🟢 Closed |
+| [L-63](#l-63) | 2026-12-04 | A model validator without @classmethod failed ruff | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -598,4 +599,15 @@ happened, so that each problem is closed once and never met twice
   beside every enums.py and tests have no __init__.py
 - **Fix:** addopts gains --import-mode=importlib, as in SimpleERP's packages
 - **Test:** `tests/layout/test_pytest_settings.py`
+- **Rule:** [TKT-22](../../.claude/rules/tickets.md#tkt-22)
+
+### <a id="l-63"></a>L-63: A model validator without @classmethod failed ruff
+
+- **Status:** 🟢 Closed
+- **Seen:** T0.06 re-plan, 2026-12-04
+- **What happened:** D37 bans @classmethod, but ruff's classmethod-decorators listed only field_validator, so a
+  @model_validator taking cls got N805; the planner put the ruff change in a ticket task that held the models back
+- **Cause:** D37's conventions PR did not extend ruff's pep8-naming classmethod-decorators to pydantic.model_validator
+- **Fix:** classmethod-decorators lists pydantic.field_validator and pydantic.model_validator
+- **Test:** `tests/layout/test_ruff_settings.py`
 - **Rule:** [TKT-22](../../.claude/rules/tickets.md#tkt-22)

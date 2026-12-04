@@ -15,7 +15,7 @@ A coverage row maps one item of the code (a route, job, event, state or screen) 
 | `kind` | `route`, `job`, `event`, `state`, `screen` | Yes | A kind some language pack scans; the pack may declare more kinds (Proposed) | `route` |
 | `item` | Text | Yes | Name of the item as the scanner reads it | `POST /v1/imports` |
 | `evidence` | Link | Yes | A link to the item's file and line, written by the tool | `src/api/imports.py#L42` |
-| `covered_by` | IDs, a technical link or a decision | Yes, filled by a person or an agent | Spec IDs that exist; or `🛠️ technical: [page](link#anchor)` with an existing page and anchor; or `🚫 not specified: D<n>` with an existing decision | `UC-F3-04, BR-F3-02` |
+| `covered-by` | IDs, a technical link or a decision | Yes, filled by a person or an agent | Spec IDs that exist; or `🛠️ technical: [page](link#anchor)` with an existing page and anchor; or `🚫 not specified: D<n>` with an existing decision | `UC-F3-04, BR-F3-02` |
 | `owner` | `F<n>`, `T<nn>` or `unowned` | Yes | By the IDs the code cites most, else the longest folder of `specs.owners` above it, else `unowned` | `F3` |
 | `pack` | Text | Yes | The language pack whose scanner found it | `python` |
 

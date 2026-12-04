@@ -18,7 +18,7 @@ The item names the new person, the ticket's files and branch are theirs to conti
 
 ## Trigger
 
-`hscaffold ticket handover <ID> --to <person>` (Proposed), or `hscaffold ticket claim <ID> --take-over` by a person whose role has `take_over` ([E-F9-02](../../../02-functional/f09-team-collaboration/data/e-f9-02-role.md)).
+`hscaffold ticket handover <ID> --to <person>` (Proposed), or `hscaffold ticket claim <ID> --take-over` by a person whose role has `take-over` ([E-F9-02](../../../02-functional/f09-team-collaboration/data/e-f9-02-role.md)).
 
 ## Frequency
 
@@ -28,12 +28,12 @@ A few times per project phase.
 
 - The ticket is claimed, and not Done.
 - The receiver is an active person of the team.
-- For a hand-over: the caller is the claimant. For a take-over: the caller holds a role with `take_over`.
+- For a hand-over: the caller is the claimant. For a take-over: the caller holds a role with `take-over`.
 - The ticket's work is committed on its branch and pushed (Proposed): another clone can only continue from what the host holds.
 
 ## Postconditions
 
-- **Success:** the item names the receiver, the claim record keeps `handed_over_from`, and a line is added to `PROGRESS.md`.
+- **Success:** the item names the receiver, the claim record keeps `handed-over-from`, and a line is added to `PROGRESS.md`.
 - **Failure:** the claim is unchanged.
 
 ## Main flow
@@ -57,7 +57,7 @@ A few times per project phase.
 - **2b. The receiver is unknown or has left.** Refused with the list of active people.
 - **3a. Uncommitted or unpushed work.** The hand-over is refused and says what to commit or push, since Ben could not see it. `--leave-work` (Proposed) hands over anyway and notes it.
 - **4b. The tool is unreachable.** Nothing is written.
-- **1c. The caller holds no `take_over` role.** Refused.
+- **1c. The caller holds no `take-over` role.** Refused.
 
 ## Business rules
 
@@ -70,7 +70,7 @@ A few times per project phase.
 ## Commands and configuration
 
 - `hscaffold ticket handover <ID> --to <person>`, `hscaffold ticket release <ID>`, `hscaffold ticket claim <ID> --take-over` (Proposed).
-- `harness.yaml`: `team.people`, `team.roles` (the `take_over` flag).
+- `harness.yaml`: `team.people`, `team.roles` (the `take-over` flag).
 
 ## Files written
 
@@ -133,7 +133,7 @@ sequenceDiagram
 1. Given Ana holds a ticket, when she hands it to Ben, then the item names Ben and the record keeps `ana` as the previous claimant.
 2. Given Ben holds it, when Ana hands it over, then it is refused and names Ben.
 3. Given unpushed work, when a hand-over is made, then it is refused with what to push.
-4. Given a lead with `take_over`, when they take a ticket over, then the claim moves and the previous claimant is named on the item.
+4. Given a lead with `take-over`, when they take a ticket over, then the claim moves and the previous claimant is named on the item.
 5. Given a receiver who has left, when a hand-over is made, then it is refused.
 6. Given the three systems, when the same command runs, then the outcome is the same.
 
@@ -141,7 +141,7 @@ sequenceDiagram
 
 - The takeover is never silent: both people are named in the item and in `PROGRESS.md`.
 - One write to the tool, one read to check the branch.
-- Branch names come from `git.branch_prefixes`.
+- Branch names come from `git.branch-prefixes`.
 
 ## Related use cases
 

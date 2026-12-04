@@ -18,7 +18,7 @@ A ticket is a roadmap item `T<phase>.<nn>` with one folder of documents. The ent
 | `areas` | list of folders | yes | Derived from the plan's files, for the start rule | `["src/hscaffold/modules/tickets"]` |
 | `specs` | list of item IDs | yes, at least one | Each resolves to a page ([BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)) | `["UC-F5-01"]` |
 | `state` | enum | yes | See Lifecycle | `approved` |
-| `pull_request` | URL | after finish | Set by the Git host adapter | `https://host/org/repo/pull/42` |
+| `pull-request` | URL | after finish | Set by the Git host adapter | `https://host/org/repo/pull/42` |
 
 ## Relations
 

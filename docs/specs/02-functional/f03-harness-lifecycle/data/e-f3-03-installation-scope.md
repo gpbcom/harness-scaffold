@@ -13,7 +13,7 @@ An installation scope says where an AI coding tool's files are installed: the pr
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
 | `name` | enum | yes | `project` or `global` | `global` |
-| `tool` | string | yes | The AI coding tool (`ai_tools[].id` of `harness.yaml`) | `claude-code` |
+| `tool` | string | yes | The AI coding tool (`ai-tools[].id` of `harness.yaml`) | `claude-code` |
 | `root` | path | yes | Declared by the adapter for the scope | `~/.claude/` |
 | `supported` | boolean | yes | Whether the adapter declares the scope ([REQ-T05-06](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)) | `true` |
 | `kinds` | list | yes | The kinds of file that may be installed there, `repository-only` kinds excluded at global scope ([BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)) | `agent`, `skill` |
@@ -28,7 +28,7 @@ An installation scope says where an AI coding tool's files are installed: the pr
 
 ## Relations
 
-- Chosen in `harness.yaml` (`ai_tools[].scope`, [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
+- Chosen in `harness.yaml` (`ai-tools[].scope`, [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
 - Has one manifest ([E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)) and one overrides folder ([E-F3-02](../../../02-functional/f03-harness-lifecycle/data/e-f3-02-override.md)).
 - Governed by [BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md) and [BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md).
 
@@ -38,7 +38,7 @@ Chosen in the wizard or `harness.yaml`; installed by `upgrade`; changed by editi
 
 ## Where it is stored
 
-In `harness.yaml`, under `ai_tools`, as the entry's `scope` (default `project`, Proposed). The roots are declared by the adapters, not stored.
+In `harness.yaml`, under `ai-tools`, as the entry's `scope` (default `project`, Proposed). The roots are declared by the adapters, not stored.
 
 ## Format and validation
 

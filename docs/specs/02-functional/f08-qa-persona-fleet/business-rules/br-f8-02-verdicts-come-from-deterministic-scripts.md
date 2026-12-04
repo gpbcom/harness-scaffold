@@ -35,7 +35,7 @@ A usability scenario with a written rubric may be judged by an agent, and its on
 
 ## Configurable
 
-The number of re-runs and the quarantine threshold are configurable: `qa.retries` (Proposed, default 2) and `qa.quarantine_after` (Proposed, default twice in five runs). The rule that no verdict comes from an agent alone is not.
+The number of re-runs and the quarantine threshold are configurable: `qa.retries` (Proposed, default 2) and `qa.quarantine-after` (Proposed, default twice in five runs). The rule that no verdict comes from an agent alone is not.
 
 ## Open questions
 

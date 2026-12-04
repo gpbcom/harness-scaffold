@@ -16,7 +16,7 @@ A screenshot is the image of a mock-up, or of a running application's screen, at
 | `origin` | `mock-up` or `application` | Yes | `application` for [UC-F10-07](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md) | `mock-up` |
 | `screen`, `state` | ID, name | Yes | As [E-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md) | `S-F6-01`, `empty` |
 | `device`, `theme` | Names | Yes | Keys of the interface | `desktop`, `dark` |
-| `size_px` | Width and height | Yes | The device's size, as captured | `1440x900` |
+| `size-px` | Width and height | Yes | The device's size, as captured | `1440x900` |
 | `sources` | Fingerprint | Yes | The mock-up's fingerprint and the capture settings (fonts, clock, locale, engine version), kept in the manifest `gui-manifest.json` beside the folder (Proposed) | `sha256:41ab...` |
 | `account` | Test account name | Only if `origin` is `application` | Declared `kind: test` ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)) | `clerk-test` |
 

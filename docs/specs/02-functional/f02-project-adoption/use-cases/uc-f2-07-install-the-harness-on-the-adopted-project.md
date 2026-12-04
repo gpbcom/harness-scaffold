@@ -37,7 +37,7 @@ Once per adoption. Run again on an adopted project, it changes nothing ([REQ-T01
 
 ## Main flow
 
-1. The engine builds `harness.yaml` from the scan and the decisions: `languages`, `git`, `project_management` (as far as found), `ai_tools` and their scope ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)), and the modules chosen ([UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md) shape).
+1. The engine builds `harness.yaml` from the scan and the decisions: `languages`, `git`, `project-management` (as far as found), `ai-tools` and their scope ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)), and the modules chosen ([UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md) shape).
 2. The engine renders the files to install through the managed files engine ([REQ-T07-01](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)): the rule index, rule pages and enforcement registry for the confirmed rules, the agent and skill files, hooks and CI of the chosen modules.
 3. The engine compares each file to install with the project. A file that does not exist is new; a file that exists is a replacement.
 4. `hscaffold` shows the preview: new files, files to replace and their backup path ([REQ-T07-06](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md)), and asks for a confirmation ([BR-F2-01](../../../02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md)).
@@ -73,7 +73,7 @@ Reads [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extract
 
 ## Commands and configuration
 
-`hscaffold adopt`, `--yes` and `--dry-run` (Proposed). `harness.yaml` keys written: `project`, `languages`, `git`, `project_management`, `ai_tools`, `modules`, `rules` ([I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
+`hscaffold adopt`, `--yes` and `--dry-run` (Proposed). `harness.yaml` keys written: `project`, `languages`, `git`, `project-management`, `ai-tools`, `modules`, `rules` ([I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
 
 ## Files written
 
@@ -83,7 +83,7 @@ Reads [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extract
 
 ## Adapters involved
 
-The AI coding tool adapters of `ai_tools` ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)), the language packs found ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)), and the Git host adapter for its CI template ([I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)).
+The AI coding tool adapters of `ai-tools` ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)), the language packs found ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)), and the Git host adapter for its CI template ([I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)).
 
 ## AI involvement
 

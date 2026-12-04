@@ -40,7 +40,7 @@ Pull requests give every merge its CI run, its review trail and its issue, and G
 
 ## Configurable
 
-Partly. `git.main_branch`, `git.development_branch`, `git.branch_prefixes` and `git.automerge_label` name the branches, prefixes and label (all Proposed). A project may not switch the rule off: it may only choose the branch names. Which of the host's protections to also turn on is the team lead's choice, documented per host ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)). Several people: the shared configuration itself changes through a pull request ([BR-F9-05](../../../02-functional/f09-team-collaboration/business-rules/br-f9-05-the-shared-configuration-changes-only-through-a-pull-request.md)).
+Partly. `git.main-branch`, `git.development-branch`, `git.branch-prefixes` and `git.automerge-label` name the branches, prefixes and label (all Proposed). A project may not switch the rule off: it may only choose the branch names. Which of the host's protections to also turn on is the team lead's choice, documented per host ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)). Several people: the shared configuration itself changes through a pull request ([BR-F9-05](../../../02-functional/f09-team-collaboration/business-rules/br-f9-05-the-shared-configuration-changes-only-through-a-pull-request.md)).
 
 ## Open questions
 

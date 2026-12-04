@@ -34,7 +34,7 @@ A person may raise a limit and must write the reason in `rules.budget.reason` (P
 
 ## Configurable
 
-Yes: `rules.budget.session_bytes` and `rules.budget.index_bytes` (Proposed keys). The check itself cannot be switched off.
+Yes: `rules.budget.session-bytes` and `rules.budget.index-bytes` (Proposed keys). The check itself cannot be switched off.
 
 ## Open questions
 

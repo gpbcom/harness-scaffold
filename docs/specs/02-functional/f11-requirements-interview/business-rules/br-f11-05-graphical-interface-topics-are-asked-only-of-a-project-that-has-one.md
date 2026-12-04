@@ -6,7 +6,7 @@
 
 ## Statement
 
-The topics about screens, devices, themes and mock-ups are asked only of a project that has a graphical interface. For any other project they are `not_applicable`, with the reason "no graphical interface".
+The topics about screens, devices, themes and mock-ups are asked only of a project that has a graphical interface. For any other project they are `not-applicable`, with the reason "no graphical interface".
 
 ## Why
 
@@ -18,7 +18,7 @@ A command-line tool, a library or a back-end service has no screens to specify, 
 | --- | --- | --- |
 | `gui.interfaces` with one `kind: web` | Yes | Screen topics asked |
 | `gui.interfaces` with `kind: web` and `kind: mobile` | Yes | Screen topics asked, with the device topics of both |
-| No `gui.interfaces` | Yes | Screen topics `not_applicable` |
+| No `gui.interfaces` | Yes | Screen topics `not-applicable` |
 | The person answers "no interface", then asks a screen question | No | The question is not asked |
 | The project gains a web interface later | Yes | The screen topics become `pending` ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)) |
 | A native desktop interface | Yes | Asked, the capture of such interfaces being open ([Q13](../../../07-questions/q13-capture-of-native-desktop-applications.md)) |

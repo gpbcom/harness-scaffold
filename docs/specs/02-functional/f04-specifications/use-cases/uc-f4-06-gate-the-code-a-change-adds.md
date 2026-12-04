@@ -27,7 +27,7 @@ On every ticket and every pull request that changes source files.
 ## Preconditions
 
 - The specifications folder exists, and the coverage files of the owners already specified are present.
-- The base, the development branch of the project, is readable by Git (`git.development_branch`, Proposed key; for a project on plain Git, the local branch).
+- The base, the development branch of the project, is readable by Git (`git.development-branch`, Proposed key; for a project on plain Git, the local branch).
 - The language packs of the changed files declare their scanners.
 
 ## Postconditions

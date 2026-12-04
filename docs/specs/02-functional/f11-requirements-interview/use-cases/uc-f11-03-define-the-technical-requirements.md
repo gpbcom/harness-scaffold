@@ -14,7 +14,7 @@ The person answers the technical topics of the [question catalogue](../question-
 
 ## Goal
 
-Every technical topic is `answered`, `open` or `not_applicable` with its reason, and every harness answer is in `harness.yaml` with a valid value ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
+Every technical topic is `answered`, `open` or `not-applicable` with its reason, and every harness answer is in `harness.yaml` with a valid value ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
 
 ## Trigger
 
@@ -40,7 +40,7 @@ Once per project, then once per change of the stack ([UC-F11-06](../../../02-fun
 2. The tool asks one question with its options, the recommended one first. A language topic lists the packs of the registry, with the default toolchain of each ([D3](../../../06-decisions/product/d3-language-packs.md)).
 3. The person answers.
 4. The tool checks the answer against the model of `harness.yaml` when the topic has a key. A valid one is written to the record and to `harness.yaml` with the same value ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
-5. When the person says the project has a graphical interface, the tool turns on the topics of screens, devices, themes and mock-ups. When it has none, they are `not_applicable` ([BR-F11-05](../../../02-functional/f11-requirements-interview/business-rules/br-f11-05-graphical-interface-topics-are-asked-only-of-a-project-that-has-one.md), [D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md)).
+5. When the person says the project has a graphical interface, the tool turns on the topics of screens, devices, themes and mock-ups. When it has none, they are `not-applicable` ([BR-F11-05](../../../02-functional/f11-requirements-interview/business-rules/br-f11-05-graphical-interface-topics-are-asked-only-of-a-project-that-has-one.md), [D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md)).
 6. The tool goes on through the architecture, data, security, quality, delivery and operation topics, none of which sets a key, with the same questions and states as the functional part ([UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md)).
 7. At the end of each topic the tool summarises it and asks to confirm.
 8. When every technical topic has a state, the tool shows the coverage ([S-F11-02](../../../02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)), says what `harness.yaml` now holds, and says that `hscaffold init` will not ask it again ([FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
@@ -73,7 +73,7 @@ Once per project, then once per change of the stack ([UC-F11-06](../../../02-fun
 ## Commands and configuration
 
 - The skill `interview`, or `hscaffold interview [--topic <id>]` (Proposed).
-- `harness.yaml`, written by the interview (every key Proposed except those a phase page already names): `languages`, `git.host`, `git.main_branch`, `git.development_branch`, `project_management.tool`, `ai_tools`, `modules.*`, `team.*`, `gui.*` (Proposed: `gui.interfaces[]` with each interface's `name` and `kind`, web, mobile or desktop, absent for none).
+- `harness.yaml`, written by the interview (every key Proposed except those a phase page already names): `languages`, `git.host`, `git.main-branch`, `git.development-branch`, `project-management.tool`, `ai-tools`, `modules.*`, `team.*`, `gui.*` (Proposed: `gui.interfaces[]` with each interface's `name` and `kind`, web, mobile or desktop, absent for none).
 
 ## Files written
 
@@ -155,7 +155,7 @@ sequenceDiagram
 3. Given an invalid value for a key, when it is typed, then the field, the value and the expected values are printed, and neither file changes.
 4. Given an answer that looks like a token, when it is typed, then it is refused and not written to any file.
 5. Given the answer "later" to a harness topic, when the interview ends, then `harness.yaml` holds no key for it and the init wizard asks it.
-6. Given a project with no graphical interface, when the technical part runs, then the screens, devices, themes and mock-up topics are `not_applicable` and no `gui` key beyond the empty list is written.
+6. Given a project with no graphical interface, when the technical part runs, then the screens, devices, themes and mock-up topics are `not-applicable` and no `gui` key beyond the empty list is written.
 7. Given a language pack added to the registry, when the languages topic is shown, then the pack is an option with its default toolchain.
 8. Given `harness.yaml` written by the interview, when it is loaded by the model, then it is valid, and writing it twice gives the same bytes.
 

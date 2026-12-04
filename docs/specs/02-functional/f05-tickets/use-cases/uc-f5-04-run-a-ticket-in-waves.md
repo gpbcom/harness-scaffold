@@ -43,7 +43,7 @@ Once per ticket, plus once per stop or fix. A ticket's re-run continues where it
 2. The engine runs the gate: plan approved, start rule, paths of the plan, tool available. A failed gate stops the run before any agent starts.
 3. The engine puts the main checkout on the shared work branch and records the ticket's own files and its journal ([E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)).
 4. It reads the journal and skips every task listed as integrated.
-5. For each wave in order, it creates one worktree beside the main checkout for each task and starts the task's agent through the AI tool adapter, on the tier of its kind ([BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)), at most `orchestrator.max_agents` at once ([BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
+5. For each wave in order, it creates one worktree beside the main checkout for each task and starts the task's agent through the AI tool adapter, on the tier of its kind ([BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)), at most `orchestrator.max-agents` at once ([BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
 6. Each worker copies the ticket's uncommitted work into its worktree, changes only its task's files, loads its tests when it writes tests, and hands off an uncommitted patch ([BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md), [E-F5-04](../../../02-functional/f05-tickets/data/e-f5-04-hand-off.md)).
 7. After the wave, the engine integrates the patches in task order into the main checkout, adds the files to the ticket's own files, removes the worktrees and records the task ids in the journal.
 8. The engine prints a progress report every two minutes meanwhile ([UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)).
@@ -52,7 +52,7 @@ Once per ticket, plus once per stop or fix. A ticket's re-run continues where it
 ## Alternative flows
 
 1. At step 4, every task is integrated: the run goes straight to the done check.
-2. At step 6, a worker is blocked by a file another task owns (most often a test with a wrong import): it hands off what it did, reports `blocked` and lists the files in `blocked_by`. The engine sends each file to its owner as a fix, integrates the fix and retries the blocked task once.
+2. At step 6, a worker is blocked by a file another task owns (most often a test with a wrong import): it hands off what it did, reports `blocked` and lists the files in `blocked-by`. The engine sends each file to its owner as a fix, integrates the fix and retries the blocked task once.
 3. At step 6, a fixer adds a new file under its task's own folders: the engine integrates it, appends it to the task's `files`, logs it, and the approval stays.
 4. At step 5, the machine is over a limit: the next agent waits and the report says so ([BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
 5. The AI tool has no headless mode (Cursor, [Q9](../../../07-questions/q9-cursor-headless-runs.md)): the run is reported degraded or refused, as the tool's adapter says ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
@@ -85,7 +85,7 @@ Once per ticket, plus once per stop or fix. A ticket's re-run continues where it
 ## Commands and configuration
 
 - `hscaffold ticket run <ID>`, option `--force` to start despite the start rule on the person's word (logged in `PROGRESS.md`).
-- `harness.yaml`: `orchestrator.max_agents` (default 8, Proposed), `orchestrator.max_cpu_percent`, `orchestrator.max_memory_percent` (Proposed), `ai_tools`, `git.development_branch`.
+- `harness.yaml`: `orchestrator.max-agents` (default 8, Proposed), `orchestrator.max-cpu-percent`, `orchestrator.max-memory-percent` (Proposed), `ai-tools`, `git.development-branch`.
 
 ## Files written
 
@@ -169,7 +169,7 @@ sequenceDiagram
 
 1. Given a sample ticket with a three-wave approved plan and a stand-in AI tool, when `hscaffold ticket run <ID>` runs, then its files are in the working tree uncommitted and the journal lists every task as integrated.
 2. Given a plan with two tasks owning one file in one wave, when the run starts, then the two tasks never run together.
-3. Given an approved plan and a wave of ten tasks with `orchestrator.max_agents` at 8, when the wave runs, then never more than eight agents run at once.
+3. Given an approved plan and a wave of ten tasks with `orchestrator.max-agents` at 8, when the wave runs, then never more than eight agents run at once.
 4. Given a task that writes tests, when its worker hands off, then the tests load, or the only error is an import of code the pinned interface names.
 5. Given a worker that commits, when the engine sees the call, then it is refused and an event is logged.
 6. Given a run that ends, passes or fails, when it returns, then no worktree and no temporary file of the run is left.

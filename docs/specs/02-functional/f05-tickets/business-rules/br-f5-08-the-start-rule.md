@@ -37,7 +37,7 @@ Tickets share the main checkout, each with its own files. Two tickets on one fil
 
 ## Configurable
 
-The areas come from the language packs and the layout of the project. The rule is not configurable, but how many tickets it lets run at once is: as many as it allows by default, capped by `tickets.max_running` (Proposed) if the team sets it ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Across machines see [BR-F9-04](../../../02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md).
+The areas come from the language packs and the layout of the project. The rule is not configurable, but how many tickets it lets run at once is: as many as it allows by default, capped by `tickets.max-running` (Proposed) if the team sets it ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Across machines see [BR-F9-04](../../../02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md).
 
 ## Open questions
 

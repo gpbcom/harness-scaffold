@@ -76,8 +76,8 @@ After each merge, and weekly on an active repository.
 ## Commands and configuration
 
 - `hscaffold board branches` and `hscaffold board prune [--dry-run] [--rebase-live]` (names and the option Proposed).
-- `git.main_branch`, `git.development_branch`, `git.branch_prefixes` (Proposed).
-- `board.backup_dir`: where the bundle is written, `.git/hscaffold/backups/` by default (Proposed).
+- `git.main-branch`, `git.development-branch`, `git.branch-prefixes` (Proposed).
+- `board.backup-dir`: where the bundle is written, `.git/hscaffold/backups/` by default (Proposed).
 
 ## Files written
 

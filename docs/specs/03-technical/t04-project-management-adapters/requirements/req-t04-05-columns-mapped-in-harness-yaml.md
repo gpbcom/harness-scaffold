@@ -6,7 +6,7 @@
 
 ## Statement
 
-The engine must read the mapping of the six ticket states (Backlog, Ready, Planned, Running, In review, Done) to the tool's columns from `project_management.columns` in `harness.yaml`, and every adapter must use it for every move, a creation and a read.
+The engine must read the mapping of the six ticket states (Backlog, Ready, Planned, Running, In review, Done) to the tool's columns from `project-management.columns` in `harness.yaml`, and every adapter must use it for every move, a creation and a read.
 
 ## Why
 
@@ -14,7 +14,7 @@ The harness works in six ticket states and cannot rename a team's columns ([BR-F
 
 ## Acceptance criteria
 
-1. Given `project_management.columns` with one entry per state (keys `backlog`, `ready`, `planned`, `running`, `in_review`, `done`, Proposed), when the file is loaded, then each is a non-empty name and an unknown state is refused ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
+1. Given `project-management.columns` with one entry per state (keys `backlog`, `ready`, `planned`, `running`, `in-review`, `done`, Proposed), when the file is loaded, then each is a non-empty name and an unknown state is refused ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 2. Given no mapping, when the file is loaded, then the six default names are used (Backlog, Ready, Planned, Running, In review, Done) (Proposed).
 3. Given a mapped column that the tool lacks, when `hscaffold doctor` runs, then it fails and names the state and the column, and no move is made.
 4. Given two states mapped to one column, when `doctor` runs, then the merge is reported and allowed ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)).

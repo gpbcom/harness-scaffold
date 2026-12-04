@@ -72,7 +72,7 @@ Once per project, and once more for each resume.
 ## Commands and configuration
 
 - `hscaffold init` and `hscaffold init --config harness.yaml`.
-- The step list is built from `languages`, `git`, `ai_tools` and `modules`.
+- The step list is built from `languages`, `git`, `ai-tools` and `modules`.
 
 ## Files written
 

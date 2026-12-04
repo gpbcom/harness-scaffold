@@ -20,7 +20,7 @@ A tester that has read the code tests the code, not what the product promises. T
 | The agent calls the product's public API from its OpenAPI contract in the specifications | Passes |
 | The agent opens the product's repository, a build file or a database schema | Fails: denied by the runner and the tool's deny rules |
 | A graphical agent opens the browser's developer tools or the page source | Fails: forbidden by its protocol, a finding that cites code is refused by triage |
-| The specification export holds a source-code file | Fails: the run is refused as `aborted_isolation` |
+| The specification export holds a source-code file | Fails: the run is refused as `aborted-isolation` |
 | A planted canary string is found in a run output | Fails: isolation incident |
 | A bug report describes behaviour and quotes the specification | Passes |
 | A bug report guesses at the implementation | Fails: refused |

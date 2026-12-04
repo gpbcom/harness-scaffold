@@ -72,7 +72,7 @@ At least once per run, and once more after each fix round and after the person's
 ## Commands and configuration
 
 - `hscaffold ticket run <ID>` (the step is part of the run), `hscaffold ticket check <ID>` (Proposed).
-- `harness.yaml`: `languages` and their packs, `orchestrator.heavy_slots` (heavy runs at once, default 2, Proposed), `git.development_branch`.
+- `harness.yaml`: `languages` and their packs, `orchestrator.heavy-slots` (heavy runs at once, default 2, Proposed), `git.development-branch`.
 
 ## Files written
 
@@ -150,7 +150,7 @@ sequenceDiagram
 
 ## Non-functional notes
 
-- Heavy runs are limited by `orchestrator.heavy_slots` so that two tickets never saturate the machine.
+- Heavy runs are limited by `orchestrator.heavy-slots` so that two tickets never saturate the machine.
 - The clean tree is on disk beside the main checkout, never in a memory file system.
 - Every output is plain text and holds no secret.
 

@@ -76,7 +76,7 @@ Once per epic or phase, and again for tickets that wait for prerequisites.
 ## Commands and configuration
 
 - `hscaffold ticket plan|approve|run <refs>`, `hscaffold ticket next <refs>` (the tickets that may start now, Proposed).
-- `harness.yaml`: `orchestrator.max_agents` (shared by every ticket running), `project_management` (issue references).
+- `harness.yaml`: `orchestrator.max-agents` (shared by every ticket running), `project-management` (issue references).
 
 ## Files written
 
@@ -158,7 +158,7 @@ sequenceDiagram
 ## Non-functional notes
 
 - The machine is never saturated: limits on agents, CPU and memory are shared by every running ticket.
-- A group of a phase can hold dozens of tickets: the plan step starts them in batches within `orchestrator.max_agents` (Proposed).
+- A group of a phase can hold dozens of tickets: the plan step starts them in batches within `orchestrator.max-agents` (Proposed).
 - Issue references work only with a project-management adapter that has them.
 
 ## Related use cases

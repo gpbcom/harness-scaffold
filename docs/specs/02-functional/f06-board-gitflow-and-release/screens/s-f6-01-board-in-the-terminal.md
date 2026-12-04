@@ -67,7 +67,7 @@ The screen takes no key: it prints and ends. The options are `--sync`, `--plain`
 
 ## Non-interactive mode
 
-The screen is the same, as plain text, with no colour or cursor control. `--json` prints the board as JSON, and the `harness.yaml` keys `project_management.tool` and `project_management.columns` replace any question ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)).
+The screen is the same, as plain text, with no colour or cursor control. `--json` prints the board as JSON, and the `harness.yaml` keys `project-management.tool` and `project-management.columns` replace any question ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)).
 
 ## Narrow terminals and plain output
 

@@ -72,9 +72,9 @@ The same step with an answer from the interview (Proposed):
 | Languages | multiple choice | Python | Packs of the registry ([UC-F1-02](../../../02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md)) |
 | Git host | single choice | GitHub | `git.host` ([UC-F1-03](../../../02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md)) |
 | Branch names | text, two | `main`, `develop` | Valid, different ([UC-F1-03](../../../02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md)) |
-| Project-management tool | single choice | Follows the host | `project_management.tool` |
+| Project-management tool | single choice | Follows the host | `project-management.tool` |
 | Site, project | text | empty | Only for a tool that needs them; never a token ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)) |
-| AI coding tools | multiple choice | Tools found on the path | `ai_tools` ([UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md)) |
+| AI coding tools | multiple choice | Tools found on the path | `ai-tools` ([UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md)) |
 | Scope, per tool | single choice | project | Only for tools that support both |
 | Modules | multiple choice | tickets, specs, board, rules | `modules` ([UC-F1-05](../../../02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md)) |
 

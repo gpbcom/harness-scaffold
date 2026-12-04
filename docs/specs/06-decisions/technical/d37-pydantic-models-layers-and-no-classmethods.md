@@ -35,4 +35,4 @@ The owner, on 2026-12-04, reviewing the first runs of T0.06 and T0.07: the model
 
 ---
 
-⬅️ [D36 SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md) · ⬆️ [Up](README.md)
+⬅️ [D36 SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md) · ⬆️ [Up](README.md) · ➡️ [D38 Data names in kebab-case, Python names in snake_case](d38-kebab-case-data-names.md)

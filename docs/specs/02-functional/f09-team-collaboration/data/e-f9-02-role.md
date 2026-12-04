@@ -19,7 +19,7 @@ Under `team.roles` and `team.approvers` in `harness.yaml`. Key names are Propose
 | `approvers.plan` | list of role `name` | yes | The roles that approve a plan ([UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)). Under `team.approvers` | `["lead"]` |
 | `approvers.push` | list of role `name` | yes | The roles that approve a push after the code review ([UC-F5-07](../../../02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)) | `["lead", "reviewer"]` |
 | `approvers.release` | list of role `name` | yes | The roles that approve a release ([UC-F6-06](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md)) | `["release-manager"]` |
-| `take_over` | boolean | no | Whether the role may take a claim over. Default `false`, `true` for `lead` | `true` |
+| `take-over` | boolean | no | Whether the role may take a claim over. Default `false`, `true` for `lead` | `true` |
 
 ## Relations
 

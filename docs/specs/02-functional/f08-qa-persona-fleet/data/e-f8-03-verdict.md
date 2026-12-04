@@ -12,12 +12,12 @@ A verdict is what the fleet concludes: a script result, a persona's verdict and 
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `run_id` | string | yes | `<release>-<run-key>-a<attempt>` | `1.4-7c21e0a94b1f-a1` |
-| `run_key` | string | yes | First 12 hex characters of a SHA-256 of the release, build identifier, specification export checksum, fleet version and seed version | `7c21e0a94b1f` |
-| `script_results` | list | yes | Per scenario: id, status (`pass`, `fail`, `flaky`), attempts, failed `then` index, evidence paths | |
-| `persona_verdicts` | map persona id to verdict | yes | `usable`, `usable_with_workarounds`, `not_usable`, `not_applicable` | `usable` |
+| `run-id` | string | yes | `<release>-<run-key>-a<attempt>` | `1.4-7c21e0a94b1f-a1` |
+| `run-key` | string | yes | First 12 hex characters of a SHA-256 of the release, build identifier, specification export checksum, fleet version and seed version | `7c21e0a94b1f` |
+| `script-results` | list | yes | Per scenario: id, status (`pass`, `fail`, `flaky`), attempts, failed `then` index, evidence paths | |
+| `persona-verdicts` | map persona id to verdict | yes | `usable`, `usable-with-workarounds`, `not-usable`, `not-applicable` | `usable` |
 | `provisional` | list of persona ids | no | Personas not approved ([E-F8-01](../../../02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)) | `[]` |
-| `release_status` | `pass`, `pass_with_findings`, `blocked` or `aborted` | yes | By the rules below | `blocked` |
+| `release-status` | `pass`, `pass-with-findings`, `blocked` or `aborted` | yes | By the rules below | `blocked` |
 | `degraded` | boolean | yes | True without a test-environment contract; the status cannot be `pass` | `false` |
 | `counts` | object | yes | Findings by kind and severity | `{bug: {S1: 1}}` |
 | `coverage` | object | yes | Delivered items with an accepted scenario, over delivered items | `0.88` |
@@ -28,11 +28,11 @@ The rules:
 | Verdict | Rule (Proposed defaults, from the design) |
 | --- | --- |
 | `usable` | The persona's day-in-the-life mission succeeded and no S1 or S2 bug is open on its delivered items |
-| `usable_with_workarounds` | The mission succeeded or partly, with workaround friction or S2 bugs, and no S1 |
-| `not_usable` | The mission failed or was blocked, or any S1 bug is open on its delivered items |
-| `not_applicable` | No delivered item for this persona |
+| `usable-with-workarounds` | The mission succeeded or partly, with workaround friction or S2 bugs, and no S1 |
+| `not-usable` | The mission failed or was blocked, or any S1 bug is open on its delivered items |
+| `not-applicable` | No delivered item for this persona |
 | `pass` | No open S1 bug and every applicable persona usable |
-| `pass_with_findings` | No open S1 bug and some persona usable with workarounds |
+| `pass-with-findings` | No open S1 bug and some persona usable with workarounds |
 | `blocked` | Any open S1 bug on delivered items or any applicable persona not usable |
 | `aborted` | The run stopped for its environment or an isolation incident |
 
@@ -47,11 +47,11 @@ Written once at the end of a run and never edited. A run again with `--force` wr
 
 ## Where it is stored
 
-`<qa.runs_dir>/<run-id>/verdicts.json` in the project, with the run folder (Proposed). Whether `blocked` stops a release is the project's decision, taken in its release rules, not the fleet's.
+`<qa.runs-dir>/<run-id>/verdicts.json` in the project, with the run folder (Proposed). Whether `blocked` stops a release is the project's decision, taken in its release rules, not the fleet's.
 
 ## Format and validation
 
-JSON, UTF-8. A model refuses a `pass` when `degraded` is true, a status that disagrees with the findings under the rules above, and a missing `run_key`. A JSON Schema and an example ship with the module (T8.01).
+JSON, UTF-8. A model refuses a `pass` when `degraded` is true, a status that disagrees with the findings under the rules above, and a missing `run-key`. A JSON Schema and an example ship with the module (T8.01).
 
 ## Used by
 

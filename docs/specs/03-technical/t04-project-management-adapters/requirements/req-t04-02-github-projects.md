@@ -16,7 +16,7 @@ GitHub Projects is the board of SimpleERP's harness. It is the first tool of [D6
 
 1. Given a recorded GitHub GraphQL API, when the contract suite runs, then the adapter passes it on Windows, macOS and Linux.
 2. Given the roadmap, when the board is created, then a project exists with one issue per phase, epic and ticket, each added to it, titled with its roadmap ID, with its labels (`phase:<id>`) and its milestone.
-3. Given a ticket, when it is moved, then the project's status field gets the column of `project_management.columns` for its state ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
+3. Given a ticket, when it is moved, then the project's status field gets the column of `project-management.columns` for its state ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
 4. Given an epic and its tickets, when they are linked, then the parent link is the tool's own (a sub-issue link where the repository has it, else a task list, Proposed), and each prerequisite is a "blocked by" mention (Proposed).
 5. Given a column that the project's status field lacks, when `doctor` runs, then it names the state and the column ([UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
 6. Given the board is created twice, when the second run ends, then no issue or project item is duplicated.

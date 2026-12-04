@@ -26,22 +26,22 @@ Once when the first interview ends, then after each revisit ([UC-F11-06](../../.
 
 ## Preconditions
 
-- The record exists and every topic has a state other than `pending` or `in_progress` ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
+- The record exists and every topic has a state other than `pending` or `in-progress` ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
 - The person who confirms can write to the project.
 
 ## Postconditions
 
 - **Success:** the record's status is `confirmed`, with the date and the name of the person who confirmed it. Each confirmed proposal is `answered`, with its source kept. Each open topic stays `open` with its reason, and is passed to the generation as an open question.
-- **Failure or stop:** the record stays `draft` or `in_review`, and every answer already given stays.
+- **Failure or stop:** the record stays `draft` or `in-review`, and every answer already given stays.
 
 ## Main flow
 
 1. The person asks for the review.
-2. The tool refuses to go on if a topic is `pending` or `in_progress`, and lists them. Otherwise it shows the coverage ([S-F11-02](../../../02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)): the number of topics per state, the technical coverage of the catalogue and the keys written to `harness.yaml`.
-3. The tool sets the record's status to `in_review`.
+2. The tool refuses to go on if a topic is `pending` or `in-progress`, and lists them. Otherwise it shows the coverage ([S-F11-02](../../../02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)): the number of topics per state, the technical coverage of the catalogue and the keys written to `harness.yaml`.
+3. The tool sets the record's status to `in-review`.
 4. The tool lists each proposal, with its source, and asks for each: confirm, change, or reject ([BR-F11-03](../../../02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)). It offers "confirm all proposals from the adoption scan" for an existing project, after showing them (Proposed).
 5. The tool lists each open topic with its reason and asks whether to answer it now, keep it open or mark it not applicable.
-6. The tool lists each `not_applicable` topic with its reason, in one view, for a last look.
+6. The tool lists each `not-applicable` topic with its reason, in one view, for a last look.
 7. The tool shows the decisions table of the record, one line per decision, and asks the person to confirm the record.
 8. On confirmation the tool writes the status `confirmed`, the date and the name, and the line "Next step" naming the generation of the specifications ([UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)) and `hscaffold init` ([UC-F1-01](../../../02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md)).
 
@@ -50,16 +50,16 @@ Once when the first interview ends, then after each revisit ([UC-F11-06](../../.
 - **4a. A proposal is changed.** The tool asks the new answer as a normal question and records it as given by the person ([UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md)).
 - **4b. A proposal is rejected.** The topic becomes `open` with the reason "proposal rejected" and the rejected text is kept in its history.
 - **5a. The person answers an open topic.** The tool asks it as in [UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md) or [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), then returns to the review.
-- **7a. The person declines to confirm.** The record stays `in_review`. The person can come back later.
+- **7a. The person declines to confirm.** The record stays `in-review`. The person can come back later.
 - **7b. The person asks for the record as a file.** The tool prints the path. It never copies the record elsewhere.
 
 ## Error flows
 
-- **2. A topic is `pending` or `in_progress`.** The tool lists the topics and offers to go and answer them. It does not confirm ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
+- **2. A topic is `pending` or `in-progress`.** The tool lists the topics and offers to go and answer them. It does not confirm ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
 - **4. A proposal came from a source that no longer exists.** The tool says so and asks the person to treat it as a free answer or to reject it.
 - **7. A harness answer in the record differs from `harness.yaml`.** The tool lists the difference and asks which value stands before confirming ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
 - **8. The record cannot be written.** The tool names the file and keeps the status unchanged.
-- **Any step. The session ends.** The status stays `in_review`, and the review can resume ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)).
+- **Any step. The session ends.** The status stays `in-review`, and the review can resume ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)).
 
 ## Business rules
 
@@ -149,7 +149,7 @@ sequenceDiagram
 3. Given a record with no proposal and some open topics left open on purpose, when the person confirms, then the status is `confirmed` and each open topic is still `open` with its reason.
 4. Given a confirmation, when it is written, then the record holds the date and the name of the person who confirmed.
 5. Given a `harness.yaml` key that differs from the record, when the person confirms, then the tool asks which value stands first.
-6. Given a confirmed record, when a topic is changed afterwards ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)), then the status returns to `in_review`.
+6. Given a confirmed record, when a topic is changed afterwards ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)), then the status returns to `in-review`.
 7. Given the review run twice with no change, when it finishes, then the file is unchanged byte for byte.
 
 ## Non-functional notes

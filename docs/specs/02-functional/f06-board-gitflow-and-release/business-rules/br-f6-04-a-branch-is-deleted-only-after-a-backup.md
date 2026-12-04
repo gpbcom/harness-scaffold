@@ -31,11 +31,11 @@ After weeks of parallel tickets, a repository holds many branches and worktrees,
 
 ## Exceptions
 
-None for the protected branches. A person may restore any deleted branch from the bundle. A branch a person marks as to keep (Proposed: a list `git.keep_branches`) is never deleted.
+None for the protected branches. A person may restore any deleted branch from the bundle. A branch a person marks as to keep (Proposed: a list `git.keep-branches`) is never deleted.
 
 ## Configurable
 
-The backup folder (`board.backup_dir`) and the list of branches to keep (`git.keep_branches`), both Proposed. The order is not: the bundle is written first.
+The backup folder (`board.backup-dir`) and the list of branches to keep (`git.keep-branches`), both Proposed. The order is not: the bundle is written first.
 
 ## Open questions
 

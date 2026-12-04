@@ -52,7 +52,7 @@ keys, until the owner confirms them. The catalogue's data model is
 
 - **What an answer sets.** A topic of the harness sets a key of `harness.yaml`
   ([E-F1-01](../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)), only under
-  its top-level keys `project`, `languages`, `git`, `project_management`, `ai_tools`, `modules`, `team`, `gui`, `specs`,
+  its top-level keys `project`, `languages`, `git`, `project-management`, `ai-tools`, `modules`, `team`, `gui`, `specs`,
   `rules`, `tickets`, `orchestrator`, `board`, `release` and `qa`, so that `hscaffold init` does not ask it again
   ([BR-F11-07](../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
   A topic of the product sets no key: its answer lives only in the specifications.
@@ -546,8 +546,8 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ### <a id="tt-11"></a>TT-11 Branches, merges and pull requests
 
-- **Asked:** always. **Sets:** `git.main_branch`, `git.development_branch`, `git.branch_prefixes`,
-  `git.automerge_label`, `git.keep_branches`, `git.pull_request.labels`.
+- **Asked:** always. **Sets:** `git.main-branch`, `git.development-branch`, `git.branch-prefixes`,
+  `git.automerge-label`, `git.keep-branches`, `git.pull-request.labels`.
 - **Becomes:** decisions; rules with their hooks and host settings.
 
 | Question | Options, the recommended one first |
@@ -584,8 +584,8 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ### <a id="tt-14"></a>TT-14 Project management and board
 
-- **Asked:** `module:board`. **Sets:** `project_management.tool`, `project_management.site`,
-  `project_management.project`, `project_management.columns`, `board`.
+- **Asked:** `module:board`. **Sets:** `project-management.tool`, `project-management.site`,
+  `project-management.project`, `project-management.columns`, `board`.
 - **Becomes:** a decision ([D6](../../06-decisions/product/d6-project-management-tools-of-the-first-release.md));
   [F6](../../02-functional/f06-board-gitflow-and-release/README.md).
 
@@ -597,7 +597,7 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ### <a id="tt-15"></a>TT-15 Customer issues and intake
 
-- **Asked:** always. **Sets:** `tickets.customer_issues` (Proposed).
+- **Asked:** always. **Sets:** `tickets.customer-issues` (Proposed).
 - **Becomes:** decisions; the host's issue forms; rules.
 
 | Question | Options, the recommended one first |
@@ -609,7 +609,7 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ### <a id="tt-16"></a>TT-16 AI coding tools, scope and agent tiers
 
-- **Asked:** always. **Sets:** `ai_tools`, `orchestrator.tiers` (Proposed), `orchestrator.ci_roles` (Proposed).
+- **Asked:** always. **Sets:** `ai-tools`, `orchestrator.tiers` (Proposed), `orchestrator.ci-roles` (Proposed).
 - **Becomes:** decisions ([D7](../../06-decisions/product/d7-ai-coding-tools-of-the-first-release.md),
   [D24](../../06-decisions/product/d24-project-or-global-scope.md)).
 
@@ -624,9 +624,9 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ### <a id="tt-17"></a>TT-17 Rules and enforcement
 
-- **Asked:** `module:rules`. **Sets:** `rules.index_path`, `rules.pages_dir`, `rules.id_prefix`,
-  `rules.statement_lines_max`, `rules.budget.index_bytes`, `rules.budget.session_bytes`, `rules.hooks.format`,
-  `rules.hooks.check`, `rules.hooks.max_fix_rounds`.
+- **Asked:** `module:rules`. **Sets:** `rules.index-path`, `rules.pages-dir`, `rules.id-prefix`,
+  `rules.statement-lines-max`, `rules.budget.index-bytes`, `rules.budget.session-bytes`, `rules.hooks.format`,
+  `rules.hooks.check`, `rules.hooks.max-fix-rounds`.
 - **Becomes:** the rule index and pages; the enforcement map ([F7](../../02-functional/f07-rules-and-enforcement/README.md)).
 
 | Question | Options, the recommended one first |
@@ -639,7 +639,7 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ### <a id="tt-18"></a>TT-18 Tickets, plans and approvals
 
-- **Asked:** `module:tickets`. **Sets:** `tickets.folder`, `tickets.push_approval`, `tickets.fix_rounds_max`.
+- **Asked:** `module:tickets`. **Sets:** `tickets.folder`, `tickets.push-approval`, `tickets.fix-rounds-max`.
 - **Becomes:** rules; [F5](../../02-functional/f05-tickets/README.md).
 
 | Question | Options, the recommended one first |
@@ -653,8 +653,8 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ### <a id="tt-19"></a>TT-19 Orchestration of agents
 
-- **Asked:** `module:tickets`. **Sets:** `orchestrator.max_agents`, `orchestrator.report_interval_s`,
-  `orchestrator.heavy_slots`, `orchestrator.max_cpu_percent`, `orchestrator.max_memory_percent`.
+- **Asked:** `module:tickets`. **Sets:** `orchestrator.max-agents`, `orchestrator.report-interval-s`,
+  `orchestrator.heavy-slots`, `orchestrator.max-cpu-percent`, `orchestrator.max-memory-percent`.
 - **Becomes:** decisions; [T6](../../03-technical/t06-orchestrator/README.md).
 
 | Question | Options, the recommended one first |
@@ -668,8 +668,8 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ### <a id="tt-20"></a>TT-20 Cost and efficiency of agent runs
 
-- **Asked:** `module:tickets`. **Sets:** `tickets.cost_limits.per_run`, `rules.efficiency.dir`,
-  `rules.efficiency.required_before_next_phase`.
+- **Asked:** `module:tickets`. **Sets:** `tickets.cost-limits.per-run`, `rules.efficiency.dir`,
+  `rules.efficiency.required-before-next-phase`.
 - **Becomes:** decisions; [Q11](../../07-questions/q11-cost-limits-of-agent-runs.md) if left open.
 
 | Question | Options, the recommended one first |
@@ -706,7 +706,7 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ### <a id="tt-23"></a>TT-23 Release, versioning and changelog
 
-- **Asked:** always. **Sets:** `release.first_version`, `release.groups`, `release.notes_dir`, `release.versioning`
+- **Asked:** always. **Sets:** `release.first-version`, `release.groups`, `release.notes-dir`, `release.versioning`
   (Proposed), `release.cadence` (Proposed).
 - **Becomes:** decisions; [F6](../../02-functional/f06-board-gitflow-and-release/README.md); the release design page.
 
@@ -732,8 +732,8 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ### <a id="tt-25"></a>TT-25 QA persona fleet
 
-- **Asked:** `module:qa`. **Sets:** `qa.surfaces`, `qa.target.url`, `qa.target.build`, `qa.personas_dir`,
-  `qa.scenarios_dir`, `qa.sink`.
+- **Asked:** `module:qa`. **Sets:** `qa.surfaces`, `qa.target.url`, `qa.target.build`, `qa.personas-dir`,
+  `qa.scenarios-dir`, `qa.sink`.
 - **Becomes:** [F8](../../02-functional/f08-qa-persona-fleet/README.md); decisions.
 
 | Question | Options, the recommended one first |

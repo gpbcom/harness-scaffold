@@ -127,7 +127,7 @@ sequenceDiagram
     E->>G: ci_files(project)
     G-->>E: jobs with file and line
     E->>E: read hooks and CODEOWNERS
-    E->>G: branch_protection(main, develop)
+    E->>G: branch-protection(main, develop)
     G->>X: read protection, token from the keyring
     X-->>G: settings, or refusal
     G-->>E: settings, or not read with reason

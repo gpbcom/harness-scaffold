@@ -13,8 +13,8 @@ The run journal records, as a run goes, each task's state, its timings and its h
 | Field | Type | Required | Rule | Example |
 |---|---|---|---|---|
 | `ticket` | ticket ID | yes |  | `T1.01` |
-| `plan_digest` | hash | yes | The approved plan's json block, to detect a change | `sha256:...` |
-| `own_files` | list of paths | yes | The files the ticket owns, starting with its folder | `docs/tickets/T1.01/` |
+| `plan-digest` | hash | yes | The approved plan's json block, to detect a change | `sha256:...` |
+| `own-files` | list of paths | yes | The files the ticket owns, starting with its folder | `docs/tickets/T1.01/` |
 | `tasks[].id`, `state` | string, enum | yes | One entry per task, see the plan's lifecycle | `K03`, `integrated` |
 | `tasks[].started`, `ended` | UTC timestamps | once known | ISO 8601 | `2026-12-03T09:12:00Z` |
 | `tasks[].tokens` | per model counts | once known | Each API call counted once, or `not known` | `{"model": "...", "in": 1200}` |

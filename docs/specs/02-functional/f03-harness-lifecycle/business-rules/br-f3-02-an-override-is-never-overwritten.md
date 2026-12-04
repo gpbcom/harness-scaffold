@@ -31,7 +31,7 @@ The person may delete an override file by hand. Only the explicit purge option o
 
 ## Configurable
 
-The folder's location (Proposed: `project.overrides_dir` in `harness.yaml`). Whether an override survives cannot be changed.
+The folder's location (Proposed: `project.overrides-dir` in `harness.yaml`). Whether an override survives cannot be changed.
 
 ## Open questions
 

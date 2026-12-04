@@ -43,7 +43,7 @@ Once per run.
 3. A fingerprint with an item gets an occurrence added. A fingerprint seen passing on two consecutive builds gets a proposal to close. A fingerprint closed earlier that fails again is reopened, or a new item is linked to it.
 4. A new fingerprint becomes a new item built from the bug report template ([E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md)): the expectation with the quoted specification line, the actual behaviour, the steps with the script, the evidence links, the rule and the scenario, the fingerprint, and the replay command.
 5. Before any upload, the engine redacts tokens, cookies, authorisation headers and passwords in text, traces and screenshots.
-6. The engine counts the new items. When the cap is reached (default 50), it files the top ones by severity and impact and flags `report_cap_reached`.
+6. The engine counts the new items. When the cap is reached (default 50), it files the top ones by severity and impact and flags `report-cap-reached`.
 7. The engine renders the run report ([S-F8-01](../../../02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md)) with the counts, the coverage, the findings, the verdicts, and the cost by stage and model, and writes the ledger.
 8. The engine prints the report.
 
@@ -75,12 +75,12 @@ Once per run.
 ## Commands and configuration
 
 - `hscaffold qa report --run <run-id> [--dry-run]` (Proposed).
-- `harness.yaml`: `project_management` (the adapter and its project), `qa.sink` (Proposed: `adapter` or `file`), `qa.max_new_items` (Proposed, default 50), `qa.labels` (Proposed, a prefix for the fingerprint label or field, default `qa-fp-`).
+- `harness.yaml`: `project-management` (the adapter and its project), `qa.sink` (Proposed: `adapter` or `file`), `qa.max-new-items` (Proposed, default 50), `qa.labels` (Proposed, a prefix for the fingerprint label or field, default `qa-fp-`).
 
 ## Files written
 
-- `<qa.runs_dir>/<run-id>/REPORT.md` and, for the file sink, `<qa.runs_dir>/<run-id>/sink/` (Proposed paths).
-- `<qa.ledger_dir>/<fingerprint>.json`, committed with the project (Proposed).
+- `<qa.runs-dir>/<run-id>/REPORT.md` and, for the file sink, `<qa.runs-dir>/<run-id>/sink/` (Proposed paths).
+- `<qa.ledger-dir>/<fingerprint>.json`, committed with the project (Proposed).
 - Items in the project-management tool.
 
 ## Adapters involved
@@ -113,7 +113,7 @@ flowchart TD
     G -->|no| I{"Bug with a specification citation?"}
     I -->|no| X2["Error: refused and listed as unclassified"]
     I -->|yes| J{"New items under the cap?"}
-    J -->|no| K["Keep in the ledger, flag report_cap_reached"]
+    J -->|no| K["Keep in the ledger, flag report-cap-reached"]
     J -->|yes| L["Redact secrets"]
     L --> M{"Redaction sure?"}
     M -->|no| N["Leave the file out, link its local path"]

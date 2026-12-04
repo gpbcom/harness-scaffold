@@ -18,7 +18,7 @@ A person falls ill, changes project or forgets a ticket, and the claim holds it 
 |---|---|
 | A claim with no activity for 7 days (Proposed default) | Released at the next board sync, with a line naming the person |
 | Activity: a commit on the ticket's branch, a plan or run event, a pull request update | Resets the time |
-| `team.claim_idle_days` is 0 | Claims are never released by time (Proposed) |
+| `team.claim-idle-days` is 0 | Claims are never released by time (Proposed) |
 | A ticket In review with an open pull request | Never released: the review is the activity |
 | The released claimant comes back | Claims it again, if nobody took it |
 
@@ -35,7 +35,7 @@ A ticket Done is never claimed. Releasing a claim never deletes the claimant's w
 
 ## Configurable
 
-Yes, `team.claim_idle_days` in `harness.yaml` (Proposed, default 7, an assumption nobody has confirmed).
+Yes, `team.claim-idle-days` in `harness.yaml` (Proposed, default 7, an assumption nobody has confirmed).
 
 ## Open questions
 

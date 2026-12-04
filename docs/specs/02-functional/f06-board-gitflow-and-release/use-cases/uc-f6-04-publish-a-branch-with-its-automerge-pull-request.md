@@ -77,8 +77,8 @@ Once per branch of work, and again after each new commit pushed to it.
 
 - `hscaffold board publish --title <title> --body-file <file>` (Proposed name).
 - `git.host`: `github`, `gitlab`, `bitbucket` or `plain` (Proposed).
-- `git.main_branch`, `git.development_branch`: `main` and `develop` by default (Proposed).
-- `git.automerge_label`: `automerge` by default (Proposed).
+- `git.main-branch`, `git.development-branch`: `main` and `develop` by default (Proposed).
+- `git.automerge-label`: `automerge` by default (Proposed).
 
 ## Files written
 

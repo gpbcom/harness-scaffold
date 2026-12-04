@@ -72,7 +72,7 @@ Once per ticket. A run again on a finished ticket does nothing.
 ## Commands and configuration
 
 - `hscaffold ticket run <ID>`.
-- `harness.yaml`: `git.host`, `git.development_branch`, `git.pull_request.labels` (default `automerge`, Proposed), `project_management` for the card.
+- `harness.yaml`: `git.host`, `git.development-branch`, `git.pull-request.labels` (default `automerge`, Proposed), `project-management` for the card.
 
 ## Files written
 

@@ -22,7 +22,7 @@ flowchart TD
     C -->|no| X1["Error: persona refused, fix the records"]
     C -->|yes| D["Compile the scenarios of the delta"]
     D --> E{"Compilation valid and reproducible?"}
-    E -->|no| X2["Error: compile_failed, command fails over the limit"]
+    E -->|no| X2["Error: compile-failed, command fails over the limit"]
     E -->|yes| F["Isolation check"]
     F --> G{"Allowlist, canary and export all ok?"}
     G -->|no| X3["Error: fix the runner, no run starts"]

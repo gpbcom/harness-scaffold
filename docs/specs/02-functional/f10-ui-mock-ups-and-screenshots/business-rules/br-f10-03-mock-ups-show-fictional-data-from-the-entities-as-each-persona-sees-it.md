@@ -19,7 +19,7 @@ A mock-up with "Lorem ipsum" says nothing, and the same screen differs for a man
 | The `Customer` entity has `name`, `email` and `status`, and the mock-up shows a table of them | Passes: the columns are the entity's fields, the rows are invented |
 | A mock-up shows a column the entity does not have | Fails the review: the column is not drawn from an entity |
 | The screen page says a clerk cannot edit prices | The clerk's mock-up shows the price read-only |
-| The persona's language is French | The mock-up's labels and sample data are French (Proposed: from the persona page, else `gui.default_language`) |
+| The persona's language is French | The mock-up's labels and sample data are French (Proposed: from the persona page, else `gui.default-language`) |
 | The fictional name is "Alex Example", the e-mail `alex@example.test` | Passes: reserved domain |
 
 ## Applies to
@@ -32,7 +32,7 @@ A screen shown to every persona the same way has one mock-up per state, not one 
 
 ## Configurable
 
-The fictional data set (names, places, formats) is a project choice, `gui.fictional_data` (Proposed): a file of sample values the generation reads before it invents any. Fictional is not optional ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
+The fictional data set (names, places, formats) is a project choice, `gui.fictional-data` (Proposed): a file of sample values the generation reads before it invents any. Fictional is not optional ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
 
 ## Open questions
 

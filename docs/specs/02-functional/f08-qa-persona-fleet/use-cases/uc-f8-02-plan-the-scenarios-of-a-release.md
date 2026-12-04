@@ -34,7 +34,7 @@ Once per release, and again when the specification text of a delivered item chan
 ## Postconditions
 
 - Success: scenarios are written for the delta, each valid and citing its specification, and the items the manifest does not list are recorded as "not yet delivered" in the coverage view only.
-- Failure: a scenario that fails its checks stays out, the specification ID is marked `compile_failed`, and the command fails if more than a configured share of the delta failed (Proposed: 20 per cent, `qa.compile_failure_max_pct`).
+- Failure: a scenario that fails its checks stays out, the specification ID is marked `compile-failed`, and the command fails if more than a configured share of the delta failed (Proposed: 20 per cent, `qa.compile-failure-max-pct`).
 
 ## Main flow
 
@@ -58,8 +58,8 @@ Once per release, and again when the specification text of a delivered item chan
 
 1. Step 2: the manifest is invalid against its schema. The command stops and names the line.
 2. Step 2: the manifest cites a specification ID that does not exist. The command stops and names the ID.
-3. Step 6: a scenario has a `then` with no citation. The engine asks the agent again, at most twice, then marks the specification `compile_failed`.
-4. Step 7: a script fails lint or collection. The engine retries the writer twice, then marks the scenario `compile_failed`.
+3. Step 6: a scenario has a `then` with no citation. The engine asks the agent again, at most twice, then marks the specification `compile-failed`.
+4. Step 7: a script fails lint or collection. The engine retries the writer twice, then marks the scenario `compile-failed`.
 5. Step 8: two compilations of the same inputs differ. The engine fails the command, because compilation must be reproducible ([BR-F8-02](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) applies to the scripts it produces).
 
 ## Business rules
@@ -75,11 +75,11 @@ Once per release, and again when the specification text of a delivered item chan
 ## Commands and configuration
 
 - `hscaffold qa scenarios --release <id> [--dry-run]` (Proposed).
-- `harness.yaml`: `qa.manifests_dir` (Proposed, where release manifests are kept), `qa.scenarios_dir` (Proposed), `qa.compile_failure_max_pct` (Proposed).
+- `harness.yaml`: `qa.manifests-dir` (Proposed, where release manifests are kept), `qa.scenarios-dir` (Proposed), `qa.compile-failure-max-pct` (Proposed).
 
 ## Files written
 
-- `<qa.scenarios_dir>/<release>/<scenario-id>.yaml`, and the script beside it under `<qa.scripts_dir>/<release>/` (Proposed paths).
+- `<qa.scenarios-dir>/<release>/<scenario-id>.yaml`, and the script beside it under `<qa.scripts-dir>/<release>/` (Proposed paths).
 - Permission matrices as `permissions-<area>.yaml` in the same folder (Proposed).
 
 ## Adapters involved
@@ -112,7 +112,7 @@ flowchart TD
     G -->|yes| I{"Valid, every then cites a specification?"}
     I -->|no| J{"Retries left?"}
     J -->|yes| F
-    J -->|no| E2["Error: compile_failed for that item"]
+    J -->|no| E2["Error: compile-failed for that item"]
     I -->|yes| L["Writer agent writes the script"]
     L --> M{"Script passes lint and collection?"}
     M -->|no| N{"Retries left?"}
@@ -162,7 +162,7 @@ sequenceDiagram
 
 ## Non-functional notes
 
-- Compilation is one agent call per rule, run in parallel under `orchestrator.max_agents` ([REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)). Cost limits wait for [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md).
+- Compilation is one agent call per rule, run in parallel under `orchestrator.max-agents` ([REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)). Cost limits wait for [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md).
 - Scenario files are UTF-8 with `\n` line ends and sorted keys, so they are identical on the three systems.
 
 ## Related use cases

@@ -131,7 +131,7 @@ sequenceDiagram
 
 1. Given a journal with one writer report listing two probable bugs and one open question, when the command runs, then the page has them under the owner, each with its source item or page.
 2. Given two journals of the same day, when the command runs, then one page holds both and a repeated line appears once.
-3. Given a report with no `probable_bugs` field, when the command runs, then the section reads "not reported".
+3. Given a report with no `probable-bugs` field, when the command runs, then the section reads "not reported".
 4. Given a journal that is not a retro-spec run, when the command runs, then it is skipped and named.
 5. Given the page is written, when `hscaffold spec check` runs, then the page does not fail it (the findings folder is not a specification page, Proposed).
 6. Given the same journals on Windows, macOS and Linux, when the command runs, then the page text is the same.

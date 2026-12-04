@@ -1,0 +1,14 @@
+from __future__ import annotations
+
+from enum import StrEnum, unique
+
+
+@unique
+class Tool(StrEnum):
+    """An AI coding tool.
+
+    Attributes:
+        CLAUDE_CODE (str): Claude Code.
+    """
+
+    CLAUDE_CODE = "claude_code"

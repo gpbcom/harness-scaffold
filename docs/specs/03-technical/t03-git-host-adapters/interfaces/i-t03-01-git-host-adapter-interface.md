@@ -12,7 +12,7 @@ What a Git host gives the engine: branches, pull requests, labels, automerge, ch
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
-| `describe()` | None | The host id, the interface version and the capabilities it has: `pull_requests`, `labels`, `automerge`, `check_status`, `branch_protection`, `issue_forms`, `pipeline`, `workflows`, `accounts` | None |
+| `describe()` | None | The host id, the interface version and the capabilities it has: `pull-requests`, `labels`, `automerge`, `check-status`, `branch-protection`, `issue-forms`, `pipeline`, `workflows`, `accounts` | None |
 | `check_access()` | None | The account, the scopes the token has and the ones the adapter needs, for `doctor` ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)) | Credential missing or refused: names the credential |
 | `current_account()` | None | The account behind the credential: login, display name, kind (person or automation) | As `check_access` |
 | `find_account(handle)` | A login | The account, or none | Host unreachable |
@@ -53,7 +53,7 @@ Every operation that the host cannot do returns a `Degradation` value (Proposed)
 | `PipelineFile` | Path, template, managed-file kind |
 | `Degradation` | Operation, reason, what to do instead |
 
-The models are the engine's, defined once. The pull request and the branch relate to [E-F6-02](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md) and [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md), the account to the people of [F9](../../../02-functional/f09-team-collaboration/README.md) (Proposed). The configuration is [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md): `git.host`, `git.main_branch`, `git.development_branch`, `git.automerge_label`, `git.site` and `git.repository` (the last two Proposed).
+The models are the engine's, defined once. The pull request and the branch relate to [E-F6-02](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md) and [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md), the account to the people of [F9](../../../02-functional/f09-team-collaboration/README.md) (Proposed). The configuration is [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md): `git.host`, `git.main-branch`, `git.development-branch`, `git.automerge-label`, `git.site` and `git.repository` (the last two Proposed).
 
 ## Errors
 
@@ -70,7 +70,7 @@ An unsupported feature is not an error: it is a `Degradation` or `Off`. An error
 
 ## Implementations
 
-First release: `github` ([REQ-T03-02](../../../03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)), `gitlab` ([REQ-T03-03](../../../03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)), `bitbucket` ([REQ-T03-04](../../../03-technical/t03-git-host-adapters/requirements/req-t03-04-bitbucket.md)) and `plain` ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)), in `src/hscaffold/adapters/git/<host>/`, each with its `templates/` folder. A new host (Azure DevOps, Gitea) is its own package, with an entry point in the group `hscaffold.git_hosts` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)); its name is the value of `git.host`. It passes the contract suite and documents its token scopes ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)). The guide is [REQ-T11-05](../../../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
+First release: `github` ([REQ-T03-02](../../../03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)), `gitlab` ([REQ-T03-03](../../../03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)), `bitbucket` ([REQ-T03-04](../../../03-technical/t03-git-host-adapters/requirements/req-t03-04-bitbucket.md)) and `plain` ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)), in `src/hscaffold/adapters/git/<host>/`, each with its `templates/` folder. A new host (Azure DevOps, Gitea) is its own package, with an entry point in the group `hscaffold.git-hosts` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)); its name is the value of `git.host`. It passes the contract suite and documents its token scopes ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)). The guide is [REQ-T11-05](../../../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
 
 ## Versioning
 

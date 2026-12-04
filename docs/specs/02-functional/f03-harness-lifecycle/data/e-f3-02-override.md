@@ -38,7 +38,7 @@ No generation changes an override file ([BR-F3-02](../../../02-functional/f03-ha
 
 ## Where it is stored
 
-- Project scope: the overrides folder in the repository, versioned with the code (Proposed: `.hscaffold/overrides/`, the folder is `project.overrides_dir` in `harness.yaml`).
+- Project scope: the overrides folder in the repository, versioned with the code (Proposed: `.hscaffold/overrides/`, the folder is `project.overrides-dir` in `harness.yaml`).
 - Global scope: the user's own overrides folder (Proposed: `~/.hscaffold/overrides/`).
 
 ## Format and validation

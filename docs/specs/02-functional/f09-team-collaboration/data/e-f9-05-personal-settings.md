@@ -15,12 +15,12 @@ Key names are Proposed.
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
 | `team.me` | person `id` | no | The person this machine's user is. When unset, found from the Git host account of the credential | `ana` |
-| `orchestrator.max_agents` | integer | no | At most the project's value. Never above | `4` |
-| `orchestrator.max_cpu_percent` | integer | no | The machine's own limit, at most the project's | `70` |
-| `orchestrator.max_memory_percent` | integer | no | The machine's own limit, at most the project's | `70` |
+| `orchestrator.max-agents` | integer | no | At most the project's value. Never above | `4` |
+| `orchestrator.max-cpu-percent` | integer | no | The machine's own limit, at most the project's | `70` |
+| `orchestrator.max-memory-percent` | integer | no | The machine's own limit, at most the project's | `70` |
 | `gui.theme` | `auto`, `light`, `dark` | no | Terminal colours, if the project has a gui | `auto` |
 | `colour` | `auto`, `always`, `never` | no | Personal only, not a `harness.yaml` key (Proposed); same as `NO_COLOR` when `never` | `auto` |
-| `ai_tools.<tool>.scope` | `project` or `global` | no | Where this person installs the AI coding tool files ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)) | `global` |
+| `ai-tools.<tool>.scope` | `project` or `global` | no | Where this person installs the AI coding tool files ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)) | `global` |
 
 Any other key is refused. Credentials are not fields: they are `hscaffold credentials` entries in the keyring, or environment variables in CI ([D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md)).
 

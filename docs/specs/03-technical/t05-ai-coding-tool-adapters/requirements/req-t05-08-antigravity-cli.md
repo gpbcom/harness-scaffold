@@ -14,7 +14,7 @@ Google replaced Gemini CLI with Antigravity CLI for every user but enterprise on
 
 ## Acceptance criteria
 
-1. Given `ai_tools` holds `antigravity` at project scope, when `hscaffold upgrade` runs, then `AGENTS.md`, the rules in `.agents/rules/` with their `.agents/rules.json`, the agents, the skills, `.agents/hooks.json` and `.agents/mcp_config.json` are written in the repository and listed in the project's manifest.
+1. Given `ai-tools` holds `antigravity` at project scope, when `hscaffold upgrade` runs, then `AGENTS.md`, the rules in `.agents/rules/` with their `.agents/rules.json`, the agents, the skills, `.agents/hooks.json` and `.agents/mcp_config.json` are written in the repository and listed in the project's manifest.
 2. Given a rule file whose front matter Antigravity CLI would drop silently, when the settings check runs, then it fails and names the file.
 3. Given the permissions, which Antigravity CLI reads only from the user's own settings, when the harness is installed at project scope, then the guards are written as hooks that refuse through their JSON answer, the lack of a project permissions file is reported ([REQ-T05-07](req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)), and the user's settings are written only at global scope, the harness's own keys alone.
 4. Given a run request, when the adapter builds the headless command, then the command is `agy -p` with the model mapped to the tier, `--output-format json` and the output the orchestrator reads back; given output lost when it is piped, the orchestrator reports the run as failed, never as done.

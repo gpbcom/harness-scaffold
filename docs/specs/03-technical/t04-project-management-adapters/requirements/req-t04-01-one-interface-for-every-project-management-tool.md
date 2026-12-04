@@ -21,7 +21,7 @@ The engine must reach a project-management tool only through one interface, [I-T
 5. Given a tool that lacks a link kind or an operation, when the engine calls it, then the adapter uses the closest equivalent and reports which, or returns a degradation; nothing is dropped silently.
 6. Given a call that fails midway, when `board create` runs again, then it resumes where it stopped and records what exists ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)).
 7. Given any adapter, when it calls its tool, then it reads its credential through the store ([REQ-T08-01](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md)), and no token appears in a request log, an error or a file ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
-8. Given a caller, when it is read, then it names no tool: it asks the registry for `project_management.tool` of `harness.yaml`.
+8. Given a caller, when it is read, then it names no tool: it asks the registry for `project-management.tool` of `harness.yaml`.
 
 ## Measure
 

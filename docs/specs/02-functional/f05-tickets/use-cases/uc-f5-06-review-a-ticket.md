@@ -71,7 +71,7 @@ One full review per ticket, and one confirming round per fix round.
 ## Commands and configuration
 
 - `hscaffold ticket run <ID>` (the step is part of the run).
-- `harness.yaml`: `tickets.fix_rounds_max` (default 2, Proposed), `ai_tools` (the strongest tier of the reviewer).
+- `harness.yaml`: `tickets.fix-rounds-max` (default 2, Proposed), `ai-tools` (the strongest tier of the reviewer).
 
 ## Files written
 

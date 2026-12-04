@@ -18,12 +18,12 @@ Any key may be written by the requirements interview of [UC-F11-03](../../../02-
 | `project.description` | string | no | One line, at most 200 characters | `Billing API for Acme` |
 | `languages` | list of pack ids | yes | Each id is in the registry; may be empty; no duplicates; an entry may also be `{id, toolchain}` to pick a toolchain variant once a pack offers one ([REQ-T02-05](../../../03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md), Proposed) | `[python, typescript]` |
 | `git.host` | `github`, `gitlab`, `bitbucket`, `plain` | yes | Registered Git host adapter | `github` |
-| `git.main_branch` | string | no | A valid branch name; default `main` | `main` |
-| `git.development_branch` | string | no | A valid branch name different from the main one; default `develop` | `develop` |
-| `project_management.tool` | `github_projects`, `jira`, `gitlab`, `none` | yes | Registered adapter, or `none` | `github_projects` |
-| `project_management.site` | string | no | A URL; only for a tool that needs one | `https://acme.atlassian.net` |
-| `project_management.project` | string | no | The tool's own project name or key; never a secret | `PRJ` |
-| `ai_tools` | list of `{id, scope}` | yes | `id` in `claude_code`, `codex`, `gemini`, `cursor`; `scope` in `project`, `global`, supported by the adapter; no duplicate id | `[{id: claude_code, scope: project}]` |
+| `git.main-branch` | string | no | A valid branch name; default `main` | `main` |
+| `git.development-branch` | string | no | A valid branch name different from the main one; default `develop` | `develop` |
+| `project-management.tool` | `github-projects`, `jira`, `gitlab`, `none` | yes | Registered adapter, or `none` | `github-projects` |
+| `project-management.site` | string | no | A URL; only for a tool that needs one | `https://acme.atlassian.net` |
+| `project-management.project` | string | no | The tool's own project name or key; never a secret | `PRJ` |
+| `ai-tools` | list of `{id, scope}` | yes | `id` in `claude-code`, `codex`, `gemini`, `cursor`; `scope` in `project`, `global`, supported by the adapter; no duplicate id | `[{id: claude-code, scope: project}]` |
 | `modules.tickets`, `modules.specs`, `modules.board`, `modules.rules`, `modules.qa` | boolean | no | Defaults `true`, `true`, `true`, `true`, `false`; dependencies checked ([UC-F1-05](../../../02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md)) | `true` |
 
 Other top-level keys (`team`, `gui`, `specs`, `rules`, `tickets`, `orchestrator`, `board`, `release`, `qa`) belong to later capabilities and are validated by their own models. A key of the file that no model knows is refused.

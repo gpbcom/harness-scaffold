@@ -72,7 +72,7 @@ Creates, in memory, the scan section of [E-F2-03](../../../02-functional/f02-pro
 ## Commands and configuration
 
 - `hscaffold adopt` and `hscaffold adopt --scan-only` (Proposed flag).
-- `harness.yaml` is not read, as it does not exist yet. The `languages`, `git` and `ai_tools` keys are filled from the scan only by [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) (Proposed).
+- `harness.yaml` is not read, as it does not exist yet. The `languages`, `git` and `ai-tools` keys are filled from the scan only by [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) (Proposed).
 
 ## Files written
 

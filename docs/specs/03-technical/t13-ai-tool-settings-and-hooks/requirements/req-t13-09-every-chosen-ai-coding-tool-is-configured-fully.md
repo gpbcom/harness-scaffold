@@ -6,7 +6,7 @@
 
 ## Statement
 
-For every AI coding tool chosen in `ai_tools`, the engine must set up, and keep up to date, every configuration surface the tool offers that the harness needs, at each scope the tool supports: instructions, agents, skills and commands, settings with permissions or approval policy, hooks, MCP servers, the settings of its agents in CI, and the status line. A guarantee of the harness for which a tool offers no surface is kept outside the tool, by the Git hooks, the orchestrator's checks at hand-back, the command that starts the agent, or CI, and is reported: it is never lost.
+For every AI coding tool chosen in `ai-tools`, the engine must set up, and keep up to date, every configuration surface the tool offers that the harness needs, at each scope the tool supports: instructions, agents, skills and commands, settings with permissions or approval policy, hooks, MCP servers, the settings of its agents in CI, and the status line. A guarantee of the harness for which a tool offers no surface is kept outside the tool, by the Git hooks, the orchestrator's checks at hand-back, the command that starts the agent, or CI, and is reported: it is never lost.
 
 The surfaces, as each tool's documentation gave them on 2026-12-03 (paths Proposed, checked again when each adapter's ticket starts):
 
@@ -19,7 +19,7 @@ The surfaces, as each tool's documentation gave them on 2026-12-03 (paths Propos
 | Hooks | In `.claude/settings.json` | `.codex/hooks.json`, trusted once by the person | In `.gemini/settings.json` | `.agents/hooks.json`; a refusal is a JSON answer, not an exit code | `.cursor/hooks.json`; `.grok/hooks/*.json`, trusted once by the person |
 | MCP servers | `.mcp.json` | `.codex/config.toml` | `.gemini/settings.json` | `.agents/mcp_config.json` | `.cursor/mcp.json`, `.grok/config.toml` |
 | Agents in CI | `claude -p --settings <file>`, its GitHub Action | `codex exec` with `-c` overrides, its GitHub Action | `gemini -p`, its GitHub Action | `agy -p`; no documented CI sign-in | `grok -p` with `--allow` and `--deny`; no documented action |
-| Status line | `statusLine` | `tui.status_line` | None | `statusLine`, user settings only | `[ui.status_line]`, user settings only |
+| Status line | `statusLine` | `tui.status-line` | None | `statusLine`, user settings only | `[ui.status-line]`, user settings only |
 
 ## Why
 

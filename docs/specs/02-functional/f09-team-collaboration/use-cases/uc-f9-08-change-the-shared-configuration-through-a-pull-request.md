@@ -26,7 +26,7 @@ A few times a month per project.
 
 ## Preconditions
 
-- The change is on a branch with a `git.branch_prefixes` prefix, not on the development branch.
+- The change is on a branch with a `git.branch-prefixes` prefix, not on the development branch.
 - The person has a Git host credential that may open a pull request.
 
 ## Postconditions
@@ -47,7 +47,7 @@ A few times a month per project.
 
 ## Alternative flows
 
-- **2a. A change outside `team` and `rules`.** For other keys (for example `orchestrator.report_interval_s`), the pull request carries the `automerge` label (`git.automerge_label`), as in [UC-F6-04](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md).
+- **2a. A change outside `team` and `rules`.** For other keys (for example `orchestrator.report-interval-s`), the pull request carries the `automerge` label (`git.automerge-label`), as in [UC-F6-04](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md).
 - **2b. An override.** A change to the overrides folder ([UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md)) follows the same path.
 - **8a. The reviewer asks for changes.** The lead amends the branch and pushes again, and the same pull request is updated.
 
@@ -70,7 +70,7 @@ A few times a month per project.
 ## Commands and configuration
 
 - `hscaffold board publish`, `hscaffold team add`, `hscaffold doctor`.
-- `harness.yaml`: `git.branch_prefixes`, `git.automerge_label`, `git.pull_request.labels`, `team.*`.
+- `harness.yaml`: `git.branch-prefixes`, `git.automerge-label`, `git.pull-request.labels`, `team.*`.
 
 ## Files written
 
@@ -135,7 +135,7 @@ sequenceDiagram
 2. Given a token in the change, when `board publish` runs, then it is refused and the line is named.
 3. Given an invalid `harness.yaml`, when it runs, then nothing is pushed.
 4. Given a commit on the development branch, when attempted, then the hook refuses.
-5. Given a change to `orchestrator.report_interval_s` only, when published, then the pull request carries the label.
+5. Given a change to `orchestrator.report-interval-s` only, when published, then the pull request carries the label.
 6. Given the three systems, when run, then the same branch and request are produced.
 
 ## Non-functional notes

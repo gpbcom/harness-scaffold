@@ -39,10 +39,10 @@ Shows the result of one fleet run on one release: the status, each persona's ver
  Coverage    specification 88% (44/50)   rules 91%   personas' journeys 7/8
 
  Filed through GitHub Projects (cap 50, 8 filed, cap not reached)
-   bug_5c0d2f19a7e3b641  S1  UC-A1-04 A closed order refuses new lines     PROJ-132
-        replay: hscaffold qa replay bug_5c0d2f19a7e3b641
-   bug_a07d11c2e9b4f850  S3  UC-A2-01 The list keeps its filter            PROJ-133
-        replay: hscaffold qa replay bug_a07d11c2e9b4f850
+   bug-5c0d2f19a7e3b641  S1  UC-A1-04 A closed order refuses new lines     PROJ-132
+        replay: hscaffold qa replay bug-5c0d2f19a7e3b641
+   bug-a07d11c2e9b4f850  S3  UC-A2-01 The list keeps its filter            PROJ-133
+        replay: hscaffold qa replay bug-a07d11c2e9b4f850
 
  Cost by stage                  tokens   claude-opus   claude-sonnet   claude-haiku
    compile                       182k        182k           -               -
@@ -62,7 +62,7 @@ Shows the result of one fleet run on one release: the status, each persona's ver
 | Findings counts | Output | | By kind; test defects are counted and never filed |
 | Coverage | Output | | Delivered items with an accepted scenario over delivered items, plus the other two ratios |
 | Filed items | Output | | Fingerprint, severity, specification ID, title, the item reference and the replay command ([E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md)) |
-| Cap line | Output | `qa.max_new_items` | Says whether the cap was reached |
+| Cap line | Output | `qa.max-new-items` | Says whether the cap was reached |
 | Cost table | Output | | Tokens by stage and model, from the orchestrator's accounting |
 
 The screen asks nothing. It is a report.
@@ -75,8 +75,8 @@ None interactive. The person copies a replay command and runs it ([UC-F8-06](../
 
 - **Loading:** a progress bar per stage while the run goes, as `explore 3/8 personas`, with the orchestrator's two-minute report.
 - **Empty:** `No scenario for release 1.4: the manifest lists no new item.` and the status is `PASS`, with `nothing to test`.
-- **Partial:** a persona line shows `explore_incomplete` when its agent crashed twice, and the status line says the verdicts are provisional.
-- **Error:** `ABORTED (aborted_isolation): canary found, see ISOLATION_INCIDENT.md` or `ABORTED (aborted_env): the product did not answer`. No finding is listed.
+- **Partial:** a persona line shows `explore-incomplete` when its agent crashed twice, and the status line says the verdicts are provisional.
+- **Error:** `ABORTED (aborted-isolation): canary found, see ISOLATION_INCIDENT.md` or `ABORTED (aborted-env): the product did not answer`. No finding is listed.
 - **Cap reached:** `Filed 50 of 63 new items (cap reached): the rest are in the ledger`.
 - **Done:** the screen of the mock-up.
 
@@ -86,7 +86,7 @@ The same text is printed with no colour and no progress bars when there is no TT
 
 ## Narrow terminals and plain output
 
-Under 80 columns the tables become one line per item, `bug_5c0d...  S1  PROJ-132`, and the replay line goes under it. With `NO_COLOR` set or no TTY, no colour and no box characters are used. The text in the mock-up is the plain form. In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
+Under 80 columns the tables become one line per item, `bug-5c0d...  S1  PROJ-132`, and the replay line goes under it. With `NO_COLOR` set or no TTY, no colour and no box characters are used. The text in the mock-up is the plain form. In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 
 ## Accessibility
 

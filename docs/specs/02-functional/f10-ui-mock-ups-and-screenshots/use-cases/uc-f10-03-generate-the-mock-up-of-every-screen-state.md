@@ -74,7 +74,7 @@ After a screen page, an entity, a persona or the design tokens change; at least 
 ## Commands and configuration
 
 - `hscaffold spec gui mockups [--screen <ID>] [--state <state>] [--persona <ID>] [--interface <name>] [--force] [--format text|json]` (Proposed).
-- `harness.yaml`: `gui.mockups.folder`, `gui.interfaces[].design_tokens`, `gui.default_language`, `gui.fictional_data`, `gui.privacy` (Proposed).
+- `harness.yaml`: `gui.mockups.folder`, `gui.interfaces[].design-tokens`, `gui.default-language`, `gui.fictional-data`, `gui.privacy` (Proposed).
 
 ## Files written
 

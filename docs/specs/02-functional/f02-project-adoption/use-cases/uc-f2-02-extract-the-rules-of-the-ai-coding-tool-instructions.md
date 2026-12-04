@@ -68,7 +68,7 @@ Creates [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extra
 
 ## Commands and configuration
 
-`hscaffold adopt`. Which adapters read the files follows the `ai_tools` key of `harness.yaml` once written; before that, the scan decides (Proposed).
+`hscaffold adopt`. Which adapters read the files follows the `ai-tools` key of `harness.yaml` once written; before that, the scan decides (Proposed).
 
 ## Files written
 

@@ -12,15 +12,15 @@ The record of one adoption run: what was scanned, which rules were found and dec
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `run_id` | string | yes | Timestamp-based and unique (Proposed) | `2026-12-03T10-15-02Z` |
-| `started_at`, `finished_at` | timestamp | yes | UTC | `2026-12-03T10:15:02Z` |
-| `project_root` | string | yes | Absolute path | `/work/acme-api` |
-| `tool_version` | string | yes | The `hscaffold` version | `0.8.0` |
+| `run-id` | string | yes | Timestamp-based and unique (Proposed) | `2026-12-03T10-15-02Z` |
+| `started-at`, `finished-at` | timestamp | yes | UTC | `2026-12-03T10:15:02Z` |
+| `project-root` | string | yes | Absolute path | `/work/acme-api` |
+| `tool-version` | string | yes | The `hscaffold` version | `0.8.0` |
 | `scan` | object | yes | Languages, package managers, Git host, CI files, AI tool files, specifications, GUI found | `python, uv, github` |
 | `rules` | list of [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md) | yes | Every rule with its final status | |
 | `counts` | object | yes | Rules per status and per origin | `confirmed: 18` |
 | `unenforced` | list of ids | yes | Rules with no enforcer ([BR-F2-04](../../../02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)) | `AR-04` |
-| `not_read` | list | yes | Each file or setting not read, with the reason | `branch protection: no token` |
+| `not-read` | list | yes | Each file or setting not read, with the reason | `branch protection: no token` |
 | `backups` | list | yes | Original path, backup path, SHA-256 | `CLAUDE.md -> .hscaffold/adoption/backups/.../CLAUDE.md` |
 | `installed` | list | yes | Files written, from the manifest | `.claude/rules/index.md` |
 | `inference` | object | no | AI tool, whether it ran, the folder-unchanged check, cost if known ([Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)) | `ran, unchanged` |

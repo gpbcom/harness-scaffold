@@ -72,7 +72,7 @@ Once per ticket, a few times a day per person on an active project.
 ## Commands and configuration
 
 - `hscaffold ticket claim <ID>|<refs>`, `hscaffold ticket release <ID>` (Proposed).
-- `harness.yaml`: `project_management.tool`, `team.claim_idle_days` (Proposed), `team.people`.
+- `harness.yaml`: `project-management.tool`, `team.claim-idle-days` (Proposed), `team.people`.
 
 ## Files written
 

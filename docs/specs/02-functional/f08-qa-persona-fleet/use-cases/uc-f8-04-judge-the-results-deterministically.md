@@ -39,7 +39,7 @@ Once per run, and again when a rule of the triage changes.
 
 1. The engine reads the script results of the run.
 2. For each failed script, the engine restores the starting state and runs it again, at most twice. A script that fails three times out of three is a real failure ([BR-F8-02](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md)).
-3. For each persona agent finding (an `unexpected_result` friction event, for example), the engine asks for a script that reproduces it, or a deterministic check of the same expectation, and runs it on a fresh restore. A finding with no reproducing script stays a usability candidate.
+3. For each persona agent finding (an `unexpected-result` friction event, for example), the engine asks for a script that reproduces it, or a deterministic check of the same expectation, and runs it on a fresh restore. A finding with no reproducing script stays a usability candidate.
 4. A triage agent that ran no test reads the evidence files and classifies each failure with the decision tree below. The engine applies the hard rules to its answer.
 5. The engine computes the fingerprint of each finding ([E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md)) and the severity from the table of the rules.
 6. The engine computes the per-persona verdicts and the release status from the findings ([E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md)).
@@ -58,12 +58,12 @@ The classification follows these questions in order:
 1. At step 2, a script passes on the second run only: the engine looks at whether the business outcome differed between the attempts. If it did, it is a bug with `intermittent: true`. If only timing or rendering differed, it is a test defect, and a script flaky twice in five runs is quarantined: it still runs and can create no finding until it is fixed.
 2. At step 3, a saved journey script breaks but the specifications did not change: the engine asks a persona agent to do the mission again. If it succeeds another way, the script is stale (test defect). If it fails, the failure goes on as a candidate bug.
 3. At step 6, the run is degraded: the status cannot be pass.
-4. At step 6, a persona has no delivered specification item: its verdict is `not_applicable`.
+4. At step 6, a persona has no delivered specification item: its verdict is `not-applicable`.
 
 ## Error flows
 
-1. Step 2: the product cannot be restored. The run is `aborted_env` and keeps its results.
-2. Step 4: the triage agent output is not valid. The engine retries once with the errors, then records the failure as `triage_failed` and leaves it unclassified (it never defaults to a bug).
+1. Step 2: the product cannot be restored. The run is `aborted-env` and keeps its results.
+2. Step 4: the triage agent output is not valid. The engine retries once with the errors, then records the failure as `triage-failed` and leaves it unclassified (it never defaults to a bug).
 3. Step 4: the agent answers "bug" with no specification citation, or cites code. The engine refuses it: a bug without a specification line is not a bug ([BR-F8-03](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)).
 4. Step 4: the agent classifies on the strength of its own judgement alone, with no script. The engine downgrades it to a usability issue ([BR-F8-02](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md)).
 5. Step 6: a verdict rule input is missing. The engine reports it and does not guess a verdict.
@@ -79,12 +79,12 @@ The classification follows these questions in order:
 ## Commands and configuration
 
 - `hscaffold qa judge --run <run-id>` (Proposed); the same step runs inside `hscaffold qa run`.
-- `harness.yaml`: `qa.retries` (Proposed, default 2), `qa.quarantine_after` (Proposed, default flaky twice in five runs), `qa.step_budget_ratio` (Proposed, default 1.5, the share of steps over a persona's expectation that records extra steps).
+- `harness.yaml`: `qa.retries` (Proposed, default 2), `qa.quarantine-after` (Proposed, default flaky twice in five runs), `qa.step-budget-ratio` (Proposed, default 1.5, the share of steps over a persona's expectation that records extra steps).
 
 ## Files written
 
-- `<qa.runs_dir>/<run-id>/verdicts.json` and `<qa.runs_dir>/<run-id>/findings/<fingerprint>.json` (Proposed paths).
-- The findings ledger `<qa.ledger_dir>/<fingerprint>.json`, written only by the engine (Proposed).
+- `<qa.runs-dir>/<run-id>/verdicts.json` and `<qa.runs-dir>/<run-id>/findings/<fingerprint>.json` (Proposed paths).
+- The findings ledger `<qa.ledger-dir>/<fingerprint>.json`, written only by the engine (Proposed).
 
 ## Adapters involved
 
@@ -118,7 +118,7 @@ flowchart TD
     I -->|yes| F
     F --> J["Triage agent classifies from evidence"]
     J --> K{"Output valid?"}
-    K -->|no| X1["Error: triage_failed, left unclassified"]
+    K -->|no| X1["Error: triage-failed, left unclassified"]
     K -->|yes| L{"Bug cites a specification line?"}
     L -->|no| X2["Error: refused, not a bug"]
     L -->|yes| M["Fingerprint and severity"]

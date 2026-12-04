@@ -36,7 +36,7 @@ A tool that cannot choose a model.
 
 ## Configurable
 
-Yes, per AI tool, in `ai_tools.<tool>.tiers` (Proposed). The default mapping comes from each adapter.
+Yes, per AI tool, in `ai-tools.<tool>.tiers` (Proposed). The default mapping comes from each adapter.
 
 ## Open questions
 

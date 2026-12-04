@@ -16,8 +16,8 @@ The key names are Proposed. They sit under `team.people` in `harness.yaml`.
 | --- | --- | --- | --- | --- |
 | `id` | string | yes | Lower case letters, digits and `-`, unique in the project. Never changes | `ana` |
 | `name` | string | yes | The name shown on screens and in approval records | `Ana Martin` |
-| `git_account` | string | yes | The login of the person on the Git host (`git.host`). Unique | `ana-martin` |
-| `pm_account` | string | no | The login or account id on the project-management tool. Defaults to `git_account` | `ana.martin@example.org` |
+| `git-account` | string | yes | The login of the person on the Git host (`git.host`). Unique | `ana-martin` |
+| `pm-account` | string | no | The login or account id on the project-management tool. Defaults to `git-account` | `ana.martin@example.org` |
 | `roles` | list of role `name` | yes | At least one. Each is defined in `team.roles` ([E-F9-02](../../../02-functional/f09-team-collaboration/data/e-f9-02-role.md)) | `["lead", "developer"]` |
 | `email` | string | no | Used to match a commit on a host with no account lookup. Not a credential | `ana@example.org` |
 | `active` | boolean | no | Default `true`. A person who left stays in the file with `false`, so past approvals keep their name | `true` |
@@ -44,7 +44,7 @@ The key names are Proposed. They sit under `team.people` in `harness.yaml`.
 
 ## Format and validation
 
-YAML, validated by a model of the engine when `harness.yaml` is read ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)). A duplicate `id` or `git_account`, an unknown role, a person with no role, or a field that is not listed is reported with the file, the line and the person, and the command stops before it writes. A `git_account` the adapter cannot find on the host is a warning in `hscaffold doctor`, and an error when the person approves ([REQ-T03-07](../../../03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)).
+YAML, validated by a model of the engine when `harness.yaml` is read ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)). A duplicate `id` or `git-account`, an unknown role, a person with no role, or a field that is not listed is reported with the file, the line and the person, and the command stops before it writes. A `git-account` the adapter cannot find on the host is a warning in `hscaffold doctor`, and an error when the person approves ([REQ-T03-07](../../../03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)).
 
 ## Used by
 

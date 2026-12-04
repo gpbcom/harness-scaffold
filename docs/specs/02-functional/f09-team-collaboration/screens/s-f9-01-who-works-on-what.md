@@ -45,7 +45,7 @@ Unclaimed, may start
 | Header | Text | Project, tool, age of the data | `live` with `--sync` |
 | Person line | Text | Id, name, roles | One block per active person, in `team.people` order |
 | Ticket line | Text | State, ID, title, claim age, worktree or pull request | From [E-F9-03](../../../02-functional/f09-team-collaboration/data/e-f9-03-claim.md) and [E-F6-01](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md) |
-| Idle claim | Text | Time left before the release | Shown from half of `team.claim_idle_days` ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)) |
+| Idle claim | Text | Time left before the release | Shown from half of `team.claim-idle-days` ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)) |
 | Waiting for an approval | Group | Kind, ticket, author, who may approve | From [E-F9-04](../../../02-functional/f09-team-collaboration/data/e-f9-04-approval.md) and `team.approvers` |
 | Unclaimed, may start | Text | Tickets the start rule allows | At most one line |
 | `--person <id>` | Option | All | Proposed |
@@ -67,7 +67,7 @@ The screen takes no key: it prints and ends. It never claims, moves or approves 
 
 ## Non-interactive mode
 
-The same screen as plain text, with no colour or cursor control. `--json` prints the people, claims and approvals. The keys `team.people`, `project_management.tool` and `project_management.columns` replace any question.
+The same screen as plain text, with no colour or cursor control. `--json` prints the people, claims and approvals. The keys `team.people`, `project-management.tool` and `project-management.columns` replace any question.
 
 ## Narrow terminals and plain output
 

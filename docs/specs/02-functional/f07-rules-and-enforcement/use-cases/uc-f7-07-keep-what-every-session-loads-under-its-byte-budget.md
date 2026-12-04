@@ -38,7 +38,7 @@ On every change to a file a session loads.
 
 1. The engine lists the files every session loads: the rule index, the instruction file of each chosen tool (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, the always-applied Cursor rules) and the project's own rule files that those files load.
 2. It counts their bytes as written to the disk, in UTF-8, with LF line ends so that the count is the same on the three systems.
-3. It compares the sum with `rules.budget.session_bytes` and the index with `rules.budget.index_bytes`.
+3. It compares the sum with `rules.budget.session-bytes` and the index with `rules.budget.index-bytes`.
 4. It prints the measure, as the last part of [S-F7-01](../../../02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md).
 5. When a limit is passed, the engine names the largest files, in order, so that the person shortens the text or moves it into a rule page.
 
@@ -65,7 +65,7 @@ On every change to a file a session loads.
 ## Commands and configuration
 
 - `hscaffold rule check`, and `hscaffold rule budget` for the measure alone (Proposed).
-- `harness.yaml`: `rules.budget.session_bytes`, `rules.budget.index_bytes`, `rules.budget.reason` (Proposed). The default values are recorded as an assumption in ticket T3.04; SimpleERP's are 48,500 and 12,000 bytes.
+- `harness.yaml`: `rules.budget.session-bytes`, `rules.budget.index-bytes`, `rules.budget.reason` (Proposed). The default values are recorded as an assumption in ticket T3.04; SimpleERP's are 48,500 and 12,000 bytes.
 
 ## Files written
 

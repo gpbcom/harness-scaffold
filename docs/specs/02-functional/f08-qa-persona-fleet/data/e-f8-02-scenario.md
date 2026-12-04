@@ -17,15 +17,15 @@ A scenario is one test design tied to one rule of the specifications, for one pe
 | `kind` | `rule`, `journey`, `ux` or `upgrade` | yes | `upgrade` is for products with persistent data (Proposed) | `rule` |
 | `persona` | persona id | yes | An existing [E-F8-01](../../../02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) | `field-technician` |
 | `release` | string | yes | The release that delivered the main item | `1.4` |
-| `spec_refs` | list of specification IDs | yes | At least one, every ID in the release manifest | `[UC-A1-04]` |
-| `rule_refs` | list of strings | yes | The rules the scenario checks | `[R-A1-07]` |
+| `spec-refs` | list of specification IDs | yes | At least one, every ID in the release manifest | `[UC-A1-04]` |
+| `rule-refs` | list of strings | yes | The rules the scenario checks | `[R-A1-07]` |
 | `fixtures` | list of strings | yes | Declared, no dependence on another scenario | `[company-small]` |
 | `clock` | date and time with offset | no | The product's test clock for the run | `2027-03-02T09:30:00+01:00` |
 | `surface` | `gui`, `api` or `cli` | yes | One the product offers | `gui` |
 | `given`, `when` | lists of sentences | yes | Functional language, names as the specifications give them | `["The technician is signed in"]` |
 | `then` | list of sentences | yes | Each ends with its specification citation | `["The order is refused (UC-A1-04)"]` |
 | `oracle` | `exact`, `invariant`, `state`, `permission`, `document` or `judge` | yes | `judge` only for `ux` | `state` |
-| `severity_if_failed` | `S1` to `S4` | yes | The severity table of [E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md) | `S1` |
+| `severity-if-failed` | `S1` to `S4` | yes | The severity table of [E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md) | `S1` |
 | `ambiguity` | object or null | no | A question, the specification IDs, the options | `null` |
 | `script` | path | when accepted | Points to the generated script | `qa/scripts/1.4/test_sc_0042.py` |
 | `status` | `draft`, `candidate`, `accepted` or `retired` | yes | See the lifecycle | `candidate` |
@@ -42,7 +42,7 @@ A scenario is one test design tied to one rule of the specifications, for one pe
 
 ## Where it is stored
 
-In the project: `<qa.scenarios_dir>/<release>/<id>.yaml` and the script under `<qa.scripts_dir>/<release>/` (Proposed paths).
+In the project: `<qa.scenarios-dir>/<release>/<id>.yaml` and the script under `<qa.scripts-dir>/<release>/` (Proposed paths).
 
 ## Format and validation
 

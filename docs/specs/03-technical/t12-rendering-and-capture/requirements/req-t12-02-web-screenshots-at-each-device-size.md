@@ -14,7 +14,7 @@ Harness-Scaffold must take a screenshot of every screen state of a web interface
 
 ## Acceptance criteria
 
-1. Given `gui` in `harness.yaml`, when it declares a web interface with devices (Proposed shape: `gui.interfaces[].devices[]` with a `name`, a `width_px`, a `height_px`, a `scale_factor` and a `mobile` flag), then each device is a viewport of that size.
+1. Given `gui` in `harness.yaml`, when it declares a web interface with devices (Proposed shape: `gui.interfaces[].devices[]` with a `name`, a `width-px`, a `height-px`, a `scale-factor` and a `mobile` flag), then each device is a viewport of that size.
 2. Given a device list that is not set, when a capture runs, then the defaults are `mobile` 390 by 844, `tablet` 768 by 1024 and `desktop` 1440 by 900 (Proposed).
 3. Given a screen state, a device and a theme, when it is captured, then one PNG file is written, named `<screen-stem>-<state>-<device>-<theme>.png` (Proposed), under `<gui.screenshots.folder>/<owner>/[<persona>/]` (Proposed key `gui.screenshots.folder`, as in [E-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md)).
 4. Given a captured image, when its size is read, then it equals the viewport times the device scale factor (Proposed: 1) for a viewport capture, or the viewport width and the page height for a full-page capture (Proposed: full page by default).

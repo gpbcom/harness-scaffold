@@ -41,8 +41,8 @@ T6.09 is claimed by ana (Ana Martin), since 2 days ago.
 | --- | --- | --- | --- |
 | Holder | Text | Person id and name | From the item's assignee ([E-F9-03](../../../02-functional/f09-team-collaboration/data/e-f9-03-claim.md)) |
 | State, pull request, last activity | Text | From the tool and the host | `unknown` when unreadable |
-| Release | Text | The idle time left | From `team.claim_idle_days` |
-| Options | List | 1 to 3 | Option 3 only for a role with `take_over` |
+| Release | Text | The idle time left | From `team.claim-idle-days` |
+| Options | List | 1 to 3 | Option 3 only for a role with `take-over` |
 
 ## Actions
 

@@ -30,7 +30,7 @@ Once per ticket, and again when the person asks for a new plan.
 
 - `TICKET.md` exists and passes its check ([UC-F5-01](../../../02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)).
 - The ticket is not done or finished.
-- The AI coding tool of `ai_tools` is installed and signed in.
+- The AI coding tool of `ai-tools` is installed and signed in.
 
 ## Postconditions
 
@@ -43,8 +43,8 @@ Once per ticket, and again when the person asks for a new plan.
 2. The engine checks `TICKET.md` and refuses a ticket done or finished.
 3. The engine writes the planner's facts to `tests-evidences/planner-facts.md`: the open tickets and the files each holds, the shared files with their holder, the folders at or near the folder limit of the project's rules, and the public interface of each prerequisite. A script reads them from Git and the files, never a model.
 4. The engine runs the `planner` agent, read-only, on the strongest tier ([BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)), with the ticket, the facts and the specifications it links.
-5. The planner returns the graph: per task `id`, `title`, `agent`, `depends_on`, `files`, `brief`, `done_when` and `interface` ([E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)).
-6. The engine validates the graph and computes its waves from `depends_on`. A task that shares a file with another of its wave moves to the next wave, and the move is logged ([BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)).
+5. The planner returns the graph: per task `id`, `title`, `agent`, `depends-on`, `files`, `brief`, `done-when` and `interface` ([E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)).
+6. The engine validates the graph and computes its waves from `depends-on`. A task that shares a file with another of its wave moves to the next wave, and the move is logged ([BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)).
 7. The engine writes `PLAN.md`: the status line, the waves table, a Mermaid dependency graph and one section per task, then the json block folded at the end, and checks that the view matches the json.
 8. It shows the plan view ([S-F5-02](../../../02-functional/f05-tickets/screens/s-f5-02-plan-view.md)) and stops: `Approve the plan, then run: hscaffold ticket run T1.01`.
 
@@ -78,7 +78,7 @@ Once per ticket, and again when the person asks for a new plan.
 ## Commands and configuration
 
 - `hscaffold ticket plan <ID>|<refs>`.
-- `harness.yaml`: `ai_tools` (tool and tiers), `orchestrator.max_agents` (the plan is sized for it, Proposed), `tickets.folder`.
+- `harness.yaml`: `ai-tools` (tool and tiers), `orchestrator.max-agents` (the plan is sized for it, Proposed), `tickets.folder`.
 
 ## Files written
 

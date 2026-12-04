@@ -42,7 +42,7 @@ Once per screen when the project adopts the harness, then when a screen changes.
 3. For each screen, the orchestrator creates the page with its next free ID ([UC-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md), with the status of a drawn page, [UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md)) and starts a read-only agent through the AI coding tool adapter, with the route's source files, the screenshots and the template as its brief ([REQ-T06-02](../../../03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)).
 4. The agent writes the sections from what it sees: purpose, personas where the accounts show them, fields and columns, actions, and one row of States per state reached, each statement marked "(Proposed)" and followed by `Source: <file>#L<line>` or `Source: <screenshot>`.
 5. The engine checks the page: the template's sections ([BR-F4-03](../../../02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md)), every statement marked and sourced ([BR-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-05-reverse-engineered-screens-stay-proposed-until-confirmed.md)), every source a file or screenshot that exists, and only states of the inventory.
-6. It writes a coverage row for each screen, with the page as `covered_by` ([E-F4-03](../../../02-functional/f04-specifications/data/e-f4-03-coverage-row.md)).
+6. It writes a coverage row for each screen, with the page as `covered-by` ([E-F4-03](../../../02-functional/f04-specifications/data/e-f4-03-coverage-row.md)).
 7. It prints the pages written, those refused, and how many statements wait for confirmation ([S-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/screens/s-f10-01-mock-up-and-screenshot-report.md)).
 8. The persona reviews each page and removes the "(Proposed)" mark of the statements they confirm.
 
@@ -73,7 +73,7 @@ Once per screen when the project adopts the harness, then when a screen changes.
 ## Commands and configuration
 
 - `hscaffold spec gui draw [--screen <route>] [--format text|json]` (Proposed).
-- `harness.yaml`: `specs.folder`, `specs.retro.folder`, `gui.interfaces[].screens_owner` (Proposed).
+- `harness.yaml`: `specs.folder`, `specs.retro.folder`, `gui.interfaces[].screens-owner` (Proposed).
 
 ## Files written
 

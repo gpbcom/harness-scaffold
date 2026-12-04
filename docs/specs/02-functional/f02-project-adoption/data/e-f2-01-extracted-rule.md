@@ -14,15 +14,15 @@ One rule proposed by adoption, before and after the maintainer's decision. The r
 | --- | --- | --- | --- | --- |
 | `id` | string | yes | Stable within a run: `AR-<nn>`, never reused (Proposed) | `AR-07` |
 | `statement` | string | yes | One sentence, stripped, not empty, no secret value | `Lines are at most 120 characters.` |
-| `original_statement` | string | no | Set when the maintainer edits `statement` | `Keep lines short.` |
-| `origin` | enum | yes | `instruction`, `linter`, `ci`, `hook`, `codeowners`, `branch_protection`, `inferred` | `linter` |
+| `original-statement` | string | no | Set when the maintainer edits `statement` | `Keep lines short.` |
+| `origin` | enum | yes | `instruction`, `linter`, `ci`, `hook`, `codeowners`, `branch-protection`, `inferred` | `linter` |
 | `status` | enum | yes | `extracted`, `proposed`, `confirmed`, `edited`, `rejected` ([BR-F2-03](../../../02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md)) | `extracted` |
 | `sources` | list of [E-F2-02](../../../02-functional/f02-project-adoption/data/e-f2-02-rule-source.md) | yes | At least one ([BR-F2-02](../../../02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)) | `pyproject.toml:38` |
 | `enforcers` | list | yes | May be empty; entries are the setting, job, hook or protection and the command | `ruff line-length` |
 | `enforced` | boolean | yes | False when no enforcer other than an agent's reading ([BR-F2-04](../../../02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)) | `true` |
 | `language` | string | no | The pack that read it | `python` |
-| `conflicts_with` | list of ids | no | Rules with another value, never merged | `AR-09` |
-| `decided_by` | string | no | The person's name from Git configuration (Proposed) | `A. Maintainer` |
+| `conflicts-with` | list of ids | no | Rules with another value, never merged | `AR-09` |
+| `decided-by` | string | no | The person's name from Git configuration (Proposed) | `A. Maintainer` |
 
 ## Relations
 

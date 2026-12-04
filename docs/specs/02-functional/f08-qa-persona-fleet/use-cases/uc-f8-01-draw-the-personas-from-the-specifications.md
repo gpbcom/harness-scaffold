@@ -33,7 +33,7 @@ Once when the fleet is first set up, then each time the user personas or the rol
 
 ## Postconditions
 
-- Success: one `E-F8-01` record per persona is written under the folder named by `qa.personas_dir`, each citing existing specification IDs, and the command prints the list.
+- Success: one `E-F8-01` record per persona is written under the folder named by `qa.personas-dir`, each citing existing specification IDs, and the command prints the list.
 - Failure: no persona is written for a refused record. The records that were valid are kept, and the command exits non-zero with the refused ones named.
 
 ## Main flow
@@ -56,7 +56,7 @@ Once when the fleet is first set up, then each time the user personas or the rol
 ## Error flows
 
 1. Step 2: `qa` is not in `modules`. The command prints that the module is off and the line to add, and writes nothing.
-2. Step 4: the agent returns text that is not valid YAML. The engine retries it once with the parse error, then reports `agent_output_invalid` and keeps the previous records.
+2. Step 4: the agent returns text that is not valid YAML. The engine retries it once with the parse error, then reports `agent-output-invalid` and keeps the previous records.
 3. Step 6: a record cites a specification ID that does not exist. The engine names the persona and the ID and refuses the record (the model raises `SEQaPersonaUnknownSpecRef`, Proposed name).
 4. Step 6: a record cites no specification at all. The engine refuses it.
 5. Step 3: the agent tries to read outside the specification folder. The tool's deny rules stop it and the engine records the attempt in the log.
@@ -64,7 +64,7 @@ Once when the fleet is first set up, then each time the user personas or the rol
 ## Business rules
 
 - [BR-F8-01](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md): the agent sees the specifications only.
-- [BR-F8-03](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md): every item the fleet produces cites a specification, here the persona's `spec_refs`.
+- [BR-F8-03](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md): every item the fleet produces cites a specification, here the persona's `spec-refs`.
 - [BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md): a role the specifications do not state is not invented.
 
 ## Entities
@@ -74,12 +74,12 @@ Once when the fleet is first set up, then each time the user personas or the rol
 ## Commands and configuration
 
 - `hscaffold qa personas [--dry-run]` (Proposed).
-- `harness.yaml`: `modules` (the `qa` entry), `specs.root`, `qa.personas_dir` (Proposed, default `qa/personas`), `qa.surfaces` (Proposed, see [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)).
+- `harness.yaml`: `modules` (the `qa` entry), `specs.root`, `qa.personas-dir` (Proposed, default `qa/personas`), `qa.surfaces` (Proposed, see [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)).
 
 ## Files written
 
-- `<qa.personas_dir>/<persona-id>.yaml`, one per persona, in the project, versioned with it.
-- `<qa.personas_dir>/index.yaml`, the inventory with the specification bundle checksum it was drawn from (Proposed).
+- `<qa.personas-dir>/<persona-id>.yaml`, one per persona, in the project, versioned with it.
+- `<qa.personas-dir>/index.yaml`, the inventory with the specification bundle checksum it was drawn from (Proposed).
 
 ## Adapters involved
 
@@ -110,7 +110,7 @@ flowchart TD
     G --> H{"Valid YAML?"}
     H -->|no| I["Retry once with the parse error"]
     I --> J{"Valid now?"}
-    J -->|no| E3["Error: agent_output_invalid, old records kept"]
+    J -->|no| E3["Error: agent-output-invalid, old records kept"]
     J -->|yes| K
     H -->|yes| K{"Every record cites existing specification IDs?"}
     K -->|no| E4["Error: record refused and named"]
@@ -146,7 +146,7 @@ sequenceDiagram
 
 1. Given a sample project with specifications and a personas folder, when `hscaffold qa personas` runs, then one record is written per persona and each cites at least one specification ID that exists, on Windows, macOS and Linux.
 2. Given an agent output that cites the ID `UC-X9-99` which is not in the specifications, when it is validated, then that record is refused, its persona and the ID are named, and the valid records are still written.
-3. Given a record with an empty `spec_refs`, when it is validated, then it is refused.
+3. Given a record with an empty `spec-refs`, when it is validated, then it is refused.
 4. Given `--dry-run`, when the command runs, then nothing is written and the inventory is printed.
 5. Given records already written, when the command runs again on unchanged specifications, then every `id` is unchanged and the files are byte-identical.
 6. Given the agent attempts to read a file outside the specification folder, when it runs, then the read is denied and the run log names it.

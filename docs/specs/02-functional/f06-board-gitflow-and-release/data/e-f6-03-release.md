@@ -15,16 +15,16 @@ A release is the record of one version's passage from the development branch to 
 | `version` | string | yes | `x.y.z`, above the last tag, not already tagged | `1.2.0` |
 | `tag` | string | yes | `v<version>` | `v1.2.0` |
 | `branch` | string | yes | `release/<version>` | `release/1.2.0` |
-| `from_commit` | string | yes | The development branch's commit the suites ran on | `a1b2c3d` |
-| `last_tag` | string | no | The previous release, none for the first | `v1.1.0` |
-| `started_by` | person | yes | Who confirmed it ([E-F9-04](../../../02-functional/f09-team-collaboration/data/e-f9-04-approval.md)) | `ana` |
+| `from-commit` | string | yes | The development branch's commit the suites ran on | `a1b2c3d` |
+| `last-tag` | string | no | The previous release, none for the first | `v1.1.0` |
+| `started-by` | person | yes | Who confirmed it ([E-F9-04](../../../02-functional/f09-team-collaboration/data/e-f9-04-approval.md)) | `ana` |
 | `suites` | list | yes | Per suite: name, passed, failed, skipped, time | `python: 412, 0, 3, 91 s` |
 | `verdict` | `passed` or `failed` | yes | `passed` only when every suite passed | `passed` |
-| `changelog_section` | text | yes | One line per pull request merged since the last tag, grouped by kind | |
-| `notes_path` | path | yes | `docs/releases/v<version>/RELEASE_NOTES.md` | |
-| `report_path` | path | yes | `docs/releases/v<version>/TEST_REPORT.md` | |
-| `raw_reports_dir` | path | yes | `docs/releases/v<version>/tests/` | |
-| `pull_requests` | list | yes | The release pull request and the way back, with state | `#230 merged, #231 merged` |
+| `changelog-section` | text | yes | One line per pull request merged since the last tag, grouped by kind | |
+| `notes-path` | path | yes | `docs/releases/v<version>/RELEASE_NOTES.md` | |
+| `report-path` | path | yes | `docs/releases/v<version>/TEST_REPORT.md` | |
+| `raw-reports-dir` | path | yes | `docs/releases/v<version>/tests/` | |
+| `pull-requests` | list | yes | The release pull request and the way back, with state | `#230 merged, #231 merged` |
 | `state` | see Lifecycle | yes | | `published` |
 
 ## Relations

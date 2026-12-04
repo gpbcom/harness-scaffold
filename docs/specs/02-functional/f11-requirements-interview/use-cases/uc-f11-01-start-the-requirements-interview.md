@@ -42,7 +42,7 @@ Once at the start of a project, and again whenever the person wants to extend or
 1. The person types `/interview` in their tool, or runs `hscaffold interview`.
 2. The tool reads the project: `harness.yaml` if it exists, the folder's content and any existing record.
 3. The tool decides the situation: an empty project, an existing project ([UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)) or an interview to resume ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)). For an empty folder it goes on.
-4. The tool finds the AI coding tool to use: the one that started it, or, for the command, the tools of `ai_tools` in `harness.yaml`, or the tools found on the path (Proposed). With several, it asks which one to start.
+4. The tool finds the AI coding tool to use: the one that started it, or, for the command, the tools of `ai-tools` in `harness.yaml`, or the tools found on the path (Proposed). With several, it asks which one to start.
 5. The tool checks that the `interview` skill is installed for that tool. If not, it renders it from its template ([REQ-T07-01](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)) at the scope the adapter supports ([REQ-T05-06](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md), [D24](../../../06-decisions/product/d24-project-or-global-scope.md)), and lists the files it wrote.
 6. The tool creates `INTERVIEW.md` with its header (project name if known, date, the tool used, status `draft`) and the list of topics, functional first, then technical, each `pending` (Proposed order).
 7. The tool tells the person how the interview works in three lines: one question at a time, the recommended option first, a free answer always possible, and "later" or "not applicable" for a topic they cannot or need not answer ([BR-F11-04](../../../02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)).
@@ -78,7 +78,7 @@ Once at the start of a project, and again whenever the person wants to extend or
 
 - `hscaffold interview [FOLDER] [--tool <id>] [--topic <id>]` (Proposed). `--resume`, `--review` and `--report` are in [UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md), [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) and [S-F11-02](../../../02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md) (Proposed).
 - The skill `interview`, started as `/interview` in Claude Code (Proposed).
-- `harness.yaml`: `ai_tools` (read), `specs.interview.record` (Proposed, default `docs/INTERVIEW.md`).
+- `harness.yaml`: `ai-tools` (read), `specs.interview.record` (Proposed, default `docs/INTERVIEW.md`).
 
 ## Files written
 

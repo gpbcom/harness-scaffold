@@ -22,13 +22,13 @@ One row per SimpleERP topic (Proposed):
 | `topic` | Text | Yes | The SimpleERP topic as its source names it; unique with its `source` | `REQ-T01-01 A database, bucket and vector collection per company` |
 | `group` | `1` to `5` | Yes | 1 technical capabilities and challenges, 2 non-functional pages, 3 decisions, 4 design pages, 5 coding rules, harness, CI, infrastructure and UX | `1` |
 | `source` | Text | Yes | The path of the file or folder in SimpleERP's repository, from its root; written as text, never as a link | `docs/specs/03-technical/t01-companies-and-data-isolation/requirements/req-t01-01-company-stores.md` |
-| `covered_by` | List of topic IDs | Yes | At least one; each a released `TT-nn` or `FT-nn` of [E-F11-02](../../../02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md) | `[TT-29, TT-34]` |
-| `gap` | Text | No | Set only for a topic judged out of a generic tool's scope, with its reason; then `covered_by` is empty | `None` |
-| `checked_against` | Text | Yes, once per file | The SimpleERP commit or date the list was last checked against | `2026-12-03` |
+| `covered-by` | List of topic IDs | Yes | At least one; each a released `TT-nn` or `FT-nn` of [E-F11-02](../../../02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md) | `[TT-29, TT-34]` |
+| `gap` | Text | No | Set only for a topic judged out of a generic tool's scope, with its reason; then `covered-by` is empty | `None` |
+| `checked-against` | Text | Yes, once per file | The SimpleERP commit or date the list was last checked against | `2026-12-03` |
 
 ## Relations
 
-- Its `covered_by` IDs are topics of the question catalogue,
+- Its `covered-by` IDs are topics of the question catalogue,
   [E-F11-02](../../../02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md), each a
   [E-F11-03](../../../02-functional/f11-requirements-interview/data/e-f11-03-topic.md).
 - It is the evidence of
@@ -56,8 +56,8 @@ catalogue changes.
 
 YAML, rendered to the Markdown tables of [technical coverage](../technical-coverage.md). A test of the tool (Proposed):
 
-- fails on a row whose `covered_by` is empty and whose `gap` is not set;
-- fails on a `covered_by` ID the catalogue does not hold, or holds as deprecated;
+- fails on a row whose `covered-by` is empty and whose `gap` is not set;
+- fails on a `covered-by` ID the catalogue does not hold, or holds as deprecated;
 - fails on a duplicate row, or a `group` outside 1 to 5;
 - fails when the rendered page differs from the data.
 

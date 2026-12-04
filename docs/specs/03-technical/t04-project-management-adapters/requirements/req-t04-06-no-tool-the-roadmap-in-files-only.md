@@ -6,7 +6,7 @@
 
 ## Statement
 
-The engine must work with no project-management tool: a "no tool" adapter, chosen by `project_management.tool: none`, must leave the roadmap in files only, answer every call as a no-op that says so, and let the QA fleet's filed issues go to a file sink.
+The engine must work with no project-management tool: a "no tool" adapter, chosen by `project-management.tool: none`, must leave the roadmap in files only, answer every call as a no-op that says so, and let the QA fleet's filed issues go to a file sink.
 
 ## Why
 
@@ -14,7 +14,7 @@ The engine must work with no project-management tool: a "no tool" adapter, chose
 
 ## Acceptance criteria
 
-1. Given `project_management.tool: none`, when `hscaffold board create` runs, then it creates nothing, says the roadmap stays in files only, and exits 0.
+1. Given `project-management.tool: none`, when `hscaffold board create` runs, then it creates nothing, says the roadmap stays in files only, and exits 0.
 2. Given the no-tool adapter, when the contract suite runs, then it passes it with every operation a no-op that says so, reported once per run.
 3. Given no tool, when `hscaffold board` runs, then it shows the states of the tickets computed from the files and the repository ([UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md)).
 4. Given no tool, when a ticket moves, then no error is raised and nothing is kept pending ([FL-F6-01](../../../02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md)).

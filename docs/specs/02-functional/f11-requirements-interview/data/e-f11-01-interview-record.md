@@ -15,17 +15,17 @@ The file has one header, one section per topic and a closing group of sections. 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
 | Title | heading | yes | `# Interview record: <project name>` | `# Interview record: acme-api` |
-| `status` | `draft`, `in_review`, `confirmed` | yes | Moves as [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) says | `draft` |
-| `catalogue_version` | string | yes | The version of the catalogue that asked ([E-F11-02](../../../02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md)) | `1` |
+| `status` | `draft`, `in-review`, `confirmed` | yes | Moves as [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) says | `draft` |
+| `catalogue-version` | string | yes | The version of the catalogue that asked ([E-F11-02](../../../02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md)) | `1` |
 | `started` | date | yes | ISO 8601 date | `2026-12-03` |
-| `ai_tool` | string | yes | The tool that ran it, a `harness.yaml` `ai_tools` id | `claude_code` |
-| `confirmed_by`, `confirmed_on` | string, date | when `confirmed` | The person and the date of [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) | `Ana`, `2026-12-10` |
+| `ai-tool` | string | yes | The tool that ran it, a `harness.yaml` `ai-tools` id | `claude-code` |
+| `confirmed-by`, `confirmed-on` | string, date | when `confirmed` | The person and the date of [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) | `Ana`, `2026-12-10` |
 | Topic section | `## <ID> <title>` | one per topic | Holds the topic's answers ([E-F11-03](../../../02-functional/f11-requirements-interview/data/e-f11-03-topic.md), [E-F11-04](../../../02-functional/f11-requirements-interview/data/e-f11-04-answer.md)) | `## TT-02 Git host` |
 | Answer rows | table | per topic | Question, answer, state, who, date, `harness.yaml` key | see below |
 | `## Decisions` | table | yes | One line per `answered` topic: topic and decision, sorted by topic ID | |
 | `## Proposals to confirm` | list | yes | Every `proposed` answer with its source; "None" when empty | |
 | `## Open topics` | table | yes | Every `open` topic with its reason | |
-| `## Not applicable` | table | yes | Every `not_applicable` topic with its reason | |
+| `## Not applicable` | table | yes | Every `not-applicable` topic with its reason | |
 | `## Next step` | text | yes | The generation of [UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md) and `hscaffold init` ([UC-F1-01](../../../02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md)) | |
 | `Done on` | line | when `confirmed` | `Done on <date>:` and what was generated | |
 | `## Machine-readable record` | fenced YAML block `interview-record` | yes | See below. This block is what the generation reads (Proposed) | |
@@ -38,7 +38,7 @@ A topic section in the record (a Proposed shape):
 | Question | Answer | State | Given by | On | Key |
 | --- | --- | --- | --- | --- | --- |
 | TT-02.1 Which Git host? | GitLab | answered | Ana | 2026-12-03 | `git.host` |
-| TT-02.2 Branch names? | main, develop (Proposed) | proposed | scan: `.git/HEAD` | 2026-12-03 | `git.main_branch` |
+| TT-02.2 Branch names? | main, develop (Proposed) | proposed | scan: `.git/HEAD` | 2026-12-03 | `git.main-branch` |
 ```
 
 The machine-readable block, with the same facts as the sections (Proposed: a fenced YAML block, not front matter, so that the file stays one readable page; the choice is the owner's to confirm):
@@ -46,7 +46,7 @@ The machine-readable block, with the same facts as the sections (Proposed: a fen
 ```yaml
 interview-record:
   status: draft
-  catalogue_version: 1
+  catalogue-version: 1
   topics:
     - id: TT-02
       state: answered
@@ -55,9 +55,9 @@ interview-record:
           answer: gitlab
           option: gitlab
           state: answered
-          given_by: Ana
+          given-by: Ana
           on: 2026-12-03
-          harness_key: git.host
+          harness-key: git.host
 ```
 
 ## Relations
@@ -70,7 +70,7 @@ interview-record:
 ## Lifecycle
 
 - **draft:** created at [UC-F11-01](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), filled by [UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md) and [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md).
-- **in_review:** while [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) runs, and after any change to a confirmed record ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)).
+- **in-review:** while [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) runs, and after any change to a confirmed record ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)).
 - **confirmed:** when the person confirms it. Only this state is generated from ([BR-F11-06](../../../02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md)).
 - A record is never deleted by the tool. A new interview moves the old file to a backup beside it (Proposed).
 

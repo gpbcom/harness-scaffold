@@ -19,8 +19,9 @@
 > refusals. T1.02 adds the manifest of managed files: the content digest, `ContentDigest`, the reader and writer of
 > `manifest.json`, `ManifestFile`, and the generation of a batch of files with its manifest, `Generation`. T1.03 adds the
 > overrides: the reading of the overrides folder, `OverrideFolder`, and the merge of one override into its generated
-> text, `OverrideMerge`. The drift check comes with T1.04 and the adapter templates with T1.05 of the
-> [roadmap](../../../docs/specs/00-vision/roadmap/README.md). The names of the overrides folder and of the extend header
+> text, `OverrideMerge`. T1.04 adds the drift check: `DriftCheck` compares each managed file with its hash, and
+> `DriftReportPrinter` prints the report. The adapter templates come with T1.05, and the `doctor` command that calls the
+> check with T1.10, of the [roadmap](../../../docs/specs/00-vision/roadmap/README.md). The names of the overrides folder and of the extend header
 > are **Proposed**: they wait for the owner's confirmation.
 > The models the folder reads are in [`models/managed/`](../models/managed/README.md).
 
@@ -49,6 +50,7 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 | [`manifests/`](manifests/) | `ManifestFile` | Reads, validates and writes `manifest.json` of a scope |
 | [`generations/`](generations/) | `Generation` | Writes one batch of managed files, then their manifest, and recovers from a failure |
 | [`overrides/`](overrides/) | `OverrideFolder`, `OverrideMerge` | Reads the project's overrides folder and merges each override into the text rendered for its target |
+| [`drift/`](drift/) | `DriftCheck`, `DriftReportPrinter` | Compares each managed file with its hash in the manifest, and writes nothing, then prints `No drift.` or each drifted, missing or unreadable file with its reason and fix |
 
 The folder sits in the `hscaffold` package of the [repository layout](../../../docs/specs/03-technical/repository-layout.md),
 beside [`config/`](../config/README.md), and delivers the following specifications of the
@@ -66,6 +68,9 @@ beside [`config/`](../config/README.md), and delivers the following specificatio
 | Overrides merged at every generation, never lost | [REQ-T07-03](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md) |
 | An override is never overwritten | [BR-F3-02](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md) |
 | Customise a managed file through an override | [UC-F3-02](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md) |
+| The drift check: a managed file edited by hand is reported, never overwritten silently | [REQ-T07-04](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md) |
+| Check for hand-edited managed files | [UC-F3-04](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md) |
+| A hand-edited managed file fails the drift check and is never overwritten silently | [BR-F3-03](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md) |
 | The override file of a project | [E-F3-02](../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-02-override.md) |
 
 ## 💼 Business logic
@@ -106,6 +111,16 @@ beside [`config/`](../config/README.md), and delivers the following specificatio
   problem; the other files are still generated.
 - **Orphans are reported, never deleted.** An override that matches no generated file is listed as an orphan, and the
   engine leaves it on the disk for the person to decide.
+- **A hand-edited file is reported, never overwritten silently.** `DriftCheck` compares each managed file with its hash
+  in the manifest. A file whose content differs is reported as edited by hand, and the fix is to move the change to the
+  overrides folder, so that the person's change survives the next generation
+  ([REQ-T07-04](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md),
+  [BR-F3-03](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)).
+- **The check only reads.** It creates, changes and deletes no file, and it reads only the managed files of the
+  manifest, so the overrides folder is never drift ([UC-F3-04](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)).
+- **Same content, same hash, on every system.** The digest is taken after every `\r\n` becomes `\n` and one leading byte
+  order mark is removed, so a file checked on Windows, macOS or Linux gives the same result
+  ([REQ-T07-05](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)).
 
 ## ⚙️ How it works
 
@@ -265,6 +280,33 @@ flowchart TD
 
 The same inputs give the same bytes, and the merge never reads the disk outside the overrides folder.
 
+### 🩺 Checking for drift
+
+```mermaid
+flowchart TD
+    check[DriftCheck.check] --> sort[each path of the manifest, sorted]
+    sort --> exists{file exists}
+    exists -->|no| missing[DriftState.MISSING]
+    exists --> hash[ContentDigest.of_file: normalised, in chunks]
+    hash -->|OSError| unreadable[DriftState.UNREADABLE]
+    hash --> same{same hash as the manifest}
+    same -->|no| drifted[DriftState.DRIFTED]
+    same -->|yes| clean[no finding]
+    missing --> report[DriftReport]
+    unreadable --> report
+    drifted --> report
+    clean --> report
+    report --> printer[DriftReportPrinter.show]
+```
+
+[`DriftCheck.check`](drift/drift_check.py) visits the paths of the manifest in sorted order. Each one is looked up under
+the scope's root and hashed by `ContentDigest`, with the same normalisation as when the manifest was written. A path that
+is absent is `missing`, a file that cannot be read is `unreadable`, and a file whose digest differs is `drifted`. The
+findings are gathered into a `DriftReport`, which is the only result: nothing is written and nothing is logged about the
+content of a file. [`DriftReportPrinter`](drift/drift_report_printer.py) then prints `No drift.` for a clean
+report, or each finding with its reason and fix. The exit code is the report's `exit_code`, `0` when clean and `1`
+otherwise.
+
 ### 🚦 Errors
 
 The refusals of the folder come in five families, all derived from `SEError`, so the command line ends with exit code
@@ -287,11 +329,12 @@ The refusals of the folder come in five families, all derived from `SEError`, so
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
-Three hubs stand out. `Generation` is the largest: it calls `ManifestFile` to read and save the manifest, and
-`ContentDigest` to hash each file. `ManifestFile` is the only reader and writer of `manifest.json`. `TemplateRenderer`
-reads through `TextFile`, the only reader and writer of text, so every file written by the engine passes through it. The
-error families, `SEManifestFileError`, `SETemplateError`, `SETextFileError` and `SEGenerationError`, are the other large
-communities. The [graph report](.graphify/GRAPH_REPORT.md) lists the communities.
+The largest hub is `OverrideMerge`, which merges each override into its target. `Generation` comes next: it calls
+`ManifestFile` to read and save the manifest, and `ContentDigest` to hash each file. `ManifestFile` is the only reader and
+writer of `manifest.json`. `TemplateRenderer` reads through `TextFile`, the only reader and writer of text. `DriftCheck`
+hashes the files of the manifest with the same `ContentDigest`, so a drift check and a generation agree on every digest.
+The error families, `SEManifestFileError` and `SETemplateError`, are the other large communities. The
+[graph report](.graphify/GRAPH_REPORT.md) lists the communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/managed
@@ -307,6 +350,10 @@ src/hscaffold/managed/
 ├── digests/                          # The digest of a managed file's content
 │   ├── __init__.py                   # Makes the package importable
 │   └── digest.py                     # ContentDigest: sha256 of the normalised bytes
+├── drift/                            # The drift check of the managed files, and the printing of its report
+│   ├── __init__.py                   # Makes the package importable
+│   ├── drift_check.py                # DriftCheck: compare each managed file with its hash
+│   └── drift_report_printer.py       # DriftReportPrinter: No drift., or each finding with its fix
 ├── exceptions/                       # The error families of the folder
 │   ├── __init__.py                   # Re-exports the errors through a sorted __all__
 │   ├── generation_errors.py          # SEGenerationError and its refusal

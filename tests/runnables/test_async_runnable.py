@@ -39,7 +39,7 @@ class TestAsyncRunnable:
         assert "Ran RecordingAsyncRunnable." in caplog.messages
 
     def test_without_a_logger_the_runnable_makes_its_own(self) -> None:
-        assert RecordingAsyncRunnable().logger is getLogger("hscaffold.runnables.base_runnable")
+        assert RecordingAsyncRunnable().logger is getLogger("hscaffold.runnables.async_runnable")
 
     def test_the_lifecycle_methods_are_abstract(self) -> None:
         assert AsyncRunnable.__abstractmethods__ == frozenset({"initialize", "run", "close"})

@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import os
 import shutil
-from logging import Logger
+from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional, Set, Tuple
 
@@ -82,7 +82,8 @@ class Uninstall(LifecycleFlow):
             console (Optional[TerminalConsole]): The console, a new one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
-        super().__init__(roots, scope, console, logger)
+        super().__init__(roots, scope, console)
+        self.logger = logger if logger else getLogger(__name__)
         self.dry_run = dry_run
         self.assume_yes = assume_yes
         self.purge_overrides = purge_overrides

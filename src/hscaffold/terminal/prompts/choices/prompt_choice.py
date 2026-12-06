@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import List, Optional, Sequence
 
 # First-party imports
@@ -16,6 +16,7 @@ class ChoicePrompt(Prompt[str]):
     Attributes:
         choices (List[str]): The values offered.
         default (Optional[str]): The answer of an empty line, ``None`` for none.
+        logger (Logger): Logger instance.
     """
 
     def __init__(
@@ -39,7 +40,8 @@ class ChoicePrompt(Prompt[str]):
             help_text (Optional[str]): The help line, ``None`` for none.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
-        super().__init__(console, question, answer_from, help_text, logger)
+        super().__init__(console, question, answer_from, help_text)
+        self.logger = logger if logger else getLogger(__name__)
         self.choices: List[str] = list(choices)
         self.default = default
 

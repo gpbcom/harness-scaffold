@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
 
 # First-party imports
@@ -48,6 +48,7 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
         LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The structured output.
         output_reader (GeminiOutputReader): The reader of the output of a headless run.
+        logger (Logger): Logger instance.
     """
 
     ID: ClassVar[str] = "gemini"
@@ -130,7 +131,8 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
             executable (Optional[str]): The executable to run, looked up on ``PATH`` by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
-        super().__init__(executable, logger)
+        super().__init__(executable)
+        self.logger = logger if logger else getLogger(__name__)
         self.output_reader = GeminiOutputReader()
 
     ############################

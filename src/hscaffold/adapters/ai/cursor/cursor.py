@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
 
 # First-party imports
@@ -41,6 +41,7 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The capability, replacement and message
             of each lack.
         output_reader (CursorOutputReader): The reader of the output of a headless run.
+        logger (Logger): Logger instance.
 
     Notes:
         - No folder exception and no file managed key by key.
@@ -149,7 +150,8 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
             executable (Optional[str]): The executable to run, looked up on ``PATH`` by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
-        super().__init__(executable, logger)
+        super().__init__(executable)
+        self.logger = logger if logger else getLogger(__name__)
         self.output_reader = CursorOutputReader()
 
     ############################

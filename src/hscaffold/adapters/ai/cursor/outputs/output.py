@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import ClassVar, Optional
 
 # First-party imports
@@ -14,6 +14,7 @@ class CursorOutputReader(AgentOutputReader[str]):
     Attributes:
         ADAPTER_ID (ClassVar[str]): The identifier of the adapter, ``cursor``.
         DISPLAY_NAME (ClassVar[str]): The name of the tool in the logs.
+        logger (Logger): Logger instance.
 
     Notes:
         - The output format is not settled (Q9), so the standard output is read as plain text, without tokens.
@@ -28,7 +29,8 @@ class CursorOutputReader(AgentOutputReader[str]):
         Args:
             logger (Optional[Logger]): The logger to use, or None for the module's own.
         """
-        super().__init__(logger)
+        super().__init__()
+        self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #

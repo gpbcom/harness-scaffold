@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, List, Optional
 
 # Third-party imports
@@ -27,6 +27,7 @@ class CodexOutputReader(AgentOutputReader[List[Dict[str, JsonValue]]]):
         AGENT_MESSAGE (ClassVar[str]): The type of an item that is a message of the agent.
         TURN_COMPLETED (ClassVar[str]): The type of an event that completes a turn.
         FAILURE_TYPES (ClassVar[FrozenSet[str]]): The types of the events that report a failure.
+        logger (Logger): Logger instance.
     """
 
     ADAPTER_ID: ClassVar[str] = "codex"
@@ -48,7 +49,8 @@ class CodexOutputReader(AgentOutputReader[List[Dict[str, JsonValue]]]):
         Args:
             logger (Optional[Logger]): The logger to use, or None for the module's own.
         """
-        super().__init__(logger)
+        super().__init__()
+        self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #

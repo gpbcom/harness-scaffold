@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import Annotated, Callable, ClassVar, Optional
 
 # Third-party imports
@@ -26,6 +26,7 @@ class UpgradeCommand(LifecycleCommand):
         YES_HELP (str): Help of the ``--yes`` option.
         version (PackageVersion): Reader of the installed version.
         toolset (Optional[Toolset]): Toolset to use, ``None`` lets the upgrade build its own.
+        logger (Logger): Logger instance.
     """
 
     NAME: ClassVar[str] = "upgrade"
@@ -49,7 +50,8 @@ class UpgradeCommand(LifecycleCommand):
             toolset (Optional[Toolset]): Toolset to use, kept as given.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
-        super().__init__(logger)
+        super().__init__()
+        self.logger = logger if logger else getLogger(__name__)
         self.version = version or PackageVersion()
         self.toolset = toolset
 

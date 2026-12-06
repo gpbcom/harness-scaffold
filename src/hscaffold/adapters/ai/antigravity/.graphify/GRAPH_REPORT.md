@@ -1,7 +1,7 @@
 # Graph Report - antigravity
 
 ## Corpus Check
-- 10 files · ~1,638 words
+- 10 files · ~1,649 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

@@ -49,7 +49,7 @@ K25_STALE: Dict[str, JsonValue] = {
     "depends_on": ["K01"],
     "files": [APP_BUILDER, "backend/devops/tests/api/http/test_app_builder.py"],
     "brief": (
-        f"In T1.06's {APP_BUILDER}, build `AgentServices(store, logger)` and include the routers of K22, K23 and K24 "
+        f"In T1.06's {APP_BUILDER}, build `AgentServices(store)` and include the routers of K22, K23 and K24 "
         "under /v1, beside T1.06's own routes. Specifications: BR-F25-11 "
         "(docs/specs/02-functional/f25-devops-agents/business-rules/br-f25-11-agents-metered-and-audited.md)."
     ),

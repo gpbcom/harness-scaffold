@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import ClassVar, Dict, Optional
 
 # Third-party imports
@@ -23,6 +23,7 @@ class ClaudeCodeOutputReader(AgentOutputReader[Dict[str, JsonValue]]):
         USAGE_KEY (ClassVar[str]): The key of the usage of each model.
         INPUT_TOKENS_KEY (ClassVar[str]): The key of the input tokens of a model.
         OUTPUT_TOKENS_KEY (ClassVar[str]): The key of the output tokens of a model.
+        logger (Logger): Logger instance.
 
     Notes:
         - A failed exit code with a readable result is only a warning: Claude Code reports its own errors in the
@@ -44,7 +45,8 @@ class ClaudeCodeOutputReader(AgentOutputReader[Dict[str, JsonValue]]):
         Args:
             logger (Optional[Logger]): The logger to use, or None for the module's own.
         """
-        super().__init__(logger)
+        super().__init__()
+        self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 
 # First-party imports
@@ -51,6 +51,7 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The commands, the structured output and
             the tool limits.
         output_reader (CodexOutputReader): The reader of the output of a headless run.
+        logger (Logger): Logger instance.
 
     Notes:
         - Codex has the project scope only, no folder exception and no file merged key by key: its
@@ -152,7 +153,8 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             executable (Optional[str]): The executable to run, looked up on ``PATH`` by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
-        super().__init__(executable, logger)
+        super().__init__(executable)
+        self.logger = logger if logger else getLogger(__name__)
         self.output_reader = CodexOutputReader()
 
     ############################

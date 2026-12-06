@@ -821,6 +821,11 @@
     "kind": "test",
     "path": "tests/harness/tickets/test_groups.py",
     "what": "a ticket run holds its area only while its session runs: a dead session's run lets the ticket start again (L-66)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/start_rule/test_start_rule_shared_areas.py",
+    "what": "one adapter's tests folder is an area of its own, and a folder overlaps the folders below it (L-75)"
    }
   ],
   "TKT-17": [

@@ -34,6 +34,12 @@ class TestRoadmapGanttAreas:
             ("infra/helm, infra/terraform", {"infra/helm", "infra/terraform"}),
             ("packs/countries", {"packs/countries"}),
             ("tests/conventions", {"tests/conventions"}),
+            ("tests/adapters/ai/gemini/", {"tests/adapters/ai/gemini"}),
+            ("tests/adapters/ai/", {"tests/adapters/ai"}),
+            (
+                "src/hscaffold/adapters/ai/cursor/, tests/adapters/ai/cursor/",
+                {"src/hscaffold/adapters/ai/cursor", "tests/adapters/ai/cursor"},
+            ),
             ("`.claude/`, `.github/`", {".claude", ".github"}),
             ("docs/technical", {"docs"}),
         ],

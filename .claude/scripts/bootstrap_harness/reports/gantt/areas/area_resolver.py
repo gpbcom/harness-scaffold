@@ -26,8 +26,9 @@ class AreaResolver:
           ``frontend/<app>``, ``backend/shared/<lib>``, ``infra/<x>``, ``.claude``...), or the bare name of a known
           service or front end. In Harness-Scaffold, an area is a folder of ``src/hscaffold/``: one adapter
           (``adapters/<kind>/<name>``), one pack or module (``packs/<name>``, ``modules/<name>``), or another folder
-          of the package, and ``packaging`` and ``assets`` beside them. Both layouts of SimpleERP's services hold while
-          they move (D576, ``BackendLayout``).
+          of the package, and ``packaging`` and ``assets`` beside them. Its ``tests/`` mirror ``src/hscaffold/``: one
+          adapter's tests (``tests/adapters/<kind>/<name>``) are an area of their own, so two adapters run at once.
+          Both layouts of SimpleERP's services hold while they move (D576, ``BackendLayout``).
         - **A text that names no area locks every area**: ``*``.
     """
 
@@ -35,7 +36,8 @@ class AreaResolver:
         r"(?<![\w/.-])("
         r"backend/models|backend/shared/[\w-]+|backend/shared|" + BackendLayout.SERVICE_AREA + "|"
         r"frontend/portals/[\w-]+|frontend/packages/[\w-]+|frontend/packages|frontend/(?!portals\b|packages\b)[\w-]+"
-        r"|plugins/[\w-]+|plugins|sdk|infra/[\w-]+|packs/[\w-]+|tests/[\w-]+|\.claude|\.github|docs"
+        r"|plugins/[\w-]+|plugins|sdk|infra/[\w-]+|packs/[\w-]+"
+        r"|tests/adapters/[\w-]+/[\w-]+|tests/(?:adapters|packs|modules)/[\w-]+|tests/[\w-]+|\.claude|\.github|docs"
         r"|src/hscaffold/adapters/[\w-]+/[\w-]+|src/hscaffold/(?:adapters|packs|modules)/[\w-]+"
         r"|src/hscaffold/[\w-]+|src/hscaffold|packaging|assets"
         r")(?![\w-])"

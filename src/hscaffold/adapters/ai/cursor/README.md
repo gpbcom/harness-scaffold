@@ -70,6 +70,12 @@ and the requirement that [Cursor is configured](../../../../../docs/specs/03-tec
 - **The guard hooks refuse on failure.** Both hook files set `failClosed`, so when a guard cannot run, the action is
   refused rather than allowed. The forbidden actions are `git commit`, `git merge`, `git rebase`, `git stash`,
   `git reset` and `git push`, as [D7](../../../../../docs/specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md) sets for the tools of the first release.
+  The `hscaffold hook <name>` commands these files call come later with the hook catalogue
+  ([REQ-T13-01](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), P3).
+- **What the engine owns here.** At project scope the engine owns the `.cursor/` and `.grok/` folders
+  (`tool_folders()`), and it has no folder exception and no key-managed file. The editor's rule is
+  `.cursor/rules/hscaffold.mdc`, from the template `cursor-rule-hscaffold`, and the command line's is
+  `.grok/rules/hscaffold.md`.
 
 ## ⚙️ How it works
 

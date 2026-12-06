@@ -1,0 +1,262 @@
+from __future__ import annotations
+
+# Standard library imports
+import json
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, Dict, List, Optional, Tuple
+
+# Third-party imports
+from pydantic import JsonValue
+
+# First-party imports
+from hscaffold.managed.digests.digest import ContentDigest
+from hscaffold.managed.exceptions import (
+    SESettingsFileError,
+    SESettingsFileUnparsable,
+    SESettingsFileUnreadable,
+    SESettingsFileUnwritable,
+    SETextFileUnreadable,
+    SETextFileUnwritable,
+)
+from hscaffold.managed.settings.merges.settings_merge import SettingsMerge
+from hscaffold.managed.texts.text_file import TextFile
+from hscaffold.models.managed.drift.findings.drift_finding import DriftFinding
+from hscaffold.models.managed.drift.findings.enums import DriftState
+from hscaffold.models.managed.drift.reports.drift_report import DriftReport
+
+
+class SettingsFile:
+    """A JSON settings file managed key by key: read, merged, uninstalled and checked without touching the team's keys.
+
+    Attributes:
+        INDENT (ClassVar[int]): The indentation of the JSON written.
+        merge (SettingsMerge): The merge of the harness's keys with the team's.
+        text_file (TextFile): The reader and writer of the file's text.
+        content_digest (ContentDigest): The hasher of the harness's part.
+        logger (Logger): The logger of the file.
+
+    Notes:
+        - **The content of a settings file is never logged**, only paths and counts.
+        - A refusal writes nothing.
+    """
+
+    INDENT: ClassVar[int] = 2
+
+    def __init__(
+        self,
+        merge: Optional[SettingsMerge] = None,
+        text_file: Optional[TextFile] = None,
+        digest: Optional[ContentDigest] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the settings file handler.
+
+        Args:
+            merge (Optional[SettingsMerge]): The merge to use, a new one by default.
+            text_file (Optional[TextFile]): The text reader and writer to use, a new one by default.
+            digest (Optional[ContentDigest]): The hasher to use, a new one by default.
+            logger (Optional[Logger]): The logger to use, a module logger by default.
+        """
+        self.merge = merge if merge else SettingsMerge()
+        self.text_file = text_file if text_file else TextFile()
+        self.content_digest = digest if digest else ContentDigest()
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _load(self, path: Path) -> Tuple[str, Dict[str, JsonValue]]:
+        """Read a settings file and parse it.
+
+        Args:
+            path (Path): The file to read, which may be absent.
+
+        Returns:
+            Tuple[str, Dict[str, JsonValue]]: The normalised text, empty when absent, and the JSON object.
+
+        Raises:
+            SESettingsFileUnreadable: If the file cannot be read.
+            SESettingsFileUnparsable: If the file is not JSON, or not a JSON object.
+        """
+        if not path.exists():
+            self.logger.debug("%s is absent.", path)
+            return "", {}
+        try:
+            text = self.text_file.read(path)
+        except SETextFileUnreadable as error:
+            self.logger.error("Cannot read %s.", path)
+            raise SESettingsFileUnreadable(
+                f"Cannot read {path}.",
+                "Check that it is a file in UTF-8 that you may read.",
+            ) from error
+        try:
+            data = json.loads(text)
+        except ValueError as error:
+            self.logger.error("Cannot parse %s: %s.", path, type(error).__name__)
+            raise SESettingsFileUnparsable(
+                f"{path} is not valid JSON.",
+                "Fix the file by hand, then run the command again.",
+            ) from error
+        if not isinstance(data, dict):
+            self.logger.error("%s is not a JSON object.", path)
+            raise SESettingsFileUnparsable(
+                f"{path} is not a JSON object.",
+                "Make its top level a JSON object, then run the command again.",
+            )
+        self.logger.debug("Read %d keys from %s.", len(data), path)
+        return text, data
+
+    def _store(self, path: Path, text: str) -> None:
+        """Write a settings file.
+
+        Args:
+            path (Path): The file to write.
+            text (str): The text to write.
+
+        Raises:
+            SESettingsFileUnwritable: If the file cannot be written.
+        """
+        try:
+            self.text_file.write(path, text)
+        except SETextFileUnwritable as error:
+            self.logger.error("Cannot write %s.", path)
+            raise SESettingsFileUnwritable(
+                f"Cannot write {path}.",
+                "Check that the folder exists and that you may write to it.",
+            ) from error
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def read(self, path: Path) -> Dict[str, JsonValue]:
+        """Read a settings file as a JSON object.
+
+        Args:
+            path (Path): The file to read.
+
+        Returns:
+            Dict[str, JsonValue]: The object, empty when the file is absent.
+
+        Raises:
+            SESettingsFileUnreadable: If the file cannot be read.
+            SESettingsFileUnparsable: If the file is not JSON, or not a JSON object.
+        """
+        return self._load(path)[1]
+
+    def to_text(self, data: Dict[str, JsonValue]) -> str:
+        """Render a settings object as the text of the file.
+
+        Args:
+            data (Dict[str, JsonValue]): The object, its keys in their order.
+
+        Returns:
+            str: The indented JSON followed by a line feed.
+        """
+        return json.dumps(data, indent=self.INDENT, ensure_ascii=False) + "\n"
+
+    def digest(self, harness: Dict[str, JsonValue]) -> str:
+        """Compute the digest a manifest entry of a key-managed file holds.
+
+        Args:
+            harness (Dict[str, JsonValue]): The harness's part of the settings.
+
+        Returns:
+            str: The digest of the harness's part in canonical JSON.
+        """
+        canonical = json.dumps(harness, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        self.logger.debug("Digesting %d harness keys.", len(harness))
+        return self.content_digest.of(canonical.encode("utf-8"))
+
+    def upgrade(self, path: Path, harness: Dict[str, JsonValue]) -> bool:
+        """Merge the harness's part into a settings file.
+
+        Args:
+            path (Path): The file to upgrade, which may be absent.
+            harness (Dict[str, JsonValue]): The harness's part of the settings.
+
+        Returns:
+            bool: ``True`` when the file was written.
+
+        Raises:
+            SESettingsFileUnreadable: If the file cannot be read.
+            SESettingsFileUnparsable: If the file is not a JSON object.
+            SESettingsFileUnwritable: If the file cannot be written.
+        """
+        text, current = self._load(path)
+        new_text = self.to_text(self.merge.merge(current, harness))
+        if new_text == text:
+            self.logger.info("%s is already up to date.", path)
+            return False
+        self._store(path, new_text)
+        self.logger.info("Upgraded %s.", path)
+        return True
+
+    def uninstall(self, path: Path, harness: Dict[str, JsonValue]) -> bool:
+        """Remove the harness's part from a settings file, deleting the file when nothing is left.
+
+        Args:
+            path (Path): The file to clean.
+            harness (Dict[str, JsonValue]): The harness's part of the settings.
+
+        Returns:
+            bool: ``True`` when the disk changed.
+
+        Raises:
+            SESettingsFileUnreadable: If the file cannot be read.
+            SESettingsFileUnparsable: If the file is not a JSON object.
+            SESettingsFileUnwritable: If the file cannot be written or removed.
+        """
+        if not path.exists():
+            self.logger.debug("%s is absent, nothing to uninstall.", path)
+            return False
+        text, current = self._load(path)
+        result = self.merge.remove(current, harness)
+        if not result:
+            try:
+                path.unlink()
+            except OSError as error:
+                self.logger.error("Cannot remove %s: %s.", path, type(error).__name__)
+                raise SESettingsFileUnwritable(
+                    f"Cannot remove {path}.",
+                    "Check that you may write to its folder.",
+                ) from error
+            self.logger.info("Removed %s.", path)
+            return True
+        new_text = self.to_text(result)
+        if new_text == text:
+            self.logger.info("%s holds no harness key.", path)
+            return False
+        self._store(path, new_text)
+        self.logger.info("Removed the harness keys from %s.", path)
+        return True
+
+    def key_report(self, root: Path, path: str, harness: Dict[str, JsonValue]) -> DriftReport:
+        """Check a settings file key by key, without writing.
+
+        Args:
+            root (Path): The root of the scope.
+            path (str): The file's path relative to the root, with ``/``.
+            harness (Dict[str, JsonValue]): The harness's part of the settings.
+
+        Returns:
+            DriftReport: One missing finding, one unreadable finding, or one drifted finding per key.
+        """
+        file = root / path
+        if not file.exists():
+            self.logger.debug("%s is missing.", file)
+            return DriftReport(findings=[DriftFinding(path=path, state=DriftState.MISSING)])
+        try:
+            current = self.read(file)
+        except SESettingsFileError as error:
+            self.logger.warning("%s cannot be checked: %s.", file, type(error).__name__)
+            return DriftReport(
+                findings=[DriftFinding(path=path, state=DriftState.UNREADABLE, detail=error.cause)],
+            )
+        names: List[str] = sorted(self.merge.differences(current, harness))
+        self.logger.info("%s differs in %d keys.", file, len(names))
+        return DriftReport(
+            findings=[DriftFinding(path=path, state=DriftState.DRIFTED, detail=name) for name in names],
+        )

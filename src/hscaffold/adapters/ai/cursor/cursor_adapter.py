@@ -245,6 +245,54 @@ class CursorAdapter(AiToolAdapter):
         """
         return [ScopeSpec(name=AiToolScope.PROJECT, root=self.PROJECT_ROOT, kinds=list(self.PROJECT_KINDS))]
 
+    def tool_folders(self, scope: AiToolScope) -> List[str]:
+        """List the folders Cursor owns entirely.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: The editor's folder and the command line's folder.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the scope is not declared.
+        """
+        self.scope(scope)
+        self.logger.debug("Cursor owns %s and %s.", self.EDITOR_FOLDER, self.COMMAND_LINE_FOLDER)
+        return [self.EDITOR_FOLDER, self.COMMAND_LINE_FOLDER]
+
+    def folder_exceptions(self, scope: AiToolScope) -> List[str]:
+        """List the paths the engine never writes, none for Cursor.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: An empty list.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the scope is not declared.
+        """
+        self.scope(scope)
+        self.logger.debug("Cursor has no folder exception.")
+        return []
+
+    def key_managed_paths(self, scope: AiToolScope) -> List[str]:
+        """List the JSON files merged key by key, none for Cursor.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: An empty list.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the scope is not declared.
+        """
+        self.scope(scope)
+        self.logger.debug("Cursor has no key-managed path.")
+        return []
+
     def instruction_files(self, root: Path) -> List[Path]:
         """List the instruction and agent files already present, read-only.
 

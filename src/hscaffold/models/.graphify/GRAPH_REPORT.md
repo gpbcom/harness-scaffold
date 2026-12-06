@@ -1,31 +1,31 @@
 # Graph Report - models
 
 ## Corpus Check
-- 141 files · ~17,865 words
+- 141 files · ~17,946 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1025 nodes · 1356 edges · 128 communities (33 shown, 95 thin omitted)
+- 1025 nodes · 1357 edges · 129 communities (33 shown, 96 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 11 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - hscaffold_exceptions
 - Diagnostic
+- enum
 - ChangePreview
 - RegistryEntry
-- enum
 - AiToolScope
-- ScopeSpec
-- Manifest
 - DriftFinding
+- Manifest
 - AgentRequest
+- GitConfig
 - SEInvalidManagedFileException
 - ManagedFile
 - SEInvalidChangePreviewException
 - Override
-- SEInvalidAgentRequestException
 - adapter_errors.py
+- SEInvalidAgentRequestException
 - SEInvalidHarnessConfigException
 - SEInvalidManifestException
 - OverrideReport
@@ -38,13 +38,13 @@
 - RenderedFile
 - SEInvalidToolAvailabilityException
 - SEInvalidAdapterDescriptionException
-- SEInvalidHeadlessCommandException
 - SEInvalidScopeSpecException
 - SEInvalidOverrideReportException
 - Template
 - AgentOutput
 - SEInvalidGitConfigException
 - SEInvalidAgentOutputException
+- SEInvalidLackException
 - HarnessConfig
 - ProjectManagementConfig
 - SEInvalidFileChangeException
@@ -88,37 +88,37 @@
 ## Import Cycles
 - None detected.
 
-## Communities (128 total, 95 thin omitted)
+## Communities (129 total, 96 thin omitted)
 
 ### Community 0 - "hscaffold_exceptions"
 Cohesion: 0.05
-Nodes (19): SEInvalidLackException, SELackInvalidCapability, SELackInvalidMessage, SELackInvalidReplacement, SEDoctorCheckInvalidDetail, SEDoctorCheckInvalidFix, SEDoctorCheckInvalidSection, SEDoctorCheckInvalidStatus (+11 more)
+Nodes (20): SEHeadlessCommandInvalidArguments, SEHeadlessCommandInvalidEnvironment, SEHeadlessCommandInvalidStdinText, SEHeadlessCommandInvalidWorkingFolder, SEInvalidHeadlessCommandException, SEDoctorCheckInvalidDetail, SEDoctorCheckInvalidFix, SEDoctorCheckInvalidSection (+12 more)
 
 ### Community 1 - "Diagnostic"
 Cohesion: 0.07
 Nodes (4): DoctorCheck, CheckSection, CheckStatus, Diagnostic
 
-### Community 2 - "ChangePreview"
+### Community 2 - "enum"
+Cohesion: 0.06
+Nodes (6): AdapterCapability, FileKind, Lack, ScopeSpec, ProjectManagementTool, ManagedFileKind
+
+### Community 3 - "ChangePreview"
 Cohesion: 0.07
 Nodes (3): FileChange, ChangeKind, ChangePreview
 
-### Community 3 - "RegistryEntry"
+### Community 4 - "RegistryEntry"
 Cohesion: 0.08
 Nodes (3): RegistryContract, RegistryEntry, RegistryKind
-
-### Community 4 - "enum"
-Cohesion: 0.07
-Nodes (5): GitHost, GitConfig, ProjectManagementTool, DriftState, ManagedFileKind
 
 ### Community 5 - "AiToolScope"
 Cohesion: 0.09
 Nodes (4): AdapterDescription, AiToolId, AiToolScope, ScopeRoots
 
-### Community 6 - "ScopeSpec"
-Cohesion: 0.08
-Nodes (4): AdapterCapability, FileKind, Lack, ScopeSpec
+### Community 6 - "DriftFinding"
+Cohesion: 0.09
+Nodes (3): DriftFinding, DriftState, DriftReport
 
-### Community 9 - "AgentRequest"
+### Community 8 - "AgentRequest"
 Cohesion: 0.14
 Nodes (3): AgentTier, AgentTool, AgentRequest
 
@@ -134,13 +134,13 @@ Nodes (8): SEChangePreviewDuplicatePath, SEChangePreviewInvalidChanges, SEChange
 Cohesion: 0.15
 Nodes (3): OverrideFormat, OverrideMode, Override
 
-### Community 14 - "SEInvalidAgentRequestException"
+### Community 14 - "adapter_errors.py"
+Cohesion: 0.15
+Nodes (6): SEAdapterError, SEAdapterHeadlessUnavailable, SEAdapterKindUnsupported, SEAdapterOutputUnreadable, SEAdapterScopeUnsupported, SEAdapterTierUnknown
+
+### Community 15 - "SEInvalidAgentRequestException"
 Cohesion: 0.17
 Nodes (7): SEAgentRequestInvalidPrompt, SEAgentRequestInvalidTaskId, SEAgentRequestInvalidTier, SEAgentRequestInvalidTimeout, SEAgentRequestInvalidTools, SEAgentRequestInvalidWorktree, SEInvalidAgentRequestException
-
-### Community 15 - "adapter_errors.py"
-Cohesion: 0.17
-Nodes (6): SEAdapterError, SEAdapterHeadlessUnavailable, SEAdapterKindUnsupported, SEAdapterOutputUnreadable, SEAdapterScopeUnsupported, SEAdapterTierUnknown
 
 ### Community 16 - "SEInvalidHarnessConfigException"
 Cohesion: 0.17
@@ -162,68 +162,68 @@ Nodes (6): SEFileSpecInvalidKind, SEFileSpecInvalidPath, SEFileSpecInvalidReposi
 Cohesion: 0.20
 Nodes (6): SEDiagnosticInvalidChecks, SEDiagnosticInvalidEngineVersion, SEDiagnosticInvalidManifests, SEDiagnosticInvalidUsageError, SEDiagnosticInvalidUsageFix, SEInvalidDiagnosticException
 
-### Community 27 - "SEInvalidToolAvailabilityException"
+### Community 26 - "SEInvalidToolAvailabilityException"
 Cohesion: 0.23
 Nodes (5): SEInvalidToolAvailabilityException, SEToolAvailabilityInconsistent, SEToolAvailabilityInvalidHeadless, SEToolAvailabilityInvalidInstalled, SEToolAvailabilityInvalidVersion
 
-### Community 28 - "SEInvalidAdapterDescriptionException"
+### Community 27 - "SEInvalidAdapterDescriptionException"
 Cohesion: 0.23
 Nodes (5): SEAdapterDescriptionInvalidCapabilities, SEAdapterDescriptionInvalidId, SEAdapterDescriptionInvalidName, SEAdapterDescriptionInvalidScopes, SEInvalidAdapterDescriptionException
 
-### Community 29 - "SEInvalidHeadlessCommandException"
-Cohesion: 0.23
-Nodes (5): SEHeadlessCommandInvalidArguments, SEHeadlessCommandInvalidEnvironment, SEHeadlessCommandInvalidStdinText, SEHeadlessCommandInvalidWorkingFolder, SEInvalidHeadlessCommandException
-
-### Community 30 - "SEInvalidScopeSpecException"
+### Community 28 - "SEInvalidScopeSpecException"
 Cohesion: 0.23
 Nodes (5): SEInvalidScopeSpecException, SEScopeSpecInvalidKinds, SEScopeSpecInvalidName, SEScopeSpecInvalidRoot, SEScopeSpecRepositoryOnlyKind
 
-### Community 33 - "SEInvalidOverrideReportException"
+### Community 31 - "SEInvalidOverrideReportException"
 Cohesion: 0.23
 Nodes (5): SEInvalidOverrideReportException, SEOverrideReportInvalidApplied, SEOverrideReportInvalidMerged, SEOverrideReportInvalidOrphans, SEOverrideReportInvalidSkipped
 
-### Community 37 - "SEInvalidGitConfigException"
+### Community 34 - "SEInvalidGitConfigException"
 Cohesion: 0.25
 Nodes (5): SEGitConfigInvalidDevelopmentBranch, SEGitConfigInvalidHost, SEGitConfigInvalidMainBranch, SEGitConfigSameBranches, SEInvalidGitConfigException
 
-### Community 38 - "SEInvalidAgentOutputException"
+### Community 35 - "SEInvalidAgentOutputException"
 Cohesion: 0.27
 Nodes (4): SEAgentOutputInvalidResult, SEAgentOutputInvalidText, SEAgentOutputInvalidTokens, SEInvalidAgentOutputException
 
-### Community 42 - "SEInvalidFileChangeException"
+### Community 38 - "SEInvalidLackException"
+Cohesion: 0.27
+Nodes (4): SEInvalidLackException, SELackInvalidCapability, SELackInvalidMessage, SELackInvalidReplacement
+
+### Community 41 - "SEInvalidFileChangeException"
 Cohesion: 0.27
 Nodes (4): SEFileChangeInvalidKind, SEFileChangeInvalidPath, SEFileChangeInvalidReason, SEInvalidFileChangeException
 
-### Community 43 - "SEInvalidDriftFindingException"
+### Community 42 - "SEInvalidDriftFindingException"
 Cohesion: 0.27
 Nodes (4): SEDriftFindingInvalidDetail, SEDriftFindingInvalidPath, SEDriftFindingInvalidState, SEInvalidDriftFindingException
 
-### Community 44 - "SEInvalidOverrideException"
+### Community 43 - "SEInvalidOverrideException"
 Cohesion: 0.27
 Nodes (4): SEInvalidOverrideException, SEOverrideInvalidContent, SEOverrideInvalidMode, SEOverrideInvalidPath
 
-### Community 45 - "SEInvalidRenderedFileException"
+### Community 44 - "SEInvalidRenderedFileException"
 Cohesion: 0.27
 Nodes (4): SEInvalidRenderedFileException, SERenderedFileInvalidTemplateId, SERenderedFileInvalidTemplateVersion, SERenderedFileInvalidText
 
-### Community 46 - "SEInvalidTemplateException"
+### Community 45 - "SEInvalidTemplateException"
 Cohesion: 0.27
 Nodes (4): SEInvalidTemplateException, SETemplateInvalidId, SETemplateInvalidPath, SETemplateInvalidVersion
 
-### Community 48 - "SEInvalidProjectManagementConfigException"
+### Community 47 - "SEInvalidProjectManagementConfigException"
 Cohesion: 0.31
 Nodes (4): SEInvalidProjectManagementConfigException, SEProjectManagementConfigInvalidProject, SEProjectManagementConfigInvalidSite, SEProjectManagementConfigInvalidTool
 
-### Community 53 - "SEInvalidAiToolConfigException"
+### Community 52 - "SEInvalidAiToolConfigException"
 Cohesion: 0.38
 Nodes (3): SEAiToolConfigInvalidId, SEAiToolConfigInvalidScope, SEInvalidAiToolConfigException
 
-### Community 56 - "SEInvalidProjectConfigException"
+### Community 55 - "SEInvalidProjectConfigException"
 Cohesion: 0.38
 Nodes (3): SEInvalidProjectConfigException, SEProjectConfigInvalidDescription, SEProjectConfigInvalidName
 
 ## Knowledge Gaps
-- **95 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **96 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -231,14 +231,14 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `ChangePreview` connect `ChangePreview` to `preview.py`?**
   _High betweenness centrality (0.044) - this node is a cross-community bridge._
 - **Should `hscaffold_exceptions` be split into smaller, more focused modules?**
-  _Cohesion score 0.05272108843537415 - nodes in this community are weakly interconnected._
-- **Why does `DriftFinding` connect `DriftFinding` to `typing`?**
+  _Cohesion score 0.050980392156862744 - nodes in this community are weakly interconnected._
+- **Why does `DriftFinding` connect `DriftFinding` to `drift_report.py`?**
   _High betweenness centrality (0.040) - this node is a cross-community bridge._
 - **Should `Diagnostic` be split into smaller, more focused modules?**
   _Cohesion score 0.06765327695560254 - nodes in this community are weakly interconnected._
 - **Why does `ManagedFile` connect `ManagedFile` to `preview.py`, `Manifest`?**
   _High betweenness centrality (0.036) - this node is a cross-community bridge._
+- **Should `enum` be split into smaller, more focused modules?**
+  _Cohesion score 0.05758582502768549 - nodes in this community are weakly interconnected._
 - **Should `ChangePreview` be split into smaller, more focused modules?**
   _Cohesion score 0.06866002214839424 - nodes in this community are weakly interconnected._
-- **Should `RegistryEntry` be split into smaller, more focused modules?**
-  _Cohesion score 0.08408408408408409 - nodes in this community are weakly interconnected._

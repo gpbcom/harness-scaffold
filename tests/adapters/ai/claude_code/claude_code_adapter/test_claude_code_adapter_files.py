@@ -66,6 +66,24 @@ class TestClaudeCodeAdapterFiles:
                 repository_only=True,
             )
         )
+        specs.append(
+            FileSpec(
+                kind=FileKind.CI,
+                path=".claude/ci/settings.json",
+                template="claude-code/ci-settings",
+                template_version="1",
+                repository_only=True,
+            )
+        )
+        specs.append(
+            FileSpec(
+                kind=FileKind.PERMISSIONS,
+                path=".mcp.json",
+                template="claude-code/mcp",
+                template_version="1",
+                repository_only=True,
+            )
+        )
         return specs
 
     def test_the_project_files_are_exactly_those_of_the_interface(self, harness_config: HarnessConfig) -> None:
@@ -99,10 +117,10 @@ class TestClaudeCodeAdapterFiles:
             assert spec.template in by_id
             assert by_id[spec.template].path.is_file()
 
-    def test_the_templates_are_sorted_by_id_and_there_are_nineteen(self) -> None:
+    def test_the_templates_are_sorted_by_id_and_there_are_twenty_one(self) -> None:
         ids = [template.id for template in ClaudeCodeAdapter().templates()]
         assert ids == sorted(ids)
-        assert len(ids) == 19
+        assert len(ids) == 21
 
     @pytest.mark.parametrize("scope", [AiToolScope.PROJECT, AiToolScope.GLOBAL])
     def test_every_template_renders_without_error(self, harness_config: HarnessConfig, scope: AiToolScope) -> None:

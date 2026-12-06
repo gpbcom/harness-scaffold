@@ -263,6 +263,55 @@ class AiToolAdapter(ABC):
         self.logger.debug("%d files for %s at %s.", len(specs), self.ID, scope.value)
         return specs
 
+    def tool_folders(self, scope: AiToolScope) -> List[str]:
+        """List the folders the tool owns entirely, whose every file must be managed or an exception.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: The folders, relative to the scope root with ``/``, none in the base class.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        self.scope(scope)
+        self.logger.debug("No tool folder for %s at %s.", self.ID, scope.value)
+        return []
+
+    def folder_exceptions(self, scope: AiToolScope) -> List[str]:
+        """List the paths the engine never writes and that ``.gitignore`` lists at project scope.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: The paths relative to the scope root, a trailing ``/`` marking a whole folder, none in
+                the base class.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        self.scope(scope)
+        self.logger.debug("No folder exception for %s at %s.", self.ID, scope.value)
+        return []
+
+    def key_managed_paths(self, scope: AiToolScope) -> List[str]:
+        """List the JSON settings files whose harness part is merged key by key with the team's keys.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: The paths, among those of ``files``, none in the base class.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        self.scope(scope)
+        self.logger.debug("No key-managed path for %s at %s.", self.ID, scope.value)
+        return []
+
     @abstractmethod
     def instruction_files(self, root: Path) -> List[Path]:
         """List the instruction and agent files the tool already holds, read-only.

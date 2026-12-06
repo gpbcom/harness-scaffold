@@ -48,7 +48,6 @@ class TestClaudeCodeAdapterScopes:
     @pytest.mark.parametrize(
         ("kind", "scope"),
         [
-            (FileKind.CI, AiToolScope.PROJECT),
             (FileKind.SKELETON, AiToolScope.PROJECT),
             (FileKind.HOOK, AiToolScope.GLOBAL),
             (FileKind.PERMISSIONS, AiToolScope.GLOBAL),
@@ -58,6 +57,10 @@ class TestClaudeCodeAdapterScopes:
     def test_a_kind_the_scope_does_not_hold_is_refused(self, kind: FileKind, scope: AiToolScope) -> None:
         with pytest.raises(SEAdapterKindUnsupported):
             ClaudeCodeAdapter().target_path(kind, "name", scope)
+
+    def test_the_ci_kind_is_a_project_kind_and_not_a_global_one(self) -> None:
+        assert FileKind.CI in ClaudeCodeAdapter.PROJECT_KINDS
+        assert FileKind.CI not in ClaudeCodeAdapter.GLOBAL_KINDS
 
     def test_the_project_scope_folder_is_the_project_root(self, tmp_path: Path) -> None:
         folder = ClaudeCodeAdapter().scope_folder(AiToolScope.PROJECT, tmp_path / "project", tmp_path / "home")

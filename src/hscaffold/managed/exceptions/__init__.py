@@ -11,6 +11,12 @@ from hscaffold.managed.exceptions.manifest_file_errors import (
     SEManifestFileUnreadable,
     SEManifestFileUnwritable,
 )
+from hscaffold.managed.exceptions.settings_file_errors import (
+    SESettingsFileError,
+    SESettingsFileUnparsable,
+    SESettingsFileUnreadable,
+    SESettingsFileUnwritable,
+)
 from hscaffold.managed.exceptions.template_errors import (
     SETemplateError,
     SETemplateNotFound,
@@ -31,6 +37,10 @@ __all__ = [
     "SEManifestFileUnparsable",
     "SEManifestFileUnreadable",
     "SEManifestFileUnwritable",
+    "SESettingsFileError",
+    "SESettingsFileUnparsable",
+    "SESettingsFileUnreadable",
+    "SESettingsFileUnwritable",
     "SETemplateError",
     "SETemplateNotFound",
     "SETemplateVariableInvalid",

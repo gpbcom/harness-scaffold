@@ -23,6 +23,9 @@
 > `DriftReportPrinter` prints the report. The adapter templates come with T1.05, and the `doctor` command that calls the
 > check with T1.10, of the [roadmap](../../../docs/specs/00-vision/roadmap/README.md). The names of the overrides folder and of the extend header
 > are **Proposed**: they wait for the owner's confirmation.
+> T1.11 adds the managed settings of an AI coding tool: `SettingsFile` upgrades its harness keys one by one, `SettingsMerge`
+> merges and removes them without touching the disk, `GitIgnoreFile` lists the local files of a project, and `ToolFolder`
+> names the files of a tool's folder that nothing manages. Their refusals are the `SESettingsFileError` family.
 > The models the folder reads are in [`models/managed/`](../models/managed/README.md).
 
 ## 📑 Table of contents
@@ -51,6 +54,10 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 | [`generations/`](generations/) | `Generation` | Writes one batch of managed files, then their manifest, and recovers from a failure |
 | [`overrides/`](overrides/) | `OverrideFolder`, `OverrideMerge` | Reads the project's overrides folder and merges each override into the text rendered for its target |
 | [`drift/`](drift/) | `DriftCheck`, `DriftReportPrinter` | Compares each managed file with its hash in the manifest, and writes nothing, then prints `No drift.` or each drifted, missing or unreadable file with its reason and fix |
+| [`settings/`](settings/) | `SettingsFile` | Reads, upgrades key by key, uninstalls and checks a JSON settings file, with the harness's part hashed and the team's keys never touched |
+| [`settings/merges/`](settings/merges/) | `SettingsMerge` | Merges, removes and compares the harness's part of a settings document in memory, and writes nothing |
+| [`git_ignores/`](git_ignores/) | `GitIgnoreFile` | Lists the local files of a project in its `.gitignore`, appending only the missing lines |
+| [`tool_folders/`](tool_folders/) | `ToolFolder` | Names each file of an AI tool's folder that is neither managed nor an exception, as a drift finding |
 
 The folder sits in the `hscaffold` package of the [repository layout](../../../docs/specs/03-technical/repository-layout.md),
 beside [`config/`](../config/README.md), and delivers the following specifications of the
@@ -72,6 +79,13 @@ beside [`config/`](../config/README.md), and delivers the following specificatio
 | Check for hand-edited managed files | [UC-F3-04](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md) |
 | A hand-edited managed file fails the drift check and is never overwritten silently | [BR-F3-03](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md) |
 | The override file of a project | [E-F3-02](../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-02-override.md) |
+| The settings file is managed key by key, beside the team's own keys | [REQ-T13-03](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md) |
+| Personal settings are never written into the project | [REQ-T13-04](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md) |
+| Settings and hooks are checked | [REQ-T13-07](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-07-settings-and-hooks-are-checked.md) |
+| The whole AI tool folder is set up by the engine | [REQ-T13-08](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-08-the-whole-ai-tool-folder-is-set-up-by-the-engine.md) |
+
+The settings rules are of the [T13 capability, AI tool settings and hooks](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/README.md),
+decided in [D35](../../../docs/specs/06-decisions/technical/d35-ai-tool-settings-and-hooks-are-managed-files.md).
 
 ## 💼 Business logic
 
@@ -121,6 +135,27 @@ beside [`config/`](../config/README.md), and delivers the following specificatio
 - **Same content, same hash, on every system.** The digest is taken after every `\r\n` becomes `\n` and one leading byte
   order mark is removed, so a file checked on Windows, macOS or Linux gives the same result
   ([REQ-T07-05](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)).
+
+- **The team's keys survive every upgrade.** `SettingsFile.upgrade` merges the harness's keys into the settings file
+  and keeps every other key, the team's own first, so a permission or a hook the team added stays
+  ([REQ-T13-03](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md)).
+- **A second upgrade writes nothing.** The merged text is compared with the text read, and the file is written only when
+  they differ, so an upgrade that changes no key leaves the file's bytes as they were
+  ([REQ-T13-03](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md)).
+- **A removed harness key is named.** `SettingsFile.key_report` names each key of the harness's part that the file lacks
+  or holds with another value, as a drift finding with the key's dotted path, and writes nothing
+  ([REQ-T13-07](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-07-settings-and-hooks-are-checked.md)).
+- **Personal settings are never written into the project.** `SettingsFile` writes only the settings it is given, and the
+  local files of the project are listed in `.gitignore` by `GitIgnoreFile.ensure`. It appends only the missing lines and
+  never removes, reorders or changes a line the team wrote, so a local file is kept out of the commits
+  ([REQ-T13-04](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md)).
+- **A planted file is named.** `ToolFolder.report` lists each file of the tool's folders that is neither in the manifest
+  nor an exception, as a drift finding, and never follows a symbolic link
+  ([REQ-T13-08](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-08-the-whole-ai-tool-folder-is-set-up-by-the-engine.md)).
+- **Uninstall keeps the team's keys.** `SettingsFile.uninstall` removes only the harness's part. The file is deleted only
+  when nothing is left in it, so a settings file the team also uses survives the removal of the harness
+  ([REQ-T13-03](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md)).
+- **The check only reads.** `SettingsFile.key_report` and `ToolFolder.unmanaged` create, change and delete nothing.
 
 ## ⚙️ How it works
 
@@ -308,10 +343,72 @@ content of a file. [`DriftReportPrinter`](drift/drift_report_printer.py) then pr
 report, or each finding with its reason and fix. The exit code is the report's `exit_code`, `0` when clean and `1`
 otherwise.
 
+### 🔑 Upgrading a settings file key by key
+
+```mermaid
+flowchart TD
+    upgrade[SettingsFile.upgrade: the harness's part] --> load[_load: read and parse, empty when absent]
+    load -->|unreadable| unreadable[SESettingsFileUnreadable]
+    load -->|not a JSON object| unparsable[SESettingsFileUnparsable]
+    load --> merge[SettingsMerge.merge: team's keys first]
+    merge --> text[to_text: two-space JSON and a line feed]
+    text --> same{same text as the file}
+    same -->|yes| untouched[return False, nothing written]
+    same -->|no| store[_store: TextFile.write]
+    store -->|cannot write| unwritable[SESettingsFileUnwritable]
+    store --> written[return True]
+```
+
+```mermaid
+flowchart LR
+    check[SettingsFile.key_report] --> exists{file exists}
+    exists -->|no| missing[DriftState.MISSING]
+    exists --> read[read: parse the file]
+    read -->|refused| unreadable[DriftState.UNREADABLE, with the cause]
+    read --> diff[SettingsMerge.differences: dotted key names]
+    diff --> drifted[one DRIFTED finding per key]
+    tree[ToolFolder.unmanaged: each folder walked] --> test{managed or an exception}
+    test -->|no| finding[DRIFTED: neither managed nor an exception]
+    test -->|yes| skip[no finding]
+```
+
+1. **Read.** [`SettingsFile._load`](settings/settings_file.py) returns an empty object when the file is absent. Otherwise it
+   reads the text through `TextFile`, parses it as JSON and requires a top-level object. A file that cannot be read, is
+   not JSON or is not an object raises `SESettingsFileUnreadable` or `SESettingsFileUnparsable`.
+2. **Merge.** [`SettingsMerge.merge`](settings/merges/settings_merge.py) merges the harness's part into the team's keys
+   without changing either argument. A mapping in both is merged key by key, a list in both gets the harness's items it
+   lacks appended, and any other value of the harness replaces the team's.
+3. **Compare.** [`SettingsFile.upgrade`](settings/settings_file.py) renders the merged object with two-space indentation
+   and a final line feed, then compares it with the text it read. An identical text returns `False` and writes nothing,
+   so a second upgrade changes no byte.
+4. **Write.** A different text is stored through `TextFile`, which normalises it. A failure raises
+   `SESettingsFileUnwritable`.
+5. **Uninstall.** [`SettingsFile.uninstall`](settings/settings_file.py) removes the harness's part with
+   `SettingsMerge.remove`, which keeps every team key and removes a list item only when the harness holds it. It deletes
+   the file when nothing is left, and rewrites it otherwise.
+6. **Digest.** [`SettingsFile.digest`](settings/settings_file.py) hashes the harness's part in canonical JSON, with sorted
+   keys and no spaces, through `ContentDigest`, so the manifest entry of a key-managed file is the same on every system.
+
+### 🩺 Checking a settings file and a tool folder
+
+1. **Key report.** [`SettingsFile.key_report`](settings/settings_file.py) returns a `MISSING` finding for an absent file,
+   an `UNREADABLE` finding carrying the cause for a file that cannot be parsed, and otherwise one `DRIFTED` finding per
+   dotted key that the file lacks or holds with another value. [`SettingsMerge.differences`](settings/merges/settings_merge.py)
+   names them, sorted; a list item is named with its canonical JSON. Nothing is written.
+2. **Unmanaged files.** [`ToolFolder.unmanaged`](tool_folders/tool_folder.py) walks each of the tool's folders without
+   following symbolic links. Any regular file that is neither in the manifest nor covered by an exception is listed. An
+   exception ending with `/` covers a whole folder, any other covers one file.
+3. **Report.** [`ToolFolder.report`](tool_folders/tool_folder.py) gives each of those files a `DRIFTED` finding with the
+   detail "neither managed nor an exception". A folder that cannot be listed is logged at `WARNING` and skipped.
+
 ### 🚦 Errors
 
-The refusals of the folder come in five families, all derived from `SEError`, so the command line ends with exit code
+The refusals of the folder come in six families, all derived from `SEError`, so the command line ends with exit code
 `1`:
+
+- [`SESettingsFileError`](exceptions/settings_file_errors.py) covers a settings file: `SESettingsFileUnparsable` (not
+  JSON, or not a JSON object), `SESettingsFileUnreadable` and `SESettingsFileUnwritable` (which also covers a removal).
+  `SettingsFile.key_report` does not raise them: it reports them as an `UNREADABLE` finding.
 
 - [`SEOverrideError`](overrides/exceptions/override_errors.py) covers the overrides: `SEOverrideInvalid`, which names the
   file and the problem of one override whose render is skipped.
@@ -334,8 +431,10 @@ The largest hub is `OverrideMerge`, which merges each override into its target. 
 `ManifestFile` to read and save the manifest, and `ContentDigest` to hash each file. `ManifestFile` is the only reader and
 writer of `manifest.json`. `TemplateRenderer` reads through `TextFile`, the only reader and writer of text. `DriftCheck`
 hashes the files of the manifest with the same `ContentDigest`, so a drift check and a generation agree on every digest.
-The error families, `SEManifestFileError` and `SETemplateError`, are the other large communities. The
-[graph report](.graphify/GRAPH_REPORT.md) lists the communities.
+`SettingsFile` comes second in the graph: it calls `SettingsMerge` to merge and remove the harness's keys, `TextFile` to read
+and write the settings text, and `ContentDigest` to hash the harness's part. `GitIgnoreFile` and `ToolFolder` are the
+leaves of the new code, each with its own community. The error families, `SEManifestFileError`, `SETemplateError` and
+`SESettingsFileError`, are the other large communities. The [graph report](.graphify/GRAPH_REPORT.md) lists the communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/managed
@@ -359,11 +458,15 @@ src/hscaffold/managed/
 │   ├── __init__.py                   # Re-exports the errors through a sorted __all__
 │   ├── generation_errors.py          # SEGenerationError and its refusal
 │   ├── manifest_file_errors.py       # SEManifestFileError and its four refusals
+│   ├── settings_file_errors.py       # SESettingsFileError and its three refusals
 │   ├── template_errors.py            # SETemplateError and its three refusals
 │   └── text_file_errors.py           # SETextFileError and its two refusals
 ├── generations/                      # The writing of one batch and its manifest
 │   ├── __init__.py                   # Makes the package importable
 │   └── generation.py                 # Generation: write a batch, recover, save the manifest
+├── git_ignores/                      # The local entries of the project's .gitignore
+│   ├── __init__.py                   # Makes the package importable
+│   └── git_ignore_file.py            # GitIgnoreFile: list an entry, append the missing ones
 ├── manifests/                        # The reading and writing of manifest.json
 │   ├── __init__.py                   # Makes the package importable
 │   └── manifest_file.py              # ManifestFile: read, validate, render and save
@@ -376,12 +479,21 @@ src/hscaffold/managed/
 │   └── merges/                       # The merge of one override into its target
 │       ├── __init__.py               # Makes the package importable
 │       └── override_merge.py         # OverrideMerge: replace, extend, merge JSON and YAML by key
+├── settings/                         # The settings file managed key by key
+│   ├── __init__.py                   # Makes the package importable
+│   ├── merges/                       # The merge of the harness's keys with the team's
+│   │   ├── __init__.py               # Makes the package importable
+│   │   └── settings_merge.py         # SettingsMerge: merge, remove and compare, in memory
+│   └── settings_file.py              # SettingsFile: read, upgrade, uninstall, digest and key report
 ├── templates/                        # The rendering of a template
 │   ├── __init__.py                   # Makes the package importable
 │   └── template_renderer.py          # TemplateRenderer: find, fill and write a template
-└── texts/                            # The reading and the writing of text files
+├── texts/                            # The reading and the writing of text files
+│   ├── __init__.py                   # Makes the package importable
+│   └── text_file.py                  # TextFile: read, normalise and write UTF-8 text
+└── tool_folders/                     # The files of an AI tool's folders that nothing manages
     ├── __init__.py                   # Makes the package importable
-    └── text_file.py                  # TextFile: read, normalise and write UTF-8 text
+    └── tool_folder.py                # ToolFolder: name each unmanaged file as a drift finding
 ```
 
 ## 🚀 Usage
@@ -406,6 +518,10 @@ managed files with their bytes.
 ```bash
 uv run pytest tests/managed -n 2
 ```
+
+The tests of the settings, the `.gitignore` entries and the tool folder sit beside the code they test, in
+`tests/managed/settings/`, `tests/managed/settings/merges/`, `tests/managed/git_ignores/` and
+`tests/managed/tool_folders/`, with the error family in `tests/managed/exceptions/test_settings_file_errors.py`.
 
 ## 📖 Related documentation
 

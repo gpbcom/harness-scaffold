@@ -219,6 +219,58 @@ class AntigravityAdapter(AiToolAdapter):
             ScopeSpec(name=AiToolScope.GLOBAL, root=self.GLOBAL_ROOT, kinds=list(self.GLOBAL_KINDS)),
         ]
 
+    def tool_folders(self, scope: AiToolScope) -> List[str]:
+        """List the folders Antigravity CLI owns entirely.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: ``.agents`` at project scope, none at global scope.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        self.scope(scope)
+        self.logger.debug("Antigravity tool folders at %s.", scope.value)
+        match scope:
+            case AiToolScope.PROJECT:
+                return [".agents"]
+            case _:
+                return []
+
+    def folder_exceptions(self, scope: AiToolScope) -> List[str]:
+        """List the paths of the tool folders the engine never writes.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: None, at either scope.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        self.scope(scope)
+        self.logger.debug("Antigravity folder exceptions at %s.", scope.value)
+        return []
+
+    def key_managed_paths(self, scope: AiToolScope) -> List[str]:
+        """List the files the engine manages key by key.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: None, as the user's settings are never a target.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        self.scope(scope)
+        self.logger.debug("Antigravity key-managed paths at %s.", scope.value)
+        return []
+
     def instruction_files(self, root: Path) -> List[Path]:
         """List the instruction and agent files already present, read-only.
 

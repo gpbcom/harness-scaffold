@@ -21,14 +21,18 @@ class DriftFinding(BaseModel):
     Attributes:
         path (str): The managed file's path relative to the scope's root, with ``/``.
         state (DriftState): How the file failed the check.
-        detail (Optional[str]): The system's reason when the file cannot be read.
+        detail (Optional[str]): The system's reason for an unreadable file, or the name of one drifted key of a
+            settings file.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     path: str = Field(description="The managed file's path relative to the scope's root, with /.")
     state: DriftState = Field(description="How the file failed the drift check.")
-    detail: Optional[str] = Field(default=None, description="The system's reason when the file cannot be read.")
+    detail: Optional[str] = Field(
+        default=None,
+        description="The system's reason for an unreadable file, or the name of one drifted key of a settings file.",
+    )
 
     ############################
     # Internal Helpers Methods #

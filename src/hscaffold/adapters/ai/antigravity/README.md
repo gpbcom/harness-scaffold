@@ -60,7 +60,8 @@ A team that chooses Antigravity CLI gets the same harness as the other tools, wi
 - **A broken run is a failed run.** A headless run whose output is lost, for example when it is piped, is reported as
   failed, never as done.
 - **The user's settings are not the adapter's.** `~/.gemini/antigravity-cli/settings.json` holds the user's own choices,
-  so the adapter never writes it (the settings are merged key by key by T1.11, REQ-T13-09).
+  so the adapter never writes it. The adapter has no key-managed file (`key_managed_paths()` is empty), and it owns the
+  `.agents/` folder at project scope (`tool_folders()`) with no folder exception.
 
 ### The files written at each scope
 
@@ -106,7 +107,7 @@ flowchart LR
    | Lack | Replacement |
    | --- | --- |
    | Commands | The commands are installed as skills in `.agents/skills/`. |
-   | Permissions | The guards are hooks in `.agents/hooks.json` that refuse through their JSON answer, and the Git hooks refuse the pushes to long-lived branches. |
+   | Permissions | The guards are hooks in `.agents/hooks.json` that refuse through their JSON answer, and the Git hooks that refuse the pushes to long-lived branches come later with the hook catalogue (REQ-T13-01, P3). |
    | Structured output | The orchestrator reads the JSON envelope and parses the answer text as the result. |
    | Tool limits | Each agent lists its tools, and the hand-back checks catch a change an agent was not allowed to make. |
 

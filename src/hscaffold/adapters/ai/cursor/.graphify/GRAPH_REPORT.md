@@ -1,11 +1,11 @@
 # Graph Report - cursor
 
 ## Corpus Check
-- 8 files · ~1,834 words
+- 8 files · ~1,974 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 78 nodes · 81 edges · 11 communities (1 shown, 10 thin omitted)
+- 85 nodes · 90 edges · 10 communities (1 shown, 9 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
@@ -15,7 +15,7 @@
 - templates
 
 ## God Nodes (most connected - your core abstractions)
-1. `CursorAdapter` - 13 edges
+1. `CursorAdapter` - 16 edges
 2. `templates` - 8 edges
 3. `CursorOutputReader` - 7 edges
 4. `The adapter of Cursor, which says what to write and where, and writes nothing…` - 1 edges
@@ -33,21 +33,23 @@
 ## Import Cycles
 - None detected.
 
-## Communities (11 total, 10 thin omitted)
+## Communities (10 total, 9 thin omitted)
 
 ### Community 4 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
 ## Knowledge Gaps
-- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `CursorAdapter` connect `CursorAdapter` to `CursorOutputReader`, `cursor_adapter.py`, `._files`, `._headless_command`, `.instruction_files`?**
-  _High betweenness centrality (0.552) - this node is a cross-community bridge._
+- **Why does `CursorAdapter` connect `CursorAdapter` to `cursor_adapter.py`, `CursorOutputReader`, `._files`, `AiToolScope`, `._headless_command`?**
+  _High betweenness centrality (0.596) - this node is a cross-community bridge._
+- **Should `cursor_adapter.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.10952380952380952 - nodes in this community are weakly interconnected._
+- **Why does `CursorOutputReader` connect `CursorOutputReader` to `cursor_adapter.py`, `CursorAdapter`?**
+  _High betweenness centrality (0.276) - this node is a cross-community bridge._
 - **Should `CursorAdapter` be split into smaller, more focused modules?**
-  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `CursorOutputReader` connect `CursorOutputReader` to `CursorAdapter`, `output_reader.py`?**
-  _High betweenness centrality (0.288) - this node is a cross-community bridge._
+  _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._

@@ -26,6 +26,7 @@ The owner, on 2026-12-04, during the runs of T0.06 and T0.07: data names, keys a
 
 - The specifications name every key and value in kebab-case ([I-T01-02](../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md), [I-T01-03](../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) and the pages that cite them).
 - A convention test, `kebab-case-data`, refuses an underscore in an enum value and in the name of a file of `src/` or `tests/` that is not Python.
+- An entry-point group is a name the packaging standard defines: identifiers separated by dots (`python-entrypoint-group`), which uv_build and setuptools enforce. So a registry group is the kind's value with underscores for its hyphens, `hscaffold.ai_tools` for `ai-tool` (owner, 2026-12-06, after T1.06's build refused `hscaffold.ai-tools`).
 - T0.06's models read and write kebab-case keys through an alias generator on their base class, and both tickets' enum values are kebab-case.
 
 ## Related

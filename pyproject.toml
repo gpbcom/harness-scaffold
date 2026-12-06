@@ -11,18 +11,18 @@ dependencies = ["typer>=0.12", "pydantic>=2.14", "pyyaml>=6.0", "rich"]
 [project.scripts]
 hscaffold = "hscaffold.commands.hscaffold_command:HscaffoldCommand.main"
 
-[project.entry-points."hscaffold.ai-tools"]
+[project.entry-points."hscaffold.ai_tools"]
 claude-code = "hscaffold.adapters.ai.claude_code.claude_code_adapter:ClaudeCodeAdapter"
 
 [project.urls]
 Repository = "https://github.com/gpbcom/harness-scaffold"
 
 [build-system]
-requires = ["hatchling>=1.27"]
-build-backend = "hatchling.build"
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/hscaffold"]
+[tool.uv.build-backend]
+module-name = "hscaffold"
 
 [dependency-groups]
 dev = [

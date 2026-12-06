@@ -93,8 +93,8 @@ flowchart LR
 5. **The configuration.** [`config/`](config/README.md) reads `harness.yaml` with `HarnessConfigFile`, validates it
    through the root model `HarnessConfig` of [`models/config/`](models/config/README.md), and writes it back with
    the same class, which refuses a credential before anything is written. Its refusals derive from `SEError`.
-6. **The registry.** [`registry/`](registry/README.md) scans the entry points of the groups `hscaffold.language-packs`,
-   `hscaffold.git-hosts`, `hscaffold.pm-tools` and `hscaffold.ai-tools` with `EntryPointScanner`, checks that a class
+6. **The registry.** [`registry/`](registry/README.md) scans the entry points of the groups `hscaffold.language_packs`,
+   `hscaffold.git_hosts`, `hscaffold.pm_tools` and `hscaffold.ai_tools` with `EntryPointScanner`, checks that a class
    speaks the interface its kind requires with `ContractVerifier`, and hands the class to the command that asked for it
    through `Registry`. Its models are in [`models/registry/`](models/registry/).
 7. **The managed files.** [`managed/`](managed/README.md) fills a template with the validated `harness.yaml`:

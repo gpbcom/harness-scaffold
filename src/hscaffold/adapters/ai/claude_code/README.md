@@ -57,7 +57,7 @@ In short, the adapter:
 The adapter never writes a file, never runs a command by itself and never reads a secret. The engine does the writing,
 through [`managed/`](../../../managed/README.md), and the run, through the headless command it gets from the adapter.
 
-The adapter is found through the `hscaffold.ai-tools` entry point of [`pyproject.toml`](../../../../../pyproject.toml),
+The adapter is found through the `hscaffold.ai_tools` entry point of [`pyproject.toml`](../../../../../pyproject.toml),
 under the name `claude-code`. It delivers the following specifications of the
 [T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md):
 
@@ -125,7 +125,7 @@ classDiagram
     TemplateRenderer ..> Template : renders each one
     Generation ..> TemplateRenderer : writes the batch
     Generation ..> ManifestFile : records what was written
-    EntryPointScanner ..> ClaudeCodeAdapter : finds it by hscaffold.ai-tools
+    EntryPointScanner ..> ClaudeCodeAdapter : finds it by hscaffold.ai_tools
 ```
 
 The adapter works in four steps, each one a method of [`claude_code_adapter.py`](claude_code_adapter.py):

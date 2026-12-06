@@ -48,7 +48,7 @@ Within `managed/`:
 
 Within `registry/`:
 
-- [`RegistryKind`](registry/enums.py) in `enums.py` is the `StrEnum` of the four kinds. Its `group` property gives the entry-point group, `hscaffold.` followed by the value and an `s`, as in `hscaffold.language-packs`.
+- [`RegistryKind`](registry/enums.py) in `enums.py` is the `StrEnum` of the four kinds. Its `group` property gives the entry-point group, `hscaffold.` followed by the value with its hyphens turned into underscores and an `s`, as in `hscaffold.language_packs`: the packaging standard allows only identifiers separated by dots in a group (D38).
 - [`RegistryEntry`](registry/entries/entry.py) describes one installed entry point: its kind, name, target, distribution and the interface version its class speaks, once described. Its exceptions are in `entries/exceptions/`.
 - [`RegistryContract`](registry/contracts/contract.py) holds the interface versions and operations a kind requires. Its interface versions default to `"1"` (Proposed). Its exceptions are in `contracts/exceptions/`.
 

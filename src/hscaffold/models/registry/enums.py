@@ -25,6 +25,6 @@ class RegistryKind(StrEnum):
         """Return the entry-point group of this kind.
 
         Returns:
-            str: The group, ``hscaffold.`` followed by the value and an ``s``.
+            str: The group, ``hscaffold.`` followed by the value with underscores for its hyphens and an ``s``.
         """
-        return f"hscaffold.{self.value}s"
+        return f"hscaffold.{self.value.replace('-', '_')}s"

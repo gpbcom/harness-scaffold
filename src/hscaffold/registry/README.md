@@ -35,10 +35,10 @@ It applies [D3](../../../docs/specs/06-decisions/product/d3-language-packs.md) (
 
   | Kind (`RegistryKind`) | Entry-point group | Holds |
   | --- | --- | --- |
-  | `language-pack` | `hscaffold.language-packs` | Language packs |
-  | `git-host` | `hscaffold.git-hosts` | Git host adapters |
-  | `pm-tool` | `hscaffold.pm-tools` | Project management tool adapters |
-  | `ai-tool` | `hscaffold.ai-tools` | AI tool adapters |
+  | `language-pack` | `hscaffold.language_packs` | Language packs |
+  | `git-host` | `hscaffold.git_hosts` | Git host adapters |
+  | `pm-tool` | `hscaffold.pm_tools` | Project management tool adapters |
+  | `ai-tool` | `hscaffold.ai_tools` | AI tool adapters |
 
 - **A name is unique per kind.** Two installed packages that declare the same name for one kind are refused, rather than one silently replacing the other.
 - **A broken package never affects the others.** A package that fails to import, or whose class does not match its contract, is reported on its own, and the other names keep working.
@@ -81,7 +81,7 @@ The errors share one family, rooted at `SERegistryError`, which is an `SEError` 
 A package declares its entry point in its `pyproject.toml`, and the same declaration serves a first-party pack and a third-party one:
 
 ```toml
-[project.entry-points."hscaffold.language-packs"]
+[project.entry-points."hscaffold.language_packs"]
 go = "hscaffold_go.pack:GoPack"
 ```
 

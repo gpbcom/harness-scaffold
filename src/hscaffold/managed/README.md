@@ -227,7 +227,8 @@ bytes, then the manifest that lists them:
 3. **Merge.** `_merge` keeps the entries of the current manifest that the batch does not replace, so that the files of
    other templates stay listed.
 4. **Write the files.** `_write_all` writes the files in path order. It creates the missing folders and records each
-   file and folder it created, and it does not rewrite a file whose bytes are already the same. A failure raises
+   file and folder it created, and it does not rewrite a file whose bytes are already the same. A missing folder is
+   created with its parents, so a first global install writes `~/.claude` at once. A failure raises
    `SEGenerationFileUnwritable`.
 5. **Recover.** On a failure, `_recover` removes the files and folders the generation created, then saves a manifest
    that lists only the files really written, so that it matches the disk.

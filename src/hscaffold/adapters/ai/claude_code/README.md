@@ -1,5 +1,243 @@
-# 🤖 `claude_code/`
+<p align="center">
+  <h1 align="center">🤖 <code>claude_code/</code></h1>
+</p>
 
-The Claude Code adapter.
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
 
-Specified in [req-t05-02-claude-code](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-02-claude-code.md). Filled from T1.06 of the [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md) on.
+<p align="center">
+  <b>The Claude Code adapter</b> says which files <b>Claude Code</b> reads, where they go, and how a <b>headless run</b>
+  is started, and it writes nothing itself. The engine fills its templates and records each file in a <b>manifest</b>,
+  so the <b>same harness</b> installs in the same way at project and at global scope.
+</p>
+
+> [!NOTE]
+> **Status:** T1.06 delivers `ClaudeCodeAdapter`, its templates and its scopes, paths, tier models and headless command.
+> T1.10 adds the upgrade, the uninstall and the `doctor` command, and T1.11 the settings key by key and the permissions.
+> The rules and the hook content come with P3, and the runs of the harness with P5, of the
+> [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md). The hooks call `hscaffold hook <name>`, a command
+> whose name is **Proposed**: it waits for the answer to [Q10](../../../../../docs/specs/07-questions/q10-hooks-on-windows.md).
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🗂️ Paths, models and tools](#️-paths-models-and-tools)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [✅ Testing](#-testing)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+Claude Code reads its instructions from `CLAUDE.md`, its agents, skills and commands from `.claude/`, and its hooks and
+permissions from `.claude/settings.json`. This folder is the one place that knows those paths. It implements
+`ClaudeCodeAdapter`, a subclass of `AiToolAdapter` (see [`../ai_tool_adapter.py`](../ai_tool_adapter.py)), which the
+engine calls for three things:
+
+- the list of files to write at each scope, each with the template it is rendered from;
+- the command line of a headless run, `claude -p`, with the model of the tier and the tools the agent may use;
+- the reading of the JSON output that the run returns.
+
+In short, the adapter:
+
+- installs the harness in the files Claude Code reads, at project scope (`CLAUDE.md` and `.claude/`) and at global scope
+  (`~/.claude/`, agents and skills only);
+- never writes what belongs to one repository at global scope;
+- makes the project file win over the global file of the same name;
+- builds the `claude -p` command line of a headless run, with the model of the tier, the allowed tools and the JSON output;
+- reports a missing `claude` instead of crashing;
+- has its hooks call `hscaffold hook <name>` (**Proposed**, waiting for [Q10](../../../../../docs/specs/07-questions/q10-hooks-on-windows.md)).
+
+The adapter never writes a file, never runs a command by itself and never reads a secret. The engine does the writing,
+through [`managed/`](../../../managed/README.md), and the run, through the headless command it gets from the adapter.
+
+The adapter is found through the `hscaffold.ai-tools` entry point of [`pyproject.toml`](../../../../../pyproject.toml),
+under the name `claude-code`. It delivers the following specifications of the
+[T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md):
+
+| Delivers | Specification |
+| --- | --- |
+| Claude Code files installed at project and at global scope | [REQ-T05-02](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-02-claude-code.md) |
+| The project and the global scopes, and what each one holds | [REQ-T05-06](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md) |
+| The interface every adapter implements | [I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) |
+| The installation scope of a file | [E-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) |
+| Installing the AI coding tool files at project or global scope | [UC-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md) |
+
+## 💼 Business logic
+
+The adapter enforces the rules below, which keep a team's work in its repository and let a person set a default for
+every project once.
+
+- **What belongs to one repository never goes to the global scope** ([BR-F3-05](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
+  The instructions, the settings with the hooks and the permissions, and the rules are written at project scope only,
+  so a repository's own rules never reach another project. The adapter marks them `repository_only`.
+- **The project file wins over the global one of the same name** ([BR-F3-04](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
+  When both exist, `file_in_force` returns the project file, so the global default never overrides a project's choice.
+- **Global scope holds agents and skills only.** A person gets the same agents and skills in every project, without the
+  files that describe one repository.
+- **A missing tool is reported, never a crash.** When `claude` is not on the `PATH`, `check_available` reports the tool
+  as not installed, and the headless command is refused with `SEAdapterHeadlessUnavailable`, which says to install Claude
+  Code and sign in. The files of the install do not depend on the tool, so the install itself still runs.
+- **The model follows the tier.** The strong tier runs on `opus`, the mid tier on `sonnet` and the light tier on
+  `haiku`, so the cost of a run follows the work it does ([TKT-7](../../../../../docs/harness/rules/tkt-7.md)).
+- **An agent never takes a forbidden action.** The adapter declares the actions an agent never takes, in
+  `FORBIDDEN_ACTIONS`, such as a commit, a merge, a push or a release. It only declares them: nothing enforces the list
+  yet, and enforcing it comes with T1.11, REQ-T08-04 or P5.
+
+## ⚙️ How it works
+
+```mermaid
+classDiagram
+    class AiToolAdapter {
+        <<abstract>>
+        +scopes() List~ScopeSpec~
+        +files(config, scope) List~FileSpec~
+        +headless_command(request) HeadlessCommand
+        +read_output(stdout, stderr, exit_code) AgentOutput
+    }
+    class ClaudeCodeAdapter {
+        +ID = "claude-code"
+        +TIER_MODELS
+        +TOOL_NAMES
+        +HOOK_EVENTS
+        +templates() List~Template~
+        +scope_folder(scope, project_root, home_root) Path
+        +file_in_force(kind, name, project_root, home_root) Path
+        +read_output(stdout, stderr, exit_code) AgentOutput
+    }
+    class Template {
+        +id
+        +version
+        +path
+    }
+    class TemplateRenderer
+    class Generation
+    class ManifestFile
+    class EntryPointScanner
+    AiToolAdapter <|-- ClaudeCodeAdapter
+    ClaudeCodeAdapter ..> Template : lists the templates/ files
+    TemplateRenderer ..> Template : renders each one
+    Generation ..> TemplateRenderer : writes the batch
+    Generation ..> ManifestFile : records what was written
+    EntryPointScanner ..> ClaudeCodeAdapter : finds it by hscaffold.ai-tools
+```
+
+The adapter works in four steps, each one a method of [`claude_code_adapter.py`](claude_code_adapter.py):
+
+1. **Declare the scopes.** `scopes` returns the project scope, rooted at `.`, with every project kind, and the global
+   scope, rooted at `~/.claude`, with the instructions, agents, skills and commands kinds. The global kinds are
+   declared, but only agents and skills have files there today.
+2. **List the files of a scope.** `_files` builds one `FileSpec` per file: the instructions, the settings and the rule
+   index at project scope only, then one agent file per name of `AGENT_NAMES` and one skill file per name of
+   `SKILL_NAMES`. `_target_path` gives each path (see the table below), and `_spec` gives it the template id
+   `claude-code/<name>` and the template version.
+3. **Declare the templates.** `templates` maps each template id to its file in [`templates/`](templates/), and sorts
+   them by id. The engine renders them through [`TemplateRenderer`](../../../managed/templates/template_renderer.py),
+   with the values of `harness.yaml`, and writes them through [`Generation`](../../../managed/generations/generation.py),
+   which creates a missing scope folder and its parents, so that a first global install writes `~/.claude`.
+4. **Run and read a headless command.** `_headless_command` builds `claude -p --model <model> --output-format json`,
+   adds `--allowedTools` with the tool names of the request, and sends the prompt on the standard input, in the
+   worktree of the request. `read_output` reads the JSON object: the `result` text, the `structured_output` when it is
+   there, and the tokens of each model from `modelUsage`. An error reported by the tool, or an output that is not JSON,
+   raises `SEAdapterOutputUnreadable` with the advice to run the agent again. The standard error is never logged.
+
+`file_in_force` answers which file counts for a kind and a name: the project file when it exists, otherwise the global
+one, and only for the kinds the global scope holds ([BR-F3-04](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
+
+The hooks of [`templates/settings.json`](templates/settings.json) call the engine's `hscaffold hook <name>` command. The
+adapter maps each hook name to the Claude Code event it fires on, in `HOOK_EVENTS`.
+
+## 🗂️ Paths, models and tools
+
+Paths of the files, relative to the root of each scope:
+
+| Kind | Project scope (`.`) | Global scope (`~/.claude`) |
+| --- | --- | --- |
+| Instructions | `CLAUDE.md` | not written |
+| Agent | `.claude/agents/<name>.md` | `~/.claude/agents/<name>.md` |
+| Skill | `.claude/skills/<name>/SKILL.md` | `~/.claude/skills/<name>/SKILL.md` |
+| Command | `.claude/commands/<name>.md` | `~/.claude/commands/<name>.md` (declared, none written) |
+| Hooks and permissions | `.claude/settings.json` | not written |
+| Rule | `.claude/rules/index.md` | not written |
+
+The templates of [`templates/`](templates/) are `instructions.md`, `settings.json`, `rules/index.md`, the thirteen agents
+of `AGENT_NAMES` in `agents/`, and the three skills of `SKILL_NAMES`, `board`, `interview` and `release`, in `skills/`.
+
+Hooks, and the Claude Code event each one fires on:
+
+| Hook | Event | Command |
+| --- | --- | --- |
+| `guard-git` | `PreToolUse` | `hscaffold hook guard-git` |
+| `guard-ownership` | `PreToolUse` | `hscaffold hook guard-ownership` |
+| `format-edited` | `PostToolUse` | `hscaffold hook format-edited` |
+| `check-touched` | `SubagentStop` | `hscaffold hook check-touched` |
+| `sync-branches` | `SessionStart` | `hscaffold hook sync-branches` |
+
+Tier models and tool names:
+
+| Tier | Model | | Generic tool | Claude Code tool names |
+| --- | --- | --- | --- | --- |
+| Strong | `opus` | | Read | `Read` |
+| Mid | `sonnet` | | Search | `Grep`, `Glob` |
+| Light | `haiku` | | Edit | `Edit` |
+| | | | Write | `Write` |
+| | | | Shell | `Bash` |
+
+The output of a headless run is `json`, and the version of the tool is read with a timeout of 30 seconds.
+
+## 🕸️ Code graph
+
+![graphify graph of claude_code](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
+out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
+The largest hub is `ClaudeCodeAdapter`, which holds the constants and most methods of the adapter. Its neighbours are the
+`AiToolAdapter` it extends, and the models of the file specs, the scopes and the headless command it builds. The
+[graph report](.graphify/GRAPH_REPORT.md) lists the communities and the most connected functions.
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/adapters/ai/claude_code
+```
+
+## 📁 Structure
+
+```text
+src/hscaffold/adapters/ai/claude_code/
+├── .graphify/                        # The code graph of this folder, drawn by readmes.py
+├── README.md                         # This page
+├── __init__.py                       # Makes the package importable
+├── claude_code_adapter.py            # ClaudeCodeAdapter: the paths, scopes, templates and headless command of Claude Code
+└── templates/                        # The files written into a project or a global scope
+    ├── settings.json                 # The hooks and the permissions of the project scope
+    ├── instructions.md               # The CLAUDE.md of the project scope
+    ├── agents/                       # One template per agent, thirteen in all
+    ├── skills/                       # One template per skill: board, interview and release
+    └── rules/
+        └── index.md                  # The index of the rules, filled in by P3
+```
+
+## ✅ Testing
+
+```bash
+uv run pytest tests/adapters/ai -n 2
+uv run pytest tests/contracts -n 2
+```
+
+The first command runs the tests of the adapter interface and of its Claude Code adapter. The second runs the contract
+suite that every adapter must pass. Run them one folder at a time.
+
+## 📖 Related documentation
+
+- [`../README.md`](../README.md): the AI coding tool adapters, one folder per tool.
+- [`../ai_tool_adapter.py`](../ai_tool_adapter.py): the abstract base class the adapter extends.
+- [`../../../managed/README.md`](../../../managed/README.md): the templates, the generation and the manifest that write
+  the files.
+- [T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
+  the specification this adapter delivers.
+- [Q10, hooks on Windows](../../../../../docs/specs/07-questions/q10-hooks-on-windows.md), which decides the hook command.

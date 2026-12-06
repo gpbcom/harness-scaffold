@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+# Standard library imports
+from typing import List, Tuple, Type
+
+# Third-party imports
+import pytest
+
+# First-party imports
+from hscaffold.exceptions import SEError
+from hscaffold.exceptions.enums import ExitCode
+from hscaffold.modules.lifecycle import exceptions as lifecycle_exceptions
+from hscaffold.modules.lifecycle.exceptions import (
+    SELifecycleAdapterInvalid,
+    SELifecycleBackupFailed,
+    SELifecycleConfigRefused,
+    SELifecycleError,
+    SELifecycleManifestUnreadable,
+    SELifecyclePathOutsideScope,
+    SELifecycleScopeMissing,
+)
+
+NAMES: List[str] = [
+    "SELifecycleAdapterInvalid",
+    "SELifecycleBackupFailed",
+    "SELifecycleConfigRefused",
+    "SELifecycleError",
+    "SELifecycleManifestUnreadable",
+    "SELifecyclePathOutsideScope",
+    "SELifecycleScopeMissing",
+]
+EXIT_CODES: List[Tuple[Type[SELifecycleError], ExitCode]] = [
+    (SELifecycleError, ExitCode.FAILURE),
+    (SELifecycleAdapterInvalid, ExitCode.USAGE),
+    (SELifecycleBackupFailed, ExitCode.FAILURE),
+    (SELifecycleConfigRefused, ExitCode.USAGE),
+    (SELifecycleManifestUnreadable, ExitCode.FAILURE),
+    (SELifecyclePathOutsideScope, ExitCode.FAILURE),
+    (SELifecycleScopeMissing, ExitCode.USAGE),
+]
+
+
+class TestLifecycleErrors:
+    @pytest.mark.parametrize("name", NAMES)
+    def test_each_error_is_importable_from_the_package(self, name: str) -> None:
+        assert hasattr(lifecycle_exceptions, name)
+
+    def test_the_package_exports_the_seven_names_sorted(self) -> None:
+        assert lifecycle_exceptions.__all__ == NAMES
+        assert lifecycle_exceptions.__all__ == sorted(lifecycle_exceptions.__all__)
+
+    def test_the_base_error_subclasses_the_engine_error(self) -> None:
+        assert issubclass(SELifecycleError, SEError)
+
+    @pytest.mark.parametrize(("error_class", "exit_code"), EXIT_CODES)
+    def test_each_error_derives_from_the_family_base_and_has_its_exit_code(
+        self, error_class: Type[SELifecycleError], exit_code: ExitCode
+    ) -> None:
+        assert issubclass(error_class, SELifecycleError)
+        assert error_class("cause.", "action.").exit_code == exit_code
+
+    @pytest.mark.parametrize(("error_class", "exit_code"), EXIT_CODES)
+    def test_each_error_keeps_its_cause_and_its_action(
+        self, error_class: Type[SELifecycleError], exit_code: ExitCode
+    ) -> None:
+        error = error_class("The cause.", "The action.")
+        assert error.cause == "The cause."
+        assert error.action == "The action."

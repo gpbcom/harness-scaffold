@@ -9,7 +9,10 @@ from typing import Annotated, ClassVar, Optional
 import typer
 
 # First-party imports
+from hscaffold.commands.doctor_command import DoctorCommand
 from hscaffold.commands.package_version import PackageVersion
+from hscaffold.commands.uninstall_command import UninstallCommand
+from hscaffold.commands.upgrade_command import UpgradeCommand
 from hscaffold.terminal.error_report import ErrorReport
 from hscaffold.terminal.log_setup import LogSetup
 from hscaffold.terminal.modes.mode_probe import ModeProbe
@@ -76,7 +79,7 @@ class HscaffoldCommand:
         """Build the Typer application.
 
         Returns:
-            typer.Typer: The application, with no sub-command yet.
+            typer.Typer: The application, with the upgrade, uninstall and doctor commands.
 
         Notes:
             - In plain mode the help and the usage errors are Click's plain text (``ModeProbe.help_markup``).
@@ -90,6 +93,9 @@ class HscaffoldCommand:
             rich_markup_mode=self.probe.help_markup(),
         )
         app.callback(invoke_without_command=True, help=self.HELP)(self._root)
+        app.command(name=UpgradeCommand.NAME, help=UpgradeCommand.HELP)(UpgradeCommand(version=self.version).upgrade)
+        app.command(name=UninstallCommand.NAME, help=UninstallCommand.HELP)(UninstallCommand().uninstall)
+        app.command(name=DoctorCommand.NAME, help=DoctorCommand.HELP)(DoctorCommand(version=self.version).doctor)
         self.logger.debug("Built the %s application.", self.NAME)
         return app
 

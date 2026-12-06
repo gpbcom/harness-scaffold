@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import pytest
+
+from hscaffold.managed.generations.generation import Generation
+from hscaffold.managed.manifests.manifest_file import ManifestFile
+from hscaffold.managed.overrides.override_folder import OverrideFolder
+from hscaffold.models.config.ai_tools.enums import AiToolScope
+from hscaffold.models.lifecycle.changes.enums import ChangeKind
+from hscaffold.models.managed.enums import ManagedFileKind
+from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.manifests.manifest import Manifest
+from hscaffold.models.managed.overrides.override_report import OverrideReport
+from hscaffold.modules.lifecycle.upgrades.upgrade_diff import UpgradeDiff
+
+PATH = "rules/one.md"
+
+
+def a_file(path: str, content: bytes) -> Tuple[ManagedFile, bytes]:
+    file = ManagedFile.model_validate(
+        {"path": path, "tool": "claude", "kind": ManagedFileKind.RULE, "template": f"rule/{path}.j2"}
+    )
+    return file, content
+
+
+def generate(root: Path, files: Dict[str, bytes], version: str = "1.0.0") -> Manifest:
+    generation = Generation(root, AiToolScope.PROJECT, version)
+    return generation.generate([a_file(path, content) for path, content in files.items()])
+
+
+def snapshot(root: Path) -> Dict[str, Tuple[bytes, int]]:
+    return {
+        p.relative_to(root).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns) for p in root.rglob("*") if p.is_file()
+    }
+
+
+class TestUpgradeDiff:
+    @pytest.mark.parametrize(
+        ("entry_content", "disk", "new", "applied", "kind", "reason"),
+        [
+            (b"old\n", b"new\n", b"new\n", False, ChangeKind.UNCHANGED, None),
+            (None, b"new\n", b"new\n", False, ChangeKind.UNCHANGED, None),
+            (None, None, b"new\n", False, ChangeKind.ADDED, UpgradeDiff.NEW_FILE),
+            (None, b"mine\n", b"new\n", False, ChangeKind.DRIFTED, UpgradeDiff.NOT_MANAGED),
+            (b"old\n", None, b"new\n", False, ChangeKind.CHANGED, UpgradeDiff.MISSING),
+            (b"old\n", b"hand\n", b"new\n", False, ChangeKind.DRIFTED, UpgradeDiff.EDITED_BY_HAND),
+            (b"old\n", b"old\n", b"new\n", False, ChangeKind.CHANGED, UpgradeDiff.TEMPLATE_CHANGED),
+            (b"old\n", b"old\n", b"new\n", True, ChangeKind.CHANGED, UpgradeDiff.OVERRIDE_APPLIED),
+        ],
+    )
+    def test_each_rendered_file_gets_the_change_of_its_row(
+        self,
+        tmp_path: Path,
+        entry_content: Optional[bytes],
+        disk: Optional[bytes],
+        new: bytes,
+        applied: bool,
+        kind: ChangeKind,
+        reason: Optional[str],
+    ) -> None:
+        manifest = generate(tmp_path, {PATH: entry_content}) if entry_content is not None else None
+        target = tmp_path / PATH
+        if disk is None:
+            target.unlink(missing_ok=True)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(disk)
+        overrides = OverrideReport(merged={PATH: "new\n"}, applied=[PATH]) if applied else OverrideReport()
+        preview = UpgradeDiff(tmp_path).compare(AiToolScope.PROJECT, [a_file(PATH, new)], overrides, manifest, "2.0.0")
+        assert [(change.path, change.kind, change.reason) for change in preview.changes] == [(PATH, kind, reason)]
+
+    @pytest.mark.parametrize(
+        ("disk", "kind", "reason"),
+        [
+            (b"gone\n", ChangeKind.REMOVED, UpgradeDiff.NO_LONGER_GENERATED),
+            (None, ChangeKind.REMOVED, UpgradeDiff.NO_LONGER_GENERATED),
+            (b"hand\n", ChangeKind.DRIFTED, UpgradeDiff.EDITED_BY_HAND),
+        ],
+    )
+    def test_a_manifest_entry_that_is_not_rendered_is_removed_or_drifted(
+        self, tmp_path: Path, disk: Optional[bytes], kind: ChangeKind, reason: str
+    ) -> None:
+        manifest = generate(tmp_path, {"gone.md": b"gone\n", PATH: b"new\n"})
+        if disk is None:
+            (tmp_path / "gone.md").unlink()
+        else:
+            (tmp_path / "gone.md").write_bytes(disk)
+        preview = UpgradeDiff(tmp_path).compare(
+            AiToolScope.PROJECT, [a_file(PATH, b"new\n")], OverrideReport(), manifest, "2.0.0"
+        )
+        changes = {change.path: change for change in preview.changes}
+        assert (changes["gone.md"].kind, changes["gone.md"].reason) == (kind, reason)
+        assert changes[PATH].kind == ChangeKind.UNCHANGED
+
+    def test_an_orphan_override_is_listed_under_the_overrides_folder(self, tmp_path: Path) -> None:
+        preview = UpgradeDiff(tmp_path).compare(
+            AiToolScope.PROJECT, [], OverrideReport(orphans=["rules/lost.md"]), None, "2.0.0"
+        )
+        expected = f"{OverrideFolder.DEFAULT_FOLDER}/rules/lost.md"
+        assert [(change.path, change.kind, change.reason) for change in preview.changes] == [
+            (expected, ChangeKind.ORPHAN, UpgradeDiff.NO_MANAGED_FILE)
+        ]
+
+    def test_the_preview_carries_the_scope_manifest_engines_and_overrides_kept(self, tmp_path: Path) -> None:
+        manifest = generate(tmp_path, {PATH: b"old\n"}, version="1.0.0")
+        overrides = OverrideReport(merged={PATH: "new\n"}, applied=[PATH])
+        preview = UpgradeDiff(tmp_path).compare(
+            AiToolScope.PROJECT, [a_file(PATH, b"new\n")], overrides, manifest, "2.0.0"
+        )
+        assert preview.scope == AiToolScope.PROJECT
+        assert preview.manifest == f"{ManifestFile.FOLDER_NAME}/{ManifestFile.FILE_NAME}"
+        assert (preview.engine_from, preview.engine_to) == ("1.0.0", "2.0.0")
+        assert preview.overrides_kept == 1
+
+    def test_without_a_manifest_there_is_no_engine_to_upgrade_from(self, tmp_path: Path) -> None:
+        preview = UpgradeDiff(tmp_path).compare(
+            AiToolScope.PROJECT, [a_file(PATH, b"new\n")], OverrideReport(), None, "2.0.0"
+        )
+        assert preview.engine_from is None
+
+    def test_changes_are_sorted_by_path(self, tmp_path: Path) -> None:
+        files: List[Tuple[ManagedFile, bytes]] = [a_file("z.md", b"z\n"), a_file("a.md", b"a\n")]
+        preview = UpgradeDiff(tmp_path).compare(AiToolScope.PROJECT, files, OverrideReport(), None, "2.0.0")
+        assert [change.path for change in preview.changes] == ["a.md", "z.md"]
+
+    def test_compare_writes_nothing(self, tmp_path: Path) -> None:
+        manifest = generate(tmp_path, {PATH: b"old\n", "gone.md": b"gone\n"})
+        (tmp_path / PATH).write_bytes(b"hand\n")
+        before = snapshot(tmp_path)
+        UpgradeDiff(tmp_path).compare(
+            AiToolScope.PROJECT,
+            [a_file(PATH, b"new\n"), a_file("added.md", b"x\n")],
+            OverrideReport(orphans=["lost.md"]),
+            manifest,
+            "2.0.0",
+        )
+        assert snapshot(tmp_path) == before

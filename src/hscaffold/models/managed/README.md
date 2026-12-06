@@ -19,8 +19,9 @@
 > **Status:** T1.01 writes the models `Template` and `RenderedFile`, with their exceptions. T1.02 adds `ManagedFile`,
 > `ManifestEntry` and `Manifest`, the kind enum `ManagedFileKind`, and their exceptions. T1.03 adds `Override` and
 > `OverrideReport`, the enums `OverrideFormat` and `OverrideMode`, and their exceptions. The reading and writing of the
-> manifest and of the overrides are in [`managed/`](../../managed/README.md), which uses these models. The drift check
-> comes with T1.04 of the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The names of the overrides folder
+> manifest and of the overrides are in [`managed/`](../../managed/README.md), which uses these models. T1.04 adds
+> `DriftFinding` and `DriftReport`, the enum `DriftState`, and their exceptions. The drift check itself is run by the
+> tickets that use these models, on the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The names of the overrides folder
 > and of the extend header are **Proposed**, pending the owner's confirmation.
 
 ## 📑 Table of contents
@@ -36,7 +37,7 @@
 ## 🔭 Overview
 
 A managed file is a file of a project that the engine writes from a template, and that the engine can later check for
-drift. This folder holds the models that describe it, one entity per folder, as the
+drift. This folder holds the models that describe it, one entity or one operation per folder, as the
 [one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md) rule asks:
 
 | Folder | Entity | Holds |
@@ -47,9 +48,11 @@ drift. This folder holds the models that describe it, one entity per folder, as 
 | [`manifest_entries/`](manifest_entries/) | `ManifestEntry` | A managed file with the `sha256:` hash of its content |
 | [`manifests/`](manifests/) | `Manifest` | The managed files of one scope, with the engine version and the manifest version |
 | [`overrides/`](overrides/) | `Override`, `OverrideReport` | One override of a generated file, and the outcome of merging the overrides of one generation |
+| [`drift/`](drift/) | `DriftFinding`, `DriftReport` | One managed file that failed the drift check, with its path, its state and the system's reason, and the verdict of one drift check of one scope, with its findings sorted by path |
 
 The enum of the folder, `ManagedFileKind`, is in [`enums.py`](enums.py), and the enums of the overrides,
-`OverrideFormat` and `OverrideMode`, are in [`overrides/enums.py`](overrides/enums.py). The models deliver the following
+`OverrideFormat` and `OverrideMode`, are in [`overrides/enums.py`](overrides/enums.py). The state of a drift finding,
+`DriftState`, is in [`drift/findings/enums.py`](drift/findings/enums.py). The models deliver the following
 specifications:
 
 | Delivers | Specification |
@@ -62,6 +65,9 @@ specifications:
 | Overrides merged at every generation | [REQ-T07-03](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md) |
 | An override is never overwritten | [BR-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md) |
 | The override file of a project | [E-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-02-override.md) |
+| The drift check of the managed files, its findings and its exit code | [REQ-T07-04](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md) |
+| The hand-edited managed files of a project, found by the check | [UC-F3-04](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md) |
+| A hand-edited managed file fails the check and is never overwritten silently | [BR-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md) |
 
 ## 💼 Business logic
 
@@ -82,6 +88,14 @@ specifications:
   that is merged, so a skipped file is never written by mistake.
 - **The text is kept byte for byte.** A rendered file is written as the template produced it, so the drift check
   compares like with like.
+- **A hand-edited file is reported, not hidden.** A `DriftFinding` names a managed file that is drifted, missing or
+  unreadable, and its reason when the system gives one, so the check can say what it found
+  ([REQ-T07-04](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)).
+  The check reports it, and a managed file is never overwritten silently
+  ([BR-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)).
+- **A drift report has one verdict per path.** `DriftReport` refuses two findings for one path, and sorts its findings by
+  path, so the same check always reads the same. It is clean when it holds no finding, and its exit code is `0` when
+  clean and `1` otherwise ([UC-F3-04](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)).
 
 ## ⚙️ How it works
 
@@ -253,6 +267,41 @@ A path that is applied must be in `merged`, and a path that is skipped must not 
 [`overrides/exceptions/override_report_exceptions.py`](overrides/exceptions/override_report_exceptions.py), with
 `SEInvalidOverrideReportException` as their base.
 
+### 🧩 `DriftFinding`
+
+[`drift/findings/drift_finding.py`](drift/findings/drift_finding.py) holds `DriftFinding`, one managed file that failed
+the drift check. Its state is a `DriftState` from [`drift/findings/enums.py`](drift/findings/enums.py): `drifted` when
+the file differs from the manifest, `missing` when it is listed but absent, and `unreadable` when the system cannot read
+it.
+
+| Field | Rule | Exception when refused |
+| --- | --- | --- |
+| `path` | A non-empty string, stripped | `SEDriftFindingInvalidPath` |
+| `state` | A `DriftState` or its value | `SEDriftFindingInvalidState` |
+| `detail` | `None`, or a non-empty string, stripped: the system's reason for an unreadable file | `SEDriftFindingInvalidDetail` |
+
+The exceptions are in [`drift/findings/exceptions/drift_finding_exceptions.py`](drift/findings/exceptions/drift_finding_exceptions.py),
+with `SEInvalidDriftFindingException` as their base.
+
+### 🧩 `DriftReport`
+
+[`drift/reports/drift_report.py`](drift/reports/drift_report.py) holds `DriftReport`, the verdict of one drift check of
+one scope. Its one field, `findings`, is a list of `DriftFinding` that defaults to empty, and it is sorted by path when
+it is built.
+
+| Member | Rule | Exception when refused |
+| --- | --- | --- |
+| `findings` | A list or tuple of findings, or of their dictionaries, with distinct paths | `SEDriftReportInvalidFindings` |
+| `is_clean` | `True` when there is no finding | none |
+| `exit_code` | `ExitCode.SUCCESS` when clean, `ExitCode.FAILURE` otherwise, from `hscaffold.exceptions` | none |
+
+The exceptions are in [`drift/reports/exceptions/drift_report_exceptions.py`](drift/reports/exceptions/drift_report_exceptions.py),
+with `SEInvalidDriftReportException` as their base.
+
+The drift models validate and raise, and never log. They import only `hscaffold.models` and `hscaffold.exceptions`
+([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). The manifest that
+the check compares against is the `Manifest` of T1.02, described above.
+
 ## 🕸️ Code graph
 
 ![Code graph of models/managed](.graphify/graph.svg)
@@ -287,11 +336,16 @@ managed/
 ├── manifests/                        # Manifest, the managed files of one scope
 │   ├── manifest.py                   # Version, engine version, scope, root and files, with their validators
 │   └── exceptions/                   # SEInvalidManifestException and its field errors
-└── overrides/                        # Override and OverrideReport, the overrides of a generation
-    ├── enums.py                      # OverrideFormat and OverrideMode
-    ├── override.py                   # Path, mode and content of one override, with their validators
-    ├── override_report.py            # Merged, applied, skipped and orphans, with their validators
-    └── exceptions/                   # SEInvalidOverrideException and SEInvalidOverrideReportException, with their field errors
+├── overrides/                        # Override and OverrideReport, the overrides of a generation
+│   ├── enums.py                      # OverrideFormat and OverrideMode
+│   ├── override.py                   # Path, mode and content of one override, with their validators
+│   ├── override_report.py            # Merged, applied, skipped and orphans, with their validators
+│   └── exceptions/                   # SEInvalidOverrideException and SEInvalidOverrideReportException, with their field errors
+└── drift/                            # DriftFinding and DriftReport, the findings and the verdict of a drift check
+    ├── enums.py                      # DriftState: drifted, missing or unreadable
+    ├── drift_finding.py              # Path, state and detail, with their validators
+    ├── drift_report.py               # Findings sorted by path, is_clean and exit_code
+    └── exceptions/                   # SEInvalidDriftFindingException and SEInvalidDriftReportException, with their field errors
 ```
 
 ## 🧪 Testing

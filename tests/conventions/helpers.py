@@ -24,6 +24,12 @@ FORCED_ANNOTATIONS: FrozenSet[str] = frozenset(
         "__ne__",  # Python's data model: ``object.__ne__(self, other: object)``.
     }
 )
+# The folders whose name only happens to start like a sibling's, each with the reason, as paths below
+# ``src/hscaffold/`` or ``tests/`` in posix form. The sibling-folder rule leaves them alone: every other pair of sibling
+# folders whose names share their first word holds one entity or one operation, and goes in one parent folder.
+UNRELATED_SIBLINGS: Dict[str, str] = {
+    "models/config/project_management": "The settings of the project-management tool, not a part of the project's.",
+}
 # The folders below ``src/hscaffold/`` that are about no entity, each with the reason (D580), as paths relative to the
 # root in posix form. The entity-folder rule leaves their files alone. Empty until a folder needs it.
 NO_ENTITY_FOLDERS: Dict[str, str] = {

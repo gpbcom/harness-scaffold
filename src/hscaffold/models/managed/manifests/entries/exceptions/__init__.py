@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from hscaffold.models.managed.manifest_entries.exceptions.manifest_entry_exceptions import (
+from hscaffold.models.managed.manifests.entries.exceptions.manifest_entry_exceptions import (
     SEInvalidManifestEntryException,
     SEManifestEntryInvalidHash,
 )

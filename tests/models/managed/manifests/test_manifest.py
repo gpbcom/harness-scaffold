@@ -10,7 +10,7 @@ from pydantic import JsonValue, ValidationError
 # First-party imports
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.managed.managed_files.exceptions import SEManagedFileInvalidPath
-from hscaffold.models.managed.manifest_entries.exceptions import SEManifestEntryInvalidHash
+from hscaffold.models.managed.manifests.entries.exceptions import SEManifestEntryInvalidHash
 from hscaffold.models.managed.manifests.exceptions import (
     SEInvalidManifestException,
     SEManifestDuplicatePath,

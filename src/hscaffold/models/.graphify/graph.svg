@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!-- graphify sources sha256:efe56ac953d6a86844939de329cb75d44b937c5dfbda0473c24843aed8db5926 nodes:831 -->
+<!-- graphify sources sha256:9be2e2a5686e89a4942610e207c24f67e559010e75d242289a909a0f2c7cf77c nodes:831 -->
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1432.8pt" height="1000.8pt" viewBox="0 0 1432.8 1000.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -16239,7 +16239,7 @@ z
    </g>
    <g id="text_325">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1340.693245" y="540.133845" transform="rotate(-0 1340.693245 540.133845)">manifest_entries/__init__.py</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1340.693245" y="540.133845" transform="rotate(-0 1340.693245 540.133845)">manifests/entries/__init__.py</text>
     </g>
    </g>
    <g id="text_326">
@@ -16329,7 +16329,7 @@ z
    </g>
    <g id="text_343">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1358.754758" y="463.142439" transform="rotate(-0 1358.754758 463.142439)">entries/__init__.py</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1358.754758" y="463.142439" transform="rotate(-0 1358.754758 463.142439)">registry/entries/__init__.py</text>
     </g>
    </g>
    <g id="text_344">
@@ -18164,7 +18164,7 @@ z
    </g>
    <g id="text_710">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="909.548873" y="81.36881" transform="rotate(-0 909.548873 81.36881)">manifest_entries/exceptions/__init__.py</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="909.548873" y="81.36881" transform="rotate(-0 909.548873 81.36881)">manifests/entries/exceptions/__init__.py</text>
     </g>
    </g>
    <g id="text_711">
@@ -18244,7 +18244,7 @@ z
    </g>
    <g id="text_726">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1095.387205" y="164.272975" transform="rotate(-0 1095.387205 164.272975)">entries/exceptions/__init__.py</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1095.387205" y="164.272975" transform="rotate(-0 1095.387205 164.272975)">registry/entries/exceptions/__init__.py</text>
     </g>
    </g>
    <g id="text_727">
@@ -18489,7 +18489,7 @@ z
    </g>
    <g id="text_775">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="857.563103" y="388.83098" transform="rotate(-0 857.563103 388.83098)">hscaffold_models_managed_manifest_entries_manifest_entry</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="857.563103" y="388.83098" transform="rotate(-0 857.563103 388.83098)">hscaffold_models_managed_manifests_entries_manifest_entry</text>
     </g>
    </g>
    <g id="text_776">
@@ -18579,7 +18579,7 @@ z
    </g>
    <g id="text_793">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="757.924557" y="362.37676" transform="rotate(-0 757.924557 362.37676)">hscaffold_models_managed_manifest_entries_exceptions</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="757.924557" y="362.37676" transform="rotate(-0 757.924557 362.37676)">hscaffold_models_managed_manifests_entries_exceptions</text>
     </g>
    </g>
    <g id="text_794">
@@ -18739,7 +18739,7 @@ z
    </g>
    <g id="text_825">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="924.09425" y="85.826573" transform="rotate(-0 924.09425 85.826573)">hscaffold_models_managed_manifest_entries_exceptions_manifest_entry_exceptions</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="924.09425" y="85.826573" transform="rotate(-0 924.09425 85.826573)">hscaffold_models_managed_manifests_entries_exceptions_manifest_entry_exceptions</text>
     </g>
    </g>
    <g id="text_826">

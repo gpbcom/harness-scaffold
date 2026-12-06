@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, m
 
 # First-party imports
 from hscaffold.models.config.ai_tools.enums import AiToolScope
-from hscaffold.models.managed.manifest_entries.manifest_entry import ManifestEntry
+from hscaffold.models.managed.manifests.entries.manifest_entry import ManifestEntry
 from hscaffold.models.managed.manifests.exceptions import (
     SEManifestDuplicatePath,
     SEManifestInvalidEngineVersion,

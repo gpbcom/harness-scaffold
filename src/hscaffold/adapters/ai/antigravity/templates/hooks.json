@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "*",
+        "hooks": [{"type": "command", "command": "hscaffold hook guard"}]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": "write_file|replace",
+        "hooks": [{"type": "command", "command": "hscaffold hook format-edited"}]
+      }
+    ]
+  }
+}

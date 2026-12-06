@@ -1,0 +1,123 @@
+from __future__ import annotations
+
+# Standard library imports
+from pathlib import Path
+from typing import List, Tuple
+
+# Third-party imports
+import yaml
+
+# First-party imports
+import hscaffold.adapters.ai.antigravity.antigravity_adapter as adapter_module
+from hscaffold.adapters.ai.antigravity.antigravity_adapter import AntigravityAdapter
+from hscaffold.adapters.ai.antigravity.rules.rule_check import AntigravityRuleCheck
+from hscaffold.managed.generations.generation import Generation
+from hscaffold.managed.manifests.manifest_file import ManifestFile
+from hscaffold.managed.templates.template_renderer import TemplateRenderer
+from hscaffold.models.ai_adapters.enums import FileKind
+from hscaffold.models.ai_adapters.file_specs.file_spec import FileSpec
+from hscaffold.models.config.ai_tools.enums import AiToolScope
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.managed.enums import ManagedFileKind
+from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.manifests.manifest import Manifest
+from hscaffold.models.managed.templates.template import Template
+
+
+class TestTemplateGeneration:
+    def _config(self, scope: str) -> HarnessConfig:
+        return HarnessConfig.model_validate(
+            {
+                "project": {"name": "demo"},
+                "languages": ["python"],
+                "git": {"host": "github"},
+                "project-management": {"tool": "none"},
+                "ai-tools": [{"id": "antigravity", "scope": scope}],
+            }
+        )
+
+    def _generate(self, folder: Path, scope: AiToolScope) -> Tuple[Manifest, List[FileSpec]]:
+        config = self._config(scope.value)
+        templates_folder = Path(adapter_module.__file__).parent / AntigravityAdapter.TEMPLATES_FOLDER
+        catalogue = yaml.safe_load((templates_folder / "templates.yaml").read_text(encoding="utf-8"))["templates"]
+        renderer = TemplateRenderer(
+            [
+                Template(id=entry["id"], version=str(entry["version"]), path=templates_folder / entry["file"])
+                for entry in catalogue
+            ]
+        )
+        specs = AntigravityAdapter().files(config, scope)
+        batch = []
+        for spec in specs:
+            managed = ManagedFile(
+                path=spec.path,
+                tool="antigravity",
+                kind=ManagedFileKind(spec.kind.value),
+                template=spec.template,
+            )
+            batch.append((managed, renderer.render(spec.template, config).text.encode("utf-8")))
+        folder.mkdir(parents=True, exist_ok=True)
+        return Generation(folder, scope, "0.1.0").generate(batch), specs
+
+    def _global_root(self, tmp_path: Path) -> Path:
+        return tmp_path / "home" / ".gemini" / "config"
+
+    def test_the_project_generation_writes_the_ten_files(self, tmp_path: Path) -> None:
+        project = tmp_path / "project"
+        _manifest, specs = self._generate(project, AiToolScope.PROJECT)
+        assert len(specs) == 10
+        for spec in specs:
+            assert (project / spec.path).is_file()
+
+    def test_the_project_manifest_lists_every_path(self, tmp_path: Path) -> None:
+        project = tmp_path / "project"
+        manifest, specs = self._generate(project, AiToolScope.PROJECT)
+        for spec in specs:
+            assert manifest.is_managed(spec.path)
+        read = ManifestFile().read(project)
+        assert read is not None
+        assert sorted(entry.path for entry in read.files) == sorted(spec.path for spec in specs)
+
+    def test_the_generated_project_has_no_rule_the_cli_would_drop(self, tmp_path: Path) -> None:
+        project = tmp_path / "project"
+        self._generate(project, AiToolScope.PROJECT)
+        assert AntigravityRuleCheck().unread_rules(project) == []
+
+    def test_a_rule_with_front_matter_is_named_by_the_rule_check(self, tmp_path: Path) -> None:
+        project = tmp_path / "project"
+        self._generate(project, AiToolScope.PROJECT)
+        extra = project / ".agents" / "rules" / "extra.md"
+        extra.write_text("---\ntrigger: always\n---\nBody.\n", encoding="utf-8")
+        assert AntigravityRuleCheck().unread_rules(project) == [".agents/rules/extra.md"]
+
+    def test_the_global_generation_writes_the_six_files_in_the_scope_root(self, tmp_path: Path) -> None:
+        root = self._global_root(tmp_path)
+        manifest, specs = self._generate(root, AiToolScope.GLOBAL)
+        assert len(specs) == 6
+        for spec in specs:
+            assert (root / spec.path).is_file()
+            assert manifest.is_managed(spec.path)
+        read = ManifestFile().read(root)
+        assert read is not None
+        assert sorted(entry.path for entry in read.files) == sorted(spec.path for spec in specs)
+
+    def test_no_global_file_belongs_to_one_repository(self, tmp_path: Path) -> None:
+        _manifest, specs = self._generate(self._global_root(tmp_path), AiToolScope.GLOBAL)
+        assert not any(spec.repository_only for spec in specs)
+        assert not any(spec.kind in (FileKind.RULE, FileKind.HOOK) for spec in specs)
+        assert not any(spec.path.endswith("mcp_config.json") for spec in specs)
+
+    def test_the_global_scope_holds_no_rule_hook_or_mcp_config(self, tmp_path: Path) -> None:
+        root = self._global_root(tmp_path)
+        self._generate(root, AiToolScope.GLOBAL)
+        names = {path.name for path in root.rglob("*") if path.is_file()}
+        assert not {"hooks.json", "mcp_config.json", "mcp-config.json", "rules.json"} & names
+        assert not any(path.name == "rules" for path in root.rglob("*"))
+
+    def test_the_global_generation_leaves_the_cli_folder_and_the_rest_of_home_alone(self, tmp_path: Path) -> None:
+        root = self._global_root(tmp_path)
+        self._generate(root, AiToolScope.GLOBAL)
+        home = tmp_path / "home"
+        assert not (home / ".gemini" / "antigravity-cli").exists()
+        for path in home.rglob("*"):
+            assert path == root or root in path.parents or path in root.parents

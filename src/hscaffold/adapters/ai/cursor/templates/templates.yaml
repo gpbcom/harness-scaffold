@@ -1,0 +1,92 @@
+templates:
+  - id: cursor-instructions
+    version: "1"
+    file: AGENTS.md
+    kind: instructions
+    name: agents
+    scopes: [project]
+    repository-only: false
+  - id: cursor-rule-hscaffold
+    version: "1"
+    file: cursor/rules/hscaffold.mdc
+    kind: rule
+    name: cursor-hscaffold
+    scopes: [project]
+    repository-only: true
+  - id: grok-rule-hscaffold
+    version: "1"
+    file: grok/rules/hscaffold.md
+    kind: rule
+    name: grok-hscaffold
+    scopes: [project]
+    repository-only: true
+  - id: cursor-agent-planner
+    version: "1"
+    file: cursor/agents/planner.md
+    kind: agent
+    name: planner
+    scopes: [project]
+    repository-only: false
+  - id: cursor-agent-implementer
+    version: "1"
+    file: cursor/agents/implementer.md
+    kind: agent
+    name: implementer
+    scopes: [project]
+    repository-only: false
+  - id: cursor-skill-hscaffold
+    version: "1"
+    file: cursor/skills/hscaffold/SKILL.md
+    kind: skill
+    name: cursor-hscaffold
+    scopes: [project]
+    repository-only: false
+  - id: grok-skill-hscaffold
+    version: "1"
+    file: grok/skills/hscaffold/SKILL.md
+    kind: skill
+    name: grok-hscaffold
+    scopes: [project]
+    repository-only: false
+  - id: cursor-command-ticket-plan
+    version: "1"
+    file: cursor/commands/ticket-plan.md
+    kind: command
+    name: ticket-plan
+    scopes: [project]
+    repository-only: false
+  - id: cursor-command-ticket-run
+    version: "1"
+    file: cursor/commands/ticket-run.md
+    kind: command
+    name: ticket-run
+    scopes: [project]
+    repository-only: false
+  - id: cursor-hooks
+    version: "1"
+    file: cursor/hooks.json
+    kind: hook
+    name: cursor-hooks
+    scopes: [project]
+    repository-only: true
+  - id: grok-hooks
+    version: "1"
+    file: grok/hooks/hscaffold.json
+    kind: hook
+    name: grok-hooks
+    scopes: [project]
+    repository-only: true
+  - id: cursor-mcp
+    version: "1"
+    file: cursor/mcp.json
+    kind: permissions
+    name: cursor-mcp
+    scopes: [project]
+    repository-only: true
+  - id: grok-config
+    version: "1"
+    file: grok/config.toml
+    kind: permissions
+    name: grok-config
+    scopes: [project]
+    repository-only: true

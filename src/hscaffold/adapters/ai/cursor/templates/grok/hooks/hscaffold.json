@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "hscaffold hook guard-git",
+        "failClosed": true
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "hscaffold hook format-edited"
+      }
+    ],
+    "stop": [
+      {
+        "command": "hscaffold hook check-touched"
+      }
+    ]
+  }
+}

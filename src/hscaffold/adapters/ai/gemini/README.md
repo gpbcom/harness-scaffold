@@ -1,5 +1,194 @@
-# 🤖 `gemini/`
+<p align="center">
+  <h1 align="center">🤖 <code>gemini/</code></h1>
+</p>
 
-The Gemini CLI adapter.
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
+  <img alt="Gemini CLI" src="https://img.shields.io/badge/AI%20tool-Gemini%20CLI-4285F4">
+</p>
 
-Specified in [req-t05-04-gemini-cli](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md). Filled from T1.08 of the [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md) on.
+<p align="center">
+  The <b>Gemini CLI adapter</b> tells the engine which files <b>Gemini CLI</b> reads, where they go at the <b>project</b>
+  and the <b>global</b> scope, and how to run it headless with <code>gemini -p</code>. It writes nothing itself: the
+  engine writes the files it lists, and it reads back the <b>JSON</b> that each run prints.
+</p>
+
+> [!NOTE]
+> **Status:** the adapter is written by T1.08 (tasks K07 to K10). Its declarations, its templates and its output reader
+> are in this folder. It is not yet registered under the `hscaffold.ai_tools` entry point of
+> [`pyproject.toml`](../../../../../pyproject.toml): T1.11 adds that registration. Its templates hold two placeholder agents
+> (`planner`, `implementer`), one skill and two commands. The rules and hooks content comes with P3, and the agents'
+> real work with P5 ([roadmap](../../../../../docs/specs/00-vision/roadmap/README.md)).
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [🔧 Configuration](#-configuration)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+Gemini CLI is the third AI coding tool of the first release ([D7](../../../../../docs/specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)).
+This folder is the adapter that lets the engine install the harness for it and run its agents headless. It implements
+the interface of AI coding tool adapters, [I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
+through the base class [`AiToolAdapter`](../ai_tool_adapter.py), which is described in the [`ai/` README](../README.md).
+
+| Delivers | Specification |
+| --- | --- |
+| The Gemini CLI files of the harness, at project and at global scope | [REQ-T05-04](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md) |
+| Every surface of the harness that Gemini CLI has, written in the repository | [REQ-T13-09](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md) |
+| The project and the global scopes, the project file winning over the global one | [REQ-T05-06](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md), [UC-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md) |
+| What Gemini CLI lacks, and what replaces it, reported and never dropped | [REQ-T05-07](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) |
+| The choice of Gemini CLI among the first tools | [D7](../../../../../docs/specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md) |
+| The scope of an installation | [D24](../../../../../docs/specs/06-decisions/product/d24-project-or-global-scope.md), [E-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) |
+
+The specification leaves one point open: the way Gemini CLI and Cursor changed in 2026
+([Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md)). The adapter follows the
+CLI as its constants describe it, and the open question is the reason to check them again before a release.
+
+## 💼 Business logic
+
+- **The harness is meant to work with Gemini CLI as with the other tools.** A team that uses Gemini CLI is to get the
+  same instructions, agents, skills, commands, hooks and permissions as a team that uses Claude Code or Codex
+  ([REQ-T05-04](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md),
+  [REQ-T13-09](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
+  Today the templates hold two placeholder agents (`planner` and `implementer`), one skill and two commands
+  (`ticket-plan` and `ticket-run`), and two hooks in `settings.json` (the guard and the formatter). The full rules and
+  hooks content comes with P3, and the agents' real work with P5.
+- **A project file wins over a global one of the same name.** When a file exists at both scopes, Gemini CLI reads the
+  project one first, so a repository's own rules are never overruled by a personal setting
+  ([BR-F3-04](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
+  The adapter's `SCOPE_PRECEDENCE` holds that order: the project scope, then the global one.
+- **What belongs to one repository stays there.** The hooks and the permissions of the harness are written in the
+  repository only, never in the global scope, because they hold the rules of one project
+  ([BR-F3-05](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
+- **Git history is protected.** Commits, merges, rebases, stashes, resets and pushes are forbidden to every agent, both as
+  a list of excluded shell commands in the settings and as the list of `FORBIDDEN_ACTIONS` that the base class returns
+  ([TKT-5](../../../../../docs/harness/rules/tkt-5.md), [TKT-15](../../../../../docs/harness/rules/tkt-15.md)).
+- **A limit of the tool is said, not hidden.** Gemini CLI cannot hold its answer to a JSON schema. The adapter names that
+  lack, and the replacement: the orchestrator parses the answer text as the result
+  ([REQ-T05-07](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    engine[Engine: installation and runs] --> gemini[GeminiAdapter]
+    gemini --> base[AiToolAdapter: the interface and the logic it shares]
+    gemini --> templates[(templates/: GEMINI.md, .gemini files, templates.yaml)]
+    templates --> files[Files written by the engine]
+    gemini --> cmd[gemini -p command line]
+    cmd --> tool[gemini CLI]
+    tool --> reader[GeminiOutputReader]
+    reader --> output[AgentOutput: text, result, tokens]
+```
+
+1. **The adapter declares its scopes.** `GeminiAdapter.scopes()` returns two scopes. The project scope is rooted at `.`
+   and holds every kind of file of the harness, `PROJECT_KINDS`. The global scope is rooted at `~/.gemini` and holds
+   the instructions, the agents, the skills and the commands, `GLOBAL_KINDS`. The adapter's `_files()` drops the
+   repository-only files from the global scope, so the settings never leave the repository.
+2. **It turns each kind into a path.** `_target_path()` maps each `FileKind` to its place: `GEMINI.md` at the root of
+   the scope, `agents/<name>.md`, `skills/<name>/SKILL.md` and `commands/<name>.toml` below the scope's folder, and
+   `settings.json` in `.gemini/` for the hooks and the permissions. At the project scope the folder is `.gemini/`, and at
+   the global one the root is `~/.gemini` itself. A kind that Gemini CLI does not hold raises `SEAdapterKindUnsupported`.
+3. **The templates are read in place.** `TEMPLATES` names the template id, the file and the repository-only flag of each
+   file, in the order of [`templates/`](templates/), at version `TEMPLATE_VERSION`. [`templates/templates.yaml`](templates/templates.yaml)
+   mirrors `TEMPLATES` row for row: no engine code reads it yet. The tests of
+   [`test_template_catalog.py`](../../../../../tests/adapters/ai/gemini/templates/test_template_catalog.py) check that the
+   two agree, and that every file the catalogue names exists.
+4. **The model of each tier is fixed.** `TIER_MODELS` maps the strong tier to `gemini-2.5-pro`, the mid tier to
+   `gemini-2.5-flash` and the light tier to `gemini-2.5-flash-lite`. The base class's `_tier_models()` returns a copy.
+5. **The headless command is built.** `_headless_command()` makes `gemini -p <prompt> --model <model> --output-format json`,
+   with the working folder of the worktree and nothing on the standard input. When the request names tools, the command
+   adds `--allowed-tools` with the Gemini CLI names of those tools, each name once, in the order of the request. The
+   tool names come from `TOOL_NAMES`: `read_file`, `read_many_files` and `list_directory` for reading, `glob` and
+   `search_file_content` for searching, `replace` for editing, `write_file` for writing and `run_shell_command` for the
+   shell.
+6. **The output is read back.** `read_output()` hands the standard output to [`GeminiOutputReader`](outputs/output_reader.py),
+   described below.
+7. **The version is checked.** The base class runs `gemini --version` within `VERSION_TIMEOUT_S`, 10 seconds for this
+   adapter, and returns the first non-empty line, or nothing with a warning.
+
+### The files at each scope
+
+| Scope | Root | Files |
+| --- | --- | --- |
+| Project | the repository, `.` | `GEMINI.md`, `.gemini/agents/*.md`, `.gemini/skills/<name>/SKILL.md`, `.gemini/commands/*.toml` and `.gemini/settings.json` |
+| Global | `~/.gemini` | `GEMINI.md`, `agents/*.md`, `skills/<name>/SKILL.md` and `commands/*.toml`, without the settings |
+
+The settings of the project scope hold three things: the `tools.exclude` list, which removes the Git actions of
+`FORBIDDEN_ACTIONS` from the shell, the `hooks` (a `BeforeTool` guard with `hscaffold hook guard` and an `AfterTool`
+formatter with `hscaffold hook format-edited`), and the `mcpServers` table, empty for now. The global scope has no
+settings, because the hooks belong to the repository ([BR-F3-05](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
+
+### How the output is read
+
+`GeminiOutputReader.read()` takes the standard output of `gemini -p --output-format json`, which is one JSON object:
+
+1. A non-zero exit code is an unreadable output, and the standard error is never quoted.
+2. The output must be one JSON object, and it must not hold an `error` key.
+3. The `response` key is the text of the answer. Without a text, the output is unreadable.
+4. If that text is itself a JSON object, it is the structured result. Otherwise the result is empty.
+5. The tokens are the `total` of each model under `stats.models`, keyed by the model's name. When no model reports
+   tokens, the tokens are empty.
+
+### What Gemini CLI lacks
+
+| Capability | Lack | Replacement |
+| --- | --- | --- |
+| Structured output | Gemini CLI cannot hold its answer to a JSON schema | The orchestrator parses the answer text of the JSON envelope as the result |
+
+## 🕸️ Code graph
+
+![graphify graph of the Gemini CLI adapter](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
+out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
+The most connected nodes are `GeminiAdapter` (12 edges), `GeminiOutputReader` (9 edges) and the `templates` group of the
+template catalogue. The [graph report](.graphify/GRAPH_REPORT.md) lists the communities.
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/adapters/ai/gemini
+```
+
+## 📁 Structure
+
+```text
+src/hscaffold/adapters/ai/gemini/
+├── .graphify/                  # The code graph of this folder, drawn by readmes.py
+├── README.md                   # This page
+├── __init__.py                 # Package marker, no code
+├── gemini_adapter.py           # GeminiAdapter: the scopes, the files, the command and the lacks
+├── outputs/                    # The reader of the JSON output of gemini -p
+│   ├── __init__.py             # Package marker, no code
+│   └── output_reader.py        # GeminiOutputReader: reads the envelope into an agent output
+└── templates/                  # The files the engine writes, with their catalogue
+    ├── GEMINI.md               # The instructions of the harness at both scopes
+    ├── settings.json           # The tools, the hooks and the MCP servers of the project scope
+    ├── templates.yaml          # Mirrors TEMPLATES: the id, version, kind, file, repository-only flag and scopes of each template
+    ├── agents/                 # The agents: planner and implementer so far
+    ├── commands/               # The custom commands, as TOML: ticket-plan and ticket-run
+    └── skills/hscaffold/       # The skill of the harness, SKILL.md
+```
+
+## 🔧 Configuration
+
+The adapter has no configuration file of its own. Its constants are in
+[`gemini_adapter.py`](gemini_adapter.py): the executable (`gemini`), the root and the folder of each scope, the models
+of the tiers, the tool names, the options of the command line and the time allowed to read the version. The scopes
+themselves are the two of [D24](../../../../../docs/specs/06-decisions/product/d24-project-or-global-scope.md).
+
+## 📖 Related documentation
+
+- [`ai/`](../README.md): the AI coding tool adapters, and the base class every adapter extends.
+- [`codex/`](../codex/README.md) and [`claude_code/`](../claude_code/README.md): the two adapters of the first release
+  that are already delivered.
+- [T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
+  the specification this adapter delivers.
+- [Q14, Gemini CLI and Cursor changed in 2026](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md),
+  the open question on the current form of the CLI.

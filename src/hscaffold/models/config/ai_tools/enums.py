@@ -13,12 +13,14 @@ class AiToolId(StrEnum):
         CODEX: Codex.
         GEMINI: Gemini.
         CURSOR: Cursor.
+        ANTIGRAVITY: Antigravity CLI.
     """
 
     CLAUDE_CODE = "claude-code"
     CODEX = "codex"
     GEMINI = "gemini"
     CURSOR = "cursor"
+    ANTIGRAVITY = "antigravity"
 
 
 @unique

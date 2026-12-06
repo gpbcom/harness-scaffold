@@ -1,0 +1,4 @@
+[permission]
+deny = ["git commit", "git merge", "git rebase", "git stash", "git reset", "git push"]
+
+[mcp_servers]

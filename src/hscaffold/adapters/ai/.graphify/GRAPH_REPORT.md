@@ -1,11 +1,11 @@
 # Graph Report - ai
 
 ## Corpus Check
-- 13 files · ~5,421 words
+- 34 files · ~11,774 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 194 nodes · 281 edges · 14 communities (0 shown, 14 thin omitted)
+- 387 nodes · 560 edges · 27 communities (3 shown, 24 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
@@ -13,50 +13,76 @@
 - AiToolAdapter
 - ClaudeCodeAdapter
 - CodexAdapter
+- AntigravityAdapter
+- CursorAdapter
+- GeminiAdapter
 - CodexOutputReader
+- AntigravityOutputReader
+- GeminiOutputReader
+- CursorOutputReader
+- AntigravityRuleCheck
+- templates
+- templates
+- templates
 
 ## God Nodes (most connected - your core abstractions)
-1. `AiToolAdapter` - 25 edges
+1. `AiToolAdapter` - 28 edges
 2. `ClaudeCodeAdapter` - 18 edges
-3. `CodexAdapter` - 14 edges
-4. `CodexOutputReader` - 11 edges
-5. `Interface of an AI coding tool adapter (I-T05-01), with the logic every adapter…` - 1 edges
-6. `Create the adapter. Args: executable (Optional[str]): A name or a path of the…` - 1 edges
-7. `Find the executable on ``PATH``. Returns: Optional[str]: The full path, or…` - 1 edges
-8. `Give the path of one file of the tool, relative to the root of the scope. Args:…` - 1 edges
-9. `List the files to generate for the tool. Args: config (HarnessConfig): The…` - 1 edges
-10. `Map each tier the tool knows to its model. Returns: Dict[AgentTier, str]: A…` - 1 edges
+3. `AntigravityAdapter` - 13 edges
+4. `CodexAdapter` - 13 edges
+5. `CursorAdapter` - 12 edges
+6. `GeminiAdapter` - 11 edges
+7. `AntigravityOutputReader` - 10 edges
+8. `CodexOutputReader` - 10 edges
+9. `templates` - 8 edges
+10. `templates` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `AntigravityAdapter` --inherits--> `AiToolAdapter`  [EXTRACTED]
+  antigravity/antigravity_adapter.py → ai_tool_adapter.py
 - `ClaudeCodeAdapter` --inherits--> `AiToolAdapter`  [EXTRACTED]
   claude_code/claude_code_adapter.py → ai_tool_adapter.py
 - `CodexAdapter` --inherits--> `AiToolAdapter`  [EXTRACTED]
   codex/codex_adapter.py → ai_tool_adapter.py
-- `CodexAdapter` --uses--> `CodexOutputReader`  [INFERRED]
-  codex/codex_adapter.py → codex/outputs/output_reader.py
+- `CursorAdapter` --inherits--> `AiToolAdapter`  [EXTRACTED]
+  cursor/cursor_adapter.py → ai_tool_adapter.py
+- `GeminiAdapter` --inherits--> `AiToolAdapter`  [EXTRACTED]
+  gemini/gemini_adapter.py → ai_tool_adapter.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (14 total, 14 thin omitted)
+## Communities (27 total, 24 thin omitted)
+
+### Community 12 - "templates"
+Cohesion: 0.22
+Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
+
+### Community 13 - "templates"
+Cohesion: 0.22
+Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
+
+### Community 14 - "templates"
+Cohesion: 0.22
+Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
 ## Knowledge Gaps
-- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **24 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AiToolAdapter` connect `AiToolAdapter` to `ClaudeCodeAdapter`, `CodexAdapter`, `ai_tool_adapter.py`, `.files`?**
-  _High betweenness centrality (0.628) - this node is a cross-community bridge._
+- **Why does `AiToolAdapter` connect `AiToolAdapter` to `ClaudeCodeAdapter`, `ai_tool_adapter.py`, `CodexAdapter`, `AntigravityAdapter`, `CursorAdapter`, `GeminiAdapter`?**
+  _High betweenness centrality (0.438) - this node is a cross-community bridge._
 - **Should `AiToolAdapter` be split into smaller, more focused modules?**
-  _Cohesion score 0.06906906906906907 - nodes in this community are weakly interconnected._
-- **Why does `CodexAdapter` connect `CodexAdapter` to `AiToolAdapter`, `ai_tool_adapter.py`, `CodexOutputReader`?**
-  _High betweenness centrality (0.439) - this node is a cross-community bridge._
+  _Cohesion score 0.05012531328320802 - nodes in this community are weakly interconnected._
+- **Why does `ClaudeCodeAdapter` connect `ClaudeCodeAdapter` to `AiToolAdapter`, `ai_tool_adapter.py`?**
+  _High betweenness centrality (0.198) - this node is a cross-community bridge._
 - **Should `ClaudeCodeAdapter` be split into smaller, more focused modules?**
-  _Cohesion score 0.07563025210084033 - nodes in this community are weakly interconnected._
-- **Why does `ClaudeCodeAdapter` connect `ClaudeCodeAdapter` to `AiToolAdapter`, `ai_tool_adapter.py`, `.read_output`?**
-  _High betweenness centrality (0.403) - this node is a cross-community bridge._
+  _Cohesion score 0.057971014492753624 - nodes in this community are weakly interconnected._
+- **Why does `AntigravityAdapter` connect `AntigravityAdapter` to `AiToolAdapter`, `AntigravityOutputReader`, `ai_tool_adapter.py`?**
+  _High betweenness centrality (0.187) - this node is a cross-community bridge._
 - **Should `CodexAdapter` be split into smaller, more focused modules?**
   _Cohesion score 0.07196969696969698 - nodes in this community are weakly interconnected._
-- **Should `CodexOutputReader` be split into smaller, more focused modules?**
-  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
+- **Should `AntigravityAdapter` be split into smaller, more focused modules?**
+  _Cohesion score 0.07586206896551724 - nodes in this community are weakly interconnected._

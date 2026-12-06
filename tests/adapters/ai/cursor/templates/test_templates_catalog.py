@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+# Standard library imports
+from pathlib import Path
+from typing import ClassVar, Dict, List
+
+# Third-party imports
+import pytest
+import yaml
+from pydantic import JsonValue
+
+# First-party imports
+from hscaffold.adapters.ai.cursor import cursor_adapter
+from hscaffold.adapters.ai.cursor.cursor_adapter import CursorAdapter
+from hscaffold.models.config.ai_tools.enums import AiToolScope
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+
+
+class TestCursorTemplatesCatalog:
+    FILES: ClassVar[Dict[str, str]] = {
+        "cursor-instructions": "AGENTS.md",
+        "cursor-rule-hscaffold": "cursor/rules/hscaffold.mdc",
+        "grok-rule-hscaffold": "grok/rules/hscaffold.md",
+        "cursor-agent-planner": "cursor/agents/planner.md",
+        "cursor-agent-implementer": "cursor/agents/implementer.md",
+        "cursor-skill-hscaffold": "cursor/skills/hscaffold/SKILL.md",
+        "grok-skill-hscaffold": "grok/skills/hscaffold/SKILL.md",
+        "cursor-command-ticket-plan": "cursor/commands/ticket-plan.md",
+        "cursor-command-ticket-run": "cursor/commands/ticket-run.md",
+        "cursor-hooks": "cursor/hooks.json",
+        "grok-hooks": "grok/hooks/hscaffold.json",
+        "cursor-mcp": "cursor/mcp.json",
+        "grok-config": "grok/config.toml",
+    }
+
+    def _folder(self) -> Path:
+        return Path(cursor_adapter.__file__).parent / CursorAdapter.TEMPLATES_FOLDER
+
+    def _entries(self) -> List[Dict[str, JsonValue]]:
+        data = yaml.safe_load((self._folder() / "templates.yaml").read_text(encoding="utf-8"))
+        assert list(data) == ["templates"]
+        return data["templates"]
+
+    def test_the_catalogue_lists_the_13_templates_in_order(self) -> None:
+        entries = self._entries()
+        assert len(entries) == 13
+        assert [entry["id"] for entry in entries] == [row[3] for row in CursorAdapter.TEMPLATES]
+
+    @pytest.mark.parametrize("index", range(13))
+    def test_an_entry_equals_its_row_of_the_adapter(self, index: int) -> None:
+        kind, name, _path, template_id, repository_only = CursorAdapter.TEMPLATES[index]
+        entry = self._entries()[index]
+        assert entry["id"] == template_id
+        assert entry["kind"] == kind.value
+        assert entry["name"] == name
+        assert entry["repository-only"] is repository_only
+
+    @pytest.mark.parametrize("index", range(13))
+    def test_an_entry_has_its_version_scope_and_file(self, index: int) -> None:
+        entry = self._entries()[index]
+        assert entry["version"] == "1"
+        assert entry["scopes"] == ["project"]
+        assert entry["file"] == self.FILES[str(entry["id"])]
+
+    @pytest.mark.parametrize("index", range(13))
+    def test_every_file_of_the_catalogue_exists(self, index: int) -> None:
+        entry = self._entries()[index]
+        assert (self._folder() / str(entry["file"])).is_file()
+
+    def test_the_ids_are_unique(self) -> None:
+        ids = [entry["id"] for entry in self._entries()]
+        assert len(set(ids)) == len(ids)
+
+    def test_the_ids_are_the_templates_of_the_project_files(self, harness_config: HarnessConfig) -> None:
+        specs = CursorAdapter().files(harness_config, AiToolScope.PROJECT)
+        assert [entry["id"] for entry in self._entries()] == [spec.template for spec in specs]

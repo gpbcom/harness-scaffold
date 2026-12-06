@@ -1,0 +1,37 @@
+{
+  "tools": {
+    "exclude": [
+      "run_shell_command(git commit)",
+      "run_shell_command(git merge)",
+      "run_shell_command(git rebase)",
+      "run_shell_command(git stash)",
+      "run_shell_command(git reset)",
+      "run_shell_command(git push)"
+    ]
+  },
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command|write_file|replace",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hscaffold hook guard"
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": "write_file|replace",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hscaffold hook format-edited"
+          }
+        ]
+      }
+    ]
+  },
+  "mcpServers": {}
+}

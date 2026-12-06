@@ -1,0 +1,71 @@
+templates:
+  - id: antigravity-instructions
+    version: "1"
+    kind: instructions
+    name: agents
+    file: AGENTS.md
+    repository-only: false
+    scopes: [project, global]
+  - id: antigravity-rule-hscaffold
+    version: "1"
+    kind: rule
+    name: hscaffold
+    file: rules/hscaffold.md
+    repository-only: true
+    scopes: [project]
+  - id: antigravity-rules-index
+    version: "1"
+    kind: rule
+    name: rules
+    file: rules.json
+    repository-only: true
+    scopes: [project]
+  - id: antigravity-agent-planner
+    version: "1"
+    kind: agent
+    name: planner
+    file: agents/planner.md
+    repository-only: false
+    scopes: [project, global]
+  - id: antigravity-agent-implementer
+    version: "1"
+    kind: agent
+    name: implementer
+    file: agents/implementer.md
+    repository-only: false
+    scopes: [project, global]
+  - id: antigravity-skill-hscaffold
+    version: "1"
+    kind: skill
+    name: hscaffold
+    file: skills/hscaffold/SKILL.md
+    repository-only: false
+    scopes: [project, global]
+  - id: antigravity-skill-ticket-plan
+    version: "1"
+    kind: skill
+    name: ticket-plan
+    file: skills/ticket-plan/SKILL.md
+    repository-only: false
+    scopes: [project, global]
+  - id: antigravity-skill-ticket-run
+    version: "1"
+    kind: skill
+    name: ticket-run
+    file: skills/ticket-run/SKILL.md
+    repository-only: false
+    scopes: [project, global]
+  - id: antigravity-hooks
+    version: "1"
+    kind: hook
+    name: hooks
+    file: hooks.json
+    repository-only: true
+    scopes: [project]
+  - id: antigravity-mcp-config
+    version: "1"
+    kind: skeleton
+    name: mcp-config
+    file: mcp-config.json
+    repository-only: true
+    scopes: [project]

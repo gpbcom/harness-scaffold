@@ -56,6 +56,7 @@ The models deliver the following specifications:
 | The schema of the file, section by section | [I-T01-02](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md) |
 | A file validated, with a clear error for each problem | [REQ-T01-02](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md) |
 | No credential written to the file | [BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md) |
+| The AI tools a file may name, the Antigravity CLI included (Proposed) | [REQ-T05-08](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md) |
 | The layer rule of the models | [D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 
 ## 💼 Business logic
@@ -65,6 +66,12 @@ The models deliver the following specifications:
 - **No credential is ever written to the file** ([BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
   A key whose name holds a credential word (`credential`, `key`, `passphrase`, `password`, `secret` or `token`) is
   refused. A key ending in `-key` is allowed, because it only names an entry of the keyring that holds the secret.
+- **An AI tool is named by its id,** and the files of each tool are installed at the scope the entry gives, as
+  [UC-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md)
+  describes. The ids the file may name are `claude-code`, `codex`, `gemini`, `cursor` and `antigravity`. The
+  Antigravity CLI id is **Proposed**: it stays until [Q14](../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md)
+  is answered, and [REQ-T05-08](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)
+  describes its adapter.
 - **An unknown key is refused,** so that a typing mistake never passes unnoticed, and a missing required key is refused
   too ([REQ-T01-02](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 
@@ -86,8 +93,8 @@ The fields, their values and their defaults:
 | `project-management` | `tool` | One of `github-projects`, `jira`, `gitlab`, `none` | none, required |
 | `project-management` | `site` | An `http` or `https` address with no space | none |
 | `project-management` | `project` | The name of the project in the tool, with no space at its ends | none |
-| `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor` | none, required |
-| `ai-tools` item | `scope` | `project` (in the project) or `global` (in the user's home) | none, required |
+| `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor`, and `antigravity` (Antigravity CLI, Proposed until [Q14](../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered, see [REQ-T05-08](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)) | none, required |
+| `ai-tools` item | `scope` | `project` (in the project) or `global` (in the user's home), as [E-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) sets them | none, required |
 | `modules` | `tickets`, `specs`, `board`, `rules` | A boolean | `true` |
 | `modules` | `qa` | A boolean | `false` |
 

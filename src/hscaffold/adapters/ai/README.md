@@ -17,8 +17,10 @@
 
 > [!NOTE]
 > **Status:** `AiToolAdapter` and the two adapters of the first release, [`claude_code/`](claude_code/README.md) and
-> [`codex/`](codex/README.md), are delivered by T1.06 and T1.07. The adapters of `cursor/`, `gemini/` and
-> `antigravity/` are placeholders, filled from P1 of the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md) on.
+> [`codex/`](codex/README.md), are delivered by T1.06 and T1.07. The [`antigravity/`](antigravity/README.md) adapter,
+> Antigravity CLI, is written by T1.12 and is Proposed until [Q14](../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md)
+> is answered. The adapters of `cursor/` and `gemini/` are placeholders, filled from P1 of the
+> [roadmap](../../../../docs/specs/00-vision/roadmap/README.md) on.
 
 ## 📑 Table of contents
 
@@ -85,8 +87,12 @@ classDiagram
     class CodexAdapter {
         +ID = "codex"
     }
+    class AntigravityAdapter {
+        +ID = "antigravity"
+    }
     AiToolAdapter <|-- ClaudeCodeAdapter
     AiToolAdapter <|-- CodexAdapter
+    AiToolAdapter <|-- AntigravityAdapter
 ```
 
 The base class works in three steps, each one a method of [`ai_tool_adapter.py`](ai_tool_adapter.py):
@@ -96,7 +102,8 @@ The base class works in three steps, each one a method of [`ai_tool_adapter.py`]
 2. **Map the tiers and list the actions.** `_tier_models()` returns a copy of `TIER_MODELS`, and `forbidden_actions()`
    returns a copy of `FORBIDDEN_ACTIONS`. The adapter never changes those constants at run time.
 3. **Leave the rest to each adapter.** The scopes, the files, the headless command and the output reader are abstract,
-   so each subfolder writes them for its own tool: [`claude_code/`](claude_code/README.md) and [`codex/`](codex/README.md).
+   so each subfolder writes them for its own tool: [`claude_code/`](claude_code/README.md), [`codex/`](codex/README.md)
+   and [`antigravity/`](antigravity/README.md).
 
 An adapter therefore needs only its constants and its own paths. It never repeats the version reading, the tier lookup
 or the list of forbidden actions.
@@ -122,7 +129,7 @@ src/hscaffold/adapters/ai/
 ├── README.md                   # This page
 ├── __init__.py                 # Package marker, no code
 ├── ai_tool_adapter.py          # AiToolAdapter: the interface and the logic every adapter shares
-├── antigravity/                # Placeholder for the Antigravity adapter
+├── antigravity/                # The Antigravity CLI adapter (Proposed, pending Q14), with its templates
 ├── claude_code/                # The Claude Code adapter, with its templates
 ├── codex/                      # The Codex adapter, with its templates and output reader
 ├── cursor/                     # Placeholder for the Cursor adapter
@@ -133,6 +140,7 @@ src/hscaffold/adapters/ai/
 
 - [`claude_code/`](claude_code/README.md): the Claude Code adapter.
 - [`codex/`](codex/README.md): the Codex adapter.
+- [`antigravity/`](antigravity/README.md): the Antigravity CLI adapter, Proposed until Q14 is answered.
 - [T5 capability, AI coding tool adapters](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
   the specification these adapters deliver.
 - [`../../managed/README.md`](../../managed/README.md): the templates and the generation that write the files.

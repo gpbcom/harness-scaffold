@@ -1,0 +1,2 @@
+description = "Run the approved plan of a ticket."
+prompt = "Run the approved plan of the ticket given after this prompt. Stop for the code review of a person."

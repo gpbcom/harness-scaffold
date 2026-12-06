@@ -125,7 +125,7 @@ class Generation:
         """
         missing: List[Path] = []
         current = folder
-        while current != self.scope_root and not current.exists():
+        while not current.exists():
             missing.append(current)
             current = current.parent
         missing.reverse()

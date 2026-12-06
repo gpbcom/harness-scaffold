@@ -44,10 +44,10 @@ class TestEnums:
     @pytest.mark.parametrize(
         ("kind", "group"),
         [
-            (RegistryKind.LANGUAGE_PACK, "hscaffold.language-packs"),
-            (RegistryKind.GIT_HOST, "hscaffold.git-hosts"),
-            (RegistryKind.PM_TOOL, "hscaffold.pm-tools"),
-            (RegistryKind.AI_TOOL, "hscaffold.ai-tools"),
+            (RegistryKind.LANGUAGE_PACK, "hscaffold.language_packs"),
+            (RegistryKind.GIT_HOST, "hscaffold.git_hosts"),
+            (RegistryKind.PM_TOOL, "hscaffold.pm_tools"),
+            (RegistryKind.AI_TOOL, "hscaffold.ai_tools"),
         ],
     )
     def test_each_kind_has_its_entry_point_group(self, kind: RegistryKind, group: str) -> None:

@@ -11,6 +11,9 @@ dependencies = ["typer>=0.12", "pydantic>=2.14", "pyyaml>=6.0", "rich"]
 [project.scripts]
 hscaffold = "hscaffold.commands.hscaffold_command:HscaffoldCommand.main"
 
+[project.entry-points."hscaffold.ai_tools"]
+claude-code = "hscaffold.adapters.ai.claude_code.claude_code_adapter:ClaudeCodeAdapter"
+
 [project.urls]
 Repository = "https://github.com/gpbcom/harness-scaffold"
 

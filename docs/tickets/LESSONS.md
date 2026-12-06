@@ -74,6 +74,7 @@ happened, so that each problem is closed once and never met twice
 | [L-72](#l-72) | 2026-12-04 | A plan check_plan.py refuses is left as it is, and shown as planned | 🟢 Closed |
 | [L-73](#l-73) | 2026-12-06 | Files of one entity spread over sibling folders passed every check | 🟢 Closed |
 | [L-74](#l-74) | 2026-12-06 | The run gate read the harness files an adapter generates as stale paths of this repository | 🟢 Closed |
+| [L-75](#l-75) | 2026-12-06 | The start rule cut every tests area to its first folder, so two adapters could never run at once | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -788,3 +789,18 @@ happened, so that each problem is closed once and never met twice
   interface is the product's data and is not read; its done_when still is, since its commands run in this repository.
 - **Test:** `tests/harness/plan_paths/test_stale_plan_paths.py`
 - **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-75"></a>L-75: The start rule cut every tests area to its first folder, so two adapters could never run at once
+
+- **Status:** 🟢 Closed
+- **Seen:** T1.08, T1.09, T1.12
+- **What happened:** The owner asked for T1.08, T1.09 and T1.12 to run in parallel. Their plans were made to share no
+  file and the roadmap narrowed their areas to tests/adapters/ai/<tool>/ (#203), yet the start rule still read each as
+  tests/adapters and held two of them back.
+- **Cause:** The area pattern took one folder below tests/ while it took one adapter below src/hscaffold/adapters/, and
+  two tickets overlapped only when they named the same folder, so a folder and a folder below it never overlapped.
+- **Fix:** Below tests/, one adapter's folder (tests/adapters/<kind>/<name>) and one pack or module folder are areas of
+  their own, as under src/hscaffold/; and a folder now overlaps every folder below it, the narrower one being named in
+  the lock.
+- **Test:** `tests/harness/tickets/start_rule/test_start_rule_shared_areas.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

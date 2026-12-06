@@ -99,7 +99,7 @@ class StartRule:
         return areas | self.model_areas.areas_of(self.plans.plan_files(main, ticket), main)
 
     def shared_areas(self, mine: Set[str], theirs: Set[str]) -> List[str]:
-        """Return the areas two tickets both change (``*`` overlaps every area), sorted.
+        """Return the areas two tickets both change (``*`` overlaps every area, a folder the folders below it), sorted.
 
         Args:
             mine (Set[str]): The areas of one ticket.
@@ -108,7 +108,16 @@ class StartRule:
         Returns:
             List[str]: The shared areas.
         """
-        return sorted((mine & theirs) or (mine | theirs if "*" in mine or "*" in theirs else set()))
+        self.logger.debug("Shared areas: %d against %d.", len(mine), len(theirs))
+        if "*" in mine or "*" in theirs:
+            return sorted(mine | theirs)
+        shared = {
+            max(one, other, key=len)
+            for one in mine
+            for other in theirs
+            if one == other or one.startswith(other + "/") or other.startswith(one + "/")
+        }
+        return sorted(shared)
 
     def covers(self, path: str, name: str) -> bool:
         """Tell whether ``path`` is the file ``name``, or a folder that holds it.

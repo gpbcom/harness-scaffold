@@ -41,17 +41,22 @@ def a_file(kind: FileKind, repository_only: bool = False) -> FileSpec:
 
 
 def a_version_script(folder: Path, stdout: str, stderr: str, exit_code: int) -> str:
-    path = folder / "version-tool"
+    program = folder / "version_tool.py"
     lines = [
-        f"#!{sys.executable}",
         "import sys",
         f"sys.stdout.write({stdout!r})",
         f"sys.stderr.write({stderr!r})",
         f"sys.exit({exit_code})",
     ]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    path.chmod(path.stat().st_mode | stat.S_IXUSR)
-    return str(path)
+    program.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if sys.platform == "win32":
+        launcher = folder / "version-tool.cmd"
+        launcher.write_text(f'@"{sys.executable}" "{program}" %*\r\n', encoding="utf-8")
+        return str(launcher)
+    launcher = folder / "version-tool"
+    launcher.write_text(f"#!{sys.executable}\n" + program.read_text(encoding="utf-8"), encoding="utf-8")
+    launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR)
+    return str(launcher)
 
 
 class TestAiToolAdapter:

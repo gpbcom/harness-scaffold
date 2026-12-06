@@ -1,0 +1,154 @@
+from __future__ import annotations
+
+# Standard library imports
+import re
+from pathlib import Path
+from typing import List
+
+# Third-party imports
+import pytest
+
+# First-party imports
+from hscaffold.exceptions.enums import ExitCode
+from hscaffold.managed.manifests.manifest_file import ManifestFile
+from hscaffold.models.ai_adapters.file_specs.file_spec import FileSpec
+from hscaffold.models.lifecycle.roots.roots import ScopeRoots
+from hscaffold.modules.lifecycle.backups.backup_folder import BackupFolder
+from hscaffold.modules.lifecycle.upgrades.upgrade import Upgrade
+from tests.lifecycle.upgrades.upgrade.helpers import (
+    AGENT_PATH,
+    AGENT_TEXT,
+    HAND_EDITED,
+    INSTRUCTIONS_PATH,
+    INSTRUCTIONS_TEXT,
+    NEWER_AGENT_TEMPLATE,
+    NEWER_AGENT_TEXT,
+    backup_files,
+    build_upgrade,
+    install,
+    snapshot,
+    write_templates,
+)
+
+
+class TestUpgradeConfirmation:
+    STAMP_PATTERN = re.compile(r"^\d{8}T\d{6}Z$")
+
+    @pytest.mark.parametrize("answer", ["y", "yes", "Y"])
+    def test_a_confirming_answer_writes_the_files_after_the_preview(
+        self, roots: ScopeRoots, project: Path, templates: Path, specs: List[FileSpec], answer: str
+    ) -> None:
+        upgrade, probe = build_upgrade(roots, templates, specs, answers=f"{answer}\n")
+
+        code = upgrade.upgrade()
+
+        output = probe.output.getvalue()
+        assert code == ExitCode.SUCCESS
+        assert output.index(INSTRUCTIONS_PATH) < output.index(Upgrade.WRITE_QUESTION)
+        assert (project / INSTRUCTIONS_PATH).read_bytes() == INSTRUCTIONS_TEXT
+        assert (project / AGENT_PATH).read_bytes() == AGENT_TEXT
+        assert ManifestFile().read(project) is not None
+
+    @pytest.mark.parametrize("answer", ["n", "no", ""])
+    def test_a_declined_answer_writes_nothing_and_exits_0(
+        self, roots: ScopeRoots, project: Path, home: Path, templates: Path, specs: List[FileSpec], answer: str
+    ) -> None:
+        before = (snapshot(project), snapshot(home))
+        upgrade, probe = build_upgrade(roots, templates, specs, answers=f"{answer}\n")
+
+        code = upgrade.upgrade()
+
+        assert code == ExitCode.SUCCESS
+        assert (snapshot(project), snapshot(home)) == before
+        assert "Nothing written." in probe.output.getvalue()
+
+    def test_without_a_terminal_and_without_yes_the_output_names_yes_and_nothing_is_written(
+        self, roots: ScopeRoots, project: Path, home: Path, templates: Path, specs: List[FileSpec]
+    ) -> None:
+        before = (snapshot(project), snapshot(home))
+        upgrade, probe = build_upgrade(roots, templates, specs, interactive=False)
+
+        code = upgrade.upgrade()
+
+        output = probe.output.getvalue()
+        assert code == ExitCode.FAILURE
+        assert Upgrade.YES_OPTION in output
+        assert INSTRUCTIONS_PATH in output
+        assert (snapshot(project), snapshot(home)) == before
+
+    def test_without_a_terminal_a_drifted_file_still_writes_nothing_and_exits_1(
+        self, roots: ScopeRoots, project: Path, templates: Path, specs: List[FileSpec]
+    ) -> None:
+        install(roots, templates, specs)
+        (project / INSTRUCTIONS_PATH).write_bytes(HAND_EDITED)
+        write_templates(templates, agent=NEWER_AGENT_TEMPLATE)
+        before = snapshot(project)
+        upgrade, probe = build_upgrade(roots, templates, specs, interactive=False)
+
+        code = upgrade.upgrade()
+
+        assert code == ExitCode.FAILURE
+        assert Upgrade.YES_OPTION in probe.output.getvalue()
+        assert snapshot(project) == before
+
+    def test_a_drifted_file_confirmed_for_replacement_is_backed_up_then_written(
+        self, roots: ScopeRoots, project: Path, templates: Path, specs: List[FileSpec]
+    ) -> None:
+        install(roots, templates, specs)
+        (project / INSTRUCTIONS_PATH).write_bytes(HAND_EDITED)
+        upgrade, probe = build_upgrade(roots, templates, specs, answers="y\ny\n")
+
+        code = upgrade.upgrade()
+
+        saved = backup_files(project)
+        question = Upgrade.REPLACE_QUESTION.format(path=INSTRUCTIONS_PATH)
+        assert code == ExitCode.SUCCESS
+        assert question in probe.output.getvalue()
+        assert (project / INSTRUCTIONS_PATH).read_bytes() == INSTRUCTIONS_TEXT
+        assert [path.read_bytes() for path in saved] == [HAND_EDITED]
+        assert saved[0].relative_to(project / BackupFolder.FOLDER).parts[1:] == (INSTRUCTIONS_PATH,)
+        assert self.STAMP_PATTERN.match(saved[0].relative_to(project / BackupFolder.FOLDER).parts[0])
+
+    def test_a_drifted_file_left_in_place_is_kept_while_the_other_changes_are_written(
+        self, roots: ScopeRoots, project: Path, templates: Path, specs: List[FileSpec]
+    ) -> None:
+        install(roots, templates, specs)
+        (project / INSTRUCTIONS_PATH).write_bytes(HAND_EDITED)
+        write_templates(templates, agent=NEWER_AGENT_TEMPLATE)
+        upgrade, _ = build_upgrade(roots, templates, specs, answers="n\ny\n")
+
+        code = upgrade.upgrade()
+
+        assert code == ExitCode.FAILURE
+        assert (project / INSTRUCTIONS_PATH).read_bytes() == HAND_EDITED
+        assert (project / AGENT_PATH).read_bytes() == NEWER_AGENT_TEXT
+        assert backup_files(project) == []
+
+    def test_a_declined_write_keeps_a_drifted_file_and_makes_no_backup(
+        self, roots: ScopeRoots, project: Path, templates: Path, specs: List[FileSpec]
+    ) -> None:
+        install(roots, templates, specs)
+        (project / INSTRUCTIONS_PATH).write_bytes(HAND_EDITED)
+        before = snapshot(project)
+        upgrade, _ = build_upgrade(roots, templates, specs, answers="y\nn\n")
+
+        code = upgrade.upgrade()
+
+        assert code == ExitCode.SUCCESS
+        assert snapshot(project) == before
+        assert backup_files(project) == []
+
+    def test_a_run_after_a_replacement_changes_nothing_more(
+        self, roots: ScopeRoots, project: Path, home: Path, templates: Path, specs: List[FileSpec]
+    ) -> None:
+        install(roots, templates, specs)
+        (project / INSTRUCTIONS_PATH).write_bytes(HAND_EDITED)
+        first, _ = build_upgrade(roots, templates, specs, answers="y\ny\n")
+        first.upgrade()
+        before = (snapshot(project), snapshot(home))
+        second, _ = build_upgrade(roots, templates, specs, answers="y\ny\n")
+
+        code = second.upgrade()
+
+        assert code == ExitCode.SUCCESS
+        assert (snapshot(project), snapshot(home)) == before

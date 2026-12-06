@@ -16,9 +16,11 @@
 </p>
 
 > [!NOTE]
-> **Status:** T0.05 builds the root command, `hscaffold --version` and `hscaffold --help`, with no sub-command yet. The
-> sub-commands `init`, `adopt`, `upgrade`, `doctor`, `uninstall`, `spec`, `rule`, `ticket`, `board`, `release`, `qa`
-> and `hook` come in later phases of the roadmap, with the rest of [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
+> **Status:** the root command, `hscaffold --version` and `hscaffold --help`, is built by T0.05. The lifecycle
+> sub-commands `upgrade`, `uninstall` and `doctor` are registered by `HscaffoldCommand.application()`, and their
+> modules are in [`modules/lifecycle/`](../modules/lifecycle/README.md). The sub-commands `init`, `adopt`, `spec`,
+> `rule`, `ticket`, `board`, `release`, `qa` and `hook` come in later phases of the roadmap, with the rest of
+> [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 ## 📑 Table of contents
 
@@ -39,8 +41,9 @@ runs it from a terminal; the engine's modules do the work behind it. The folder 
 [README](../README.md).
 
 It imports the terminal kit's [`VersionFlag`](../terminal/version_flag.py), [`ErrorReport`](../terminal/error_report.py),
-[`LogSetup`](../terminal/log_setup.py) and [`SecretMask`](../terminal/secret_mask.py), and its own
-[`PackageVersion`](package_version.py). Nothing imports it except the console script declared in
+[`LogSetup`](../terminal/log_setup.py) and [`SecretMask`](../terminal/secret_mask.py), its own
+[`PackageVersion`](package_version.py), and the lifecycle modules of [`modules/lifecycle/`](../modules/lifecycle/README.md)
+that the three lifecycle commands call. Nothing imports it except the console script declared in
 [`pyproject.toml`](../../../pyproject.toml).
 
 | Delivers | Specification |
@@ -49,7 +52,11 @@ It imports the terminal kit's [`VersionFlag`](../terminal/version_flag.py), [`Er
 | The command line: stdout and exit codes are the contract | [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md) |
 | Logs on stderr, a stable stdout for scripts | [REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) |
 | Errors that say what to do, with their exit code | [REQ-T09-06](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md) |
+| Non-interactive mode asks nothing, and exits with code `1` when it needs an answer | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
 | Every command can run again and does nothing twice | [REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
+| Upgrade the managed files, after a preview of their changes | [UC-F3-01](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) |
+| Diagnose an installation, drift included | [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
+| Uninstall the harness from one scope | [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 
 ## 💼 Business logic
 
@@ -58,6 +65,10 @@ It imports the terminal kit's [`VersionFlag`](../terminal/version_flag.py), [`Er
 - **A command class holds no logic.** The rules live in the modules. A command only reads its arguments and calls a
   module, so the same rule gives the same answer whether a person or an agent runs it
   ([REQ-T01-01](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md)).
+- **An upgrade shows its changes before it writes.** `upgrade` prints the changes of every managed file first, and
+  writes only after the person agrees, unless `--yes` is given or `--dry-run` writes nothing at all
+  ([BR-F3-07](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md),
+  [UC-F3-01](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md)).
 - **Scripts can rely on the output.** Standard output and the exit codes are the contract, so a CI step or a hook can
   parse them ([I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)).
   Standard output is the same at every log level: `HSCAFFOLD_LOG_LEVEL` only changes what goes to stderr
@@ -81,11 +92,13 @@ flowchart LR
     main --> logs[LogSetup.configure, stderr]
     main --> guard[ErrorReport.guard]
     guard --> app[HscaffoldCommand.application]
-    app --> callback[Root callback]
-    callback -->|--version| flag[VersionFlag.show]
-    flag --> reader[PackageVersion.read]
-    reader --> meta[(Installed metadata)]
-    flag --> out[stdout, exit 0]
+    app --> root[Root callback, --version]
+    app --> upgrade[UpgradeCommand.upgrade]
+    app --> uninstall[UninstallCommand.uninstall]
+    app --> doctor[DoctorCommand.doctor]
+    upgrade --> upgrademod[modules/lifecycle/upgrades]
+    uninstall --> uninstallmod[modules/lifecycle/uninstalls]
+    doctor --> doctormod[modules/lifecycle/doctors]
     guard -->|SE exception| report[stderr message, exit 1 or 2]
     main --> exit[sys.exit with the code]
 ```
@@ -93,23 +106,46 @@ flowchart LR
 1. **The console script.** `pyproject.toml` declares `hscaffold` as
    `hscaffold.commands.hscaffold_command:HscaffoldCommand.main`, a static method, because nothing sits at module level
    and no method is a class method ([D37](../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md), [`pyproject.toml`](../../../pyproject.toml)).
-2. **The static method.** `HscaffoldCommand.main` builds one `HscaffoldCommand` and one `SecretMask`, configures logging with `LogSetup`, which
-   sends logs to stderr at `HSCAFFOLD_LOG_LEVEL` (`WARNING` by default), then runs the Typer application through
-   `ErrorReport.guard` and exits with its code, in [`hscaffold_command.py`](hscaffold_command.py). The class holds no
-   logic of its own: it only calls these modules.
-3. **The application.** `HscaffoldCommand.application()` builds the Typer application, with no sub-command yet, and
-   registers its root callback, `_root`, in [`hscaffold_command.py`](hscaffold_command.py). With no argument, Typer
-   prints the help, in plain text when `ModeProbe.help_markup()` finds plain mode (no terminal, `NO_COLOR`,
-   `TERM=dumb`).
+2. **The static method.** `HscaffoldCommand.main` builds one `HscaffoldCommand` and one `SecretMask`, configures logging
+   with `LogSetup`, which sends logs to stderr at `HSCAFFOLD_LOG_LEVEL` (`WARNING` by default), then runs the Typer
+   application through `ErrorReport.guard` and exits with its code, in [`hscaffold_command.py`](hscaffold_command.py).
+   The class holds no logic of its own: it only calls these modules.
+3. **The application.** `HscaffoldCommand.application()` builds the Typer application and registers its root callback,
+   `_root`, and three sub-commands, in [`hscaffold_command.py`](hscaffold_command.py):
+   - `UpgradeCommand`, as `upgrade`;
+   - `UninstallCommand`, as `uninstall`;
+   - `DoctorCommand`, as `doctor`.
+
+   With no argument, Typer prints the help, in plain text when `ModeProbe.help_markup()` finds plain mode (no terminal,
+   `NO_COLOR`, `TERM=dumb`).
 4. **The guard.** `ErrorReport.guard` runs the application and returns `0` when it returns. An `SE` exception is
    written to stderr by `ErrorReport.write`, which returns its exit code: `1` for a failed run or check, `2` for a
    usage or configuration error ([`error_report.py`](../terminal/error_report.py)).
-4. **The root callback.** `_root` declares the `--version` option, eager so that it is handled first, and hands its
-   value to `VersionFlag.show`, in [`hscaffold_command.py`](hscaffold_command.py).
-5. **The flag.** When `--version` is given, `VersionFlag.show` writes `hscaffold <version>` to standard output and ends
-   the command, in [`version_flag.py`](../terminal/version_flag.py).
+5. **The root callback.** `_root` declares the `--version` option, eager so that it is handled first, and hands its
+   value to `VersionFlag.show`, in [`hscaffold_command.py`](hscaffold_command.py). `VersionFlag.show` writes
+   `hscaffold <version>` to standard output and ends the command, in [`version_flag.py`](../terminal/version_flag.py).
 6. **The version.** `PackageVersion.read` returns the version of the installed `harness-scaffold` distribution from
    its metadata, in [`package_version.py`](package_version.py).
+7. **The lifecycle commands.** Each of the three command classes has one public method, which takes its Typer options,
+   builds the `ScopeRoots` of the project folder and the home folder, calls its module and takes the Typer context and ends the
+   command with `ctx.exit`, with the code the module returns. It logs that code at `INFO` just before the exit ([`upgrade_command.py`](upgrade_command.py), [`uninstall_command.py`](uninstall_command.py),
+   [`doctor_command.py`](doctor_command.py)).
+   - **`upgrade`** takes `--scope`, `--dry-run` and `--yes`, and calls `Upgrade` in
+     [`modules/lifecycle/upgrades/`](../modules/lifecycle/upgrades/upgrade.py). Without `--scope` it upgrades the scopes that `harness.yaml` lists.
+   - **`uninstall`** takes `--scope`, `--dry-run`, `--yes` and `--purge-overrides`, and calls `Uninstall` in
+     [`modules/lifecycle/uninstalls/`](../modules/lifecycle/uninstalls/uninstall.py). The scope is required by the
+     module, so the command passes it on as given.
+   - **`doctor`** takes `--scope` and `--drift-only`, and calls `Doctor` in
+     [`modules/lifecycle/doctors/`](../modules/lifecycle/doctors/doctor.py). Without `--scope` it diagnoses both scopes (each one that has a manifest).
+8. **The exit codes.** Each lifecycle command exits with the code of its module, which is the same contract for the three:
+   - `0`: the command is done, or the installation is healthy;
+   - `1`: a file was skipped, or a problem was found;
+   - `2`: a usage or configuration error.
+
+   A non-interactive run that needs an answer exits with `1` (UC-F3-01 A4, UC-F3-06 A4), and follows [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
+9. **The toolset.** `UpgradeCommand` and `DoctorCommand` take a `Toolset` in their constructor, so that a test can pass
+   its own, and the module builds the default one when none is given. `HscaffoldCommand` takes the version reader, a
+   probe and a logger, and `UninstallCommand` takes no toolset.
 
 ## 🕸️ Code graph
 
@@ -117,8 +153,9 @@ flowchart LR
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `HscaffoldCommand`, with
-seven edges, and `PackageVersion`, with six; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `HscaffoldCommand`, which
+links the three lifecycle commands, and `PackageVersion`, which every command reads; the
+[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/commands
@@ -130,7 +167,10 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/commands
 src/hscaffold/commands/
 ├── README.md                 # This page
 ├── __init__.py               # Makes the folder a package
-├── hscaffold_command.py      # HscaffoldCommand: the Typer application, its root callback and the console-script entry
+├── hscaffold_command.py      # HscaffoldCommand: the Typer application, its root callback, its sub-commands and the console-script entry
+├── upgrade_command.py        # UpgradeCommand: the upgrade sub-command, with --scope, --dry-run and --yes
+├── uninstall_command.py      # UninstallCommand: the uninstall sub-command, with --scope, --dry-run, --yes and --purge-overrides
+├── doctor_command.py         # DoctorCommand: the doctor sub-command, with --scope and --drift-only
 ├── package_version.py        # PackageVersion: reads the installed version from the package metadata
 └── .graphify/                # The code graph of this folder, drawn by readmes.py
 ```
@@ -142,6 +182,9 @@ After `uv sync`, from the repository root:
 ```bash
 uv run hscaffold --version
 uv run hscaffold --help
+uv run hscaffold upgrade --scope project --dry-run
+uv run hscaffold uninstall --scope global --yes --purge-overrides
+uv run hscaffold doctor --drift-only
 HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 ```
 
@@ -159,13 +202,20 @@ command and the version reader, and run `--version` and `--help` twice to check 
 
 ## 📖 Related documentation
 
+- [modules/lifecycle](../modules/lifecycle/README.md), the modules that the three lifecycle commands call.
 - [t01-engine-core](../../../docs/specs/03-technical/t01-engine-core/README.md), the technical capability of the engine,
   with [REQ-T01-01](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md),
   [REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) and
   [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md),
   [REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md).
 - [t09-terminal-experience](../../../docs/specs/03-technical/t09-terminal-experience/README.md), with
+  [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) and
   [REQ-T09-06](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md).
+- [f03-harness-lifecycle](../../../docs/specs/02-functional/f03-harness-lifecycle/README.md), with
+  [UC-F3-01](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md),
+  [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md),
+  [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) and
+  [BR-F3-07](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md).
 - [D2, Python with Rich and Typer](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md) and
   [D16, the names Harness-Scaffold and hscaffold](../../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md).
 - [Repository layout](../../../docs/specs/03-technical/repository-layout.md).

@@ -11,7 +11,7 @@ import pytest
 
 # First-party imports
 from hscaffold.managed.digests.digest import ContentDigest
-from hscaffold.models.managed.manifest_entries.manifest_entry import ManifestEntry
+from hscaffold.models.managed.manifests.entries.manifest_entry import ManifestEntry
 
 
 class TestContentDigest:

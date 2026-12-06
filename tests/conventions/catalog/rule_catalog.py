@@ -20,6 +20,7 @@ from tests.conventions.scanners.docstrings.docstring_completeness_scanner import
 from tests.conventions.scanners.docstrings.docstring_section_scanner import DocstringSectionScanner
 from tests.conventions.scanners.docstrings.missing_docstring_scanner import MissingDocstringScanner
 from tests.conventions.scanners.entities.class_per_entity_scanner import ClassPerEntityScanner
+from tests.conventions.scanners.entities.sibling_folder_scanner import SiblingFolderScanner
 from tests.conventions.scanners.enumerations.enum_folder_scanner import EnumFolderScanner
 from tests.conventions.scanners.enumerations.enum_order_scanner import EnumOrderScanner
 from tests.conventions.scanners.enumerations.enum_placement_scanner import EnumPlacementScanner
@@ -67,6 +68,7 @@ class RuleCatalog:
             ConventionRule("one-class-per-entity", ClassPerEntityScanner, "OrderReader, OrderWriter"),
             ConventionRule("files-per-folder", FolderLimitScanner, "src/hscaffold/crowded"),
             ConventionRule("entity-folders", EntityFolderScanner, "config/profiles/connection.py"),
+            ConventionRule("sibling-folders", SiblingFolderScanner, "src/hscaffold/managed: order_lines, orders"),
             ConventionRule("module-level-code", ModuleLevelScanner, "pkg/limit.py"),
             ConventionRule("no-classmethod", ClassmethodScanner, "pkg/factory.py"),
             ConventionRule("enum-placement", EnumPlacementScanner, "pkg/status.py"),

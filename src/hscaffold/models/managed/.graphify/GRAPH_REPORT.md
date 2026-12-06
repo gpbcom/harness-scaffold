@@ -41,15 +41,15 @@
 
 ## Surprising Connections (you probably didn't know these)
 - `ManifestEntry` --inherits--> `ManagedFile`  [EXTRACTED]
-  manifest_entries/manifest_entry.py → managed_files/managed_file.py
-- `Manifest` --uses--> `ManifestEntry`  [INFERRED]
-  manifests/manifest.py → manifest_entries/manifest_entry.py
+  manifests/entries/manifest_entry.py → managed_files/managed_file.py
 - `DriftReport` --uses--> `DriftFinding`  [INFERRED]
   drift/reports/drift_report.py → drift/findings/drift_finding.py
 - `SEInvalidManifestEntryException` --inherits--> `SEInvalidManagedFileException`  [EXTRACTED]
-  manifest_entries/exceptions/manifest_entry_exceptions.py → managed_files/exceptions/managed_file_exceptions.py
+  manifests/entries/exceptions/manifest_entry_exceptions.py → managed_files/exceptions/managed_file_exceptions.py
 - `DriftFinding` --uses--> `DriftState`  [INFERRED]
   drift/findings/drift_finding.py → drift/findings/enums.py
+- `Manifest` --uses--> `ManifestEntry`  [INFERRED]
+  manifests/manifest.py → manifests/entries/manifest_entry.py
 
 ## Import Cycles
 - None detected.

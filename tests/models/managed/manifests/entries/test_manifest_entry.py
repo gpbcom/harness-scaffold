@@ -11,11 +11,11 @@ from hscaffold.models.managed.managed_files.exceptions import (
     SEManagedFileInvalidKind,
     SEManagedFileInvalidPath,
 )
-from hscaffold.models.managed.manifest_entries.exceptions import (
+from hscaffold.models.managed.manifests.entries.exceptions import (
     SEInvalidManifestEntryException,
     SEManifestEntryInvalidHash,
 )
-from hscaffold.models.managed.manifest_entries.manifest_entry import ManifestEntry
+from hscaffold.models.managed.manifests.entries.manifest_entry import ManifestEntry
 
 Values = Dict[str, Union[str, int, bool, None]]
 

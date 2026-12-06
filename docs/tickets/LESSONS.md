@@ -72,6 +72,7 @@ happened, so that each problem is closed once and never met twice
 | [L-70](#l-70) | 2026-12-04 | No harness command fixed a finished ticket whose pull request went red | 🟢 Closed |
 | [L-71](#l-71) | 2026-12-04 | A file no task owned stopped the run for a plan change | 🟢 Closed |
 | [L-72](#l-72) | 2026-12-04 | A plan check_plan.py refuses is left as it is, and shown as planned | 🟢 Closed |
+| [L-73](#l-73) | 2026-12-06 | Files of one entity spread over sibling folders passed every check | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -753,3 +754,20 @@ happened, so that each problem is closed once and never met twice
   checked again; the board move is guarded by the plan check; a plan that still fails returns stopped with what to do.
 - **Test:** `tests/harness/workflows/plan_fixes/test_plan_fix_round.py`
 - **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-73"></a>L-73: Files of one entity spread over sibling folders passed every check
+
+- **Status:** 🟢 Closed
+- **Seen:** T1.02, T1.04, 2026-12-06
+- **What happened:** T1.04's plan put DriftCheck in managed/drift/ and DriftReportPrinter in managed/drift_reports/, and
+  its models in models/managed/drift_findings/ and drift_reports/; T1.02 had put ManifestEntry in manifest_entries/
+  beside manifests/. The verifier and the reviewer passed them, and the person found the split at code review.
+- **Cause:** The entity-folders rule only checks that a file's name starts with its folder's singular name, which
+  drift_reports/drift_report_printer.py does; no rule looked at sibling folders holding parts of one entity or one
+  operation.
+- **Fix:** A sibling-folders convention rule refuses two sibling folders whose names share their first word, but those
+  listed with a reason in UNRELATED_SIBLINGS of tests/conventions/helpers.py; AGENT.md says every file about one entity
+  or one operation sits in one parent folder, its parts in sub-folders. T1.04 was regrouped into drift/ (findings/,
+  reports/) before its push, and manifests/ now holds entries/.
+- **Test:** `tests/conventions/test_repository_conventions.py`
+- **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)

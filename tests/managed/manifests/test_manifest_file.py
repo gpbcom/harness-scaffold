@@ -20,7 +20,7 @@ from hscaffold.managed.exceptions import (
 from hscaffold.managed.manifests.manifest_file import ManifestFile
 from hscaffold.models.config.harness_section import HarnessSection
 from hscaffold.models.managed.managed_files.exceptions import SEManagedFileInvalidPath
-from hscaffold.models.managed.manifest_entries.exceptions import SEManifestEntryInvalidHash
+from hscaffold.models.managed.manifests.entries.exceptions import SEManifestEntryInvalidHash
 from hscaffold.models.managed.manifests.exceptions import (
     SEInvalidManifestException,
     SEManifestDuplicatePath,

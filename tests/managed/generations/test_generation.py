@@ -16,7 +16,7 @@ from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.managed.enums import ManagedFileKind
 from hscaffold.models.managed.managed_files.exceptions import SEManagedFileInvalidPath
 from hscaffold.models.managed.managed_files.managed_file import ManagedFile
-from hscaffold.models.managed.manifest_entries.exceptions import SEManifestEntryInvalidHash
+from hscaffold.models.managed.manifests.entries.exceptions import SEManifestEntryInvalidHash
 from hscaffold.models.managed.manifests.exceptions import (
     SEManifestDuplicatePath,
     SEManifestInvalidManifestVersion,

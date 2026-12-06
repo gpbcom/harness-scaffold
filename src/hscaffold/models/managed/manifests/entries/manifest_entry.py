@@ -9,7 +9,7 @@ from pydantic import Field, JsonValue, field_validator
 
 # First-party imports
 from hscaffold.models.managed.managed_files.managed_file import ManagedFile
-from hscaffold.models.managed.manifest_entries.exceptions import SEManifestEntryInvalidHash
+from hscaffold.models.managed.manifests.entries.exceptions import SEManifestEntryInvalidHash
 
 
 class ManifestEntry(ManagedFile):

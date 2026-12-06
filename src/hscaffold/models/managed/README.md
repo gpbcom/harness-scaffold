@@ -37,7 +37,7 @@
 ## 🔭 Overview
 
 A managed file is a file of a project that the engine writes from a template, and that the engine can later check for
-drift. This folder holds the models that describe it, one entity or one operation per folder, as the
+drift. This folder holds the models that describe it, one entity or one operation per folder, an entity's parts in sub-folders of it, as the
 [one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md) rule asks:
 
 | Folder | Entity | Holds |
@@ -45,8 +45,7 @@ drift. This folder holds the models that describe it, one entity or one operatio
 | [`templates/`](templates/) | `Template` | One template, its id, its version and the file it is read from |
 | [`rendered_files/`](rendered_files/) | `RenderedFile` | One rendered text, with the id and version of the template that produced it |
 | [`managed_files/`](managed_files/) | `ManagedFile` | One file the tool generates in a scope: its path, tool, kind, template and override |
-| [`manifest_entries/`](manifest_entries/) | `ManifestEntry` | A managed file with the `sha256:` hash of its content |
-| [`manifests/`](manifests/) | `Manifest` | The managed files of one scope, with the engine version and the manifest version |
+| [`manifests/`](manifests/) | `Manifest`, `ManifestEntry` | The managed files of one scope, with the engine version and the manifest version, and in [`entries/`](manifests/entries/) each managed file with the `sha256:` hash of its content |
 | [`overrides/`](overrides/) | `Override`, `OverrideReport` | One override of a generated file, and the outcome of merging the overrides of one generation |
 | [`drift/`](drift/) | `DriftFinding`, `DriftReport` | One managed file that failed the drift check, with its path, its state and the system's reason, and the verdict of one drift check of one scope, with its findings sorted by path |
 
@@ -214,7 +213,7 @@ The kinds are listed in [`enums.py`](enums.py): `agent`, `ci`, `command`, `hook`
 
 ### 🧩 `ManifestEntry`
 
-[`manifest_entries/manifest_entry.py`](manifest_entries/manifest_entry.py) holds `ManifestEntry`, a `ManagedFile` with one
+[`manifests/entries/manifest_entry.py`](manifests/entries/manifest_entry.py) holds `ManifestEntry`, a `ManagedFile` with one
 more field, `hash`. The hash must be `sha256:` followed by sixty-four lowercase hexadecimal digits, the form
 `ContentDigest` writes, and any other value raises `SEManifestEntryInvalidHash`.
 
@@ -330,22 +329,25 @@ managed/
 ├── managed_files/                    # ManagedFile, one file the tool generates
 │   ├── managed_file.py               # Path, tool, kind, template and override, with their validators
 │   └── exceptions/                   # SEInvalidManagedFileException and its field errors
-├── manifest_entries/                 # ManifestEntry, a managed file with its hash
-│   ├── manifest_entry.py             # The hash, checked against the sha256 form
-│   └── exceptions/                   # SEInvalidManifestEntryException and SEManifestEntryInvalidHash
-├── manifests/                        # Manifest, the managed files of one scope
+├── manifests/                        # Manifest and ManifestEntry, the managed files of one scope
 │   ├── manifest.py                   # Version, engine version, scope, root and files, with their validators
-│   └── exceptions/                   # SEInvalidManifestException and its field errors
+│   ├── exceptions/                   # SEInvalidManifestException and its field errors
+│   └── entries/                      # ManifestEntry, a managed file with its hash
+│       ├── manifest_entry.py         # The hash, checked against the sha256 form
+│       └── exceptions/               # SEInvalidManifestEntryException and SEManifestEntryInvalidHash
 ├── overrides/                        # Override and OverrideReport, the overrides of a generation
 │   ├── enums.py                      # OverrideFormat and OverrideMode
 │   ├── override.py                   # Path, mode and content of one override, with their validators
 │   ├── override_report.py            # Merged, applied, skipped and orphans, with their validators
 │   └── exceptions/                   # SEInvalidOverrideException and SEInvalidOverrideReportException, with their field errors
 └── drift/                            # DriftFinding and DriftReport, the findings and the verdict of a drift check
-    ├── enums.py                      # DriftState: drifted, missing or unreadable
-    ├── drift_finding.py              # Path, state and detail, with their validators
-    ├── drift_report.py               # Findings sorted by path, is_clean and exit_code
-    └── exceptions/                   # SEInvalidDriftFindingException and SEInvalidDriftReportException, with their field errors
+    ├── findings/                     # DriftFinding, one managed file that failed the drift check
+    │   ├── enums.py                  # DriftState: drifted, missing or unreadable
+    │   ├── drift_finding.py          # Path, state and detail, with their validators
+    │   └── exceptions/               # SEInvalidDriftFindingException and its field errors
+    └── reports/                      # DriftReport, the verdict of one drift check
+        ├── drift_report.py           # Findings sorted by path, is_clean and exit_code
+        └── exceptions/               # SEInvalidDriftReportException and its field errors
 ```
 
 ## 🧪 Testing

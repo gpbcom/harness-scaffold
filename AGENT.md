@@ -34,7 +34,8 @@ class in one file, never a loader beside a writer or a reader beside a saver: `H
 of its name (see "Tests" below).
 
 **Entity folders:** the feature folder is the first folder below `src/hscaffold/`, the second below `models/`,
-`modules/` and `packs/`, the third below `adapters/`. Its own files are about no entity; a folder below it is one.
+`modules/` and `packs/`, the third below `adapters/`. Its own files are about no entity; a folder below it is one,
+its parts in sub-folders (`manifests/entries/`).
 
 **Exceptions:** the roots of the hierarchy, `SEException`, `SEError` and `SEInvalidModelException`, are the only
 exceptions that fit no grouped file, in `src/hscaffold/exceptions/base_exceptions.py` only.
@@ -48,9 +49,10 @@ temporary tree as `.py` so that no tool reads them as code, fails it exactly onc
 | Rule | What it enforces | Scanner, in `tests/conventions/` | Broken fixture, in `tests/conventions/` |
 | --- | --- | --- | --- |
 | `one-class-per-file` | File shape: one class per file, but `enums.py` and grouped exceptions | `scanners/shape/class_per_file_scanner.py` | `fixtures/one-class-per-file/` |
-| `one-class-per-entity` | File shape: one class per entity, never a loader and a writer: no two classes of a folder differing only in their last word, but `SE`, enum and `Test` classes | `scanners/entities/class_per_entity_scanner.py` | `fixtures/one-class-per-entity/` |
+| `one-class-per-entity` | File shape: no two classes of a folder differing only in their last word, but `SE`, enum and `Test` classes | `scanners/entities/class_per_entity_scanner.py` | `fixtures/one-class-per-entity/` |
 | `files-per-folder` | File shape: at most five Python files per folder, but `__init__.py` and `conftest.py` | `scanners/shape/folder_limit_scanner.py` | `fixtures/files-per-folder/` |
-| `entity-folders` | File shape: one folder per entity (D580), below a feature folder; others in `NO_ENTITY_FOLDERS` of `helpers.py`; a domain's `exceptions/` exempt | `scanners/shape/entity_folder_scanner.py` | `fixtures/entity-folders/` |
+| `entity-folders` | File shape: one folder per entity (D580) below a feature folder, but `NO_ENTITY_FOLDERS` and `exceptions/` | `scanners/shape/entity_folder_scanner.py` | `fixtures/entity-folders/` |
+| `sibling-folders` | File shape: no sibling folders sharing a first word, but `UNRELATED_SIBLINGS` | `scanners/entities/sibling_folder_scanner.py` | `fixtures/sibling-folders/` |
 | `module-level-code` | File shape: nothing at module level but the docstring, imports, classes, `__all__` and type variables | `scanners/shape/module_level_scanner.py` | `fixtures/module-level-code/` |
 | `no-classmethod` | No `@classmethod` in `src/` (D37) | `scanners/shape/classmethod_scanner.py` | `fixtures/no-classmethod/` |
 | `enum-placement` | Data and enums: an enum is in its folder's `enums.py` | `scanners/enumerations/enum_placement_scanner.py` | `fixtures/enum-placement/` |

@@ -6,7 +6,7 @@ import subprocess
 from abc import ABC, abstractmethod
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, FrozenSet, List, Optional
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.models.agent_runs.enums import AgentTier
@@ -39,6 +39,10 @@ class AiToolAdapter(ABC):
         DISPLAY_NAME (ClassVar[str]): The name shown to people, set by each adapter.
         EXECUTABLE (ClassVar[str]): The executable name looked up on ``PATH``, set by each adapter.
         CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): The capabilities the adapter implements.
+        TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier, set by each adapter.
+        FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes, set by each adapter.
+        VERSION_OPTION (ClassVar[str]): The option that prints the version.
+        VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
         executable (str): The executable name or path in use.
         logger (Logger): Logger of the adapter.
 
@@ -52,6 +56,10 @@ class AiToolAdapter(ABC):
     DISPLAY_NAME: ClassVar[str]
     EXECUTABLE: ClassVar[str]
     CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]]
+    TIER_MODELS: ClassVar[Dict[AgentTier, str]]
+    FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]]
+    VERSION_OPTION: ClassVar[str] = "--version"
+    VERSION_TIMEOUT_S: ClassVar[int] = 30
 
     def __init__(self, executable: Optional[str] = None, logger: Optional[Logger] = None) -> None:
         """Create the adapter.
@@ -100,24 +108,41 @@ class AiToolAdapter(ABC):
             List[FileSpec]: The files, in order.
         """
 
-    @abstractmethod
     def _tier_models(self) -> Dict[AgentTier, str]:
         """Map each tier the tool knows to its model.
 
         Returns:
-            Dict[AgentTier, str]: The model of each tier.
+            Dict[AgentTier, str]: A copy of the tier models.
         """
+        return dict(self.TIER_MODELS)
 
-    @abstractmethod
     def _version(self, executable: str) -> Optional[str]:
-        """Read the version of the installed tool.
+        """Read the version of the tool.
 
         Args:
-            executable (str): The full path of the executable.
+            executable (str): The resolved executable.
 
         Returns:
-            Optional[str]: The version, or ``None`` when it is not known.
+            Optional[str]: The first non-empty line of the output, or None when it fails or is empty.
         """
+        self.logger.debug("Reading the version of %s.", self.DISPLAY_NAME)
+        done = subprocess.run(
+            [executable, self.VERSION_OPTION],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=self.VERSION_TIMEOUT_S,
+            check=False,
+        )
+        if done.returncode != 0:
+            self.logger.warning("%s exited with code %d when asked its version.", self.DISPLAY_NAME, done.returncode)
+            return None
+        for text in (done.stdout, done.stderr):
+            for line in text.splitlines():
+                if line.strip():
+                    return line.strip()
+        self.logger.warning("%s gave no version.", self.DISPLAY_NAME)
+        return None
 
     @abstractmethod
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
@@ -361,10 +386,10 @@ class AiToolAdapter(ABC):
             SEAdapterOutputUnreadable: When the output holds no result in the form asked.
         """
 
-    @abstractmethod
     def forbidden_actions(self) -> List[str]:
         """List the generic actions the generated permissions and guard refuse.
 
         Returns:
-            List[str]: The forbidden actions.
+            List[str]: A copy of the forbidden actions.
         """
+        return list(self.FORBIDDEN_ACTIONS)

@@ -2,14 +2,18 @@ from __future__ import annotations
 
 # Standard library imports
 import logging
+import stat
+import sys
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Type
 
 # Third-party imports
 import pytest
 
 # First-party imports
 from hscaffold.adapters.ai.ai_tool_adapter import AiToolAdapter
+from hscaffold.adapters.ai.claude_code.claude_code_adapter import ClaudeCodeAdapter
+from hscaffold.adapters.ai.codex.codex_adapter import CodexAdapter
 from hscaffold.exceptions.enums import ExitCode
 from hscaffold.models.agent_runs.enums import AgentTier
 from hscaffold.models.agent_runs.requests.request import AgentRequest
@@ -26,6 +30,7 @@ from hscaffold.models.ai_adapters.scope_specs.scope_spec import ScopeSpec
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from tests.adapters.ai.no_headless_ai_tool_adapter import NoHeadlessAiToolAdapter
+from tests.adapters.ai.shared_ai_tool_adapter import SharedAiToolAdapter
 from tests.adapters.ai.stub_ai_tool_adapter import StubAiToolAdapter
 
 
@@ -33,6 +38,20 @@ def a_file(kind: FileKind, repository_only: bool = False) -> FileSpec:
     return FileSpec(
         kind=kind, path="docs/file.md", template="file.md", template_version="1", repository_only=repository_only
     )
+
+
+def a_version_script(folder: Path, stdout: str, stderr: str, exit_code: int) -> str:
+    path = folder / "version-tool"
+    lines = [
+        f"#!{sys.executable}",
+        "import sys",
+        f"sys.stdout.write({stdout!r})",
+        f"sys.stderr.write({stderr!r})",
+        f"sys.exit({exit_code})",
+    ]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    path.chmod(path.stat().st_mode | stat.S_IXUSR)
+    return str(path)
 
 
 class TestAiToolAdapter:
@@ -211,3 +230,56 @@ class TestAiToolAdapter:
         assert received["request"] == request
         assert received["model"] == models[tier]
         assert command.arguments == [stand_in_executable, models[tier]]
+
+    def test_the_base_gives_a_copy_of_the_tier_models_and_answers_from_them(self) -> None:
+        adapter = SharedAiToolAdapter()
+
+        for tier, model in SharedAiToolAdapter.TIER_MODELS.items():
+            assert adapter.model_for_tier(tier) == model
+        copy = adapter._tier_models()
+        copy[AgentTier.STRONG] = "changed"
+        assert copy is not SharedAiToolAdapter.TIER_MODELS
+        assert SharedAiToolAdapter.TIER_MODELS[AgentTier.STRONG] == "big-model"
+        assert adapter.model_for_tier(AgentTier.STRONG) == "big-model"
+
+    def test_forbidden_actions_lists_the_class_constant_in_order(self) -> None:
+        actions = SharedAiToolAdapter().forbidden_actions()
+
+        assert actions == list(SharedAiToolAdapter.FORBIDDEN_ACTIONS)
+        assert actions == ["force-push", "delete-branch", "merge"]
+
+    def test_the_version_is_the_first_non_empty_line_of_the_standard_output(self, tmp_path: Path) -> None:
+        script = a_version_script(tmp_path, "\n  \ntool 4.5.6\nsecond\n", "error 9.9\n", 0)
+
+        availability = SharedAiToolAdapter(executable=script).check_available()
+
+        assert availability.installed is True
+        assert availability.version == "tool 4.5.6"
+
+    def test_the_version_comes_from_the_standard_error_when_the_output_is_empty(self, tmp_path: Path) -> None:
+        script = a_version_script(tmp_path, "", "\ntool 7.8.9\n", 0)
+
+        assert SharedAiToolAdapter(executable=script).check_available().version == "tool 7.8.9"
+
+    def test_a_version_command_that_fails_gives_no_version(self, tmp_path: Path) -> None:
+        script = a_version_script(tmp_path, "tool 1.0.0\n", "", 3)
+
+        availability = SharedAiToolAdapter(executable=script).check_available()
+
+        assert availability.installed is True
+        assert availability.version is None
+
+    def test_an_empty_output_gives_no_version(self, tmp_path: Path) -> None:
+        script = a_version_script(tmp_path, "\n", "  \n", 0)
+
+        availability = SharedAiToolAdapter(executable=script).check_available()
+
+        assert availability.installed is True
+        assert availability.version is None
+
+    @pytest.mark.parametrize("adapter_class", [ClaudeCodeAdapter, CodexAdapter])
+    @pytest.mark.parametrize("name", ["_version", "_tier_models", "forbidden_actions"])
+    def test_an_adapter_does_not_write_a_shared_helper_again(
+        self, adapter_class: Type[AiToolAdapter], name: str
+    ) -> None:
+        assert name not in adapter_class.__dict__

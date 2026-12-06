@@ -1,0 +1,5 @@
+# Codex settings of {{ project.name }}, managed by the harness.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[mcp_servers]

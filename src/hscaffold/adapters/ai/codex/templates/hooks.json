@@ -1,0 +1,1 @@
+{"hooks": {"PreToolUse": [{"command": "hscaffold hook guard"}], "PostToolUse": [{"command": "hscaffold hook format-edited"}]}}

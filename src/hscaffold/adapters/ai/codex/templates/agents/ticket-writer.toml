@@ -1,0 +1,4 @@
+name = "ticket-writer"
+description = "The ticket-writer agent of the harness."
+model = "gpt-5"
+developer_instructions = "Placeholder instructions for the ticket-writer agent. The harness replaces them with the real ones."

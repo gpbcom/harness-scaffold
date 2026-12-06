@@ -17,11 +17,11 @@ from hscaffold.models.registry.entries.entry import RegistryEntry
 from hscaffold.models.registry.enums import RegistryKind
 from hscaffold.modules.lifecycle.exceptions import SELifecycleAdapterInvalid
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
-from hscaffold.registry.entry_point_scanner import EntryPointScanner
+from hscaffold.registry.entry_point import EntryPointScanner
 from hscaffold.registry.exceptions import SERegistryUnknownNameError
 from hscaffold.registry.registry import Registry
-from tests.lifecycle import echo_adapter
-from tests.lifecycle.echo_adapter import EchoAdapter
+from tests.lifecycle import echo
+from tests.lifecycle.echo import EchoAdapter
 from tests.lifecycle.fixed_toolset import FixedToolset
 
 
@@ -83,7 +83,7 @@ class TestToolset:
 
     def test_the_templates_folder_is_the_templates_folder_of_the_adapter_module(self) -> None:
         folder = Toolset().templates_folder(EchoAdapter())
-        assert folder == Path(echo_adapter.__file__).parent / "templates"
+        assert folder == Path(echo.__file__).parent / "templates"
 
     def test_a_class_that_is_no_adapter_is_refused(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         module = f"{tmp_path.name}_plain_tool"

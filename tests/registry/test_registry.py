@@ -11,7 +11,7 @@ import pytest
 from hscaffold.exceptions.enums import ExitCode
 from hscaffold.models.registry.contracts.contract import RegistryContract
 from hscaffold.models.registry.enums import RegistryKind
-from hscaffold.registry.entry_point_scanner import EntryPointScanner
+from hscaffold.registry.entry_point import EntryPointScanner
 from hscaffold.registry.exceptions import (
     SERegistryContractError,
     SERegistryDuplicateNameError,

@@ -12,9 +12,9 @@ import yaml
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapters.ai.cursor import cursor_adapter
-from hscaffold.adapters.ai.cursor.cursor_adapter import CursorAdapter
-from hscaffold.managed.templates.template_renderer import TemplateRenderer
+from hscaffold.adapters.ai.cursor import cursor
+from hscaffold.adapters.ai.cursor.cursor import CursorAdapter
+from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.managed.templates.template import Template
 
@@ -30,7 +30,7 @@ class TestCursorTemplatesRendering:
     }
 
     def _folder(self) -> Path:
-        return Path(cursor_adapter.__file__).parent / CursorAdapter.TEMPLATES_FOLDER
+        return Path(cursor.__file__).parent / CursorAdapter.TEMPLATES_FOLDER
 
     def _entries(self) -> List[Dict[str, str]]:
         data = yaml.safe_load((self._folder() / "templates.yaml").read_text(encoding="utf-8"))
@@ -53,7 +53,7 @@ class TestCursorTemplatesRendering:
 
     @pytest.mark.parametrize("index", range(13))
     def test_every_template_renders(self, index: int, harness_config: HarnessConfig) -> None:
-        template_id = CursorAdapter.TEMPLATES[index][3]
+        template_id = CursorAdapter.TEMPLATES[index][2]
         assert self._render(template_id, harness_config).strip()
 
     def test_the_instructions_name_the_project_and_no_other_template_has_a_placeholder(

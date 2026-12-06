@@ -192,7 +192,7 @@ flowchart LR
 
 ### 🖋️ Rendering a template
 
-1. **Find.** [`TemplateRenderer._find`](templates/template_renderer.py) returns the template of the given id, from the
+1. **Find.** [`TemplateRenderer._find`](templates/template.py) returns the template of the given id, from the
    templates it was built with. An unknown id raises `SETemplateNotFound`.
 2. **Read.** [`TextFile.read`](texts/text_file.py) reads the template bytes, decodes them as strict UTF-8 and normalises
    them. A missing file, a folder or a file that is not UTF-8 raises `SETextFileUnreadable`.
@@ -200,14 +200,14 @@ flowchart LR
    plain values.
 4. **Find the placeholders.** `VARIABLE_PATTERN` matches each `{{ dotted.kebab.path }}` of the text, see
    [the placeholder syntax](#the-placeholder-syntax).
-5. **Look up.** [`_lookup`](templates/template_renderer.py) follows the path one segment at a time, through the keys of a
+5. **Look up.** [`_lookup`](templates/template.py) follows the path one segment at a time, through the keys of a
    mapping and the indexes of a list. An absent key, an index out of range or a `null` value raises
    `SETemplateVariableMissing`.
-6. **Turn into text.** [`_text_of`](templates/template_renderer.py) writes a boolean as `true` or `false`, a string as
+6. **Turn into text.** [`_text_of`](templates/template.py) writes a boolean as `true` or `false`, a string as
    it is and any other scalar with `str`. A mapping or a list raises `SETemplateVariableInvalid`.
 7. **Join.** The text between the placeholders and the replaced values are joined, then normalised once more.
    The result is a `RenderedFile` with the template's id and version.
-8. **Write.** [`TemplateRenderer.write`](templates/template_renderer.py) renders first, so that a failure creates nothing,
+8. **Write.** [`TemplateRenderer.write`](templates/template.py) renders first, so that a failure creates nothing,
    then gives the text to [`TextFile.write`](texts/text_file.py), which normalises it, encodes it as UTF-8, creates the
    missing parent folders and writes the bytes. A failure raises `SETextFileUnwritable`.
 
@@ -332,15 +332,15 @@ flowchart TD
     unreadable --> report
     drifted --> report
     clean --> report
-    report --> printer[DriftReportPrinter.show]
+    report --> printer[DriftReportPrinter.display]
 ```
 
-[`DriftCheck.check`](drift/drift_check.py) visits the paths of the manifest in sorted order. Each one is looked up under
+[`DriftCheck.check`](drift/drift.py) visits the paths of the manifest in sorted order. Each one is looked up under
 the scope's root and hashed by `ContentDigest`, with the same normalisation as when the manifest was written. A path that
 is absent is `missing`, a file that cannot be read is `unreadable`, and a file whose digest differs is `drifted`. The
 findings are gathered into a `DriftReport`, which is the only result: nothing is written and nothing is logged about the
-content of a file. [`DriftReportPrinter`](drift/drift_report_printer.py) then prints `No drift.` for a clean
-report, or each finding with its reason and fix. The exit code is the report's `exit_code`, `0` when clean and `1`
+content of a file. [`DriftReportPrinter`](drift/drift_report.py), a `TerminalView[DriftReport]` of the terminal kit,
+then prints `No drift.` for a clean report, or each finding with its reason and fix, in `display(report)`. The exit code is the report's `exit_code`, `0` when clean and `1`
 otherwise.
 
 ### 🔑 Upgrading a settings file key by key
@@ -452,8 +452,8 @@ src/hscaffold/managed/
 │   └── digest.py                     # ContentDigest: sha256 of the normalised bytes
 ├── drift/                            # The drift check of the managed files, and the printing of its report
 │   ├── __init__.py                   # Makes the package importable
-│   ├── drift_check.py                # DriftCheck: compare each managed file with its hash
-│   └── drift_report_printer.py       # DriftReportPrinter: No drift., or each finding with its fix
+│   ├── drift.py                # DriftCheck: compare each managed file with its hash
+│   └── drift_report.py       # DriftReportPrinter: No drift., or each finding with its fix
 ├── exceptions/                       # The error families of the folder
 │   ├── __init__.py                   # Re-exports the errors through a sorted __all__
 │   ├── generation_errors.py          # SEGenerationError and its refusal
@@ -487,7 +487,7 @@ src/hscaffold/managed/
 │   └── settings_file.py              # SettingsFile: read, upgrade, uninstall, digest and key report
 ├── templates/                        # The rendering of a template
 │   ├── __init__.py                   # Makes the package importable
-│   └── template_renderer.py          # TemplateRenderer: find, fill and write a template
+│   └── template.py          # TemplateRenderer: find, fill and write a template
 ├── texts/                            # The reading and the writing of text files
 │   ├── __init__.py                   # Makes the package importable
 │   └── text_file.py                  # TextFile: read, normalise and write UTF-8 text
@@ -502,7 +502,7 @@ src/hscaffold/managed/
 from pathlib import Path
 
 from hscaffold.managed.generations.generation import Generation
-from hscaffold.managed.templates.template_renderer import TemplateRenderer
+from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.managed.templates.template import Template
 
 renderer = TemplateRenderer(templates=[Template(id="...", path=Path("..."), version="...")])

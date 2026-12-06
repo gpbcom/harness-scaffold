@@ -11,9 +11,9 @@ import yaml
 from pydantic import JsonValue
 
 # First-party imports
-import hscaffold.adapters.ai.antigravity.antigravity_adapter as adapter_module
-from hscaffold.adapters.ai.antigravity.antigravity_adapter import AntigravityAdapter
-from hscaffold.managed.templates.template_renderer import TemplateRenderer
+import hscaffold.adapters.ai.antigravity.antigravity as adapter_module
+from hscaffold.adapters.ai.antigravity.antigravity import AntigravityAdapter
+from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.agent_runs.enums import AgentTier, AgentTool
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.managed.templates.template import Template

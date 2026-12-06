@@ -16,7 +16,7 @@
 </p>
 
 > [!NOTE]
-> **Status:** the adapter is written by T1.09, on the interface of [`ai_tool_adapter.py`](../ai_tool_adapter.py). Its
+> **Status:** the adapter is written by T1.09, on the interface of [`ai_tool.py`](../ai_tool.py). Its
 > files and its templates are in place, and the headless run is used when the `grok` executable is installed. It is
 > registered under `hscaffold.ai_tools` as `cursor` by T1.11, which also names it in the
 > [AI adapters](../README.md) folder. The question of its command line, [Q9](../../../../../docs/specs/07-questions/q9-cursor-headless-runs.md),
@@ -36,7 +36,7 @@
 
 Cursor keeps its settings in two places: the editor reads `.cursor/`, and the command line, `grok`, reads `.grok/`.
 The adapter covers both, so a team that chooses Cursor gets the same harness as a team that chooses another tool. It
-declares 13 files, listed in [`CursorAdapter`](cursor_adapter.py):
+declares 13 files, listed in [`CursorAdapter`](cursor.py):
 
 - `AGENTS.md`, the instructions, which both surfaces read;
 - `.cursor/` for the editor: a rule, two agents (planner and implementer), a skill, two commands (`ticket-plan` and
@@ -105,13 +105,13 @@ classDiagram
     CursorAdapter --> CursorOutputReader : output_reader
 ```
 
-The adapter runs in four steps, each one a method of [`cursor_adapter.py`](cursor_adapter.py):
+The adapter runs in four steps, each one a method of [`cursor.py`](cursor.py):
 
 1. **Declare the scope.** `scopes()` returns the project scope with the root `.` and the seven kinds the project holds
    (instructions, rules, agents, skills, commands, hooks and permissions). No global scope is declared, so a global
    request has no scope to match.
-2. **List the files.** `_files()` turns each row of `TEMPLATES` into a `FileSpec` with the template identifier and
-   `TEMPLATE_VERSION`. `_target_path()` gives the path of one file, from the same rows, and raises
+2. **List the files.** The base class's `_files()` turns each row of `TEMPLATES` into a `FileSpec` with the template
+   identifier and `TEMPLATE_VERSION`. `_target_path()` gives the path of one file, from `PATHS`, and raises
    `SEAdapterKindUnsupported` for a kind the adapter does not declare.
 3. **Find the instructions already present.** `instruction_files()` reads, without writing, `AGENTS.md`, the rules of
    `.cursor/` and `.grok/`, and the agents of `.cursor/`, in name order.
@@ -120,7 +120,7 @@ The adapter runs in four steps, each one a method of [`cursor_adapter.py`](curso
    version for the same reason. When the executable is missing, `check_available` reports it, and the headless command
    refuses with `SEAdapterHeadlessUnavailable`, but every surface stays listed.
 
-The output of the run is read by [`CursorOutputReader`](outputs/output_reader.py). It reads the standard output as
+The output of the run is read by [`CursorOutputReader`](outputs/output.py). It reads the standard output as
 plain text, and never logs or quotes the standard output or the error output, as they may hold secrets. When the text
 is one JSON object, it becomes the structured result; otherwise there is none.
 
@@ -154,10 +154,10 @@ src/hscaffold/adapters/ai/cursor/
 ├── .graphify/                     # The code graph of this folder, drawn by readmes.py
 ├── README.md                      # This page
 ├── __init__.py                    # Package marker, no code
-├── cursor_adapter.py              # CursorAdapter: the scope, the 13 files, the headless command and the lacks
+├── cursor.py                      # CursorAdapter: the scope, the 13 files, the headless command and the lacks
 ├── outputs/                       # The reader of a headless run's output
 │   ├── __init__.py                # Package marker, no code
-│   └── output_reader.py           # CursorOutputReader: the text, and the structured result when it is JSON
+│   └── output.py                  # CursorOutputReader: the text, and the structured result when it is JSON
 └── templates/                     # The 13 files Cursor is given, and their catalogue
     ├── AGENTS.md                  # The shared instructions, read by both surfaces
     ├── templates.yaml             # Each template: identifier, version, path, kind, scope and repository-only flag

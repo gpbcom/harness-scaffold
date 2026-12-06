@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import ClassVar, List, Optional
 
 # First-party imports
-from hscaffold.adapters.ai.ai_tool_adapter import AiToolAdapter
+from hscaffold.adapters.ai.ai_tool import AiToolAdapter
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.registry.enums import RegistryKind

@@ -6,7 +6,7 @@ from pathlib import Path, PurePosixPath
 from typing import Callable, List, NoReturn, Type
 
 # First-party imports
-from hscaffold.adapters.ai.ai_tool_adapter import AiToolAdapter
+from hscaffold.adapters.ai.ai_tool import AiToolAdapter
 from hscaffold.models.agent_runs.enums import AgentTier, AgentTool
 from hscaffold.models.agent_runs.requests.request import AgentRequest
 from hscaffold.models.ai_adapters.enums import AdapterCapability, FileKind

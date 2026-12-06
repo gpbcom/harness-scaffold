@@ -82,11 +82,11 @@ flowchart LR
 ```
 
 1. **The console script.** `pyproject.toml` points `hscaffold` at `HscaffoldCommand.main` in
-   [`commands/hscaffold_command.py`](commands/hscaffold_command.py), so nothing needs a module-level entry.
+   [`commands/hscaffold.py`](commands/hscaffold.py), so nothing needs a module-level entry.
 2. **The command.** [`commands/`](commands/README.md) builds the Typer application and its root callback, which hands
    `--version` to [`terminal/`](terminal/README.md). The command's `main` also sets up the logs and runs the application
    under the error guard of [`terminal/`](terminal/README.md), which turns an `SEException` into its exit code.
-3. **The version.** [`commands/package_version.py`](commands/package_version.py) reads the installed metadata of the
+3. **The version.** [`terminal/package_version.py`](terminal/package_version.py) reads the installed metadata of the
    distribution.
 4. **The errors.** [`exceptions/`](exceptions/README.md) holds the three roots, `SEException`, `SEError` (exit code `1`)
    and `SEInvalidModelException` (exit code `2`). The families of errors come with the tickets that raise them.

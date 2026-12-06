@@ -60,11 +60,11 @@ flowchart LR
 
 The steps, in the order they run:
 
-1. **Scan.** [`EntryPointScanner.scan`](entry_point_scanner.py) reads the installed distributions (on `sys.path` by default, or on the folders it is given) and keeps the entry points of one kind's group. Each becomes a [`RegistryEntry`](../models/registry/entries/entry.py). A name declared twice for one kind raises `SERegistryDuplicateNameError`.
+1. **Scan.** [`EntryPointScanner.scan`](entry_point.py) reads the installed distributions (on `sys.path` by default, or on the folders it is given) and keeps the entry points of one kind's group. Each becomes a [`RegistryEntry`](../models/registry/entries/entry.py). A name declared twice for one kind raises `SERegistryDuplicateNameError`.
 2. **Lazy loading.** The scanner never calls `EntryPoint.load`: **listing imports nothing**. A package's module is imported only when its class is asked for, so a slow or broken package costs nothing to list.
 3. **Find.** [`Registry`](registry.py) looks the name up for the kind. An absent name raises `SERegistryUnknownNameError` (exit code 2).
 4. **Import.** `Registry` loads the target. An import failure raises `SERegistryImportError`, and a target that is not a class raises `SERegistryContractError`.
-5. **Check the contract.** [`ContractVerifier.verify`](contract_verifier.py) reads the implementation's `INTERFACE_VERSION` (a `str`, Proposed as `"1"`). The engine must speak that version, and every operation the kind's [`RegistryContract`](../models/registry/contracts/contract.py) lists must be present and callable. Otherwise it raises `SERegistryContractError`. **A class that fails is refused whole, never half loaded.**
+5. **Check the contract.** [`ContractVerifier.verify`](contract.py) reads the implementation's `INTERFACE_VERSION` (a `str`, Proposed as `"1"`). The engine must speak that version, and every operation the kind's [`RegistryContract`](../models/registry/contracts/contract.py) lists must be present and callable. Otherwise it raises `SERegistryContractError`. **A class that fails is refused whole, never half loaded.**
 6. **Return.** `Registry.get` returns the class, `Registry.describe` the entry with its interface version, and `Registry.check` the version alone. `Registry.reload` reads the entry points again, for a package installed while the engine runs.
 
 The errors share one family, rooted at `SERegistryError`, which is an `SEError` ([`exceptions/registry_errors.py`](exceptions/registry_errors.py)):
@@ -110,8 +110,8 @@ Each node is a class or a function, coloured by its community. A solid edge is a
 ```text
 registry/
 ├── __init__.py              # the package
-├── entry_point_scanner.py   # EntryPointScanner: reads the entry points of one kind's group, imports nothing
-├── contract_verifier.py     # ContractVerifier: checks INTERFACE_VERSION and the operations of the contract
+├── entry_point.py   # EntryPointScanner: reads the entry points of one kind's group, imports nothing
+├── contract.py     # ContractVerifier: checks INTERFACE_VERSION and the operations of the contract
 ├── registry.py              # Registry: names, get, describe, check and reload
 ├── exceptions/              # the SERegistryError family, one grouped file
 │   ├── __init__.py          # re-exports every error

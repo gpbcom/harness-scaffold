@@ -12,7 +12,7 @@ import pytest
 
 
 class TestConsoleScript:
-    EXPECTED_VALUE = "hscaffold.commands.hscaffold_command:HscaffoldCommand.main"
+    EXPECTED_VALUE = "hscaffold.commands.hscaffold:HscaffoldCommand.main"
 
     @pytest.fixture
     def script(self) -> str:

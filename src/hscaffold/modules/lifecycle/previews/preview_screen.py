@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger, getLogger
+from logging import Logger
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
@@ -10,15 +10,17 @@ from hscaffold.models.lifecycle.changes.enums import ChangeKind
 from hscaffold.models.lifecycle.previews.preview import ChangePreview
 from hscaffold.terminal.consoles.console import TerminalConsole
 from hscaffold.terminal.themes.enums import LineKind
+from hscaffold.terminal.views.view import TerminalView
 
 
-class PreviewScreen:
+class PreviewScreen(TerminalView[ChangePreview]):
     """Print the preview of an upgrade through the terminal kit.
 
     Attributes:
         WORDS (ClassVar[Dict[ChangeKind, str]]): The word that opens the line of each kind of change.
         LINES (ClassVar[Dict[ChangeKind, LineKind]]): The badge of the line of each kind of change.
         UP_TO_DATE (ClassVar[str]): The sentence of a scope with nothing to change.
+        command (str): The name of the command, written in the header.
         console (TerminalConsole): The console everything is printed through.
         logger (Logger): The logger of the screen.
 
@@ -43,15 +45,18 @@ class PreviewScreen:
     }
     UP_TO_DATE: ClassVar[str] = "Already up to date."
 
-    def __init__(self, console: Optional[TerminalConsole] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self, command: str, console: Optional[TerminalConsole] = None, logger: Optional[Logger] = None
+    ) -> None:
         """Create the screen.
 
         Args:
+            command (str): The name of the command, written in the header.
             console (Optional[TerminalConsole]): The console, a new one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
-        self.console = console if console else TerminalConsole()
-        self.logger = logger if logger else getLogger(__name__)
+        super().__init__(console, logger)
+        self.command = command
 
     ############################
     # Internal Helpers Methods #
@@ -87,14 +92,13 @@ class PreviewScreen:
     # Publicly Exposed Methods #
     ############################
 
-    def display(self, preview: ChangePreview, command: str) -> None:
+    def display(self, preview: ChangePreview) -> None:
         """Print the preview: the header, the pending changes, the orphans and the drifted files.
 
         Args:
             preview (ChangePreview): The preview to print.
-            command (str): The command name for the header.
         """
-        self.console.header(command, self._title(preview))
+        self.console.header(self.command, self._title(preview))
         if preview.is_up_to_date:
             managed = len([change for change in preview.changes if change.kind != ChangeKind.ORPHAN])
             self.console.text(f"{self.UP_TO_DATE} {managed} managed files, {preview.overrides_kept} overrides.")

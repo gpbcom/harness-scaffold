@@ -107,7 +107,7 @@ flowchart LR
     summary -->|answers and files to write| console
 ```
 
-1. **The mode.** `ModeProbe` ([`modes/mode_probe.py`](modes/mode_probe.py)) tells whether anyone can answer a prompt,
+1. **The mode.** `ModeProbe` ([`modes/mode.py`](modes/mode.py)) tells whether anyone can answer a prompt,
    whether the output is plain, and the current width of the terminal, which is read each time and is unknown below 40
    columns. The `COLUMNS` variable forces the width. `help_markup()` gives the command help its markup: none in plain
    mode, so that the help is plain text even where Typer would force Rich's styles, as under `GITHUB_ACTIONS`.
@@ -116,7 +116,7 @@ flowchart LR
 3. **The console.** [`consoles/console.py`](consoles/console.py) `TerminalConsole` prints through rich when the output
    is not plain, and as plain writes otherwise. It writes a header with a rule, lines behind their badge, wrapped text
    and two-column tables. It replaces what the output encoding cannot hold, and never crashes on it.
-4. **The wrapping.** [`lines/line_wrapper.py`](lines/line_wrapper.py) `LineWrapper` wraps a text greedily on spaces to
+4. **The wrapping.** [`lines/line.py`](lines/line.py) `LineWrapper` wraps a text greedily on spaces to
    the width, counting icons and wide letters as two columns.
 5. **The prompts.** [`prompts/prompt.py`](prompts/prompt.py) `Prompt` asks a question until it is answered, and
    refuses with `SETerminalNonInteractiveError` when nobody can answer, and each prompt gives its `answer_from` option
@@ -126,10 +126,14 @@ flowchart LR
    numbered from one to the count of choices.
 6. **The summaries.** [`summaries/summary_table.py`](summaries/summary_table.py) `SummaryTable` collects the answers,
    each with its `harness.yaml` key, and the groups of files to write, then draws them under a title.
-7. **The progress.** [`progress/progress_tracker.py`](progress/progress_tracker.py) `ProgressTracker` runs steps one at a
+7. **The progress.** [`progress/progress.py`](progress/progress.py) `ProgressTracker` runs steps one at a
    time: `begin_step` shows the running step, `advance` counts its units, and `end_step` ends it as `done`, `failed` or
    `skipped` (its `StepState`), and writes its line. The live line is redrawn at most a few times a second, and it
    refuses an advance when no step is running, and a step begun while another runs.
+8. **The views.** [`views/view.py`](views/view.py) `TerminalView` is the generic base of every screen that prints one
+   model: it holds the console and the logger, and its subclass writes `display(model)`. `PreviewScreen`
+   (`TerminalView[ChangePreview]`) and `DiagnosticPrinter` (`TerminalView[Diagnostic]`) of the lifecycle module, and
+   `DriftReportPrinter` (`TerminalView[DriftReport]`) of the managed files, are its views.
 8. **The errors.** [`exceptions/terminal_errors.py`](exceptions/terminal_errors.py) holds the family `SETerminalError`
    and its three errors: a prompt with nobody to answer it, which exits with `2`, a misused progress step, and an icon
    asked for a command the set does not hold.
@@ -142,7 +146,7 @@ flowchart LR
     `VersionFlag.show` only logs a debug line and returns.
 
 > [!NOTE]
-> `HscaffoldCommand.main` in [`commands/`](../commands/hscaffold_command.py) builds the `SecretMask`, configures
+> `HscaffoldCommand.main` in [`commands/`](../commands/hscaffold.py) builds the `SecretMask`, configures
 > `LogSetup` with it, and runs the Typer application through `ErrorReport.guard`, so the command line uses all three.
 
 ## 🕸️ Code graph
@@ -170,6 +174,7 @@ src/hscaffold/terminal/
 ├── log_setup.py              # LogSetup: one stderr handler on the hscaffold logger, at HSCAFFOLD_LOG_LEVEL
 ├── secret_mask.py            # SecretMask: log filter that masks registered secrets as ***
 ├── version_flag.py           # VersionFlag: writes the version for hscaffold --version
+├── package_version.py        # PackageVersion: reads the installed version of harness-scaffold
 ├── exceptions/               # SETerminalError and its errors: non-interactive, progress, unknown icon (T0.09)
 ├── modes/                    # ModeProbe: plain or rich, interactive or not, and the width (T0.09)
 ├── themes/                   # Theme (the rich theme, emoji and markers), LineKind and ThemeRole
@@ -179,7 +184,8 @@ src/hscaffold/terminal/
 │   ├── choices/              # ChoicePrompt and MultipleChoicePrompt (T0.09)
 │   └── enums.py              # ConfirmAnswer: yes, no or unattended
 ├── summaries/                # SummaryTable: the answers and the files to write, before a write (T0.09)
-└── progress/                 # ProgressTracker and StepState: the steps and their live line (T0.09)
+├── progress/                 # ProgressTracker and StepState: the steps and their live line (T0.09)
+└── views/                    # TerminalView: the generic base of the screens that print one model
 ```
 
 ## 🚀 Usage
@@ -196,7 +202,7 @@ A command that uses the kit builds one console, asks its questions through it, a
 
 ```python
 from hscaffold.terminal.consoles.console import TerminalConsole
-from hscaffold.terminal.progress.progress_tracker import ProgressTracker
+from hscaffold.terminal.progress.progress import ProgressTracker
 from hscaffold.terminal.prompts.prompt_text import TextPrompt
 from hscaffold.terminal.summaries.summary_table import SummaryTable
 

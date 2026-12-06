@@ -1,0 +1,212 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger
+from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
+
+# First-party imports
+from hscaffold.adapters.ai.ai_tool import AiToolAdapter
+from hscaffold.adapters.ai.antigravity.outputs.output import AntigravityOutputReader
+from hscaffold.models.agent_runs.enums import AgentTier, AgentTool
+from hscaffold.models.agent_runs.requests.request import AgentRequest
+from hscaffold.models.ai_adapters.enums import AdapterCapability, FileKind
+from hscaffold.models.ai_adapters.headless_commands.headless_command import HeadlessCommand
+from hscaffold.models.ai_adapters.scope_specs.scope_spec import ScopeSpec
+from hscaffold.models.config.ai_tools.enums import AiToolScope
+
+
+class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
+    """The adapter of Antigravity CLI, which says what to write and where, and writes nothing itself.
+
+    Attributes:
+        ID (ClassVar[str]): ``antigravity``.
+        DISPLAY_NAME (ClassVar[str]): ``Antigravity CLI``.
+        EXECUTABLE (ClassVar[str]): The executable, ``agy``.
+        CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): The capabilities the adapter implements.
+        GLOBAL_ROOT (ClassVar[Optional[str]]): The root of the global scope.
+        RULES_INDEX_NAME (ClassVar[str]): The name of the rules index file.
+        USER_SETTINGS_PATH (ClassVar[str]): The user's settings, never a target: another task merges it key by key.
+        PROJECT_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the project scope holds.
+        GLOBAL_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the global scope holds.
+        VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
+        PROJECT_PREFIX (ClassVar[str]): The folder of the project scope's files.
+        INSTRUCTIONS_FILE (ClassVar[str]): The instructions file.
+        PROMPT_OPTION (ClassVar[str]): The option that runs one prompt.
+        MODEL_OPTION (ClassVar[str]): The option that sets the model.
+        FORMAT_OPTIONS (ClassVar[Tuple[str, str]]): The options that ask for the JSON envelope.
+        TEMPLATES (ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]]): The kind, name, template id and
+            repository-only flag of each file.
+        TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``.agents`` at the project scope.
+        INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``AGENTS.md``.
+        INSTRUCTION_GLOBS (ClassVar[Tuple[Tuple[str, str], ...]]): The rules, then the agents, of ``.agents``.
+        TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier.
+        TOOL_NAMES (ClassVar[Dict[AgentTool, Tuple[str, ...]]]): The tool names of Antigravity CLI for each tool.
+        FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
+        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The commands, the permissions, the
+            structured output and the tool limits.
+        CI_LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The headless mode, which has no
+            documented sign-in for CI.
+        output_reader (AntigravityOutputReader): The reader of the output of a headless run.
+
+    Notes:
+        - No folder exception and no file managed key by key, as the user's settings are never a target.
+    """
+
+    ID: ClassVar[str] = "antigravity"
+    DISPLAY_NAME: ClassVar[str] = "Antigravity CLI"
+    EXECUTABLE: ClassVar[str] = "agy"
+    CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(
+        {
+            AdapterCapability.INSTRUCTIONS,
+            AdapterCapability.AGENTS,
+            AdapterCapability.SKILLS,
+            AdapterCapability.HOOKS,
+            AdapterCapability.HEADLESS,
+            AdapterCapability.TIERS,
+        }
+    )
+    GLOBAL_ROOT: ClassVar[Optional[str]] = "~/.gemini/config"
+    RULES_INDEX_NAME: ClassVar[str] = "rules"
+    USER_SETTINGS_PATH: ClassVar[str] = "~/.gemini/antigravity-cli/settings.json"
+    PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]] = (
+        FileKind.INSTRUCTIONS,
+        FileKind.RULE,
+        FileKind.AGENT,
+        FileKind.SKILL,
+        FileKind.HOOK,
+        FileKind.SKELETON,
+    )
+    GLOBAL_KINDS: ClassVar[Tuple[FileKind, ...]] = (FileKind.INSTRUCTIONS, FileKind.AGENT, FileKind.SKILL)
+    VERSION_TIMEOUT_S: ClassVar[int] = 10
+    PROJECT_PREFIX: ClassVar[str] = ".agents/"
+    INSTRUCTIONS_FILE: ClassVar[str] = "AGENTS.md"
+    PROMPT_OPTION: ClassVar[str] = "-p"
+    MODEL_OPTION: ClassVar[str] = "--model"
+    FORMAT_OPTIONS: ClassVar[Tuple[str, str]] = ("--output-format", "json")
+    TEMPLATES: ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]] = (
+        (FileKind.INSTRUCTIONS, "agents", "antigravity-instructions", False),
+        (FileKind.RULE, "hscaffold", "antigravity-rule-hscaffold", True),
+        (FileKind.RULE, "rules", "antigravity-rules-index", True),
+        (FileKind.AGENT, "planner", "antigravity-agent-planner", False),
+        (FileKind.AGENT, "implementer", "antigravity-agent-implementer", False),
+        (FileKind.SKILL, "hscaffold", "antigravity-skill-hscaffold", False),
+        (FileKind.SKILL, "ticket-plan", "antigravity-skill-ticket-plan", False),
+        (FileKind.SKILL, "ticket-run", "antigravity-skill-ticket-run", False),
+        (FileKind.HOOK, "hooks", "antigravity-hooks", True),
+        (FileKind.SKELETON, "mcp-config", "antigravity-mcp-config", True),
+    )
+    TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {AiToolScope.PROJECT: (".agents",)}
+    INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]] = ("AGENTS.md",)
+    INSTRUCTION_GLOBS: ClassVar[Tuple[Tuple[str, str], ...]] = ((".agents/rules", "*.md"), (".agents/agents", "*.md"))
+    TIER_MODELS: ClassVar[Dict[AgentTier, str]] = {
+        AgentTier.STRONG: "gemini-2.5-pro",
+        AgentTier.MID: "gemini-2.5-flash",
+        AgentTier.LIGHT: "gemini-2.5-flash-lite",
+    }
+    TOOL_NAMES: ClassVar[Dict[AgentTool, Tuple[str, ...]]] = {
+        AgentTool.READ: ("read_file", "read_many_files", "list_directory"),
+        AgentTool.SEARCH: ("glob", "search_file_content"),
+        AgentTool.EDIT: ("replace",),
+        AgentTool.WRITE: ("write_file",),
+        AgentTool.SHELL: ("run_shell_command",),
+    }
+    FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]] = (
+        "git commit",
+        "git merge",
+        "git rebase",
+        "git stash",
+        "git reset",
+        "git push",
+    )
+    LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = (
+        (
+            AdapterCapability.COMMANDS,
+            "The harness's commands are installed as skills in .agents/skills/.",
+            "Antigravity CLI has no commands folder.",
+        ),
+        (
+            AdapterCapability.PERMISSIONS,
+            "The guards are written in .agents/hooks.json as hooks that refuse through their JSON "
+            "answer, and the Git hooks refuse the pushes to long-lived branches.",
+            "Antigravity CLI reads its permissions only from the user's own settings, "
+            "with no project permissions file.",
+        ),
+        (
+            AdapterCapability.STRUCTURED_OUTPUT,
+            "The orchestrator reads the JSON envelope of agy -p --output-format json "
+            "and parses the answer text as the result.",
+            "Antigravity CLI cannot hold its answer to a JSON schema.",
+        ),
+        (
+            AdapterCapability.TOOL_LIMITS,
+            "Each agent of .agents/agents/ lists its tools, and the orchestrator's checks "
+            "at hand-back catch a change an agent was not allowed to make.",
+            "The agy -p command takes no documented tool list for one run.",
+        ),
+    )
+    CI_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = (
+        (
+            AdapterCapability.HEADLESS,
+            "No agent of Antigravity CLI is started in CI, and the pipeline runs its checks without it.",
+            "Antigravity CLI has no documented sign-in for CI.",
+        ),
+    )
+
+    def __init__(self, executable: Optional[str] = None, logger: Optional[Logger] = None) -> None:
+        """Create the adapter.
+
+        Args:
+            executable (Optional[str]): The executable to run, looked up on ``PATH`` by default.
+            logger (Optional[Logger]): The logger to use, a module logger by default.
+        """
+        super().__init__(executable, logger)
+        self.output_reader = AntigravityOutputReader()
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _target_path(self, kind: FileKind, name: str, scope: ScopeSpec) -> str:
+        """Give the path of one file below the root of its scope.
+
+        Args:
+            kind (FileKind): The kind of file.
+            name (str): The name of the file.
+            scope (ScopeSpec): The scope the file is for.
+
+        Returns:
+            str: The relative path, with ``/`` only.
+        """
+        prefix = self.PROJECT_PREFIX if scope.name == AiToolScope.PROJECT else ""
+        match kind:
+            case FileKind.INSTRUCTIONS:
+                path = self.INSTRUCTIONS_FILE
+            case FileKind.RULE if name == self.RULES_INDEX_NAME:
+                path = f"{self.PROJECT_PREFIX}rules.json"
+            case FileKind.RULE:
+                path = f"{self.PROJECT_PREFIX}rules/{name}.md"
+            case FileKind.AGENT:
+                path = f"{prefix}agents/{name}.md"
+            case FileKind.SKILL:
+                path = f"{prefix}skills/{name}/SKILL.md"
+            case FileKind.HOOK:
+                path = f"{self.PROJECT_PREFIX}hooks.json"
+            case _:
+                path = f"{self.PROJECT_PREFIX}mcp_config.json"
+        self.logger.debug("Antigravity path of %s %s is %s.", kind.value, name, path)
+        return path
+
+    def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
+        """Build the command of one headless run, with no tool option.
+
+        Args:
+            executable (str): The resolved executable.
+            request (AgentRequest): The request to run.
+            model (str): The model of the request's tier.
+
+        Returns:
+            HeadlessCommand: The command, run in the request's worktree.
+        """
+        self.logger.debug("Antigravity command built for model %s.", model)
+        arguments = [executable, self.PROMPT_OPTION, request.prompt, self.MODEL_OPTION, model, *self.FORMAT_OPTIONS]
+        return self._headless(arguments, request, "")

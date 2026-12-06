@@ -60,7 +60,7 @@ class TestConsoleOutput:
     @pytest.mark.parametrize("flag", ["--help", "--version"])
     @pytest.mark.parametrize("extra", COMMAND_CASES)
     def test_a_piped_command_writes_no_escape_and_no_lone_return(self, flag: str, extra: Dict[str, str]) -> None:
-        code = "from hscaffold.commands.hscaffold_command import HscaffoldCommand; HscaffoldCommand.main()"
+        code = "from hscaffold.commands.hscaffold import HscaffoldCommand; HscaffoldCommand.main()"
         result = self._run(["-c", code, flag], extra)
         assert result.returncode == 0, result.stderr
         assert b"\x1b" not in result.stdout

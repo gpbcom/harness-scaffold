@@ -11,9 +11,9 @@ from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.modules.lifecycle.upgrades.upgrade import Upgrade
 from hscaffold.terminal.consoles.console import TerminalConsole
-from tests.lifecycle.echo_adapter import EchoAdapter
+from tests.lifecycle.echo import EchoAdapter
 from tests.lifecycle.fixed_toolset import FixedToolset
-from tests.lifecycle.tty_probe import TtyProbe
+from tests.lifecycle.tty import TtyProbe
 
 INSTRUCTIONS_PATH = "CLAUDE.md"
 AGENT_PATH = ".claude/agents/planner.md"

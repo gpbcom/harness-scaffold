@@ -12,9 +12,9 @@ from hscaffold.models.ai_adapters.exceptions import SEAdapterScopeUnsupported
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from tests.contracts.ai_adapters.ai_adapter_contract import AiAdapterContract
-from tests.contracts.ai_adapters.fakes.fake_ai_tool_adapter import FakeAiToolAdapter
-from tests.contracts.ai_adapters.fakes.project_only_ai_tool_adapter import ProjectOnlyAiToolAdapter
-from tests.contracts.ai_adapters.fakes.silent_ai_tool_adapter import SilentAiToolAdapter
+from tests.contracts.ai_adapters.fakes.fake_ai_tool import FakeAiToolAdapter
+from tests.contracts.ai_adapters.fakes.project_only_ai_tool import ProjectOnlyAiToolAdapter
+from tests.contracts.ai_adapters.fakes.silent_ai_tool import SilentAiToolAdapter
 
 
 class TestAiAdapterContractFailures:

@@ -11,7 +11,7 @@ from hscaffold.models.lifecycle.previews.preview import ChangePreview
 from hscaffold.modules.lifecycle.previews.preview_screen import PreviewScreen
 from hscaffold.terminal.consoles.console import TerminalConsole
 from hscaffold.terminal.themes.enums import LineKind
-from tests.lifecycle.tty_probe import TtyProbe
+from tests.lifecycle.tty import TtyProbe
 
 MANIFEST = ".hscaffold/manifest.json"
 
@@ -34,7 +34,7 @@ def a_preview(
 
 def shown(preview: ChangePreview) -> str:
     probe = TtyProbe(interactive=False)
-    PreviewScreen(TerminalConsole(probe=probe)).display(preview, "upgrade")
+    PreviewScreen("upgrade", TerminalConsole(probe=probe)).display(preview)
     return probe.output.getvalue()
 
 

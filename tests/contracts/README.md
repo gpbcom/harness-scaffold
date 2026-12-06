@@ -35,7 +35,7 @@
 ## 🔭 Overview
 
 `tests/contracts/` holds the contract tests of the adapters. An adapter is the piece of code that lets the harness drive
-one AI coding tool. Every adapter subclasses `AiToolAdapter` ([`ai_tool_adapter.py`](../../src/hscaffold/adapters/ai/ai_tool_adapter.py)),
+one AI coding tool. Every adapter subclasses `AiToolAdapter` ([`ai_tool.py`](../../src/hscaffold/adapters/ai/ai_tool.py)),
 and the contract suite runs the same checks on each of them, so a new tool is accepted by the same rules as the others.
 The suite is run by the test runner only: it is not shipped in the engine. It sits beside the tests of the packages it
 checks, and it imports the engine but never the other way round.
@@ -106,9 +106,9 @@ The fakes are in [`fakes/`](ai_adapters/fakes/). None of them is a real tool, an
 
 | Fake | Role |
 | --- | --- |
-| [`fake_ai_tool_adapter.py`](ai_adapters/fakes/fake_ai_tool_adapter.py) (`FakeAiToolAdapter`) | The reference adapter. It is correct, implements the capabilities it claims and lists the others in `lacks()`, and every adapter is checked against it too. |
-| [`silent_ai_tool_adapter.py`](ai_adapters/fakes/silent_ai_tool_adapter.py) (`SilentAiToolAdapter`) | A broken adapter that neither implements a capability nor reports it lacking. The contract must refuse it. |
-| [`project_only_ai_tool_adapter.py`](ai_adapters/fakes/project_only_ai_tool_adapter.py) (`ProjectOnlyAiToolAdapter`) | An adapter whose tool has only the project scope. The suite checks that it refuses the global scope without writing. |
+| [`fake_ai_tool.py`](ai_adapters/fakes/fake_ai_tool.py) (`FakeAiToolAdapter`) | The reference adapter. It is correct, implements the capabilities it claims and lists the others in `lacks()`, and every adapter is checked against it too. |
+| [`silent_ai_tool.py`](ai_adapters/fakes/silent_ai_tool.py) (`SilentAiToolAdapter`) | A broken adapter that neither implements a capability nor reports it lacking. The contract must refuse it. |
+| [`project_only_ai_tool.py`](ai_adapters/fakes/project_only_ai_tool.py) (`ProjectOnlyAiToolAdapter`) | An adapter whose tool has only the project scope. The suite checks that it refuses the global scope without writing. |
 
 ### Adding an adapter to the suite
 
@@ -144,9 +144,9 @@ tests/contracts/
     ├── test_ai_adapter_contract.py             # TestAiAdapterContract: runs every check on every adapter
     ├── test_ai_adapter_contract_failures.py    # TestAiAdapterContractFailures: the broken fakes must fail
     └── fakes/                                  # The reference, silent and project-only adapters
-        ├── fake_ai_tool_adapter.py
-        ├── silent_ai_tool_adapter.py
-        └── project_only_ai_tool_adapter.py
+        ├── fake_ai_tool.py
+        ├── silent_ai_tool.py
+        └── project_only_ai_tool.py
 ```
 
 ## 🚀 Usage

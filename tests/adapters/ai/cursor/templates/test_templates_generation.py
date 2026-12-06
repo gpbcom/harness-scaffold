@@ -8,11 +8,11 @@ from typing import Dict, List, Tuple
 import yaml
 
 # First-party imports
-from hscaffold.adapters.ai.cursor import cursor_adapter
-from hscaffold.adapters.ai.cursor.cursor_adapter import CursorAdapter
+from hscaffold.adapters.ai.cursor import cursor
+from hscaffold.adapters.ai.cursor.cursor import CursorAdapter
 from hscaffold.managed.generations.generation import Generation
 from hscaffold.managed.manifests.manifest_file import ManifestFile
-from hscaffold.managed.templates.template_renderer import TemplateRenderer
+from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.managed.enums import ManagedFileKind
@@ -22,7 +22,7 @@ from hscaffold.models.managed.templates.template import Template
 
 class TestCursorTemplatesGeneration:
     def _renderer(self) -> TemplateRenderer:
-        folder = Path(cursor_adapter.__file__).parent / CursorAdapter.TEMPLATES_FOLDER
+        folder = Path(cursor.__file__).parent / CursorAdapter.TEMPLATES_FOLDER
         data: Dict[str, List[Dict[str, str]]] = yaml.safe_load((folder / "templates.yaml").read_text(encoding="utf-8"))
         return TemplateRenderer(
             [Template(id=entry["id"], version="1", path=folder / entry["file"]) for entry in data["templates"]]

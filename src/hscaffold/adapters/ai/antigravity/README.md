@@ -33,8 +33,8 @@
 
 Antigravity CLI replaced Gemini CLI for most users. This adapter lets a team that runs the harness with Antigravity CLI
 have every file the tool reads, at project scope and at global scope, and lets the engine start its headless runs. The
-class is `AntigravityAdapter` in [`antigravity_adapter.py`](antigravity_adapter.py), a subclass of
-[`AiToolAdapter`](../ai_tool_adapter.py) that sets its constants and writes the scope-specific methods.
+class is `AntigravityAdapter` in [`antigravity.py`](antigravity.py), a subclass of
+[`AiToolAdapter`](../ai_tool.py) that sets its constants and writes the scope-specific methods.
 
 It delivers [REQ-T05-08, Antigravity CLI](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md),
 which implements the interface [I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
@@ -90,16 +90,16 @@ flowchart LR
     adapter --> check[AntigravityRuleCheck]
 ```
 
-1. **Declare the scopes.** `scopes()` in [`antigravity_adapter.py`](antigravity_adapter.py) returns the project scope
+1. **Declare the scopes.** `scopes()` in [`antigravity.py`](antigravity.py) returns the project scope
    at `.`, with every kind of `PROJECT_KINDS`, and the global scope at `~/.gemini/config`, with the instructions, the
    agents and the skills (`GLOBAL_KINDS`).
-2. **Name each file.** `_files()` lists one `FileSpec` per row of `TEMPLATES`, with its kind, its path and its template,
+2. **Name each file.** The base class's `_files()` lists one `FileSpec` per row of `TEMPLATES`, with its kind, its path and its template,
    from [`templates/templates.yaml`](templates/templates.yaml). `_target_path()` gives the path: `.agents/` below the
    project, and nothing below the global root.
 3. **Build the headless command.** `_headless_command()` returns `agy -p <prompt> --model <tier model>
    --output-format json`, run in the request's worktree with no tool option. The tier models are `TIER_MODELS`:
    `gemini-2.5-pro`, `gemini-2.5-flash` and `gemini-2.5-flash-lite`.
-4. **Read the output.** `read_output()` hands the run to [`outputs/output_reader.py`](outputs/output_reader.py). An exit
+4. **Read the output.** `read_output()` hands the run to [`outputs/output.py`](outputs/output.py), a [`JsonEnvelopeReader`](../json_envelope.py) like the reader of the other Gemini-family tool,. An exit
    code other than zero, an empty output, an output that is not a JSON object, an error in the envelope or no text
    response raises `SEAdapterOutputUnreadable` with the advice to run the agent again.
 5. **Name the lacks.** `lacks()` lists four lacks, each with its replacement:
@@ -113,7 +113,7 @@ flowchart LR
 
    `ci_lacks()` adds one lack for CI: Antigravity CLI has no documented sign-in for CI, so no agent of this tool is
    started there, and the pipeline runs its checks without it.
-6. **Check the rule front matter.** [`rules/rule_check.py`](rules/rule_check.py) holds `AntigravityRuleCheck`. It reads
+6. **Check the rule front matter.** [`rules/rule.py`](rules/rule.py) holds `AntigravityRuleCheck`. It reads
    each file of `.agents/rules/` and names, as a warning, any file whose front matter Antigravity CLI would drop
    silently: a front matter that is not closed, not valid YAML, not a mapping, or that holds a key the tool does not
    read (REQ-T05-08, acceptance criterion 2).
@@ -149,11 +149,11 @@ src/hscaffold/adapters/ai/antigravity/
 ├── .graphify/                  # The code graph of this folder, drawn by readmes.py
 ├── README.md                   # This page
 ├── __init__.py                 # Package marker, no code
-├── antigravity_adapter.py      # AntigravityAdapter: scopes, files, headless command, lacks
+├── antigravity.py              # AntigravityAdapter: scopes, files, headless command, lacks
 ├── outputs/                    # The reader of the JSON envelope of agy -p
-│   └── output_reader.py        # AntigravityOutputReader: the output into an AgentOutput
+│   └── output.py               # AntigravityOutputReader: the output into an AgentOutput
 ├── rules/                      # The front matter check of the rule files
-│   └── rule_check.py           # AntigravityRuleCheck: names the rules that lose their front matter
+│   └── rule.py                 # AntigravityRuleCheck: names the rules that lose their front matter
 └── templates/                  # The text of each file the adapter writes
     ├── templates.yaml          # The index of the templates: ID, version, kind, file, scopes
     ├── AGENTS.md               # The instructions file

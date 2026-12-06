@@ -10,10 +10,10 @@ from typing import Callable, ClassVar, Dict, List, Tuple
 import pytest
 
 from hscaffold.terminal.consoles.console import TerminalConsole
-from hscaffold.terminal.lines.line_wrapper import LineWrapper
-from hscaffold.terminal.modes.mode_probe import ModeProbe
+from hscaffold.terminal.lines.line import LineWrapper
+from hscaffold.terminal.modes.mode import ModeProbe
 from hscaffold.terminal.progress.enums import StepState
-from hscaffold.terminal.progress.progress_tracker import ProgressTracker
+from hscaffold.terminal.progress.progress import ProgressTracker
 from hscaffold.terminal.prompts.choices.prompt_choice import ChoicePrompt
 from hscaffold.terminal.prompts.choices.prompt_multiple_choice import MultipleChoicePrompt
 from hscaffold.terminal.prompts.prompt_confirm import ConfirmPrompt

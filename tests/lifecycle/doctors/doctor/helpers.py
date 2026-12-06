@@ -12,9 +12,9 @@ from hscaffold.models.managed.enums import ManagedFileKind
 from hscaffold.models.managed.managed_files.managed_file import ManagedFile
 from hscaffold.modules.lifecycle.doctors.doctor import Doctor
 from hscaffold.terminal.consoles.console import TerminalConsole
-from tests.lifecycle.echo_adapter import EchoAdapter
+from tests.lifecycle.echo import EchoAdapter
 from tests.lifecycle.fixed_toolset import FixedToolset
-from tests.lifecycle.tty_probe import TtyProbe
+from tests.lifecycle.tty import TtyProbe
 
 VERSION = "1.2.3"
 HARNESS_YAML = (

@@ -37,7 +37,7 @@
 
 Claude Code reads its instructions from `CLAUDE.md`, its agents, skills and commands from `.claude/`, and its hooks and
 permissions from `.claude/settings.json`. This folder is the one place that knows those paths. It implements
-`ClaudeCodeAdapter`, a subclass of `AiToolAdapter` (see [`../ai_tool_adapter.py`](../ai_tool_adapter.py)), which the
+`ClaudeCodeAdapter`, a subclass of `AiToolAdapter` (see [`../ai_tool.py`](../ai_tool.py)), which the
 engine calls for three things:
 
 - the list of files to write at each scope, each with the template it is rendered from;
@@ -94,7 +94,7 @@ every project once.
 
 ```mermaid
 classDiagram
-    class AiToolAdapter {
+    class AiToolAdapter~OutputReaderT~ {
         <<abstract>>
         +scopes() List~ScopeSpec~
         +files(config, scope) List~FileSpec~
@@ -113,7 +113,10 @@ classDiagram
         +templates() List~Template~
         +scope_folder(scope, project_root, home_root) Path
         +file_in_force(kind, name, project_root, home_root) Path
-        +read_output(stdout, stderr, exit_code) AgentOutput
+        +_templates() List~Tuple~
+    }
+    class ClaudeCodeOutputReader {
+        +read(stdout, stderr, exit_code) AgentOutput
     }
     class Template {
         +id
@@ -125,6 +128,7 @@ classDiagram
     class ManifestFile
     class EntryPointScanner
     AiToolAdapter <|-- ClaudeCodeAdapter
+    ClaudeCodeAdapter --> ClaudeCodeOutputReader : output_reader
     ClaudeCodeAdapter ..> Template : lists the templates/ files
     TemplateRenderer ..> Template : renders each one
     Generation ..> TemplateRenderer : writes the batch
@@ -132,24 +136,28 @@ classDiagram
     EntryPointScanner ..> ClaudeCodeAdapter : finds it by hscaffold.ai_tools
 ```
 
-The adapter works in four steps, each one a method of [`claude_code_adapter.py`](claude_code_adapter.py):
+The adapter works in four steps, in [`claude_code.py`](claude_code.py) and the base class
+[`AiToolAdapter`](../ai_tool.py):
 
-1. **Declare the scopes.** `scopes` returns the project scope, rooted at `.`, with every project kind, and the global
+1. **Declare the scopes.** The base class's `scopes` returns, from `GLOBAL_ROOT` and the kinds, the project scope, rooted at `.`, with every project kind, and the global
    scope, rooted at `~/.claude`, with the instructions, agents, skills and commands kinds. The global kinds are
    declared, but only agents and skills have files there today.
-2. **List the files of a scope.** `_files` builds one `FileSpec` per file: the instructions, the settings and the rule
-   index at project scope only, then one agent file per name of `AGENT_NAMES` and one skill file per name of
-   `SKILL_NAMES`. `_target_path` gives each path (see the table below), and `_spec` gives it the template id
-   `claude-code/<name>` and the template version.
+2. **List the files of a scope.** `_templates` gives one row per file, with its template id `claude-code/<name>`:
+   the instructions, one agent file per name of `AGENT_NAMES`, one skill file per name of `SKILL_NAMES`, then the
+   settings, the rule index, the CI settings and the MCP servers. The base class's `_files` turns each row into a
+   `FileSpec`, leaves out the repository-only ones at global scope, and asks `_target_path` for each path (see the
+   table below).
 3. **Declare the templates.** `templates` maps each template id to its file in [`templates/`](templates/), and sorts
-   them by id. The engine renders them through [`TemplateRenderer`](../../../managed/templates/template_renderer.py),
+   them by id. The engine renders them through [`TemplateRenderer`](../../../managed/templates/template.py),
    with the values of `harness.yaml`, and writes them through [`Generation`](../../../managed/generations/generation.py),
    which creates a missing scope folder and its parents, so that a first global install writes `~/.claude`.
 4. **Run and read a headless command.** `_headless_command` builds `claude -p --model <model> --output-format json`,
    adds `--allowedTools` with the tool names of the request, and sends the prompt on the standard input, in the
-   worktree of the request. `read_output` reads the JSON object: the `result` text, the `structured_output` when it is
+   worktree of the request. `read_output` hands the output to
+   [`ClaudeCodeOutputReader`](outputs/output.py), an `AgentOutputReader` that reads the JSON object: the `result` text, the `structured_output` when it is
    there, and the tokens of each model from `modelUsage`. An error reported by the tool, or an output that is not JSON,
-   raises `SEAdapterOutputUnreadable` with the advice to run the agent again. The standard error is never logged.
+   raises `SEAdapterOutputUnreadable` with the advice to run the agent again. A failed exit code with a readable result
+   is only a warning. The standard error is never logged.
 
 `file_in_force` answers which file counts for a kind and a name: the project file when it exists, otherwise the global
 one, and only for the kinds the global scope holds ([BR-F3-04](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
@@ -265,7 +273,10 @@ src/hscaffold/adapters/ai/claude_code/
 ├── .graphify/                        # The code graph of this folder, drawn by readmes.py
 ├── README.md                         # This page
 ├── __init__.py                       # Makes the package importable
-├── claude_code_adapter.py            # ClaudeCodeAdapter: the paths, scopes, templates and headless command of Claude Code
+├── claude_code.py                    # ClaudeCodeAdapter: the paths, templates and headless command of Claude Code
+├── outputs/                          # The reader of the JSON output of claude -p
+│   ├── __init__.py                   # Makes the package importable
+│   └── output.py                     # ClaudeCodeOutputReader: the JSON object into an AgentOutput
 └── templates/                        # The files written into a project or a global scope
     ├── settings.json                 # The hooks, permissions and environment of the project scope
     ├── mcp.json                      # The MCP servers of the project, empty in the template
@@ -291,7 +302,7 @@ suite that every adapter must pass. Run them one folder at a time.
 ## 📖 Related documentation
 
 - [`../README.md`](../README.md): the AI coding tool adapters, one folder per tool.
-- [`../ai_tool_adapter.py`](../ai_tool_adapter.py): the abstract base class the adapter extends.
+- [`../ai_tool.py`](../ai_tool.py): the abstract base class the adapter extends.
 - [`../../../managed/README.md`](../../../managed/README.md): the templates, the generation and the manifest that write
   the files.
 - [T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),

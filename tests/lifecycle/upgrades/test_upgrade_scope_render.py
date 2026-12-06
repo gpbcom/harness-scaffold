@@ -16,7 +16,7 @@ from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.managed.enums import ManagedFileKind
 from hscaffold.modules.lifecycle.upgrades.upgrade_scope_render import ScopeRender
-from tests.lifecycle.echo_adapter import EchoAdapter
+from tests.lifecycle.echo import EchoAdapter
 from tests.lifecycle.fixed_toolset import FixedToolset
 
 

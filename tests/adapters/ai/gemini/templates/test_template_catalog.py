@@ -9,17 +9,17 @@ import pytest
 import yaml
 from pydantic import JsonValue
 
-from hscaffold.adapters.ai.gemini import gemini_adapter
-from hscaffold.adapters.ai.gemini.gemini_adapter import GeminiAdapter
+from hscaffold.adapters.ai.gemini import gemini
+from hscaffold.adapters.ai.gemini.gemini import GeminiAdapter
 from hscaffold.managed.exceptions import SETemplateVariableMissing
-from hscaffold.managed.templates.template_renderer import TemplateRenderer
+from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.agent_runs.enums import AgentTier, AgentTool
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.managed.templates.template import Template
 
 
 class TestTemplateCatalog:
-    FOLDER = Path(gemini_adapter.__file__).parent / GeminiAdapter.TEMPLATES_FOLDER
+    FOLDER = Path(gemini.__file__).parent / GeminiAdapter.TEMPLATES_FOLDER
 
     def _entries(self) -> List[Dict[str, JsonValue]]:
         data = yaml.safe_load((self.FOLDER / "templates.yaml").read_text(encoding="utf-8"))

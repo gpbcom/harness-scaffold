@@ -7,8 +7,8 @@ from typing import Callable, ClassVar, List, Pattern, Tuple
 import pytest
 
 from hscaffold.terminal.consoles.console import TerminalConsole
-from hscaffold.terminal.lines.line_wrapper import LineWrapper
-from hscaffold.terminal.modes.mode_probe import ModeProbe
+from hscaffold.terminal.lines.line import LineWrapper
+from hscaffold.terminal.modes.mode import ModeProbe
 from hscaffold.terminal.themes.enums import LineKind
 from hscaffold.terminal.themes.theme import Theme
 

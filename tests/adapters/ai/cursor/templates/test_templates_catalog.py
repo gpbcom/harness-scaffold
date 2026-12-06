@@ -10,8 +10,8 @@ import yaml
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapters.ai.cursor import cursor_adapter
-from hscaffold.adapters.ai.cursor.cursor_adapter import CursorAdapter
+from hscaffold.adapters.ai.cursor import cursor
+from hscaffold.adapters.ai.cursor.cursor import CursorAdapter
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 
@@ -34,7 +34,7 @@ class TestCursorTemplatesCatalog:
     }
 
     def _folder(self) -> Path:
-        return Path(cursor_adapter.__file__).parent / CursorAdapter.TEMPLATES_FOLDER
+        return Path(cursor.__file__).parent / CursorAdapter.TEMPLATES_FOLDER
 
     def _entries(self) -> List[Dict[str, JsonValue]]:
         data = yaml.safe_load((self._folder() / "templates.yaml").read_text(encoding="utf-8"))
@@ -44,11 +44,11 @@ class TestCursorTemplatesCatalog:
     def test_the_catalogue_lists_the_13_templates_in_order(self) -> None:
         entries = self._entries()
         assert len(entries) == 13
-        assert [entry["id"] for entry in entries] == [row[3] for row in CursorAdapter.TEMPLATES]
+        assert [entry["id"] for entry in entries] == [row[2] for row in CursorAdapter.TEMPLATES]
 
     @pytest.mark.parametrize("index", range(13))
     def test_an_entry_equals_its_row_of_the_adapter(self, index: int) -> None:
-        kind, name, _path, template_id, repository_only = CursorAdapter.TEMPLATES[index]
+        kind, name, template_id, repository_only = CursorAdapter.TEMPLATES[index]
         entry = self._entries()[index]
         assert entry["id"] == template_id
         assert entry["kind"] == kind.value

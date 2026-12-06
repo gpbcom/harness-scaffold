@@ -12,8 +12,8 @@ from rich.table import Table
 from rich.text import Text
 
 # First-party imports
-from hscaffold.terminal.lines.line_wrapper import LineWrapper
-from hscaffold.terminal.modes.mode_probe import ModeProbe
+from hscaffold.terminal.lines.line import LineWrapper
+from hscaffold.terminal.modes.mode import ModeProbe
 from hscaffold.terminal.themes.enums import LineKind, ThemeRole
 from hscaffold.terminal.themes.theme import Theme
 

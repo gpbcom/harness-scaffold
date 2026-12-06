@@ -26,6 +26,10 @@ class StalePlanPaths:
         TICKETS_FOLDER (str): The folder of the tickets' documents, which the workflow writes itself.
         STATE_INTEGRATED (str): The key of a ticket's state that lists its integrated tasks.
         HARNESS_AREAS (Tuple[str, ...]): The folders of the harness and of its tests.
+        GENERATED_AREAS (Tuple[str, ...]): The folders of the harness that the product writes into a project it
+            scaffolds.
+        DESCRIBING_FIELDS (Tuple[str, ...]): The fields of a task that describe its work, rather than run commands
+            in the repository.
         PACKAGE_FOLDERS (Tuple[str, ...]): The folders every package holds, which a path relative to its package
             starts with.
         reader (PlanReader): Reads the task graph.
@@ -57,6 +61,10 @@ class StalePlanPaths:
         - **A task of the harness reads the product's paths as the data of its fixtures** (``backend/services/x``
           built in ``tmp_path``): when every file of a task is in ``HARNESS_AREAS``, only the paths it cites in those
           areas are read.
+        - **A task of the product reads the harness paths as the files it generates** (the ``FileSpec`` of an
+          adapter, ``path=".claude/rules/index.md"``): when no file of a task is in ``HARNESS_AREAS``, a path it
+          cites in ``GENERATED_AREAS`` in its ``brief`` or its ``interface`` is not read. Its ``done_when`` still is,
+          since a command runs in this repository (T1.06, 2026-12-06).
     """
 
     DESCRIBING_FILE: ClassVar[str] = "README.md"
@@ -64,6 +72,8 @@ class StalePlanPaths:
     TICKETS_FOLDER: ClassVar[str] = "docs/tickets"
     STATE_INTEGRATED: ClassVar[str] = "integrated"
     HARNESS_AREAS: ClassVar[Tuple[str, ...]] = (".claude", ".github", "tests/harness", "tests/ci", "tests/conventions")
+    GENERATED_AREAS: ClassVar[Tuple[str, ...]] = (".claude", ".github")
+    DESCRIBING_FIELDS: ClassVar[Tuple[str, ...]] = ("brief", "interface")
     PACKAGE_FOLDERS: ClassVar[Tuple[str, ...]] = ("conf", "src", "tests", "e2e")
 
     def __init__(
@@ -186,6 +196,25 @@ class StalePlanPaths:
         """
         return any(path == area or path.startswith(area + "/") for area in self.HARNESS_AREAS)
 
+    def _generated(self, reference: PathReference, product: bool) -> bool:
+        """Tell whether a product task cites a path as a file the product writes into a project it scaffolds.
+
+        Args:
+            reference (PathReference): The cited path.
+            product (bool): Whether no file of the task is in the harness.
+
+        Returns:
+            bool: ``True`` when the path is in ``GENERATED_AREAS`` and cited in a field of ``DESCRIBING_FIELDS``.
+        """
+        generated = (
+            product
+            and reference.field in self.DESCRIBING_FIELDS
+            and any(reference.path == area or reference.path.startswith(area + "/") for area in self.GENERATED_AREAS)
+        )
+        if generated:
+            self.logger.debug("%s is a file the product writes: not read.", reference.path)
+        return generated
+
     def _relative_to_a_package(self, path: str, paths: RepositoryPaths) -> bool:
         """Tell whether a path reads as relative to a package rather than to the root (``tests/locales``).
 
@@ -285,9 +314,11 @@ class StalePlanPaths:
             if task_id in skipped:
                 continue
             seen: Set[Tuple[str, str]] = set()
-            harness = bool(self._entries(task)) and all(self._in_harness(entry) for entry in self._entries(task))
+            owned = self._entries(task)
+            harness = bool(owned) and all(self._in_harness(entry) for entry in owned)
+            product = bool(owned) and not any(self._in_harness(entry) for entry in owned)
             for reference in self.references.references(task, ticket, roots):
-                if harness and not self._in_harness(reference.path):
+                if (harness and not self._in_harness(reference.path)) or self._generated(reference, product):
                     continue
                 problem = self._reference_problem(reference, entries, paths, own_folder)
                 if problem and (reference.path, reference.field) not in seen:

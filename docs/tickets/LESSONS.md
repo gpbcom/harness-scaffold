@@ -73,6 +73,7 @@ happened, so that each problem is closed once and never met twice
 | [L-71](#l-71) | 2026-12-04 | A file no task owned stopped the run for a plan change | 🟢 Closed |
 | [L-72](#l-72) | 2026-12-04 | A plan check_plan.py refuses is left as it is, and shown as planned | 🟢 Closed |
 | [L-73](#l-73) | 2026-12-06 | Files of one entity spread over sibling folders passed every check | 🟢 Closed |
+| [L-74](#l-74) | 2026-12-06 | The run gate read the harness files an adapter generates as stale paths of this repository | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -771,3 +772,19 @@ happened, so that each problem is closed once and never met twice
   reports/) before its push, and manifests/ now holds entries/.
 - **Test:** `tests/conventions/test_repository_conventions.py`
 - **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)
+
+### <a id="l-74"></a>L-74: The run gate read the harness files an adapter generates as stale paths of this repository
+
+- **Status:** 🟢 Closed
+- **Seen:** T1.06, 2026-12-06
+- **What happened:** T1.06's approved plan stopped at the run gate: seven tasks cite .claude/rules/index.md, the
+  FileSpec path the Claude Code adapter writes into a project it scaffolds, and check_plan_paths.py reported it as a
+  path that does not exist and that no task creates. Its neighbours .claude/settings.json and CLAUDE.md passed only
+  because this repository has them.
+- **Cause:** The stale-paths check reads every path whose first folder is at the root as a path of this repository. A
+  harness task already reads the product's paths as the data of its fixtures, but a product task had no mirror rule, and
+  Harness-Scaffold's product writes .claude/ and .github/ into the projects it scaffolds.
+- **Fix:** When no file of a task is in the harness, a path it cites under .claude/ or .github/ in its brief or its
+  interface is the product's data and is not read; its done_when still is, since its commands run in this repository.
+- **Test:** `tests/harness/plan_paths/test_stale_plan_paths.py`
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)

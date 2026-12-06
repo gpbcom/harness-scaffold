@@ -99,3 +99,26 @@ class TestStalePlanPaths:
         write_plan(tmp_path, [a_task("K02", "Extend backend/devops/src/erp_devops/api/audit_router.py.")])
         result = run_check(tmp_path)
         assert (result.returncode, result.stdout) == (0, "")
+
+    def test_t1_06_a_product_task_reads_the_harness_paths_it_generates_as_its_data(self, tmp_path: Path) -> None:
+        brief = (
+            'List `FileSpec(kind=RULE, path=".claude/rules/index.md", template="claude-code/rules/index")`, '
+            "then `.claude/settings.json` and `.github/workflows/hscaffold.yml`, with their kinds."
+        )
+        task = a_task("K02", brief, files=["tests/adapters/ai/claude_code/test_claude_code_adapter_files.py"])
+        task["interface"] = 'The rules index is `path=".claude/rules/index.md"` in the project the adapter writes.'
+        write_plan(make_tree(tmp_path), [task])
+        result = run_check(tmp_path)
+        assert (result.returncode, result.stdout) == (0, "")
+
+    def test_a_product_task_still_runs_its_done_when_commands_against_the_repository(self, tmp_path: Path) -> None:
+        done_when = "`python3 .claude/scripts/rules/index.py check` prints nothing."
+        files = ["tests/adapters/ai/claude_code/test_claude_code_adapter_files.py"]
+        write_plan(make_tree(tmp_path), [a_task("K02", "Do it.", files=files, done_when=done_when)])
+        assert "K02: its done_when cites .claude/scripts/rules/index.py" in run_check(tmp_path).stdout
+
+    def test_a_harness_task_still_reads_the_harness_paths_it_cites(self, tmp_path: Path) -> None:
+        brief = "Extend .claude/scripts/rules/index.py with the new rule."
+        files = [".claude/scripts/rules/rule_index.py"]
+        write_plan(make_tree(tmp_path), [a_task("K02", brief, files=files)])
+        assert "K02: its brief cites .claude/scripts/rules/index.py" in run_check(tmp_path).stdout

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import ClassVar, Dict, Optional
 
 # First-party imports
@@ -42,7 +42,8 @@ class DriftReportPrinter(TerminalView[DriftReport]):
             console (Optional[TerminalConsole]): The console to write to, or ``None`` for a new one.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
-        super().__init__(console, logger)
+        super().__init__(console)
+        self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Publicly Exposed Methods #

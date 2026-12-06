@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import Annotated, Callable, ClassVar, Optional
 
 # Third-party imports
@@ -25,6 +25,7 @@ class DoctorCommand(LifecycleCommand):
         DRIFT_ONLY_HELP (str): Help of the ``--drift-only`` option.
         version (PackageVersion): Reader of the installed version.
         toolset (Optional[Toolset]): Toolset to use, ``None`` lets the doctor build its own.
+        logger (Logger): Logger instance.
     """
 
     NAME: ClassVar[str] = "doctor"
@@ -45,7 +46,8 @@ class DoctorCommand(LifecycleCommand):
             toolset (Optional[Toolset]): Toolset to use, kept as given.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
-        super().__init__(logger)
+        super().__init__()
+        self.logger = logger if logger else getLogger(__name__)
         self.version = version or PackageVersion()
         self.toolset = toolset
 

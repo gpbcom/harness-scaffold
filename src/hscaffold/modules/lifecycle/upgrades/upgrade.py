@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional, Sequence, Set, Tuple
 
@@ -87,7 +87,8 @@ class Upgrade(LifecycleFlow):
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
-        super().__init__(roots, scope, console, logger)
+        super().__init__(roots, scope, console)
+        self.logger = logger if logger else getLogger(__name__)
         self.engine_version = engine_version
         self.dry_run = dry_run
         self.assume_yes = assume_yes

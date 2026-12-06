@@ -1,7 +1,7 @@
 # Graph Report - runnables
 
 ## Corpus Check
-- 6 files · ~684 words
+- 6 files · ~700 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

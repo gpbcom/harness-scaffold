@@ -32,6 +32,7 @@ exclude_docs: |
   /harness/
   /INTERVIEW.md
   /BENCHMARK.md
+  /PAID-QUOTAS.md
 nav:
   - Home: index.md
   - User manual:

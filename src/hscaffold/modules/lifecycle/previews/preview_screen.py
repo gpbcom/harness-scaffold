@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
@@ -55,7 +55,8 @@ class PreviewScreen(TerminalView[ChangePreview]):
             console (Optional[TerminalConsole]): The console, a new one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
-        super().__init__(console, logger)
+        super().__init__(console)
+        self.logger = logger if logger else getLogger(__name__)
         self.command = command
 
     ############################

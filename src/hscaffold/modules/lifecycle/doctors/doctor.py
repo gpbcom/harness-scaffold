@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
 
@@ -74,7 +74,8 @@ class Doctor(LifecycleFlow):
             console (Optional[TerminalConsole]): The console to print through, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
-        super().__init__(roots, scope, console, logger)
+        super().__init__(roots, scope, console)
+        self.logger = logger if logger else getLogger(__name__)
         self.engine_version = engine_version
         self.drift_only = drift_only
         self.toolset = toolset if toolset else Toolset()

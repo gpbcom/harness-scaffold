@@ -1,7 +1,7 @@
 # Graph Report - codex
 
 ## Corpus Check
-- 5 files · ~1,685 words
+- 5 files · ~1,708 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

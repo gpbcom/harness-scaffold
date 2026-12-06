@@ -1,7 +1,7 @@
 # Graph Report - hscaffold
 
 ## Corpus Check
-- 315 files · ~60,752 words
+- 315 files · ~60,981 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 
@@ -60,6 +60,7 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
             project scope.
         INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``CLAUDE.md`` and ``.claude``.
         output_reader (ClaudeCodeOutputReader): The reader of the output of a headless run.
+        logger (Logger): Logger instance.
 
     Notes:
         - Claude Code lacks nothing, so ``LACKS`` stays empty.
@@ -189,7 +190,8 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
             executable (Optional[str]): The executable to run, looked up on ``PATH`` by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
-        super().__init__(executable, logger)
+        super().__init__(executable)
+        self.logger = logger if logger else getLogger(__name__)
         self.output_reader = ClaudeCodeOutputReader()
 
     ############################

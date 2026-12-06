@@ -127,7 +127,8 @@ src/hscaffold/runnables/
 ```python
 class ImportJob(Runnable):
     def __init__(self, source: Path, logger: Optional[Logger] = None) -> None:
-        super().__init__(logger)
+        super().__init__()
+        self.logger = logger if logger else getLogger(__name__)
         self.source = source
         self.imported_count = 0
 
@@ -138,7 +139,8 @@ class ImportJob(Runnable):
 
 class ImportJobFactory(RunnableFactory[ImportJob]):
     def __init__(self, source: Path, logger: Optional[Logger] = None) -> None:
-        super().__init__(logger)
+        super().__init__()
+        self.logger = logger if logger else getLogger(__name__)
         self.source = source
 
     def create(self) -> ImportJob:

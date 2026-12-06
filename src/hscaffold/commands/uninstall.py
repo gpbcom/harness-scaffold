@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import Annotated, Callable, ClassVar, Optional
 
 # Third-party imports
@@ -23,6 +23,7 @@ class UninstallCommand(LifecycleCommand):
         DRY_RUN_HELP (str): Help of the ``--dry-run`` option.
         YES_HELP (str): Help of the ``--yes`` option.
         PURGE_HELP (str): Help of the ``--purge-overrides`` option.
+        logger (Logger): Logger instance.
     """
 
     NAME: ClassVar[str] = "uninstall"
@@ -38,7 +39,8 @@ class UninstallCommand(LifecycleCommand):
         Args:
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
-        super().__init__(logger)
+        super().__init__()
+        self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Publicly Exposed Methods #

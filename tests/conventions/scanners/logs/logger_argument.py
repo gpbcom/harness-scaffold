@@ -7,7 +7,10 @@ from tests.conventions.scanners.logs.log import LogScanner
 
 
 class LoggerArgumentScanner(LogScanner):
-    """A class that logs takes the logger as its last constructor argument, annotated and defaulted as the rule says."""
+    """A class that logs takes the logger as its last constructor argument and stores it itself, as the rule says.
+
+    The base class is never given the logger: each class makes its own (``logger-not-passed``).
+    """
 
     ASSIGNMENT: ClassVar[str] = "self.logger = logger if logger else getLogger(__name__)"
     ANNOTATION: ClassVar[str] = "Optional[Logger]"
@@ -36,20 +39,9 @@ class LoggerArgumentScanner(LogScanner):
             annotation = ast.unparse(logger.annotation) if logger.annotation is not None else ""
             if annotation != self.ANNOTATION:
                 reasons.append(f"the logger must be annotated {self.ANNOTATION}")
-        stores = any(
-            (isinstance(c, ast.Assign) and ast.unparse(c) == self.ASSIGNMENT)
-            or (
-                isinstance(c, ast.Call)
-                and isinstance(c.func, ast.Attribute)
-                and c.func.attr == "__init__"
-                and ast.unparse(c.func.value) == "super()"
-                and bool(c.args or c.keywords)
-                and ast.unparse(c.keywords[-1].value if c.keywords else c.args[-1]) == "logger"
-            )
-            for c in ast.walk(init)
-        )
+        stores = any(isinstance(c, ast.Assign) and ast.unparse(c) == self.ASSIGNMENT for c in ast.walk(init))
         if not stores:
-            reasons.append(f"__init__ must contain {self.ASSIGNMENT!r} or pass logger last to super().__init__")
+            reasons.append(f"__init__ must contain {self.ASSIGNMENT!r}")
         return reasons
 
     def breaches(self) -> List[str]:

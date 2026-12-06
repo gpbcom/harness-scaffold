@@ -1,7 +1,7 @@
 # Graph Report - lifecycle
 
 ## Corpus Check
-- 19 files · ~7,530 words
+- 19 files · ~7,565 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

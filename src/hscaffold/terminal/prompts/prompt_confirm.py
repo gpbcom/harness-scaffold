@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger
+from logging import Logger, getLogger
 from typing import Optional
 
 # First-party imports
@@ -16,6 +16,7 @@ class ConfirmPrompt(Prompt[ConfirmAnswer]):
 
     Attributes:
         default (bool): Whether an empty line means yes.
+        logger (Logger): Logger instance.
     """
 
     def __init__(
@@ -37,7 +38,8 @@ class ConfirmPrompt(Prompt[ConfirmAnswer]):
             help_text (Optional[str]): The help line, ``None`` for none.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
-        super().__init__(console, question, answer_from, help_text, logger)
+        super().__init__(console, question, answer_from, help_text)
+        self.logger = logger if logger else getLogger(__name__)
         self.default = default
 
     ############################

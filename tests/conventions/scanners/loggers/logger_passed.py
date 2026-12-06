@@ -9,15 +9,8 @@ from tests.conventions.base.rule import RuleScanner
 class LoggerPassedScanner(RuleScanner):
     """Code of ``src/`` never passes a logger when it creates a class: each class makes its own.
 
-    A constructor still hands its own ``logger`` parameter to ``super().__init__``.
+    ``super().__init__`` is no exception: a constructor stores its own ``logger`` and never hands it to its base.
     """
-
-    def _is_super_init(self, call: ast.Call) -> bool:
-        return (
-            isinstance(call.func, ast.Attribute)
-            and call.func.attr == "__init__"
-            and ast.unparse(call.func.value) == "super()"
-        )
 
     def _is_logger(self, node: ast.expr) -> bool:
         if isinstance(node, ast.Name):
@@ -28,7 +21,7 @@ class LoggerPassedScanner(RuleScanner):
         found: List[str] = []
         for path in self.source_files():
             for node in ast.walk(self.parse(path)):
-                if not isinstance(node, ast.Call) or self._is_super_init(node):
+                if not isinstance(node, ast.Call):
                     continue
                 passed = any(keyword.arg == "logger" for keyword in node.keywords) or any(
                     self._is_logger(argument) for argument in node.args

@@ -37,6 +37,9 @@ of its name (see "Tests" below).
 `modules/` and `packs/`, the third below `adapters/`. Its own files are about no entity; a folder below it is one,
 its parts in sub-folders (`manifests/entries/`).
 
+**Loggers:** a class that logs stores its own logger, `self.logger = logger if logger else getLogger(__name__)`,
+and never hands it to `super().__init__`: its base makes its own, so each class logs under its own module's name.
+
 **Exceptions:** the roots of the hierarchy, `SEException`, `SEError` and `SEInvalidModelException`, are the only
 exceptions that fit no grouped file, in `src/hscaffold/exceptions/base_exceptions.py` only.
 
@@ -82,8 +85,8 @@ temporary tree as `.py` so that no tool reads them as code, fails it exactly onc
 | `docstring-sections` | Docstrings: after the summary line, only Google sections | `scanners/docstrings/docstring_section.py` | `fixtures/docstring-sections/` |
 | `docstring-completeness` | Docstrings: every parameter in `Args:`, `Returns:` and `Raises:` where they apply | `scanners/docstrings/docstring_completeness.py` | `fixtures/docstring-completeness/` |
 | `attribute-docs` | Docstrings: `Attributes:` lists every attribute, constants included | `scanners/docstrings/attribute_docstring.py` | `fixtures/attribute-docs/` |
-| `logger-argument` | Logging: a class that logs takes its logger as its last argument | `scanners/logs/logger_argument.py` | `fixtures/logger-argument/` |
-| `logger-not-passed` | Logging: `src/` never passes a logger when it creates a class | `scanners/loggers/logger_passed.py` | `fixtures/logger-not-passed/` |
+| `logger-argument` | Logging: a class that logs takes its logger as its last argument and stores it itself | `scanners/logs/logger_argument.py` | `fixtures/logger-argument/` |
+| `logger-not-passed` | Logging: `src/` never passes a logger when it creates a class, nor to `super().__init__` | `scanners/loggers/logger_passed.py` | `fixtures/logger-not-passed/` |
 | `lazy-log` | Logging: lazy arguments, never an f-string | `scanners/logs/lazy_log.py` | `fixtures/lazy-log/` |
 | `raise-log` | Logging: log at `ERROR` just before each `raise` | `scanners/logs/raise_log.py` | `fixtures/raise-log/` |
 | `message-lines` | Messages: one sentence per line, the first ending with `# noqa: E501` | `scanners/messages/message_line.py` | `fixtures/message-lines/` |

@@ -1,0 +1,2 @@
+description = "Plan a ticket as a task graph."
+prompt = "Plan the ticket given after this prompt. Write its plan and stop for the approval of a person."

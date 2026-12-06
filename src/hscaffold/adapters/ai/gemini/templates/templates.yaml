@@ -1,0 +1,50 @@
+templates:
+  - id: gemini-instructions
+    version: "1"
+    kind: instructions
+    name: gemini
+    file: GEMINI.md
+    repository-only: false
+    scopes: [project, global]
+  - id: gemini-settings
+    version: "1"
+    kind: permissions
+    name: settings
+    file: settings.json
+    repository-only: true
+    scopes: [project]
+  - id: gemini-agent-planner
+    version: "1"
+    kind: agent
+    name: planner
+    file: agents/planner.md
+    repository-only: false
+    scopes: [project, global]
+  - id: gemini-agent-implementer
+    version: "1"
+    kind: agent
+    name: implementer
+    file: agents/implementer.md
+    repository-only: false
+    scopes: [project, global]
+  - id: gemini-skill-hscaffold
+    version: "1"
+    kind: skill
+    name: hscaffold
+    file: skills/hscaffold/SKILL.md
+    repository-only: false
+    scopes: [project, global]
+  - id: gemini-command-ticket-plan
+    version: "1"
+    kind: command
+    name: ticket-plan
+    file: commands/ticket-plan.toml
+    repository-only: false
+    scopes: [project, global]
+  - id: gemini-command-ticket-run
+    version: "1"
+    kind: command
+    name: ticket-run
+    file: commands/ticket-run.toml
+    repository-only: false
+    scopes: [project, global]

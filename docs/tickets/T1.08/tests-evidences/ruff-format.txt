@@ -1,0 +1,5 @@
+$ uv run ruff format --check src/hscaffold/adapters/ai/gemini/gemini_adapter.py src/hscaffold/adapters/ai/gemini/outputs/__init__.py src/hscaffold/adapters/ai/gemini/outputs/output_reader.py tests/adapters/ai/gemini/gemini_adapter/test_gemini_adapter_contract.py tests/adapters/ai/gemini/gemini_adapter/test_gemini_adapter_files.py tests/adapters/ai/gemini/gemini_adapter/test_gemini_adapter_headless.py tests/adapters/ai/gemini/gemini_adapter/test_gemini_adapter_lacks.py tests/adapters/ai/gemini/gemini_adapter/test_gemini_adapter_scopes.py tests/adapters/ai/gemini/outputs/test_output_reader.py tests/adapters/ai/gemini/templates/test_template_catalog.py tests/adapters/ai/gemini/templates/test_template_generation.py
+(cwd ., on the ticket's own files only)
+
+11 files already formatted
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/simple-erp/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead

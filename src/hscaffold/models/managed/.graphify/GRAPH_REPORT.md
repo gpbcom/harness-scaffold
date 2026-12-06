@@ -1,24 +1,23 @@
 # Graph Report - managed
 
 ## Corpus Check
-- 39 files · ~4,863 words
+- 39 files · ~4,944 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 291 nodes · 369 edges · 35 communities (8 shown, 27 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 3 edges (avg confidence: 0.95)
+- 291 nodes · 371 edges · 34 communities (9 shown, 25 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 4 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - Manifest
+- DriftFinding
 - SEInvalidManagedFileException
 - ManagedFile
-- DriftFinding
 - hscaffold_exceptions
 - SEInvalidManifestException
 - OverrideReport
 - ManagedFileKind
-- DriftReport
 - SEInvalidOverrideReportException
 - Template
 - Override
@@ -33,30 +32,34 @@
 3. `DriftFinding` - 10 edges
 4. `SEInvalidManagedFileException` - 9 edges
 5. `SEInvalidManifestException` - 9 edges
-6. `OverrideReport` - 8 edges
-7. `DriftReport` - 7 edges
-8. `SEInvalidOverrideReportException` - 7 edges
-9. `DriftState` - 6 edges
+6. `DriftReport` - 8 edges
+7. `OverrideReport` - 8 edges
+8. `DriftState` - 7 edges
+9. `SEInvalidOverrideReportException` - 7 edges
 10. `SEInvalidDriftFindingException` - 6 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `ManifestEntry` --inherits--> `ManagedFile`  [EXTRACTED]
   manifests/entries/manifest_entry.py → managed_files/managed_file.py
-- `DriftReport` --uses--> `DriftFinding`  [INFERRED]
-  drift/reports/drift_report.py → drift/findings/drift_finding.py
 - `SEInvalidManifestEntryException` --inherits--> `SEInvalidManagedFileException`  [EXTRACTED]
   manifests/entries/exceptions/manifest_entry_exceptions.py → managed_files/exceptions/managed_file_exceptions.py
 - `DriftFinding` --uses--> `DriftState`  [INFERRED]
   drift/findings/drift_finding.py → drift/findings/enums.py
-- `Manifest` --uses--> `ManifestEntry`  [INFERRED]
-  manifests/manifest.py → manifests/entries/manifest_entry.py
+- `DriftReport` --uses--> `DriftFinding`  [INFERRED]
+  drift/reports/drift_report.py → drift/findings/drift_finding.py
+- `DriftReport` --uses--> `DriftState`  [INFERRED]
+  drift/reports/drift_report.py → drift/findings/enums.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (35 total, 27 thin omitted)
+## Communities (34 total, 25 thin omitted)
 
-### Community 2 - "SEInvalidManagedFileException"
+### Community 1 - "DriftFinding"
+Cohesion: 0.10
+Nodes (3): DriftFinding, DriftState, DriftReport
+
+### Community 3 - "SEInvalidManagedFileException"
 Cohesion: 0.13
 Nodes (8): SEInvalidManagedFileException, SEManagedFileInvalidKind, SEManagedFileInvalidOverride, SEManagedFileInvalidPath, SEManagedFileInvalidTemplate, SEManagedFileInvalidTool, SEInvalidManifestEntryException, SEManifestEntryInvalidHash
 
@@ -72,36 +75,38 @@ Nodes (7): SEInvalidManifestException, SEManifestDuplicatePath, SEManifestInvali
 Cohesion: 0.16
 Nodes (3): ManagedFileKind, OverrideFormat, OverrideMode
 
-### Community 10 - "SEInvalidOverrideReportException"
+### Community 9 - "SEInvalidOverrideReportException"
 Cohesion: 0.23
 Nodes (5): SEInvalidOverrideReportException, SEOverrideReportInvalidApplied, SEOverrideReportInvalidMerged, SEOverrideReportInvalidOrphans, SEOverrideReportInvalidSkipped
 
-### Community 14 - "SEInvalidOverrideException"
+### Community 13 - "SEInvalidOverrideException"
 Cohesion: 0.27
 Nodes (4): SEInvalidOverrideException, SEOverrideInvalidContent, SEOverrideInvalidMode, SEOverrideInvalidPath
 
-### Community 15 - "SEInvalidRenderedFileException"
+### Community 14 - "SEInvalidRenderedFileException"
 Cohesion: 0.27
 Nodes (4): SEInvalidRenderedFileException, SERenderedFileInvalidTemplateId, SERenderedFileInvalidTemplateVersion, SERenderedFileInvalidText
 
-### Community 16 - "SEInvalidTemplateException"
+### Community 15 - "SEInvalidTemplateException"
 Cohesion: 0.27
 Nodes (4): SEInvalidTemplateException, SETemplateInvalidId, SETemplateInvalidPath, SETemplateInvalidVersion
 
 ## Knowledge Gaps
-- **27 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **25 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `ManagedFile` connect `ManagedFile` to `Manifest`, `pydantic`?**
-  _High betweenness centrality (0.168) - this node is a cross-community bridge._
+  _High betweenness centrality (0.167) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `DriftFinding` (e.g. with `DriftState` and `DriftReport`) actually correct?**
   _`DriftFinding` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Manifest` be split into smaller, more focused modules?**
   _Cohesion score 0.09359605911330049 - nodes in this community are weakly interconnected._
+- **Should `DriftFinding` be split into smaller, more focused modules?**
+  _Cohesion score 0.0960591133004926 - nodes in this community are weakly interconnected._
 - **Should `pydantic` be split into smaller, more focused modules?**
-  _Cohesion score 0.09259259259259259 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09523809523809523 - nodes in this community are weakly interconnected._
 - **Should `SEInvalidManagedFileException` be split into smaller, more focused modules?**
   _Cohesion score 0.13157894736842105 - nodes in this community are weakly interconnected._
 - **Should `hscaffold_exceptions` be split into smaller, more focused modules?**

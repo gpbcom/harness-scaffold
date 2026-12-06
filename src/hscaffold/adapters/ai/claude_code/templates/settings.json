@@ -1,5 +1,17 @@
 {
-  "permissions": {},
+  "permissions": {
+    "allow": [
+      "Bash(hscaffold doctor)"
+    ],
+    "deny": [
+      "Bash(git commit:*)",
+      "Bash(git merge:*)",
+      "Bash(git rebase:*)",
+      "Bash(git stash:*)",
+      "Bash(git reset:*)",
+      "Bash(git push:*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -52,5 +64,14 @@
         ]
       }
     ]
+  },
+  "env": {
+    "BASH_DEFAULT_TIMEOUT_MS": "7200000",
+    "BASH_MAX_TIMEOUT_MS": "7200000",
+    "HSCAFFOLD_WORKTREE_BASE": ".claude/worktrees"
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "hscaffold status-line"
   }
 }

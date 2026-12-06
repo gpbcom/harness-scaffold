@@ -16,8 +16,8 @@
 
 > [!NOTE]
 > **Status:** the adapter is written by T1.08 (tasks K07 to K10). Its declarations, its templates and its output reader
-> are in this folder. It is not yet registered under the `hscaffold.ai_tools` entry point of
-> [`pyproject.toml`](../../../../../pyproject.toml): T1.11 adds that registration. Its templates hold two placeholder agents
+> are in this folder, and T1.11 registers it under the `gemini` name of the `hscaffold.ai_tools` entry point of
+> [`pyproject.toml`](../../../../../pyproject.toml). Its templates hold two placeholder agents
 > (`planner`, `implementer`), one skill and two commands. The rules and hooks content comes with P3, and the agents'
 > real work with P5 ([roadmap](../../../../../docs/specs/00-vision/roadmap/README.md)).
 
@@ -64,6 +64,11 @@ CLI as its constants describe it, and the open question is the reason to check t
   project one first, so a repository's own rules are never overruled by a personal setting
   ([BR-F3-04](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
   The adapter's `SCOPE_PRECEDENCE` holds that order: the project scope, then the global one.
+- **What the engine owns here.** At project scope the engine owns the whole `.gemini/` folder (`tool_folders()`), and it
+  has no folder exception. One file is merged key by key, `.gemini/settings.json` (`key_managed_paths()`): the engine
+  sets its own keys and keeps the person's others, while the other files of the folder are written whole. A forbidden
+  action is refused by the `tools.exclude` list of that file. The guard hook comes later with the hook catalogue
+  ([REQ-T13-01](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), P3).
 - **What belongs to one repository stays there.** The hooks and the permissions of the harness are written in the
   repository only, never in the global scope, because they hold the rules of one project
   ([BR-F3-05](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).

@@ -42,6 +42,7 @@ class CodexAdapter(AiToolAdapter):
         SKILLS_FOLDER (ClassVar[str]): The folder of the skills.
         RULES_FOLDER (ClassVar[str]): The folder of the rules.
         RULES_NAME (ClassVar[str]): The name of the rules file.
+        TOOL_FOLDER (ClassVar[str]): The folder Codex owns at project scope.
         INSTRUCTION_NAMES (ClassVar[Tuple[str, ...]]): The instruction files and folders Codex reads.
         AGENT_TIERS (ClassVar[Dict[str, AgentTier]]): The tier of each agent.
         SKILL_NAMES (ClassVar[Tuple[str, ...]]): The names of the skills.
@@ -92,6 +93,7 @@ class CodexAdapter(AiToolAdapter):
     SKILLS_FOLDER: ClassVar[str] = ".agents/skills"
     RULES_FOLDER: ClassVar[str] = ".codex/rules"
     RULES_NAME: ClassVar[str] = "hscaffold"
+    TOOL_FOLDER: ClassVar[str] = ".codex"
     INSTRUCTION_NAMES: ClassVar[Tuple[str, ...]] = ("AGENTS.md", ".codex")
     AGENT_TIERS: ClassVar[Dict[str, AgentTier]] = {
         "planner": AgentTier.STRONG,
@@ -267,6 +269,59 @@ class CodexAdapter(AiToolAdapter):
             List[ScopeSpec]: The project scope.
         """
         return [ScopeSpec(name=AiToolScope.PROJECT, root=self.PROJECT_ROOT, kinds=list(self.PROJECT_KINDS))]
+
+    def tool_folders(self, scope: AiToolScope) -> List[str]:
+        """List the folders Codex owns entirely.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: ``.codex`` at project scope, none otherwise.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        self.scope(scope)
+        match scope:
+            case AiToolScope.PROJECT:
+                folders = [self.TOOL_FOLDER]
+            case _:
+                folders = []
+        self.logger.debug("Codex owns %d folders at %s.", len(folders), scope.value)
+        return folders
+
+    def folder_exceptions(self, scope: AiToolScope) -> List[str]:
+        """List the paths the engine never writes, none for Codex.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: An empty list.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        self.scope(scope)
+        self.logger.debug("Codex has no folder exception at %s.", scope.value)
+        return []
+
+    def key_managed_paths(self, scope: AiToolScope) -> List[str]:
+        """List the files merged key by key, none for Codex, whose ``config.toml`` is wholly managed.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: An empty list.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        self.scope(scope)
+        self.logger.debug("Codex has no key-managed file at %s.", scope.value)
+        return []
 
     def templates(self) -> List[Template]:
         """List the templates of the adapter, in the order of its files.

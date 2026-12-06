@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 # Third-party imports
 import pytest
@@ -16,8 +16,8 @@ from hscaffold.models.managed.drift.reports.drift_report import DriftReport
 from hscaffold.models.managed.drift.reports.exceptions import SEDriftReportInvalidFindings
 
 
-def a_finding(path: str, state: DriftState = DriftState.DRIFTED) -> DriftFinding:
-    return DriftFinding(path=path, state=state)
+def a_finding(path: str, state: DriftState = DriftState.DRIFTED, detail: Optional[str] = None) -> DriftFinding:
+    return DriftFinding(path=path, state=state, detail=detail)
 
 
 class TestDriftReport:
@@ -88,3 +88,24 @@ class TestDriftReport:
         findings: List[DriftFinding] = [a_finding("a.md")]
         with pytest.raises(ValidationError):
             report.findings = findings
+
+    def test_two_drifted_findings_of_one_path_with_distinct_details_are_accepted(self) -> None:
+        report = DriftReport(findings=[a_finding("s.json", detail="b"), a_finding("s.json", detail="a")])
+        assert sorted(finding.detail or "" for finding in report.findings) == ["a", "b"]
+        assert len(report.findings) == 2
+
+    @pytest.mark.parametrize("detail", [None, "permissions.deny"])
+    def test_two_findings_of_one_path_with_the_same_detail_are_refused(self, detail: Optional[str]) -> None:
+        with pytest.raises(SEDriftReportInvalidFindings):
+            DriftReport(findings=[a_finding("s.json", detail=detail), a_finding("s.json", detail=detail)])
+
+    def test_findings_of_several_paths_with_several_keys_come_back_sorted_by_path(self) -> None:
+        report = DriftReport(
+            findings=[
+                a_finding("c.md"),
+                a_finding("b.json", detail="y"),
+                a_finding("a.md", DriftState.MISSING),
+                a_finding("b.json", detail="x"),
+            ]
+        )
+        assert [finding.path for finding in report.findings] == ["a.md", "b.json", "b.json", "c.md"]

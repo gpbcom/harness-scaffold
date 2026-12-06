@@ -41,6 +41,14 @@ class ClaudeCodeAdapter(AiToolAdapter):
         GLOBAL_FOLDER (ClassVar[str]): The folder of the global scope below the home folder.
         INSTRUCTIONS_FILE (ClassVar[str]): The instructions file.
         SETTINGS_PATH (ClassVar[str]): The settings file, at the project scope.
+        CI_SETTINGS_PATH (ClassVar[str]): The settings file of the agents in CI.
+        MCP_PATH (ClassVar[str]): The file of the MCP servers.
+        LOCAL_SETTINGS_PATH (ClassVar[str]): The personal settings file, never written.
+        WORKTREES_FOLDER (ClassVar[str]): The folder of the worktrees, never written.
+        READ_ONLY_ALLOW (ClassVar[Tuple[str, ...]]): The only allow entries of the harness.
+        WIDE_ALLOW_PATTERNS (ClassVar[Tuple[str, ...]]): The allow entries refused as wider than the read-only list.
+        CI_DENY (ClassVar[Tuple[str, ...]]): The commands no agent in CI may run, as in the CI template.
+        GUARD_ROLE_HOOK (ClassVar[str]): The name of the hook of the agents in CI.
         RULE_INDEX_NAME (ClassVar[str]): The name of the rule index.
         PROJECT_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the project scope holds.
         GLOBAL_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the global scope holds.
@@ -65,6 +73,39 @@ class ClaudeCodeAdapter(AiToolAdapter):
     GLOBAL_FOLDER: ClassVar[str] = ".claude"
     INSTRUCTIONS_FILE: ClassVar[str] = "CLAUDE.md"
     SETTINGS_PATH: ClassVar[str] = ".claude/settings.json"
+    CI_SETTINGS_PATH: ClassVar[str] = ".claude/ci/settings.json"
+    MCP_PATH: ClassVar[str] = ".mcp.json"
+    LOCAL_SETTINGS_PATH: ClassVar[str] = ".claude/settings.local.json"
+    WORKTREES_FOLDER: ClassVar[str] = ".claude/worktrees/"
+    READ_ONLY_ALLOW: ClassVar[Tuple[str, ...]] = ("Bash(hscaffold doctor)",)
+    WIDE_ALLOW_PATTERNS: ClassVar[Tuple[str, ...]] = (
+        "Bash",
+        "Bash(*)",
+        "Bash(git commit",
+        "Bash(git merge",
+        "Bash(git rebase",
+        "Bash(git stash",
+        "Bash(git reset",
+        "Bash(git push",
+        "Bash(gh pr merge",
+        "Bash(git:",
+        "Bash(gh:",
+    )
+    CI_DENY: ClassVar[Tuple[str, ...]] = (
+        "Bash(gh pr merge:*)",
+        "Bash(gh pr ready:*)",
+        "Bash(gh project item-edit:*)",
+        "Bash(gh label delete:*)",
+        "Bash(gh workflow run:*)",
+        "Bash(gh release create:*)",
+        "Bash(kubectl apply:*)",
+        "Bash(kubectl delete:*)",
+        "Bash(helm upgrade:*)",
+        "Bash(helm uninstall:*)",
+        "Bash(terraform apply:*)",
+        "Bash(terraform destroy:*)",
+    )
+    GUARD_ROLE_HOOK: ClassVar[str] = "guard-role"
     RULE_INDEX_NAME: ClassVar[str] = "index"
     PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]] = (
         FileKind.INSTRUCTIONS,
@@ -74,6 +115,7 @@ class ClaudeCodeAdapter(AiToolAdapter):
         FileKind.HOOK,
         FileKind.PERMISSIONS,
         FileKind.RULE,
+        FileKind.CI,
     )
     GLOBAL_KINDS: ClassVar[Tuple[FileKind, ...]] = (
         FileKind.INSTRUCTIONS,
@@ -168,6 +210,8 @@ class ClaudeCodeAdapter(AiToolAdapter):
                 path = self.SETTINGS_PATH
             case FileKind.RULE:
                 path = f".claude/rules/{name}.md"
+            case FileKind.CI:
+                path = self.CI_SETTINGS_PATH
             case _:
                 path = self.INSTRUCTIONS_FILE
         self.logger.debug("Claude Code path of %s %s is %s.", kind.value, name, path)
@@ -195,6 +239,8 @@ class ClaudeCodeAdapter(AiToolAdapter):
             specs.append(self._spec(FileKind.PERMISSIONS, self.SETTINGS_PATH, "settings", True))
             rule_path = self._target_path(FileKind.RULE, self.RULE_INDEX_NAME, scope)
             specs.append(self._spec(FileKind.RULE, rule_path, "rules/index", True))
+            specs.append(self._spec(FileKind.CI, self.CI_SETTINGS_PATH, "ci-settings", True))
+            specs.append(self._spec(FileKind.PERMISSIONS, self.MCP_PATH, "mcp", True))
         self.logger.debug("Claude Code lists %d files at %s.", len(specs), scope.name.value)
         return specs
 
@@ -217,6 +263,27 @@ class ClaudeCodeAdapter(AiToolAdapter):
             template_version=self.TEMPLATE_VERSION,
             repository_only=repository_only,
         )
+
+    def _hook_commands(self, settings: Dict[str, JsonValue]) -> List[str]:
+        """List every hook command of a settings object.
+
+        Args:
+            settings (Dict[str, JsonValue]): The settings read.
+
+        Returns:
+            List[str]: The commands.
+        """
+        commands: List[str] = []
+        hooks = settings.get("hooks")
+        for entries in hooks.values() if isinstance(hooks, dict) else []:
+            for entry in entries if isinstance(entries, list) else []:
+                inner = entry.get("hooks") if isinstance(entry, dict) else None
+                for hook in inner if isinstance(inner, list) else []:
+                    command = hook.get("command") if isinstance(hook, dict) else None
+                    if isinstance(command, str):
+                        commands.append(command)
+        self.logger.debug("Found %d hook commands.", len(commands))
+        return commands
 
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
         """Build the command of one headless run.
@@ -329,6 +396,8 @@ class ClaudeCodeAdapter(AiToolAdapter):
             "instructions": "instructions.md",
             "settings": "settings.json",
             "rules/index": "rules/index.md",
+            "ci-settings": "ci/settings.json",
+            "mcp": "mcp.json",
         }
         for name in self.AGENT_NAMES:
             paths[f"agents/{name}"] = f"agents/{name}.md"
@@ -341,6 +410,79 @@ class ClaudeCodeAdapter(AiToolAdapter):
         found.sort(key=lambda template: template.id)
         self.logger.debug("Claude Code holds %d templates.", len(found))
         return found
+
+    def tool_folders(self, scope: AiToolScope) -> List[str]:
+        """List the folders the tool owns at one scope.
+
+        Args:
+            scope (AiToolScope): The scope.
+
+        Returns:
+            List[str]: ``.claude`` at the project scope, nothing at the global one.
+        """
+        match self.scope(scope).name:
+            case AiToolScope.PROJECT:
+                return [self.GLOBAL_FOLDER]
+            case _:
+                return []
+
+    def folder_exceptions(self, scope: AiToolScope) -> List[str]:
+        """List the paths of the tool folder the engine never manages.
+
+        Args:
+            scope (AiToolScope): The scope.
+
+        Returns:
+            List[str]: The personal settings and the worktrees at the project scope, nothing at the global one.
+        """
+        match self.scope(scope).name:
+            case AiToolScope.PROJECT:
+                return [self.LOCAL_SETTINGS_PATH, self.WORKTREES_FOLDER]
+            case _:
+                return []
+
+    def key_managed_paths(self, scope: AiToolScope) -> List[str]:
+        """List the files the engine manages key by key.
+
+        Args:
+            scope (AiToolScope): The scope.
+
+        Returns:
+            List[str]: The settings and MCP files at the project scope, nothing at the global one.
+        """
+        match self.scope(scope).name:
+            case AiToolScope.PROJECT:
+                return [self.SETTINGS_PATH, self.MCP_PATH]
+            case _:
+                return []
+
+    def settings_problems(self, settings: Dict[str, JsonValue]) -> List[str]:
+        """Check a settings object, without opening any file.
+
+        Args:
+            settings (Dict[str, JsonValue]): The settings read.
+
+        Returns:
+            List[str]: The problems, sorted.
+        """
+        problems: List[str] = []
+        permissions = settings.get("permissions")
+        allow = permissions.get("allow") if isinstance(permissions, dict) else None
+        for entry in allow if isinstance(allow, list) else []:
+            if not isinstance(entry, str):
+                continue
+            if any(
+                entry == pattern or (pattern != "Bash" and entry.startswith(pattern))
+                for pattern in self.WIDE_ALLOW_PATTERNS
+            ):
+                problems.append(f"allow entry wider than the read-only list: {entry}")
+        known = set(self.HOOK_EVENTS) | {self.GUARD_ROLE_HOOK}
+        prefix = self.HOOK_COMMAND_PREFIX
+        for command in self._hook_commands(settings):
+            if command.startswith(prefix) and command[len(prefix) :] not in known:
+                problems.append(f"hook command not in the catalogue: {command}")
+        self.logger.debug("Claude Code settings hold %d problems.", len(problems))
+        return sorted(problems)
 
     def instruction_files(self, root: Path) -> List[Path]:
         """List the instruction files already present, read-only.

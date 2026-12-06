@@ -92,8 +92,9 @@ specifications:
   ([REQ-T07-04](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)).
   The check reports it, and a managed file is never overwritten silently
   ([BR-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)).
-- **A drift report has one verdict per path.** `DriftReport` refuses two findings for one path, and sorts its findings by
-  path, so the same check always reads the same. It is clean when it holds no finding, and its exit code is `0` when
+- **A drift report has one state per path.** `DriftReport` refuses two states for one path and a repeated detail, keeps
+  one `DRIFTED` finding per drifted key of a settings file, and sorts its findings by path, so the same check always
+  reads the same. It is clean when it holds no finding, and its exit code is `0` when
   clean and `1` otherwise ([UC-F3-04](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)).
 
 ## ⚙️ How it works
@@ -277,7 +278,7 @@ it.
 | --- | --- | --- |
 | `path` | A non-empty string, stripped | `SEDriftFindingInvalidPath` |
 | `state` | A `DriftState` or its value | `SEDriftFindingInvalidState` |
-| `detail` | `None`, or a non-empty string, stripped: the system's reason for an unreadable file | `SEDriftFindingInvalidDetail` |
+| `detail` | `None`, or a non-empty string, stripped: the system's reason for an unreadable file, or the name of one drifted key of a settings file | `SEDriftFindingInvalidDetail` |
 
 The exceptions are in [`drift/findings/exceptions/drift_finding_exceptions.py`](drift/findings/exceptions/drift_finding_exceptions.py),
 with `SEInvalidDriftFindingException` as their base.
@@ -290,7 +291,7 @@ it is built.
 
 | Member | Rule | Exception when refused |
 | --- | --- | --- |
-| `findings` | A list or tuple of findings, or of their dictionaries, with distinct paths | `SEDriftReportInvalidFindings` |
+| `findings` | A list or tuple of findings, or of their dictionaries, with one state per path and no repeated detail | `SEDriftReportInvalidFindings` |
 | `is_clean` | `True` when there is no finding | none |
 | `exit_code` | `ExitCode.SUCCESS` when clean, `ExitCode.FAILURE` otherwise, from `hscaffold.exceptions` | none |
 

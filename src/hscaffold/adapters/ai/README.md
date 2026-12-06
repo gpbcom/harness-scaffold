@@ -17,10 +17,10 @@
 
 > [!NOTE]
 > **Status:** `AiToolAdapter` and the two adapters of the first release, [`claude_code/`](claude_code/README.md) and
-> [`codex/`](codex/README.md), are delivered by T1.06 and T1.07. The [`antigravity/`](antigravity/README.md) adapter,
-> Antigravity CLI, is written by T1.12 and is Proposed until [Q14](../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md)
-> is answered. The adapters of `cursor/` and `gemini/` are placeholders, filled from P1 of the
-> [roadmap](../../../../docs/specs/00-vision/roadmap/README.md) on.
+> [`codex/`](codex/README.md), are delivered by T1.06 and T1.07. The [`gemini/`](gemini/README.md) adapter, Gemini CLI,
+> is delivered by T1.08, and the [`cursor/`](cursor/README.md) adapter, Cursor, by T1.09. The
+> [`antigravity/`](antigravity/README.md) adapter, Antigravity CLI, is written by T1.12 and is Proposed until
+> [Q14](../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered.
 
 ## 📑 Table of contents
 
@@ -46,10 +46,22 @@ The base class is abstract. It holds the logic every adapter shares, and each ad
 - `VERSION_OPTION` and `VERSION_TIMEOUT_S`, the option that prints the version and the time allowed to read it (the
   defaults are `--version` and 30 seconds).
 
-The adapters are found through the `hscaffold.ai_tools` entry point of [`pyproject.toml`](../../../../pyproject.toml).
-They deliver the interface of the [T5 capability, AI coding tool adapters](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
+Besides these constants, the base class declares the folders each tool owns, and the files the engine manages key by
+key:
+
+- `tool_folders(scope)`, the folders the tool owns entirely at a scope, whose every file must be managed or an
+  exception (`.claude` for Claude Code at project scope, none at global scope in the base class);
+- `folder_exceptions(scope)`, the paths of those folders the engine never writes and `.gitignore` lists at project
+  scope (`settings.local.json` and `worktrees/` for Claude Code);
+- `key_managed_paths(scope)`, the JSON settings files whose harness part is merged key by key with the team's keys.
+
+The adapters are found through the `hscaffold.ai_tools` entry point of [`pyproject.toml`](../../../../pyproject.toml),
+under the names `claude-code` and `codex`, and beside them `gemini`, `cursor` and `antigravity`. They deliver the
+interface of the [T5 capability, AI coding tool adapters](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
 [I-T05-01](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
-which every adapter implements.
+which every adapter implements. The registry of packs and adapters,
+[I-T01-03](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md),
+finds each of them by its entry point name.
 
 ## 💼 Business logic
 
@@ -75,6 +87,9 @@ classDiagram
         +VERSION_OPTION, VERSION_TIMEOUT_S
         +scopes() List~ScopeSpec~
         +files(config, scope) List~FileSpec~
+        +tool_folders(scope) List~str~
+        +folder_exceptions(scope) List~str~
+        +key_managed_paths(scope) List~str~
         +forbidden_actions() List~str~
         +headless_command(request) HeadlessCommand
         +read_output(stdout, stderr, exit_code) AgentOutput
@@ -132,14 +147,16 @@ src/hscaffold/adapters/ai/
 ├── antigravity/                # The Antigravity CLI adapter (Proposed, pending Q14), with its templates
 ├── claude_code/                # The Claude Code adapter, with its templates
 ├── codex/                      # The Codex adapter, with its templates and output reader
-├── cursor/                     # Placeholder for the Cursor adapter
-└── gemini/                     # Placeholder for the Gemini adapter
+├── cursor/                     # The Cursor adapter, with its templates and output reader
+└── gemini/                     # The Gemini CLI adapter, with its templates and output reader
 ```
 
 ## 📖 Related documentation
 
 - [`claude_code/`](claude_code/README.md): the Claude Code adapter.
 - [`codex/`](codex/README.md): the Codex adapter.
+- [`gemini/`](gemini/README.md): the Gemini CLI adapter.
+- [`cursor/`](cursor/README.md): the Cursor adapter.
 - [`antigravity/`](antigravity/README.md): the Antigravity CLI adapter, Proposed until Q14 is answered.
 - [T5 capability, AI coding tool adapters](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
   the specification these adapters deliver.

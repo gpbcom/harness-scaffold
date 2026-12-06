@@ -17,7 +17,8 @@
 
 > [!NOTE]
 > **Status:** T1.06 delivers `ClaudeCodeAdapter`, its templates and its scopes, paths, tier models and headless command.
-> T1.10 adds the upgrade, the uninstall and the `doctor` command, and T1.11 the settings key by key and the permissions.
+> T1.10 adds the upgrade, the uninstall and the `doctor` command, and T1.11 the settings key by key, the permissions,
+> the CI settings, the MCP file and the folder rules of the adapter.
 > The rules and the hook content come with P3, and the runs of the harness with P5, of the
 > [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md). The hooks call `hscaffold hook <name>`, a command
 > whose name is **Proposed**: it waits for the answer to [Q10](../../../../../docs/specs/07-questions/q10-hooks-on-windows.md).
@@ -27,7 +28,6 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
-- [🗂️ Paths, models and tools](#️-paths-models-and-tools)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [✅ Testing](#-testing)
@@ -157,7 +157,7 @@ one, and only for the kinds the global scope holds ([BR-F3-04](../../../../../do
 The hooks of [`templates/settings.json`](templates/settings.json) call the engine's `hscaffold hook <name>` command. The
 adapter maps each hook name to the Claude Code event it fires on, in `HOOK_EVENTS`.
 
-## 🗂️ Paths, models and tools
+### 🗂️ Paths, models and tools
 
 Paths of the files, relative to the root of each scope:
 
@@ -168,6 +168,8 @@ Paths of the files, relative to the root of each scope:
 | Skill | `.claude/skills/<name>/SKILL.md` | `~/.claude/skills/<name>/SKILL.md` |
 | Command | `.claude/commands/<name>.md` | `~/.claude/commands/<name>.md` (declared, none written) |
 | Hooks and permissions | `.claude/settings.json` | not written |
+| Hooks and permissions of the agents in CI | `.claude/ci/settings.json` | not written |
+| MCP servers | `.mcp.json` | not written |
 | Rule | `.claude/rules/index.md` | not written |
 
 The templates of [`templates/`](templates/) are `instructions.md`, `settings.json`, `rules/index.md`, the thirteen agents
@@ -196,6 +198,52 @@ Tier models and tool names:
 The output of a headless run is `json`. The version of the tool is read by the base class, with the default option
 `--version` and the default time limit of 30 seconds (`VERSION_TIMEOUT_S`), as [`ai/README.md`](../README.md) explains.
 
+### Settings, permissions and hooks
+
+The file `.claude/settings.json` is the one the engine manages key by key (REQ-T13-03): the team's own keys stay, and
+only the harness part is merged in. Its template, [`templates/settings.json`](templates/settings.json), holds four
+parts:
+
+- **`permissions.allow`**, only the read-only entry `Bash(hscaffold doctor)`, listed in `READ_ONLY_ALLOW`. An allow
+  entry wider than that list is refused, as `settings_problems` reports.
+- **`permissions.deny`**, the git commands an agent never runs: `git commit`, `git merge`, `git rebase`, `git stash`,
+  `git reset` and `git push`.
+- **`hooks`**, the five hooks of `HOOK_EVENTS`, each on the Claude Code event shown in the table above, with its
+  matcher: `guard-git` and `guard-ownership` before a tool runs, `format-edited` after an edit, `check-touched` when a
+  subagent stops, and `sync-branches` at the start of a session.
+- **`env`**, the shell time limits, `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS`, both set to two hours
+  (7200000 ms), and `HSCAFFOLD_WORKTREE_BASE`, set to `.claude/worktrees`, where the worktrees of the harness are made.
+- **`statusLine`**, a command of type `command` that runs `hscaffold status-line`.
+
+The file `.claude/ci/settings.json`, from [`templates/ci/settings.json`](templates/ci/settings.json), is the one the
+agents of CI read (REQ-T13-05). It holds a single hook, `guard-role` (`GUARD_ROLE_HOOK`), on every tool, and the CI
+deny list `CI_DENY`. An agent in CI may not merge a pull request, mark one ready, edit a project item, delete a label,
+run a workflow, create a release, apply or delete a Kubernetes object, upgrade or uninstall a Helm release, or apply or
+destroy a Terraform plan.
+
+The file `.mcp.json`, from [`templates/mcp.json`](templates/mcp.json), declares the MCP servers of the project, and is
+empty (`mcpServers: {}`) in the template. It is key-managed as well.
+
+`settings_problems(settings)` checks a settings object that has already been read, without opening any file
+(REQ-T13-07). It reports two kinds of problem, sorted:
+
+- an allow entry wider than the read-only list, such as `Bash`, `Bash(*)`, `Bash(git push` or `Bash(gh:`;
+- a hook command with the `hscaffold hook ` prefix whose name is not in the catalogue of `HOOK_EVENTS` and `guard-role`.
+
+### Folders, exceptions and key-managed files
+
+The adapter names the folders the tool owns and the files the engine does not write (REQ-T13-08):
+
+- **`tool_folders`**, at project scope, is `.claude`, which the engine sets up as a whole: every file of it is managed or
+  is an exception. At global scope, nothing.
+- **`folder_exceptions`**, at project scope, is `.claude/settings.local.json` and `.claude/worktrees/`. The personal
+  settings of a person are never written into the project (REQ-T13-04), and the worktrees are made by the harness
+  itself, so the engine leaves both alone. They are the paths that `.gitignore` lists.
+- **`key_managed_paths`**, at project scope, is `.claude/settings.json` and `.mcp.json`. The engine merges their harness
+  keys with the team's keys. The CI settings file is not in the list: `key_managed_paths` names only the two files above.
+
+At global scope the adapter names no folder, no exception and no key-managed file: it writes agents and skills only.
+
 ## 🕸️ Code graph
 
 ![graphify graph of claude_code](.graphify/graph.svg)
@@ -219,8 +267,11 @@ src/hscaffold/adapters/ai/claude_code/
 ├── __init__.py                       # Makes the package importable
 ├── claude_code_adapter.py            # ClaudeCodeAdapter: the paths, scopes, templates and headless command of Claude Code
 └── templates/                        # The files written into a project or a global scope
-    ├── settings.json                 # The hooks and the permissions of the project scope
+    ├── settings.json                 # The hooks, permissions and environment of the project scope
+    ├── mcp.json                      # The MCP servers of the project, empty in the template
     ├── instructions.md               # The CLAUDE.md of the project scope
+    ├── ci/
+    │   └── settings.json             # The hook and the deny list of the agents in CI
     ├── agents/                       # One template per agent, thirteen in all
     ├── skills/                       # One template per skill: board, interview and release
     └── rules/

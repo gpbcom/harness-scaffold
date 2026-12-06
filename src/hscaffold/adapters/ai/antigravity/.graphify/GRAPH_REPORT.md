@@ -1,11 +1,11 @@
 # Graph Report - antigravity
 
 ## Corpus Check
-- 10 files · ~2,568 words
+- 10 files · ~2,729 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 96 nodes · 112 edges · 9 communities (1 shown, 8 thin omitted)
+- 103 nodes · 121 edges · 10 communities (1 shown, 9 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
@@ -16,7 +16,7 @@
 - templates
 
 ## God Nodes (most connected - your core abstractions)
-1. `AntigravityAdapter` - 13 edges
+1. `AntigravityAdapter` - 16 edges
 2. `AntigravityOutputReader` - 10 edges
 3. `templates` - 8 edges
 4. `AntigravityRuleCheck` - 5 edges
@@ -34,25 +34,25 @@
 ## Import Cycles
 - None detected.
 
-## Communities (9 total, 8 thin omitted)
+## Communities (10 total, 9 thin omitted)
 
 ### Community 5 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
 ## Knowledge Gaps
-- **8 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AntigravityAdapter` connect `AntigravityAdapter` to `antigravity_adapter.py`, `AntigravityOutputReader`, `._files`?**
-  _High betweenness centrality (0.498) - this node is a cross-community bridge._
+- **Why does `AntigravityAdapter` connect `AntigravityAdapter` to `antigravity_adapter.py`, `AntigravityOutputReader`, `._files`, `.ci_lacks`?**
+  _High betweenness centrality (0.546) - this node is a cross-community bridge._
+- **Should `AntigravityAdapter` be split into smaller, more focused modules?**
+  _Cohesion score 0.09486166007905138 - nodes in this community are weakly interconnected._
+- **Why does `AntigravityOutputReader` connect `AntigravityOutputReader` to `AntigravityAdapter`, `antigravity_adapter.py`?**
+  _High betweenness centrality (0.314) - this node is a cross-community bridge._
 - **Should `antigravity_adapter.py` be split into smaller, more focused modules?**
   _Cohesion score 0.10276679841897234 - nodes in this community are weakly interconnected._
-- **Why does `AntigravityOutputReader` connect `AntigravityOutputReader` to `antigravity_adapter.py`, `AntigravityAdapter`?**
-  _High betweenness centrality (0.324) - this node is a cross-community bridge._
-- **Should `AntigravityAdapter` be split into smaller, more focused modules?**
-  _Cohesion score 0.1 - nodes in this community are weakly interconnected._
 - **Why does `AntigravityRuleCheck` connect `AntigravityRuleCheck` to `antigravity_adapter.py`?**
-  _High betweenness centrality (0.154) - this node is a cross-community bridge._
+  _High betweenness centrality (0.146) - this node is a cross-community bridge._

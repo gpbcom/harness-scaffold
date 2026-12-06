@@ -258,6 +258,55 @@ class GeminiAdapter(AiToolAdapter):
         self.logger.debug("Found %d instruction files.", len(present))
         return present
 
+    def tool_folders(self, scope: AiToolScope) -> List[str]:
+        """List the folders Gemini CLI owns entirely.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: ``.gemini`` at the project scope, none at the global one.
+        """
+        self.scope(scope)
+        match scope:
+            case AiToolScope.PROJECT:
+                folders = [self.TOOL_FOLDER]
+            case _:
+                folders = []
+        self.logger.debug("Gemini tool folders at %s: %s.", scope.value, folders)
+        return folders
+
+    def folder_exceptions(self, scope: AiToolScope) -> List[str]:
+        """List the paths the engine never writes in the Gemini CLI folder.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: None.
+        """
+        self.scope(scope)
+        self.logger.debug("Gemini has no folder exception at %s.", scope.value)
+        return []
+
+    def key_managed_paths(self, scope: AiToolScope) -> List[str]:
+        """List the files managed key by key.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: ``.gemini/settings.json`` at the project scope, none at the global one.
+        """
+        self.scope(scope)
+        match scope:
+            case AiToolScope.PROJECT:
+                paths = [f"{self.TOOL_FOLDER}/settings.json"]
+            case _:
+                paths = []
+        self.logger.debug("Gemini key-managed paths at %s: %s.", scope.value, paths)
+        return paths
+
     def lacks(self) -> List[Lack]:
         """List what Gemini CLI lacks and what replaces it.
 

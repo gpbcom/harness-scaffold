@@ -3,6 +3,7 @@ description: The working rules of the harness.
 alwaysApply: true
 ---
 
+- Read `AGENTS.md` and follow the harness's rules it points to.
 - Work on the files of your task only, and report any other file you need.
 - Never commit, merge, rebase, stash, reset or push: the harness does it.
 - Run the checks of your task until they pass.

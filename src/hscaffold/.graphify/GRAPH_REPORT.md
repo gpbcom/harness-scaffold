@@ -1,101 +1,115 @@
 # Graph Report - hscaffold
 
 ## Corpus Check
-- 307 files · ~61,488 words
+- 315 files · ~60,752 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2448 nodes · 4087 edges · 291 communities (50 shown, 241 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 322 edges (avg confidence: 0.95)
+- 2444 nodes · 4007 edges · 295 communities (50 shown, 245 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 307 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- AiToolScope
-- HarnessConfig
+- Upgrade
 - OverrideMerge
-- TextFile
-- Template
-- Doctor
+- AiToolScope
 - AgentRequest
-- Manifest
-- CursorAdapter
+- LineKind
+- AiToolAdapter
 - RegistryKind
 - AsyncRunnable
-- LineKind
-- ClaudeCodeAdapter
-- SEInvalidRegistryEntryException
-- GeminiAdapter
 - ManagedFile
-- Diagnostic
+- Manifest
+- Uninstall
 - ProgressTracker
 - TerminalConsole
-- Lack
-- AdapterCapability
-- Prompt
+- Generation
 - ExitCode
+- ModeProbe
+- AgentOutputReader
+- Prompt
+- SecretMask
+- ScopeSpec
+- ClaudeCodeAdapter
+- FileKind
+- ScopeRoots
 - OverrideFolder
 - SettingsFile
 - GitConfig
-- ChangePreview
+- Lack
 - RegistryEntry
-- ModeProbe
-- AntigravityOutputReader
 - HarnessConfigFile
-- ContentDigest
+- SettingsMerge
 - SEInvalidManagedFileException
-- CodexOutputReader
+- HeadlessCommand
 - ToolFolder
 - SEInvalidChangePreviewException
 - RegistryContract
-- Upgrade
-- GeminiOutputReader
-- SecretMask
-- hscaffold_exceptions
+- JsonEnvelopeReader
+- ClaudeCodeOutputReader
+- .uninstall
 - OverrideReport
-- Uninstall
 - UpgradeDiff
 - ConfirmPrompt
+- Template
+- ContentDigest
+- Doctor
+- TextFile
 - SEInvalidAgentRequestException
 - adapter_errors.py
+- FileSpec
 - SEInvalidHarnessConfigException
-- ModulesConfig
+- HarnessConfig
+- DoctorCheck
+- Diagnostic
 - SEInvalidManifestException
-- .uninstall
-- enum
+- SEInvalidRegistryEntryException
+- PreviewScreen
+- CodexOutputReader
+- DoctorCommand
+- LifecycleCommand
+- SEInvalidModelException
+- TemplateRenderer
 - ToolAvailability
-- LineWrapper
-- UpgradeCommand
+- LifecycleFlow
+- AgentOutput
+- enum
+- RenderedFile
 - runnable_factory.py
 - DriftReport
+- AdapterDescription
 - SEInvalidFileSpecException
-- AiToolConfig
-- FileChange
+- SEInvalidDoctorCheckException
 - SEInvalidDiagnosticException
 - DriftFinding
 - SummaryTable
-- CursorOutputReader
-- DoctorCommand
-- SEInvalidModelException
-- ScopeRoots
+- UpgradeCommand
+- CursorAdapter
 - SEHarnessFileError
 - LogSetup
+- hscaffold_exceptions
 - SEManifestFileError
+- GitIgnoreFile
 - SEInvalidToolAvailabilityException
 - SEInvalidAdapterDescriptionException
 - SEInvalidHeadlessCommandException
 - SEInvalidScopeSpecException
 - SEInvalidGitConfigException
 - SEInvalidOverrideReportException
-- PreviewScreen
 - registry_errors.py
+- LineWrapper
 - MultipleChoicePrompt
 - AntigravityRuleCheck
+- HscaffoldCommand
+- PackageVersion
 - EntryPointScanner
+- DriftCheck
 - ProjectManagementConfig
 - templates
+- CursorOutputReader
 - templates
+- GeminiAdapter
 - templates
-- HscaffoldCommand
 - SESettingsFileError
 - SETemplateError
 - SEInvalidAgentOutputException
@@ -108,269 +122,267 @@
 - SEInvalidRenderedFileException
 - SEInvalidTemplateException
 - SEInvalidRegistryContractException
-- ErrorReport
 - terminal_errors.py
 - ChoicePrompt
 - TextPrompt
+- AiToolConfig
 - ProjectConfig
 - BackupFolder
 - VersionFlag
 - SETextFileError
 - SEInvalidAiToolConfigException
 - SEInvalidProjectConfigException
+- CheckSection
 - SEInvalidScopeRootsException
-- DriftReportPrinter
 - SEInvalidModulesConfigException
-- ChangeKind
 - DriftState
-- DiagnosticPrinter
 
 ## God Nodes (most connected - your core abstractions)
-1. `AiToolScope` - 73 edges
-2. `AiToolAdapter` - 48 edges
-3. `TerminalConsole` - 45 edges
-4. `HarnessConfig` - 42 edges
-5. `Manifest` - 41 edges
-6. `ClaudeCodeAdapter` - 36 edges
-7. `ExitCode` - 34 edges
-8. `ScopeSpec` - 34 edges
-9. `Uninstall` - 34 edges
-10. `Upgrade` - 32 edges
+1. `AiToolScope` - 61 edges
+2. `AiToolAdapter` - 58 edges
+3. `TerminalConsole` - 49 edges
+4. `Manifest` - 41 edges
+5. `ExitCode` - 36 edges
+6. `Uninstall` - 34 edges
+7. `HarnessConfig` - 33 edges
+8. `Doctor` - 30 edges
+9. `Upgrade` - 30 edges
+10. `SEInvalidModelException` - 28 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `AgentOutputReader` --uses--> `AgentOutput`  [INFERRED]
+  adapters/ai/agent_output.py → models/agent_runs/outputs/output.py
 - `AiToolAdapter` --uses--> `AgentTier`  [INFERRED]
-  adapters/ai/ai_tool_adapter.py → models/agent_runs/enums.py
+  adapters/ai/ai_tool.py → models/agent_runs/enums.py
+- `AiToolAdapter` --uses--> `AgentTool`  [INFERRED]
+  adapters/ai/ai_tool.py → models/agent_runs/enums.py
 - `AiToolAdapter` --uses--> `AgentOutput`  [INFERRED]
-  adapters/ai/ai_tool_adapter.py → models/agent_runs/outputs/output.py
+  adapters/ai/ai_tool.py → models/agent_runs/outputs/output.py
 - `AiToolAdapter` --uses--> `AgentRequest`  [INFERRED]
-  adapters/ai/ai_tool_adapter.py → models/agent_runs/requests/request.py
-- `AiToolAdapter` --uses--> `ToolAvailability`  [INFERRED]
-  adapters/ai/ai_tool_adapter.py → models/ai_adapters/availabilities/availability.py
-- `AiToolAdapter` --uses--> `AdapterDescription`  [INFERRED]
-  adapters/ai/ai_tool_adapter.py → models/ai_adapters/descriptions/description.py
+  adapters/ai/ai_tool.py → models/agent_runs/requests/request.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (291 total, 241 thin omitted)
+## Communities (295 total, 245 thin omitted)
 
-### Community 0 - "AiToolScope"
-Cohesion: 0.04
-Nodes (4): AiToolAdapter, AiToolScope, Toolset, ScopeRender
+### Community 0 - "Upgrade"
+Cohesion: 0.05
+Nodes (4): FileChange, ChangeKind, ChangePreview, Upgrade
 
-### Community 2 - "HarnessConfig"
-Cohesion: 0.07
-Nodes (6): AntigravityAdapter, CodexAdapter, FileKind, FileSpec, ScopeSpec, HarnessConfig
-
-### Community 3 - "OverrideMerge"
-Cohesion: 0.07
-Nodes (4): OverrideMerge, OverrideFormat, OverrideMode, Override
-
-### Community 4 - "TextFile"
+### Community 1 - "OverrideMerge"
 Cohesion: 0.06
-Nodes (3): GitIgnoreFile, SettingsMerge, TextFile
+Nodes (6): SEOverrideError, SEOverrideInvalid, OverrideMerge, OverrideFormat, OverrideMode, Override
 
-### Community 5 - "Template"
-Cohesion: 0.06
-Nodes (3): TemplateRenderer, RenderedFile, Template
-
-### Community 7 - "Doctor"
+### Community 6 - "AgentRequest"
 Cohesion: 0.09
-Nodes (4): DoctorCheck, CheckSection, CheckStatus, Doctor
+Nodes (4): AntigravityAdapter, AgentTier, AgentTool, AgentRequest
 
-### Community 13 - "AsyncRunnable"
+### Community 8 - "LineKind"
+Cohesion: 0.09
+Nodes (3): LineKind, ThemeRole, Theme
+
+### Community 11 - "AsyncRunnable"
 Cohesion: 0.08
 Nodes (3): AsyncRunnable, BaseRunnable, Runnable
 
-### Community 14 - "LineKind"
-Cohesion: 0.10
-Nodes (3): LineKind, ThemeRole, Theme
+### Community 12 - "ManagedFile"
+Cohesion: 0.12
+Nodes (3): ManagedFileKind, ManagedFile, ScopeRender
 
-### Community 17 - "SEInvalidRegistryEntryException"
-Cohesion: 0.10
-Nodes (13): SEDoctorCheckInvalidDetail, SEDoctorCheckInvalidFix, SEDoctorCheckInvalidSection, SEDoctorCheckInvalidStatus, SEDoctorCheckInvalidSubject, SEInvalidDoctorCheckException, SEInvalidRegistryEntryException, SERegistryEntryInvalidInterfaceVersion (+5 more)
-
-### Community 18 - "GeminiAdapter"
-Cohesion: 0.09
-Nodes (3): GeminiAdapter, AgentTier, AgentTool
-
-### Community 19 - "ManagedFile"
+### Community 19 - "ExitCode"
 Cohesion: 0.14
-Nodes (3): Generation, ManagedFile, ManifestEntry
-
-### Community 28 - "ExitCode"
-Cohesion: 0.15
 Nodes (8): ExitCode, SELifecycleAdapterInvalid, SELifecycleBackupFailed, SELifecycleConfigRefused, SELifecycleError, SELifecycleManifestUnreadable, SELifecyclePathOutsideScope, SELifecycleScopeMissing
 
-### Community 38 - "SEInvalidManagedFileException"
+### Community 27 - "FileKind"
+Cohesion: 0.14
+Nodes (3): CodexAdapter, AdapterCapability, FileKind
+
+### Community 36 - "SEInvalidManagedFileException"
 Cohesion: 0.15
 Nodes (8): SEInvalidManagedFileException, SEManagedFileInvalidKind, SEManagedFileInvalidOverride, SEManagedFileInvalidPath, SEManagedFileInvalidTemplate, SEManagedFileInvalidTool, SEInvalidManifestEntryException, SEManifestEntryInvalidHash
 
-### Community 41 - "SEInvalidChangePreviewException"
+### Community 39 - "SEInvalidChangePreviewException"
 Cohesion: 0.17
 Nodes (8): SEChangePreviewDuplicatePath, SEChangePreviewInvalidChanges, SEChangePreviewInvalidEngineFrom, SEChangePreviewInvalidEngineTo, SEChangePreviewInvalidManifest, SEChangePreviewInvalidOverridesKept, SEChangePreviewInvalidScope, SEInvalidChangePreviewException
 
-### Community 47 - "hscaffold_exceptions"
+### Community 41 - "JsonEnvelopeReader"
 Cohesion: 0.15
-Nodes (6): SEGenerationError, SEGenerationFileUnwritable, SEOverrideError, SEOverrideInvalid, SEDriftReportInvalidFindings, SEInvalidDriftReportException
+Nodes (3): AntigravityOutputReader, GeminiOutputReader, JsonEnvelopeReader
 
-### Community 53 - "SEInvalidAgentRequestException"
+### Community 49 - "Doctor"
+Cohesion: 0.13
+Nodes (3): DriftReportPrinter, DiagnosticPrinter, Doctor
+
+### Community 51 - "SEInvalidAgentRequestException"
 Cohesion: 0.19
 Nodes (7): SEAgentRequestInvalidPrompt, SEAgentRequestInvalidTaskId, SEAgentRequestInvalidTier, SEAgentRequestInvalidTimeout, SEAgentRequestInvalidTools, SEAgentRequestInvalidWorktree, SEInvalidAgentRequestException
 
-### Community 54 - "adapter_errors.py"
+### Community 52 - "adapter_errors.py"
 Cohesion: 0.18
 Nodes (6): SEAdapterError, SEAdapterHeadlessUnavailable, SEAdapterKindUnsupported, SEAdapterOutputUnreadable, SEAdapterScopeUnsupported, SEAdapterTierUnknown
 
-### Community 55 - "SEInvalidHarnessConfigException"
+### Community 54 - "SEInvalidHarnessConfigException"
 Cohesion: 0.19
 Nodes (7): SEHarnessConfigCredential, SEHarnessConfigInvalidAiTools, SEHarnessConfigInvalidLanguages, SEHarnessConfigInvalidSection, SEHarnessConfigMissingKey, SEHarnessConfigUnknownKey, SEInvalidHarnessConfigException
 
-### Community 57 - "SEInvalidManifestException"
+### Community 58 - "SEInvalidManifestException"
 Cohesion: 0.19
 Nodes (7): SEInvalidManifestException, SEManifestDuplicatePath, SEManifestInvalidEngineVersion, SEManifestInvalidFiles, SEManifestInvalidManifestVersion, SEManifestInvalidRoot, SEManifestInvalidScope
 
-### Community 66 - "SEInvalidFileSpecException"
+### Community 59 - "SEInvalidRegistryEntryException"
+Cohesion: 0.19
+Nodes (7): SEInvalidRegistryEntryException, SERegistryEntryInvalidInterfaceVersion, SERegistryEntryInvalidKind, SERegistryEntryInvalidName, SERegistryEntryInvalidPackage, SERegistryEntryInvalidPackageVersion, SERegistryEntryInvalidTarget
+
+### Community 65 - "SEInvalidModelException"
+Cohesion: 0.18
+Nodes (3): SEError, SEException, SEInvalidModelException
+
+### Community 76 - "SEInvalidFileSpecException"
 Cohesion: 0.22
 Nodes (6): SEFileSpecInvalidKind, SEFileSpecInvalidPath, SEFileSpecInvalidRepositoryOnly, SEFileSpecInvalidTemplate, SEFileSpecInvalidTemplateVersion, SEInvalidFileSpecException
 
-### Community 69 - "SEInvalidDiagnosticException"
+### Community 77 - "SEInvalidDoctorCheckException"
+Cohesion: 0.22
+Nodes (6): SEDoctorCheckInvalidDetail, SEDoctorCheckInvalidFix, SEDoctorCheckInvalidSection, SEDoctorCheckInvalidStatus, SEDoctorCheckInvalidSubject, SEInvalidDoctorCheckException
+
+### Community 78 - "SEInvalidDiagnosticException"
 Cohesion: 0.22
 Nodes (6): SEDiagnosticInvalidChecks, SEDiagnosticInvalidEngineVersion, SEDiagnosticInvalidManifests, SEDiagnosticInvalidUsageError, SEDiagnosticInvalidUsageFix, SEInvalidDiagnosticException
 
-### Community 75 - "SEInvalidModelException"
-Cohesion: 0.21
-Nodes (3): SEError, SEException, SEInvalidModelException
-
-### Community 78 - "SEHarnessFileError"
+### Community 87 - "SEHarnessFileError"
 Cohesion: 0.25
 Nodes (5): SEHarnessFileError, SEHarnessFileMissing, SEHarnessFileUnparsable, SEHarnessFileUnreadable, SEHarnessFileUnwritable
 
-### Community 80 - "SEManifestFileError"
+### Community 89 - "hscaffold_exceptions"
+Cohesion: 0.22
+Nodes (4): SEGenerationError, SEGenerationFileUnwritable, SEDriftReportInvalidFindings, SEInvalidDriftReportException
+
+### Community 90 - "SEManifestFileError"
 Cohesion: 0.25
 Nodes (5): SEManifestFileError, SEManifestFileMissing, SEManifestFileUnparsable, SEManifestFileUnreadable, SEManifestFileUnwritable
 
-### Community 81 - "SEInvalidToolAvailabilityException"
+### Community 92 - "SEInvalidToolAvailabilityException"
 Cohesion: 0.25
 Nodes (5): SEInvalidToolAvailabilityException, SEToolAvailabilityInconsistent, SEToolAvailabilityInvalidHeadless, SEToolAvailabilityInvalidInstalled, SEToolAvailabilityInvalidVersion
 
-### Community 82 - "SEInvalidAdapterDescriptionException"
+### Community 93 - "SEInvalidAdapterDescriptionException"
 Cohesion: 0.25
 Nodes (5): SEAdapterDescriptionInvalidCapabilities, SEAdapterDescriptionInvalidId, SEAdapterDescriptionInvalidName, SEAdapterDescriptionInvalidScopes, SEInvalidAdapterDescriptionException
 
-### Community 83 - "SEInvalidHeadlessCommandException"
+### Community 94 - "SEInvalidHeadlessCommandException"
 Cohesion: 0.25
 Nodes (5): SEHeadlessCommandInvalidArguments, SEHeadlessCommandInvalidEnvironment, SEHeadlessCommandInvalidStdinText, SEHeadlessCommandInvalidWorkingFolder, SEInvalidHeadlessCommandException
 
-### Community 84 - "SEInvalidScopeSpecException"
+### Community 95 - "SEInvalidScopeSpecException"
 Cohesion: 0.25
 Nodes (5): SEInvalidScopeSpecException, SEScopeSpecInvalidKinds, SEScopeSpecInvalidName, SEScopeSpecInvalidRoot, SEScopeSpecRepositoryOnlyKind
 
-### Community 85 - "SEInvalidGitConfigException"
+### Community 96 - "SEInvalidGitConfigException"
 Cohesion: 0.25
 Nodes (5): SEGitConfigInvalidDevelopmentBranch, SEGitConfigInvalidHost, SEGitConfigInvalidMainBranch, SEGitConfigSameBranches, SEInvalidGitConfigException
 
-### Community 86 - "SEInvalidOverrideReportException"
+### Community 97 - "SEInvalidOverrideReportException"
 Cohesion: 0.25
 Nodes (5): SEInvalidOverrideReportException, SEOverrideReportInvalidApplied, SEOverrideReportInvalidMerged, SEOverrideReportInvalidOrphans, SEOverrideReportInvalidSkipped
 
-### Community 88 - "registry_errors.py"
+### Community 98 - "registry_errors.py"
 Cohesion: 0.25
 Nodes (5): SERegistryContractError, SERegistryDuplicateNameError, SERegistryError, SERegistryImportError, SERegistryUnknownNameError
 
-### Community 95 - "templates"
+### Community 108 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
-### Community 96 - "templates"
+### Community 110 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
-### Community 97 - "templates"
+### Community 112 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
-### Community 99 - "SESettingsFileError"
+### Community 113 - "SESettingsFileError"
 Cohesion: 0.31
 Nodes (4): SESettingsFileError, SESettingsFileUnparsable, SESettingsFileUnreadable, SESettingsFileUnwritable
 
-### Community 100 - "SETemplateError"
+### Community 114 - "SETemplateError"
 Cohesion: 0.31
 Nodes (4): SETemplateError, SETemplateNotFound, SETemplateVariableInvalid, SETemplateVariableMissing
 
-### Community 101 - "SEInvalidAgentOutputException"
+### Community 115 - "SEInvalidAgentOutputException"
 Cohesion: 0.31
 Nodes (4): SEAgentOutputInvalidResult, SEAgentOutputInvalidText, SEAgentOutputInvalidTokens, SEInvalidAgentOutputException
 
-### Community 102 - "SEInvalidLackException"
+### Community 116 - "SEInvalidLackException"
 Cohesion: 0.31
 Nodes (4): SEInvalidLackException, SELackInvalidCapability, SELackInvalidMessage, SELackInvalidReplacement
 
-### Community 104 - "SEInvalidProjectManagementConfigException"
+### Community 118 - "SEInvalidProjectManagementConfigException"
 Cohesion: 0.31
 Nodes (4): SEInvalidProjectManagementConfigException, SEProjectManagementConfigInvalidProject, SEProjectManagementConfigInvalidSite, SEProjectManagementConfigInvalidTool
 
-### Community 105 - "SEInvalidFileChangeException"
+### Community 119 - "SEInvalidFileChangeException"
 Cohesion: 0.31
 Nodes (4): SEFileChangeInvalidKind, SEFileChangeInvalidPath, SEFileChangeInvalidReason, SEInvalidFileChangeException
 
-### Community 107 - "SEInvalidDriftFindingException"
+### Community 120 - "SEInvalidDriftFindingException"
 Cohesion: 0.31
 Nodes (4): SEDriftFindingInvalidDetail, SEDriftFindingInvalidPath, SEDriftFindingInvalidState, SEInvalidDriftFindingException
 
-### Community 108 - "SEInvalidOverrideException"
+### Community 121 - "SEInvalidOverrideException"
 Cohesion: 0.31
 Nodes (4): SEInvalidOverrideException, SEOverrideInvalidContent, SEOverrideInvalidMode, SEOverrideInvalidPath
 
-### Community 109 - "SEInvalidRenderedFileException"
+### Community 122 - "SEInvalidRenderedFileException"
 Cohesion: 0.31
 Nodes (4): SEInvalidRenderedFileException, SERenderedFileInvalidTemplateId, SERenderedFileInvalidTemplateVersion, SERenderedFileInvalidText
 
-### Community 110 - "SEInvalidTemplateException"
+### Community 123 - "SEInvalidTemplateException"
 Cohesion: 0.31
 Nodes (4): SEInvalidTemplateException, SETemplateInvalidId, SETemplateInvalidPath, SETemplateInvalidVersion
 
-### Community 111 - "SEInvalidRegistryContractException"
+### Community 124 - "SEInvalidRegistryContractException"
 Cohesion: 0.31
 Nodes (4): SEInvalidRegistryContractException, SERegistryContractInvalidInterfaceVersions, SERegistryContractInvalidKind, SERegistryContractInvalidOperations
 
-### Community 113 - "terminal_errors.py"
+### Community 125 - "terminal_errors.py"
 Cohesion: 0.31
 Nodes (4): SETerminalError, SETerminalNonInteractiveError, SETerminalProgressError, SETerminalUnknownIconError
 
-### Community 125 - "SETextFileError"
+### Community 135 - "SETextFileError"
 Cohesion: 0.38
 Nodes (3): SETextFileError, SETextFileUnreadable, SETextFileUnwritable
 
-### Community 126 - "SEInvalidAiToolConfigException"
+### Community 136 - "SEInvalidAiToolConfigException"
 Cohesion: 0.38
 Nodes (3): SEAiToolConfigInvalidId, SEAiToolConfigInvalidScope, SEInvalidAiToolConfigException
 
-### Community 127 - "SEInvalidProjectConfigException"
+### Community 137 - "SEInvalidProjectConfigException"
 Cohesion: 0.38
 Nodes (3): SEInvalidProjectConfigException, SEProjectConfigInvalidDescription, SEProjectConfigInvalidName
 
-### Community 128 - "SEInvalidScopeRootsException"
+### Community 139 - "SEInvalidScopeRootsException"
 Cohesion: 0.38
 Nodes (3): SEInvalidScopeRootsException, SEScopeRootsInvalidHome, SEScopeRootsInvalidProject
 
 ## Knowledge Gaps
-- **241 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **245 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ExitCode` connect `ExitCode` to `DriftReport`, `Doctor`, `SEInvalidModelException`, `Upgrade`, `ErrorReport`, `terminal_errors.py`, `Uninstall`, `Diagnostic`, `adapter_errors.py`, `registry_errors.py`, `enum`?**
-  _High betweenness centrality (0.131) - this node is a cross-community bridge._
-- **Are the 24 inferred relationships involving `AiToolScope` (e.g. with `AiToolAdapter` and `AntigravityAdapter`) actually correct?**
-  _`AiToolScope` has 24 INFERRED edges - model-reasoned connections that need verification._
-- **Should `AiToolScope` be split into smaller, more focused modules?**
-  _Cohesion score 0.04195804195804196 - nodes in this community are weakly interconnected._
-- **Why does `AiToolScope` connect `AiToolScope` to `HarnessConfig`, `DiagnosticPrinter`, `Doctor`, `Manifest`, `CursorAdapter`, `ClaudeCodeAdapter`, `GeminiAdapter`, `ManagedFile`, `Diagnostic`, `AdapterCapability`, `ChangePreview`, `Upgrade`, `Uninstall`, `UpgradeDiff`, `.uninstall`, `UpgradeCommand`, `AiToolConfig`, `DoctorCommand`, `ScopeRoots`, `.validate_scope`, `.validate_home`, `.validate_kinds`, `.doctor`?**
-  _High betweenness centrality (0.117) - this node is a cross-community bridge._
-- **Are the 14 inferred relationships involving `AiToolAdapter` (e.g. with `AgentTier` and `AgentOutput`) actually correct?**
-  _`AiToolAdapter` has 14 INFERRED edges - model-reasoned connections that need verification._
-- **Should `typing` be split into smaller, more focused modules?**
-  _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
-- **Why does `SEInvalidModelException` connect `SEInvalidModelException` to `SEInvalidScopeRootsException`, `SEInvalidRegistryEntryException`, `ExitCode`, `SEInvalidManagedFileException`, `SEInvalidChangePreviewException`, `hscaffold_exceptions`, `SEInvalidAgentRequestException`, `SEInvalidHarnessConfigException`, `SEInvalidManifestException`, `SEInvalidFileSpecException`, `SEInvalidDiagnosticException`, `SEInvalidToolAvailabilityException`, `SEInvalidAdapterDescriptionException`, `SEInvalidHeadlessCommandException`, `SEInvalidScopeSpecException`, `SEInvalidOverrideReportException`, `SEInvalidAgentOutputException`, `SEInvalidLackException`, `SEInvalidFileChangeException`, `SEInvalidDriftFindingException`, `SEInvalidOverrideException`, `SEInvalidRenderedFileException`, `SEInvalidTemplateException`, `SEInvalidRegistryContractException`?**
-  _High betweenness centrality (0.114) - this node is a cross-community bridge._
+- **Why does `ExitCode` connect `ExitCode` to `LifecycleCommand`, `SEInvalidModelException`, `Upgrade`, `registry_errors.py`, `enum`, `DriftReport`, `Uninstall`, `Doctor`, `adapter_errors.py`, `SecretMask`, `Diagnostic`, `.diagnose`, `terminal_errors.py`?**
+  _High betweenness centrality (0.130) - this node is a cross-community bridge._
+- **Are the 25 inferred relationships involving `AiToolScope` (e.g. with `AiToolAdapter` and `AntigravityAdapter`) actually correct?**
+  _`AiToolScope` has 25 INFERRED edges - model-reasoned connections that need verification._
+- **Should `Upgrade` be split into smaller, more focused modules?**
+  _Cohesion score 0.05023796932839767 - nodes in this community are weakly interconnected._
+- **Why does `SEInvalidModelException` connect `SEInvalidModelException` to `SEInvalidScopeRootsException`, `ExitCode`, `SEInvalidManagedFileException`, `SEInvalidChangePreviewException`, `SEInvalidAgentRequestException`, `SEInvalidHarnessConfigException`, `SEInvalidManifestException`, `SEInvalidRegistryEntryException`, `SEInvalidFileSpecException`, `SEInvalidDoctorCheckException`, `SEInvalidDiagnosticException`, `hscaffold_exceptions`, `SEInvalidToolAvailabilityException`, `SEInvalidAdapterDescriptionException`, `SEInvalidHeadlessCommandException`, `SEInvalidScopeSpecException`, `SEInvalidOverrideReportException`, `SEInvalidAgentOutputException`, `SEInvalidLackException`, `SEInvalidFileChangeException`, `SEInvalidDriftFindingException`, `SEInvalidOverrideException`, `SEInvalidRenderedFileException`, `SEInvalidTemplateException`, `SEInvalidRegistryContractException`?**
+  _High betweenness centrality (0.115) - this node is a cross-community bridge._
+- **Are the 15 inferred relationships involving `AiToolAdapter` (e.g. with `AgentTier` and `AgentTool`) actually correct?**
+  _`AiToolAdapter` has 15 INFERRED edges - model-reasoned connections that need verification._
+- **Should `OverrideMerge` be split into smaller, more focused modules?**
+  _Cohesion score 0.06077694235588972 - nodes in this community are weakly interconnected._
+- **Why does `AiToolScope` connect `AiToolScope` to `AiToolConfig`, `Upgrade`, `AgentRequest`, `AiToolAdapter`, `ManagedFile`, `Manifest`, `Uninstall`, `Generation`, `ScopeSpec`, `ClaudeCodeAdapter`, `FileKind`, `ScopeRoots`, `.uninstall`, `UpgradeDiff`, `Doctor`, `Diagnostic`, `.diagnose`, `DoctorCommand`, `LifecycleFlow`, `enum`, `AdapterDescription`, `UpgradeCommand`, `.validate_scope`, `CursorAdapter`, `GeminiAdapter`?**
+  _High betweenness centrality (0.115) - this node is a cross-community bridge._

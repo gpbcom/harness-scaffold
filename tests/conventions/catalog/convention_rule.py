@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Type
 
-from tests.conventions.base.rule_scanner import RuleScanner
+from tests.conventions.base.rule import RuleScanner
 
 
 @dataclass(frozen=True)

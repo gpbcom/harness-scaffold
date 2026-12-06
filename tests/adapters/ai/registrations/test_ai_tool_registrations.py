@@ -9,9 +9,9 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapters.ai.antigravity.antigravity_adapter import AntigravityAdapter
-from hscaffold.adapters.ai.cursor.cursor_adapter import CursorAdapter
-from hscaffold.adapters.ai.gemini.gemini_adapter import GeminiAdapter
+from hscaffold.adapters.ai.antigravity.antigravity import AntigravityAdapter
+from hscaffold.adapters.ai.cursor.cursor import CursorAdapter
+from hscaffold.adapters.ai.gemini.gemini import GeminiAdapter
 from hscaffold.models.agent_runs.enums import AgentTier, AgentTool
 from hscaffold.models.agent_runs.requests.request import AgentRequest
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig

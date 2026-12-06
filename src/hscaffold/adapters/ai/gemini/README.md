@@ -36,7 +36,7 @@
 Gemini CLI is the third AI coding tool of the first release ([D7](../../../../../docs/specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)).
 This folder is the adapter that lets the engine install the harness for it and run its agents headless. It implements
 the interface of AI coding tool adapters, [I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
-through the base class [`AiToolAdapter`](../ai_tool_adapter.py), which is described in the [`ai/` README](../README.md).
+through the base class [`AiToolAdapter`](../ai_tool.py), which is described in the [`ai/` README](../README.md).
 
 | Delivers | Specification |
 | --- | --- |
@@ -95,7 +95,7 @@ flowchart LR
 
 1. **The adapter declares its scopes.** `GeminiAdapter.scopes()` returns two scopes. The project scope is rooted at `.`
    and holds every kind of file of the harness, `PROJECT_KINDS`. The global scope is rooted at `~/.gemini` and holds
-   the instructions, the agents, the skills and the commands, `GLOBAL_KINDS`. The adapter's `_files()` drops the
+   the instructions, the agents, the skills and the commands, `GLOBAL_KINDS`. The base class's `_files()` drops the
    repository-only files from the global scope, so the settings never leave the repository.
 2. **It turns each kind into a path.** `_target_path()` maps each `FileKind` to its place: `GEMINI.md` at the root of
    the scope, `agents/<name>.md`, `skills/<name>/SKILL.md` and `commands/<name>.toml` below the scope's folder, and
@@ -114,7 +114,7 @@ flowchart LR
    tool names come from `TOOL_NAMES`: `read_file`, `read_many_files` and `list_directory` for reading, `glob` and
    `search_file_content` for searching, `replace` for editing, `write_file` for writing and `run_shell_command` for the
    shell.
-6. **The output is read back.** `read_output()` hands the standard output to [`GeminiOutputReader`](outputs/output_reader.py),
+6. **The output is read back.** `read_output()` hands the standard output to [`GeminiOutputReader`](outputs/output.py), a [`JsonEnvelopeReader`](../json_envelope.py) like the reader of the other Gemini-family tool,,
    described below.
 7. **The version is checked.** The base class runs `gemini --version` within `VERSION_TIMEOUT_S`, 10 seconds for this
    adapter, and returns the first non-empty line, or nothing with a warning.
@@ -168,10 +168,10 @@ src/hscaffold/adapters/ai/gemini/
 ├── .graphify/                  # The code graph of this folder, drawn by readmes.py
 ├── README.md                   # This page
 ├── __init__.py                 # Package marker, no code
-├── gemini_adapter.py           # GeminiAdapter: the scopes, the files, the command and the lacks
+├── gemini.py                   # GeminiAdapter: the scopes, the files, the command and the lacks
 ├── outputs/                    # The reader of the JSON output of gemini -p
 │   ├── __init__.py             # Package marker, no code
-│   └── output_reader.py        # GeminiOutputReader: reads the envelope into an agent output
+│   └── output.py               # GeminiOutputReader: reads the envelope into an agent output
 └── templates/                  # The files the engine writes, with their catalogue
     ├── GEMINI.md               # The instructions of the harness at both scopes
     ├── settings.json           # The tools, the hooks and the MCP servers of the project scope
@@ -184,7 +184,7 @@ src/hscaffold/adapters/ai/gemini/
 ## 🔧 Configuration
 
 The adapter has no configuration file of its own. Its constants are in
-[`gemini_adapter.py`](gemini_adapter.py): the executable (`gemini`), the root and the folder of each scope, the models
+[`gemini.py`](gemini.py): the executable (`gemini`), the root and the folder of each scope, the models
 of the tiers, the tool names, the options of the command line and the time allowed to read the version. The scopes
 themselves are the two of [D24](../../../../../docs/specs/06-decisions/product/d24-project-or-global-scope.md).
 

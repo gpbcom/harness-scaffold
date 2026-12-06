@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+# Standard library imports
+import json
+from abc import ABC, abstractmethod
+from logging import Logger, getLogger
+from typing import ClassVar, Dict, Generic, Optional, TypeVar
+
+# Third-party imports
+from pydantic import JsonValue
+
+# First-party imports
+from hscaffold.models.agent_runs.outputs.exceptions import SEInvalidAgentOutputException
+from hscaffold.models.agent_runs.outputs.output import AgentOutput
+from hscaffold.models.ai_adapters.exceptions import SEAdapterOutputUnreadable
+
+PayloadT = TypeVar("PayloadT")
+
+
+class AgentOutputReader(ABC, Generic[PayloadT]):
+    """Base of every reader of a headless run, which turns what an AI tool printed into an agent output.
+
+    Attributes:
+        ADAPTER_ID (ClassVar[str]): The identifier of the adapter, set by each reader.
+        DISPLAY_NAME (ClassVar[str]): The name of the tool in the logs, set by each reader.
+        ACTION (ClassVar[str]): What to do when the output is unreadable.
+        logger (Logger): The logger of the reader.
+
+    Notes:
+        - ``read`` is the same for every tool: the exit code is checked, the standard output is parsed into the
+          tool's payload (``PayloadT``), then the text, the structured result and the tokens are taken from it.
+        - **The standard output and the error output are never logged or quoted**, as they may hold secrets.
+    """
+
+    ADAPTER_ID: ClassVar[str]
+    DISPLAY_NAME: ClassVar[str]
+    ACTION: ClassVar[str] = "Run the agent again."
+
+    def __init__(self, logger: Optional[Logger] = None) -> None:
+        """Create the reader.
+
+        Args:
+            logger (Optional[Logger]): The logger to use, or None for the module's own.
+        """
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    @abstractmethod
+    def _parse(self, stdout: str) -> PayloadT:
+        """Parse the standard output into the payload of the tool.
+
+        Args:
+            stdout (str): The standard output of the tool.
+
+        Returns:
+            PayloadT: The payload.
+
+        Raises:
+            SEAdapterOutputUnreadable: When the output is not in the form the tool prints.
+        """
+
+    @abstractmethod
+    def _text(self, payload: PayloadT) -> str:
+        """Take the answer text out of the payload.
+
+        Args:
+            payload (PayloadT): The parsed output.
+
+        Returns:
+            str: The answer text.
+
+        Raises:
+            SEAdapterOutputUnreadable: When the payload holds no answer text.
+        """
+
+    def _unreadable(self, cause: str) -> SEAdapterOutputUnreadable:
+        """Build the error of an unreadable output.
+
+        Args:
+            cause (str): What is wrong, without any content of the output.
+
+        Returns:
+            SEAdapterOutputUnreadable: The error to raise.
+        """
+        return SEAdapterOutputUnreadable(self.ADAPTER_ID, cause, self.ACTION)
+
+    def _check_exit_code(self, exit_code: int, stderr: str) -> None:
+        """Refuse a run whose tool exited with a failure.
+
+        Args:
+            exit_code (int): The exit code of the tool.
+            stderr (str): The error output of the tool, of which only the length is logged.
+
+        Raises:
+            SEAdapterOutputUnreadable: When the exit code is not 0.
+        """
+        if exit_code != 0:
+            self.logger.error(
+                "%s exited with code %d, with %d characters on stderr.", self.DISPLAY_NAME, exit_code, len(stderr)
+            )
+            raise self._unreadable(f"The tool exited with code {exit_code}.")
+
+    def _json_object(self, text: str, subject: str) -> Dict[str, JsonValue]:
+        """Parse a text that must be one JSON object.
+
+        Args:
+            text (str): The text to parse, never logged.
+            subject (str): What the text is, as the subject of a sentence, such as ``The output``.
+
+        Returns:
+            Dict[str, JsonValue]: The object.
+
+        Raises:
+            SEAdapterOutputUnreadable: When the text is not JSON or not a JSON object.
+        """
+        try:
+            parsed = json.loads(text)
+        except ValueError as error:
+            self.logger.error("%s of %s is not JSON.", subject, self.DISPLAY_NAME)
+            raise self._unreadable(f"{subject} is not JSON.") from error
+        if not isinstance(parsed, dict):
+            self.logger.error("%s of %s is not a JSON object.", subject, self.DISPLAY_NAME)
+            raise self._unreadable(f"{subject} is not a JSON object.")
+        return parsed
+
+    def _result(self, payload: PayloadT, text: str) -> Optional[Dict[str, JsonValue]]:
+        """Read the structured result out of the answer text, when it is a JSON object.
+
+        Args:
+            payload (PayloadT): The parsed output, not read here.
+            text (str): The answer text.
+
+        Returns:
+            Optional[Dict[str, JsonValue]]: The object, or None when the text is not one.
+        """
+        try:
+            result = json.loads(text.strip())
+        except ValueError:
+            self.logger.debug("The %s answer is not JSON.", self.DISPLAY_NAME)
+            return None
+        return result if isinstance(result, dict) else None
+
+    def _tokens(self, payload: PayloadT) -> Optional[Dict[str, int]]:
+        """Count the tokens of the run, none by default.
+
+        Args:
+            payload (PayloadT): The parsed output, not read here.
+
+        Returns:
+            Optional[Dict[str, int]]: Always None, for a tool that reports no tokens.
+        """
+        return None
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def read(self, stdout: str, stderr: str, exit_code: int) -> AgentOutput:
+        """Read the output of one headless run.
+
+        Args:
+            stdout (str): What the tool printed.
+            stderr (str): The error output of the tool, never parsed or quoted.
+            exit_code (int): The exit code of the tool.
+
+        Returns:
+            AgentOutput: The text, the structured result and the tokens.
+
+        Raises:
+            SEAdapterOutputUnreadable: When the output is not a usable result.
+        """
+        self._check_exit_code(exit_code, stderr)
+        payload = self._parse(stdout)
+        text = self._text(payload)
+        try:
+            output = AgentOutput(text=text, result=self._result(payload, text), tokens=self._tokens(payload))
+        except SEInvalidAgentOutputException as error:
+            self.logger.error("The %s output is not a valid agent output.", self.DISPLAY_NAME)
+            raise self._unreadable("The output is not a valid agent output.") from error
+        self.logger.info("Read the %s output.", self.DISPLAY_NAME)
+        return output

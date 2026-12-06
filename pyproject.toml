@@ -9,14 +9,14 @@ requires-python = ">=3.11"
 dependencies = ["typer>=0.12", "pydantic>=2.14", "pyyaml>=6.0", "rich"]
 
 [project.scripts]
-hscaffold = "hscaffold.commands.hscaffold_command:HscaffoldCommand.main"
+hscaffold = "hscaffold.commands.hscaffold:HscaffoldCommand.main"
 
 [project.entry-points."hscaffold.ai_tools"]
-claude-code = "hscaffold.adapters.ai.claude_code.claude_code_adapter:ClaudeCodeAdapter"
-codex = "hscaffold.adapters.ai.codex.codex_adapter:CodexAdapter"
-gemini = "hscaffold.adapters.ai.gemini.gemini_adapter:GeminiAdapter"
-cursor = "hscaffold.adapters.ai.cursor.cursor_adapter:CursorAdapter"
-antigravity = "hscaffold.adapters.ai.antigravity.antigravity_adapter:AntigravityAdapter"
+claude-code = "hscaffold.adapters.ai.claude_code.claude_code:ClaudeCodeAdapter"
+codex = "hscaffold.adapters.ai.codex.codex:CodexAdapter"
+gemini = "hscaffold.adapters.ai.gemini.gemini:GeminiAdapter"
+cursor = "hscaffold.adapters.ai.cursor.cursor:CursorAdapter"
+antigravity = "hscaffold.adapters.ai.antigravity.antigravity:AntigravityAdapter"
 
 [project.urls]
 Repository = "https://github.com/gpbcom/harness-scaffold"

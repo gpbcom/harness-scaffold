@@ -9,7 +9,7 @@ from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.managed.enums import ManagedFileKind
 from hscaffold.models.managed.managed_files.managed_file import ManagedFile
 from hscaffold.terminal.consoles.console import TerminalConsole
-from tests.lifecycle.tty_probe import TtyProbe
+from tests.lifecycle.tty import TtyProbe
 
 ENGINE_VERSION = "1.0.0"
 MANAGED_PATHS = [".claude/agents/planner.md", ".claude/rules/one.md", "CLAUDE.md"]

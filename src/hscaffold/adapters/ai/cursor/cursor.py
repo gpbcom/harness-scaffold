@@ -1,0 +1,220 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger
+from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
+
+# First-party imports
+from hscaffold.adapters.ai.ai_tool import AiToolAdapter
+from hscaffold.adapters.ai.cursor.outputs.output import CursorOutputReader
+from hscaffold.models.agent_runs.enums import AgentTier
+from hscaffold.models.agent_runs.requests.request import AgentRequest
+from hscaffold.models.ai_adapters.enums import AdapterCapability, FileKind
+from hscaffold.models.ai_adapters.headless_commands.headless_command import HeadlessCommand
+from hscaffold.models.ai_adapters.scope_specs.scope_spec import ScopeSpec
+from hscaffold.models.config.ai_tools.enums import AiToolScope
+
+
+class CursorAdapter(AiToolAdapter[CursorOutputReader]):
+    """The adapter of Cursor, which says what to write and where, and writes nothing itself.
+
+    Attributes:
+        ID (ClassVar[str]): ``cursor``.
+        DISPLAY_NAME (ClassVar[str]): ``Cursor``.
+        EXECUTABLE (ClassVar[str]): The executable of Cursor's agent.
+        CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): The capabilities Cursor implements.
+        INSTRUCTIONS_FILE (ClassVar[str]): The instructions file.
+        EDITOR_FOLDER (ClassVar[str]): The folder of the editor's files.
+        COMMAND_LINE_FOLDER (ClassVar[str]): The folder of the command line's files.
+        PROJECT_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the project scope holds.
+        TEMPLATES (ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]]): The kind, name, template id and
+            repository-only flag of each file.
+        PATHS (ClassVar[Dict[Tuple[FileKind, str], str]]): The path of each file of ``TEMPLATES``, by kind and name.
+        TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The editor's folder and the command line's
+            folder, at the project scope.
+        INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``AGENTS.md``.
+        INSTRUCTION_GLOBS (ClassVar[Tuple[Tuple[str, str], ...]]): The rules of ``.cursor``, the rules of ``.grok``
+            and the agents.
+        DEFAULT_MODEL (ClassVar[str]): The one model every tier maps to.
+        TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier.
+        FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
+        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The capability, replacement and message
+            of each lack.
+        output_reader (CursorOutputReader): The reader of the output of a headless run.
+
+    Notes:
+        - No folder exception and no file managed key by key.
+    """
+
+    ID: ClassVar[str] = "cursor"
+    DISPLAY_NAME: ClassVar[str] = "Cursor"
+    EXECUTABLE: ClassVar[str] = "grok"
+    CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(
+        {
+            AdapterCapability.INSTRUCTIONS,
+            AdapterCapability.AGENTS,
+            AdapterCapability.SKILLS,
+            AdapterCapability.COMMANDS,
+            AdapterCapability.HOOKS,
+            AdapterCapability.PERMISSIONS,
+            AdapterCapability.HEADLESS,
+        }
+    )
+    INSTRUCTIONS_FILE: ClassVar[str] = "AGENTS.md"
+    EDITOR_FOLDER: ClassVar[str] = ".cursor"
+    COMMAND_LINE_FOLDER: ClassVar[str] = ".grok"
+    PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]] = (
+        FileKind.INSTRUCTIONS,
+        FileKind.RULE,
+        FileKind.AGENT,
+        FileKind.SKILL,
+        FileKind.COMMAND,
+        FileKind.HOOK,
+        FileKind.PERMISSIONS,
+    )
+    TEMPLATES: ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]] = (
+        (FileKind.INSTRUCTIONS, "agents", "cursor-instructions", False),
+        (FileKind.RULE, "cursor-hscaffold", "cursor-rule-hscaffold", True),
+        (FileKind.RULE, "grok-hscaffold", "grok-rule-hscaffold", True),
+        (FileKind.AGENT, "planner", "cursor-agent-planner", False),
+        (FileKind.AGENT, "implementer", "cursor-agent-implementer", False),
+        (FileKind.SKILL, "cursor-hscaffold", "cursor-skill-hscaffold", False),
+        (FileKind.SKILL, "grok-hscaffold", "grok-skill-hscaffold", False),
+        (FileKind.COMMAND, "ticket-plan", "cursor-command-ticket-plan", False),
+        (FileKind.COMMAND, "ticket-run", "cursor-command-ticket-run", False),
+        (FileKind.HOOK, "cursor-hooks", "cursor-hooks", True),
+        (FileKind.HOOK, "grok-hooks", "grok-hooks", True),
+        (FileKind.PERMISSIONS, "cursor-mcp", "cursor-mcp", True),
+        (FileKind.PERMISSIONS, "grok-config", "grok-config", True),
+    )
+    PATHS: ClassVar[Dict[Tuple[FileKind, str], str]] = {
+        (FileKind.INSTRUCTIONS, "agents"): "AGENTS.md",
+        (FileKind.RULE, "cursor-hscaffold"): ".cursor/rules/hscaffold.mdc",
+        (FileKind.RULE, "grok-hscaffold"): ".grok/rules/hscaffold.md",
+        (FileKind.AGENT, "planner"): ".cursor/agents/planner.md",
+        (FileKind.AGENT, "implementer"): ".cursor/agents/implementer.md",
+        (FileKind.SKILL, "cursor-hscaffold"): ".cursor/skills/hscaffold/SKILL.md",
+        (FileKind.SKILL, "grok-hscaffold"): ".grok/skills/hscaffold/SKILL.md",
+        (FileKind.COMMAND, "ticket-plan"): ".cursor/commands/ticket-plan.md",
+        (FileKind.COMMAND, "ticket-run"): ".cursor/commands/ticket-run.md",
+        (FileKind.HOOK, "cursor-hooks"): ".cursor/hooks.json",
+        (FileKind.HOOK, "grok-hooks"): ".grok/hooks/hscaffold.json",
+        (FileKind.PERMISSIONS, "cursor-mcp"): ".cursor/mcp.json",
+        (FileKind.PERMISSIONS, "grok-config"): ".grok/config.toml",
+    }
+    TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {AiToolScope.PROJECT: (".cursor", ".grok")}
+    INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]] = ("AGENTS.md",)
+    INSTRUCTION_GLOBS: ClassVar[Tuple[Tuple[str, str], ...]] = (
+        (".cursor/rules", "*.mdc"),
+        (".grok/rules", "*.md"),
+        (".cursor/agents", "*.md"),
+    )
+    DEFAULT_MODEL: ClassVar[str] = "default"
+    TIER_MODELS: ClassVar[Dict[AgentTier, str]] = {
+        AgentTier.STRONG: "default",
+        AgentTier.MID: "default",
+        AgentTier.LIGHT: "default",
+    }
+    FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]] = (
+        "git commit",
+        "git merge",
+        "git rebase",
+        "git stash",
+        "git reset",
+        "git push",
+    )
+    LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = (
+        (
+            AdapterCapability.STRUCTURED_OUTPUT,
+            "The orchestrator reads the answer text and parses it as the result when it is one JSON object.",
+            "Cursor cannot hold its answer to a JSON schema while its command line is not settled (Q9).",
+        ),
+        (
+            AdapterCapability.TIERS,
+            "Every tier runs on the model chosen in Cursor itself.",
+            "Cursor has no model per tier in the harness while its model names are not settled.",
+        ),
+        (
+            AdapterCapability.TOOL_LIMITS,
+            "The permissions of .grok/config.toml and the guard hooks of .cursor/hooks.json and .grok/hooks/ "
+            "refuse the forbidden actions, and the checks at hand-back catch the rest.",
+            "Cursor has no tool list per agent or per run.",
+        ),
+    )
+
+    def __init__(self, executable: Optional[str] = None, logger: Optional[Logger] = None) -> None:
+        """Create the adapter.
+
+        Args:
+            executable (Optional[str]): The executable to run, looked up on ``PATH`` by default.
+            logger (Optional[Logger]): The logger to use, a module logger by default.
+        """
+        super().__init__(executable, logger)
+        self.output_reader = CursorOutputReader()
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _target_path(self, kind: FileKind, name: str, scope: ScopeSpec) -> str:
+        """Give the path of one file below the root of its scope.
+
+        Args:
+            kind (FileKind): The kind of file.
+            name (str): The name of the file.
+            scope (ScopeSpec): The scope the file is for.
+
+        Returns:
+            str: The path of ``PATHS``, or the editor's path of the kind for a name it does not list.
+
+        Raises:
+            SEAdapterKindUnsupported: When Cursor has no file of that kind.
+        """
+        listed = self.PATHS.get((kind, name))
+        if listed is not None:
+            self.logger.debug("Cursor path of %s %s is %s.", kind.value, name, listed)
+            return listed
+        match kind:
+            case FileKind.INSTRUCTIONS:
+                path = self.INSTRUCTIONS_FILE
+            case FileKind.RULE:
+                path = f"{self.EDITOR_FOLDER}/rules/{name}.mdc"
+            case FileKind.AGENT:
+                path = f"{self.EDITOR_FOLDER}/agents/{name}.md"
+            case FileKind.SKILL:
+                path = f"{self.EDITOR_FOLDER}/skills/{name}/SKILL.md"
+            case FileKind.COMMAND:
+                path = f"{self.EDITOR_FOLDER}/commands/{name}.md"
+            case FileKind.HOOK:
+                path = f"{self.EDITOR_FOLDER}/hooks.json"
+            case FileKind.PERMISSIONS:
+                path = f"{self.COMMAND_LINE_FOLDER}/config.toml"
+            case _:
+                raise self._unsupported(kind, scope)
+        self.logger.debug("Cursor path of %s %s is %s.", kind.value, name, path)
+        return path
+
+    def _version(self, executable: str) -> Optional[str]:
+        """Give no version, as no argument of the command line is written while Q9 is open.
+
+        Args:
+            executable (str): The resolved executable, which is not run.
+
+        Returns:
+            Optional[str]: Always ``None``.
+        """
+        return None
+
+    def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
+        """Build the command of one headless run, the executable alone.
+
+        Args:
+            executable (str): The resolved executable.
+            request (AgentRequest): The request.
+            model (str): The model of the request's tier, which is not written.
+
+        Returns:
+            HeadlessCommand: The command, with the prompt on its standard input.
+        """
+        self.logger.debug("Cursor command built with no argument.")
+        return self._headless([executable], request, request.prompt)

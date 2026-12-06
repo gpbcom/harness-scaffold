@@ -81,7 +81,7 @@ flowchart LR
 
 1. **The adapter declares its scope.** `CodexAdapter.scopes()` returns the project scope only, rooted at `.`, with the
    kinds of file it holds: instructions, agents, skills, permissions, hooks and rules, in
-   [`codex_adapter.py`](codex_adapter.py).
+   [`codex.py`](codex.py).
 2. **It lists the files of the scope.** `_entries()` gives one template id and one template file for each file: the
    instruction file, one agent per name of `AGENT_TIERS`, three skills, the configuration, the hooks and the rules.
    `_target_path()` turns each kind into its path, so the adapter never writes a file itself.
@@ -92,7 +92,7 @@ flowchart LR
 5. **The headless command is built.** `_headless_command()` makes `codex exec --model <model> --sandbox <sandbox> --json -`,
    with the prompt on the standard input and the worktree as the working folder. The sandbox is `read-only` for a run
    that writes nothing, and `workspace-write` when the request asks for the `edit` or `write` tools.
-6. **The output is read back.** `read_output()` hands the JSON Lines to [`CodexOutputReader`](outputs/output_reader.py),
+6. **The output is read back.** `read_output()` hands the JSON Lines to [`CodexOutputReader`](outputs/output.py),
    which reads the last agent message and the tokens (see below).
 7. **The version is checked.** The base class's `_version()` runs `codex --version`, the option of `VERSION_OPTION`, with
    the time limit of `VERSION_TIMEOUT_S` seconds that `CodexAdapter` sets to 10, and returns the first non-empty line,
@@ -162,10 +162,10 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/adapters/ai
 src/hscaffold/adapters/ai/codex/
 ├── README.md                    # This page
 ├── __init__.py                  # Package marker, no code
-├── codex_adapter.py             # CodexAdapter: scopes, files, templates, lacks, headless command
+├── codex.py                     # CodexAdapter: scopes, files, templates, lacks, headless command
 ├── outputs/
 │   ├── __init__.py              # Package marker, no code
-│   └── output_reader.py         # CodexOutputReader: JSON Lines of codex exec into an AgentOutput
+│   └── output.py                # CodexOutputReader: JSON Lines of codex exec into an AgentOutput
 ├── templates/
 │   ├── AGENTS.md                # Instructions of the harness for Codex
 │   ├── config.toml              # Approval policy, sandbox and MCP servers

@@ -1,0 +1,613 @@
+from __future__ import annotations
+
+# Standard library imports
+import inspect
+import shutil
+import subprocess
+from abc import ABC, abstractmethod
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, Dict, FrozenSet, Generic, List, Optional, Tuple, TypeVar
+
+# First-party imports
+from hscaffold.adapters.ai.agent_output import AgentOutputReader
+from hscaffold.models.agent_runs.enums import AgentTier, AgentTool
+from hscaffold.models.agent_runs.outputs.output import AgentOutput
+from hscaffold.models.agent_runs.requests.request import AgentRequest
+from hscaffold.models.ai_adapters.availabilities.availability import ToolAvailability
+from hscaffold.models.ai_adapters.descriptions.description import AdapterDescription
+from hscaffold.models.ai_adapters.enums import AdapterCapability, FileKind
+from hscaffold.models.ai_adapters.exceptions import (
+    SEAdapterHeadlessUnavailable,
+    SEAdapterKindUnsupported,
+    SEAdapterScopeUnsupported,
+    SEAdapterTierUnknown,
+)
+from hscaffold.models.ai_adapters.file_specs.file_spec import FileSpec
+from hscaffold.models.ai_adapters.headless_commands.headless_command import HeadlessCommand
+from hscaffold.models.ai_adapters.lacks.lack import Lack
+from hscaffold.models.ai_adapters.scope_specs.scope_spec import ScopeSpec
+from hscaffold.models.config.ai_tools.enums import AiToolScope
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+
+OutputReaderT = TypeVar("OutputReaderT", bound=AgentOutputReader)
+
+
+class AiToolAdapter(ABC, Generic[OutputReaderT]):
+    """Interface of an AI coding tool adapter (I-T05-01), with the logic every adapter shares.
+
+    Attributes:
+        INTERFACE_VERSION (ClassVar[str]): The interface version the adapter speaks.
+        TIERS_KEY (ClassVar[str]): The configuration key that maps the tiers to models.
+        ID (ClassVar[str]): The kebab-case id of the adapter, set by each adapter.
+        DISPLAY_NAME (ClassVar[str]): The name shown to people, set by each adapter.
+        EXECUTABLE (ClassVar[str]): The executable name looked up on ``PATH``, set by each adapter.
+        CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): The capabilities the adapter implements.
+        TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier, set by each adapter.
+        FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes, set by each adapter.
+        VERSION_OPTION (ClassVar[str]): The option that prints the version.
+        VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
+        PROJECT_ROOT (ClassVar[str]): The root of the project scope.
+        GLOBAL_ROOT (ClassVar[Optional[str]]): The root of the global scope, ``None`` for a tool without one.
+        PROJECT_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the project scope holds.
+        GLOBAL_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the global scope holds.
+        TEMPLATE_VERSION (ClassVar[str]): The version of every template.
+        TEMPLATES_FOLDER (ClassVar[str]): The folder of the template files, beside the adapter's module.
+        TEMPLATES (ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]]): The kind, name, template id and
+            repository-only flag of each file, in order.
+        TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The folders the tool owns at each scope.
+        FOLDER_EXCEPTIONS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The paths the engine never writes, at
+            each scope.
+        KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The JSON files merged key by key, at
+            each scope.
+        INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): The instruction files and folders the tool reads.
+        INSTRUCTION_GLOBS (ClassVar[Tuple[Tuple[str, str], ...]]): The folders of instruction and agent files, each
+            with the pattern of its files.
+        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The capability, replacement and message
+            of each lack.
+        CI_LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The lacks the tool has in CI only.
+        TOOL_NAMES (ClassVar[Dict[AgentTool, Tuple[str, ...]]]): The tool's names of each generic tool.
+        output_reader (OutputReaderT): The reader of the output of a headless run, set by each adapter.
+        executable (str): The executable name or path in use.
+        logger (Logger): Logger of the adapter.
+
+    Notes:
+        - **The adapter never writes a file and opens none**: it only says what to write and where.
+        - An adapter declares its tool in the class variables above, and the base class turns them into the
+          answers of the interface: it writes only what its tool does differently.
+    """
+
+    INTERFACE_VERSION: ClassVar[str] = "1"
+    TIERS_KEY: ClassVar[str] = "ai-tools[].tiers"
+    ID: ClassVar[str]
+    DISPLAY_NAME: ClassVar[str]
+    EXECUTABLE: ClassVar[str]
+    CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]]
+    TIER_MODELS: ClassVar[Dict[AgentTier, str]]
+    FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]]
+    VERSION_OPTION: ClassVar[str] = "--version"
+    VERSION_TIMEOUT_S: ClassVar[int] = 30
+    PROJECT_ROOT: ClassVar[str] = "."
+    GLOBAL_ROOT: ClassVar[Optional[str]] = None
+    PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]] = ()
+    GLOBAL_KINDS: ClassVar[Tuple[FileKind, ...]] = ()
+    TEMPLATE_VERSION: ClassVar[str] = "1"
+    TEMPLATES_FOLDER: ClassVar[str] = "templates"
+    TEMPLATES: ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]] = ()
+    TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {}
+    FOLDER_EXCEPTIONS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {}
+    KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {}
+    INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]] = ()
+    INSTRUCTION_GLOBS: ClassVar[Tuple[Tuple[str, str], ...]] = ()
+    LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = ()
+    CI_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = ()
+    TOOL_NAMES: ClassVar[Dict[AgentTool, Tuple[str, ...]]] = {}
+    output_reader: OutputReaderT
+
+    def __init__(self, executable: Optional[str] = None, logger: Optional[Logger] = None) -> None:
+        """Create the adapter.
+
+        Args:
+            executable (Optional[str]): A name or a path of the executable, the adapter's default when ``None``.
+            logger (Optional[Logger]): Logger to use, a default one when ``None``.
+        """
+        self.executable: str = executable if executable else self.EXECUTABLE
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    @abstractmethod
+    def _target_path(self, kind: FileKind, name: str, scope: ScopeSpec) -> str:
+        """Give the path of one file of the tool, relative to the root of the scope.
+
+        Args:
+            kind (FileKind): The kind of file.
+            name (str): The name of the file.
+            scope (ScopeSpec): The scope the file is for.
+
+        Returns:
+            str: The relative path.
+        """
+
+    @abstractmethod
+    def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
+        """Build the headless command that runs one request.
+
+        Args:
+            executable (str): The full path of the executable.
+            request (AgentRequest): The request to run.
+            model (str): The model of the request's tier.
+
+        Returns:
+            HeadlessCommand: The command to run.
+        """
+
+    def _resolve_executable(self) -> Optional[str]:
+        """Find the executable on ``PATH``.
+
+        Returns:
+            Optional[str]: The full path, or ``None`` when the executable is missing.
+        """
+        return shutil.which(self.executable)
+
+    def _unsupported(self, kind: FileKind, scope: ScopeSpec) -> SEAdapterKindUnsupported:
+        """Build the error of a kind of file the tool has no file for.
+
+        Args:
+            kind (FileKind): The kind asked for.
+            scope (ScopeSpec): The scope it was asked for.
+
+        Returns:
+            SEAdapterKindUnsupported: The error to raise.
+        """
+        self.logger.error("Kind %s has no file in %s at %s.", kind.value, self.ID, scope.name.value)
+        return SEAdapterKindUnsupported(
+            self.ID,
+            f"The {self.DISPLAY_NAME} adapter has no file of the {kind.value} kind.",
+            "Choose one of the kinds the adapter declares.",
+        )
+
+    def _paths_at(self, paths: Dict[AiToolScope, Tuple[str, ...]], scope: AiToolScope, what: str) -> List[str]:
+        """Give the paths one table holds for a scope the adapter declares.
+
+        Args:
+            paths (Dict[AiToolScope, Tuple[str, ...]]): The table, by scope.
+            scope (AiToolScope): The scope asked for.
+            what (str): What the paths are, for the log.
+
+        Returns:
+            List[str]: A new list of the scope's paths, empty when the table has none.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        self.scope(scope)
+        found = list(paths.get(scope, ()))
+        self.logger.debug("%d %s for %s at %s.", len(found), what, self.ID, scope.value)
+        return found
+
+    def _lacks_of(self, rows: Tuple[Tuple[AdapterCapability, str, str], ...]) -> List[Lack]:
+        """Build the lacks of a table.
+
+        Args:
+            rows (Tuple[Tuple[AdapterCapability, str, str], ...]): The capability, replacement and message of each
+                lack.
+
+        Returns:
+            List[Lack]: One new lack per row, in order.
+        """
+        return [
+            Lack(capability=capability, replacement=replacement, message=message)
+            for capability, replacement, message in rows
+        ]
+
+    def _templates_folder(self) -> Path:
+        """Give the folder of the adapter's template files.
+
+        Returns:
+            Path: The ``TEMPLATES_FOLDER`` beside the module of the adapter's class.
+        """
+        return Path(inspect.getfile(type(self))).resolve().parent / self.TEMPLATES_FOLDER
+
+    def _templates(self) -> List[Tuple[FileKind, str, str, bool]]:
+        """List the kind, name, template id and repository-only flag of each file.
+
+        Returns:
+            List[Tuple[FileKind, str, str, bool]]: The rows of ``TEMPLATES``, in order.
+        """
+        return list(self.TEMPLATES)
+
+    def _tool_names(self, request: AgentRequest) -> List[str]:
+        """List the tool's names of the generic tools a request may use.
+
+        Args:
+            request (AgentRequest): The request.
+
+        Returns:
+            List[str]: The names, each once, in the order of the request's tools.
+        """
+        names: List[str] = []
+        for tool in request.tools:
+            for name in self.TOOL_NAMES.get(tool, ()):
+                if name not in names:
+                    names.append(name)
+        self.logger.debug("%s allows %d tool names.", self.ID, len(names))
+        return names
+
+    def _headless(self, arguments: List[str], request: AgentRequest, stdin_text: str) -> HeadlessCommand:
+        """Build the headless command of a request, run in its worktree with no extra environment.
+
+        Args:
+            arguments (List[str]): The executable and its arguments.
+            request (AgentRequest): The request.
+            stdin_text (str): What to write on the standard input, the prompt or nothing.
+
+        Returns:
+            HeadlessCommand: The command.
+        """
+        return HeadlessCommand(
+            arguments=arguments, environment={}, working_folder=request.worktree, stdin_text=stdin_text
+        )
+
+    def _files(self, config: HarnessConfig, scope: ScopeSpec) -> List[FileSpec]:
+        """List the files to generate for the tool, from ``_templates``.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness, not read by the default.
+            scope (ScopeSpec): The scope to generate for.
+
+        Returns:
+            List[FileSpec]: The files of the kinds the scope holds, in order, without the repository-only ones at
+                the global scope.
+        """
+        is_global = scope.name == AiToolScope.GLOBAL
+        specs = [
+            FileSpec(
+                kind=kind,
+                path=self._target_path(kind, name, scope),
+                template=template,
+                template_version=self.TEMPLATE_VERSION,
+                repository_only=repository_only,
+            )
+            for kind, name, template, repository_only in self._templates()
+            if kind in scope.kinds and not (repository_only and is_global)
+        ]
+        self.logger.debug("%s lists %d files at %s.", self.ID, len(specs), scope.name.value)
+        return specs
+
+    def _tier_models(self) -> Dict[AgentTier, str]:
+        """Map each tier the tool knows to its model.
+
+        Returns:
+            Dict[AgentTier, str]: A copy of the tier models.
+        """
+        return dict(self.TIER_MODELS)
+
+    def _version(self, executable: str) -> Optional[str]:
+        """Read the version of the tool.
+
+        Args:
+            executable (str): The resolved executable.
+
+        Returns:
+            Optional[str]: The first non-empty line of the output, or None when it fails or is empty.
+        """
+        self.logger.debug("Reading the version of %s.", self.DISPLAY_NAME)
+        done = subprocess.run(
+            [executable, self.VERSION_OPTION],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=self.VERSION_TIMEOUT_S,
+            check=False,
+        )
+        if done.returncode != 0:
+            self.logger.warning("%s exited with code %d when asked its version.", self.DISPLAY_NAME, done.returncode)
+            return None
+        for text in (done.stdout, done.stderr):
+            for line in text.splitlines():
+                if line.strip():
+                    return line.strip()
+        self.logger.warning("%s gave no version.", self.DISPLAY_NAME)
+        return None
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def describe(self) -> AdapterDescription:
+        """Describe the adapter.
+
+        Returns:
+            AdapterDescription: Its id, name, scopes and capabilities, the capabilities sorted by value.
+        """
+        return AdapterDescription(
+            id=self.ID,
+            name=self.DISPLAY_NAME,
+            scopes=[spec.name for spec in self.scopes()],
+            capabilities=sorted(self.CAPABILITIES, key=lambda capability: capability.value),
+        )
+
+    def scopes(self) -> List[ScopeSpec]:
+        """List the scopes the tool supports.
+
+        Returns:
+            List[ScopeSpec]: The project scope, then the global scope when the tool has one.
+        """
+        specs = [ScopeSpec(name=AiToolScope.PROJECT, root=self.PROJECT_ROOT, kinds=list(self.PROJECT_KINDS))]
+        if self.GLOBAL_ROOT is not None:
+            specs.append(ScopeSpec(name=AiToolScope.GLOBAL, root=self.GLOBAL_ROOT, kinds=list(self.GLOBAL_KINDS)))
+        self.logger.debug("%s declares %d scopes.", self.ID, len(specs))
+        return specs
+
+    def scope(self, name: AiToolScope) -> ScopeSpec:
+        """Give the declared spec of one scope.
+
+        Args:
+            name (AiToolScope): The scope asked for.
+
+        Returns:
+            ScopeSpec: The spec of that scope.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        specs = self.scopes()
+        for spec in specs:
+            if spec.name == name:
+                self.logger.debug("Scope %s of %s resolved.", name.value, self.ID)
+                return spec
+        supported = ", ".join(spec.name.value for spec in specs)
+        self.logger.error("Scope %s is not supported by %s.", name.value, self.ID)
+        raise SEAdapterScopeUnsupported(
+            self.ID,
+            f"The {self.DISPLAY_NAME} adapter does not support the {name.value} scope.",
+            f"Use one of its supported scopes: {supported}.",
+        )
+
+    def target_path(self, kind: FileKind, name: str, scope: AiToolScope) -> str:
+        """Give the path of one file, relative to the root of its scope.
+
+        Args:
+            kind (FileKind): The kind of file.
+            name (str): The name of the file.
+            scope (AiToolScope): The scope the file is for.
+
+        Returns:
+            str: The relative path, with ``/`` separators.
+
+        Raises:
+            SEAdapterKindUnsupported: When the scope does not hold that kind.
+        """
+        spec = self.scope(scope)
+        if kind not in spec.kinds:
+            self.logger.error("Kind %s is not supported by %s at %s.", kind.value, self.ID, scope.value)
+            raise SEAdapterKindUnsupported(
+                self.ID,
+                f"The {self.DISPLAY_NAME} adapter does not write the {kind.value} kind at the {scope.value} scope.",
+                "Choose a kind of the scope or another scope.",
+            )
+        path = self._target_path(kind, name, spec).replace("\\", "/")
+        self.logger.debug("Target path of %s %s is %s.", kind.value, name, path)
+        return path
+
+    def files(self, config: HarnessConfig, scope: AiToolScope) -> List[FileSpec]:
+        """List the files to generate at one scope, without writing any.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+            scope (AiToolScope): The scope to generate for.
+
+        Returns:
+            List[FileSpec]: The files to generate.
+
+        Raises:
+            SEAdapterKindUnsupported: When a file has a kind the scope lacks, or belongs to one repository at
+                the global scope.
+        """
+        spec = self.scope(scope)
+        specs = self._files(config, spec)
+        for file_spec in specs:
+            outside = file_spec.kind not in spec.kinds
+            repository_only = file_spec.repository_only and scope == AiToolScope.GLOBAL
+            if outside or repository_only:
+                self.logger.error("File kind %s refused by %s at %s.", file_spec.kind.value, self.ID, scope.value)
+                raise SEAdapterKindUnsupported(
+                    self.ID,
+                    f"The {file_spec.kind.value} kind cannot be written at the {scope.value} scope "  # noqa: E501
+                    f"of the {self.DISPLAY_NAME} adapter.",
+                    "Keep what belongs to one repository at the project scope.",
+                )
+        self.logger.debug("%d files for %s at %s.", len(specs), self.ID, scope.value)
+        return specs
+
+    def tool_folders(self, scope: AiToolScope) -> List[str]:
+        """List the folders the tool owns entirely, whose every file must be managed or an exception.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: The folders of ``TOOL_FOLDERS``, relative to the scope root with ``/``.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        return self._paths_at(self.TOOL_FOLDERS, scope, "tool folders")
+
+    def folder_exceptions(self, scope: AiToolScope) -> List[str]:
+        """List the paths the engine never writes and that ``.gitignore`` lists at project scope.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: The paths of ``FOLDER_EXCEPTIONS``, relative to the scope root, a trailing ``/`` marking a
+                whole folder.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        return self._paths_at(self.FOLDER_EXCEPTIONS, scope, "folder exceptions")
+
+    def key_managed_paths(self, scope: AiToolScope) -> List[str]:
+        """List the JSON settings files whose harness part is merged key by key with the team's keys.
+
+        Args:
+            scope (AiToolScope): The scope asked for.
+
+        Returns:
+            List[str]: The paths of ``KEY_MANAGED_PATHS``, among those of ``files``.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        return self._paths_at(self.KEY_MANAGED_PATHS, scope, "key-managed paths")
+
+    def instruction_files(self, root: Path) -> List[Path]:
+        """List the instruction and agent files the tool already holds, read-only.
+
+        Args:
+            root (Path): The folder to look in.
+
+        Returns:
+            List[Path]: The existing ones of ``INSTRUCTION_PATHS``, then the files of each folder of
+                ``INSTRUCTION_GLOBS``, each folder sorted by name.
+        """
+        found = [root / name for name in self.INSTRUCTION_PATHS if (root / name).exists()]
+        for folder, pattern in self.INSTRUCTION_GLOBS:
+            if (root / folder).is_dir():
+                files = (item for item in (root / folder).glob(pattern) if item.is_file())
+                found.extend(sorted(files, key=lambda path: path.name))
+        self.logger.debug("Found %d instruction files of %s.", len(found), self.ID)
+        return found
+
+    def lacks(self) -> List[Lack]:
+        """List what the tool lacks and what replaces it.
+
+        Returns:
+            List[Lack]: One lack per row of ``LACKS``.
+        """
+        return self._lacks_of(self.LACKS)
+
+    def ci_lacks(self) -> List[Lack]:
+        """List what the tool lacks in CI, apart from ``lacks``.
+
+        Returns:
+            List[Lack]: One lack per row of ``CI_LACKS``.
+        """
+        return self._lacks_of(self.CI_LACKS)
+
+    def capability_gaps(self) -> List[AdapterCapability]:
+        """List the capabilities that are neither implemented nor replaced.
+
+        Returns:
+            List[AdapterCapability]: The gaps, sorted by value.
+        """
+        replaced = {lack.capability for lack in self.lacks()}
+        gaps = sorted(
+            (capability for capability in AdapterCapability if capability not in self.CAPABILITIES | replaced),
+            key=lambda capability: capability.value,
+        )
+        for gap in gaps:
+            self.logger.warning("The %s adapter has a gap in %s.", self.ID, gap.value)
+        return gaps
+
+    def check_available(self) -> ToolAvailability:
+        """Check that the tool is installed.
+
+        Returns:
+            ToolAvailability: Whether it is installed, its version when readable and its headless mode.
+        """
+        path = self._resolve_executable()
+        if path is None:
+            self.logger.warning("The executable %s of %s was not found.", self.executable, self.ID)
+            return ToolAvailability(installed=False)
+        version: Optional[str]
+        try:
+            version = self._version(path)
+        except (OSError, subprocess.SubprocessError) as error:
+            self.logger.warning("The version of %s cannot be read: %s.", self.ID, type(error).__name__)
+            version = None
+        return ToolAvailability(
+            installed=True,
+            version=version,
+            headless=AdapterCapability.HEADLESS in self.CAPABILITIES,
+        )
+
+    def model_for_tier(self, tier: AgentTier) -> str:
+        """Give the model of one tier.
+
+        Args:
+            tier (AgentTier): The tier asked for.
+
+        Returns:
+            str: The model.
+
+        Raises:
+            SEAdapterTierUnknown: When the tool has no model for the tier.
+        """
+        models = self._tier_models()
+        if tier not in models:
+            self.logger.error("Tier %s is unknown to %s.", tier.value, self.ID)
+            raise SEAdapterTierUnknown(
+                self.ID,
+                f"The {self.DISPLAY_NAME} adapter has no model for the {tier.value} tier.",
+                f"Set the tier under {self.TIERS_KEY}.",
+            )
+        return models[tier]
+
+    def headless_command(self, request: AgentRequest) -> HeadlessCommand:
+        """Build the headless command of one request.
+
+        Args:
+            request (AgentRequest): The request to run.
+
+        Returns:
+            HeadlessCommand: The command to run.
+
+        Raises:
+            SEAdapterHeadlessUnavailable: When the tool has no headless mode or is not installed.
+        """
+        if AdapterCapability.HEADLESS not in self.CAPABILITIES:
+            self.logger.error("%s has no headless mode.", self.ID)
+            raise SEAdapterHeadlessUnavailable(
+                self.ID,
+                f"The {self.DISPLAY_NAME} adapter has no headless mode.",
+                "Use another tool for this work, or see the lack of the adapter.",
+            )
+        path = self._resolve_executable()
+        if path is None:
+            self.logger.error("The executable %s of %s was not found.", self.executable, self.ID)
+            raise SEAdapterHeadlessUnavailable(
+                self.ID,
+                f"The {self.DISPLAY_NAME} executable {self.executable} was not found.",
+                f"Install {self.DISPLAY_NAME} and sign in.",
+            )
+        return self._headless_command(path, request, self.model_for_tier(request.tier))
+
+    def read_output(self, stdout: str, stderr: str, exit_code: int) -> AgentOutput:
+        """Read the output of a headless run with the adapter's reader.
+
+        Args:
+            stdout (str): The standard output of the tool.
+            stderr (str): The standard error of the tool, never logged.
+            exit_code (int): The exit code of the tool.
+
+        Returns:
+            AgentOutput: The text, result and tokens.
+
+        Raises:
+            SEAdapterOutputUnreadable: When the output holds no result in the form asked.
+        """
+        return self.output_reader.read(stdout, stderr, exit_code)
+
+    def forbidden_actions(self) -> List[str]:
+        """List the generic actions the generated permissions and guard refuse.
+
+        Returns:
+            List[str]: A copy of the forbidden actions.
+        """
+        return list(self.FORBIDDEN_ACTIONS)

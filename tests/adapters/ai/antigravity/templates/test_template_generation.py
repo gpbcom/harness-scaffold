@@ -8,12 +8,12 @@ from typing import List, Tuple
 import yaml
 
 # First-party imports
-import hscaffold.adapters.ai.antigravity.antigravity_adapter as adapter_module
-from hscaffold.adapters.ai.antigravity.antigravity_adapter import AntigravityAdapter
-from hscaffold.adapters.ai.antigravity.rules.rule_check import AntigravityRuleCheck
+import hscaffold.adapters.ai.antigravity.antigravity as adapter_module
+from hscaffold.adapters.ai.antigravity.antigravity import AntigravityAdapter
+from hscaffold.adapters.ai.antigravity.rules.rule import AntigravityRuleCheck
 from hscaffold.managed.generations.generation import Generation
 from hscaffold.managed.manifests.manifest_file import ManifestFile
-from hscaffold.managed.templates.template_renderer import TemplateRenderer
+from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.ai_adapters.enums import FileKind
 from hscaffold.models.ai_adapters.file_specs.file_spec import FileSpec
 from hscaffold.models.config.ai_tools.enums import AiToolScope

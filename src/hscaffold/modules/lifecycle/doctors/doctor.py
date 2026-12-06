@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from logging import Logger, getLogger
+from logging import Logger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
 
@@ -9,8 +9,8 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 from hscaffold.config.exceptions import SEHarnessFileError, SEHarnessFileMissing
 from hscaffold.config.harness_config_file import HarnessConfigFile
 from hscaffold.exceptions.enums import ExitCode
-from hscaffold.managed.drift.drift_check import DriftCheck
-from hscaffold.managed.drift.drift_report_printer import DriftReportPrinter
+from hscaffold.managed.drift.drift import DriftCheck
+from hscaffold.managed.drift.drift_report import DriftReportPrinter
 from hscaffold.managed.exceptions import SEManifestFileError
 from hscaffold.managed.manifests.manifest_file import ManifestFile
 from hscaffold.managed.overrides.override_folder import OverrideFolder
@@ -22,18 +22,18 @@ from hscaffold.models.lifecycle.doctors.checks.enums import CheckSection, CheckS
 from hscaffold.models.lifecycle.doctors.diagnostics.doctor_diagnostic import Diagnostic
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.models.managed.manifests.manifest import Manifest
-from hscaffold.modules.lifecycle.doctors.doctor_diagnostic_printer import DiagnosticPrinter
+from hscaffold.modules.lifecycle.doctors.doctor_diagnostic import DiagnosticPrinter
+from hscaffold.modules.lifecycle.lifecycle import LifecycleFlow
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
 from hscaffold.registry.exceptions.registry_errors import SERegistryError
 from hscaffold.terminal.consoles.console import TerminalConsole
 
 
-class Doctor:
+class Doctor(LifecycleFlow):
     """Diagnoses an installation: manifests, adapters, overrides and drift, and writes nothing.
 
     Attributes:
         COMMAND (ClassVar[str]): The name of the command.
-        CONFIG_FILE (ClassVar[str]): The configuration file, in the project root.
         SECTIONS (ClassVar[Dict[AiToolScope, CheckSection]]): The report section of each scope.
         roots (ScopeRoots): The root folder of each scope.
         engine_version (str): The version of the running engine.
@@ -48,7 +48,6 @@ class Doctor:
     """
 
     COMMAND: ClassVar[str] = "doctor"
-    CONFIG_FILE: ClassVar[str] = "harness.yaml"
     SECTIONS: ClassVar[Dict[AiToolScope, CheckSection]] = {
         AiToolScope.PROJECT: CheckSection.PROJECT_SCOPE,
         AiToolScope.GLOBAL: CheckSection.GLOBAL_SCOPE,
@@ -75,28 +74,24 @@ class Doctor:
             console (Optional[TerminalConsole]): The console to print through, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
-        self.roots = roots
+        super().__init__(roots, scope, console, logger)
         self.engine_version = engine_version
-        self.scope = scope
         self.drift_only = drift_only
         self.toolset = toolset if toolset else Toolset()
-        self.console = console if console else TerminalConsole()
-        self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
 
-    def _load_config(self) -> Tuple[Optional[HarnessConfig], Optional[str], Optional[str]]:
-        """Load ``harness.yaml``.
+    def _diagnose_config(self) -> Tuple[Optional[HarnessConfig], Optional[str], Optional[str]]:
+        """Load ``harness.yaml`` without raising, as the doctor reports a bad file instead.
 
         Returns:
             Tuple[Optional[HarnessConfig], Optional[str], Optional[str]]: The configuration, the usage error and the
                 usage fix. A missing file gives three ``None``.
         """
-        path = self.roots.project / self.CONFIG_FILE
         try:
-            return HarnessConfigFile().load(path), None, None
+            return HarnessConfigFile().load(self._config_path()), None, None
         except SEHarnessFileMissing:
             self.logger.debug("No %s to read.", self.CONFIG_FILE)
             return None, None, None
@@ -237,13 +232,13 @@ class Doctor:
         Returns:
             Diagnostic: The facts of the run. Nothing is written.
         """
-        scopes = [self.scope] if self.scope else [AiToolScope.PROJECT, AiToolScope.GLOBAL]
-        config, usage_error, usage_fix = self._load_config()
+        scopes = [self.scope] if self.scope else list(self.SCOPES)
+        config, usage_error, usage_fix = self._diagnose_config()
         checks: List[DoctorCheck] = []
         manifests: Dict[str, str] = {}
         installed: Dict[AiToolScope, Manifest] = {}
         unreadable = False
-        location = f"{ManifestFile.FOLDER_NAME}/{ManifestFile.FILE_NAME}"
+        location = self._manifest_location()
         for scope in scopes:
             try:
                 manifest = ManifestFile().read(self.roots.of(scope))
@@ -294,6 +289,6 @@ class Doctor:
             ExitCode: The exit code of the diagnostic.
         """
         diagnostic = self.diagnose()
-        DiagnosticPrinter(self.console).write_report(diagnostic)
+        DiagnosticPrinter(self.console).display(diagnostic)
         self.logger.info("Doctor ended with exit code %d.", int(diagnostic.exit_code))
         return diagnostic.exit_code

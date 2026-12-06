@@ -5,11 +5,11 @@ from typing import List, Tuple
 
 import yaml
 
-from hscaffold.adapters.ai.gemini import gemini_adapter
-from hscaffold.adapters.ai.gemini.gemini_adapter import GeminiAdapter
+from hscaffold.adapters.ai.gemini import gemini
+from hscaffold.adapters.ai.gemini.gemini import GeminiAdapter
 from hscaffold.managed.generations.generation import Generation
 from hscaffold.managed.manifests.manifest_file import ManifestFile
-from hscaffold.managed.templates.template_renderer import TemplateRenderer
+from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.ai_adapters.file_specs.file_spec import FileSpec
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
@@ -20,7 +20,7 @@ from hscaffold.models.managed.templates.template import Template
 
 
 class TestTemplateGeneration:
-    FOLDER = Path(gemini_adapter.__file__).parent / GeminiAdapter.TEMPLATES_FOLDER
+    FOLDER = Path(gemini.__file__).parent / GeminiAdapter.TEMPLATES_FOLDER
 
     def _config(self) -> HarnessConfig:
         return HarnessConfig.model_validate(

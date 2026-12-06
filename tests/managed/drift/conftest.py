@@ -8,7 +8,7 @@ from typing import Callable, Dict, NamedTuple, Tuple
 import pytest
 
 from hscaffold.terminal.consoles.console import TerminalConsole
-from hscaffold.terminal.modes.mode_probe import ModeProbe
+from hscaffold.terminal.modes.mode import ModeProbe
 
 
 class DriftScope(NamedTuple):

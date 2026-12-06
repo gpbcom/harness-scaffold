@@ -7,7 +7,7 @@ from typing import Dict, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.managed.overrides.override_folder import OverrideFolder
-from hscaffold.managed.templates.template_renderer import TemplateRenderer
+from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.managed.enums import ManagedFileKind

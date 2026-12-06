@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+import importlib.metadata
+from typing import List, Optional
+
+import typer
+from typer.testing import CliRunner, Result
+
+from hscaffold.commands.hscaffold import HscaffoldCommand
+from hscaffold.terminal.package_version import PackageVersion
+
+
+class TestHscaffoldCommand:
+    ENV = {"NO_COLOR": "1", "COLUMNS": "120", "TERM": "dumb"}
+
+    def _invoke(self, runner: CliRunner, args: List[str], command: Optional[HscaffoldCommand] = None) -> Result:
+        application = (command or HscaffoldCommand()).application()
+        return runner.invoke(application, args, prog_name="hscaffold", env=self.ENV)
+
+    def test_the_application_is_a_typer_application(self) -> None:
+        assert isinstance(HscaffoldCommand().application(), typer.Typer)
+
+    def test_version_prints_the_installed_version_and_exits_zero(self) -> None:
+        result = self._invoke(CliRunner(), ["--version"])
+        assert result.exit_code == 0
+        assert result.stdout == f"hscaffold {importlib.metadata.version('harness-scaffold')}\n"
+
+    def test_version_uses_the_injected_package_version(self) -> None:
+        version = PackageVersion()
+        result = self._invoke(CliRunner(), ["--version"], HscaffoldCommand(version=version))
+        assert result.exit_code == 0
+        assert result.stdout == f"hscaffold {version.read()}\n"
+
+    def test_help_lists_usage_the_description_and_the_two_options(self) -> None:
+        result = self._invoke(CliRunner(), ["--help"])
+        assert result.exit_code == 0
+        for expected in ("Usage:", HscaffoldCommand.HELP, "--version", "--help"):
+            assert expected in result.stdout
+
+    def test_help_lists_every_command_with_one_line_of_help(self) -> None:
+        application = HscaffoldCommand().application()
+        result = CliRunner().invoke(application, ["--help"], prog_name="hscaffold", env=self.ENV)
+        assert result.exit_code == 0
+        for info in application.registered_commands:
+            name = info.name or (info.callback.__name__ if info.callback else "")
+            assert name in result.stdout
+            assert info.help
+
+    def test_version_twice_on_one_runner_gives_the_same_result(self) -> None:
+        runner = CliRunner()
+        first = self._invoke(runner, ["--version"])
+        second = self._invoke(runner, ["--version"])
+        assert (first.stdout, first.exit_code) == (second.stdout, second.exit_code)

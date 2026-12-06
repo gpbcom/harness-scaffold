@@ -29,9 +29,9 @@
 
 ## Surprising Connections (you probably didn't know these)
 - `Registry` --uses--> `ContractVerifier`  [INFERRED]
-  registry.py → contract_verifier.py
+  registry.py → contract.py
 - `Registry` --uses--> `EntryPointScanner`  [INFERRED]
-  registry.py → entry_point_scanner.py
+  registry.py → entry_point.py
 
 ## Import Cycles
 - None detected.

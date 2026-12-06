@@ -41,8 +41,8 @@ runs it from a terminal; the engine's modules do the work behind it. The folder 
 [README](../README.md).
 
 It imports the terminal kit's [`VersionFlag`](../terminal/version_flag.py), [`ErrorReport`](../terminal/error_report.py),
-[`LogSetup`](../terminal/log_setup.py) and [`SecretMask`](../terminal/secret_mask.py), its own
-[`PackageVersion`](package_version.py), and the lifecycle modules of [`modules/lifecycle/`](../modules/lifecycle/README.md)
+[`LogSetup`](../terminal/log_setup.py), [`SecretMask`](../terminal/secret_mask.py) and
+[`PackageVersion`](../terminal/package_version.py), and the lifecycle modules of [`modules/lifecycle/`](../modules/lifecycle/README.md)
 that the three lifecycle commands call. Nothing imports it except the console script declared in
 [`pyproject.toml`](../../../pyproject.toml).
 
@@ -104,14 +104,15 @@ flowchart LR
 ```
 
 1. **The console script.** `pyproject.toml` declares `hscaffold` as
-   `hscaffold.commands.hscaffold_command:HscaffoldCommand.main`, a static method, because nothing sits at module level
+   `hscaffold.commands.hscaffold:HscaffoldCommand.main`, a static method, because nothing sits at module level
    and no method is a class method ([D37](../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md), [`pyproject.toml`](../../../pyproject.toml)).
 2. **The static method.** `HscaffoldCommand.main` builds one `HscaffoldCommand` and one `SecretMask`, configures logging
    with `LogSetup`, which sends logs to stderr at `HSCAFFOLD_LOG_LEVEL` (`WARNING` by default), then runs the Typer
-   application through `ErrorReport.guard` and exits with its code, in [`hscaffold_command.py`](hscaffold_command.py).
+   application through `ErrorReport.guard` and exits with its code, in [`hscaffold.py`](hscaffold.py).
    The class holds no logic of its own: it only calls these modules.
 3. **The application.** `HscaffoldCommand.application()` builds the Typer application and registers its root callback,
-   `_root`, and three sub-commands, in [`hscaffold_command.py`](hscaffold_command.py):
+   `_root`, and three sub-commands, in [`hscaffold.py`](hscaffold.py). Each one adds itself with
+   `LifecycleCommand.register(app)`, under its `NAME` and its `HELP`:
    - `UpgradeCommand`, as `upgrade`;
    - `UninstallCommand`, as `uninstall`;
    - `DoctorCommand`, as `doctor`.
@@ -122,14 +123,16 @@ flowchart LR
    written to stderr by `ErrorReport.write`, which returns its exit code: `1` for a failed run or check, `2` for a
    usage or configuration error ([`error_report.py`](../terminal/error_report.py)).
 5. **The root callback.** `_root` declares the `--version` option, eager so that it is handled first, and hands its
-   value to `VersionFlag.show`, in [`hscaffold_command.py`](hscaffold_command.py). `VersionFlag.show` writes
+   value to `VersionFlag.show`, in [`hscaffold.py`](hscaffold.py). `VersionFlag.show` writes
    `hscaffold <version>` to standard output and ends the command, in [`version_flag.py`](../terminal/version_flag.py).
 6. **The version.** `PackageVersion.read` returns the version of the installed `harness-scaffold` distribution from
-   its metadata, in [`package_version.py`](package_version.py).
-7. **The lifecycle commands.** Each of the three command classes has one public method, which takes its Typer options,
-   builds the `ScopeRoots` of the project folder and the home folder, calls its module and takes the Typer context and ends the
-   command with `ctx.exit`, with the code the module returns. It logs that code at `INFO` just before the exit ([`upgrade_command.py`](upgrade_command.py), [`uninstall_command.py`](uninstall_command.py),
-   [`doctor_command.py`](doctor_command.py)).
+   its metadata, in [`package_version.py`](../terminal/package_version.py). It is no command, so it sits in the
+   terminal kit beside `VersionFlag`.
+7. **The lifecycle commands.** The three command classes subclass `LifecycleCommand`, in
+   [`lifecycle.py`](lifecycle.py). Each one has one public method, which takes its Typer options and is given to Typer
+   by `callback()`. It calls its module with the `ScopeRoots` of the project folder and the home folder (`_roots()`),
+   then `_leave()` logs the code the module returns at `INFO` and ends the command with `ctx.exit` and that code
+   ([`upgrade.py`](upgrade.py), [`uninstall.py`](uninstall.py), [`doctor.py`](doctor.py)).
    - **`upgrade`** takes `--scope`, `--dry-run` and `--yes`, and calls `Upgrade` in
      [`modules/lifecycle/upgrades/`](../modules/lifecycle/upgrades/upgrade.py). Without `--scope` it upgrades the scopes that `harness.yaml` lists.
    - **`uninstall`** takes `--scope`, `--dry-run`, `--yes` and `--purge-overrides`, and calls `Uninstall` in
@@ -165,14 +168,14 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/commands
 
 ```text
 src/hscaffold/commands/
-├── README.md                 # This page
-├── __init__.py               # Makes the folder a package
-├── hscaffold_command.py      # HscaffoldCommand: the Typer application, its root callback, its sub-commands and the console-script entry
-├── upgrade_command.py        # UpgradeCommand: the upgrade sub-command, with --scope, --dry-run and --yes
-├── uninstall_command.py      # UninstallCommand: the uninstall sub-command, with --scope, --dry-run, --yes and --purge-overrides
-├── doctor_command.py         # DoctorCommand: the doctor sub-command, with --scope and --drift-only
-├── package_version.py        # PackageVersion: reads the installed version from the package metadata
-└── .graphify/                # The code graph of this folder, drawn by readmes.py
+├── README.md                  # This page
+├── __init__.py                # Makes the folder a package
+├── hscaffold.py               # HscaffoldCommand: the Typer application, its root callback, its sub-commands and the console-script entry
+├── lifecycle.py               # LifecycleCommand: the base of the three sub-commands, their roots, exit and registration
+├── upgrade.py                 # UpgradeCommand: the upgrade sub-command, with --scope, --dry-run and --yes
+├── uninstall.py               # UninstallCommand: the uninstall sub-command, with --scope, --dry-run, --yes and --purge-overrides
+├── doctor.py                  # DoctorCommand: the doctor sub-command, with --scope and --drift-only
+└── .graphify/                 # The code graph of this folder, drawn by readmes.py
 ```
 
 ## 🚀 Usage

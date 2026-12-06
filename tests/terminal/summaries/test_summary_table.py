@@ -8,7 +8,7 @@ from typing import Callable, List, Tuple
 import pytest
 
 from hscaffold.terminal.consoles.console import TerminalConsole
-from hscaffold.terminal.lines.line_wrapper import LineWrapper
+from hscaffold.terminal.lines.line import LineWrapper
 from hscaffold.terminal.summaries.summary_table import SummaryTable
 
 ConsoleKit = Tuple[TerminalConsole, io.StringIO, io.StringIO]

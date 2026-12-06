@@ -3,15 +3,13 @@ from __future__ import annotations
 # Standard library imports
 import os
 import shutil
-from datetime import UTC, datetime
-from logging import Logger, getLogger
+from logging import Logger
 from pathlib import Path
 from typing import ClassVar, List, Optional, Set, Tuple
 
 # First-party imports
 from hscaffold.exceptions.enums import ExitCode
-from hscaffold.managed.drift.drift_check import DriftCheck
-from hscaffold.managed.exceptions import SEManifestFileError
+from hscaffold.managed.drift.drift import DriftCheck
 from hscaffold.managed.manifests.manifest_file import ManifestFile
 from hscaffold.managed.overrides.override_folder import OverrideFolder
 from hscaffold.models.config.ai_tools.enums import AiToolScope
@@ -22,11 +20,8 @@ from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.models.managed.drift.findings.enums import DriftState
 from hscaffold.models.managed.manifests.manifest import Manifest
 from hscaffold.modules.lifecycle.backups.backup_folder import BackupFolder
-from hscaffold.modules.lifecycle.exceptions import (
-    SELifecycleManifestUnreadable,
-    SELifecyclePathOutsideScope,
-    SELifecycleScopeMissing,
-)
+from hscaffold.modules.lifecycle.exceptions import SELifecyclePathOutsideScope, SELifecycleScopeMissing
+from hscaffold.modules.lifecycle.lifecycle import LifecycleFlow
 from hscaffold.modules.lifecycle.previews.preview_screen import PreviewScreen
 from hscaffold.terminal.consoles.console import TerminalConsole
 from hscaffold.terminal.prompts.enums import ConfirmAnswer
@@ -34,17 +29,15 @@ from hscaffold.terminal.prompts.prompt_confirm import ConfirmPrompt
 from hscaffold.terminal.themes.enums import LineKind
 
 
-class Uninstall:
+class Uninstall(LifecycleFlow):
     """Remove the files of one scope's manifest, then the folders they leave empty, then the manifest.
 
     Attributes:
         COMMAND (ClassVar[str]): The name of the command.
-        YES_OPTION (ClassVar[str]): The option that answers the questions without a terminal.
         REMOVE_QUESTION (ClassVar[str]): The question asked once, before anything is removed.
         REMOVE_EDITED_QUESTION (ClassVar[str]): The question asked for each file edited by hand.
         MANAGED (ClassVar[str]): The reason of an untouched managed file.
         EDITED_BY_HAND (ClassVar[str]): The reason of a managed file edited by hand.
-        BACKUP_STAMP_FORMAT (ClassVar[str]): The UTC format of the name of a backup folder.
         roots (ScopeRoots): The root folder of each scope.
         scope (Optional[AiToolScope]): The scope to uninstall, ``None`` when the person gave none.
         dry_run (bool): Whether to list the files and remove nothing.
@@ -61,14 +54,12 @@ class Uninstall:
     """
 
     COMMAND: ClassVar[str] = "uninstall"
-    YES_OPTION: ClassVar[str] = "--yes"
     REMOVE_QUESTION: ClassVar[str] = "Remove these files?"
     REMOVE_EDITED_QUESTION: ClassVar[str] = (
         "Remove {path}? It was edited by hand. A backup is saved to .hscaffold/backups/."
     )
     MANAGED: ClassVar[str] = "managed file"
     EDITED_BY_HAND: ClassVar[str] = "edited by hand"
-    BACKUP_STAMP_FORMAT: ClassVar[str] = "%Y%m%dT%H%M%SZ"
 
     def __init__(
         self,
@@ -91,13 +82,10 @@ class Uninstall:
             console (Optional[TerminalConsole]): The console, a new one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
-        self.roots = roots
-        self.scope = scope
+        super().__init__(roots, scope, console, logger)
         self.dry_run = dry_run
         self.assume_yes = assume_yes
         self.purge_overrides = purge_overrides
-        self.console = console if console else TerminalConsole()
-        self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
@@ -109,7 +97,7 @@ class Uninstall:
         Returns:
             str: The sentence that lists the installed scopes.
         """
-        installed = [scope.value for scope in (AiToolScope.PROJECT, AiToolScope.GLOBAL) if self._has_manifest(scope)]
+        installed = [scope.value for scope in self.SCOPES if self._has_manifest(scope)]
         cause = f"Installed scopes: {', '.join(installed)}." if installed else "No scope is installed."
         self.logger.debug("Found %d installed scopes.", len(installed))
         return cause
@@ -124,26 +112,6 @@ class Uninstall:
             bool: True when its manifest file exists.
         """
         return ManifestFile().location(self.roots.of(scope)).exists()
-
-    def _read(self, root: Path) -> Optional[Manifest]:
-        """Read the manifest of the scope.
-
-        Args:
-            root (Path): The root of the scope.
-
-        Returns:
-            Optional[Manifest]: The manifest, or ``None`` when there is none.
-
-        Raises:
-            SELifecycleManifestUnreadable: If the manifest cannot be read or is invalid.
-        """
-        try:
-            return ManifestFile().read(root)
-        except SEManifestFileError as error:
-            self.logger.error("The manifest of %s cannot be read: %s.", root, type(error).__name__)
-            raise SELifecycleManifestUnreadable(
-                error.cause, "Run hscaffold doctor to diagnose the manifest."
-            ) from error
 
     def _check_inside(self, root: Path, manifest: Manifest) -> None:
         """Refuse a manifest entry whose resolved path leaves the scope root.
@@ -188,7 +156,7 @@ class Uninstall:
         changes += [FileChange(path=path, kind=ChangeKind.DRIFTED, reason=self.EDITED_BY_HAND) for path in drifted]
         preview = ChangePreview(
             scope=manifest.scope,
-            manifest=f"{ManifestFile.FOLDER_NAME}/{ManifestFile.FILE_NAME}",
+            manifest=self._manifest_location(),
             changes=changes,
         )
         self.logger.debug("Planned %d removals and %d kept files.", len(removable), len(drifted))
@@ -337,7 +305,7 @@ class Uninstall:
         Returns:
             Tuple[int, List[str]]: The number of files removed and the paths kept.
         """
-        stamp = datetime.now(UTC).strftime(self.BACKUP_STAMP_FORMAT)
+        stamp = self._backup_stamp()
         if confirmed:
             BackupFolder(root).save(confirmed, stamp)
         removed, failed = self._unlink(root, [*removable, *confirmed])
@@ -368,14 +336,14 @@ class Uninstall:
             self.logger.error("No scope was given to uninstall.")
             raise SELifecycleScopeMissing(cause, "Pass --scope project or --scope global.")
         root = self.roots.of(self.scope)
-        manifest = self._read(root)
+        manifest = self._read_manifest(root)
         if manifest is None:
             self.console.line(LineKind.INFORMATION, f"Nothing is installed in the {self.scope.value} scope.")
             self.logger.info("No manifest in the %s scope.", self.scope.value)
             return ExitCode.SUCCESS
         self._check_inside(root, manifest)
         preview, removable, drifted, missing = self._preview(root, manifest)
-        PreviewScreen(self.console).display(preview, self.COMMAND)
+        PreviewScreen(self.COMMAND, self.console).display(preview)
         if self.dry_run:
             self.logger.info("Dry run: nothing was removed.")
             return ExitCode.SUCCESS

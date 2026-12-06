@@ -9,8 +9,8 @@ from typing import Dict, List, Optional, Tuple
 from hscaffold.models.registry.contracts.contract import RegistryContract
 from hscaffold.models.registry.entries.entry import RegistryEntry
 from hscaffold.models.registry.enums import RegistryKind
-from hscaffold.registry.contract_verifier import ContractVerifier
-from hscaffold.registry.entry_point_scanner import EntryPointScanner
+from hscaffold.registry.contract import ContractVerifier
+from hscaffold.registry.entry_point import EntryPointScanner
 from hscaffold.registry.exceptions import (
     SERegistryContractError,
     SERegistryImportError,

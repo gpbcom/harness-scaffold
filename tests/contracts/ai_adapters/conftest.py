@@ -10,13 +10,13 @@ from _pytest.python import Metafunc
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapters.ai.ai_tool_adapter import AiToolAdapter
+from hscaffold.adapters.ai.ai_tool import AiToolAdapter
 from hscaffold.models.agent_runs.enums import AgentTier, AgentTool
 from hscaffold.models.agent_runs.requests.request import AgentRequest
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.registry.enums import RegistryKind
 from hscaffold.registry.registry import Registry
-from tests.contracts.ai_adapters.fakes.fake_ai_tool_adapter import FakeAiToolAdapter
+from tests.contracts.ai_adapters.fakes.fake_ai_tool import FakeAiToolAdapter
 
 
 def pytest_generate_tests(metafunc: Metafunc) -> None:

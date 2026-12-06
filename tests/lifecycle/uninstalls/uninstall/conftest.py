@@ -8,7 +8,7 @@ import pytest
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.terminal.consoles.console import TerminalConsole
-from tests.lifecycle.tty_probe import TtyProbe
+from tests.lifecycle.tty import TtyProbe
 from tests.lifecycle.uninstalls.uninstall.helpers import HARNESS_YAML, UNMANAGED_PATH, install
 
 

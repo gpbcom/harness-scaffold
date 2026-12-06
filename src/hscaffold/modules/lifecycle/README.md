@@ -43,6 +43,13 @@ flows use the models of [`models/lifecycle/`](../../models/lifecycle/), the AI t
 managed-file helpers of `hscaffold/managed/` and the terminal kit. The module writes its output only through the
 terminal console, never with `print`.
 
+The three flows share one base class, [`LifecycleFlow`](lifecycle.py): it holds the roots of the scopes, the scope the
+person chose, the console and the logger, the constants they all use (`harness.yaml`, `--yes`, the backup stamp, the two
+scopes), and the steps they repeated: loading `harness.yaml` (refused with an `SELifecycleConfigRefused`), reading the
+manifest of a scope (refused with an `SELifecycleManifestUnreadable`), and naming a new backup folder. Each flow keeps
+its own public method, `upgrade()`, `uninstall()` or `doctor()`, which its command calls. The screens it prints,
+`PreviewScreen` and `DiagnosticPrinter`, are `TerminalView`s of the terminal kit, each with one `display()`.
+
 | Delivers | Specification |
 | --- | --- |
 | Upgrade the engine and its managed files, after a preview | [UC-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) |
@@ -87,16 +94,16 @@ flowchart TD
 
 The upgrade flow, in the order it runs:
 
-1. **Read the configuration.** [`Upgrade`](upgrades/upgrade.py) loads `harness.yaml` through `HarnessConfigFile`. A
-   missing or invalid file stops the flow with an `SELifecycleConfigRefused`.
+1. **Read the configuration.** [`Upgrade`](upgrades/upgrade.py) loads `harness.yaml` through `HarnessConfigFile`, with
+   `LifecycleFlow._load_config`. A missing or invalid file stops the flow with an `SELifecycleConfigRefused`.
 2. **Render the scope.** [`ScopeRender`](upgrades/upgrade_scope_render.py) renders every managed file of the scope from its
    templates, and merges the overrides of `.hscaffold/overrides/` on top. The adapters come from
    [`Toolset`](toolsets/toolset.py), which loads each AI tool adapter through the registry and refuses a class that is no
    adapter (`SELifecycleAdapterInvalid`).
 3. **Diff against the disk and the manifest.** [`UpgradeDiff`](upgrades/upgrade_diff.py) compares the render with the
    files on disk and with the manifest, and classifies each path (see the table below). It only reads.
-4. **Preview.** [`PreviewScreen`](previews/preview_screen.py) prints the header, the pending changes, the orphans and
-   the drifted files, through the terminal console.
+4. **Preview.** [`PreviewScreen`](previews/preview_screen.py), built with the name of the command, prints the header,
+   the pending changes, the orphans and the drifted files through the terminal console, in `display(preview)`.
 5. **Confirm.** The person answers the question, or `--yes` answers it. A file edited by hand is asked about on its own,
    and `--yes` skips every such file.
 6. **Back up.** [`BackupFolder`](backups/backup_folder.py) copies each hand-edited file, byte for byte, under
@@ -123,7 +130,8 @@ by the uninstall and by the doctor's drift check.
 
 [`Uninstall`](uninstalls/uninstall.py) runs for one scope only, named with `--scope`, and does this:
 
-1. Read the manifest of the scope, and refuse a path that resolves outside the scope root (`_check_inside`).
+1. Read the manifest of the scope (`LifecycleFlow._read_manifest`), and refuse a path that resolves outside the scope
+   root (`_check_inside`).
 2. Build the preview. Drifted files are listed apart from the untouched ones.
 3. Ask about each drifted file, then once about the untouched managed files. `--yes` answers both, and keeps the
    drifted files.
@@ -139,8 +147,8 @@ the drift check, and returns a `Diagnostic` of checks. It writes nothing. Its ch
 the global scope, the drift, and the files that both scopes manage (the project file wins). An orphan override and a
 hand-edited file are failures, a missing adapter on the machine is a warning.
 
-[`DiagnosticPrinter`](doctors/doctor_diagnostic_printer.py) writes that diagnostic as the report, section by section, with
-the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
+[`DiagnosticPrinter`](doctors/doctor_diagnostic.py) writes that diagnostic as the report in `display(diagnostic)`,
+section by section, with the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
 
 ### Errors and exit codes
 
@@ -178,6 +186,7 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/modules/lif
 ```text
 lifecycle/
 ├── README.md                 # This page
+├── lifecycle.py              # LifecycleFlow: the base of the three flows, with what they share
 ├── upgrades/                 # The upgrade flow, the diff of changes and the render of a scope
 │   ├── upgrade.py            # Upgrade: preview, confirm, back up, write
 │   ├── upgrade_diff.py       # UpgradeDiff: classifies every path
@@ -186,7 +195,7 @@ lifecycle/
 │   └── uninstall.py          # Uninstall: one scope, manifest files only
 ├── doctors/                  # The doctor run and its report
 │   ├── doctor.py             # Doctor: diagnoses, writes nothing
-│   └── doctor_diagnostic_printer.py # DiagnosticPrinter: the doctor report
+│   └── doctor_diagnostic.py # DiagnosticPrinter: the doctor report
 ├── previews/
 │   └── preview_screen.py     # PreviewScreen: the preview of a change
 ├── toolsets/

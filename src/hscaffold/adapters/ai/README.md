@@ -35,25 +35,37 @@
 
 Each AI coding tool keeps its instructions, agents, skills and settings in its own files and paths. This folder holds
 the one interface the engine calls for all of them, `AiToolAdapter` in
-[`ai_tool_adapter.py`](ai_tool_adapter.py), and one sub-folder per tool. The engine never knows a tool's paths: it asks
+[`ai_tool.py`](ai_tool.py), and one sub-folder per tool. The engine never knows a tool's paths: it asks
 the adapter.
 
-The base class is abstract. It holds the logic every adapter shares, and each adapter subclasses it and sets constants:
+Two generic bases hold everything the tools share, so that each sub-folder writes only what its tool does
+differently:
 
-- `ID`, `DISPLAY_NAME` and `EXECUTABLE`, the name the adapter is known by and the command it runs;
-- `TIER_MODELS`, the model of each agent tier (strong, mid, light);
-- `FORBIDDEN_ACTIONS`, the actions an agent never takes;
-- `VERSION_OPTION` and `VERSION_TIMEOUT_S`, the option that prints the version and the time allowed to read it (the
-  defaults are `--version` and 30 seconds).
+- `AiToolAdapter[OutputReaderT]`, the interface, in [`ai_tool.py`](ai_tool.py). Each adapter subclasses it, names its
+  reader type, and declares its tool in class variables, which the base class turns into the answers of the
+  interface:
+  - `ID`, `DISPLAY_NAME` and `EXECUTABLE`, the name the adapter is known by and the command it runs;
+  - `PROJECT_ROOT`, `GLOBAL_ROOT`, `PROJECT_KINDS` and `GLOBAL_KINDS`, the scopes (`scopes()`), with no global scope
+    when `GLOBAL_ROOT` is `None`;
+  - `TEMPLATES`, the kind, name, template id and repository-only flag of each file (`files()`, which asks the
+    adapter's own `_target_path` for each path);
+  - `TOOL_FOLDERS`, `FOLDER_EXCEPTIONS` and `KEY_MANAGED_PATHS`, by scope: the folders the tool owns entirely, the
+    paths of those folders the engine never writes, and the JSON settings files merged key by key
+    (`tool_folders(scope)`, `folder_exceptions(scope)`, `key_managed_paths(scope)`);
+  - `INSTRUCTION_PATHS` and `INSTRUCTION_GLOBS`, the instruction and agent files the tool already holds
+    (`instruction_files(root)`);
+  - `LACKS` and `CI_LACKS`, what the tool lacks and what replaces it (`lacks()`, `ci_lacks()`);
+  - `TIER_MODELS`, `TOOL_NAMES` and `FORBIDDEN_ACTIONS`, the model of each tier, the tool's names of each generic
+    tool, and the actions an agent never takes;
+  - `VERSION_OPTION` and `VERSION_TIMEOUT_S`, the option that prints the version and the time allowed to read it (the
+    defaults are `--version` and 30 seconds).
+- `AgentOutputReader[PayloadT]`, the reader of a headless run, in [`agent_output.py`](agent_output.py). Each adapter's
+  `outputs/` folder holds one subclass, which parses the tool's output into its payload (a JSON object, JSON Lines or
+  plain text) and takes the text and the tokens from it. [`json_envelope.py`](json_envelope.py) holds
+  `JsonEnvelopeReader`, the reader of the envelope that Gemini CLI and Antigravity CLI both print.
 
-Besides these constants, the base class declares the folders each tool owns, and the files the engine manages key by
-key:
-
-- `tool_folders(scope)`, the folders the tool owns entirely at a scope, whose every file must be managed or an
-  exception (`.claude` for Claude Code at project scope, none at global scope in the base class);
-- `folder_exceptions(scope)`, the paths of those folders the engine never writes and `.gitignore` lists at project
-  scope (`settings.local.json` and `worktrees/` for Claude Code);
-- `key_managed_paths(scope)`, the JSON settings files whose harness part is merged key by key with the team's keys.
+The shared bases sit in this folder, beside the sub-folders and never inside one, because an adapter never imports
+another adapter.
 
 The adapters are found through the `hscaffold.ai_tools` entry point of [`pyproject.toml`](../../../../pyproject.toml),
 under the names `claude-code` and `codex`, and beside them `gemini`, `cursor` and `antigravity`. They deliver the
@@ -80,48 +92,57 @@ The adapters keep the harness the same whichever tool a team chooses, and keep e
 
 ```mermaid
 classDiagram
-    class AiToolAdapter {
+    class AiToolAdapter~OutputReaderT~ {
         <<abstract>>
         +ID, DISPLAY_NAME, EXECUTABLE
-        +TIER_MODELS, FORBIDDEN_ACTIONS
-        +VERSION_OPTION, VERSION_TIMEOUT_S
+        +TEMPLATES, TOOL_FOLDERS, LACKS
+        +output_reader OutputReaderT
         +scopes() List~ScopeSpec~
         +files(config, scope) List~FileSpec~
-        +tool_folders(scope) List~str~
-        +folder_exceptions(scope) List~str~
-        +key_managed_paths(scope) List~str~
-        +forbidden_actions() List~str~
+        +instruction_files(root) List~Path~
         +headless_command(request) HeadlessCommand
         +read_output(stdout, stderr, exit_code) AgentOutput
-        +_version(executable) Optional~str~
-        +_tier_models() Dict~AgentTier, str~
+        #_target_path(kind, name, scope)*
+        #_headless_command(executable, request, model)*
     }
-    class ClaudeCodeAdapter {
-        +ID = "claude-code"
+    class AgentOutputReader~PayloadT~ {
+        <<abstract>>
+        +read(stdout, stderr, exit_code) AgentOutput
+        #_parse(stdout)* PayloadT
+        #_text(payload)* str
+        #_result(payload, text)
+        #_tokens(payload)
     }
-    class CodexAdapter {
-        +ID = "codex"
-    }
-    class AntigravityAdapter {
-        +ID = "antigravity"
-    }
+    class JsonEnvelopeReader
+    AgentOutputReader <|-- JsonEnvelopeReader
+    AgentOutputReader <|-- ClaudeCodeOutputReader
+    AgentOutputReader <|-- CodexOutputReader
+    AgentOutputReader <|-- CursorOutputReader
+    JsonEnvelopeReader <|-- GeminiOutputReader
+    JsonEnvelopeReader <|-- AntigravityOutputReader
     AiToolAdapter <|-- ClaudeCodeAdapter
     AiToolAdapter <|-- CodexAdapter
+    AiToolAdapter <|-- CursorAdapter
+    AiToolAdapter <|-- GeminiAdapter
     AiToolAdapter <|-- AntigravityAdapter
+    AiToolAdapter --> AgentOutputReader : output_reader
 ```
 
-The base class works in three steps, each one a method of [`ai_tool_adapter.py`](ai_tool_adapter.py):
+The base classes work in four steps:
 
-1. **Read the tool's version.** `_version()` runs the executable with `VERSION_OPTION`, within `VERSION_TIMEOUT_S`
-   seconds, and returns the first non-empty line of its output. A failure is logged as a warning and gives nothing.
-2. **Map the tiers and list the actions.** `_tier_models()` returns a copy of `TIER_MODELS`, and `forbidden_actions()`
-   returns a copy of `FORBIDDEN_ACTIONS`. The adapter never changes those constants at run time.
-3. **Leave the rest to each adapter.** The scopes, the files, the headless command and the output reader are abstract,
-   so each subfolder writes them for its own tool: [`claude_code/`](claude_code/README.md), [`codex/`](codex/README.md)
-   and [`antigravity/`](antigravity/README.md).
-
-An adapter therefore needs only its constants and its own paths. It never repeats the version reading, the tier lookup
-or the list of forbidden actions.
+1. **Declare.** An adapter sets its class variables and writes two methods: `_target_path`, the path of one file at
+   one scope, and `_headless_command`, the command of one run, built with `_tool_names()` and `_headless()`. A kind
+   it has no file for raises through `_unsupported()`, which logs the error.
+2. **Answer the engine.** `scopes()`, `files()`, `tool_folders()`, `folder_exceptions()`, `key_managed_paths()`,
+   `instruction_files()` and `lacks()` read those class variables, check the scope where one is asked, and return new
+   lists. An adapter whose file list is not a fixed table, such as Claude Code or Codex, overrides `_templates()`.
+3. **Read the tool.** `_version()` runs the executable with `VERSION_OPTION`, within `VERSION_TIMEOUT_S` seconds, and
+   returns the first non-empty line of its output. `model_for_tier()` and `forbidden_actions()` read `TIER_MODELS`
+   and `FORBIDDEN_ACTIONS`.
+4. **Read the run.** `read_output()` hands the output to the adapter's reader. `AgentOutputReader.read` checks the
+   exit code (Claude Code only warns, as its object says whether the run failed), parses the payload, takes the text,
+   the structured result and the tokens, and refuses an output that is no valid agent output. No content of the
+   output is logged.
 
 ## 🕸️ Code graph
 
@@ -143,9 +164,11 @@ src/hscaffold/adapters/ai/
 ├── .graphify/                  # The code graph of this folder, drawn by readmes.py
 ├── README.md                   # This page
 ├── __init__.py                 # Package marker, no code
-├── ai_tool_adapter.py          # AiToolAdapter: the interface and the logic every adapter shares
+├── agent_output.py             # AgentOutputReader[PayloadT]: the reader every adapter's output reader extends
+├── ai_tool.py                  # AiToolAdapter[OutputReaderT]: the interface and the logic every adapter shares
+├── json_envelope.py            # JsonEnvelopeReader: the JSON envelope of Gemini CLI and Antigravity CLI
 ├── antigravity/                # The Antigravity CLI adapter (Proposed, pending Q14), with its templates
-├── claude_code/                # The Claude Code adapter, with its templates
+├── claude_code/                # The Claude Code adapter, with its templates and output reader
 ├── codex/                      # The Codex adapter, with its templates and output reader
 ├── cursor/                     # The Cursor adapter, with its templates and output reader
 └── gemini/                     # The Gemini CLI adapter, with its templates and output reader

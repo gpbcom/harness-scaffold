@@ -17,9 +17,11 @@
 > [!NOTE]
 > **Status:** T1.01 delivers the rendering of a template, `TemplateRenderer`, and the text file, `TextFile`, with their
 > refusals. T1.02 adds the manifest of managed files: the content digest, `ContentDigest`, the reader and writer of
-> `manifest.json`, `ManifestFile`, and the generation of a batch of files with its manifest, `Generation`. The overrides,
-> the drift check and the adapter templates come with T1.03 to T1.05 of the
-> [roadmap](../../../docs/specs/00-vision/roadmap/README.md).
+> `manifest.json`, `ManifestFile`, and the generation of a batch of files with its manifest, `Generation`. T1.03 adds the
+> overrides: the reading of the overrides folder, `OverrideFolder`, and the merge of one override into its generated
+> text, `OverrideMerge`. The drift check comes with T1.04 and the adapter templates with T1.05 of the
+> [roadmap](../../../docs/specs/00-vision/roadmap/README.md). The names of the overrides folder and of the extend header
+> are **Proposed**: they wait for the owner's confirmation.
 > The models the folder reads are in [`models/managed/`](../models/managed/README.md).
 
 ## 📑 Table of contents
@@ -46,6 +48,7 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 | [`digests/`](digests/) | `ContentDigest` | The `sha256:` digest of a file's content, as written in the manifest |
 | [`manifests/`](manifests/) | `ManifestFile` | Reads, validates and writes `manifest.json` of a scope |
 | [`generations/`](generations/) | `Generation` | Writes one batch of managed files, then their manifest, and recovers from a failure |
+| [`overrides/`](overrides/) | `OverrideFolder`, `OverrideMerge` | Reads the project's overrides folder and merges each override into the text rendered for its target |
 
 The folder sits in the `hscaffold` package of the [repository layout](../../../docs/specs/03-technical/repository-layout.md),
 beside [`config/`](../config/README.md), and delivers the following specifications of the
@@ -59,6 +62,11 @@ beside [`config/`](../config/README.md), and delivers the following specificatio
 | Every command can run again and does nothing twice | [REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
 | The manifest file of a scope | [E-F3-01](../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md) |
 | Managed files plus overrides, the decision behind the folder | [D15](../../../docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md) |
+| The layout of the template and override folders | [I-T07-01](../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
+| Overrides merged at every generation, never lost | [REQ-T07-03](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md) |
+| An override is never overwritten | [BR-F3-02](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md) |
+| Customise a managed file through an override | [UC-F3-02](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md) |
+| The override file of a project | [E-F3-02](../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-02-override.md) |
 
 ## 💼 Business logic
 
@@ -85,6 +93,19 @@ beside [`config/`](../config/README.md), and delivers the following specificatio
   writes over a manifest it cannot read.
 - **Byte order marks and foreign line ends do not leak.** A leading byte order mark is removed, and every `\r\n` or `\r`
   becomes `\n`, both when a template is read and when a file is written.
+- **An override is never overwritten.** The project's overrides folder, `.hscaffold/overrides/` by default, is read and
+  never written: no generation creates, changes, moves or deletes a file of it
+  ([BR-F3-02](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)).
+- **An override is merged at every generation.** Each generated file with an override at the same relative path is
+  merged with it, so a project keeps its own changes when the engine is upgraded
+  ([REQ-T07-03](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md),
+  [UC-F3-02](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md)).
+- **An override cannot leave its folder.** A path with a `..` segment, an absolute path or a path that escapes the
+  overrides folder is refused, and so is an override file that is not UTF-8.
+- **A bad override skips one file only.** The render of that file is skipped and the report names the file and the
+  problem; the other files are still generated.
+- **Orphans are reported, never deleted.** An override that matches no generated file is listed as an orphan, and the
+  engine leaves it on the disk for the person to decide.
 
 ## ⚙️ How it works
 
@@ -201,10 +222,56 @@ bytes, then the manifest that lists them:
 Nothing outside the batch is read, rewritten or removed, apart from the manifest file itself. No file content is ever
 logged, only paths and counts.
 
+### 🧷 Merging the overrides
+
+```mermaid
+flowchart TD
+    merge[OverrideFolder.merge_all: rendered texts by path] --> each{each target, sorted}
+    each --> read[OverrideFolder.read: the override of the target]
+    read -->|path escapes the folder| escape[SEOverrideInvalid: skipped]
+    read -->|not UTF-8| bytes[SEOverrideInvalid: skipped]
+    read -->|no override| plain[the rendered text, unchanged]
+    read --> format[OverrideMerge.target_format: by suffix]
+    format --> mode{mode}
+    mode -->|replace, or no header| replace[OverrideMerge: the override replaces the text]
+    mode -->|extend header| extend[OverrideMerge: append, or merge by key]
+    replace --> report[OverrideReport: merged, applied, skipped, orphans]
+    extend --> report
+    plain --> report
+    escape --> report
+    bytes --> report
+```
+
+1. **Locate.** [`OverrideFolder._locate`](overrides/override_folder.py) joins the target path to the overrides folder,
+   at the same relative path as the target. It reads a backslash as a slash, and refuses an absolute path, a `..`
+   segment or any path that leaves the folder with `SEOverrideInvalid`.
+2. **Read.** [`OverrideFolder.read`](overrides/override_folder.py) returns `None` when no override exists for the
+   target. Otherwise it reads the raw bytes and decodes them as strict UTF-8, without going through `TextFile`, so
+   that the override keeps its own line ends until the merge. A file that is not UTF-8, or that cannot be read, raises
+   `SEOverrideInvalid` with the target's path and the problem. The merge then turns CRLF and CR line ends into LF, and
+   removes a leading byte-order mark before it looks for the header.
+3. **Choose the format.** [`OverrideMerge.target_format`](overrides/merges/override_merge.py) reads the suffix of the
+   target: `.json` is merged as JSON, `.yaml` and `.yml` as YAML, and any other path as text.
+4. **Replace or extend.** The default mode is **replace**: the override's text is written in place of the generated
+   text. An override starts with the header `hscaffold-override: extend`, written in the comment form of its type
+   (`<!-- -->` in Markdown, HTML and XML, `//` in JSON, JavaScript and TypeScript, `#` in YAML and text), and then:
+   - for a text, the override's text is appended after the generated text;
+   - for JSON or YAML, the two documents are merged key by key, with the lists of the override appended to the lists
+     of the generated file.
+5. **Report.** [`OverrideFolder.merge_all`](overrides/override_folder.py) collects the text of each target in
+   `OverrideReport.merged`, the paths merged in `applied`, the skipped files in `skipped` with their problem, and the
+   override paths that no target matches in `orphans`. A skipped target is absent from `merged`, so its render is not
+   written for that generation, and the report names it with its problem.
+
+The same inputs give the same bytes, and the merge never reads the disk outside the overrides folder.
+
 ### 🚦 Errors
 
-The refusals of the folder come in four families, all derived from `SEError`, so the command line ends with exit code
+The refusals of the folder come in five families, all derived from `SEError`, so the command line ends with exit code
 `1`:
+
+- [`SEOverrideError`](overrides/exceptions/override_errors.py) covers the overrides: `SEOverrideInvalid`, which names the
+  file and the problem of one override whose render is skipped.
 
 - [`SETemplateError`](exceptions/template_errors.py) covers the templates: `SETemplateNotFound`,
   `SETemplateVariableMissing` and `SETemplateVariableInvalid`.
@@ -252,6 +319,15 @@ src/hscaffold/managed/
 ├── manifests/                        # The reading and writing of manifest.json
 │   ├── __init__.py                   # Makes the package importable
 │   └── manifest_file.py              # ManifestFile: read, validate, render and save
+├── overrides/                        # The overrides folder, read and merged, never written
+│   ├── __init__.py                   # Makes the package importable
+│   ├── override_folder.py            # OverrideFolder: locate, read, list orphans and merge every target
+│   ├── exceptions/                   # The override error family
+│   │   ├── __init__.py               # Re-exports the errors through a sorted __all__
+│   │   └── override_errors.py        # SEOverrideError and SEOverrideInvalid
+│   └── merges/                       # The merge of one override into its target
+│       ├── __init__.py               # Makes the package importable
+│       └── override_merge.py         # OverrideMerge: replace, extend, merge JSON and YAML by key
 ├── templates/                        # The rendering of a template
 │   ├── __init__.py                   # Makes the package importable
 │   └── template_renderer.py          # TemplateRenderer: find, fill and write a template
@@ -285,8 +361,9 @@ uv run pytest tests/managed -n 2
 
 ## 📖 Related documentation
 
-- [Models of the managed files](../models/managed/README.md), the `Template`, `RenderedFile`, `ManagedFile`, `Manifest`
-  and `ManifestEntry` models the folder uses.
+- [Models of the managed files](../models/managed/README.md), the `Template`, `RenderedFile`, `ManagedFile`, `Manifest`,
+  `ManifestEntry`, `Override` and `OverrideReport` models the folder uses.
+- [I-T07-01, the template and override layout](../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md).
 - [Configuration of harness.yaml](../config/README.md), the reader of the values the placeholders take.
 - [T7 Templates and managed files](../../../docs/specs/03-technical/t07-templates-and-managed-files/README.md), the capability this folder implements.
 - [D15, managed files plus overrides](../../../docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md).

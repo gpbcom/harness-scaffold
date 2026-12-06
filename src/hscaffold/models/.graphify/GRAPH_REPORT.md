@@ -1,45 +1,48 @@
 # Graph Report - models
 
 ## Corpus Check
-- 100 files · ~12,257 words
+- 107 files · ~13,516 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 708 nodes · 933 edges · 91 communities (22 shown, 69 thin omitted)
+- 772 nodes · 1017 edges · 104 communities (25 shown, 79 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 8 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- enum
+- GitConfig
 - hscaffold_exceptions
+- AdapterDescription
 - ManagedFile
+- RegistryEntry
 - AgentRequest
 - Manifest
 - ScopeSpec
 - SEInvalidManagedFileException
-- RegistryEntry
-- AdapterCapability
+- Override
 - adapter_errors.py
 - SEInvalidAgentRequestException
 - SEInvalidHarnessConfigException
 - SEInvalidManifestException
+- OverrideReport
 - SEInvalidRegistryEntryException
 - FileSpec
-- GitConfig
 - ToolAvailability
 - SEInvalidFileSpecException
-- AdapterDescription
 - HeadlessCommand
 - SEInvalidToolAvailabilityException
 - SEInvalidAdapterDescriptionException
+- SEInvalidHeadlessCommandException
 - SEInvalidScopeSpecException
+- SEInvalidOverrideReportException
 - Template
 - AgentOutput
 - SEInvalidGitConfigException
 - RenderedFile
+- RegistryContract
 - HarnessConfig
 - ProjectManagementConfig
-- SEInvalidRenderedFileException
+- SEInvalidOverrideException
 - SEInvalidTemplateException
 - SEInvalidRegistryContractException
 - HarnessSection
@@ -78,31 +81,35 @@
 ## Import Cycles
 - None detected.
 
-## Communities (91 total, 69 thin omitted)
+## Communities (104 total, 79 thin omitted)
 
-### Community 1 - "enum"
+### Community 0 - "GitConfig"
 Cohesion: 0.07
-Nodes (5): GitHost, ProjectManagementTool, ManagedFileKind, RegistryContract, RegistryKind
+Nodes (4): GitHost, GitConfig, ProjectManagementTool, ManagedFileKind
 
-### Community 2 - "hscaffold_exceptions"
+### Community 1 - "hscaffold_exceptions"
 Cohesion: 0.08
-Nodes (13): SEAgentOutputInvalidResult, SEAgentOutputInvalidText, SEAgentOutputInvalidTokens, SEInvalidAgentOutputException, SEHeadlessCommandInvalidArguments, SEHeadlessCommandInvalidEnvironment, SEHeadlessCommandInvalidStdinText, SEHeadlessCommandInvalidWorkingFolder (+5 more)
+Nodes (12): SEAgentOutputInvalidResult, SEAgentOutputInvalidText, SEAgentOutputInvalidTokens, SEInvalidAgentOutputException, SEInvalidLackException, SELackInvalidCapability, SELackInvalidMessage, SELackInvalidReplacement (+4 more)
 
-### Community 4 - "AgentRequest"
+### Community 2 - "AdapterDescription"
+Cohesion: 0.09
+Nodes (4): AdapterDescription, AdapterCapability, FileKind, Lack
+
+### Community 5 - "AgentRequest"
 Cohesion: 0.14
 Nodes (3): AgentTier, AgentTool, AgentRequest
 
-### Community 6 - "ScopeSpec"
+### Community 7 - "ScopeSpec"
 Cohesion: 0.12
 Nodes (3): ScopeSpec, AiToolId, AiToolScope
 
-### Community 7 - "SEInvalidManagedFileException"
+### Community 8 - "SEInvalidManagedFileException"
 Cohesion: 0.13
 Nodes (8): SEInvalidManagedFileException, SEManagedFileInvalidKind, SEManagedFileInvalidOverride, SEManagedFileInvalidPath, SEManagedFileInvalidTemplate, SEManagedFileInvalidTool, SEInvalidManifestEntryException, SEManifestEntryInvalidHash
 
-### Community 9 - "AdapterCapability"
+### Community 9 - "Override"
 Cohesion: 0.15
-Nodes (3): AdapterCapability, FileKind, Lack
+Nodes (3): OverrideFormat, OverrideMode, Override
 
 ### Community 10 - "adapter_errors.py"
 Cohesion: 0.15
@@ -120,7 +127,7 @@ Nodes (7): SEHarnessConfigCredential, SEHarnessConfigInvalidAiTools, SEHarnessCo
 Cohesion: 0.17
 Nodes (7): SEInvalidManifestException, SEManifestDuplicatePath, SEManifestInvalidEngineVersion, SEManifestInvalidFiles, SEManifestInvalidManifestVersion, SEManifestInvalidRoot, SEManifestInvalidScope
 
-### Community 14 - "SEInvalidRegistryEntryException"
+### Community 15 - "SEInvalidRegistryEntryException"
 Cohesion: 0.17
 Nodes (7): SEInvalidRegistryEntryException, SERegistryEntryInvalidInterfaceVersion, SERegistryEntryInvalidKind, SERegistryEntryInvalidName, SERegistryEntryInvalidPackage, SERegistryEntryInvalidPackageVersion, SERegistryEntryInvalidTarget
 
@@ -128,63 +135,71 @@ Nodes (7): SEInvalidRegistryEntryException, SERegistryEntryInvalidInterfaceVersi
 Cohesion: 0.20
 Nodes (6): SEFileSpecInvalidKind, SEFileSpecInvalidPath, SEFileSpecInvalidRepositoryOnly, SEFileSpecInvalidTemplate, SEFileSpecInvalidTemplateVersion, SEInvalidFileSpecException
 
-### Community 21 - "SEInvalidToolAvailabilityException"
+### Community 20 - "SEInvalidToolAvailabilityException"
 Cohesion: 0.23
 Nodes (5): SEInvalidToolAvailabilityException, SEToolAvailabilityInconsistent, SEToolAvailabilityInvalidHeadless, SEToolAvailabilityInvalidInstalled, SEToolAvailabilityInvalidVersion
 
-### Community 22 - "SEInvalidAdapterDescriptionException"
+### Community 21 - "SEInvalidAdapterDescriptionException"
 Cohesion: 0.23
 Nodes (5): SEAdapterDescriptionInvalidCapabilities, SEAdapterDescriptionInvalidId, SEAdapterDescriptionInvalidName, SEAdapterDescriptionInvalidScopes, SEInvalidAdapterDescriptionException
+
+### Community 22 - "SEInvalidHeadlessCommandException"
+Cohesion: 0.23
+Nodes (5): SEHeadlessCommandInvalidArguments, SEHeadlessCommandInvalidEnvironment, SEHeadlessCommandInvalidStdinText, SEHeadlessCommandInvalidWorkingFolder, SEInvalidHeadlessCommandException
 
 ### Community 23 - "SEInvalidScopeSpecException"
 Cohesion: 0.23
 Nodes (5): SEInvalidScopeSpecException, SEScopeSpecInvalidKinds, SEScopeSpecInvalidName, SEScopeSpecInvalidRoot, SEScopeSpecRepositoryOnlyKind
 
-### Community 26 - "SEInvalidGitConfigException"
+### Community 25 - "SEInvalidOverrideReportException"
+Cohesion: 0.23
+Nodes (5): SEInvalidOverrideReportException, SEOverrideReportInvalidApplied, SEOverrideReportInvalidMerged, SEOverrideReportInvalidOrphans, SEOverrideReportInvalidSkipped
+
+### Community 28 - "SEInvalidGitConfigException"
 Cohesion: 0.25
 Nodes (5): SEGitConfigInvalidDevelopmentBranch, SEGitConfigInvalidHost, SEGitConfigInvalidMainBranch, SEGitConfigSameBranches, SEInvalidGitConfigException
 
-### Community 30 - "SEInvalidRenderedFileException"
+### Community 34 - "SEInvalidOverrideException"
 Cohesion: 0.27
-Nodes (4): SEInvalidRenderedFileException, SERenderedFileInvalidTemplateId, SERenderedFileInvalidTemplateVersion, SERenderedFileInvalidText
+Nodes (4): SEInvalidOverrideException, SEOverrideInvalidContent, SEOverrideInvalidMode, SEOverrideInvalidPath
 
-### Community 31 - "SEInvalidTemplateException"
+### Community 35 - "SEInvalidTemplateException"
 Cohesion: 0.27
 Nodes (4): SEInvalidTemplateException, SETemplateInvalidId, SETemplateInvalidPath, SETemplateInvalidVersion
 
-### Community 32 - "SEInvalidRegistryContractException"
+### Community 36 - "SEInvalidRegistryContractException"
 Cohesion: 0.27
 Nodes (4): SEInvalidRegistryContractException, SERegistryContractInvalidInterfaceVersions, SERegistryContractInvalidKind, SERegistryContractInvalidOperations
 
-### Community 34 - "SEInvalidProjectManagementConfigException"
+### Community 39 - "SEInvalidProjectManagementConfigException"
 Cohesion: 0.31
 Nodes (4): SEInvalidProjectManagementConfigException, SEProjectManagementConfigInvalidProject, SEProjectManagementConfigInvalidSite, SEProjectManagementConfigInvalidTool
 
-### Community 37 - "SEInvalidAiToolConfigException"
+### Community 44 - "SEInvalidAiToolConfigException"
 Cohesion: 0.38
 Nodes (3): SEAiToolConfigInvalidId, SEAiToolConfigInvalidScope, SEInvalidAiToolConfigException
 
-### Community 40 - "SEInvalidProjectConfigException"
+### Community 47 - "SEInvalidProjectConfigException"
 Cohesion: 0.38
 Nodes (3): SEInvalidProjectConfigException, SEProjectConfigInvalidDescription, SEProjectConfigInvalidName
 
 ## Knowledge Gaps
-- **69 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **79 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AgentRequest` connect `AgentRequest` to `pydantic`?**
-  _High betweenness centrality (0.061) - this node is a cross-community bridge._
+- **Why does `AgentRequest` connect `AgentRequest` to `request.py`?**
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `HarnessConfig` (e.g. with `AiToolConfig` and `GitConfig`) actually correct?**
   _`HarnessConfig` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **Should `pydantic` be split into smaller, more focused modules?**
-  _Cohesion score 0.05141242937853107 - nodes in this community are weakly interconnected._
-- **Why does `ManagedFile` connect `ManagedFile` to `pydantic`?**
-  _High betweenness centrality (0.054) - this node is a cross-community bridge._
-- **Should `enum` be split into smaller, more focused modules?**
-  _Cohesion score 0.0659536541889483 - nodes in this community are weakly interconnected._
-- **Why does `Manifest` connect `Manifest` to `pydantic`, `ManagedFile`?**
-  _High betweenness centrality (0.053) - this node is a cross-community bridge._
+- **Should `GitConfig` be split into smaller, more focused modules?**
+  _Cohesion score 0.07459677419354839 - nodes in this community are weakly interconnected._
+- **Why does `ManagedFile` connect `ManagedFile` to `managed_file.py`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Should `hscaffold_exceptions` be split into smaller, more focused modules?**
-  _Cohesion score 0.07954545454545454 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08387096774193549 - nodes in this community are weakly interconnected._
+- **Why does `Manifest` connect `Manifest` to `scope_spec.py`, `ManagedFile`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+- **Should `AdapterDescription` be split into smaller, more focused modules?**
+  _Cohesion score 0.09032258064516129 - nodes in this community are weakly interconnected._

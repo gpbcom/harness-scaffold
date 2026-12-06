@@ -17,9 +17,11 @@
 
 > [!NOTE]
 > **Status:** T1.01 writes the models `Template` and `RenderedFile`, with their exceptions. T1.02 adds `ManagedFile`,
-> `ManifestEntry` and `Manifest`, the kind enum `ManagedFileKind`, and their exceptions. The reading and writing of the
-> manifest are in [`managed/`](../../managed/README.md), which uses these models. The overrides and the drift check come
-> with T1.03 and T1.04 of the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
+> `ManifestEntry` and `Manifest`, the kind enum `ManagedFileKind`, and their exceptions. T1.03 adds `Override` and
+> `OverrideReport`, the enums `OverrideFormat` and `OverrideMode`, and their exceptions. The reading and writing of the
+> manifest and of the overrides are in [`managed/`](../../managed/README.md), which uses these models. The drift check
+> comes with T1.04 of the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The names of the overrides folder
+> and of the extend header are **Proposed**, pending the owner's confirmation.
 
 ## 📑 Table of contents
 
@@ -44,8 +46,10 @@ drift. This folder holds the models that describe it, one entity per folder, as 
 | [`managed_files/`](managed_files/) | `ManagedFile` | One file the tool generates in a scope: its path, tool, kind, template and override |
 | [`manifest_entries/`](manifest_entries/) | `ManifestEntry` | A managed file with the `sha256:` hash of its content |
 | [`manifests/`](manifests/) | `Manifest` | The managed files of one scope, with the engine version and the manifest version |
+| [`overrides/`](overrides/) | `Override`, `OverrideReport` | One override of a generated file, and the outcome of merging the overrides of one generation |
 
-The enum of the folder, `ManagedFileKind`, is in [`enums.py`](enums.py). The models deliver the following
+The enum of the folder, `ManagedFileKind`, is in [`enums.py`](enums.py), and the enums of the overrides,
+`OverrideFormat` and `OverrideMode`, are in [`overrides/enums.py`](overrides/enums.py). The models deliver the following
 specifications:
 
 | Delivers | Specification |
@@ -55,6 +59,9 @@ specifications:
 | The manifest file of a scope, with its fields | [E-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md) |
 | The layout of the template and override folders | [I-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
 | The layer rule of the models | [D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
+| Overrides merged at every generation | [REQ-T07-03](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md) |
+| An override is never overwritten | [BR-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md) |
+| The override file of a project | [E-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-02-override.md) |
 
 ## 💼 Business logic
 
@@ -69,6 +76,10 @@ specifications:
 - **A manifest lists each path once.** Two entries with the same path are refused, because a path has one hash.
 - **A template with no id or no version is refused.** Both are needed to name a template in the manifest, so an empty
   one never reaches a file.
+- **An override stays inside its folder.** The `Override` path is relative to the scope root, with no leading slash,
+  no drive letter and no `..` segment, and its mode is `replace` by default or `extend`.
+- **A report never contradicts itself.** `OverrideReport` refuses an applied path that is not merged and a skipped path
+  that is merged, so a skipped file is never written by mistake.
 - **The text is kept byte for byte.** A rendered file is written as the template produced it, so the drift check
   compares like with like.
 
@@ -98,9 +109,28 @@ classDiagram
     class ManagedFileKind {
         <<enumeration>>
     }
+    class Override {
+        +str path
+        +OverrideMode mode
+        +str content
+    }
+    class OverrideReport {
+        +Dict merged
+        +List applied
+        +Dict skipped
+        +List orphans
+    }
+    class OverrideMode {
+        <<enumeration>>
+    }
+    class OverrideFormat {
+        <<enumeration>>
+    }
     ManifestEntry --|> ManagedFile
     Manifest o-- ManifestEntry
     ManagedFile --> ManagedFileKind
+    Override --> OverrideMode
+    note for OverrideReport "Holds paths and texts only, not Override models"
 ```
 
 Each model is a frozen Pydantic model with `extra="forbid"`, so an unknown key is refused. The mechanism, in the order it
@@ -192,6 +222,37 @@ manifest that lists one path twice is refused with `SEManifestDuplicatePath`. Th
 [`manifests/exceptions/manifest_exceptions.py`](manifests/exceptions/manifest_exceptions.py), with
 `SEInvalidManifestException` as their base.
 
+### 🧩 `Override`
+
+[`overrides/override.py`](overrides/override.py) holds `Override`, the text that replaces or extends one generated file.
+
+| Field | Rule | Exception when refused |
+| --- | --- | --- |
+| `path` | The target's path relative to the scope root, with `/` separators, no leading slash, no drive letter and no `..` | `SEOverrideInvalidPath` |
+| `mode` | An `OverrideMode`, `replace` by default, or `extend` | `SEOverrideInvalidMode` |
+| `content` | A string, kept as it is | `SEOverrideInvalidContent` |
+
+The enums are in [`overrides/enums.py`](overrides/enums.py). `OverrideMode` holds `extend` and `replace`, and
+`OverrideFormat` holds `json`, `text` and `yaml`, the format of the text an override holds. The exceptions are in
+[`overrides/exceptions/override_exceptions.py`](overrides/exceptions/override_exceptions.py), with
+`SEInvalidOverrideException` as their base.
+
+### 🧩 `OverrideReport`
+
+[`overrides/override_report.py`](overrides/override_report.py) holds `OverrideReport`, the outcome of merging the
+overrides of one generation.
+
+| Field | Rule | Exception when refused |
+| --- | --- | --- |
+| `merged` | A dictionary from each target path to the text to write | `SEOverrideReportInvalidMerged` |
+| `applied` | The target paths whose override was merged | `SEOverrideReportInvalidApplied` |
+| `skipped` | Each target path whose render was skipped, mapped to the problem | `SEOverrideReportInvalidSkipped` |
+| `orphans` | The override paths that no generated target matches | `SEOverrideReportInvalidOrphans` |
+
+A path that is applied must be in `merged`, and a path that is skipped must not be. The exceptions are in
+[`overrides/exceptions/override_report_exceptions.py`](overrides/exceptions/override_report_exceptions.py), with
+`SEInvalidOverrideReportException` as their base.
+
 ## 🕸️ Code graph
 
 ![Code graph of models/managed](.graphify/graph.svg)
@@ -223,9 +284,14 @@ managed/
 ├── manifest_entries/                 # ManifestEntry, a managed file with its hash
 │   ├── manifest_entry.py             # The hash, checked against the sha256 form
 │   └── exceptions/                   # SEInvalidManifestEntryException and SEManifestEntryInvalidHash
-└── manifests/                        # Manifest, the managed files of one scope
-    ├── manifest.py                   # Version, engine version, scope, root and files, with their validators
-    └── exceptions/                   # SEInvalidManifestException and its field errors
+├── manifests/                        # Manifest, the managed files of one scope
+│   ├── manifest.py                   # Version, engine version, scope, root and files, with their validators
+│   └── exceptions/                   # SEInvalidManifestException and its field errors
+└── overrides/                        # Override and OverrideReport, the overrides of a generation
+    ├── enums.py                      # OverrideFormat and OverrideMode
+    ├── override.py                   # Path, mode and content of one override, with their validators
+    ├── override_report.py            # Merged, applied, skipped and orphans, with their validators
+    └── exceptions/                   # SEInvalidOverrideException and SEInvalidOverrideReportException, with their field errors
 ```
 
 ## 🧪 Testing

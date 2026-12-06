@@ -1,0 +1,4 @@
+name = "test-writer"
+description = "The test-writer agent of the harness."
+model = "gpt-5"
+developer_instructions = "Placeholder instructions for the test-writer agent. The harness replaces them with the real ones."

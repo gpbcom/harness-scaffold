@@ -1,0 +1,4 @@
+name = "frontend-implementer"
+description = "The frontend-implementer agent of the harness."
+model = "gpt-5"
+developer_instructions = "Placeholder instructions for the frontend-implementer agent. The harness replaces them with the real ones."

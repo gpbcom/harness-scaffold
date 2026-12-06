@@ -2,7 +2,6 @@ from __future__ import annotations
 
 # Standard library imports
 import json
-import subprocess
 from logging import Logger
 from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
@@ -52,7 +51,6 @@ class ClaudeCodeAdapter(AiToolAdapter):
         TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier.
         TOOL_NAMES (ClassVar[Dict[AgentTool, Tuple[str, ...]]]): The tool names of each generic tool.
         OUTPUT_FORMAT (ClassVar[str]): The output format of a headless run.
-        VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
     """
 
@@ -120,7 +118,6 @@ class ClaudeCodeAdapter(AiToolAdapter):
         AgentTool.SHELL: ("Bash",),
     }
     OUTPUT_FORMAT: ClassVar[str] = "json"
-    VERSION_TIMEOUT_S: ClassVar[int] = 30
     FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]] = (
         "git-commit",
         "git-merge",
@@ -220,37 +217,6 @@ class ClaudeCodeAdapter(AiToolAdapter):
             template_version=self.TEMPLATE_VERSION,
             repository_only=repository_only,
         )
-
-    def _tier_models(self) -> Dict[AgentTier, str]:
-        """Give the model of each tier.
-
-        Returns:
-            Dict[AgentTier, str]: A copy of the tier models.
-        """
-        return dict(self.TIER_MODELS)
-
-    def _version(self, executable: str) -> Optional[str]:
-        """Read the version of the tool.
-
-        Args:
-            executable (str): The resolved executable.
-
-        Returns:
-            Optional[str]: The first line of the output, or None when it is empty.
-        """
-        self.logger.debug("Reading the version of %s.", self.DISPLAY_NAME)
-        done = subprocess.run(
-            [executable, "--version"],
-            capture_output=True,
-            text=True,
-            timeout=self.VERSION_TIMEOUT_S,
-            check=False,
-        )
-        lines = done.stdout.strip().splitlines()
-        if not lines:
-            self.logger.warning("%s gave no version.", self.DISPLAY_NAME)
-            return None
-        return lines[0].strip()
 
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
         """Build the command of one headless run.
@@ -435,14 +401,6 @@ class ClaudeCodeAdapter(AiToolAdapter):
             raise self._unreadable("The output does not fit an agent output.") from error
         self.logger.info("Read the output of %s.", self.DISPLAY_NAME)
         return output
-
-    def forbidden_actions(self) -> List[str]:
-        """List the actions an agent never takes.
-
-        Returns:
-            List[str]: The forbidden actions.
-        """
-        return list(self.FORBIDDEN_ACTIONS)
 
     def scope_folder(self, scope: AiToolScope, project_root: Path, home_root: Path) -> Path:
         """Give the folder a scope is written in.

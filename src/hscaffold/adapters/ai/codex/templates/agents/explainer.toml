@@ -1,0 +1,4 @@
+name = "explainer"
+description = "The explainer agent of the harness."
+model = "gpt-5"
+developer_instructions = "Placeholder instructions for the explainer agent. The harness replaces them with the real ones."

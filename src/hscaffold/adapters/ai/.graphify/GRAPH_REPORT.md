@@ -1,54 +1,62 @@
 # Graph Report - ai
 
 ## Corpus Check
-- 9 files · ~3,230 words
+- 13 files · ~5,421 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 142 nodes · 190 edges · 13 communities (0 shown, 13 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
+- 194 nodes · 281 edges · 14 communities (0 shown, 14 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- ClaudeCodeAdapter
 - AiToolAdapter
+- ClaudeCodeAdapter
+- CodexAdapter
+- CodexOutputReader
 
 ## God Nodes (most connected - your core abstractions)
-1. `AiToolAdapter` - 24 edges
-2. `ClaudeCodeAdapter` - 21 edges
-3. `Interface of an AI coding tool adapter (I-T05-01), with the logic every adapter…` - 1 edges
-4. `Create the adapter. Args: executable (Optional[str]): A name or a path of the…` - 1 edges
-5. `Find the executable on ``PATH``. Returns: Optional[str]: The full path, or…` - 1 edges
-6. `Give the path of one file of the tool, relative to the root of the scope. Args:…` - 1 edges
-7. `List the files to generate for the tool. Args: config (HarnessConfig): The…` - 1 edges
-8. `Map each tier the tool knows to its model. Returns: Dict[AgentTier, str]: The…` - 1 edges
-9. `Read the version of the installed tool. Args: executable (str): The full path…` - 1 edges
-10. `Build the headless command that runs one request. Args: executable (str): The…` - 1 edges
+1. `AiToolAdapter` - 25 edges
+2. `ClaudeCodeAdapter` - 18 edges
+3. `CodexAdapter` - 14 edges
+4. `CodexOutputReader` - 11 edges
+5. `Interface of an AI coding tool adapter (I-T05-01), with the logic every adapter…` - 1 edges
+6. `Create the adapter. Args: executable (Optional[str]): A name or a path of the…` - 1 edges
+7. `Find the executable on ``PATH``. Returns: Optional[str]: The full path, or…` - 1 edges
+8. `Give the path of one file of the tool, relative to the root of the scope. Args:…` - 1 edges
+9. `List the files to generate for the tool. Args: config (HarnessConfig): The…` - 1 edges
+10. `Map each tier the tool knows to its model. Returns: Dict[AgentTier, str]: A…` - 1 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `ClaudeCodeAdapter` --inherits--> `AiToolAdapter`  [EXTRACTED]
   claude_code/claude_code_adapter.py → ai_tool_adapter.py
+- `CodexAdapter` --inherits--> `AiToolAdapter`  [EXTRACTED]
+  codex/codex_adapter.py → ai_tool_adapter.py
+- `CodexAdapter` --uses--> `CodexOutputReader`  [INFERRED]
+  codex/codex_adapter.py → codex/outputs/output_reader.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (13 total, 13 thin omitted)
+## Communities (14 total, 14 thin omitted)
 
 ## Knowledge Gaps
-- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AiToolAdapter` connect `AiToolAdapter` to `ClaudeCodeAdapter`, `claude_code_adapter.py`, `.files`, `.headless_command`?**
-  _High betweenness centrality (0.608) - this node is a cross-community bridge._
-- **Should `ClaudeCodeAdapter` be split into smaller, more focused modules?**
-  _Cohesion score 0.06818181818181818 - nodes in this community are weakly interconnected._
-- **Why does `ClaudeCodeAdapter` connect `ClaudeCodeAdapter` to `AiToolAdapter`, `claude_code_adapter.py`, `._files`, `.scope_folder`?**
-  _High betweenness centrality (0.589) - this node is a cross-community bridge._
+- **Why does `AiToolAdapter` connect `AiToolAdapter` to `ClaudeCodeAdapter`, `CodexAdapter`, `ai_tool_adapter.py`, `.files`?**
+  _High betweenness centrality (0.628) - this node is a cross-community bridge._
 - **Should `AiToolAdapter` be split into smaller, more focused modules?**
-  _Cohesion score 0.08262108262108261 - nodes in this community are weakly interconnected._
-- **Should `claude_code_adapter.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.12666666666666668 - nodes in this community are weakly interconnected._
-- **Should `.files` be split into smaller, more focused modules?**
-  _Cohesion score 0.14210526315789473 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06906906906906907 - nodes in this community are weakly interconnected._
+- **Why does `CodexAdapter` connect `CodexAdapter` to `AiToolAdapter`, `ai_tool_adapter.py`, `CodexOutputReader`?**
+  _High betweenness centrality (0.439) - this node is a cross-community bridge._
+- **Should `ClaudeCodeAdapter` be split into smaller, more focused modules?**
+  _Cohesion score 0.07563025210084033 - nodes in this community are weakly interconnected._
+- **Why does `ClaudeCodeAdapter` connect `ClaudeCodeAdapter` to `AiToolAdapter`, `ai_tool_adapter.py`, `.read_output`?**
+  _High betweenness centrality (0.403) - this node is a cross-community bridge._
+- **Should `CodexAdapter` be split into smaller, more focused modules?**
+  _Cohesion score 0.07196969696969698 - nodes in this community are weakly interconnected._
+- **Should `CodexOutputReader` be split into smaller, more focused modules?**
+  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._

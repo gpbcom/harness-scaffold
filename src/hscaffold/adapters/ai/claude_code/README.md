@@ -86,9 +86,9 @@ every project once.
   Code and sign in. The files of the install do not depend on the tool, so the install itself still runs.
 - **The model follows the tier.** The strong tier runs on `opus`, the mid tier on `sonnet` and the light tier on
   `haiku`, so the cost of a run follows the work it does ([TKT-7](../../../../../docs/harness/rules/tkt-7.md)).
-- **An agent never takes a forbidden action.** The adapter declares the actions an agent never takes, in
-  `FORBIDDEN_ACTIONS`, such as a commit, a merge, a push or a release. It only declares them: nothing enforces the list
-  yet, and enforcing it comes with T1.11, REQ-T08-04 or P5.
+- **An agent never takes a forbidden action.** The adapter sets the actions an agent never takes, in its
+  `FORBIDDEN_ACTIONS` constant, such as a commit, a merge, a push or a release. The base class returns them, and the
+  adapter only declares them: nothing enforces the list yet, and enforcing it comes with T1.11, REQ-T08-04 or P5.
 
 ## ⚙️ How it works
 
@@ -100,10 +100,14 @@ classDiagram
         +files(config, scope) List~FileSpec~
         +headless_command(request) HeadlessCommand
         +read_output(stdout, stderr, exit_code) AgentOutput
+        +forbidden_actions() List~str~
+        +_version(executable) Optional~str~
+        +_tier_models() Dict~AgentTier, str~
     }
     class ClaudeCodeAdapter {
         +ID = "claude-code"
         +TIER_MODELS
+        +FORBIDDEN_ACTIONS
         +TOOL_NAMES
         +HOOK_EVENTS
         +templates() List~Template~
@@ -189,7 +193,8 @@ Tier models and tool names:
 | | | | Write | `Write` |
 | | | | Shell | `Bash` |
 
-The output of a headless run is `json`, and the version of the tool is read with a timeout of 30 seconds.
+The output of a headless run is `json`. The version of the tool is read by the base class, with the default option
+`--version` and the default time limit of 30 seconds (`VERSION_TIMEOUT_S`), as [`ai/README.md`](../README.md) explains.
 
 ## 🕸️ Code graph
 

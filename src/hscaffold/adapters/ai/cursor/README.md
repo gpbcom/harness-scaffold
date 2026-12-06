@@ -1,5 +1,182 @@
-# 🤖 `cursor/`
+<p align="center">
+  <h1 align="center">🤖 <code>cursor/</code></h1>
+</p>
 
-The Cursor / Grok Build adapter.
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
 
-Specified in [req-t05-05-cursor](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-05-cursor.md). Filled from T1.09 of the [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md) on.
+<p align="center">
+  The <b>Cursor adapter</b> tells the engine which files <b>Cursor</b>, renamed <b>Grok Build</b>, reads for the harness,
+  where they go and how its <b>command-line agent</b> runs a headless task. It writes nothing itself: the engine writes
+  the files the adapter lists, at the <b>project scope</b> only.
+</p>
+
+> [!NOTE]
+> **Status:** the adapter is written by T1.09, on the interface of [`ai_tool_adapter.py`](../ai_tool_adapter.py). Its
+> files and its templates are in place, and the headless run is used when the `grok` executable is installed. It is
+> registered under `hscaffold.ai_tools` as `cursor` by T1.11, which also names it in the
+> [AI adapters](../README.md) folder. The question of its command line, [Q9](../../../../../docs/specs/07-questions/q9-cursor-headless-runs.md),
+> is open, and so is [Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md), on the
+> change of Cursor in 2026.
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+Cursor keeps its settings in two places: the editor reads `.cursor/`, and the command line, `grok`, reads `.grok/`.
+The adapter covers both, so a team that chooses Cursor gets the same harness as a team that chooses another tool. It
+declares 13 files, listed in [`CursorAdapter`](cursor_adapter.py):
+
+- `AGENTS.md`, the instructions, which both surfaces read;
+- `.cursor/` for the editor: a rule, two agents (planner and implementer), a skill, two commands (`ticket-plan` and
+  `ticket-run`), the hooks of `hooks.json` and the MCP settings of `mcp.json`;
+- `.grok/` for the `grok` command line: a rule, a skill, the hooks of `hooks/hscaffold.json` and the settings of
+  `config.toml`.
+
+The contents of those files are the templates of the [`templates/`](templates/) folder. Its
+[`templates.yaml`](templates/templates.yaml) lists each one with its identifier, version, path, kind and whether it is
+written only in a repository (`repository-only`). The adapter declares the same paths in `TEMPLATES`, and its tests keep the two
+in step.
+
+The adapter delivers the interface of the [T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
+[I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
+and the requirement that [Cursor is configured](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-05-cursor.md).
+
+## 💼 Business logic
+
+- **Project scope only** ([REQ-T05-06](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md),
+  [D24](../../../../../docs/specs/06-decisions/product/d24-project-or-global-scope.md)). Cursor is configured for one
+  repository, never for the global scope of the person's machine. A request for the global scope is refused, and the
+  error names the project scope as the one supported.
+- **Every chosen tool is configured fully** ([REQ-T13-09](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
+  The 13 files cover the editor, the command line and the shared instructions, so no surface is left out.
+- **A managed file belongs to the tool** ([BR-F3-01](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)).
+  The engine installs the files listed here, and only those.
+- **What belongs to one repository never goes to the global scope** ([BR-F3-05](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
+  The rules, agents and hooks name this repository's tickets, so they stay with it.
+- **A lack is reported, never dropped silently** ([REQ-T05-07](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+  Cursor lacks three things, listed below, and each one has a stated replacement.
+- **The guard hooks refuse on failure.** Both hook files set `failClosed`, so when a guard cannot run, the action is
+  refused rather than allowed. The forbidden actions are `git commit`, `git merge`, `git rebase`, `git stash`,
+  `git reset` and `git push`, as [D7](../../../../../docs/specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md) sets for the tools of the first release.
+
+## ⚙️ How it works
+
+```mermaid
+classDiagram
+    class AiToolAdapter {
+        <<abstract>>
+    }
+    class CursorAdapter {
+        +ID = "cursor"
+        +EXECUTABLE = "grok"
+        +PROJECT_ROOT = "."
+        +TEMPLATES
+        +LACKS
+        +scopes() List~ScopeSpec~
+        +instruction_files(root) List~Path~
+        +lacks() List~Lack~
+        +read_output(stdout, stderr, exit_code) AgentOutput
+        +_target_path(kind, name, scope) str
+        +_headless_command(executable, request, model) HeadlessCommand
+    }
+    class CursorOutputReader {
+        +ADAPTER_ID = "cursor"
+        +read(stdout, stderr, exit_code) AgentOutput
+    }
+    AiToolAdapter <|-- CursorAdapter
+    CursorAdapter --> CursorOutputReader : output_reader
+```
+
+The adapter runs in four steps, each one a method of [`cursor_adapter.py`](cursor_adapter.py):
+
+1. **Declare the scope.** `scopes()` returns the project scope with the root `.` and the seven kinds the project holds
+   (instructions, rules, agents, skills, commands, hooks and permissions). No global scope is declared, so a global
+   request has no scope to match.
+2. **List the files.** `_files()` turns each row of `TEMPLATES` into a `FileSpec` with the template identifier and
+   `TEMPLATE_VERSION`. `_target_path()` gives the path of one file, from the same rows, and raises
+   `SEAdapterKindUnsupported` for a kind the adapter does not declare.
+3. **Find the instructions already present.** `instruction_files()` reads, without writing, `AGENTS.md`, the rules of
+   `.cursor/` and `.grok/`, and the agents of `.cursor/`, in name order.
+4. **Run a headless task.** `headless_command()` builds the command. When `grok` is installed, the executable runs
+   alone, with the prompt on its standard input and no argument written, while Q9 is open. `_version()` gives no
+   version for the same reason. When the executable is missing, `check_available` reports it, and the headless command
+   refuses with `SEAdapterHeadlessUnavailable`, but every surface stays listed.
+
+The output of the run is read by [`CursorOutputReader`](outputs/output_reader.py). It reads the standard output as
+plain text, and never logs or quotes the standard output or the error output, as they may hold secrets. When the text
+is one JSON object, it becomes the structured result; otherwise there is none.
+
+### The three lacks
+
+| Lack | What replaces it |
+| --- | --- |
+| Structured output: Cursor cannot hold its answer to a JSON schema while its command line is not settled ([Q9](../../../../../docs/specs/07-questions/q9-cursor-headless-runs.md)). | The orchestrator reads the answer text and parses it as the result when it is one JSON object. |
+| Tiers: Cursor has no model per tier in the harness while its model names are not settled. | Every tier runs on the model chosen in Cursor itself (`default`). |
+| Tool limits: Cursor has no tool list per agent or per run. | The permissions of `.grok/config.toml` and the guard hooks refuse the forbidden actions, and the checks at hand-back catch the rest. |
+
+These lacks are declared in `LACKS` and returned by `lacks()`, so the engine reports them to the person.
+
+## 🕸️ Code graph
+
+![graphify graph of the Cursor adapter](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
+out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
+The largest hub is `CursorAdapter`, which the adapter's methods and the output reader connect to. The
+[graph report](.graphify/GRAPH_REPORT.md) lists the communities and the most connected functions.
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/adapters/ai/cursor
+```
+
+## 📁 Structure
+
+```text
+src/hscaffold/adapters/ai/cursor/
+├── .graphify/                     # The code graph of this folder, drawn by readmes.py
+├── README.md                      # This page
+├── __init__.py                    # Package marker, no code
+├── cursor_adapter.py              # CursorAdapter: the scope, the 13 files, the headless command and the lacks
+├── outputs/                       # The reader of a headless run's output
+│   ├── __init__.py                # Package marker, no code
+│   └── output_reader.py           # CursorOutputReader: the text, and the structured result when it is JSON
+└── templates/                     # The 13 files Cursor is given, and their catalogue
+    ├── AGENTS.md                  # The shared instructions, read by both surfaces
+    ├── templates.yaml             # Each template: identifier, version, path, kind, scope and repository-only flag
+    ├── cursor/                    # The editor's files, written under .cursor/
+    │   ├── rules/hscaffold.mdc    # The rule of the editor
+    │   ├── agents/                # The planner and the implementer
+    │   ├── skills/hscaffold/      # The skill of the editor
+    │   ├── commands/              # The ticket-plan and ticket-run commands
+    │   ├── hooks.json             # The guard hooks, failing closed
+    │   └── mcp.json               # The MCP settings
+    └── grok/                      # The command line's files, written under .grok/
+        ├── rules/hscaffold.md     # The rule of the command line
+        ├── skills/hscaffold/      # The skill of the command line
+        ├── hooks/hscaffold.json   # The guard hooks, failing closed
+        └── config.toml            # The permissions of the command line
+```
+
+## 📖 Related documentation
+
+- [AI coding tool adapters](../README.md): the folder holding every adapter and the base class `AiToolAdapter`.
+- [`claude_code/`](../claude_code/README.md) and [`codex/`](../codex/README.md): the adapters of the first release.
+- [T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
+  the specification this adapter delivers.
+- [UC-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md):
+  installing the files at project or global scope.
+- [D7](../../../../../docs/specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md) and
+  [D24](../../../../../docs/specs/06-decisions/product/d24-project-or-global-scope.md): the tools of the first release and
+  the scope choice.

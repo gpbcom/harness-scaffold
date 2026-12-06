@@ -1,0 +1,61 @@
+from __future__ import annotations
+
+# Standard library imports
+from pathlib import Path
+from typing import Dict, List, Tuple
+
+# Third-party imports
+import yaml
+
+# First-party imports
+from hscaffold.adapters.ai.cursor import cursor_adapter
+from hscaffold.adapters.ai.cursor.cursor_adapter import CursorAdapter
+from hscaffold.managed.generations.generation import Generation
+from hscaffold.managed.manifests.manifest_file import ManifestFile
+from hscaffold.managed.templates.template_renderer import TemplateRenderer
+from hscaffold.models.config.ai_tools.enums import AiToolScope
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.managed.enums import ManagedFileKind
+from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.templates.template import Template
+
+
+class TestCursorTemplatesGeneration:
+    def _renderer(self) -> TemplateRenderer:
+        folder = Path(cursor_adapter.__file__).parent / CursorAdapter.TEMPLATES_FOLDER
+        data: Dict[str, List[Dict[str, str]]] = yaml.safe_load((folder / "templates.yaml").read_text(encoding="utf-8"))
+        return TemplateRenderer(
+            [Template(id=entry["id"], version="1", path=folder / entry["file"]) for entry in data["templates"]]
+        )
+
+    def _batch(self, config: HarnessConfig) -> List[Tuple[ManagedFile, bytes]]:
+        renderer = self._renderer()
+        batch: List[Tuple[ManagedFile, bytes]] = []
+        for spec in CursorAdapter().files(config, AiToolScope.PROJECT):
+            text = renderer.render(spec.template, config).text
+            managed = ManagedFile(
+                path=spec.path,
+                tool="cursor",
+                kind=ManagedFileKind(spec.kind.value),
+                template=spec.template,
+                override=None,
+            )
+            batch.append((managed, text.encode("utf-8")))
+        return batch
+
+    def test_the_13_files_are_written_and_listed_in_the_manifest(
+        self, tmp_path: Path, harness_config: HarnessConfig
+    ) -> None:
+        batch = self._batch(harness_config)
+        manifest = Generation(tmp_path, AiToolScope.PROJECT, "0.1.0").generate(batch)
+        paths = [file.path for file, _content in batch]
+        assert len(paths) == 13
+        for path in paths:
+            assert (tmp_path / path).is_file()
+            assert manifest.is_managed(path) is True
+        assert (tmp_path / "AGENTS.md").is_file()
+        assert (tmp_path / ".cursor").is_dir()
+        assert (tmp_path / ".grok").is_dir()
+        written = ManifestFile().read(tmp_path)
+        assert written is not None
+        assert sorted(entry.path for entry in written.files) == sorted(paths)

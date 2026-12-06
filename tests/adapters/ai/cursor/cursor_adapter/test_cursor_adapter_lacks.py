@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+# Standard library imports
+from pathlib import Path
+from typing import List
+
+# Third-party imports
+import pytest
+
+# First-party imports
+from hscaffold.adapters.ai.cursor.cursor_adapter import CursorAdapter
+from hscaffold.models.agent_runs.enums import AgentTier
+from hscaffold.models.ai_adapters.enums import AdapterCapability
+from hscaffold.models.ai_adapters.exceptions import SEAdapterOutputUnreadable
+
+
+def _tree(root: Path) -> None:
+    for name in (
+        "AGENTS.md",
+        ".cursor/rules/b.mdc",
+        ".cursor/rules/a.mdc",
+        ".cursor/rules/notes.txt",
+        ".grok/rules/x.md",
+        ".cursor/agents/planner.md",
+        "CLAUDE.md",
+    ):
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x", encoding="utf-8")
+    (root / ".cursor" / "rules" / "sub.mdc").mkdir()
+
+
+def _paths(root: Path) -> List[Path]:
+    return sorted(root.rglob("*"))
+
+
+class TestCursorAdapterLacks:
+    def test_what_cursor_lacks_is_listed_in_order(self) -> None:
+        lacks = CursorAdapter().lacks()
+
+        assert [lack.capability for lack in lacks] == [
+            AdapterCapability.STRUCTURED_OUTPUT,
+            AdapterCapability.TIERS,
+            AdapterCapability.TOOL_LIMITS,
+        ]
+        assert all(lack.replacement.strip() and lack.message.strip() for lack in lacks)
+        assert all("Cursor" in lack.message for lack in lacks)
+
+    def test_the_capabilities_are_the_seven_of_the_interface(self) -> None:
+        expected = frozenset(
+            {
+                AdapterCapability.INSTRUCTIONS,
+                AdapterCapability.AGENTS,
+                AdapterCapability.SKILLS,
+                AdapterCapability.COMMANDS,
+                AdapterCapability.HOOKS,
+                AdapterCapability.PERMISSIONS,
+                AdapterCapability.HEADLESS,
+            }
+        )
+
+        assert expected == CursorAdapter.CAPABILITIES
+
+    def test_no_capability_gap_is_left_unreported(self) -> None:
+        assert CursorAdapter().capability_gaps() == []
+
+    def test_no_capability_is_both_implemented_and_lacking(self) -> None:
+        lacking = {lack.capability for lack in CursorAdapter().lacks()}
+
+        assert not (set(CursorAdapter.CAPABILITIES) & lacking)
+
+    @pytest.mark.parametrize("tier", list(AgentTier))
+    def test_every_tier_runs_on_the_default_model(self, tier: AgentTier) -> None:
+        assert CursorAdapter().model_for_tier(tier) == "default"
+
+    def test_an_empty_folder_has_no_instruction_files(self, tmp_path: Path) -> None:
+        assert CursorAdapter().instruction_files(tmp_path) == []
+
+    def test_a_missing_folder_has_no_instruction_files(self, tmp_path: Path) -> None:
+        assert CursorAdapter().instruction_files(tmp_path / "missing") == []
+
+    def test_the_instruction_files_are_listed_in_order(self, tmp_path: Path) -> None:
+        _tree(tmp_path)
+
+        assert CursorAdapter().instruction_files(tmp_path) == [
+            tmp_path / "AGENTS.md",
+            tmp_path / ".cursor" / "rules" / "a.mdc",
+            tmp_path / ".cursor" / "rules" / "b.mdc",
+            tmp_path / ".grok" / "rules" / "x.md",
+            tmp_path / ".cursor" / "agents" / "planner.md",
+        ]
+
+    def test_listing_the_instruction_files_writes_nothing(self, tmp_path: Path) -> None:
+        _tree(tmp_path)
+        before = _paths(tmp_path)
+
+        CursorAdapter().instruction_files(tmp_path)
+
+        assert _paths(tmp_path) == before
+
+    def test_a_text_answer_is_read(self) -> None:
+        assert CursorAdapter().read_output("Done.\n", "", 0).text == "Done."
+
+    def test_a_json_object_answer_is_the_result(self) -> None:
+        output = CursorAdapter().read_output('{"verdict": "approved"}', "", 0)
+
+        assert output.result == {"verdict": "approved"}
+
+    def test_a_non_zero_exit_code_is_refused(self) -> None:
+        with pytest.raises(SEAdapterOutputUnreadable) as caught:
+            CursorAdapter().read_output("x", "", 1)
+
+        assert caught.value.adapter_id == "cursor"
+
+    def test_the_forbidden_actions_are_the_git_writes(self) -> None:
+        assert CursorAdapter().forbidden_actions() == [
+            "git commit",
+            "git merge",
+            "git rebase",
+            "git stash",
+            "git reset",
+            "git push",
+        ]
+
+    def test_changing_the_forbidden_actions_does_not_change_the_next_call(self) -> None:
+        adapter = CursorAdapter()
+        adapter.forbidden_actions().append("rm")
+
+        assert "rm" not in adapter.forbidden_actions()

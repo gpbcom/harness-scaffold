@@ -1,0 +1,10 @@
+$ uv run ruff check src/hscaffold/adapters/ai/cursor/cursor_adapter.py src/hscaffold/adapters/ai/cursor/outputs/__init__.py src/hscaffold/adapters/ai/cursor/outputs/output_reader.py tests/adapters/ai/cursor/cursor_adapter/test_cursor_adapter_contract.py tests/adapters/ai/cursor/cursor_adapter/test_cursor_adapter_files.py tests/adapters/ai/cursor/cursor_adapter/test_cursor_adapter_headless.py tests/adapters/ai/cursor/cursor_adapter/test_cursor_adapter_lacks.py tests/adapters/ai/cursor/cursor_adapter/test_cursor_adapter_scopes.py tests/adapters/ai/cursor/outputs/test_output_reader.py tests/adapters/ai/cursor/templates/test_templates_catalog.py tests/adapters/ai/cursor/templates/test_templates_generation.py tests/adapters/ai/cursor/templates/test_templates_rendering.py
+(cwd ., on the ticket's own files only)
+
+All checks passed!
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/simple-erp/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1662836-ms_xzwww
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1662836-ms_xzwww
+Installed 53 packages in 156ms

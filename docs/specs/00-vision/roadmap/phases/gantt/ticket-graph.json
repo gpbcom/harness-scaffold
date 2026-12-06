@@ -273,10 +273,11 @@
         "T1.02",
         "T1.03",
         "T1.04",
-        "T1.05"
+        "T1.05",
+        "T1.07"
       ],
       "external": [],
-      "area": "src/hscaffold/adapters/ai/gemini/, tests/adapters/ai/",
+      "area": "src/hscaffold/adapters/ai/gemini/, tests/adapters/ai/gemini/",
       "size": "M",
       "sprint": "S05"
     },
@@ -286,10 +287,11 @@
         "T1.02",
         "T1.03",
         "T1.04",
-        "T1.05"
+        "T1.05",
+        "T1.07"
       ],
       "external": [],
-      "area": "src/hscaffold/adapters/ai/cursor/, tests/adapters/ai/",
+      "area": "src/hscaffold/adapters/ai/cursor/, tests/adapters/ai/cursor/",
       "size": "M",
       "sprint": "S05"
     },
@@ -312,7 +314,11 @@
         "T1.02",
         "T1.03",
         "T1.04",
-        "T1.05"
+        "T1.05",
+        "T1.07",
+        "T1.08",
+        "T1.09",
+        "T1.12"
       ],
       "external": [],
       "area": "src/hscaffold/managed/, src/hscaffold/adapters/ai/, tests/adapters/ai/",
@@ -325,10 +331,11 @@
         "T1.02",
         "T1.03",
         "T1.04",
-        "T1.05"
+        "T1.05",
+        "T1.07"
       ],
       "external": [],
-      "area": "src/hscaffold/adapters/ai/antigravity/, tests/adapters/ai/",
+      "area": "src/hscaffold/adapters/ai/antigravity/, tests/adapters/ai/antigravity/",
       "size": "M",
       "sprint": "S05"
     },

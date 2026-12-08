@@ -1,0 +1,145 @@
+from __future__ import annotations
+
+import io
+import json
+from pathlib import Path
+from typing import List, Optional
+
+import pytest
+
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.lifecycle.roots.roots import ScopeRoots
+from hscaffold.models.setup.steps.step import SetupStep
+from hscaffold.modules.setup.performers.performer import StepPerformer
+from hscaffold.modules.setup.writers.exceptions import SEStepWriterUnmanagedFile
+from hscaffold.terminal.consoles.console import TerminalConsole
+from hscaffold.terminal.modes.mode import ModeProbe
+from hscaffold.terminal.progress.progress import ProgressTracker
+
+ENGINE_VERSION = "0.1.0"
+HARNESS_TITLE = "Write the Claude Code files"
+
+
+def a_step(step_id: str, title: str, order: int) -> SetupStep:
+    return SetupStep.model_validate({"id": step_id, "title": title, "order": order, "state": "pending", "files": []})
+
+
+class TestStepPerformer:
+    @pytest.fixture
+    def output(self) -> io.StringIO:
+        return io.StringIO()
+
+    @pytest.fixture
+    def project(self, tmp_path: Path) -> Path:
+        folder = tmp_path / "project"
+        folder.mkdir()
+        return folder
+
+    @pytest.fixture
+    def performer(self, tmp_path: Path, output: io.StringIO) -> StepPerformer:
+        config = HarnessConfig.model_validate(
+            {
+                "project": {"name": "demo"},
+                "languages": ["python"],
+                "git": {"host": "github"},
+                "project-management": {"tool": "none"},
+                "ai-tools": [{"id": "claude-code", "scope": "project"}],
+            }
+        )
+        roots = ScopeRoots(project=tmp_path / "project", home=tmp_path / "home")
+        console = TerminalConsole(probe=ModeProbe(environment={"NO_COLOR": "1"}, stdout=output))
+        tracker = ProgressTracker(console, total_steps=6)
+        return StepPerformer(config, roots, ENGINE_VERSION, tracker)
+
+    def listed(self, project: Path) -> List[str]:
+        manifest = json.loads((project / ".hscaffold" / "manifest.json").read_text(encoding="utf-8"))
+        return [entry["path"] for entry in manifest["files"]]
+
+    def test_git_init_on_an_empty_folder_creates_the_repository(self, performer: StepPerformer, project: Path) -> None:
+        reason: Optional[str] = performer.perform(a_step("git-init", "Initialise Git", 1), project)
+
+        assert reason is None
+        assert (project / ".git").is_dir()
+
+    def test_the_skeleton_step_writes_the_pack_files_and_lists_them(
+        self, performer: StepPerformer, project: Path
+    ) -> None:
+        reason = performer.perform(a_step("skeleton:python", "Write the Python skeleton", 2), project)
+
+        listed = self.listed(project)
+        assert reason is None
+        assert listed
+        assert performer.written == len(listed)
+        assert all((project / path).is_file() for path in listed)
+
+    def test_the_harness_step_writes_claude_md_and_lists_it(self, performer: StepPerformer, project: Path) -> None:
+        reason = performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project)
+
+        assert reason is None
+        assert (project / "CLAUDE.md").is_file()
+        assert "CLAUDE.md" in self.listed(project)
+        assert performer.written >= 1
+
+    @pytest.mark.parametrize(
+        ("step_id", "reason"),
+        [
+            ("module:tickets", "module not available yet"),
+            ("ci:github", "adapter not available yet"),
+        ],
+    )
+    def test_a_step_not_built_yet_is_skipped_with_its_reason(
+        self, performer: StepPerformer, project: Path, step_id: str, reason: str
+    ) -> None:
+        step = a_step(step_id, "Not built yet", 4)
+
+        assert performer.perform(step, project) == reason
+        assert performer.skipped == [("Not built yet", reason)]
+
+    def test_the_verify_step_after_the_others_sets_the_diagnostic(
+        self, performer: StepPerformer, project: Path
+    ) -> None:
+        performer.perform(a_step("git-init", "Initialise Git", 1), project)
+        performer.perform(a_step("skeleton:python", "Write the Python skeleton", 2), project)
+        performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project)
+        performer.perform(a_step("module:tickets", "Add the tickets module", 4), project)
+        performer.perform(a_step("ci:github", "Add the GitHub CI", 5), project)
+
+        reason = performer.perform(a_step("verify", "Verify the setup", 6), project)
+
+        assert reason is None
+        assert performer.diagnostic is not None
+        assert len(performer.skipped) == 2
+
+    def test_an_unmanaged_claude_md_is_refused_and_left_unchanged(
+        self, performer: StepPerformer, project: Path
+    ) -> None:
+        (project / "CLAUDE.md").write_bytes(b"mine\n")
+
+        with pytest.raises(SEStepWriterUnmanagedFile):
+            performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project)
+
+        assert (project / "CLAUDE.md").read_bytes() == b"mine\n"
+
+    def test_the_plain_output_has_a_start_and_an_end_line_per_step(
+        self, performer: StepPerformer, project: Path, output: io.StringIO
+    ) -> None:
+        performer.perform(a_step("git-init", "Initialise Git", 1), project)
+        performer.perform(a_step("module:tickets", "Add the tickets module", 2), project)
+
+        text = output.getvalue()
+        for title, state in (("Initialise Git", "done"), ("Add the tickets module", "skipped")):
+            lines = [line for line in text.splitlines() if title in line]
+            assert len(lines) >= 2
+            assert all("step" in line.lower() for line in lines)
+            assert state in lines[-1].lower()
+        assert "\x1b" not in text
+
+    def test_a_failing_step_ends_its_bar_as_failed(
+        self, performer: StepPerformer, project: Path, output: io.StringIO
+    ) -> None:
+        (project / "CLAUDE.md").write_bytes(b"mine\n")
+
+        with pytest.raises(SEStepWriterUnmanagedFile):
+            performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project)
+
+        assert "failed" in output.getvalue().lower()

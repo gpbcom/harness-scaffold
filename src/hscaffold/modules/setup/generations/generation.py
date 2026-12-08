@@ -1,0 +1,165 @@
+from __future__ import annotations
+
+# Standard library imports
+import time
+from logging import Logger, getLogger
+from typing import Callable, ClassVar, List, Optional, Tuple
+
+# First-party imports
+from hscaffold.config.harness_config_file import HarnessConfigFile
+from hscaffold.exceptions.enums import ExitCode
+from hscaffold.models.ai_adapters.enums import FileKind
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.config.project_management.enums import ProjectManagementTool
+from hscaffold.models.lifecycle.roots.roots import ScopeRoots
+from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
+from hscaffold.modules.setup.completions.completion_screen import CompletionScreen
+from hscaffold.modules.setup.pack_sets.pack_set import PackSet
+from hscaffold.modules.setup.performers.performer import StepPerformer
+from hscaffold.modules.setup.plans.plan import SetupPlan
+from hscaffold.modules.setup.sequences.exceptions import SESetupSequenceStepFailed
+from hscaffold.modules.setup.sequences.sequence import SetupSequence
+from hscaffold.modules.setup.verifications.exceptions import SESetupVerificationProblems
+from hscaffold.terminal.consoles.console import TerminalConsole
+from hscaffold.terminal.package_version import PackageVersion
+from hscaffold.terminal.progress.progress import ProgressTracker
+
+
+class SetupGeneration:
+    """The generation ``hscaffold init`` runs once the summary is confirmed and ``harness.yaml`` is saved.
+
+    Attributes:
+        COMMAND (ClassVar[str]): The command that shows the screens.
+        CONFIG_FILE (ClassVar[str]): The name of the configuration file read from the project.
+        roots (ScopeRoots): The project and home folders.
+        engine_version (str): The version of the engine that generates the files.
+        packs (PackSet): The language packs.
+        toolset (Toolset): The adapters.
+        console (TerminalConsole): The writer of the screens.
+        clock (Callable[[], float]): Gives the time in seconds.
+        logger (Logger): The logger of the generation.
+
+    Notes:
+        - ``harness.yaml`` is read first: without it, nothing is written or printed (BR-F1-01).
+        - ``KeyboardInterrupt`` is never caught, so that the setup state stays for a resume.
+    """
+
+    COMMAND: ClassVar[str] = "init"
+    CONFIG_FILE: ClassVar[str] = "harness.yaml"
+
+    def __init__(
+        self,
+        roots: ScopeRoots,
+        engine_version: Optional[str] = None,
+        packs: Optional[PackSet] = None,
+        toolset: Optional[Toolset] = None,
+        console: Optional[TerminalConsole] = None,
+        clock: Optional[Callable[[], float]] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the generation.
+
+        Args:
+            roots (ScopeRoots): The project and home folders.
+            engine_version (Optional[str]): The engine version, the installed one when ``None``.
+            packs (Optional[PackSet]): The language packs, ``PackSet()`` when ``None``.
+            toolset (Optional[Toolset]): The adapters, ``Toolset()`` when ``None``.
+            console (Optional[TerminalConsole]): The writer, ``TerminalConsole()`` when ``None``.
+            clock (Optional[Callable[[], float]]): The time source, ``time.monotonic`` when ``None``.
+            logger (Optional[Logger]): Logger to use, a default one when ``None``.
+        """
+        self.roots = roots
+        self.engine_version = engine_version if engine_version else PackageVersion().read()
+        self.packs = packs if packs else PackSet()
+        self.toolset = toolset if toolset else Toolset()
+        self.console = console if console else TerminalConsole()
+        self.clock = clock if clock else time.monotonic
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def next_commands(self, config: HarnessConfig) -> List[Tuple[str, str]]:
+        """List the install-and-test command of each pack, with its purpose.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            List[Tuple[str, str]]: The command and its purpose, a pack lacking ``install`` or ``test`` left out.
+        """
+        rows: List[Tuple[str, str]] = []
+        for pack in self.packs.packs(config):
+            commands = {item.name: item for item in pack.commands(self.packs.toolchain(config, pack))}
+            install = commands.get("install")
+            test = commands.get("test")
+            if install is None or test is None:
+                self.logger.debug("Pack %s has no install and test commands.", pack.describe().name)
+                continue
+            line = " ".join(install.arguments) + " && " + " ".join(test.arguments)
+            rows.append((line, f"check the {pack.describe().name} skeleton"))
+        return rows
+
+    def key_files(self, config: HarnessConfig) -> List[Tuple[str, str]]:
+        """List the key files and folders of each AI tool.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            List[Tuple[str, str]]: The names and the purpose, one row per AI tool.
+        """
+        rows: List[Tuple[str, str]] = []
+        for entry in config.ai_tools:
+            scope = entry.scope
+            adapters = self.toolset.adapters(config, scope, None)
+            adapter = next(item for item in adapters if entry.id.value == item.ID)
+            names = [spec.path for spec in adapter.files(config, scope) if spec.kind == FileKind.INSTRUCTIONS]
+            names.extend(f"{folder}/" for folder in adapter.tool_folders(scope))
+            rows.append((", ".join(names), f"the harness of {adapter.DISPLAY_NAME} ({scope.value} scope)"))
+        self.logger.debug("Listed the key files of %d AI tools.", len(rows))
+        return rows
+
+    def generate(self) -> ExitCode:
+        """Generate the project and show the done screen.
+
+        Returns:
+            ExitCode: ``SUCCESS``, or ``FAILURE`` when the verification found problems.
+
+        Raises:
+            SEHarnessFileMissing: When ``harness.yaml`` is missing, before anything is written.
+            SESetupSequenceStepFailed: When a step failed for another reason than verification problems.
+        """
+        config = HarnessConfigFile().load(self.roots.project / self.CONFIG_FILE)
+        steps = SetupPlan(self.packs, self.toolset).steps(config)
+        start = self.clock()
+        self.console.header(self.COMMAND, f"Generating {config.project.name}")
+        tracker = ProgressTracker(self.console, len(steps), self.clock)
+        performer = StepPerformer(config, self.roots, self.engine_version, tracker, self.packs, self.toolset)
+        sequence = SetupSequence(self.roots.project, performer)
+        try:
+            sequence.play(sequence.begin(steps, self.engine_version))
+        except SESetupSequenceStepFailed as error:
+            if not isinstance(error.__cause__, SESetupVerificationProblems):
+                self.logger.error("A setup step failed: %s.", type(error).__name__)
+                raise
+            self.logger.warning("The verification found problems.")
+        problems: List[Tuple[str, str]] = []
+        if performer.diagnostic is not None:
+            problems = performer.verification.problems(performer.diagnostic)
+        skipped = list(performer.skipped)
+        if config.project_management.tool != ProjectManagementTool.NONE:
+            skipped.append((config.project_management.tool.value, StepPerformer.ADAPTER_UNAVAILABLE))
+        code = CompletionScreen(self.console).show(
+            project=config.project.name,
+            project_root=self.roots.project,
+            written=performer.written,
+            seconds=self.clock() - start,
+            skipped=skipped,
+            files=self.key_files(config),
+            commands=self.next_commands(config),
+            problems=problems,
+        )
+        self.logger.info("Generated the project %s.", config.project.name)
+        return code

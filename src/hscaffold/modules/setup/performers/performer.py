@@ -1,0 +1,199 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, List, Optional, Tuple
+
+# First-party imports
+from hscaffold.exceptions import SEException
+from hscaffold.models.config.ai_tools.enums import AiToolScope
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.lifecycle.doctors.diagnostics.doctor_diagnostic import Diagnostic
+from hscaffold.models.lifecycle.roots.roots import ScopeRoots
+from hscaffold.models.setup.steps.enums import SetupStepKind
+from hscaffold.models.setup.steps.step import SetupStep
+from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
+from hscaffold.modules.setup.pack_sets.pack_set import PackSet
+from hscaffold.modules.setup.renders.render import StepRender
+from hscaffold.modules.setup.repositories.repository_init import RepositoryInit
+from hscaffold.modules.setup.step_runners.step_runner import SetupStepRunner
+from hscaffold.modules.setup.verifications.verification import SetupVerification
+from hscaffold.modules.setup.writers.writer import StepWriter
+from hscaffold.terminal.progress.enums import StepState
+from hscaffold.terminal.progress.progress import ProgressTracker
+
+
+class StepPerformer(SetupStepRunner):
+    """Perform each step of the generation by its kind, with a progress bar.
+
+    Attributes:
+        MODULE_UNAVAILABLE (str): The reason a module step is skipped.
+        ADAPTER_UNAVAILABLE (str): The reason a Git-host step is skipped.
+        config (HarnessConfig): The validated ``harness.yaml`` the project is generated from.
+        roots (ScopeRoots): The project and home folders.
+        engine_version (str): The version of the engine that generates the files.
+        tracker (ProgressTracker): Shows the progress of each step.
+        packs (PackSet): The language packs of the configuration.
+        toolset (Toolset): The AI tool adapters.
+        render (StepRender): Renders the files of a step.
+        writer (StepWriter): Writes the files of a step and lists them in the manifest.
+        repository (RepositoryInit): Initialises the Git repository.
+        verification (SetupVerification): Verifies the generated project.
+        written (int): The number of files written so far.
+        skipped (List[Tuple[str, str]]): The title and the reason of each step skipped.
+        diagnostic (Optional[Diagnostic]): The diagnostic of the verify step, ``None`` before it.
+        logger (Logger): Logger of the performer.
+
+    Notes:
+        - The bar advances once per file written.
+        - **``KeyboardInterrupt`` is not caught**: an interrupted step stays running for the next run.
+    """
+
+    MODULE_UNAVAILABLE: ClassVar[str] = "module not available yet"
+    ADAPTER_UNAVAILABLE: ClassVar[str] = "adapter not available yet"
+
+    def __init__(
+        self,
+        config: HarnessConfig,
+        roots: ScopeRoots,
+        engine_version: str,
+        tracker: ProgressTracker,
+        packs: Optional[PackSet] = None,
+        toolset: Optional[Toolset] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the performer.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            roots (ScopeRoots): The project and home folders.
+            engine_version (str): The version of the engine that generates the files.
+            tracker (ProgressTracker): Shows the progress of each step.
+            packs (Optional[PackSet]): The language packs, ``PackSet()`` when ``None``.
+            toolset (Optional[Toolset]): The adapters, ``Toolset()`` when ``None``.
+            logger (Optional[Logger]): Logger to use, a default one when ``None``.
+        """
+        self.config = config
+        self.roots = roots
+        self.engine_version = engine_version
+        self.tracker = tracker
+        self.packs = packs if packs else PackSet()
+        self.toolset = toolset if toolset else Toolset()
+        self.render = StepRender(self.toolset)
+        self.writer = StepWriter(engine_version)
+        self.repository = RepositoryInit()
+        self.verification = SetupVerification(roots, engine_version, self.toolset)
+        self.written = 0
+        self.skipped: List[Tuple[str, str]] = []
+        self.diagnostic: Optional[Diagnostic] = None
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _on_file(self, path: str) -> None:
+        """Count one file written and advance the bar.
+
+        Args:
+            path (str): The relative path written.
+        """
+        self.written += 1
+        self.tracker.advance(1)
+        self.logger.debug("Wrote %s.", path)
+
+    def _skeleton(self, name: str, project_root: Path) -> None:
+        """Write the skeleton of one language pack.
+
+        Args:
+            name (str): The pack ID.
+            project_root (Path): The project folder.
+        """
+        self.logger.debug("Writing the skeleton of pack %s.", name)
+        pack = self.packs.pack(self.config, name)
+        files = self.render.skeleton(self.config, pack, self.packs.folders(self.config, pack), project_root)
+        self.writer.write(project_root, AiToolScope.PROJECT, files, self._on_file)
+
+    def _harness(self, name: str, project_root: Path) -> None:
+        """Write the files of one AI tool at one scope.
+
+        Args:
+            name (str): The tool ID, a colon and the scope.
+            project_root (Path): The project folder.
+        """
+        tool, _, scope_name = name.rpartition(":")
+        scope = AiToolScope(scope_name)
+        adapters = self.toolset.adapters(self.config, scope, None)
+        adapter = next(item for item in adapters if tool == item.ID)
+        self.logger.debug("Writing the files of %s at scope %s.", tool, scope.value)
+        root = project_root if scope == AiToolScope.PROJECT else self.roots.of(scope)
+        files = self.render.harness(self.config, adapter, scope, root)
+        self.writer.write(root, scope, files, self._on_file)
+
+    def _verify(self) -> None:
+        """Verify the generated project and keep the diagnostic."""
+        self.logger.debug("Verifying the generated project.")
+        self.diagnostic = self.verification.verify()
+        self.verification.check(self.diagnostic)
+
+    def _dispatch(self, step: SetupStep, project_root: Path) -> Optional[str]:
+        """Do the work of a step by its kind.
+
+        Args:
+            step (SetupStep): The step to perform.
+            project_root (Path): The project folder.
+
+        Returns:
+            Optional[str]: The reason the step is skipped, or ``None``.
+        """
+        name = step.id.partition(":")[2]
+        self.logger.debug("Dispatching step %s of kind %s.", step.id, step.kind.value)
+        reason: Optional[str] = None
+        match step.kind:
+            case SetupStepKind.GIT_INIT:
+                reason = self.repository.initialise(project_root)
+            case SetupStepKind.SKELETON:
+                self._skeleton(name, project_root)
+            case SetupStepKind.MODULE:
+                reason = self.MODULE_UNAVAILABLE
+            case SetupStepKind.HARNESS:
+                self._harness(name, project_root)
+            case SetupStepKind.CI:
+                reason = self.ADAPTER_UNAVAILABLE
+            case SetupStepKind.VERIFY:
+                self._verify()
+        return reason
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def perform(self, step: SetupStep, project_root: Path) -> Optional[str]:
+        """Perform one step and show its progress.
+
+        Args:
+            step (SetupStep): The step to perform.
+            project_root (Path): The project folder.
+
+        Returns:
+            Optional[str]: ``None`` when the step is done, or the reason when it is skipped.
+
+        Raises:
+            SEException: If the step fails, after the bar ended as failed.
+        """
+        self.tracker.begin_step(step.title, len(step.files) or None, "files")
+        try:
+            reason = self._dispatch(step, project_root)
+        except SEException as error:
+            self.tracker.end_step(StepState.FAILED, error.cause)
+            self.logger.error("Step %s failed: %s", step.id, type(error).__name__)
+            raise
+        if reason:
+            self.skipped.append((step.title, reason))
+            self.tracker.end_step(StepState.SKIPPED, reason)
+            self.logger.info("Skipped step %s: %s.", step.id, reason)
+            return reason
+        self.tracker.end_step(StepState.DONE)
+        self.logger.info("Performed step %s.", step.id)
+        return None

@@ -39,7 +39,8 @@ The owner, on 2026-12-08, in `IDEAS.md` and in the answer "In P2, now" to the qu
 - [D22](d22-one-default-toolchain-per-pack.md) is superseded: the default toolchain stays the first one offered, and the others are built in P2.
 - [REQ-T02-05](../../03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md) becomes a "Must" of the first release, and the Python and TypeScript packs ([REQ-T02-02](../../03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md), [REQ-T02-03](../../03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)) declare the toolchains above.
 - The languages step of the wizard ([UC-F1-02](../../02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md), [S-F1-02](../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md)) asks for the toolchain of each chosen pack.
-- T2.02, T2.03 and T2.05 of [P2](../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md) are planned again.
+- The `languages` entry `{id, toolchain}` reaches the schema of `harness.yaml` ([I-T01-02](../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)) and a pack's skeleton follows the chosen toolchain ([I-T02-01](../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)).
+- T2.02, T2.03 and T2.05 of [P2](../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md) are planned again, then T2.06 (the model takes the entry and it is written), T2.07 (each pack generated with its toolchain) and T2.08 (the replay keeps it).
 
 ## Related
 

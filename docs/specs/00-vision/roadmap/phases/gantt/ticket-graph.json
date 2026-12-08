@@ -453,7 +453,7 @@
         "T2.11"
       ],
       "external": [],
-      "area": "src/hscaffold/modules/setup/, tests/setup/",
+      "area": "src/hscaffold/modules/setup/, src/hscaffold/models/config/, tests/setup/",
       "size": "M",
       "sprint": "S07"
     },
@@ -467,7 +467,7 @@
         "T2.11"
       ],
       "external": [],
-      "area": "src/hscaffold/modules/setup/, tests/setup/, tests/e2e/",
+      "area": "src/hscaffold/modules/setup/, src/hscaffold/packs/, tests/setup/, tests/e2e/",
       "size": "M",
       "sprint": "S07"
     },

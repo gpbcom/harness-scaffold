@@ -17,7 +17,7 @@ The schema of `harness.yaml`: the one file that holds every answer of the wizard
 | `dump(config)` | The models | The text of the file, keys in the model's order, UTF-8, `\n` line ends | A field that would hold a credential is refused |
 | `section(name)` | A top-level key | The model of that section | A key no model is registered for |
 | `register_section(name, model)` | A top-level key and its model, from a module or a pack | The section is validated like the others | A name already taken, or outside the list of top-level keys |
-| `check_registry(config)` | The configuration and the registry | Every name the file uses (`languages`, `git.host`, `project-management.tool`, `ai-tools`) is installed | The name, and the installed names of that kind ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)) |
+| `check_registry(config)` | The configuration and the registry | Every name the file uses (`languages`, `git.host`, `project-management.tool`, `ai-tools`) is installed, and every toolchain a `languages` entry names is one its pack declares ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | The name, and the installed names of that kind ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)) |
 
 A load or a validation never writes anything. `dump` is the only writer, and it is called by the commands that own the file ([F1](../../../02-functional/f01-project-setup/README.md), [F3](../../../02-functional/f03-harness-lifecycle/README.md)).
 
@@ -26,7 +26,7 @@ A load or a validation never writes anything. `dump` is the only writer, and it 
 | Top-level key | Holds | Defined by |
 | --- | --- | --- |
 | `project` | `name`, `description`; `config-version` (Proposed) | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) |
-| `languages` | The list of language pack ids | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [T2](../../../03-technical/t02-language-packs/README.md) |
+| `languages` | The list of languages: each entry a pack id, which takes the pack's default toolchain, or `{id, toolchain}` with a toolchain the pack declares ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [T2](../../../03-technical/t02-language-packs/README.md) |
 | `git` | `host`, `main-branch`, `development-branch`, `branch-prefixes`, `keep-branches`, `automerge-label`, `pull-request` | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [UC-F6-04](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md), [T3](../../../03-technical/t03-git-host-adapters/README.md) |
 | `project-management` | `tool`, `site`, `project`, `columns` | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md), [T4](../../../03-technical/t04-project-management-adapters/README.md) |
 | `ai-tools` | A list of `{id, scope}` | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [T5](../../../03-technical/t05-ai-coding-tool-adapters/README.md) |

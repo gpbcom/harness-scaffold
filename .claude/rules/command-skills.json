@@ -1,0 +1,77 @@
+{
+  "about": "Every harness command the person runs, each with the skill of .claude/skills/ that runs it from the chat (D40, TKT-34). A skill passes its arguments to its command, runs it from the repository root, relays its output in full, says what failed when the exit code is not 0, and adds no behaviour of its own; a command whose run the PreToolUse hook asks the person to confirm says so, and the question is asked in the chat. Workflows, agents, hooks and CI keep calling the scripts. tests/harness/command_skills/test_command_skills.py fails when a command has no skill, its skill does not name the command, or CLAUDE.md, README.md, .claude/rules/tickets.md or another skill tells the person to type the command. Keys: skill (the folder of .claude/skills/), command (what the skill runs, the arguments apart), arguments (as the person types them after the skill's name), confirmed (true when a hook asks the person before it runs).",
+  "commands": [
+    {
+      "skill": "tickets-approve",
+      "command": "python3 .claude/scripts/tickets/tickets.py approve",
+      "arguments": "<refs>",
+      "confirmed": true
+    },
+    {
+      "skill": "tickets-list",
+      "command": "python3 .claude/scripts/tickets/tickets.py list",
+      "arguments": "",
+      "confirmed": false
+    },
+    {
+      "skill": "tickets-check",
+      "command": "python3 .claude/scripts/tickets/tickets.py check",
+      "arguments": "--ticket <ID> [--force]",
+      "confirmed": false
+    },
+    {
+      "skill": "tickets-branches",
+      "command": "python3 .claude/scripts/tickets/tickets.py branches",
+      "arguments": "",
+      "confirmed": false
+    },
+    {
+      "skill": "tickets-prune",
+      "command": "python3 .claude/scripts/tickets/tickets.py prune",
+      "arguments": "[--dry-run]",
+      "confirmed": false
+    },
+    {
+      "skill": "tickets-sync",
+      "command": "python3 .claude/scripts/tickets/tickets.py sync",
+      "arguments": "[--dry-run]",
+      "confirmed": false
+    },
+    {
+      "skill": "tickets-setup",
+      "command": "python3 .claude/scripts/tickets/tickets.py setup",
+      "arguments": "",
+      "confirmed": false
+    },
+    {
+      "skill": "ticket-tree-diff",
+      "command": "python3 .claude/scripts/tickets/ticket_tree.py diff",
+      "arguments": "--ticket <ID> [--from <tree>] [--name-only]",
+      "confirmed": false
+    },
+    {
+      "skill": "progress-review",
+      "command": "python3 .claude/scripts/reports/progress.py review",
+      "arguments": "--ticket <ID> --start | --end",
+      "confirmed": false
+    },
+    {
+      "skill": "board-bootstrap",
+      "command": "python3 .claude/scripts/github/board.py bootstrap",
+      "arguments": "[--dry-run]",
+      "confirmed": false
+    },
+    {
+      "skill": "board-refresh",
+      "command": "python3 .claude/scripts/github/board.py refresh",
+      "arguments": "[--dry-run]",
+      "confirmed": false
+    },
+    {
+      "skill": "publish-branch",
+      "command": "python3 .claude/scripts/github/publish.py",
+      "arguments": "--title \"<title>\" --body-file <file>",
+      "confirmed": false
+    }
+  ]
+}

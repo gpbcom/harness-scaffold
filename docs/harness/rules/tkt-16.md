@@ -86,10 +86,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   (repeatable): when it conflicts, it keeps its working copy instead of stopping the move, unless it still holds a
   conflict marker, and the output lists it (`kept`). While the branch cannot move, `checks.py` still checks each
   ticket's own changes merged onto `origin/develop`, as CI will (TKT-6).
-- `python3 .claude/scripts/tickets/tickets.py list` shows the open tickets and the files each owns; `prune` removes the
-  worktrees of tickets started before this rule once they are merged, and puts the main checkout back on `develop`
-  once no ticket is open and `feature/tickets` is merged. VS Code's Source Control shows the uncommitted work of every
-  running ticket at once, in the one checkout.
+- `python3 .claude/scripts/tickets/tickets.py list` (the `tickets-list` skill, TKT-34) shows the open tickets and the
+  files each owns; `prune` (the `tickets-prune` skill) removes the worktrees of tickets started before this rule once
+  they are merged, and puts the main checkout back on `develop` once no ticket is open and `feature/tickets` is merged.
+  VS Code's Source Control shows the uncommitted work of every running ticket at once, in the one checkout.
 - At most 8 agents run per ticket (TKT-4); the person keeps the number of tickets open to what they can review
   ([⛓️ Parallel plan](../../specs/00-vision/roadmap/phases/parallel-plan.md)).
 

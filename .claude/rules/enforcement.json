@@ -1611,6 +1611,23 @@
     "path": "tests/conventions/test_broken_fixtures.py",
     "what": "each convention rule fails its broken fixture once and passes the clean one, where a command class logs as AGENT.md says"
    }
+  ],
+  "TKT-34": [
+   {
+    "kind": "test",
+    "path": "tests/harness/command_skills/test_command_skills.py",
+    "what": "every command of .claude/rules/command-skills.json has its kebab-case skill, which runs that exact command, relays its output in full, says what failed and says a confirmation is asked in the chat; CLAUDE.md, README.md, the index and the other skills name the skill, never the command; a catalogue with one more command needs no change to the test"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_git.py",
+    "what": "asks the person, in the chat, before tickets-approve runs tickets.py approve: the approval stays theirs"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "reads a harness change that tells the person to run a command against D40: the command gets its skill and the text names the skill"
+   }
   ]
  }
 }

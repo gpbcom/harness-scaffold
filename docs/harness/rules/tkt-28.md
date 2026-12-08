@@ -5,11 +5,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 
 **Rule:**
 
-- Once committed, every branch of the person's work is pushed and its pull request opened with the `automerge`
-  label, without asking the person first: the tickets' `feature/tickets` by `ticket_tree.py finish` (TKT-5, after
-  the code review of TKT-18), every other `feature/`, `bugfix/` and `hotfix/` branch (harness fixes, dependency
-  fixes) by `python3 .claude/scripts/github/publish.py --title "<title>" --body-file <file>`, run from the branch's
-  checkout. It opens the pull request to `develop` (`master` for a hotfix), or labels the open one.
+- Once committed, every branch of the person's work is pushed and its pull request opened with the `automerge` label,
+  without asking the person first: the tickets' `feature/tickets` by `ticket_tree.py finish` (TKT-5, after the code
+  review of TKT-18), every other `feature/`, `bugfix/` and `hotfix/` branch (harness fixes, dependency fixes) by
+  `python3 .claude/scripts/github/publish.py --title "<title>" --body-file <file>`, run from the branch's checkout (the
+  `publish-branch` skill, when the person asks for it, TKT-34). It opens the pull request to `develop` (`master` for a
+  hotfix), or labels the open one.
 - `automerge.yml` then merges it once every check has passed (TKT-15). Nobody merges by hand, except a pull request
   that changes `.github/workflows/`, which `automerge.yml` labels `needs-person`.
 - `publish.py` refuses `develop`, `master`, `main`, `feature/tickets` and any branch outside GitFlow, before it pushes

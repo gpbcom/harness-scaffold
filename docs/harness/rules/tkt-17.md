@@ -5,12 +5,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 
 **Rule:**
 
-- The GitHub project **Harness-Scaffold roadmap** (`.claude/harness.json`) mirrors the roadmap: one issue per phase (P0 to
-  P11), epic and ticket, the tickets as
-  sub-issues of their epic and the epics of their phase, one milestone per phase, a **Blocked by** link per
-  prerequisite of the ticket graph, the labels `phase:P0` to `phase:P11`. `python3 .claude/scripts/github/board.py
-  bootstrap` creates them once (resumable) and records them in `.claude/github.json`; it finds the phases from the
-  phase pages, however many there are, and stops with a clear message while the roadmap has none.
+- The GitHub project **Harness-Scaffold roadmap** (`.claude/harness.json`) mirrors the roadmap: one issue per phase (P0
+  to P11), epic and ticket, the tickets as sub-issues of their epic and the epics of their phase, one milestone per
+  phase, a **Blocked by** link per prerequisite of the ticket graph, the labels `phase:P0` to `phase:P11`. `python3
+  .claude/scripts/github/board.py bootstrap` (the `board-bootstrap` skill, TKT-34) creates them once (resumable) and
+  records them in `.claude/github.json`; it finds the phases from the phase pages, however many there are, and stops
+  with a clear message while the roadmap has none.
 - Every ticket sits in one column: 📥 Backlog (a prerequisite is open), ✅ Ready, 📝 Planned (`/ticket-plan`),
   🔄 Running (`/ticket-run`), 👀 In review (pull request open), 🏁 Done (merged). The workflows move the card;
   `board.py sync` recomputes every column from the repository. An epic or a phase takes its column from its
@@ -24,13 +24,13 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   project, the issues, the links, the milestones, the cards' ids); each card's column and the closed issues change at
   every run, so they live in the local cache `.git/erp/board-items.json`. Otherwise every run would leave the tracked
   state changed, and `ticket_tree.py prepare` would refuse to start the next ticket.
-- **The board follows the specifications.** Whenever the roadmap pages, the ticket graph or the specifications they
-  cite change on `develop`, `python3 .claude/scripts/github/board.py refresh` is run (`--dry-run` first): it creates
-  the new issues and links, and updates every issue whose title, body or roadmap labels differ from the pages, and
-  every milestone's dates, keeping the labels a person added.
-- The board shows in three places: the project's board view on GitHub, `python3 .claude/scripts/github/board.py show` (and
-  `/board`) in a terminal, and the Claude Code status line (`.claude/scripts/reports/statusline.py`), which reads the local
-  cache `.git/erp/board.json` and never waits for GitHub.
+- **The board follows the specifications.** Whenever the roadmap pages, the ticket graph or the specifications they cite
+  change on `develop`, `python3 .claude/scripts/github/board.py refresh` is run, by the `board-refresh` skill
+  (`--dry-run` first): it creates the new issues and links, and updates every issue whose title, body or roadmap labels
+  differ from the pages, and every milestone's dates, keeping the labels a person added.
+- The board shows in three places: the project's board view on GitHub, `/board` in the chat (which runs `python3
+  .claude/scripts/github/board.py show`), and the Claude Code status line (`.claude/scripts/reports/statusline.py`),
+  which reads the local cache `.git/erp/board.json` and never waits for GitHub.
 
 **Why:** with several tickets running, the person needs one place that says what runs, what waits for review and what
 can start next, from GitHub, from VS Code and from the terminal alike.

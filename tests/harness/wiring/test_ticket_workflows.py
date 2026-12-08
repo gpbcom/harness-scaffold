@@ -134,12 +134,12 @@ class TestTicketWorkflows:
 
     def test_only_the_person_approves_a_group(self) -> None:
         text = repo_text(".claude/skills/issue-plan/SKILL.md")
-        assert "Never run `tickets.py approve` on your own initiative" in text
+        assert "Never run the `tickets-approve` skill on your own initiative" in text
 
     def test_the_readme_explains_how_to_run_tickets_and_groups(self) -> None:
         text = repo_text("README.md")
         assert "## 🎫 Working on tickets" in text
-        for command in ("/ticket-run", "/issue-plan", "/issue-run", "tickets.py approve", "tickets.py prune"):
+        for command in ("/ticket-run", "/issue-plan", "/issue-run", "/tickets-approve", "/tickets-prune"):
             assert command in text
 
     @pytest.mark.parametrize("agent", ["planner", "ticket-writer", "reviewer", "frontend-implementer"])

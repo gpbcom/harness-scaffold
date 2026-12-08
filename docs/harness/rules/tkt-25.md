@@ -6,7 +6,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 **Rule:**
 
 - Every branch, local and on GitHub, has one verdict against `origin/develop`, printed by `python3
-  .claude/scripts/tickets/tickets.py branches`:
+  .claude/scripts/tickets/tickets.py branches`, which the person runs with the `tickets-branches` skill (TKT-34):
 
   | Verdict | Means | What happens |
   | --- | --- | --- |
@@ -19,12 +19,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 
 - **"Rebase the branches" means the 🌱 live ones.** A 🧹 branch is never rebased: its rebase would bring back code
   that `develop` replaced, or replay commits already there.
-- `tickets.py prune` deletes every 🧹 branch, locally and on GitHub, with its worktree, once the tickets are merged.
-  **Nothing is deleted without a backup:** it first writes one bundle in `.git/erp/backups/` holding every branch it
-  deletes and, under `refs/erp-backup/`, the uncommitted work of every worktree and folder it removes. It prints the
-  command that restores them. `prune --dry-run` says what it would delete and changes nothing.
-  The backup reads each worktree with the Git LFS filter off: it keeps the pointers a worker holds, and never runs
-  `git-lfs` on every file of the checkout, which made the prune of P0's 60 workers outlast its timeout.
+- `tickets.py prune` (the `tickets-prune` skill, TKT-34) deletes every 🧹 branch, locally and on GitHub, with its
+  worktree, once the tickets are merged. **Nothing is deleted without a backup:** it first writes one bundle in
+  `.git/erp/backups/` holding every branch it deletes and, under `refs/erp-backup/`, the uncommitted work of every
+  worktree and folder it removes. It prints the command that restores them. `prune --dry-run` says what it would delete
+  and changes nothing. The backup reads each worktree with the Git LFS filter off: it keeps the pointers a worker holds,
+  and never runs `git-lfs` on every file of the checkout, which made the prune of P0's 60 workers outlast its timeout.
 - A worker's worktree and branch never outlive the ticket: `ticket_tree.py integrate` removes them once integrated,
   and `prune` removes what a stopped run left. **A worker's branch is in use only while its worktree is**: locked by
   Claude Code, named after a workflow run that still runs (`worktree-wf_<run>-<n>`, read from the run's journal,

@@ -1,6 +1,6 @@
 ---
 name: harness-efficiency
-description: Analyse how efficiently the ticket harness delivered a finished phase (milestone) of the Harness-Scaffold roadmap and write docs/tickets/HARNESS-EFFICIENCY-P<n>.md - time, tokens by model and agent kind, rework, harness gaps, the person's load, and a ranked list of levers to improve the harness - from the facts of efficiency.py, then check it (TKT-30). Use when a phase is done (its milestone closes, every ticket merged), when issue-run's group finishes a phase, when tickets.py check refuses a ticket for want of the report, or when the person asks for the harness efficiency of a phase.
+description: Analyse how efficiently the ticket harness delivered a finished phase (milestone) of the Harness-Scaffold roadmap and write docs/tickets/HARNESS-EFFICIENCY-P<n>.md - time, tokens by model and agent kind, rework, harness gaps, the person's load, and a ranked list of levers to improve the harness - from the facts of efficiency.py, then check it (TKT-30). Use when a phase is done (its milestone closes, every ticket merged), when issue-run's group finishes a phase, when the start rule (tickets-check) refuses a ticket for want of the report, or when the person asks for the harness efficiency of a phase.
 ---
 
 # Harness efficiency of a finished phase (TKT-30)
@@ -22,7 +22,7 @@ The main session may also follow these steps itself.
    follow-ups), `REVIEW.md`, `PLAN.md`, `tests-evidences/`, the ticket graph and the first-parent history of
    `origin/develop`, plus GitHub's pull requests and check runs when `gh` is logged in (else "not known", TKT-24).
    It also reads the person's code review time (the `Code review started` and `ended` events of
-   `progress.py review`, TKT-18), the context of each step's first call (`📦` of the timings: the fixed context every
+   the `progress-review` skill, TKT-18), the context of each step's first call (`📦` of the timings: the fixed context every
    step loads), the coordinator's work of `HARNESS-WORK-P<n>.md`, and which pull requests were left to a person
    (`needs-person`, TKT-15). Keep its output: it is the only source of the report's numbers. Run
    `python3 .claude/scripts/reports/lessons.py list` too: the lessons of `docs/tickets/LESSONS.md` dated in the
@@ -47,8 +47,8 @@ The main session may also follow these steps itself.
 4. **Check it.** Run `python3 .claude/scripts/reports/efficiency.py check --phase <P>` and fix the report until it
    prints nothing (sections in order, a status callout, levers with an ID and a priority, no placeholder left).
 5. The report is a harness document: publish it on a `feature/harness-*` branch with
-   `python3 .claude/scripts/github/publish.py` (TKT-28), never on `feature/tickets`.
+   the `publish-branch` skill (TKT-28, TKT-34), never on `feature/tickets`.
 
-`python3 .claude/scripts/tickets/tickets.py check` (the start rule) refuses every ticket of a later phase while a done
+The start rule (`tickets-check`) refuses every ticket of a later phase while a done
 phase has no valid report, in the checkout or on `origin/develop`; `--force` starts it anyway, on the person's
 decision, and the problem is logged.

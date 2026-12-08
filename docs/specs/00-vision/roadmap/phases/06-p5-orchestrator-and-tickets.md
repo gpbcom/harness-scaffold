@@ -88,17 +88,17 @@ The method generalises SimpleERP's ticket rules (TKT) to any AI coding tool, wit
 ## <a id="sprints"></a>🗓️ Sprint plan
 
 Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprints
-are numbered across the whole roadmap, so P5 holds S13 to S15.
+are numbered across the whole roadmap, so P5 holds S14 to S16.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S13](#s13) | T5.01 Task graph and waves · T5.02 Agent runs through each AI coding tool's headless mode · T5.03 Worktrees and hand-offs · T5.04 Run journal and resume | The engine runs a graph | A sample graph runs in waves with a real tool, in worktrees, and resumes after a kill |
-| [S14](#s14) | T5.05 Progress report every two minutes · T5.06 Open and plan a ticket · T5.07 Run and integrate a ticket · T5.08 Done check from the language packs · T5.14 One credit check shared by every session | A ticket from planning to a passing done check, with no provider overloaded | `hscaffold ticket plan` and `run` on a sample ticket, with the report on screen |
-| [S15](#s15) | T5.09 Review and the person's push approval · T5.10 Finish: one commit and its pull request · T5.11 Groups of tickets and the start rule · T5.12 Timings, tokens and the efficiency report · T5.13 Specifications generated from `INTERVIEW.md` by writer and reviewer agents | The whole method, for one ticket and for a group, and the specifications from the interview | The [demo](#demo) of this page |
+| [S14](#s14) | T5.01 Task graph and waves · T5.02 Agent runs through each AI coding tool's headless mode · T5.03 Worktrees and hand-offs · T5.04 Run journal and resume | The engine runs a graph | A sample graph runs in waves with a real tool, in worktrees, and resumes after a kill |
+| [S15](#s15) | T5.05 Progress report every two minutes · T5.06 Open and plan a ticket · T5.07 Run and integrate a ticket · T5.08 Done check from the language packs · T5.14 One credit check shared by every session | A ticket from planning to a passing done check, with no provider overloaded | `hscaffold ticket plan` and `run` on a sample ticket, with the report on screen |
+| [S16](#s16) | T5.09 Review and the person's push approval · T5.10 Finish: one commit and its pull request · T5.11 Groups of tickets and the start rule · T5.12 Timings, tokens and the efficiency report · T5.13 Specifications generated from `INTERVIEW.md` by writer and reviewer agents | The whole method, for one ticket and for a group, and the specifications from the interview | The [demo](#demo) of this page |
 
-**Total: 14 tickets** (S13 4, S14 5, S15 5).
+**Total: 14 tickets** (S14 4, S15 5, S16 5).
 
-### <a id="s13"></a>S13: the engine runs a graph
+### <a id="s14"></a>S14: the engine runs a graph
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -107,7 +107,7 @@ are numbered across the whole roadmap, so P5 holds S13 to S15.
 | T5.03 Worktrees and hand-offs | A worktree per worker beside the main checkout, never under `/tmp` ([REQ-T06-04](../../../03-technical/t06-orchestrator/README.md)). A worker's result is an uncommitted patch, the hand-off ([E-F5-04](../../../02-functional/f05-tickets/README.md), [BR-F5-04](../../../02-functional/f05-tickets/README.md)). The engine integrates the patches of a wave in order and reports a conflict to the owner of the file. No agent may commit, merge, rebase, reset or push, enforced by the engine and not by a prompt ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/README.md)). Worktrees are removed even after a failure | `src/hscaffold/orchestrator/`, `tests/orchestrator/` | On a sample repository, two workers hand off patches that integrate in order. A hand-off that touches a file the task does not own is refused. After a run that fails, no worktree is left and `git worktree list` shows only the main one. Paths with spaces work on Windows |
 | T5.04 Run journal and resume | The journal of a run ([E-F5-03](../../../02-functional/f05-tickets/README.md), [REQ-T06-05](../../../03-technical/t06-orchestrator/README.md)): each task's state, its timings and its hand-off, written as the run goes. A run started again skips the tasks the journal lists as integrated and starts from the first wave with work left ([UC-F5-11](../../../02-functional/f05-tickets/README.md)). A change to an approved plan needs the person's approval again | `src/hscaffold/orchestrator/`, `tests/orchestrator/` | A run killed in wave 2 and started again does not redo wave 1 and ends with the same result as an uninterrupted run. Running the same command twice on a finished run does nothing twice. A changed plan is refused until approved again |
 
-### <a id="s14"></a>S14: a ticket up to its done check
+### <a id="s15"></a>S15: a ticket up to its done check
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -117,7 +117,7 @@ are numbered across the whole roadmap, so P5 holds S13 to S15.
 | T5.08 Done check from the language packs | The done check ([UC-F5-05](../../../02-functional/f05-tickets/README.md)): the checks that the language packs of the project declare ([T2](../../../03-technical/t02-language-packs/README.md)), run by the engine on the ticket's own changes merged onto the base branch, each one's output kept as evidence in the ticket's folder, the first failures reported precisely | `src/hscaffold/modules/tickets/`, `src/hscaffold/packs/python/`, `src/hscaffold/packs/typescript/`, `tests/modules/tickets/` | On a Python project and a TypeScript project, the check runs the pack's linter, type check and tests and passes. A planted lint error fails it with the file and line. The evidence files exist. The check runs on three systems |
 | T5.14 One credit check shared by every session | One credit check per provider, shared by every session and every run of the machine, so that agents do not meet HTTP 429 answers ([REQ-T06-09](../../../03-technical/t06-orchestrator/README.md), [D41](../../../06-decisions/technical/d41-one-credit-check-shared-by-every-session.md), answering [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)): an agent starts only when its share of the provider's budget of requests and tokens per minute is free (`orchestrator.credit`, Proposed), a rate-limit answer met by one agent holds every session's new agents for the delay the provider gives, a running agent is never stopped, and the report shows an agent waiting for credit and why ([S-F5-01](../../../02-functional/f05-tickets/README.md)) | `src/hscaffold/orchestrator/`, `tests/orchestrator/` | Against a stand-in provider that answers 429 above a set rate, two stand-in runs share the budget and no agent fails; a 429 met by one run holds the other's next agent for the given delay; the lock is released after a killed holder. Tests pass on three systems |
 
-### <a id="s15"></a>S15: review, push, groups, efficiency and specifications from the interview
+### <a id="s16"></a>S16: review, push, groups, efficiency and specifications from the interview
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -129,7 +129,7 @@ are numbered across the whole roadmap, so P5 holds S13 to S15.
 
 ## <a id="demo"></a>🎤 Demo
 
-At the end of S15, a [developer](../../../01-users/personas/u02-developer.md) shows, on a sample project with a Python pack:
+At the end of S16, a [developer](../../../01-users/personas/u02-developer.md) shows, on a sample project with a Python pack:
 
 1. **A ticket.** `hscaffold ticket open T1.01` writes `TICKET.md` from the roadmap and the specifications.
 2. **A plan, and a stop.** `hscaffold ticket plan T1.01` writes `PLAN.md` and its task graph, shown with the plan view. `hscaffold ticket run T1.01` refuses to start: the plan is not approved.

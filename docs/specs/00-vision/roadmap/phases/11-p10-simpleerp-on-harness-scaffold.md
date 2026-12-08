@@ -57,15 +57,15 @@ At the end of P10, a [team lead](../../../01-users/personas/u01-team-lead.md) of
 
 ## <a id="sprints"></a>🗓️ Sprint plan
 
-Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P10 holds S25.
+Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P10 holds S26.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S25](#s25) | T10.01 SimpleERP's harness mapped to `harness.yaml` and overrides · T10.02 Adoption run on SimpleERP and its review · T10.03 `erp_harness` replaced by the engine, its redundant code removed · T10.04 QA fleet of SimpleERP moved onto F8 · T10.05 A real SimpleERP ticket run end to end on the engine | SimpleERP on the engine | The [demo](#demo) of this page |
+| [S26](#s26) | T10.01 SimpleERP's harness mapped to `harness.yaml` and overrides · T10.02 Adoption run on SimpleERP and its review · T10.03 `erp_harness` replaced by the engine, its redundant code removed · T10.04 QA fleet of SimpleERP moved onto F8 · T10.05 A real SimpleERP ticket run end to end on the engine | SimpleERP on the engine | The [demo](#demo) of this page |
 
-**Total: 5 tickets** (S25 5). The tickets depend on each other in order, so the sprint is one chain with its QA move beside T10.03.
+**Total: 5 tickets** (S26 5). The tickets depend on each other in order, so the sprint is one chain with its QA move beside T10.03.
 
-### <a id="s25"></a>S25: SimpleERP on the engine
+### <a id="s26"></a>S26: SimpleERP on the engine
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |

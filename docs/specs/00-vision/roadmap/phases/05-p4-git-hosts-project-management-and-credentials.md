@@ -71,17 +71,17 @@ tool without changing the engine.
 ## <a id="sprints"></a>🗓️ Sprint plan
 
 Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprints
-are numbered across the whole roadmap, so P4 holds S10 to S12.
+are numbered across the whole roadmap, so P4 holds S11 to S13.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S10](#s10) | T4.01 Credentials in the OS keyring, overridden by environment variables · T4.02 Git host adapter interface · T4.03 GitHub adapter · T4.08 Project-management adapter interface | The keyring and the two interfaces, with GitHub first | A token stored and read back on three systems, never in a log. GitHub contract tests pass |
-| [S11](#s11) | T4.04 GitLab adapter · T4.05 Bitbucket adapter · T4.09 GitHub Projects adapter · T4.10 Jira adapter | Two more hosts and two project-management tools | The same contract suite passes on GitLab, Bitbucket, GitHub Projects and Jira |
-| [S12](#s12) | T4.06 Plain Git adapter · T4.07 CI pipeline per Git host · T4.11 GitLab issues and boards adapter | Plain Git, the pipelines and the last tool | The [demo](#demo) of this page |
+| [S11](#s11) | T4.01 Credentials in the OS keyring, overridden by environment variables · T4.02 Git host adapter interface · T4.03 GitHub adapter · T4.08 Project-management adapter interface | The keyring and the two interfaces, with GitHub first | A token stored and read back on three systems, never in a log. GitHub contract tests pass |
+| [S12](#s12) | T4.04 GitLab adapter · T4.05 Bitbucket adapter · T4.09 GitHub Projects adapter · T4.10 Jira adapter | Two more hosts and two project-management tools | The same contract suite passes on GitLab, Bitbucket, GitHub Projects and Jira |
+| [S13](#s13) | T4.06 Plain Git adapter · T4.07 CI pipeline per Git host · T4.11 GitLab issues and boards adapter | Plain Git, the pipelines and the last tool | The [demo](#demo) of this page |
 
-**Total: 11 tickets** (S10 4, S11 4, S12 3). Eleven tickets over three sprints cannot all hold four to six.
+**Total: 11 tickets** (S11 4, S12 4, S13 3). Eleven tickets over three sprints cannot all hold four to six.
 
-### <a id="s10"></a>S10: the keyring and the two interfaces
+### <a id="s11"></a>S11: the keyring and the two interfaces
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ are numbered across the whole roadmap, so P4 holds S10 to S12.
 | T4.03 GitHub adapter | [REQ-T03-02](../../../03-technical/t03-git-host-adapters/README.md): the interface implemented on the GitHub API with the token of the store, labels, automerge, CI status and branch protection read and set, issue forms written | `src/hscaffold/adapters/git/github/`, `tests/contracts/` | The contract suite passes against a recorded GitHub API on three systems. With the token missing, the adapter raises an error that names the credential and not its value. The token scopes it needs are listed in `docs/technical/` ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/README.md)) |
 | T4.08 Project-management adapter interface | The adapter interface ([I-T04-01](../../../03-technical/t04-project-management-adapters/README.md), [REQ-T04-01](../../../03-technical/t04-project-management-adapters/README.md)): create the items of phases, epics and tickets, link them, move them between columns, read their state. A contract suite. The "no tool" adapter that leaves the roadmap in files ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/README.md)), placed in this ticket (Proposed) | `src/hscaffold/adapters/pm/`, `src/hscaffold/registry/`, `tests/contracts/` | A stand-in adapter is found by the registry and passes the suite. The "no tool" adapter passes it with every call a no-op that says so. An adapter that lacks a call fails the suite by name |
 
-### <a id="s11"></a>S11: two more hosts and two tools
+### <a id="s12"></a>S12: two more hosts and two tools
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -99,7 +99,7 @@ are numbered across the whole roadmap, so P4 holds S10 to S12.
 | T4.09 GitHub Projects adapter | [REQ-T04-02](../../../03-technical/t04-project-management-adapters/README.md): a project with one item per phase, epic and ticket, moved between its columns, read back | `src/hscaffold/adapters/pm/github_projects/`, `tests/contracts/` | The contract suite passes against a recorded GitHub GraphQL API on three systems. It reads its token through the store of T4.01 |
 | T4.10 Jira adapter | [REQ-T04-03](../../../03-technical/t04-project-management-adapters/README.md): issues for phases, epics and tickets with their links, moved by transition between the workflow's states | `src/hscaffold/adapters/pm/jira/`, `tests/contracts/` | The contract suite passes against a recorded Jira API on three systems. A transition the workflow does not allow is reported and does not crash |
 
-### <a id="s12"></a>S12: plain Git, the pipelines and the last tool
+### <a id="s13"></a>S13: plain Git, the pipelines and the last tool
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -109,7 +109,7 @@ are numbered across the whole roadmap, so P4 holds S10 to S12.
 
 ## <a id="demo"></a>🎤 Demo
 
-At the end of S12, a [platform engineer](../../../01-users/personas/u04-platform-engineer.md) shows:
+At the end of S13, a [platform engineer](../../../01-users/personas/u04-platform-engineer.md) shows:
 
 1. **A token that stays secret.** `hscaffold credentials set github` asks for the token with no echo. `hscaffold credentials show github` prints it masked. The operating system's keyring tool shows the entry. A grep of the log folder for the token finds nothing.
 2. **CI overrides the keyring.** With the environment variable of the credential set, `hscaffold doctor` reports that the variable is used and not the keyring (the variable names are fixed in T4.01, Proposed).

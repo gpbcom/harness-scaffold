@@ -47,16 +47,16 @@ At the end of P8, a [QA lead](../../../01-users/personas/u06-qa-lead.md) of any 
 
 ## <a id="sprints"></a>🗓️ Sprint plan
 
-Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P8 holds S20 and S21.
+Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P8 holds S21 and S22.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S20](#s20) | T8.01 Fleet contracts · T8.02 Personas from the specifications · T8.03 Scenarios of a release · T8.04 Isolated runner | From the specifications to a run in isolation | A sample project's specifications give personas and scenarios, and a run starts in a runner that cannot reach the code or a non-allowed host |
-| [S21](#s21) | T8.05 Deterministic verdicts · T8.06 Reports and bugs filed through the project-management adapter · T8.07 Replay of a reported bug | Verdicts, reports and replay | The [demo](#demo) of this page |
+| [S21](#s21) | T8.01 Fleet contracts · T8.02 Personas from the specifications · T8.03 Scenarios of a release · T8.04 Isolated runner | From the specifications to a run in isolation | A sample project's specifications give personas and scenarios, and a run starts in a runner that cannot reach the code or a non-allowed host |
+| [S22](#s22) | T8.05 Deterministic verdicts · T8.06 Reports and bugs filed through the project-management adapter · T8.07 Replay of a reported bug | Verdicts, reports and replay | The [demo](#demo) of this page |
 
-**Total: 7 tickets** (S20 4, S21 3).
+**Total: 7 tickets** (S21 4, S22 3).
 
-### <a id="s20"></a>S20: from the specifications to a run in isolation
+### <a id="s21"></a>S21: from the specifications to a run in isolation
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 | T8.03 Scenarios of a release | The scenario compiler: from a release manifest and the previous one, the delta of delivered items, then one scenario per rule the specifications state, positive and negative where a rule forbids, each citing its specification ([UC-F8-02](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-03](../../../02-functional/f08-qa-persona-fleet/README.md)). An item the manifest does not list is "not yet delivered". An ambiguous specification is recorded as a finding of kind ambiguity, never guessed ([BR-F4-04](../../../02-functional/f04-specifications/README.md)). | `src/hscaffold/modules/qa/`, `tests/` | For two sample manifests, the scenarios cover exactly the delta. A scenario without a specification reference is refused. Running the compiler twice on the same inputs gives byte-identical scenarios. |
 | T8.04 Isolated runner | The runner that executes a release's scenarios in isolation ([UC-F8-03](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-01](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-04](../../../02-functional/f08-qa-persona-fleet/README.md)): an ephemeral, non-root container, the specifications handed in as a read-only export checked by checksum, the product known only by its image digest and its public address, an egress allowlist, a canary file in the code that no output may contain, and deny rules for the AI coding tool. A run is identified by the hash of its inputs, so the same inputs make the same run and a second delivery of one event does nothing. The runner image and the allowlist file live beside the module (Proposed). When the product has no test-environment contract, the run is labelled degraded and cannot pass. | `src/hscaffold/modules/qa/`, `src/hscaffold/adapters/ai/`, `tests/e2e/` | `hscaffold qa doctor` (command name proposed here) proves one allowed host reachable and one other host refused, and a planted canary in a sample code folder is found in no output. A sample specification bundle that holds a source-code file is refused. The same event delivered twice produces one run. |
 
-### <a id="s21"></a>S21: verdicts, reports and replay
+### <a id="s22"></a>S22: verdicts, reports and replay
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |

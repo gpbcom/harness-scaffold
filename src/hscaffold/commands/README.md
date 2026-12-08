@@ -62,6 +62,7 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 | Set up a new project, from the welcome screen to the modules step | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
 | Non-interactive mode asks nothing, and a folder that holds a project is refused | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md), [BR-F1-04](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md) |
 | Start the requirements interview from the command line | [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
+| Resume, review or revisit an interview, and report its coverage | [UC-F11-04](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md), [UC-F11-05](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md), [UC-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md), [S-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md) |
 
 ## 💼 Business logic
 
@@ -108,7 +109,10 @@ flowchart LR
     app --> initcmd[InitCommand.init]
     initcmd --> wizard[SetupWizard.init in modules/setup/wizards]
     app --> interview[InterviewCommand.interview]
-    interview --> interviewmod[modules/setup/interviews]
+    interview --> dispatch[Interview.dispatch]
+    dispatch --> interviewmod[modules/setup/interviews]
+    dispatch --> report[InterviewReport.report, no terminal]
+    dispatch --> conflict[SEInterviewOptionsConflict, exit 2]
     upgrade --> upgrademod[modules/lifecycle/upgrades]
     uninstall --> uninstallmod[modules/lifecycle/uninstalls]
     doctor --> doctormod[modules/lifecycle/doctors]
@@ -173,13 +177,24 @@ flowchart LR
    - `130`: the person pressed Ctrl+C, and nothing was written.
 
    The wizard writes no file yet: the summary and `harness.yaml` come with the next tickets of the setup.
-10. **The interview.** [`InterviewCommand`](interviews/interview.py) subclasses `LifecycleCommand` and takes one
-   option, `--tool`, which names one AI coding tool of `harness.yaml` (every configured one when it is omitted). Its
-   method `interview` calls `Interview` in [`modules/setup/interviews/`](../modules/setup/interviews/interview.py) with
-   the `ScopeRoots` of the project, the version and the tool, then `_leave()` ends the command with the code it
-   returns. The command holds no logic: the terminal check, the skill install, the scan and the record are all in the
-   module. Without a terminal the module raises `SETerminalNonInteractiveError`, which `ErrorReport` turns into its
-   usage exit code, `2`.
+10. **The interview.** [`InterviewCommand`](interviews/interview.py) subclasses `LifecycleCommand` and takes five
+   options: `--tool`, which names one AI coding tool of `harness.yaml` (every configured one when it is omitted), and
+   four modes, `--report`, `--resume`, `--review` and `--topic <id>`. Its method `interview` builds `Interview` in
+   [`modules/setup/interviews/`](../modules/setup/interviews/interview.py) with the `ScopeRoots` of the project, the
+   version and the tool, calls its `dispatch` with the four mode values, then `_leave()` ends the command with the code
+   it returns. The command holds no logic: `dispatch` picks the mode, and each mode is a module of its own
+   ([`interview.py`](../modules/setup/interviews/interview.py)):
+   - **no mode** starts the interview (UC-F11-01), and needs a terminal;
+   - **`--report`** prints the coverage report of [S-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)
+     and needs no terminal: it changes nothing, and exits `0` when the record is confirmed or can be confirmed, `1`
+     when it cannot be confirmed yet;
+   - **`--resume`** resumes an interrupted interview ([UC-F11-04](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)), and needs a terminal;
+   - **`--review`** reviews and confirms the record ([UC-F11-05](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)), and needs a terminal;
+   - **`--topic <id>`** revisits one topic after a change ([UC-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)), and needs a terminal.
+
+   The options cannot be combined: two or more at once raise `SEInterviewOptionsConflict` before anything is read or
+   written, and exit with `2`. Without a terminal, a mode that needs one raises `SETerminalNonInteractiveError`, which
+   `ErrorReport` turns into its usage exit code, `2`.
 11. **The toolset.** `UpgradeCommand` and `DoctorCommand` take a `Toolset` in their constructor, so that a test can pass
    its own, and the module builds the default one when none is given. `HscaffoldCommand` takes the version reader, a
    probe and a logger, and `UninstallCommand` takes no toolset.
@@ -214,7 +229,7 @@ src/hscaffold/commands/
 │   └── init.py                # InitCommand: the init sub-command, with the optional FOLDER argument
 ├── interviews/                # The interview sub-command, in its own folder
 │   ├── __init__.py            # Makes the folder a package
-│   └── interview.py           # InterviewCommand: the interview sub-command, with --tool
+│   └── interview.py           # InterviewCommand: the interview sub-command, with --tool, --report, --resume, --review and --topic
 └── .graphify/                 # The code graph of this folder, drawn by readmes.py
 ```
 
@@ -229,8 +244,29 @@ uv run hscaffold upgrade --scope project --dry-run
 uv run hscaffold uninstall --scope global --yes --purge-overrides
 uv run hscaffold doctor --drift-only
 uv run hscaffold init ./my-project
+uv run hscaffold interview --tool claude-code
+uv run hscaffold interview --report
+uv run hscaffold interview --resume
+uv run hscaffold interview --review
+uv run hscaffold interview --topic FT-09
 HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 ```
+
+The interview modes are told apart by their options, and they cannot be combined:
+
+| Command | Needs a terminal | Exit code |
+| --- | --- | --- |
+| `hscaffold interview` | Yes | `0` when done, `2` without a terminal |
+| `hscaffold interview --report` | No, it changes nothing | `0` when the record can be confirmed, `1` when not yet |
+| `hscaffold interview --resume` | Yes | As the resumed run, `2` without a terminal |
+| `hscaffold interview --review` | Yes | As the review, `2` without a terminal |
+| `hscaffold interview --topic <id>` | Yes | As the revisit, `2` without a terminal |
+| `hscaffold interview --report --resume` (any two of the four modes) | Not applicable | `2`, nothing read or written |
+
+The exit code of `--report` says whether the record can be confirmed: `0` means it is confirmed or ready to confirm, and
+`1` means it cannot be confirmed yet. The exit code does not tell a confirmed record from one ready to confirm. The
+`not confirmed` line of the report does, so a script that needs to know whether the record is confirmed reads that line
+as well as the exit code.
 
 `--version` prints `hscaffold <version>` and exits with code `0`. `--help` prints the help of the command line. With
 `HSCAFFOLD_LOG_LEVEL=DEBUG`, the logs of the run appear on stderr, and the line on stdout is the same as without it.

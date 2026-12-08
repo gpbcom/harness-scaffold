@@ -1,0 +1,138 @@
+from __future__ import annotations
+
+# Standard library imports
+from datetime import date
+from pathlib import Path
+from typing import Dict, List
+
+# Third-party imports
+import pytest
+import yaml
+
+# First-party imports
+from hscaffold.config.exceptions import SEHarnessFileKeyInvalid
+from hscaffold.models.interviews.questions.question import InterviewQuestion
+from hscaffold.models.interviews.records.record import InterviewRecord
+from hscaffold.models.interviews.topics.enums import InterviewPart
+from hscaffold.modules.setup.interviews.answers.interview_answer_recorder import AnswerRecorder
+from hscaffold.modules.setup.interviews.interview_answers import InterviewAnswers
+from hscaffold.modules.setup.interviews.keys.interview_key_carrier import InterviewKeyCarrier
+from tests.setup.interviews.sample_source import SampleQuestionSource
+
+DAY = date(2026, 12, 3)
+
+
+def started_record() -> InterviewRecord:
+    source = SampleQuestionSource()
+    return AnswerRecorder().begin("acme-api", source.catalogue_version(), "claude-code", DAY, source.topics())
+
+
+def question(topic_id: str) -> InterviewQuestion:
+    return SampleQuestionSource().questions(topic_id)[0]
+
+
+def extra_question(key: str) -> InterviewQuestion:
+    return InterviewQuestion(
+        id="TT-02.2",
+        topic_id="TT-02",
+        topic_title="Git host",
+        part=InterviewPart.TECHNICAL,
+        position=2,
+        total=2,
+        text="Another technical question?",
+        harness_key=key,
+    )
+
+
+def answered_record() -> InterviewRecord:
+    recorder = AnswerRecorder()
+    record = recorder.choose(started_record(), question("TT-01"), "python", "ada", DAY)
+    return recorder.choose(record, question("TT-02"), "gitlab", "ada", DAY)
+
+
+def git_host_record(host: str) -> InterviewRecord:
+    return AnswerRecorder().type_answer(started_record(), question("TT-02"), host, "ada", DAY)
+
+
+def loaded(folder: Path) -> Dict[str, Dict[str, str]]:
+    return yaml.safe_load((folder / "harness.yaml").read_text(encoding="utf-8"))
+
+
+class TestInterviewKeyCarrier:
+    def test_an_answered_language_and_git_host_become_values(self) -> None:
+        values = InterviewKeyCarrier().values(answered_record())
+        assert values == {"languages": ["python"], "git.host": "gitlab"}
+
+    def test_a_typed_answer_carries_its_text(self) -> None:
+        assert InterviewKeyCarrier().values(git_host_record("gitlab")) == {"git.host": "gitlab"}
+
+    def test_a_proposed_answer_is_not_carried(self) -> None:
+        record = AnswerRecorder().propose(started_record(), question("TT-02"), "gitlab", "claude-code", None, DAY)
+        assert InterviewKeyCarrier().values(record) == {}
+
+    def test_an_open_answer_is_not_carried(self) -> None:
+        record = AnswerRecorder().leave_open(started_record(), question("TT-02"), "Not decided.", "ada", DAY)
+        assert InterviewKeyCarrier().values(record) == {}
+
+    def test_a_not_applicable_answer_is_not_carried(self) -> None:
+        record = AnswerRecorder().not_applicable(started_record(), question("TT-02"), "No git.", "ada", DAY)
+        assert InterviewKeyCarrier().values(record) == {}
+
+    @pytest.mark.parametrize("key", ["gui.theme", "ai-tools"])
+    def test_a_key_the_wizard_does_not_read_is_left_out(self, key: str) -> None:
+        record = AnswerRecorder().type_answer(answered_record(), extra_question(key), "dark", "ada", DAY)
+        assert InterviewKeyCarrier().values(record) == {"languages": ["python"], "git.host": "gitlab"}
+
+    def test_carry_creates_harness_yaml_with_only_the_carried_keys(self, tmp_path: Path) -> None:
+        written, differing = InterviewKeyCarrier().carry(answered_record(), tmp_path)
+        assert written == ["git.host", "languages"]
+        assert differing == []
+        data = loaded(tmp_path)
+        assert set(data) == {"git", "languages"}
+        assert data["git"] == {"host": "gitlab"}
+
+    def test_a_second_carry_writes_nothing_and_keeps_the_bytes(self, tmp_path: Path) -> None:
+        carrier = InterviewKeyCarrier()
+        carrier.carry(answered_record(), tmp_path)
+        before = (tmp_path / "harness.yaml").read_bytes()
+        written, differing = carrier.carry(answered_record(), tmp_path)
+        assert (written, differing) == ([], [])
+        assert (tmp_path / "harness.yaml").read_bytes() == before
+
+    def test_a_key_with_another_value_is_returned_and_not_written(self, tmp_path: Path) -> None:
+        (tmp_path / "harness.yaml").write_text("git:\n  host: github\n", encoding="utf-8")
+        before = (tmp_path / "harness.yaml").read_bytes()
+        written, differing = InterviewKeyCarrier().carry(git_host_record("gitlab"), tmp_path)
+        assert (written, differing) == ([], ["git.host"])
+        assert (tmp_path / "harness.yaml").read_bytes() == before
+
+    def test_a_key_in_overwrite_is_written_over_its_other_value(self, tmp_path: Path) -> None:
+        (tmp_path / "harness.yaml").write_text("git:\n  host: github\n", encoding="utf-8")
+        written, differing = InterviewKeyCarrier().carry(git_host_record("gitlab"), tmp_path, ["git.host"])
+        assert (written, differing) == (["git.host"], [])
+        assert loaded(tmp_path)["git"]["host"] == "gitlab"
+
+    def test_differences_lists_the_keys_with_another_value_sorted(self, tmp_path: Path) -> None:
+        (tmp_path / "harness.yaml").write_text("git:\n  host: github\n", encoding="utf-8")
+        assert InterviewKeyCarrier().differences(answered_record(), tmp_path) == ["git.host"]
+
+    def test_differences_reads_only(self, tmp_path: Path) -> None:
+        (tmp_path / "harness.yaml").write_text("git:\n  host: github\n", encoding="utf-8")
+        before = (tmp_path / "harness.yaml").read_bytes()
+        InterviewKeyCarrier().differences(answered_record(), tmp_path)
+        assert (tmp_path / "harness.yaml").read_bytes() == before
+
+    def test_a_missing_file_is_no_difference_and_is_not_created(self, tmp_path: Path) -> None:
+        assert InterviewKeyCarrier().differences(answered_record(), tmp_path) == []
+        assert not (tmp_path / "harness.yaml").exists()
+
+    def test_an_invalid_value_is_refused_and_nothing_is_written(self, tmp_path: Path) -> None:
+        with pytest.raises(SEHarnessFileKeyInvalid):
+            InterviewKeyCarrier().carry(git_host_record("not-a-host-at-all"), tmp_path)
+        assert not (tmp_path / "harness.yaml").exists()
+
+    def test_the_wizard_skips_the_carried_keys(self, tmp_path: Path) -> None:
+        InterviewKeyCarrier().carry(answered_record(), tmp_path)
+        from_interview: List[str] = list(InterviewAnswers().read(tmp_path).from_interview)
+        assert "languages" in from_interview
+        assert "git" in from_interview

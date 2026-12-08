@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import re
 from datetime import date, datetime
-from typing import Optional
+from typing import List, Optional
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
@@ -14,6 +14,7 @@ from hscaffold.models.interviews.answers.exceptions import (
     SEInterviewAnswerInvalidAnswer,
     SEInterviewAnswerInvalidGivenBy,
     SEInterviewAnswerInvalidHarnessKey,
+    SEInterviewAnswerInvalidHistory,
     SEInterviewAnswerInvalidId,
     SEInterviewAnswerInvalidOn,
     SEInterviewAnswerInvalidOption,
@@ -46,6 +47,7 @@ class InterviewAnswer(BaseModel):
         on (date): The date of the answer.
         harness_key (Optional[str]): The key of ``harness.yaml`` the answer fills, with no whitespace.
         reason (Optional[str]): Why the question is open or not applicable.
+        history (List[InterviewAnswer]): The earlier answers of this question, oldest first.
     """
 
     model_config = ConfigDict(
@@ -69,6 +71,9 @@ class InterviewAnswer(BaseModel):
     on: date = Field(description="The date of the answer.")
     harness_key: Optional[str] = Field(default=None, description="The key of harness.yaml the answer fills.")
     reason: Optional[str] = Field(default=None, description="Why the question is open or not applicable.")
+    history: List[InterviewAnswer] = Field(
+        default=[], description="The earlier answers of this question, oldest first."
+    )
 
     @field_validator("id", mode="before")
     def validate_id(cls, value: JsonValue) -> str:
@@ -298,6 +303,43 @@ class InterviewAnswer(BaseModel):
         if not text:
             raise SEInterviewAnswerInvalidReason(f"Invalid reason: {value!r}.", "Must be a non-empty string, or None.")
         return text
+
+    @field_validator("history", mode="before")
+    def validate_history(cls, value: JsonValue) -> JsonValue:
+        """Check that ``history`` is a list, and turn ``None`` into the default.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            JsonValue: The list, unchanged, or an empty list.
+
+        Raises:
+            SEInterviewAnswerInvalidHistory: If the value is no list.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise SEInterviewAnswerInvalidHistory(f"Invalid history: {value!r}.", "Must be a list of answers.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_history_entries(self) -> InterviewAnswer:  # noqa: N804
+        """Check that every earlier answer is of this question and has no history of its own.
+
+        Returns:
+            InterviewAnswer: The answer, unchanged.
+
+        Raises:
+            SEInterviewAnswerInvalidHistory: If an entry has another ``id`` or a history of its own.
+        """
+        for entry in self.history:
+            if entry.id != self.id or entry.history:
+                raise SEInterviewAnswerInvalidHistory(
+                    f"Invalid history: the entry {entry.id!r} does not belong to the answer {self.id!r}.",
+                    "Must hold earlier answers of the same id, each with an empty history.",
+                )
+        return self
 
     @model_validator(mode="after")
     def validate_state_fields(self) -> InterviewAnswer:  # noqa: N804

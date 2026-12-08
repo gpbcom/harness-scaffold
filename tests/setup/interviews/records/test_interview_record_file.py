@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from datetime import date
 from pathlib import Path
-from typing import List
+from typing import Callable, List
 
 # Third-party imports
 import pytest
@@ -15,8 +15,15 @@ from hscaffold.models.interviews.answers.enums import AnswerState
 from hscaffold.models.interviews.records.record import InterviewRecord
 from hscaffold.models.interviews.topics.enums import InterviewPart, TopicState
 from hscaffold.models.interviews.topics.topic import InterviewTopic
-from hscaffold.modules.setup.interviews.exceptions import SEInterviewRecordUnwritable
+from hscaffold.modules.setup.interviews.answers.interview_answer_recorder import AnswerRecorder
+from hscaffold.modules.setup.interviews.exceptions import (
+    SEInterviewRecordConflicted,
+    SEInterviewRecordMissing,
+    SEInterviewRecordUnparsable,
+    SEInterviewRecordUnwritable,
+)
 from hscaffold.modules.setup.interviews.records.interview_record_file import InterviewRecordFile
+from tests.setup.interviews.sample_source import SampleQuestionSource
 
 DAY = date(2026, 12, 3)
 
@@ -117,6 +124,33 @@ def section(text: str, heading: str) -> str:
     parts = text.split(f"\n## {heading}\n", 1)
     assert len(parts) == 2, heading
     return parts[1].split("\n## ", 1)[0]
+
+
+def recorded() -> InterviewRecord:
+    source = SampleQuestionSource()
+    recorder = AnswerRecorder()
+    record = recorder.begin("acme-api", source.catalogue_version(), "claude-code", DAY, source.topics())
+    record = recorder.type_answer(record, source.questions("FT-01")[0], "A tool for invoices.", "Ana", DAY)
+    record = recorder.choose(record, source.questions("TT-01")[0], "python", "Ana", DAY)
+    return recorder.leave_open(record, source.questions("TT-02")[0], "Not decided.", "Ana", DAY)
+
+
+def with_history(record: InterviewRecord) -> InterviewRecord:
+    topics = list(record.topics)
+    first = topics[0].answers[0]
+    earlier = first.model_copy(update={"answer": "An older text."})
+    topics[0] = topics[0].model_copy(update={"answers": [first.model_copy(update={"history": [earlier]})]})
+    return record.model_copy(update={"topics": topics})
+
+
+def confirmed(record: InterviewRecord) -> InterviewRecord:
+    data = record.model_dump(by_alias=True)
+    data.update({"status": "confirmed", "confirmed-by": "Ana", "confirmed-on": DAY})
+    return InterviewRecord.model_validate(data)
+
+
+def block_lines(text: str) -> int:
+    return text.split("\n").index("```yaml") + 1
 
 
 class TestInterviewRecordFile:
@@ -233,8 +267,8 @@ class TestInterviewRecordFile:
         assert block.strip().startswith("```yaml")
         assert block.strip().endswith("```")
         body = block.strip()[len("```yaml") : -len("```")]
-        expected = record.model_dump(mode="json", by_alias=True, exclude_none=True)
-        assert yaml.safe_load(body)[InterviewRecordFile.BLOCK_NAME] == expected
+        loaded = yaml.safe_load(body)[InterviewRecordFile.BLOCK_NAME]
+        assert InterviewRecord.model_validate(loaded) == record
 
     def test_the_text_ends_with_one_newline_and_has_no_carriage_return(self) -> None:
         text = InterviewRecordFile().to_text(full_record())
@@ -267,3 +301,128 @@ class TestInterviewRecordFile:
         (tmp_path / "docs").write_text("a file where the folder should be", encoding="utf-8")
         with pytest.raises(SEInterviewRecordUnwritable):
             InterviewRecordFile().write(tmp_path / "docs" / "INTERVIEW.md", full_record())
+
+    def test_a_confirmed_record_shows_who_confirmed_it_and_when_in_its_header(self) -> None:
+        lines = InterviewRecordFile().to_text(confirmed(recorded())).split("\n")
+        assert lines[2:8] == [
+            "- status: confirmed",
+            "- catalogue-version: 1",
+            "- started: 2026-12-03",
+            "- ai-tool: claude-code",
+            "- confirmed-by: Ana",
+            "- confirmed-on: 2026-12-03",
+        ]
+
+    def test_a_confirmed_record_has_the_confirmed_next_step(self) -> None:
+        text = InterviewRecordFile().to_text(confirmed(recorded()))
+        assert section(text, "Next step").strip() == InterviewRecordFile.CONFIRMED_NEXT_STEP
+
+    def test_a_draft_record_has_no_confirmation_line_and_the_usual_next_step(self) -> None:
+        text = InterviewRecordFile().to_text(full_record())
+        assert "confirmed-by" not in text.split("## ", 1)[0]
+        assert "confirmed-on" not in text.split("## ", 1)[0]
+        assert section(text, "Next step").strip() == InterviewRecordFile.NEXT_STEP
+
+    def test_an_answer_with_no_history_has_no_history_key_in_the_block(self) -> None:
+        block = section(InterviewRecordFile().to_text(full_record()), "Machine-readable record")
+        assert "history" not in block
+
+    def test_an_answer_with_a_history_keeps_it_in_the_block(self) -> None:
+        block = section(InterviewRecordFile().to_text(with_history(recorded())), "Machine-readable record")
+        assert "history:" in block
+        assert "An older text." in block
+
+    @pytest.mark.parametrize(
+        "make", [full_record, recorded, lambda: with_history(recorded()), lambda: confirmed(recorded())]
+    )
+    def test_read_returns_the_record_that_was_written(
+        self, tmp_path: Path, make: Callable[[], InterviewRecord]
+    ) -> None:
+        path = tmp_path / "docs" / "INTERVIEW.md"
+        record = make()
+        InterviewRecordFile().write(path, record)
+        assert InterviewRecordFile().read(path) == record
+
+    def test_read_never_changes_the_file(self, tmp_path: Path) -> None:
+        path = tmp_path / "docs" / "INTERVIEW.md"
+        InterviewRecordFile().write(path, confirmed(recorded()))
+        before = path.read_bytes()
+        InterviewRecordFile().read(path)
+        assert path.read_bytes() == before
+        assert [entry.name for entry in path.parent.iterdir()] == ["INTERVIEW.md"]
+
+    def test_read_of_a_missing_file_is_refused_and_points_to_the_interview(self, tmp_path: Path) -> None:
+        with pytest.raises(SEInterviewRecordMissing) as caught:
+            InterviewRecordFile().read(tmp_path / "docs" / "INTERVIEW.md")
+        assert "hscaffold interview" in caught.value.action
+
+    @pytest.mark.parametrize("marker", ["<<<<<<< HEAD", "=======", ">>>>>>> feature/other"])
+    def test_read_of_a_file_with_conflict_markers_names_the_line(self, tmp_path: Path, marker: str) -> None:
+        path = tmp_path / "INTERVIEW.md"
+        text = InterviewRecordFile().to_text(recorded())
+        lines = text.split("\n")
+        lines.insert(4, marker)
+        path.write_text("\n".join(lines), encoding="utf-8")
+        with pytest.raises(SEInterviewRecordConflicted) as caught:
+            InterviewRecordFile().read(path)
+        assert str(path) in caught.value.cause
+        assert "5" in caught.value.cause
+
+    def test_the_conflict_check_comes_before_the_parsing(self, tmp_path: Path) -> None:
+        path = tmp_path / "INTERVIEW.md"
+        path.write_text("<<<<<<< HEAD\nnot a record\n", encoding="utf-8")
+        with pytest.raises(SEInterviewRecordConflicted):
+            InterviewRecordFile().read(path)
+
+    def test_a_line_that_only_starts_like_a_marker_is_no_conflict(self, tmp_path: Path) -> None:
+        path = tmp_path / "INTERVIEW.md"
+        record = recorded()
+        InterviewRecordFile().write(path, record)
+        text = path.read_text(encoding="utf-8").replace("## Next step", "## Next step\n\n======== not a marker", 1)
+        path.write_text(text, encoding="utf-8")
+        assert InterviewRecordFile().read(path) == record
+
+    def test_a_file_with_no_machine_readable_block_is_unparsable(self, tmp_path: Path) -> None:
+        path = tmp_path / "INTERVIEW.md"
+        path.write_text("# Interview record: acme-api\n\nNothing else.\n", encoding="utf-8")
+        with pytest.raises(SEInterviewRecordUnparsable) as caught:
+            InterviewRecordFile().read(path)
+        assert str(path) in caught.value.cause
+
+    def test_a_block_without_the_record_key_is_unparsable(self, tmp_path: Path) -> None:
+        path = tmp_path / "INTERVIEW.md"
+        path.write_text("# Title\n\n```yaml\nother-key:\n  a: 1\n```\n", encoding="utf-8")
+        with pytest.raises(SEInterviewRecordUnparsable):
+            InterviewRecordFile().read(path)
+
+    def test_a_file_that_is_not_utf_8_is_unparsable(self, tmp_path: Path) -> None:
+        path = tmp_path / "INTERVIEW.md"
+        path.write_bytes(b"\xff\xfe\x00 not text")
+        with pytest.raises(SEInterviewRecordUnparsable) as caught:
+            InterviewRecordFile().read(path)
+        assert str(path) in caught.value.cause
+
+    def test_broken_yaml_is_unparsable_and_names_the_file_and_a_line(self, tmp_path: Path) -> None:
+        path = tmp_path / "INTERVIEW.md"
+        text = InterviewRecordFile().to_text(recorded())
+        start = block_lines(text)
+        broken = text.replace("```yaml\n", "```yaml\ninterview-record: [unclosed\n  key: : :\n", 1)
+        path.write_text(broken, encoding="utf-8")
+        with pytest.raises(SEInterviewRecordUnparsable) as caught:
+            InterviewRecordFile().read(path)
+        assert str(path) in caught.value.cause
+        assert any(str(number) in caught.value.cause for number in range(start, start + 4))
+
+    @pytest.mark.parametrize(
+        ("old", "new"), [("status: draft", "status: finished"), ("project-name: acme-api", "project-name: ''")]
+    )
+    def test_data_the_model_refuses_is_unparsable(self, tmp_path: Path, old: str, new: str) -> None:
+        path = tmp_path / "INTERVIEW.md"
+        text = InterviewRecordFile().to_text(recorded())
+        block_start = text.index("```yaml")
+        assert old in text[block_start:]
+        path.write_text(text[:block_start] + text[block_start:].replace(old, new, 1), encoding="utf-8")
+        with pytest.raises(SEInterviewRecordUnparsable) as caught:
+            InterviewRecordFile().read(path)
+        assert str(path) in caught.value.cause
+        assert str(block_lines(text)) in caught.value.cause

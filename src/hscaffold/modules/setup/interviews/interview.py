@@ -15,9 +15,13 @@ from hscaffold.models.interviews.records.record import InterviewRecord
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
 from hscaffold.modules.setup.interviews.answers.interview_answer_recorder import AnswerRecorder
-from hscaffold.modules.setup.interviews.exceptions import SEInterviewToolMissing
+from hscaffold.modules.setup.interviews.exceptions import SEInterviewOptionsConflict, SEInterviewToolMissing
 from hscaffold.modules.setup.interviews.proposals.interview_proposal_scan import ProposalScan
 from hscaffold.modules.setup.interviews.records.interview_record_file import InterviewRecordFile
+from hscaffold.modules.setup.interviews.reports.interview_report import InterviewReport
+from hscaffold.modules.setup.interviews.resumes.interview_resume import InterviewResume
+from hscaffold.modules.setup.interviews.reviews.interview_review import InterviewReview
+from hscaffold.modules.setup.interviews.revisits.interview_revisit import InterviewRevisit
 from hscaffold.modules.setup.interviews.skills.interview_skill_install import InterviewSkillInstall
 from hscaffold.modules.setup.interviews.sources.interview_source import QuestionSource
 from hscaffold.terminal.consoles.console import TerminalConsole
@@ -36,6 +40,7 @@ class Interview:
         NO_CONFIG (ClassVar[str]): The line printed when there is no ``harness.yaml``.
         NO_CATALOGUE (ClassVar[str]): The line printed when there is no question source.
         RECORD_KEPT (ClassVar[str]): The line printed when the record exists.
+        RESUME_OFFER (ClassVar[str]): The line printed after ``RECORD_KEPT``, to resume or review the interview.
         RECORD_CREATED (ClassVar[str]): The line printed when the record is created.
         SKILL_WRITTEN (ClassVar[str]): The line printed for each skill file written.
         NOTHING_FOUND (ClassVar[str]): The line printed when the scan of a project finds nothing.
@@ -65,6 +70,9 @@ class Interview:
     )
     NO_CATALOGUE: ClassVar[str] = "The question catalogue is not shipped yet, so the record lists no topic."
     RECORD_KEPT: ClassVar[str] = "{path} already exists and is kept as it is."
+    RESUME_OFFER: ClassVar[str] = (
+        "Resume it with hscaffold interview --resume, or review it with hscaffold interview --review."
+    )
     RECORD_CREATED: ClassVar[str] = "Created {path}."
     SKILL_WRITTEN: ClassVar[str] = "Wrote {path}."
     NOTHING_FOUND: ClassVar[str] = "The scan found nothing it recognises."
@@ -179,6 +187,7 @@ class Interview:
         if target.exists():
             self.logger.debug("The record %s exists and is kept.", path)
             self.console.write(self.RECORD_KEPT.format(path=path))
+            self.console.write(self.RESUME_OFFER)
             return
         InterviewRecordFile().write(target, self._record(config, findings))
         self.logger.info("Created the record %s.", path)
@@ -230,3 +239,45 @@ class Interview:
             self.console.write(self.NEXT_STEP.format(tool=item.value))
         self.logger.info("Started the interview with %d tools.", len(tools))
         return ExitCode.SUCCESS
+
+    def dispatch(
+        self, report: bool = False, resume: bool = False, review: bool = False, topic: Optional[str] = None
+    ) -> ExitCode:
+        """Run the mode asked for, or start the interview when none is.
+
+        Args:
+            report (bool): Print the coverage report.
+            resume (bool): Resume the interview.
+            review (bool): Review and confirm the record.
+            topic (Optional[str]): The topic to revisit, none when ``None``.
+
+        Returns:
+            ExitCode: The exit code of the mode run.
+
+        Raises:
+            SEInterviewOptionsConflict: If more than one mode is given.
+
+        Notes:
+            - With conflicting modes nothing is read or written.
+        """
+        given = sum([report, resume, review, topic is not None])
+        if given > 1:
+            self.logger.error("%d interview modes were given at once.", given)
+            raise SEInterviewOptionsConflict(
+                "Only one of --report, --resume, --review and --topic can be given.",
+                "Run hscaffold interview again with one of them.",
+            )
+        if report:
+            self.logger.debug("Printing the coverage report.")
+            return InterviewReport(self.roots, self.console).report()
+        if resume:
+            self.logger.debug("Resuming the interview.")
+            return InterviewResume(self.roots, self.source, self.tool, self.console).resume()
+        if review:
+            self.logger.debug("Reviewing the record.")
+            return InterviewReview(self.roots, self.today, self.console).review()
+        if topic is not None:
+            self.logger.debug("Revisiting the topic %s.", topic)
+            return InterviewRevisit(self.roots, self.tool, self.today, self.console).show(topic)
+        self.logger.debug("No mode given, starting the interview.")
+        return self.interview()

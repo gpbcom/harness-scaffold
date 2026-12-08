@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from datetime import date, datetime
-from typing import Dict, Type
+from typing import Dict, List, Optional, Type
 
 # Third-party imports
 import pytest
@@ -16,6 +16,7 @@ from hscaffold.models.interviews.answers.exceptions import (
     SEInterviewAnswerInvalidAnswer,
     SEInterviewAnswerInvalidGivenBy,
     SEInterviewAnswerInvalidHarnessKey,
+    SEInterviewAnswerInvalidHistory,
     SEInterviewAnswerInvalidId,
     SEInterviewAnswerInvalidOn,
     SEInterviewAnswerInvalidOption,
@@ -58,11 +59,12 @@ class TestInterviewAnswer:
         assert answer.on == date(2026, 12, 3)
         assert answer.harness_key is None
         assert answer.reason is None
+        assert answer.history == []
 
     def test_full_valid_construction(self) -> None:
         answer = InterviewAnswer.model_validate(
             {
-                "id": " TT-02.12 ",
+                "id": " TT-02.1 ",
                 "question": " Which Git host? ",
                 "answer": " gitlab \n",
                 "option": " free ",
@@ -73,10 +75,11 @@ class TestInterviewAnswer:
                 "on": date(2026, 12, 3),
                 "harness-key": " git.host ",
                 "reason": " chosen by the team ",
+                "history": [an_answered()],
             }
         )
 
-        assert answer.id == "TT-02.12"
+        assert answer.id == "TT-02.1"
         assert answer.question == "Which Git host?"
         assert answer.answer == "gitlab"
         assert answer.option == "free"
@@ -87,15 +90,17 @@ class TestInterviewAnswer:
         assert answer.on == date(2026, 12, 3)
         assert answer.harness_key == "git.host"
         assert answer.reason == "chosen by the team"
+        assert [entry.answer for entry in answer.history] == ["gitlab"]
 
-    @pytest.mark.parametrize("field", ["option", "proposed-by", "source", "harness-key", "reason"])
+    @pytest.mark.parametrize("field", ["option", "proposed-by", "source", "harness-key", "reason", "history"])
     def test_none_becomes_the_default(self, field: str) -> None:
         data = an_answered()
         data[field] = None
 
         answer = InterviewAnswer.model_validate(data)
 
-        assert getattr(answer, field.replace("-", "_")) is None
+        expected: Optional[List[str]] = [] if field == "history" else None
+        assert getattr(answer, field.replace("-", "_")) == expected
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -141,6 +146,11 @@ class TestInterviewAnswer:
             ("reason", "", SEInterviewAnswerInvalidReason),
             ("reason", "   ", SEInterviewAnswerInvalidReason),
             ("reason", True, SEInterviewAnswerInvalidReason),
+            ("history", "earlier", SEInterviewAnswerInvalidHistory),
+            ("history", 5, SEInterviewAnswerInvalidHistory),
+            ("history", {"id": "TT-02.1"}, SEInterviewAnswerInvalidHistory),
+            ("history", [{**an_answered(), "id": "TT-02.2"}], SEInterviewAnswerInvalidHistory),
+            ("history", [{**an_answered(), "history": [an_answered()]}], SEInterviewAnswerInvalidHistory),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
@@ -156,6 +166,7 @@ class TestInterviewAnswer:
             SEInterviewAnswerInvalidAnswer,
             SEInterviewAnswerInvalidGivenBy,
             SEInterviewAnswerInvalidHarnessKey,
+            SEInterviewAnswerInvalidHistory,
             SEInterviewAnswerInvalidId,
             SEInterviewAnswerInvalidOn,
             SEInterviewAnswerInvalidOption,
@@ -194,6 +205,16 @@ class TestInterviewAnswer:
 
         assert InterviewAnswer.model_validate(answer.model_dump()) == answer
         assert InterviewAnswer.model_validate_json(answer.model_dump_json()) == answer
+
+    def test_the_history_survives_a_json_round_trip_by_alias(self) -> None:
+        earlier = {**an_answered(), "answer": "github"}
+        answer = InterviewAnswer.model_validate({**an_answered(), "history": [earlier]})
+
+        dumped = answer.model_dump(mode="json", by_alias=True)
+
+        assert dumped["history"][0]["answer"] == "github"
+        assert dumped["history"][0]["given-by"] == "Ana"
+        assert InterviewAnswer.model_validate(dumped) == answer
 
     @pytest.mark.parametrize("answer_id", ["TT-02.1", "TT-02.10", "F-1.3"])
     def test_an_id_with_a_positive_number_is_accepted(self, answer_id: str) -> None:

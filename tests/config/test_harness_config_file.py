@@ -8,9 +8,11 @@ from typing import ClassVar, Dict, Optional, Type
 # Third-party imports
 import pytest
 import yaml
+from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.config.exceptions import (
+    SEHarnessFileKeyInvalid,
     SEHarnessFileMissing,
     SEHarnessFileUnparsable,
     SEHarnessFileUnreadable,
@@ -355,3 +357,97 @@ class TestHarnessConfigFile:
         path = self.a_file(tmp_path / "harness.yaml", text)
         harness_file = HarnessConfigFile()
         assert harness_file.dump(harness_file.load(path)) == text
+
+    def test_write_keys_creates_a_missing_file_with_only_the_keys_given(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        written = HarnessConfigFile().write_keys({"git.host": "gitlab", "languages": ["python"]}, path)
+        assert written is True
+        assert yaml.safe_load(path.read_text(encoding="utf-8")) == {"git": {"host": "gitlab"}, "languages": ["python"]}
+
+    def test_write_keys_keeps_the_other_keys_of_an_existing_file_and_their_order(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", "project:\n  name: acme\nmodules:\n  qa: false\n")
+        HarnessConfigFile().write_keys({"languages": ["python"]}, path)
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        assert list(data) == ["project", "modules", "languages"]
+        assert data["project"] == {"name": "acme"}
+        assert data["modules"] == {"qa": False}
+
+    def test_write_keys_appends_new_top_level_keys_in_the_order_given(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        HarnessConfigFile().write_keys({"languages": ["python"], "git.host": "github"}, path)
+        assert list(yaml.safe_load(path.read_text(encoding="utf-8"))) == ["languages", "git"]
+
+    def test_write_keys_merges_a_dotted_key_into_an_existing_mapping(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", "git:\n  host: github\n  main-branch: main\n")
+        HarnessConfigFile().write_keys({"git.host": "gitlab"}, path)
+        assert yaml.safe_load(path.read_text(encoding="utf-8")) == {"git": {"host": "gitlab", "main-branch": "main"}}
+
+    def test_write_keys_a_second_call_with_the_same_values_writes_nothing(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        harness_file = HarnessConfigFile()
+        values: Dict[str, JsonValue] = {"git.host": "gitlab", "languages": ["python"]}
+        assert harness_file.write_keys(values, path) is True
+        first = path.read_bytes()
+        assert harness_file.write_keys(values, path) is False
+        assert path.read_bytes() == first
+
+    def test_write_keys_an_invalid_value_is_refused_with_the_key_and_the_value_and_writes_nothing(
+        self, tmp_path: Path
+    ) -> None:
+        folder = tmp_path / "work"
+        folder.mkdir()
+        path = self.a_file(folder / "harness.yaml", "project:\n  name: acme\n")
+        before = self.a_snapshot(folder)
+        with pytest.raises(SEHarnessFileKeyInvalid) as raised:
+            HarnessConfigFile().write_keys({"git.host": "nowhere"}, path)
+        assert "git.host" in raised.value.cause
+        assert "'nowhere'" in raised.value.cause
+        assert self.a_snapshot(folder) == before
+
+    def test_write_keys_an_invalid_value_creates_no_file(self, tmp_path: Path) -> None:
+        with pytest.raises(SEHarnessFileKeyInvalid):
+            HarnessConfigFile().write_keys({"git.host": "nowhere"}, tmp_path / "harness.yaml")
+        assert list(tmp_path.iterdir()) == []
+
+    def test_a_key_invalid_error_exits_with_the_usage_code(self) -> None:
+        assert SEHarnessFileKeyInvalid.EXIT_CODE == ExitCode.USAGE
+
+    def test_write_keys_refuses_a_top_level_key_that_harness_config_does_not_have(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        with pytest.raises(SEHarnessFileKeyInvalid) as raised:
+            HarnessConfigFile().write_keys({"gui": "yes"}, path)
+        assert "gui" in raised.value.cause
+        assert not path.exists()
+
+    def test_write_keys_refuses_a_credential_key_and_writes_nothing(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", "project:\n  name: acme\n")
+        before = path.read_bytes()
+        with pytest.raises(SEHarnessConfigCredential) as raised:
+            HarnessConfigFile().write_keys({"project-management.token": self.SECRET}, path)
+        assert self.SECRET not in str(raised.value)
+        assert path.read_bytes() == before
+
+    def test_write_keys_refuses_a_file_that_is_not_a_mapping(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", "- a\n- b\n")
+        with pytest.raises(SEHarnessFileKeyInvalid):
+            HarnessConfigFile().write_keys({"languages": ["python"]}, path)
+        assert path.read_bytes() == b"- a\n- b\n"
+
+    def test_write_keys_refuses_a_path_through_a_value_that_is_not_a_mapping(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", "git: github\n")
+        with pytest.raises(SEHarnessFileKeyInvalid):
+            HarnessConfigFile().write_keys({"git.host": "gitlab"}, path)
+        assert path.read_bytes() == b"git: github\n"
+
+    def test_write_keys_fills_an_empty_file(self, tmp_path: Path) -> None:
+        path = self.a_file(tmp_path / "harness.yaml", "")
+        assert HarnessConfigFile().write_keys({"git.host": "gitlab"}, path) is True
+        assert yaml.safe_load(path.read_text(encoding="utf-8")) == {"git": {"host": "gitlab"}}
+
+    def test_write_keys_gives_utf_8_bytes_with_line_feeds_only(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        HarnessConfigFile().write_keys({"project.description": "Grüße"}, path)
+        data = path.read_bytes()
+        assert b"\r" not in data
+        assert "Grüße".encode() in data
+        assert data.endswith(b"\n")

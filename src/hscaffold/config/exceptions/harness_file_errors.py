@@ -1,10 +1,25 @@
 from __future__ import annotations
 
+# Standard library imports
+from typing import ClassVar
+
+# First-party imports
 from hscaffold.exceptions import SEError
+from hscaffold.exceptions.enums import ExitCode
 
 
 class SEHarnessFileError(SEError):
     """Base class for every error raised while reading or writing harness.yaml."""
+
+
+class SEHarnessFileKeyInvalid(SEHarnessFileError):
+    """Raised when a key or a value written to harness.yaml is refused.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a usage error.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
 
 
 class SEHarnessFileMissing(SEHarnessFileError):

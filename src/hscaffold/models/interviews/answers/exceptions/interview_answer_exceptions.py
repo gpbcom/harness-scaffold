@@ -19,6 +19,10 @@ class SEInterviewAnswerInvalidHarnessKey(SEInvalidInterviewAnswerException):
     """Exception raised when an invalid ``harness_key`` is provided."""
 
 
+class SEInterviewAnswerInvalidHistory(SEInvalidInterviewAnswerException):
+    """Exception raised when an invalid ``history`` is provided."""
+
+
 class SEInterviewAnswerInvalidId(SEInvalidInterviewAnswerException):
     """Exception raised when an invalid ``id`` is provided."""
 

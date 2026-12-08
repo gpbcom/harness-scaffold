@@ -18,11 +18,14 @@ class FolderCheck:
     Attributes:
         IGNORED_NAMES (ClassVar[FrozenSet[str]]): The operating-system and Git entries that never count (BR-F1-04).
         INTERVIEW_NAMES (ClassVar[FrozenSet[str]]): The files an interview leaves, which never count.
+        INTERVIEW_FOLDER (ClassVar[str]): The folder of the interview record, which never counts when it holds
+            nothing but that record.
         logger (Logger): The logger of the check.
     """
 
     IGNORED_NAMES: ClassVar[FrozenSet[str]] = frozenset({".git", ".DS_Store", "Thumbs.db"})
     INTERVIEW_NAMES: ClassVar[FrozenSet[str]] = frozenset({"INTERVIEW.md", "harness.yaml"})
+    INTERVIEW_FOLDER: ClassVar[str] = "docs"
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the check.
@@ -31,6 +34,24 @@ class FolderCheck:
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _left_by_interview(self, entry: Path) -> bool:
+        """Tell whether an entry is the ``docs`` folder holding nothing but the interview record.
+
+        Args:
+            entry (Path): The entry of the folder.
+
+        Returns:
+            bool: ``True`` when the entry is ``docs/`` and holds only ``INTERVIEW.md``.
+        """
+        if entry.name != self.INTERVIEW_FOLDER or not entry.is_dir():
+            return False
+        self.logger.debug("Checking whether %s holds only the interview record.", entry)
+        return sorted(child.name for child in entry.iterdir()) == ["INTERVIEW.md"]
 
     ############################
     # Publicly Exposed Methods #
@@ -60,7 +81,9 @@ class FolderCheck:
                 "Run `hscaffold upgrade` to bring it up to date.",
             )
         ignored = self.IGNORED_NAMES | self.INTERVIEW_NAMES
-        found: List[str] = sorted(entry.name for entry in folder.iterdir() if entry.name not in ignored)
+        found: List[str] = sorted(
+            entry.name for entry in folder.iterdir() if entry.name not in ignored and not self._left_by_interview(entry)
+        )
         if found:
             self.logger.error("The folder %s holds a project.", folder)
             raise SESetupFolderHoldsProjectError(

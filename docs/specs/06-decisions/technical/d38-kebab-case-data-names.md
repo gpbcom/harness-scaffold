@@ -35,4 +35,4 @@ The owner, on 2026-12-04, during the runs of T0.06 and T0.07: data names, keys a
 
 ---
 
-⬅️ [D37 Pydantic models in one models package, in layers, with no class methods](d37-pydantic-models-layers-and-no-classmethods.md) · ⬆️ [Up](README.md)
+⬅️ [D37 Pydantic models in one models package, in layers, with no class methods](d37-pydantic-models-layers-and-no-classmethods.md) · ⬆️ [Up](README.md) · ➡️ [D41 One credit check shared by every session](d41-one-credit-check-shared-by-every-session.md)

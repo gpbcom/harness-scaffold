@@ -2,7 +2,7 @@
 
 # 📜 D22 One default toolchain per pack
 
-**Status:** ✅ decided by the owner on 2026-12-03
+**Status:** ✅ decided by the owner on 2026-12-03, superseded by [D39](d39-toolchain-chosen-per-pack-in-the-wizard.md) on 2026-12-08
 
 ## Context
 
@@ -26,6 +26,7 @@ The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.
 ## Consequences
 
 - Variants are [REQ-T02-05](../../03-technical/t02-language-packs/README.md).
+- Superseded on 2026-12-08 by [D39](d39-toolchain-chosen-per-pack-in-the-wizard.md): the wizard asks for the toolchain of each chosen pack, and the variants are built in the first release.
 
 ## Related
 

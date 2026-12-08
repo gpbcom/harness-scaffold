@@ -18,6 +18,7 @@ One page per item.
 | 📌 | REQ-T06-06 | [Progress report every two minutes](req-t06-06-progress-report-every-two-minutes.md) | 🔄 |
 | 📌 | REQ-T06-07 | [Timings, tokens and costs of each run](req-t06-07-timings-tokens-and-costs-of-each-run.md) | 🔄 |
 | 📌 | REQ-T06-08 | [Limits on agents, CPU and memory](req-t06-08-limits-on-agents-cpu-and-memory.md) | 🔄 |
+| 📌 | REQ-T06-09 | [One credit check shared by every session](req-t06-09-one-credit-check-shared-by-every-session.md) | 🔄 |
 
 ---
 

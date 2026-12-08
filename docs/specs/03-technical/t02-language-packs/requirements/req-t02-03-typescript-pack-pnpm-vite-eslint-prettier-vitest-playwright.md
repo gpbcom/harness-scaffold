@@ -6,11 +6,11 @@
 
 ## Statement
 
-The TypeScript pack must generate a TypeScript project and give the engine its toolchain, with pnpm, Vite, ESLint, Prettier, Vitest and Playwright as its one default.
+The TypeScript pack must generate a TypeScript project and give the engine its toolchain, with pnpm, Vite, ESLint, Prettier, Vitest and Playwright as its default toolchain, npm in place of pnpm as its `npm` toolchain, and Jest in place of Vitest as its `jest` toolchain ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), Proposed).
 
 ## Why
 
-[D22](../../../06-decisions/product/d22-one-default-toolchain-per-pack.md) gives each pack one default toolchain. Most teams that use Python also build a web front end, so the second pack proves that the interface is not Python's.
+[D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), which supersedes [D22](../../../06-decisions/product/d22-one-default-toolchain-per-pack.md), has each pack offer its toolchains in the wizard, its default first. Most teams that use Python also build a web front end, so the second pack proves that the interface is not Python's.
 
 ## Acceptance criteria
 
@@ -20,6 +20,7 @@ The TypeScript pack must generate a TypeScript project and give the engine its t
 4. Given `hscaffold adopt` on a TypeScript project, when the pack reads its configuration, then ESLint, Prettier and `tsconfig` settings become rules with their source file and line ([UC-F2-03](../../../02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md)).
 5. Given a file the hook formats, when `hook format` runs on a `.ts` or `.vue` file, then Prettier runs on that file only.
 6. Given the pack's CI steps, when a Git host adapter renders its pipeline, then the steps run with a Node and pnpm version the pack states ([REQ-T03-06](../../../03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)).
+7. Given the `npm` or the `jest` toolchain is chosen, when the skeleton is generated, then its install, lint, test and build commands pass with npm, or with Jest in place of Vitest, and the engine gets those commands for it ([REQ-T02-05](req-t02-05-variants-of-a-pack-for-other-tools.md)).
 
 ## Measure
 

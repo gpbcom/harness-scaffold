@@ -16,7 +16,7 @@ Any key may be written by the requirements interview of [UC-F11-03](../../../02-
 | --- | --- | --- | --- | --- |
 | `project.name` | string | yes | 1 to 100 characters, stripped, not empty | `acme-api` |
 | `project.description` | string | no | One line, at most 200 characters | `Billing API for Acme` |
-| `languages` | list of pack ids | yes | Each id is in the registry; may be empty; no duplicates; an entry may also be `{id, toolchain}` to pick a toolchain variant once a pack offers one ([REQ-T02-05](../../../03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md), Proposed) | `[python, typescript]` |
+| `languages` | list of pack ids | yes | Each id is in the registry; may be empty; no duplicates; an entry is a pack id, which takes the pack's default toolchain, or `{id, toolchain}` with a toolchain the pack declares ([REQ-T02-05](../../../03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md), [D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | `[python, {id: typescript, toolchain: npm}]` |
 | `git.host` | `github`, `gitlab`, `bitbucket`, `plain` | yes | Registered Git host adapter | `github` |
 | `git.main-branch` | string | no | A valid branch name; default `main` | `main` |
 | `git.development-branch` | string | no | A valid branch name different from the main one; default `develop` | `develop` |

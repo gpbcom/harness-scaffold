@@ -8,7 +8,7 @@ Phase: P2 of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## Summary
 
-Everything the harness knows of one language lives in its pack (D3): the skeleton, the toolchain commands (install, format, lint, type check, test), the rules and convention tests, the agents' instructions, the hook commands, the CI steps and the retro-spec scanners. Python and TypeScript ship first, each with one default toolchain (D22); Go and Rust come by adding a pack.
+Everything the harness knows of one language lives in its pack (D3): the skeleton, the toolchain commands (install, format, lint, type check, test), the rules and convention tests, the agents' instructions, the hook commands, the CI steps and the retro-spec scanners. Python and TypeScript ship first, each with its toolchains, the one of each chosen pack asked by the wizard (D39, superseding D22); Go and Rust come by adding a pack.
 
 ## Used by
 
@@ -16,7 +16,7 @@ Everything the harness knows of one language lives in its pack (D3): the skeleto
 
 ## Decisions
 
-[D3](../../06-decisions/product/d3-language-packs.md), [D22](../../06-decisions/product/d22-one-default-toolchain-per-pack.md)
+[D3](../../06-decisions/product/d3-language-packs.md), [D22](../../06-decisions/product/d22-one-default-toolchain-per-pack.md), [D39](../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)
 
 ## Contents
 

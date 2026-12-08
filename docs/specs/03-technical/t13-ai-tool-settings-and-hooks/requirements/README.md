@@ -19,6 +19,7 @@ One page per item.
 | 📌 | REQ-T13-07 | [Settings and hooks are checked](req-t13-07-settings-and-hooks-are-checked.md) | 🔄 |
 | 📌 | REQ-T13-08 | [The whole AI tool folder is set up by the engine](req-t13-08-the-whole-ai-tool-folder-is-set-up-by-the-engine.md) | 🔄 |
 | 📌 | REQ-T13-09 | [Every chosen AI coding tool is configured fully](req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md) | 🔄 |
+| 📌 | REQ-T13-10 | [Every harness command is a skill of each AI coding tool](req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md) | 🔄 |
 
 ---
 

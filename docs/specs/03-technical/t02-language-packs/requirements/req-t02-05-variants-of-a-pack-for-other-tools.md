@@ -6,27 +6,29 @@
 
 ## Statement
 
-The pack format should allow a pack to offer variants of its toolchain (Poetry or npm instead of uv or pnpm, Jest instead of Vitest), selected in `harness.yaml`, without building any variant in the first release.
+Each language pack must offer its toolchains by name, its default first, and the engine must use the one chosen for each pack, asked by the wizard and saved in `harness.yaml` ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)). The first release builds the variants of D39: `poetry` for Python, `npm` and `jest` for TypeScript (Proposed).
 
 ## Why
 
-[D22](../../../06-decisions/product/d22-one-default-toolchain-per-pack.md) chose one default toolchain per pack and said the format allows variants later. A format that cannot hold a variant would force a change of the interface when the first one is added.
+[D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), which supersedes [D22](../../../06-decisions/product/d22-one-default-toolchain-per-pack.md): the owner asked that the choice of the tools be interactive and depend on the language packs chosen at start-up.
 
 ## Acceptance criteria
 
 1. Given the pack interface, when a pack is read, then it declares its default toolchain under a name (`default`) and may declare others under other names, each with its five commands.
 2. Given a pack with only the default, when `harness.yaml` names no variant, then the default is used and nothing is asked.
-3. Given a test pack with two toolchains, when `harness.yaml` selects the second, then the engine runs the second's commands and generates its files (Proposed: a `languages` entry is a pack id, as in E-F1-01, or `{id, toolchain}` to pick a variant, the default toolchain otherwise).
+3. Given a test pack with two toolchains, when `harness.yaml` selects the second, then the engine runs the second's commands and generates its files. A `languages` entry is a pack id, which takes the default toolchain, or `{id, toolchain}` ([E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
 4. Given a variant name the pack does not declare, when the file is loaded, then it is refused with the declared names ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
-5. Given the first release, when `hscaffold init` runs, then the wizard offers no variant and the Python and TypeScript packs declare `default` only.
+5. Given the Python and TypeScript packs are chosen, when `hscaffold init` runs in a terminal, then the wizard asks, for each, which of its toolchains to use, shows the tools of each, and preselects `default` ([UC-F1-02](../../../02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md)).
+6. Given a pack that declares one toolchain, when it is chosen, then the wizard asks nothing about its toolchain.
+7. Given each toolchain the first-party packs declare, when its project is generated in a temporary folder, then its five commands pass on the empty project.
 
 ## Measure
 
-Variants built in the first release: 0. Contract tests for the declaration of a variant: 1 fake pack with two toolchains.
+Toolchains of the first-party packs whose generated project passes its five commands: all of them (5, Proposed). Contract tests for the declaration of a variant: 1 fake pack with two toolchains.
 
 ## Priority
 
-Could (the format only; no variant is built).
+Must ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
 
 ## Capabilities served
 
@@ -34,7 +36,7 @@ Could (the format only; no variant is built).
 
 ## Tests
 
-`tests/contracts/` runs the suite on a fake pack with two toolchains and on a pack with one. Run on the three systems; planned for a later release ([P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md) closes the format).
+`tests/contracts/` runs the suite on a fake pack with two toolchains and on a pack with one. The tests of each pack generate a project with each of its toolchains and run its commands; the wizard's tests answer the toolchain question with a scripted answer. Run on the three systems, in [P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md) (T2.02, T2.03 and T2.05).
 
 ## Open questions
 

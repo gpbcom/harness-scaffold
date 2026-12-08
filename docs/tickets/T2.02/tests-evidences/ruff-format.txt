@@ -1,0 +1,4 @@
+$ uv run ruff format --check src/hscaffold/packs/python/python.py tests/packs/python/python/test_commands.py tests/packs/python/python/test_description.py tests/packs/python/python/test_generated_project.py tests/packs/python/python/test_other_operations.py tests/packs/python/python/test_skeleton.py
+(cwd ., on the ticket's own files only)
+
+6 files already formatted

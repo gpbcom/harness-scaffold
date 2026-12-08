@@ -1,0 +1,337 @@
+from __future__ import annotations
+
+# Standard library imports
+import keyword
+import re
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
+
+# First-party imports
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.language_packs.ci_steps.ci_step import CiStep
+from hscaffold.models.language_packs.code_items.code_item import CodeItem
+from hscaffold.models.language_packs.descriptions.description import PackDescription
+from hscaffold.models.language_packs.enums import CostClass
+from hscaffold.models.language_packs.exceptions import (
+    SELanguagePackTargetOutsideError,
+    SELanguagePackToolchainUnknownError,
+)
+from hscaffold.models.language_packs.recognitions.recognition import PackRecognition
+from hscaffold.models.language_packs.relative_paths.relative_path import RelativePath
+from hscaffold.models.language_packs.rules.rule import PackRule
+from hscaffold.models.language_packs.settings.setting import PackSetting
+from hscaffold.models.language_packs.skeleton_files.skeleton_file import SkeletonFile
+from hscaffold.models.language_packs.toolchain_commands.toolchain_command import ToolchainCommand
+from hscaffold.packs.language_pack import LanguagePack
+
+
+class PythonPack(LanguagePack):
+    """The Python language pack: uv, ruff, mypy and pytest by default, Poetry as a variant.
+
+    Attributes:
+        ID (ClassVar[str]): ``python``.
+        NAME (ClassVar[str]): ``Python``.
+        EXTENSIONS (ClassVar[Tuple[str, ...]]): The extensions of Python files.
+        DEFAULT_TOOLCHAIN (ClassVar[str]): The toolchain ``skeleton`` uses.
+        TOOLCHAINS (ClassVar[Dict[str, Dict[str, Tuple[str, ...]]]]): The command lines of each toolchain.
+        HEAVY_COMMANDS (ClassVar[Tuple[str, ...]]): The commands that are heavy work.
+        TEMPLATES_FOLDER (ClassVar[str]): The folder of the templates, beside this file.
+        PYPROJECT_TEMPLATES (ClassVar[Dict[str, str]]): The ``pyproject.toml`` template of each toolchain.
+        PACKAGE_TEMPLATE (ClassVar[str]): The template of the package's ``__init__.py``.
+        TEST_TEMPLATE (ClassVar[str]): The template of the first test.
+        TEST_FILE (ClassVar[str]): The path of the first test, in a folder.
+        PACKAGE_FALLBACK (ClassVar[str]): The package name when the project name leaves nothing usable.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - Adoption, checks, hooks, CI steps, settings, rules, instructions and scans come in later tickets: their
+          operations return nothing here.
+    """
+
+    ID: ClassVar[str] = "python"
+    NAME: ClassVar[str] = "Python"
+    EXTENSIONS: ClassVar[Tuple[str, ...]] = (".py",)
+    DEFAULT_TOOLCHAIN: ClassVar[str] = "default"
+    TOOLCHAINS: ClassVar[Dict[str, Dict[str, Tuple[str, ...]]]] = {
+        "default": {
+            "install": ("uv", "sync"),
+            "format": ("uv", "run", "ruff", "format"),
+            "lint": ("uv", "run", "ruff", "check"),
+            "typecheck": ("uv", "run", "mypy"),
+            "test": ("uv", "run", "pytest"),
+        },
+        "poetry": {
+            "install": ("poetry", "install"),
+            "format": ("poetry", "run", "ruff", "format"),
+            "lint": ("poetry", "run", "ruff", "check"),
+            "typecheck": ("poetry", "run", "mypy"),
+            "test": ("poetry", "run", "pytest"),
+        },
+    }
+    HEAVY_COMMANDS: ClassVar[Tuple[str, ...]] = ("install", "typecheck", "test")
+    TEMPLATES_FOLDER: ClassVar[str] = "templates"
+    PYPROJECT_TEMPLATES: ClassVar[Dict[str, str]] = {
+        "default": "pyproject-default.toml.tpl",
+        "poetry": "pyproject-poetry.toml.tpl",
+    }
+    PACKAGE_TEMPLATE: ClassVar[str] = "package-init.py.tpl"
+    TEST_TEMPLATE: ClassVar[str] = "test-project.py.tpl"
+    TEST_FILE: ClassVar[str] = "tests/test_project.py"
+    PACKAGE_FALLBACK: ClassVar[str] = "project"
+
+    def __init__(self, logger: Optional[Logger] = None) -> None:
+        """Create the pack.
+
+        Args:
+            logger (Optional[Logger]): Logger to use, a default one when ``None``.
+        """
+        super().__init__()
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _unknown_toolchain(self, toolchain: str) -> SELanguagePackToolchainUnknownError:
+        """Build the error of an undeclared toolchain.
+
+        Args:
+            toolchain (str): The toolchain asked for.
+
+        Returns:
+            SELanguagePackToolchainUnknownError: The error to raise.
+        """
+        names = ", ".join(self.TOOLCHAINS)
+        self.logger.debug("Building the unknown toolchain error for %r.", toolchain)
+        return SELanguagePackToolchainUnknownError(
+            self.ID,
+            f"Unknown toolchain {toolchain!r} for the {self.ID} pack.",
+            f"Use one of the toolchains {names}.",
+        )
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def describe(self) -> PackDescription:
+        """Describe the pack.
+
+        Returns:
+            PackDescription: Its id, name, extensions, interface version and toolchains.
+        """
+        return PackDescription(
+            id=self.ID,
+            name=self.NAME,
+            extensions=list(self.EXTENSIONS),
+            interface_version=LanguagePack.INTERFACE_VERSION,
+            toolchains=list(self.TOOLCHAINS),
+        )
+
+    def recognise(self, folder: Path) -> Optional[PackRecognition]:
+        """Recognise Python in a folder, which comes with the adoption of existing projects.
+
+        Args:
+            folder (Path): The folder to look in.
+
+        Returns:
+            Optional[PackRecognition]: Always ``None`` here.
+        """
+        return None
+
+    def skeleton(self, config: HarnessConfig, folders: Sequence[str]) -> List[SkeletonFile]:
+        """List the files of the project skeleton of the default toolchain, without writing any.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+            folders (Sequence[str]): The folders the pack may write in.
+
+        Returns:
+            List[SkeletonFile]: The files to write.
+        """
+        return self.toolchain_skeleton(config, folders, self.DEFAULT_TOOLCHAIN)
+
+    def toolchain_skeleton(self, config: HarnessConfig, folders: Sequence[str], toolchain: str) -> List[SkeletonFile]:
+        """List the files of the project skeleton of one toolchain, without writing any.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+            folders (Sequence[str]): The folders the pack may write in.
+            toolchain (str): The toolchain, one of those of ``describe``.
+
+        Returns:
+            List[SkeletonFile]: Three files per folder, in the order of the folders.
+
+        Raises:
+            SELanguagePackToolchainUnknownError: When the toolchain is not declared.
+            SELanguagePackTargetOutsideError: When a folder is not a relative path.
+        """
+        if toolchain not in self.PYPROJECT_TEMPLATES:
+            self.logger.error("Unknown toolchain %r for the %s pack.", toolchain, self.ID)
+            raise self._unknown_toolchain(toolchain)
+        package = self.package_name(config)
+        checker = RelativePath()
+        files: List[SkeletonFile] = []
+        for folder in folders:
+            if not checker.is_relative(folder, allow_root=True):
+                self.logger.error("The folder %r is not a relative path.", folder)
+                raise SELanguagePackTargetOutsideError(
+                    self.ID,
+                    f"The folder {folder!r} is not a relative path.",
+                    "Give a folder inside the project.",
+                )
+            prefix = "" if folder == RelativePath.ROOT else folder + "/"
+            files.append(
+                SkeletonFile(target_path=prefix + "pyproject.toml", template=self.PYPROJECT_TEMPLATES[toolchain])
+            )
+            files.append(
+                SkeletonFile(
+                    target_path=prefix + "src/" + package + "/__init__.py",
+                    template=self.PACKAGE_TEMPLATE,
+                )
+            )
+            files.append(SkeletonFile(target_path=prefix + self.TEST_FILE, template=self.TEST_TEMPLATE))
+        self.logger.debug("Listed %d skeleton files for the %s toolchain.", len(files), toolchain)
+        return files
+
+    def commands(self, toolchain: str) -> List[ToolchainCommand]:
+        """List the commands of one toolchain.
+
+        Args:
+            toolchain (str): The toolchain, one of those of ``describe``.
+
+        Returns:
+            List[ToolchainCommand]: The five commands, in the order of ``COMMAND_NAMES``.
+
+        Raises:
+            SELanguagePackToolchainUnknownError: When the toolchain is not declared.
+        """
+        if toolchain not in self.TOOLCHAINS:
+            self.logger.error("Unknown toolchain %r for the %s pack.", toolchain, self.ID)
+            raise self._unknown_toolchain(toolchain)
+        lines = self.TOOLCHAINS[toolchain]
+        commands = [
+            ToolchainCommand(
+                name=name,
+                arguments=list(lines[name]),
+                working_folder=RelativePath.ROOT,
+                cost_class=CostClass.HEAVY if name in self.HEAVY_COMMANDS else CostClass.LIGHT,
+            )
+            for name in self.COMMAND_NAMES
+        ]
+        self.logger.debug("Listed %d commands for the %s toolchain.", len(commands), toolchain)
+        return commands
+
+    def checks(self, changed_paths: Sequence[str]) -> List[ToolchainCommand]:
+        """List the commands that check the changed paths.
+
+        Args:
+            changed_paths (Sequence[str]): The paths that changed.
+
+        Returns:
+            List[ToolchainCommand]: Always empty here.
+        """
+        return []
+
+    def hook_commands(self, path: str) -> List[ToolchainCommand]:
+        """List the commands of the hooks for one file.
+
+        Args:
+            path (str): The path of the file.
+
+        Returns:
+            List[ToolchainCommand]: Always empty here.
+        """
+        return []
+
+    def ci_steps(self, config: HarnessConfig) -> List[CiStep]:
+        """List the steps of the continuous integration.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+
+        Returns:
+            List[CiStep]: Always empty here.
+        """
+        return []
+
+    def config_files(self) -> List[str]:
+        """List the name patterns of the tools' configuration files.
+
+        Returns:
+            List[str]: Always empty here.
+        """
+        return []
+
+    def read_settings(self, file: Path) -> List[PackSetting]:
+        """Read the settings of one configuration file, which comes in a later ticket.
+
+        Args:
+            file (Path): The file to read.
+
+        Returns:
+            List[PackSetting]: Always empty here, and the file is not read.
+        """
+        return []
+
+    def rules(self) -> List[PackRule]:
+        """List the rules the pack enforces.
+
+        Returns:
+            List[PackRule]: Always empty here.
+        """
+        return []
+
+    def agent_instructions(self, kind: str) -> List[str]:
+        """List the instructions the pack gives to an agent.
+
+        Args:
+            kind (str): The kind of instructions.
+
+        Returns:
+            List[str]: Always empty here.
+        """
+        return []
+
+    def scan(self, path: str, source: str) -> List[CodeItem]:
+        """List the code items of one source file.
+
+        Args:
+            path (str): The path of the file.
+            source (str): The text of the file.
+
+        Returns:
+            List[CodeItem]: Always empty here.
+        """
+        return []
+
+    def package_name(self, config: HarnessConfig) -> str:
+        """Derive the Python package name from the project name.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+
+        Returns:
+            str: The lower-cased name with each run of other characters as one underscore, ``project`` when
+                nothing is left, ``project_`` before a leading digit and ``_`` after a keyword.
+        """
+        name = re.sub(r"[^a-z0-9]+", "_", config.project.name.lower()).strip("_")
+        if not name:
+            name = self.PACKAGE_FALLBACK
+        if name[0].isdigit():
+            name = f"{self.PACKAGE_FALLBACK}_{name}"
+        if keyword.iskeyword(name):
+            name = f"{name}_"
+        self.logger.debug("Derived the package name %s from the project name.", name)
+        return name
+
+    def template_path(self, template: str) -> Path:
+        """Give the path of one of the pack's templates, without reading it.
+
+        Args:
+            template (str): The name of the template.
+
+        Returns:
+            Path: The path in the templates folder beside this file.
+        """
+        return Path(__file__).resolve().parent / self.TEMPLATES_FOLDER / template

@@ -1,7 +1,7 @@
 # Graph Report - workflows
 
 ## Corpus Check
-- 3 files · ~1,806 words
+- 3 files · ~1,829 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

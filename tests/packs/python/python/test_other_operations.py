@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+# Standard library imports
+from pathlib import Path
+from typing import List
+
+# Third-party imports
+import pytest
+
+# First-party imports
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.packs.python.python import PythonPack
+
+
+class TestPythonPackOtherOperations:
+    def _config(self) -> HarnessConfig:
+        return HarnessConfig.model_validate(
+            {
+                "project": {"name": "demo"},
+                "languages": ["python"],
+                "git": {"host": "github"},
+                "project-management": {"tool": "none"},
+                "ai-tools": [{"id": "claude-code", "scope": "project"}],
+            }
+        )
+
+    def test_recognise_finds_nothing_in_an_empty_folder(self, tmp_path: Path) -> None:
+        pack = PythonPack()
+        assert pack.recognise(tmp_path) is None
+        assert pack.recognise(tmp_path) == pack.recognise(tmp_path)
+        assert list(tmp_path.iterdir()) == []
+
+    def test_recognise_finds_nothing_in_a_folder_with_a_pyproject_and_changes_nothing(self, tmp_path: Path) -> None:
+        (tmp_path / "pyproject.toml").write_text("[project]\nname = 'demo'\n", encoding="utf-8")
+        before = sorted(path.name for path in tmp_path.iterdir())
+        assert PythonPack().recognise(tmp_path) is None
+        assert sorted(path.name for path in tmp_path.iterdir()) == before
+        assert (tmp_path / "pyproject.toml").read_text(encoding="utf-8") == "[project]\nname = 'demo'\n"
+
+    @pytest.mark.parametrize("changed_paths", [["src/demo/app.py"], []])
+    def test_checks_give_nothing(self, changed_paths: List[str]) -> None:
+        pack = PythonPack()
+        assert pack.checks(changed_paths) == []
+        assert pack.checks(changed_paths) == pack.checks(changed_paths)
+
+    @pytest.mark.parametrize("path", ["src/demo/app.py", "README.md"])
+    def test_hook_commands_give_nothing(self, path: str) -> None:
+        pack = PythonPack()
+        assert pack.hook_commands(path) == []
+        assert pack.hook_commands(path) == pack.hook_commands(path)
+
+    def test_ci_steps_give_nothing(self) -> None:
+        pack = PythonPack()
+        config = self._config()
+        assert pack.ci_steps(config) == []
+        assert pack.ci_steps(config) == pack.ci_steps(config)
+
+    def test_config_files_give_nothing(self) -> None:
+        pack = PythonPack()
+        assert pack.config_files() == []
+        assert pack.config_files() == pack.config_files()
+
+    def test_rules_give_nothing(self) -> None:
+        pack = PythonPack()
+        assert pack.rules() == []
+        assert pack.rules() == pack.rules()
+
+    def test_read_settings_gives_nothing_for_a_file_that_does_not_exist(self, tmp_path: Path) -> None:
+        pack = PythonPack()
+        file = tmp_path / "pyproject.toml"
+        assert pack.read_settings(file) == []
+        assert pack.read_settings(file) == pack.read_settings(file)
+        assert not file.exists()
+
+    def test_read_settings_gives_nothing_for_a_file_that_exists(self, tmp_path: Path) -> None:
+        file = tmp_path / "pyproject.toml"
+        file.write_text("[tool.ruff]\nline-length = 100\n", encoding="utf-8")
+        assert PythonPack().read_settings(file) == []
+        assert file.read_text(encoding="utf-8") == "[tool.ruff]\nline-length = 100\n"
+
+    @pytest.mark.parametrize("kind", ["planner", "worker", "reviewer", "no-such-kind"])
+    def test_agent_instructions_give_nothing_for_every_kind(self, kind: str) -> None:
+        pack = PythonPack()
+        assert pack.agent_instructions(kind) == []
+        assert pack.agent_instructions(kind) == pack.agent_instructions(kind)
+
+    @pytest.mark.parametrize(
+        ("path", "source"),
+        [("src/demo/app.py", "def f() -> None: ..."), ("broken.py", "<<<")],
+    )
+    def test_scan_gives_nothing_and_never_raises(self, path: str, source: str) -> None:
+        pack = PythonPack()
+        assert pack.scan(path, source) == []
+        assert pack.scan(path, source) == pack.scan(path, source)

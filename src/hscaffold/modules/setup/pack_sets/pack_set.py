@@ -1,0 +1,136 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from typing import List, Optional, Tuple
+
+# First-party imports
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.registry.enums import RegistryKind
+from hscaffold.modules.setup.pack_sets.exceptions import SEPackSetPackInvalid, SEPackSetPackUnknown
+from hscaffold.packs.language_pack import LanguagePack
+from hscaffold.registry.registry import Registry
+
+
+class PackSet:
+    """The language packs a configuration lists, with their toolchains and folders.
+
+    Attributes:
+        registry (Registry): The registry the pack classes come from.
+        logger (Logger): Logger instance.
+    """
+
+    def __init__(self, registry: Optional[Registry] = None, logger: Optional[Logger] = None) -> None:
+        """Create the set.
+
+        Args:
+            registry (Optional[Registry]): The registry. ``None`` means a default registry.
+            logger (Optional[Logger]): Logger to use. A logger named after the module is created when it is ``None``.
+        """
+        self.registry = registry if registry else Registry()
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def entries(self, config: HarnessConfig) -> List[Tuple[str, Optional[str]]]:
+        """List the languages of a configuration with their toolchains.
+
+        Args:
+            config (HarnessConfig): The configuration.
+
+        Returns:
+            List[Tuple[str, Optional[str]]]: The id and the toolchain of each entry, ``None`` for a bare id.
+        """
+        items = config.model_dump(mode="json", by_alias=True)["languages"]
+        result: List[Tuple[str, Optional[str]]] = []
+        for item in items:
+            if isinstance(item, str):
+                result.append((item, None))
+            else:
+                result.append((item["id"], item.get("toolchain")))
+        self.logger.debug("Read %d language entries.", len(result))
+        return result
+
+    def packs(self, config: HarnessConfig) -> List[LanguagePack]:
+        """Build one new pack per language of a configuration.
+
+        Args:
+            config (HarnessConfig): The configuration.
+
+        Returns:
+            List[LanguagePack]: The packs, in order.
+
+        Raises:
+            SEPackSetPackInvalid: When a registered class is no language pack.
+        """
+        packs: List[LanguagePack] = []
+        for pack_id, _ in self.entries(config):
+            implementation = self.registry.get(RegistryKind.LANGUAGE_PACK, pack_id)
+            if not (isinstance(implementation, type) and issubclass(implementation, LanguagePack)):
+                self.logger.error("The class of language pack %s is no LanguagePack.", pack_id)
+                raise SEPackSetPackInvalid(
+                    f"The class registered for language pack {pack_id!r} is no language pack.",
+                    f"Fix or reinstall the package that provides {pack_id!r}.",
+                )
+            packs.append(implementation())
+        self.logger.info("Built %d language packs.", len(packs))
+        return packs
+
+    def pack(self, config: HarnessConfig, pack_id: str) -> LanguagePack:
+        """Find the pack of a language the configuration lists.
+
+        Args:
+            config (HarnessConfig): The configuration.
+            pack_id (str): The id of the pack.
+
+        Returns:
+            LanguagePack: The pack.
+
+        Raises:
+            SEPackSetPackUnknown: When the configuration does not list the id.
+        """
+        for pack in self.packs(config):
+            if pack.describe().id == pack_id:
+                return pack
+        self.logger.error("The configuration lists no language pack %s.", pack_id)
+        raise SEPackSetPackUnknown(
+            f"The configuration lists no language pack {pack_id!r}.",
+            "Use one of the languages of harness.yaml.",
+        )
+
+    def toolchain(self, config: HarnessConfig, pack: LanguagePack) -> str:
+        """Give the toolchain of a pack, the default one for a bare id.
+
+        Args:
+            config (HarnessConfig): The configuration.
+            pack (LanguagePack): The pack.
+
+        Returns:
+            str: The toolchain of the entry, else the first one the pack describes.
+        """
+        description = pack.describe()
+        for pack_id, toolchain in self.entries(config):
+            if pack_id == description.id and toolchain:
+                self.logger.debug("Language %s uses the toolchain %s of its entry.", pack_id, toolchain)
+                return toolchain
+        self.logger.debug("Language %s uses its default toolchain.", description.id)
+        return description.toolchains[0]
+
+    def folders(self, config: HarnessConfig, pack: LanguagePack) -> List[str]:
+        """Give the folders a pack owns.
+
+        Args:
+            config (HarnessConfig): The configuration.
+            pack (LanguagePack): The pack.
+
+        Returns:
+            List[str]: ``['.']`` for a single language, else the id of the pack.
+        """
+        if len(self.entries(config)) == 1:
+            self.logger.debug("A single language owns the root folder.")
+            return ["."]
+        folder = pack.describe().id
+        self.logger.debug("Language %s owns its own folder.", folder)
+        return [folder]

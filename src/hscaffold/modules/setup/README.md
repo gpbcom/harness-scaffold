@@ -24,7 +24,8 @@
 > yes and nothing on no or an edit, but no code calls them yet: T2.13 wires them into `hscaffold init`, with the loop back
 > to the step to change. T2.09 builds the parts that make a setup resumable: the atomic writes, the state file
 > `.hscaffold/setup.json`, the step runner interface, the sequence that records each step, and the resume. No command
-> calls the resume yet. The wizard, the summary, the generation of the skeleton and the harness, and the replay from
+> calls the resume yet. T2.07 builds the generation, [`SetupGeneration`](generations/generation.py), which plays the steps
+> of the sequence and shows the done screen; no command calls it yet. The wizard, the summary, and the replay from
 > `--config harness.yaml` and `--dry-run` come with their own tickets of phase P2, in the
 > [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The requirements interview is built by tickets T2.10
 > and T2.11, and its flow is described below.
@@ -65,6 +66,10 @@ and confirmed by [`SummaryConfirmation`](confirmations/confirmation.py). The fol
 | Choose the modules | [UC-F1-05](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md) |
 | Confirm the summary and save `harness.yaml` | [UC-F1-06](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md), [S-F1-03](../../../../docs/specs/02-functional/f01-project-setup/screens/s-f1-03-summary.md) |
 | Each wizard step, with its header and its done line | [S-F1-02](../../../../docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md) |
+| Generate the skeleton and the harness, step by step, with a progress bar per step and the done screen | [UC-F1-07](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md), [S-F1-04](../../../../docs/specs/02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md), [S-F1-05](../../../../docs/specs/02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md) |
+| Each step can run again and skips what is done | [BR-F1-05](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md) |
+| A managed file belongs to the tool, and an unmanaged one is never overwritten | [BR-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md) |
+| Templates rendered with the project's configuration, a manifest of managed files, and overrides merged at every generation | [REQ-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md), [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md), [REQ-T07-03](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md) |
 | Nothing is written before the summary is confirmed | [BR-F1-01](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md) |
 | Every answer is saved in `harness.yaml` | [BR-F1-02](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md) |
 | No credential is ever written to `harness.yaml` | [BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md) |
@@ -88,6 +93,17 @@ and confirmed by [`SummaryConfirmation`](confirmations/confirmation.py). The fol
   sends the person back to the step that claimed it, without writing anything.
 - **A folder that holds a project is refused before any question.** The folder check names the folder and stops the
   setup ([BR-F1-04](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md)).
+- **Nothing is generated before the summary is confirmed.** The generation starts from the saved `harness.yaml`, and a
+  missing file stops it before anything is written
+  ([BR-F1-01](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)).
+- **A managed file belongs to the tool.** A step that would write a file the manifest does not list stops, names the file
+  and leaves it unchanged ([BR-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)).
+- **A step is recorded only when its outcome is known.** It is `done` once its files are written, `failed` with its cause
+  on an error, and `skipped` with its reason for an adapter that is not built yet, so a second run does what is left.
+- **A project is rendered from its own answers.** Each template is filled with `harness.yaml`, and an override the person
+  wrote is merged at every generation
+  ([REQ-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md),
+  [REQ-T07-03](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)).
 - **A missing prerequisite stops the setup early.** The machine check refuses when Git is missing or the folder cannot
   be written (`SESetupFolderUnwritableError`), before the first question.
 - **An answer of the interview is kept, not asked again.** A technical answer given in the interview is checked and
@@ -182,6 +198,95 @@ The summary and the confirmation, built by T2.06 and called by T2.13, run on tho
       toolchain as `{id, toolchain}`. The write is atomic, and a credential or an unwritable folder raises before anything
       is left behind.
 
+### The generation of the project
+
+Once the summary is confirmed and `harness.yaml` is saved, [`SetupGeneration.generate()`](generations/generation.py) generates
+the project. [`SetupPlan`](plans/plan.py) first builds the steps from `harness.yaml`, all pending and numbered in the order
+that [UC-F1-07](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md) lists.
+
+```mermaid
+classDiagram
+    class SetupGeneration {
+        +generate() ExitCode
+        +next_commands(config) List
+        +key_files(config) List
+    }
+    class SetupPlan {
+        +steps(config) List
+    }
+    class SetupSequence {
+        +begin(steps, engine_version) SetupState
+        +play(state) SetupState
+    }
+    class SetupStepRunner {
+        <<abstract>>
+        +perform(step, project_root) Optional
+    }
+    class StepPerformer {
+        +perform(step, project_root) Optional
+    }
+    class StepRender {
+        +skeleton(...) List
+        +harness(...) List
+    }
+    class StepWriter {
+        +write(...) List
+        +unmanaged(scope_root, files) List
+    }
+    class ProgressTracker
+    class CompletionScreen {
+        +show(...) ExitCode
+    }
+    SetupGeneration --> SetupPlan : builds the steps
+    SetupGeneration --> SetupSequence : plays them
+    SetupGeneration --> CompletionScreen : done screen
+    SetupStepRunner <|-- StepPerformer
+    SetupSequence --> SetupStepRunner : runs each step
+    StepPerformer --> StepRender : renders the files
+    StepPerformer --> StepWriter : writes and records them
+    StepPerformer --> ProgressTracker : one bar per step
+```
+
+```mermaid
+flowchart TD
+    cfg[(harness.yaml)] --> plan[SetupPlan: numbered steps]
+    plan --> seq[SetupSequence: records each step]
+    seq --> git[git-init: a repository, never a commit]
+    git --> skel[skeleton:pack for each language pack, its selected toolchain]
+    skel --> mod[module:name for each module switched on]
+    mod --> harn[harness:tool:scope for each AI coding tool]
+    harn --> ci[ci:host]
+    ci --> ver[verify: the doctor's checks on both scopes]
+    ver --> done[CompletionScreen: S-F1-05]
+```
+
+1. **Plan the steps.** [`SetupPlan.steps()`](plans/plan.py) lists `git-init`, then one `skeleton:<pack>` step for each language
+   pack, then one `module:<name>` step for each module `harness.yaml` switches on, then one `harness:<tool>:<scope>` step for
+   each AI coding tool, then `ci:<host>`, and last `verify`. Each row names the files it will write.
+2. **Record the steps.** [`SetupSequence`](sequences/sequence.py) saves the state, then runs each step in order through
+   [`SetupStepRunner.perform()`](step_runners/step_runner.py). A step is recorded `running` before it starts, and `done`,
+   `skipped` or `failed` only after it returns. A failure stops the setup and keeps the state for a resume.
+3. **Initialise the git repository.** The `git-init` step is done by [`RepositoryInit`](repositories/repository_init.py). It
+   creates a repository in the project folder, never commits and never adds a remote.
+4. **Write each language skeleton.** [`StepPerformer`](performers/performer.py) asks [`StepRender.skeleton()`](renders/render.py)
+   for the files of the toolchain that `harness.yaml` selects for the pack, with the overrides merged. The files are written
+   by [`StepWriter.write()`](writers/writer.py), which records them in the manifest.
+5. **Skip the modules not built yet.** A `module:<name>` step is skipped with the reason `module not available yet`, and the
+   generation goes on.
+6. **Write each AI tool's harness.** [`StepRender.harness()`](renders/render.py) renders the templates of the adapter at its
+   scope, and [`StepWriter`](writers/writer.py) writes them. A file that exists and that the manifest does not list is
+   refused: the step fails, names the file and leaves it unchanged.
+7. **Skip the CI step.** `ci:<host>` is skipped with the reason `adapter not available yet`, until its Git-host adapter is built.
+8. **Verify.** The `verify` step runs the checks of `hscaffold doctor` on both scopes, through
+   [`SetupVerification`](verifications/verification.py). Its problems are shown on the done screen, and the command exits
+   with `FAILURE` when there are some.
+9. **Show the done screen.** [`CompletionScreen`](completions/completion_screen.py) prints S-F1-05: the result, the key files
+   of each AI tool, the problems, the skipped steps and the commands to run next. The progress screen, S-F1-04, is drawn by
+   [`ProgressTracker`](../../terminal/progress/progress.py): a bar per step with its title and file count, or one plain line
+   at its start and one at its end with no terminal or with `NO_COLOR`.
+
+Every write goes through [`AtomicWrite`](atomic_writes/atomic_write.py), as every write of the setup does.
+
 ### Resuming an interrupted setup
 
 A setup that stopped leaves its state in `.hscaffold/setup.json`, which only the [`SetupStateFile`](states/state_file.py)
@@ -235,8 +340,8 @@ flowchart TD
 Every file a step writes goes through [`AtomicWrite.write()`](atomic_writes/atomic_write.py): the bytes go to a temporary
 file named with the suffix `.hscaffold-tmp`, which is then renamed over the target with `os.replace`, so a target is never
 half written. A write whose bytes are already on disk changes nothing. The steps of a generation implement
-[`SetupStepRunner`](step_runners/step_runner.py), an abstract class whose `perform()` writes every file of one step. The
-generation that implements it comes with its own ticket.
+[`SetupStepRunner`](step_runners/step_runner.py), an abstract class whose `perform()` writes every file of one step, and
+[`StepPerformer`](performers/performer.py) is that implementation, built by T2.07.
 
 ### Errors and exit codes
 
@@ -291,8 +396,8 @@ flow are listed in [`interviews/exceptions/`](interviews/exceptions/interview_er
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. The [graph report](.graphify/GRAPH_REPORT.md) lists its
-communities and its most connected nodes. Its most connected nodes are `InterviewRecordFile`, `SetupWizard`, `WizardStep`,
-`AnswerRecorder` and `LanguageStep`.
+communities and its most connected nodes. Its most connected nodes are `InterviewRecordFile`, `StepPerformer`, `SetupStateFile`, `SetupWizard` and `WizardStep`:
+`StepPerformer` is the generation's step runner, and `SetupStateFile` holds the state the sequence records.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/modules/setup
@@ -323,6 +428,14 @@ setup/
 ├── resumes/                  # SetupResume: finds, refuses, shows, asks and plays an interrupted setup
 ├── sequences/                # SetupSequence: runs the steps in order and records each one
 ├── states/                   # SetupStateFile: reads, writes and removes .hscaffold/setup.json
+├── completions/              # CompletionScreen: the done screen of the generation (S-F1-05)
+├── generations/              # SetupGeneration: generates the project once the summary is confirmed
+├── performers/               # StepPerformer: performs each step by its kind, with a progress bar
+├── plans/                    # SetupPlan: the numbered steps of the generation, from harness.yaml
+├── renders/                  # StepRender: renders the templates of a step, overrides merged
+├── repositories/             # RepositoryInit: runs git init, never a commit
+├── verifications/            # SetupVerification: runs the doctor's checks on the generated files
+├── writers/                  # StepWriter: writes the files of a step and records them in the manifest
 ├── step_runners/             # SetupStepRunner: the interface the generation of the steps implements
 ├── steps/                    # WizardStep: the base of the steps
 ├── summaries/                # SummaryBuilder: the files of the summary, and SummaryScreen (S-F1-03)
@@ -343,7 +456,7 @@ hscaffold interview --tool codex # one tool only
 
 `hscaffold init` runs from an interactive terminal. It asks the steps and keeps the answers in memory, and it writes
 nothing yet: the summary and the confirmation that writes `harness.yaml` are built, and T2.13 makes the command call
-them. The skeleton and the harness are generated by T2.07. The command class is in [`commands/`](../../commands/README.md)
+them. The skeleton and the harness are generated by `SetupGeneration`, which no command calls yet. The command class is in [`commands/`](../../commands/README.md)
 and calls the wizard, so it holds no logic.
 
 ## ✅ Testing
@@ -351,11 +464,13 @@ and calls the wizard, so it holds no logic.
 ```bash
 uv run pytest tests/setup -n 2
 uv run pytest tests/contracts/interview_skills -n 2
+uv run pytest tests/e2e/generations -n 2
 ```
 
 `tests/setup/` runs the wizard, its steps, its checks, the summary and the confirmation. The skill contract
 ([`tests/contracts/interview_skills/`](../../../../tests/contracts/README.md)) checks that each tool gets its skill at its
-paths, that the manifest lists it and that the doctor finds no fault with it.
+paths, that the manifest lists it and that the doctor finds no fault with it. The generation is checked end to end, on
+temporary folders, by [`tests/e2e/generations/`](../../../../tests/e2e/README.md).
 
 ## 📖 Related documentation
 

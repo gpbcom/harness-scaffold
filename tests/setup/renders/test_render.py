@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Dict
+
+import pytest
+
+from hscaffold.config.harness_config_file import HarnessConfigFile
+from hscaffold.managed.exceptions import SETemplateNotFound, SETemplateVariableMissing
+from hscaffold.managed.overrides.override_folder import OverrideFolder
+from hscaffold.models.config.ai_tools.enums import AiToolScope
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.managed.enums import ManagedFileKind
+from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
+from hscaffold.modules.setup.renders.render import StepRender
+from hscaffold.packs.python.python import PythonPack
+from tests.setup.renders.fake_pack import FakePack
+
+
+class TestStepRender:
+    def _config(self, name: str = "generated-project") -> HarnessConfig:
+        return HarnessConfigFile().validate(
+            {
+                "project": {"name": name},
+                "languages": ["python"],
+                "git": {"host": "github"},
+                "project-management": {"tool": "none"},
+                "ai-tools": [{"id": "claude-code", "scope": "project"}],
+            }
+        )
+
+    def _root(self, tmp_path: Path) -> Path:
+        root = tmp_path / "scope"
+        root.mkdir()
+        return root
+
+    def _tree(self, root: Path) -> Dict[str, bytes]:
+        return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+    def test_the_python_skeleton_gives_one_file_per_target_path_sorted_with_the_pack_as_tool(
+        self, tmp_path: Path
+    ) -> None:
+        config = self._config()
+        pack = PythonPack()
+        files = StepRender().skeleton(config, pack, ["."], self._root(tmp_path))
+        expected = sorted(file.target_path for file in pack.skeleton(config, ["."]))
+        assert [managed.path for managed, _ in files] == expected
+        assert {managed.tool for managed, _ in files} == {"python"}
+        content = {managed.path: data for managed, data in files}
+        assert b"generated-project" in content["pyproject.toml"]
+
+    def test_a_pack_template_is_rendered_with_the_project_name_and_its_id_is_recorded(self, tmp_path: Path) -> None:
+        files = StepRender().skeleton(self._config("acme-api"), FakePack(only_readme=True), ["."], self._root(tmp_path))
+        assert len(files) == 1
+        managed, data = files[0]
+        assert managed.path == "README.md"
+        assert managed.tool == "fake"
+        assert managed.kind == ManagedFileKind.SKELETON
+        assert managed.template == "fake-readme.md.tpl"
+        assert managed.override is None
+        assert data == b"Welcome to acme-api\n"
+
+    def test_a_missing_value_is_refused(self, tmp_path: Path) -> None:
+        with pytest.raises(SETemplateVariableMissing):
+            StepRender().skeleton(self._config(), FakePack(), ["."], self._root(tmp_path))
+
+    def test_a_template_file_that_is_absent_is_refused(self, tmp_path: Path) -> None:
+        with pytest.raises(SETemplateNotFound):
+            StepRender().skeleton(self._config(), FakePack(absent_template=True), ["."], self._root(tmp_path))
+
+    def test_an_override_is_merged_and_named_in_the_managed_file(self, tmp_path: Path) -> None:
+        root = self._root(tmp_path)
+        overrides = root / OverrideFolder.DEFAULT_FOLDER
+        overrides.mkdir(parents=True)
+        (overrides / "README.md").write_bytes(b"mine\n")
+        files = StepRender().skeleton(self._config(), FakePack(only_readme=True), ["."], root)
+        managed, data = files[0]
+        assert data == b"mine\n"
+        assert managed.override == f"{OverrideFolder.DEFAULT_FOLDER}/README.md"
+
+    def test_the_harness_of_claude_code_gives_the_paths_of_the_adapter(self, tmp_path: Path) -> None:
+        config = self._config()
+        toolset = Toolset()
+        adapter = toolset.adapters(config, AiToolScope.PROJECT, None)[0]
+        files = StepRender(toolset).harness(config, adapter, AiToolScope.PROJECT, self._root(tmp_path))
+        expected = sorted(spec.path for spec in adapter.files(config, AiToolScope.PROJECT))
+        assert [managed.path for managed, _ in files] == expected
+        assert "CLAUDE.md" in expected
+        assert {managed.tool for managed, _ in files} == {"claude-code"}
+
+    def test_two_renders_give_the_same_bytes(self, tmp_path: Path) -> None:
+        config = self._config()
+        root = self._root(tmp_path)
+        toolset = Toolset()
+        adapter = toolset.adapters(config, AiToolScope.PROJECT, None)[0]
+        render = StepRender(toolset)
+        first = render.harness(config, adapter, AiToolScope.PROJECT, root)
+        assert first == render.harness(config, adapter, AiToolScope.PROJECT, root)
+        assert render.skeleton(config, PythonPack(), ["."], root) == render.skeleton(config, PythonPack(), ["."], root)
+
+    def test_nothing_is_written_under_the_scope_root(self, tmp_path: Path) -> None:
+        config = self._config()
+        root = self._root(tmp_path)
+        toolset = Toolset()
+        adapter = toolset.adapters(config, AiToolScope.PROJECT, None)[0]
+        before = self._tree(tmp_path)
+        StepRender(toolset).skeleton(config, PythonPack(), ["."], root)
+        StepRender(toolset).harness(config, adapter, AiToolScope.PROJECT, root)
+        assert self._tree(tmp_path) == before
+        assert list(root.iterdir()) == []

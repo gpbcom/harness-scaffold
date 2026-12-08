@@ -24,6 +24,7 @@ from bootstrap_harness.reports.progress.report.sections.runs_section import Runs
 from bootstrap_harness.reports.progress.report.sections.worktrees_section import WorktreesSection
 from bootstrap_harness.reports.progress.timings.timings_report import TimingsReport
 from bootstrap_harness.reports.progress.transcripts.transcript_reader import TranscriptReader
+from bootstrap_harness.throttle.throttle_report import ThrottleReport
 from bootstrap_harness.tickets.group.group_report import GroupReport
 from bootstrap_harness.tickets.group.ticket_groups import TicketGroups
 
@@ -37,11 +38,13 @@ class ProgressReport:
         LINE_MAX (int): The most characters of one line of a section, ``…`` included.
         FACTS_TIMEOUT_S (int): The seconds the milestone's facts may take (git, the ticket graph, GitHub).
         SECTION_TIMEOUT_S (int): The seconds any other section may take.
+        THROTTLE_TIMEOUT_S (int): The seconds the lines of the API throttle may take.
         groups (TicketGroups): The groups and the state of their tickets.
         guard (ReportGuard): Turns a source's failure into one ⚠️ line.
         reader (RunReader): Reads a run.
         milestone (MilestoneSection): Sections 1 and 2.
         runs (RunsSection): Section 3.
+        throttle (ThrottleReport): The API throttle's lines, at the top of section 3.
         worktrees (WorktreesSection): Section 4.
         machine (MachineSection): Section 5.
         running_for (RunningForSection): Section 6.
@@ -53,8 +56,8 @@ class ProgressReport:
         1. ``## 🧭 Milestone``: the 🏁 bar of the tickets done, the counts by state, each ticket not approved nor done,
            the ``▶️ CAN START <ID>`` lines and the 📊 weekly usage when ``HS_USAGE_CACHE`` names its file;
         2. ``## ✋ Waiting tickets``: every approved ticket, with what it waits for;
-        3. ``## 👥 Live runs``: each live run, its 📶 steps and 🧩 tasks bars, a table of every agent and its tokens by
-           model;
+        3. ``## 👥 Live runs``: the 🚦 API throttle and each agent that waits for it (TKT-35), then each live run,
+           its 📶 steps and 🧩 tasks bars, a table of every agent and its tokens by model;
         4. ``## 🌿 Worktrees, background branches and pull requests``;
         5. ``## 🖥️ Machine``: CPU and load, memory, swap, processes, containers, disks;
         6. ``## ⏱️ Running for``: each running ticket's first run, runs and time worked.
@@ -81,6 +84,7 @@ class ProgressReport:
     LINE_MAX: ClassVar[int] = 400
     FACTS_TIMEOUT_S: ClassVar[int] = 150
     SECTION_TIMEOUT_S: ClassVar[int] = 90
+    THROTTLE_TIMEOUT_S: ClassVar[int] = 30
 
     def __init__(
         self,
@@ -114,6 +118,7 @@ class ProgressReport:
         self.runs = RunsSection(
             self.reader, self.groups.workflows, self.groups.rule.ledger, bars, formatter, self.logger
         )
+        self.throttle = ThrottleReport()
         self.worktrees = WorktreesSection(commands, self.logger)
         self.machine = MachineSection(commands, self.logger)
         self.running_for = RunningForSection(TimingsReport(located, transcripts, formatter, self.logger), formatter)
@@ -192,7 +197,8 @@ class ProgressReport:
             "live runs", partial(self.runs.live_runs, main, target), self.SECTION_TIMEOUT_S
         )
         runs: List[LiveRun] = value if isinstance(value, list) else []
-        third = [warning] if warning else self.guard.lines("live runs", partial(self.runs.lines, main, runs), 60)
+        third = self.guard.lines("API throttle", partial(self.throttle.lines, main), self.THROTTLE_TIMEOUT_S)
+        third += [warning] if warning else self.guard.lines("live runs", partial(self.runs.lines, main, runs), 60)
         fourth = self.guard.lines("worktrees", partial(self.worktrees.lines, main), self.SECTION_TIMEOUT_S)
         fifth = self.guard.lines("machine", self.machine.lines, self.SECTION_TIMEOUT_S)
         running = [row.ticket for row in facts.rows if row.state == "running"] if facts else []

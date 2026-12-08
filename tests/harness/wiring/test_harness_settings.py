@@ -5,6 +5,7 @@ import re
 from typing import Dict, List
 
 # Third-party imports
+import pytest
 from pydantic import JsonValue
 
 # First-party imports
@@ -90,3 +91,19 @@ class TestHarnessSettings:
         ]
         assert commands
         assert all(isinstance(hook.get("timeout"), int) and int(str(hook.get("timeout"))) <= 10 for hook in commands)
+
+    @pytest.mark.parametrize(
+        ("event", "command", "timeout_s"),
+        [("SubagentStart", "start", 1800), ("SubagentStop", "stop", 10), ("StopFailure", "signal", 10)],
+    )
+    def test_every_agent_goes_through_the_api_throttle(self, event: str, command: str, timeout_s: int) -> None:
+        commands = [
+            hook
+            for hook in self.hook_commands(event)
+            if hook.get("type") == "command"
+            and "$CLAUDE_PROJECT_DIR" in str(hook.get("command"))
+            and str(hook.get("command")).endswith(f".claude/hooks/throttle.py {command}")
+        ]
+        assert len(commands) == 1, event
+        assert commands[0].get("timeout") == timeout_s
+        assert not [entry for entry in read_json(".claude/settings.json")["hooks"][event] if "matcher" in entry]  # type: ignore[index, operator]

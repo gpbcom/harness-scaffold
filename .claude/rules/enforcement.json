@@ -476,7 +476,7 @@
    {
     "kind": "test",
     "path": "tests/harness/progress/report/test_runs_section.py",
-    "what": "a run whose session exited is not live, and a followed one shows it stopped, its working agents \u274c (L-66)"
+    "what": "a run whose session exited is not live, and a followed one shows it stopped, its working agents ❌ (L-66)"
    }
   ],
   "TKT-10": [
@@ -1627,6 +1627,38 @@
     "kind": "agent",
     "path": ".claude/agents/reviewer.md",
     "what": "reads a harness change that tells the person to run a command against D40: the command gets its skill and the text names the skill"
+   }
+  ],
+  "TKT-35": [
+   {
+    "kind": "test",
+    "path": "tests/harness/throttle/test_api_throttle.py",
+    "what": "each hook run as a process of its own: two sessions share the cap on agents running and on starts per minute, a rate-limit answer holds every session's next start for its delay or the back-off, a killed holder or an ended session releases its slot, a running agent is never stopped, a wait ends at the wait limit"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/throttle/test_throttle_report.py",
+    "what": "the throttle's lines name each waiting agent, since when and why, and a hold with who met it"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/throttle/test_throttle_config_file.py",
+    "what": "the defaults are those of .claude/harness.json, a wait ends before the SubagentStart hook's timeout, a file without them sets no cap"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_harness_settings.py",
+    "what": "settings.json runs throttle.py start, stop and signal on SubagentStart, SubagentStop and StopFailure, for every agent"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/report/test_progress_report.py",
+    "what": "the Live runs section of the report shows an agent waiting for the throttle and why"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/throttle.py",
+    "what": "the SubagentStart, SubagentStop and StopFailure hooks: hold an agent until it may start, release its slot, hold every session after a rate-limit answer"
    }
   ]
  }

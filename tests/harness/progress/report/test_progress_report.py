@@ -16,6 +16,15 @@ from tests.harness.progress.report.helpers import (
     gate_done_verify_running,
     running_ticket,
 )
+from tests.harness.throttle.helpers import (
+    finish,
+    hook,
+    kill_holders,
+    payload,
+    start_hook,
+    throttle_env,
+    wait_until_waiting,
+)
 from tests.harness.tickets.file_lock.helpers import write_plan_with_files
 from tests.harness.tickets.helpers import APPROVED, FIELD, OTHER_AREA, PHASE, SAME_AREA, open_ticket, run
 
@@ -44,6 +53,27 @@ class TestProgressReport:
         assert "| ✅ | T9.01 gate runner | 🟢 haiku | 4m05s | 42k | status: done |" in text
         assert "🔁 1 run(s) · 🤖 worked 4m05s in total" in text
         assert "⚠️" not in text
+
+    def test_an_agent_waiting_for_the_api_throttle_shows_in_the_live_runs_with_why(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        main = a_repository(tmp_path, monkeypatch)
+        env = throttle_env(tmp_path / "throttle", max_running=1)
+        for name in ("HS_THROTTLE_DIR", "HS_THROTTLE_SETTINGS"):
+            monkeypatch.setenv(name, env[name])
+        assert hook(env, "start", payload("a1", "runner")).returncode == 0
+        waiting = start_hook(env, "a2")
+        try:
+            wait_until_waiting(env, "a2")
+            text = render(main, PHASE)
+            assert hook(env, "stop", payload("a1")).returncode == 0
+            finish(waiting)
+        finally:
+            kill_holders(tmp_path / "throttle")
+        live = text.split(SECTIONS[2])[1].split(SECTIONS[3])[0]
+        assert "- 🚦 API throttle (TKT-35): 🤖 1/1 agents running" in live
+        assert "- ⏳ implementer a2 waits for the API throttle since " in live
+        assert ": 1 of 1 agents running" in live
 
     def test_a_milestone_that_cannot_be_read_costs_one_line_and_the_rest_prints(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

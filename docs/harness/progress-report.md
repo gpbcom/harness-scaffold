@@ -34,11 +34,12 @@ flowchart TD
     PR --> G["ReportGuard: each source in a daemon thread,<br/>a failure or a timeout → one ⚠️ line"]
     G --> M["MilestoneSection<br/>TicketGroups.members, resolve, rows"]
     G --> R["RunsSection<br/>journals of CLAUDE_CONFIG_DIR, RunReader,<br/>PLAN.md and .git/erp/ID/state.json"]
+    G --> A["ThrottleReport<br/>.git/erp/locks/throttle/: state.json,<br/>running/slot-n.lock, waiting-pid.json"]
     G --> W["WorktreesSection<br/>git worktree list, git status, gh pr list, gh pr checks"]
     G --> H["MachineSection<br/>/proc/stat, /proc/meminfo, /proc/*/cmdline,<br/>docker ps, disk usage of / and /tmp"]
     G --> T["RunningForSection<br/>TimingsReport: ### N. ticket-run lines"]
     M --> S1["1 🧭 Milestone"] & S2["2 ✋ Waiting tickets"]
-    R --> S3["3 👥 Live runs"]
+    A & R --> S3["3 👥 Live runs"]
     W --> S4["4 🌿 Worktrees, branches, pull requests"]
     H --> S5["5 🖥️ Machine"]
     T --> S6["6 ⏱️ Running for"]
@@ -61,7 +62,9 @@ or a table row, so that Markdown never runs two lines into one.
 | | 📊 weekly usage, only when `HS_USAGE_CACHE` is set | The file it names |
 | | 🏁 every ticket merged, or ✋ waiting for the person | The rows |
 | ✋ Waiting tickets | Every approved ticket: ⛓️ the prerequisites it waits for, ▶️ may start, then one nested ✋ line per ticket that holds it, with its area and file locks, at most 3 files or areas each then `… and N more` | The rows |
-| 👥 Live runs | `### ⏳ <ticket> · <workflow> · run <id> · ⏱️ <min> · 🪙 <tokens>` | The run's journal and transcripts |
+| 👥 Live runs | 🚦 API throttle (TKT-35): 🤖 agents running of `max_running` · ▶️ started in the last minute of `max_starts_per_minute` · ⏸️ the hold after a rate-limit answer, until when and who met it, or ✅ none | `ThrottleReport`: `<git common dir>/erp/locks/throttle/` (`state.json`, the slot files of `running/`) and the `throttle` object of `.claude/harness.json` |
+| | ⏳ one line per agent that waits for the throttle: its type and id, since when, and why (`10 of 10 agents running`, `10 of 10 agents started in the last 60 s`, `rate-limit hold until 15:42:10 ...`) | The `waiting-<pid>.json` files of the waiting `SubagentStart` hooks |
+| | `### ⏳ <ticket> · <workflow> · run <id> · ⏱️ <min> · 🪙 <tokens>` | The run's journal and transcripts |
 | | 📶 Steps bar: each phase of the workflow, ✅ counts 1, 🔄 a half | The phases of the workflow's script and the agents' phases |
 | | 🧩 Tasks bar: the tasks of `PLAN.md` that `ticket_tree.py status` lists as integrated | `PLAN.md`'s json block and `.git/erp/<ID>/state.json` |
 | | A table of every agent: state, label, model, time, tokens, result | The journal, each agent's transcript and meta file |
@@ -123,7 +126,7 @@ and a start-rule reason is shortened in the report only: `tickets.py check` stil
 
 `tickets.py watch P9 --once` on the test fixture of `tests/harness/progress/report/` (a ticket re-run at its Verify
 step with two of its three plan tasks integrated and one fix task, a blocked worker, one approved ticket held by the
-area lock, a pull request, the usage file set):
+area lock, a pull request, the usage file set, and the API throttle full with one agent waiting):
 
 ```markdown
 # 📋 P9 report · 🕒 15:30
@@ -144,6 +147,9 @@ area lock, a pull request, the usage file set):
   - ✋ T9.01 is open: wait for it · area lock on backend/services/sales
 
 ## 👥 Live runs
+
+- 🚦 API throttle (TKT-35): 🤖 10/10 agents running · ▶️ 3/10 started in the last 60 s · ✅ no rate-limit hold
+- ⏳ implementer a4f0c2e91b7d35a60 waits for the API throttle since 15:29:12 (0m48s): 10 of 10 agents running
 
 ### ⏳ T9.01 · ticket-run · run wf_ticket_run_probe · ⏱️ 0 min · 🪙 84k
 
@@ -189,6 +195,7 @@ area lock, a pull request, the usage file set):
 | [`report/report_guard.py`](../../.claude/scripts/bootstrap_harness/reports/progress/report/report_guard.py) | `ReportGuard`: a source's failure or silence as one ⚠️ line |
 | [`report/report_commands.py`](../../.claude/scripts/bootstrap_harness/reports/progress/report/report_commands.py) | `ReportCommands`: `git`, `gh` and `docker`, each bounded in time |
 | [`report/sections/`](../../.claude/scripts/bootstrap_harness/reports/progress/report/sections/) | One class per source: `MilestoneSection` (sections 1 and 2), `RunsSection`, `WorktreesSection`, `MachineSection`, `RunningForSection` |
+| [`throttle/throttle_report.py`](../../.claude/scripts/bootstrap_harness/throttle/throttle_report.py) | `ThrottleReport`: the 🚦 and ⏳ lines of the API throttle at the top of section 3 (TKT-35) |
 | [`live/run_reader.py`](../../.claude/scripts/bootstrap_harness/reports/progress/live/run_reader.py) | `RunReader`: a run's phases, agents and tokens, as data |
 | [`models/report/`](../../.claude/scripts/bootstrap_harness/reports/progress/models/report/) | `GroupFacts`, `LiveRun`, `RunAgent`, `ProgressSnapshot` |
 | [`tests/harness/progress/report/`](../../tests/harness/progress/report/) | The tests of the format, on a fixture repository, journals and a `gh` of the test on `PATH` |

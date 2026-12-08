@@ -112,3 +112,6 @@ change; `.claude/rules/enforcement.json` names each rule's enforcers (TKT-22).
 - <a id="tkt-34"></a>[**TKT-34**](../../docs/harness/rules/tkt-34.md) **Every command the person runs is a skill.**
   Each has its skill `.claude/skills/<command>-<action>/` (D40), listed in `.claude/rules/command-skills.json`; the
   person is told to call it, never to type the command.
+- <a id="tkt-35"></a>[**TKT-35**](../../docs/harness/rules/tkt-35.md) **One API throttle for every session.** Every
+  agent waits in the `SubagentStart` hook `throttle.py start` for a slot of `max_running`, a start of the minute and no
+  hold after a 429 (`StopFailure`); a running agent is never stopped (D41).

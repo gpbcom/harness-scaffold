@@ -21,7 +21,7 @@ sources of each line are in [the progress report](../progress-report.md).
 | --- | --- |
 | 🧭 Milestone | 🏁 bar of the tickets done, the counts by state, each ticket not approved nor done on its line, `▶️ CAN START <ID>`, 📊 the weekly usage when `HS_USAGE_CACHE` names its file |
 | ✋ Waiting tickets | Every approved ticket, with ⛓️ what it waits for and ✋ what holds it |
-| 👥 Live runs | Per live run: run id, elapsed, tokens; 📶 steps bar, 🧩 tasks bar; a table of every agent (✅ 🔄 ⛔ ❌, 🟢 🔵 🟣 model, time, tokens, result and blocked reasons); 💰 tokens by model |
+| 👥 Live runs | 🚦 the API throttle and ⏳ each agent that waits for it, since when and why (TKT-35); per live run: run id, elapsed, tokens; 📶 steps bar, 🧩 tasks bar; a table of every agent (✅ 🔄 ⛔ ❌, 🟢 🔵 🟣 model, time, tokens, result and blocked reasons); 💰 tokens by model |
 | 🌿 Worktrees, background branches and pull requests | The worktrees in use and left over, each background branch with its files, commits and last edit, the main checkout's uncommitted files, every open pull request with its labels and CI counts |
 | 🖥️ Machine | CPU and load, RAM, swap, Claude processes, containers, 💾 disk of `/` and `/tmp` |
 | ⏱️ Running for | Per running ticket: first `ticket-run`, runs, time worked (`progress.py timings`) |

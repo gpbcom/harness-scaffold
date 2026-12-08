@@ -22,8 +22,10 @@
 > **Status:** the wizard runs from the welcome screen to the modules step, and `hscaffold init` stops there. The summary
 > and the confirmation (T2.06) are built, [`SummaryConfirmation`](confirmations/confirmation.py) writes `harness.yaml` on
 > yes and nothing on no or an edit, but no code calls them yet: T2.13 wires them into `hscaffold init`, with the loop back
-> to the step to change. The steps of the wizard (T2.05), the generation of the skeleton and the harness (T2.07), the replay from `--config harness.yaml` and
-> `--dry-run` (T2.08) and the resume of an interrupted setup (T2.09) come in the next tickets of phase P2 of the
+> to the step to change. T2.09 builds the parts that make a setup resumable: the atomic writes, the state file
+> `.hscaffold/setup.json`, the step runner interface, the sequence that records each step, and the resume. No command
+> calls the resume yet. The wizard, the summary, the generation of the skeleton and the harness, and the replay from
+> `--config harness.yaml` and `--dry-run` come with their own tickets of phase P2, in the
 > [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The requirements interview is built by tickets T2.10
 > and T2.11, and its flow is described below.
 
@@ -180,6 +182,62 @@ The summary and the confirmation, built by T2.06 and called by T2.13, run on tho
       toolchain as `{id, toolchain}`. The write is atomic, and a credential or an unwritable folder raises before anything
       is left behind.
 
+### Resuming an interrupted setup
+
+A setup that stopped leaves its state in `.hscaffold/setup.json`, which only the [`SetupStateFile`](states/state_file.py)
+class reads, writes and removes. [`SetupSequence`](sequences/sequence.py) writes that state: it records each step as
+`running` before its runner starts, then as `done` or `skipped` only once the runner has returned, and removes the state
+at the end of a complete setup ([BR-F1-05](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
+[`SetupResume`](resumes/resume.py) runs the flow of [UC-F1-09](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md):
+
+```mermaid
+flowchart TD
+    start([hscaffold init]) --> find{Setup state?}
+    find -- no --> manifest{Manifest?}
+    manifest -- yes --> refuse[Refuse: the setup is finished]
+    manifest -- no --> none[No setup to resume]
+    find -- damaged --> damaged[Refuse and name the file]
+    find -- yes --> hash{harness.yaml hash unchanged?}
+    hash -- no --> changed[Refuse: restore harness.yaml or remove the state]
+    hash -- yes --> show[Show each step with its state]
+    show --> config{--config given?}
+    config -- yes --> play[Play the steps not done]
+    config -- no --> ask{Terminal answers yes?}
+    ask -- no --> declined[Change nothing]
+    ask -- yes --> play
+    play --> done([Steps done, state removed])
+```
+
+1. **Find the state.** [`SetupResume.find()`](resumes/resume.py) reads `setup.json`. A damaged file raises
+   `SESetupResumeStateDamaged`, which names the file and the way to start over.
+2. **Refuse a finished setup.** With no state but a manifest of managed files, the setup is finished and the resume raises
+   `SESetupResumeFinished` ([BR-F1-04](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md)).
+3. **Check the configuration.** [`SetupResume.check_config()`](resumes/resume.py) hashes `harness.yaml` and compares it with
+   `config-hash` ([BR-F1-02](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md)).
+   A missing or changed file raises `SESetupResumeConfigChanged`.
+4. **Show the steps.** [`SetupResume.show()`](resumes/resume.py) prints each step: the done ones as already done, the skipped
+   ones as skipped, and the others as will run.
+5. **Ask, or not.** [`SetupResume.confirm()`](resumes/resume.py) asks `Resume the setup?` with a default of yes, but not with
+   `--config`, which answers yes without a question ([BR-F1-03](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)).
+   Without an input, the question ends as an unattended answer and the resume goes on. A no changes nothing.
+6. **Play the steps not done.** [`SetupSequence.play()`](sequences/sequence.py) runs the steps that need a run, in order
+   ([`SetupState.steps_to_run()`](../../models/setup/states/state.py)). A `running` or `failed` step is not done: its
+   leftover temporary files are removed by [`AtomicWrite.remove_leftovers()`](atomic_writes/atomic_write.py) first, and the
+   step runs again. A `done` step is not run again.
+7. **Record each step.** Before [`SetupStepRunner.perform()`](step_runners/step_runner.py) runs, the step is saved as
+   `running`. When it returns `None` the step is saved as `done`, and when it returns a reason it is saved as `skipped`
+   with that reason. When it raises an `SEException`, the step is saved as `failed` and `SESetupSequenceStepFailed` is
+   raised. Any other exception leaves the step `running`.
+8. **Finish.** When every step is finished, [`SetupStateFile.remove()`](states/state_file.py) removes the state, its
+   leftover and the folder `.hscaffold` when it is then empty, so that two setups leave identical folders
+   ([BR-F1-05](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
+
+Every file a step writes goes through [`AtomicWrite.write()`](atomic_writes/atomic_write.py): the bytes go to a temporary
+file named with the suffix `.hscaffold-tmp`, which is then renamed over the target with `os.replace`, so a target is never
+half written. A write whose bytes are already on disk changes nothing. The steps of a generation implement
+[`SetupStepRunner`](step_runners/step_runner.py), an abstract class whose `perform()` writes every file of one step. The
+generation that implements it comes with its own ticket.
+
 ### Errors and exit codes
 
 Every setup error is an [`SESetupError`](exceptions/setup_errors.py) with its exit code. A usage error, such as a
@@ -248,6 +306,7 @@ setup/
 ├── __init__.py
 ├── interview_file.py         # InterviewFile: reads one YAML file of the interview into its model
 ├── ai_tools/                 # AiToolStep: the AI coding tools and their scope
+├── atomic_writes/            # AtomicWrite: a write through a temporary name and a rename, and the leftovers
 ├── catalogs/                 # CatalogFile, and the functional and technical catalogues
 ├── confirmations/            # SummaryConfirmation: asks y, n or e, and writes harness.yaml on yes
 ├── coverages/                # CoverageFile, and the technical coverage of SimpleERP
@@ -261,6 +320,10 @@ setup/
 ├── management_tools/         # ManagementToolStep: the project management tool
 ├── modules/                  # ModuleStep: the modules this version builds
 ├── projects/                 # ProjectStep: the project name and settings
+├── resumes/                  # SetupResume: finds, refuses, shows, asks and plays an interrupted setup
+├── sequences/                # SetupSequence: runs the steps in order and records each one
+├── states/                   # SetupStateFile: reads, writes and removes .hscaffold/setup.json
+├── step_runners/             # SetupStepRunner: the interface the generation of the steps implements
 ├── steps/                    # WizardStep: the base of the steps
 ├── summaries/                # SummaryBuilder: the files of the summary, and SummaryScreen (S-F1-03)
 ├── tokens/                   # TokenCheck: spots a typed credential

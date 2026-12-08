@@ -15,7 +15,8 @@
 </p>
 
 > [!NOTE]
-> **Status:** T2.06 writes the models of the setup summary, with their enums and their exceptions. The code that builds
+> **Status:** T2.06 writes the models of the setup summary, with their enums and their exceptions. T2.09 adds the models
+> of the setup state, `SetupState` and `SetupStep`, which record each step of an interrupted setup. The code that builds
 > the summary from the answers, and the screen that shows it, come with the tickets that use them. The summary is
 > specified by [UC-F1-06](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md),
 > [S-F1-03](../../../../docs/specs/02-functional/f01-project-setup/screens/s-f1-03-summary.md) and
@@ -162,6 +163,98 @@ The enums sit in [`summaries/enums.py`](summaries/enums.py), each a `StrEnum` ma
 kebab-case ([D38](../../../../docs/specs/06-decisions/technical/d38-kebab-case-data-names.md)), such as `ai-tool` and
 `project-management`.
 
+### The setup state
+
+`setup.json` records where an interrupted setup stopped. [`SetupState`](states/state.py) holds the hash of `harness.yaml`
+the setup began with, the version of the engine that wrote it, and its list of [`SetupStep`](steps/step.py)s. Each step
+has an `id` made of a kind and, for a kind that runs several times, a name after a colon, such as `module:python`. Its
+`order` runs from 1, and no two steps share an id or an order.
+
+```mermaid
+classDiagram
+    class SetupState {
+        config-hash: str
+        engine-version: str
+        steps: List~SetupStep~
+        with_step(step) SetupState
+        steps_to_run() List~SetupStep~
+        is_complete() bool
+    }
+    class SetupStep {
+        id: str
+        title: str
+        order: int
+        state: SetupStepState
+        files: List~str~
+        started-at: datetime
+        ended-at: datetime
+        reason: str
+        needs_run() bool
+        as_running(at) SetupStep
+    }
+    class SetupStepKind {
+        <<enumeration>>
+        ci
+        git-init
+        harness
+        module
+        skeleton
+        verify
+    }
+    class SetupStepState {
+        <<enumeration>>
+        pending
+        running
+        done
+        skipped
+        failed
+    }
+    SetupState "1" *-- "1..*" SetupStep
+    SetupStep --> SetupStepState
+    SetupStep --> SetupStepKind : kind of id
+```
+
+The lifecycle of a step is `pending`, then `running`, then `done`, `skipped` or `failed`. `needs_run()` is true for
+`pending`, `running` and `failed`, so a step that stopped is run again, and `done` or `skipped` is kept. A `skipped` step
+carries the reason it was left out. The `as_pending()`, `as_running()`, `as_done()`, `as_failed()` and `as_skipped()`
+methods return a new step, with its times and reason set, and the model never changes in place (`frozen=True`). The
+kinds are `ci`, `git-init`, `harness`, `module`, `skeleton` and `verify`.
+
+`SetupState` checks the hash with the `sha256:` prefix and 64 lowercase hexadecimal characters, and it refuses an empty
+`steps` list. Its keys are kebab-case ([D38](../../../../docs/specs/06-decisions/technical/d38-kebab-case-data-names.md)),
+and it forbids any key it does not know. The file is read and written by [`SetupStateFile`](../../modules/setup/states/state_file.py),
+which sorts the steps by `order`, and it writes a file like this:
+
+```json
+{
+  "config-hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "engine-version": "0.1.0",
+  "steps": [
+    {
+      "files": ["harness.yaml"],
+      "id": "harness",
+      "order": 1,
+      "started-at": "2026-12-08T10:00:00Z",
+      "ended-at": "2026-12-08T10:00:01Z",
+      "state": "done",
+      "title": "Write the harness files"
+    },
+    {
+      "files": ["src/app/main.py"],
+      "id": "skeleton",
+      "order": 2,
+      "reason": "Already present with the same bytes.",
+      "started-at": "2026-12-08T10:00:01Z",
+      "ended-at": "2026-12-08T10:00:01Z",
+      "state": "skipped",
+      "title": "Write the language skeleton"
+    }
+  ]
+}
+```
+
+The times are UTC, and `reason` is absent when it is empty. The file is removed at the end of a complete setup.
+
 ## 🕸️ Code graph
 
 ![Code graph of models/setup](.graphify/graph.svg)
@@ -190,6 +283,13 @@ setup/
 │   │   ├── summary_file_group.py     # The kind, the source, the step and the paths
 │   │   └── exceptions/               # The errors of a file group, grouped by model
 │   └── exceptions/                   # The errors of the summary, grouped by model
+├── states/                           # SetupState, the content of .hscaffold/setup.json
+│   ├── state.py                      # The config hash, the engine version and the steps
+│   └── exceptions/                   # The errors of a state, grouped by model
+├── steps/                            # SetupStep, one step of the setup, and its kinds and states
+│   ├── enums.py                      # SetupStepKind and SetupStepState
+│   ├── step.py                       # The id, title, order, state, files and times of a step
+│   └── exceptions/                   # The errors of a step, grouped by model
 ├── check_results/                    # The results of the setup checks
 ├── language_choices/                 # The language choices of the setup
 ├── wizard_answers/                   # The answers of the wizard
@@ -199,6 +299,8 @@ setup/
 
 - [`src/hscaffold/models/README.md`](../README.md): the models layer, which this folder is part of.
 - [`src/hscaffold/models/config/README.md`](../config/README.md): the models of `harness.yaml`, which the summary previews.
+- [`src/hscaffold/modules/setup/README.md`](../../modules/setup/README.md): the logic that reads and writes the setup state.
+- [BR-F1-05](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md), [E-F1-02](../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-02-setup-step.md) and [UC-F1-09](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md): the rule, the entity and the use case the setup state serves.
 - [`src/hscaffold/exceptions/README.md`](../../exceptions/README.md): the roots every error derives from.
 - [UC-F1-06](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md),
   [S-F1-03](../../../../docs/specs/02-functional/f01-project-setup/screens/s-f1-03-summary.md) and

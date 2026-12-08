@@ -1,0 +1,4 @@
+$ uv run mypy src tests --exclude ^tests/(harness|ci)/
+(cwd ., on the ticket's own files only)
+
+Success: no issues found in 985 source files

@@ -68,7 +68,7 @@ flowchart LR
 ### P2 Language packs and project setup
 
 - **E2.1 Language packs:** T2.01 Language pack interface · T2.02 Python pack: uv, ruff, mypy, pytest · T2.03 TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright · T2.04 Several packs in one repository
-- **E2.2 Setup wizard:** T2.05 Wizard steps and their prompts · T2.06 Summary and `harness.yaml` written · T2.07 Generation of the skeleton and the harness with progress bars · T2.08 Replay from `harness.yaml` with no question · T2.09 Resume of an interrupted setup
+- **E2.2 Setup wizard:** T2.05 Wizard steps and their prompts · T2.06 Summary and `harness.yaml` written · T2.07 Generation of the skeleton and the harness with progress bars · T2.08 Replay from `harness.yaml` with no question · T2.09 Resume of an interrupted setup · T2.13 The `init` command wired end to end, with the resume
 - **E2.3 Requirements interview:** T2.10 Question catalogue of the requirements interview, functional and technical, and its coverage of SimpleERP · T2.11 Interview skill rendered for each AI coding tool, writing `INTERVIEW.md` · T2.12 Interview check, resume, and the technical answers carried into `harness.yaml`
 
 ### P3 Rules and specifications

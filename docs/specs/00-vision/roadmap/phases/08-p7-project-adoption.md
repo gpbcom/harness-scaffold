@@ -58,16 +58,16 @@ At the end of P7, a [maintainer of an existing project](../../../01-users/person
 
 ## <a id="sprints"></a>🗓️ Sprint plan
 
-Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P7 holds S18 and S19.
+Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P7 holds S19 and S20.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S18](#s18) | T7.01 Scan of an existing project · T7.02 Rules of the AI coding tool instructions · T7.03 Rules of the linter and formatter configuration · T7.04 What CI, hooks and branch protection enforce · T7.08 Screens of a running application found · T7.09 Screenshots of an existing application | The scan, three deterministic extractors and the screens | `hscaffold adopt --scan-only` (Proposed flag) on a sample project lists what it found and the rules of three sources, each with its file and line, and, on a sample web application, its screens found and photographed |
-| [S19](#s19) | T7.05 Code conventions inferred by an agent · T7.06 Review and confirmation of the proposed rules · T7.07 Installation on the adopted project, with backups · T7.10 Screen specifications drawn from the code and the screenshots | The inference, the review, the installation and the screen specifications | The [demo](#demo) of this page |
+| [S19](#s19) | T7.01 Scan of an existing project · T7.02 Rules of the AI coding tool instructions · T7.03 Rules of the linter and formatter configuration · T7.04 What CI, hooks and branch protection enforce · T7.08 Screens of a running application found · T7.09 Screenshots of an existing application | The scan, three deterministic extractors and the screens | `hscaffold adopt --scan-only` (Proposed flag) on a sample project lists what it found and the rules of three sources, each with its file and line, and, on a sample web application, its screens found and photographed |
+| [S20](#s20) | T7.05 Code conventions inferred by an agent · T7.06 Review and confirmation of the proposed rules · T7.07 Installation on the adopted project, with backups · T7.10 Screen specifications drawn from the code and the screenshots | The inference, the review, the installation and the screen specifications | The [demo](#demo) of this page |
 
-**Total: 10 tickets** (S18 6, S19 4).
+**Total: 10 tickets** (S19 6, S20 4).
 
-### <a id="s18"></a>S18: the scan, three deterministic extractors and the screens found
+### <a id="s19"></a>S19: the scan, three deterministic extractors and the screens found
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 | T7.08 Screens of a running application found | For an application that declares a graphical interface, the screens found from the routes the language packs scan and by driving the running application to each screen and state ([UC-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md), [REQ-T12-07](../../../03-technical/t12-rendering-and-capture/README.md), [BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md)). The application is started with a command given in the adoption configuration, and the key of that command is set in the ticket (Proposed). An application with no graphical interface is reported as having none | `src/hscaffold/modules/adoption/`, `src/hscaffold/packs/`, `src/hscaffold/commands/`, `tests/` | On a sample web application with three routes, the list of screens has three entries, each with its route and its states. A sample command-line project reports no graphical interface and writes nothing. Nothing is written to the application's folder |
 | T7.09 Screenshots of an existing application | A screenshot of each screen and state found, taken with test accounts and test data, per device and theme, through the capture of P3 ([UC-F10-07](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md), [BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md), [REQ-T12-02](../../../03-technical/t12-rendering-and-capture/README.md), [REQ-T12-05](../../../03-technical/t12-rendering-and-capture/README.md), [REQ-T12-06](../../../03-technical/t12-rendering-and-capture/README.md), [E-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md)). The test accounts and data are given in the adoption configuration (Proposed) and never real ones | `src/hscaffold/modules/adoption/`, `src/hscaffold/modules/specs/`, `tests/` | On the sample application, one screenshot per screen, state, device and theme exists, and taking them twice gives the same files. A run with an account marked as real refuses to start and says so. The run's outputs hold no secret ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/README.md)) |
 
-### <a id="s19"></a>S19: inference, review, installation and screen specifications
+### <a id="s20"></a>S20: inference, review, installation and screen specifications
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |

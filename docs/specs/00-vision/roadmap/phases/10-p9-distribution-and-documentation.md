@@ -52,17 +52,17 @@ At the end of P9, a [platform engineer](../../../01-users/personas/u04-platform-
 
 ## <a id="sprints"></a>🗓️ Sprint plan
 
-Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P9 holds S22, S23 and S24.
+Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P9 holds S23, S24 and S25.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S22](#s22) | T9.01 Binaries for every platform · T9.02 PyPI package · T9.03 Homebrew tap · T9.04 winget and Scoop | The four package channels | `hscaffold --version` after an install by each of the four channels, on clean machines |
-| [S23](#s23) | T9.05 Install scripts · T9.06 Checksums and signing · T9.07 One release pipeline for every channel · T9.09 Technical documentation and guides to write a pack or an adapter | The scripts, the trust checks and the one pipeline, with the technical documentation | One tag on a test repository produces every channel, with checksums |
-| [S24](#s24) | T9.08 User manual · T9.10 Documentation site published at each release · T9.11 README with the owner's logo · T9.12 Release 1.0 | Documentation published and 1.0 released | The [demo](#demo) of this page |
+| [S23](#s23) | T9.01 Binaries for every platform · T9.02 PyPI package · T9.03 Homebrew tap · T9.04 winget and Scoop | The four package channels | `hscaffold --version` after an install by each of the four channels, on clean machines |
+| [S24](#s24) | T9.05 Install scripts · T9.06 Checksums and signing · T9.07 One release pipeline for every channel · T9.09 Technical documentation and guides to write a pack or an adapter | The scripts, the trust checks and the one pipeline, with the technical documentation | One tag on a test repository produces every channel, with checksums |
+| [S25](#s25) | T9.08 User manual · T9.10 Documentation site published at each release · T9.11 README with the owner's logo · T9.12 Release 1.0 | Documentation published and 1.0 released | The [demo](#demo) of this page |
 
-**Total: 12 tickets** (S22 4, S23 4, S24 4).
+**Total: 12 tickets** (S23 4, S24 4, S25 4).
 
-### <a id="s22"></a>S22: the four package channels
+### <a id="s23"></a>S23: the four package channels
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 | T9.03 Homebrew tap | The Homebrew formula for macOS and Linux, pointing to the release binaries and their checksums ([REQ-T10-03](../../../03-technical/t10-distribution/README.md)). Where the tap repository lives is not decided (Proposed: its own repository of the project's organisation). | `packaging/` | `brew install` of the formula from the local tap on macOS and Linux runners installs the binary, `brew test` passes, and `brew audit` reports nothing. |
 | T9.04 winget and Scoop | The winget manifest and the Scoop bucket manifest for Windows, pointing to the release binary and its hash ([REQ-T10-04](../../../03-technical/t10-distribution/README.md)). | `packaging/` | `winget validate` passes on the manifest, and `scoop install` from the local bucket on a Windows runner installs a working `hscaffold`. |
 
-### <a id="s23"></a>S23: scripts, trust and the one pipeline
+### <a id="s24"></a>S24: scripts, trust and the one pipeline
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 | T9.07 One release pipeline for every channel | One workflow, started by one tag, that builds the binaries on the three systems, the PyPI package, the Homebrew formula, the winget and Scoop manifests and the install scripts, writes the checksums, and attaches or publishes each ([REQ-T10-07](../../../03-technical/t10-distribution/README.md), [D17](../../../06-decisions/distribution/d17-install-channels.md)). The publishing steps run only on a real release tag, and a dry run builds everything and publishes nothing. | `.github/workflows/`, `packaging/` | A dry run on a test tag builds every artefact and publishes none. A step that fails stops the pipeline before anything is published. The job's logs hold no credential ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/README.md)). |
 | T9.09 Technical documentation and guides to write a pack or an adapter | The technical documentation in Markdown in `docs/technical/`: the architecture, the engine, the interfaces of packs and adapters ([I-T02-01](../../../03-technical/t02-language-packs/README.md), [I-T03-01](../../../03-technical/t03-git-host-adapters/README.md), [I-T04-01](../../../03-technical/t04-project-management-adapters/README.md), [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/README.md)), and the two guides, each walking the [adapter contributor](../../../01-users/personas/u07-adapter-contributor.md) from an empty package to a registered, tested pack or adapter ([REQ-T11-04](../../../03-technical/t11-documentation/README.md), [REQ-T11-05](../../../03-technical/t11-documentation/README.md)). | `docs/technical/` | The guide's code is run by a test: a sample pack and a sample adapter written by following the guide register through the entry points and pass `tests/contracts/`. Every link of the pages resolves. |
 
-### <a id="s24"></a>S24: documentation published and 1.0
+### <a id="s25"></a>S25: documentation published and 1.0
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |

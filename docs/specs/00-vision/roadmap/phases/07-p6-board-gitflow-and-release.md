@@ -80,16 +80,16 @@ pull request, and a [product owner](../../../01-users/personas/u05-product-owner
 ## <a id="sprints"></a>🗓️ Sprint plan
 
 Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprints
-are numbered across the whole roadmap, so P6 holds S16 and S17.
+are numbered across the whole roadmap, so P6 holds S17 and S18.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S16](#s16) | T6.01 Board created from the roadmap · T6.02 Cards moved as tickets progress · T6.03 Board in the terminal · T6.04 Publish a branch with its automerge pull request · T6.08 People and their approval roles · T6.09 Claim a ticket | The board, the pull request and the claim | The board created on a sample tool, cards moving as a ticket runs, a branch published with its automerge pull request, two people named and a ticket claimed by one of them |
-| [S17](#s17) | T6.05 Branch verdicts and prune · T6.06 Release with its changelog and notes · T6.07 Customer issue forms and the approval label · T6.10 Start rule across every person's tickets · T6.11 Approvals by the people named for them · T6.12 Everyone's work in progress · T6.13 Every harness command a skill of each AI coding tool | GitFlow, release and teamwork complete, every command run from the chat | The [demo](#demo) of this page |
+| [S17](#s17) | T6.01 Board created from the roadmap · T6.02 Cards moved as tickets progress · T6.03 Board in the terminal · T6.04 Publish a branch with its automerge pull request · T6.08 People and their approval roles · T6.09 Claim a ticket | The board, the pull request and the claim | The board created on a sample tool, cards moving as a ticket runs, a branch published with its automerge pull request, two people named and a ticket claimed by one of them |
+| [S18](#s18) | T6.05 Branch verdicts and prune · T6.06 Release with its changelog and notes · T6.07 Customer issue forms and the approval label · T6.10 Start rule across every person's tickets · T6.11 Approvals by the people named for them · T6.12 Everyone's work in progress · T6.13 Every harness command a skill of each AI coding tool | GitFlow, release and teamwork complete, every command run from the chat | The [demo](#demo) of this page |
 
-**Total: 13 tickets** (S16 6, S17 7).
+**Total: 13 tickets** (S17 6, S18 7).
 
-### <a id="s16"></a>S16: the board, the pull request and the claim
+### <a id="s17"></a>S17: the board, the pull request and the claim
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ are numbered across the whole roadmap, so P6 holds S16 and S17.
 | T6.08 People and their approval roles | The people of the project and the roles that approve plans, code and releases, named in the shared configuration and matched to their Git host accounts through the adapter ([UC-F9-01](../../../02-functional/f09-team-collaboration/README.md), [UC-F9-02](../../../02-functional/f09-team-collaboration/README.md), [UC-F9-08](../../../02-functional/f09-team-collaboration/README.md), [E-F9-01](../../../02-functional/f09-team-collaboration/README.md), [E-F9-02](../../../02-functional/f09-team-collaboration/README.md), [E-F9-05](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-05](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-06](../../../02-functional/f09-team-collaboration/README.md), [REQ-T03-07](../../../03-technical/t03-git-host-adapters/README.md)). A newcomer installs, stores their own credentials and is ready with `hscaffold doctor` ([FL-F9-02](../../../02-functional/f09-team-collaboration/README.md)). The key names of the configuration are set in the ticket (Proposed) | `src/hscaffold/config/`, `src/hscaffold/adapters/git/`, `src/hscaffold/commands/`, `tests/modules/board/` | On a sample project with two people, each matched to an account of a stand-in host, `hscaffold doctor` lists both with their roles. A person who names an unknown account or an unknown role is refused with the line. Credentials and personal settings are not in the shared configuration. Tests pass on three systems |
 | T6.09 Claim a ticket | A person claims a ticket and the claim is written on the board item through the project-management adapter, so that everyone sees it ([UC-F9-03](../../../02-functional/f09-team-collaboration/README.md), [UC-F9-06](../../../02-functional/f09-team-collaboration/README.md), [E-F9-03](../../../02-functional/f09-team-collaboration/README.md), [S-F9-02](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-01](../../../02-functional/f09-team-collaboration/README.md), [BR-F9-07](../../../02-functional/f09-team-collaboration/README.md), [REQ-T04-07](../../../03-technical/t04-project-management-adapters/README.md)). A second claim on a claimed ticket is refused on the claim conflict screen. A ticket is handed over to another person, and a claim left idle is released after a set time, whose default is recorded as an assumption in the ticket (Proposed) | `src/hscaffold/modules/board/`, `src/hscaffold/adapters/pm/`, `src/hscaffold/commands/`, `tests/modules/board/` | On a stand-in tool per adapter, one person claims a ticket and the item names them. A second person's claim exits non-zero and names the first. A hand-over changes the name. With the idle time passed, the claim is released. On a tool with no assignee, the lack is reported |
 
-### <a id="s17"></a>S17: branches, release, customer issues and teamwork
+### <a id="s18"></a>S18: branches, release, customer issues and teamwork
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ are numbered across the whole roadmap, so P6 holds S16 and S17.
 
 ## <a id="demo"></a>🎤 Demo
 
-At the end of S17, a [team lead](../../../01-users/personas/u01-team-lead.md) shows, on a sample project on GitHub, then on
+At the end of S18, a [team lead](../../../01-users/personas/u01-team-lead.md) shows, on a sample project on GitHub, then on
 a second one on GitLab:
 
 1. **The board.** `hscaffold board create` creates the items of the roadmap. `hscaffold board` shows them in the terminal.

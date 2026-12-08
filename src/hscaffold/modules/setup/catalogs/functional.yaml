@@ -1,0 +1,731 @@
+version: 0.1.0.dev0
+topics:
+- id: FT-01
+  part: functional
+  title: Product and vision
+  condition: always
+  sets:
+  - project.name
+  - project.description
+  becomes:
+  - vision
+  - decision
+  questions:
+  - id: FT-01.1
+    text: What is the product's name?
+    options:
+    - label: The person's own answer, checked against existing products of the same name
+      recommended: true
+  - id: FT-01.2
+    text: What is the product, in one sentence, and its main promise?
+    options:
+    - label: The person's own answer, with a draft proposed from what they said
+      recommended: true
+  - id: FT-01.3
+    text: 'Who runs the product: its users themselves, a provider for them, or the publisher as a service?'
+    options:
+    - label: Self-hosted by its users
+      recommended: true
+    - label: run by a provider for several customers
+    - label: hosted by the publisher
+    - label: several of these
+- id: FT-02
+  part: functional
+  title: Problem, targets and today's alternatives
+  condition: always
+  sets: []
+  becomes:
+  - vision
+  questions:
+  - id: FT-02.1
+    text: Which problem does the product solve, and for whom?
+    options:
+    - label: The person's own answer
+      recommended: true
+  - id: FT-02.2
+    text: How do the targets solve it today?
+    options:
+    - label: Spreadsheets and documents
+      recommended: true
+    - label: an existing product
+    - label: several tools stitched together
+    - label: nothing
+  - id: FT-02.3
+    text: What is the size of the targets?
+    options:
+    - label: Individuals
+      recommended: true
+    - label: small teams
+    - label: small and medium organisations
+    - label: large organisations
+    - label: several of these
+- id: FT-03
+  part: functional
+  title: Objectives, measures and success criteria
+  condition: always
+  sets: []
+  becomes:
+  - vision
+  - requirement
+  - non-functional
+  questions:
+  - id: FT-03.1
+    text: What must the first version achieve?
+    options:
+    - label: Three to five measurable objectives
+      recommended: true
+    - label: one main objective
+    - label: the person's own list
+  - id: FT-03.2
+    text: How is each objective measured, and by when?
+    options:
+    - label: A number with its date
+      recommended: true
+    - label: a pilot with real users before the release
+    - label: a survey of users
+- id: FT-04
+  part: functional
+  title: Positioning and benchmark
+  condition: always
+  sets: []
+  becomes:
+  - vision
+  questions:
+  - id: FT-04.1
+    text: Which products does this one compete with?
+    options:
+    - label: A named list, benchmarked feature by feature
+      recommended: true
+    - label: kinds of product only
+    - label: none, an internal tool
+  - id: FT-04.2
+    text: What makes it different?
+    options:
+    - label: The person's own answer, from the benchmark's gaps
+      recommended: true
+- id: FT-05
+  part: functional
+  title: Licence, business model and editions
+  condition: always
+  sets:
+  - project.licence
+  becomes:
+  - vision
+  - decision
+  questions:
+  - id: FT-05.1
+    text: Which licence does the product carry?
+    options:
+    - label: Apache-2.0
+      recommended: true
+    - label: MIT
+    - label: a copyleft licence (GPL, AGPL)
+    - label: proprietary
+  - id: FT-05.2
+    text: How does it earn money, if it does?
+    options:
+    - label: Not at all
+      recommended: true
+    - label: support and services
+    - label: a hosted service
+    - label: paid extensions
+    - label: subscriptions
+  - id: FT-05.3
+    text: Is there more than one edition?
+    options:
+    - label: One edition
+      recommended: true
+    - label: an open edition and a closed hosted one (open core)
+    - label: community and enterprise editions
+  - id: FT-05.4
+    text: How do outside contributors contribute?
+    options:
+    - label: A sign-off on each commit (DCO)
+      recommended: true
+    - label: a contributor licence agreement
+    - label: no outside contributions
+- id: FT-06
+  part: functional
+  title: Users, personas and roles
+  condition: always
+  sets: []
+  becomes:
+  - persona
+  questions:
+  - id: FT-06.1
+    text: Which kinds of people use the product, inside and outside the organisation?
+    options:
+    - label: The person's own list, one persona each with goals, pains and skill level
+      recommended: true
+  - id: FT-06.2
+    text: Which outside people use it (customers, suppliers, partners)?
+    options:
+    - label: None
+      recommended: true
+    - label: through a portal of their own
+    - label: through the main application with limited rights
+  - id: FT-06.3
+    text: Which ready-made roles does it ship?
+    options:
+    - label: One role per persona
+      recommended: true
+    - label: a few broad roles
+    - label: roles defined by each customer only
+- id: FT-07
+  part: functional
+  title: Example organisations and reference scenarios
+  condition: always
+  sets: []
+  becomes:
+  - vision
+  questions:
+  - id: FT-07.1
+    text: Which example customers illustrate the product?
+    options:
+    - label: One per segment or sector, with fictional data
+      recommended: true
+    - label: one typical customer
+    - label: none
+  - id: FT-07.2
+    text: Are they used as the seeded data of the tests and mock-ups?
+    options:
+    - label: Yes, one seeded customer per example
+      recommended: true
+    - label: 'no'
+- id: FT-08
+  part: functional
+  title: Capabilities and their scope
+  condition: always
+  sets: []
+  becomes:
+  - capability
+  questions:
+  - id: FT-08.1
+    text: Which capabilities does the product hold?
+    options:
+    - label: The person's own list, grouped by what users do
+      recommended: true
+    - label: a list proposed from the personas' goals
+  - id: FT-08.2
+    text: Which are core and which are optional modules or extensions?
+    options:
+    - label: All core
+      recommended: true
+    - label: a core with optional modules
+    - label: a core with plugins
+  - id: FT-08.3
+    text: Which capabilities does each persona use?
+    options:
+    - label: Drawn from the personas and confirmed by the person
+      recommended: true
+- id: FT-09
+  part: functional
+  title: Use cases
+  condition: always
+  sets: []
+  becomes:
+  - item
+  questions:
+  - id: FT-09.1
+    text: What does each persona do in each capability?
+    options:
+    - label: A list proposed per capability, confirmed one by one
+      recommended: true
+  - id: FT-09.2
+    text: 'For each use case: its trigger, main flow, alternatives and errors?'
+    options:
+    - label: Drafted from the answers, each error a step of its own
+      recommended: true
+  - id: FT-09.3
+    text: How is each one accepted?
+    options:
+    - label: Numbered Given, When, Then criteria
+      recommended: true
+- id: FT-10
+  part: functional
+  title: Business rules
+  condition: always
+  sets: []
+  becomes:
+  - item
+  questions:
+  - id: FT-10.1
+    text: Which rules must the product always enforce?
+    options:
+    - label: The person's own list, each with its reason and its examples
+      recommended: true
+  - id: FT-10.2
+    text: May a customer change a rule, and within which limits?
+    options:
+    - label: Fixed
+      recommended: true
+    - label: configurable within limits
+    - label: configurable freely
+- id: FT-11
+  part: functional
+  title: Entities, data and their states
+  condition: always
+  sets: []
+  becomes:
+  - item
+  questions:
+  - id: FT-11.1
+    text: Which things does the product record?
+    options:
+    - label: A list drawn from the use cases, confirmed by the person
+      recommended: true
+  - id: FT-11.2
+    text: 'For each: its fields, relations and states?'
+    options:
+    - label: Drafted from the use cases
+      recommended: true
+    - label: the person's own answer
+  - id: FT-11.3
+    text: Does the product record people's personal data, places, money, files or health data?
+    options:
+    - label: One answer per kind
+      recommended: true
+    - label: each yes opens its technical topic (`TT-52`, `TT-42`, `TT-69`, `TT-39`, `TT-50`)
+- id: FT-12
+  part: functional
+  title: Flows across capabilities
+  condition: always
+  sets: []
+  becomes:
+  - item
+  questions:
+  - id: FT-12.1
+    text: Which journeys cross several capabilities or several personas?
+    options:
+    - label: A list proposed from the use cases, for example from an order to its payment
+      recommended: true
+  - id: FT-12.2
+    text: 'For each: its steps and who acts at each?'
+    options:
+    - label: Drafted from the use cases, confirmed by the person
+      recommended: true
+- id: FT-13
+  part: functional
+  title: Permissions per capability
+  condition: always
+  sets: []
+  becomes:
+  - item
+  questions:
+  - id: FT-13.1
+    text: Who may see and do what, in each capability?
+    options:
+    - label: A table of roles against actions, proposed from the personas
+      recommended: true
+  - id: FT-13.2
+    text: Are some records visible only to their owner, team or site?
+    options:
+    - label: Yes, by record rules
+      recommended: true
+    - label: no, rights by capability only
+- id: FT-14
+  part: functional
+  title: Screens, views and journeys
+  condition: gui
+  sets: []
+  becomes:
+  - item
+  questions:
+  - id: FT-14.1
+    text: Which screens does each use case need?
+    options:
+    - label: Drawn from the use cases, one screen with a variant per state
+      recommended: true
+  - id: FT-14.2
+    text: Which states does each screen have?
+    options:
+    - label: Empty, loading, filled, error and refused, plus the screen's own
+      recommended: true
+  - id: FT-14.3
+    text: Does each persona have a home or workspace?
+    options:
+    - label: Yes, built from their use cases
+      recommended: true
+    - label: one home for everyone
+  - id: FT-14.4
+    text: How are lists shown?
+    options:
+    - label: One aggregated list view per kind of record, with filters, totals and bulk actions
+      recommended: true
+    - label: simple tables
+- id: FT-15
+  part: functional
+  title: Mock-ups, devices and themes
+  condition: gui
+  sets:
+  - gui.interfaces
+  becomes:
+  - decision
+  questions:
+  - id: FT-15.1
+    text: Which graphical interfaces does the product have?
+    options:
+    - label: Web
+      recommended: true
+    - label: mobile
+    - label: desktop
+    - label: several of these
+  - id: FT-15.2
+    text: At which device sizes are screens drawn?
+    options:
+    - label: Desktop, tablet and phone
+      recommended: true
+    - label: desktop only
+    - label: phone only
+  - id: FT-15.3
+    text: Which themes?
+    options:
+    - label: Light and dark
+      recommended: true
+    - label: light only
+  - id: FT-15.4
+    text: Where do mock-ups and screenshots live?
+    options:
+    - label: Beside the screen's page in the specifications, large images in Git LFS
+      recommended: true
+    - label: in a design tool
+- id: FT-16
+  part: functional
+  title: Visual identity and tone of voice
+  condition: always
+  sets: []
+  becomes:
+  - vision
+  questions:
+  - id: FT-16.1
+    text: Which tone do texts take, and how are users addressed?
+    options:
+    - label: Plain and direct, formal address
+      recommended: true
+    - label: friendly, informal address
+    - label: the person's own
+  - id: FT-16.2
+    text: Does a logo exist?
+    condition: gui
+    options:
+    - label: Provided by the owner, a placeholder until then
+      recommended: true
+    - label: to be designed
+  - id: FT-16.3
+    text: Which primary colour, typefaces and icon set?
+    condition: gui
+    options:
+    - label: Proposed from the brand, checked for contrast
+      recommended: true
+    - label: the person's own
+- id: FT-17
+  part: functional
+  title: Notifications
+  condition: always
+  sets: []
+  becomes:
+  - item
+  questions:
+  - id: FT-17.1
+    text: Which events does each persona need to hear about?
+    options:
+    - label: Drawn from the use cases, confirmed one by one
+      recommended: true
+  - id: FT-17.2
+    text: Through which channels?
+    options:
+    - label: In the product and by email
+      recommended: true
+    - label: also push to phones
+    - label: also chat tools
+  - id: FT-17.3
+    text: May a user choose what they receive?
+    options:
+    - label: Yes, per kind and channel
+      recommended: true
+    - label: 'no'
+- id: FT-18
+  part: functional
+  title: Reports, dashboards and exports
+  condition: always
+  sets: []
+  becomes:
+  - item
+  questions:
+  - id: FT-18.1
+    text: Which reports and dashboards does each persona need?
+    options:
+    - label: Drawn from the objectives and the use cases
+      recommended: true
+  - id: FT-18.2
+    text: In which formats are they exported?
+    options:
+    - label: Spreadsheet and PDF
+      recommended: true
+    - label: spreadsheet only
+    - label: none
+- id: FT-19
+  part: functional
+  title: Integrations with outside systems
+  condition: always
+  sets: []
+  becomes:
+  - item
+  questions:
+  - id: FT-19.1
+    text: Which outside systems does the product read from or write to?
+    options:
+    - label: The person's own list, per capability
+      recommended: true
+  - id: FT-19.2
+    text: What flows between them, and who starts it?
+    options:
+    - label: Drafted per system, confirmed by the person
+      recommended: true
+- id: FT-20
+  part: functional
+  title: AI features and their autonomy
+  condition: always
+  sets: []
+  becomes:
+  - item
+  - decision
+  questions:
+  - id: FT-20.1
+    text: Does the product use AI, and for what?
+    options:
+    - label: No AI
+      recommended: true
+    - label: an assistant over the whole product
+    - label: AI features in some capabilities
+  - id: FT-20.2
+    text: May the AI act, or only propose?
+    options:
+    - label: It proposes and a person confirms every write
+      recommended: true
+    - label: it acts alone on some actions
+    - label: it acts alone
+  - id: FT-20.3
+    text: Must the product work with the AI turned off?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: FT-21
+  part: functional
+  title: Onboarding and first use
+  condition: always
+  sets: []
+  becomes:
+  - capability
+  - item
+  - vision
+  questions:
+  - id: FT-21.1
+    text: How does a new customer or user start?
+    options:
+    - label: A guided first run with ready-made settings
+      recommended: true
+    - label: an invitation by an administrator
+    - label: self sign-up
+  - id: FT-21.2
+    text: How long may it take to be working?
+    options:
+    - label: Within a day
+      recommended: true
+    - label: within a week
+    - label: the person's own
+- id: FT-22
+  part: functional
+  title: Markets, languages, currencies and countries
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  questions:
+  - id: FT-22.1
+    text: In which countries is the product used first, and later?
+    options:
+    - label: One country first, then others
+      recommended: true
+    - label: worldwide from the start
+  - id: FT-22.2
+    text: In which languages, at the first version?
+    options:
+    - label: English
+      recommended: true
+    - label: English and the first market's language
+    - label: the person's list
+  - id: FT-22.3
+    text: Which currencies?
+    options:
+    - label: One
+      recommended: true
+    - label: several, with conversion
+    - label: none
+- id: FT-23
+  part: functional
+  title: Legal and regulatory obligations of the domain
+  condition: always
+  sets: []
+  becomes:
+  - item
+  - non-functional
+  - rule
+  questions:
+  - id: FT-23.1
+    text: Which laws and standards govern the domain?
+    options:
+    - label: The person's own list, researched per country
+      recommended: true
+    - label: none known, to be researched
+  - id: FT-23.2
+    text: Which records must be kept unchanged, and for how long?
+    options:
+    - label: Drawn from the law, per kind of record (`TT-37`, `TT-38`)
+      recommended: true
+  - id: FT-23.3
+    text: Does a lawyer or an expert review the specifications before the release?
+    options:
+    - label: Yes, a checklist of the items to review
+      recommended: true
+    - label: 'no'
+  - id: FT-23.4
+    text: Does the product give advice it must limit, such as legal, medical or financial advice?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, with the limits stated and a referral to a professional
+- id: FT-24
+  part: functional
+  title: Sectors, segments and variants
+  condition: always
+  sets: []
+  becomes:
+  - item
+  questions:
+  - id: FT-24.1
+    text: Does the product serve several sectors or segments that need different behaviour?
+    options:
+    - label: No, one segment
+      recommended: true
+    - label: yes, a list
+  - id: FT-24.2
+    text: 'What does each add: capabilities, rules, data, screens?'
+    options:
+    - label: Drafted per sector, confirmed by the person
+      recommended: true
+  - id: FT-24.3
+    text: How is a sector's variant delivered?
+    options:
+    - label: As data (a pack)
+      recommended: true
+    - label: as plugins
+    - label: as configuration
+- id: FT-25
+  part: functional
+  title: Roadmap, phases and first version
+  condition: always
+  sets: []
+  becomes:
+  - vision
+  questions:
+  - id: FT-25.1
+    text: What is in the first version?
+    options:
+    - label: Every capability
+      recommended: true
+    - label: a core set first
+    - label: the person's own list
+  - id: FT-25.2
+    text: In which order are capabilities built?
+    options:
+    - label: The foundations first, then by dependency
+      recommended: true
+    - label: by value to users
+    - label: the person's own
+  - id: FT-25.3
+    text: Which pace and dates?
+    options:
+    - label: Open until the team is known
+      recommended: true
+    - label: a date per phase
+- id: FT-26
+  part: functional
+  title: Out of scope
+  condition: always
+  sets: []
+  becomes:
+  - capability
+  - vision
+  questions:
+  - id: FT-26.1
+    text: What will the product never do?
+    options:
+    - label: The person's own list, with a reason each
+      recommended: true
+  - id: FT-26.2
+    text: What is left to later versions?
+    options:
+    - label: The person's own list
+      recommended: true
+- id: FT-27
+  part: functional
+  title: Glossary and naming
+  condition: always
+  sets: []
+  becomes:
+  - vision
+  - decision
+  questions:
+  - id: FT-27.1
+    text: Which words of the domain need one meaning?
+    options:
+    - label: Drawn from the answers, confirmed term by term
+      recommended: true
+  - id: FT-27.2
+    text: Is one wording used for one thing everywhere, in screens, documents and specifications?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: FT-28
+  part: functional
+  title: Precedence, reviews and open points
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  questions:
+  - id: FT-28.1
+    text: When two pages disagree, which wins?
+    options:
+    - label: Decisions, then business rules, then use cases, then the rest
+      recommended: true
+    - label: the most recent page
+  - id: FT-28.2
+    text: Who confirms the proposals, and how are open points tracked?
+    options:
+    - label: The owner, with one question page per open point and a waiting list
+      recommended: true
+    - label: each capability's owner
+- id: FT-29
+  part: functional
+  title: What the existing product already does
+  condition: existing
+  sets: []
+  becomes:
+  - item
+  questions:
+  - id: FT-29.1
+    text: Are the capabilities found in the code the right list?
+    options:
+    - label: Confirm the list
+      recommended: true
+    - label: correct it
+  - id: FT-29.2
+    text: Is all of the existing code to be specified, or only what changes from now?
+    options:
+    - label: Everything, by retro-specs
+      recommended: true
+    - label: only new and changed code

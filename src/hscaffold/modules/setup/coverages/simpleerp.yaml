@@ -1,0 +1,3182 @@
+checked-against: '2026-12-03'
+rows:
+- topic: 'Technical capabilities: index and page shape'
+  group: 1
+  source: docs/specs/03-technical/README.md
+  covered-by:
+  - TT-22
+- topic: T1 Companies and data isolation (capability)
+  group: 1
+  source: docs/specs/03-technical/t01-companies-and-data-isolation/README.md
+  covered-by:
+  - TT-29
+- topic: REQ-T01-01 A database, bucket and vector collection per company
+  group: 1
+  source: docs/specs/03-technical/t01-companies-and-data-isolation/requirements/req-t01-01-company-stores.md
+  covered-by:
+  - TT-29
+  - TT-34
+- topic: REQ-T01-02 The company context at every layer
+  group: 1
+  source: docs/specs/03-technical/t01-companies-and-data-isolation/requirements/req-t01-02-company-context-everywhere.md
+  covered-by:
+  - TT-29
+- topic: REQ-T01-03 Provider access visible and audited
+  group: 1
+  source: docs/specs/03-technical/t01-companies-and-data-isolation/requirements/req-t01-03-provider-access-visible.md
+  covered-by:
+  - TT-29
+  - TT-37
+  - TT-50
+- topic: REQ-T01-04 A dedicated namespace or cluster when needed
+  group: 1
+  source: docs/specs/03-technical/t01-companies-and-data-isolation/requirements/req-t01-04-dedicated-plans.md
+  covered-by:
+  - TT-29
+  - TT-58
+- topic: REQ-T01-05 Copies and scenario overlays isolated
+  group: 1
+  source: docs/specs/03-technical/t01-companies-and-data-isolation/requirements/req-t01-05-copies-and-overlays.md
+  covered-by:
+  - TT-43
+  - TT-29
+- topic: REQ-T01-06 A company created from a template in under a minute
+  group: 1
+  source: docs/specs/03-technical/t01-companies-and-data-isolation/requirements/req-t01-06-company-from-template.md
+  covered-by:
+  - TT-29
+- topic: REQ-T01-07 A whole company exported or deleted
+  group: 1
+  source: docs/specs/03-technical/t01-companies-and-data-isolation/requirements/req-t01-07-company-export-and-deletion.md
+  covered-by:
+  - TT-29
+  - TT-38
+- topic: REQ-T01-08 The analytics store kept apart and erasable
+  group: 1
+  source: docs/specs/03-technical/t01-companies-and-data-isolation/requirements/req-t01-08-analytics-store-isolated.md
+  covered-by:
+  - TT-40
+  - TT-38
+- topic: T2 Identity and access engine (capability)
+  group: 1
+  source: docs/specs/03-technical/t02-identity-and-access/README.md
+  covered-by:
+  - TT-47
+  - TT-48
+- topic: REQ-T02-01 Keycloak for every user
+  group: 1
+  source: docs/specs/03-technical/t02-identity-and-access/requirements/req-t02-01-keycloak-sign-in.md
+  covered-by:
+  - TT-47
+- topic: REQ-T02-02 Rights as policies in one library
+  group: 1
+  source: docs/specs/03-technical/t02-identity-and-access/requirements/req-t02-02-policies-one-library.md
+  covered-by:
+  - TT-48
+- topic: REQ-T02-03 Scoped, short-lived tokens
+  group: 1
+  source: docs/specs/03-technical/t02-identity-and-access/requirements/req-t02-03-scoped-tokens.md
+  covered-by:
+  - TT-48
+- topic: REQ-T02-04 Sessions revoked on deactivation
+  group: 1
+  source: docs/specs/03-technical/t02-identity-and-access/requirements/req-t02-04-sessions-revoked.md
+  covered-by:
+  - TT-47
+- topic: REQ-T02-05 Service accounts, least privilege
+  group: 1
+  source: docs/specs/03-technical/t02-identity-and-access/requirements/req-t02-05-service-accounts.md
+  covered-by:
+  - TT-47
+  - TT-48
+- topic: REQ-T02-06 Every refusal audited
+  group: 1
+  source: docs/specs/03-technical/t02-identity-and-access/requirements/req-t02-06-refusals-audited.md
+  covered-by:
+  - TT-48
+  - TT-37
+- topic: REQ-T02-07 Office suites' identity federated
+  group: 1
+  source: docs/specs/03-technical/t02-identity-and-access/requirements/req-t02-07-suite-federation.md
+  covered-by:
+  - TT-47
+  - TT-46
+- topic: T3 Audit trail (capability)
+  group: 1
+  source: docs/specs/03-technical/t03-audit-trail/README.md
+  covered-by:
+  - TT-37
+- topic: REQ-T03-01 Every action recorded
+  group: 1
+  source: docs/specs/03-technical/t03-audit-trail/requirements/req-t03-01-everything-recorded.md
+  covered-by:
+  - TT-37
+- topic: REQ-T03-02 Inalterable, hash-chained
+  group: 1
+  source: docs/specs/03-technical/t03-audit-trail/requirements/req-t03-02-hash-chained.md
+  covered-by:
+  - TT-37
+- topic: REQ-T03-03 Kept as the law says, erasable where it must
+  group: 1
+  source: docs/specs/03-technical/t03-audit-trail/requirements/req-t03-03-retention-and-erasure.md
+  covered-by:
+  - TT-37
+  - TT-38
+  - FT-23
+- topic: REQ-T03-04 AI and agent actions in full
+  group: 1
+  source: docs/specs/03-technical/t03-audit-trail/requirements/req-t03-04-ai-actions.md
+  covered-by:
+  - TT-37
+  - TT-54
+- topic: REQ-T03-05 Searchable and exportable
+  group: 1
+  source: docs/specs/03-technical/t03-audit-trail/requirements/req-t03-05-search-and-export.md
+  covered-by:
+  - TT-37
+- topic: REQ-T03-06 IT provider sessions shown
+  group: 1
+  source: docs/specs/03-technical/t03-audit-trail/requirements/req-t03-06-provider-sessions.md
+  covered-by:
+  - TT-37
+  - TT-50
+  - TT-63
+- topic: T4 Plugin runtime (capability)
+  group: 1
+  source: docs/specs/03-technical/t04-plugin-runtime/README.md
+  covered-by:
+  - TT-31
+- topic: REQ-T04-01 Sandbox by trust level
+  group: 1
+  source: docs/specs/03-technical/t04-plugin-runtime/requirements/req-t04-01-sandbox-by-trust.md
+  covered-by:
+  - TT-31
+- topic: REQ-T04-02 Only the public API
+  group: 1
+  source: docs/specs/03-technical/t04-plugin-runtime/requirements/req-t04-02-public-api-only.md
+  covered-by:
+  - TT-31
+  - TT-44
+- topic: REQ-T04-03 One click on or off
+  group: 1
+  source: docs/specs/03-technical/t04-plugin-runtime/requirements/req-t04-03-module-registry.md
+  covered-by:
+  - TT-31
+- topic: REQ-T04-04 Signed packages only
+  group: 1
+  source: docs/specs/03-technical/t04-plugin-runtime/requirements/req-t04-04-signed-packages.md
+  covered-by:
+  - TT-31
+  - TT-51
+- topic: REQ-T04-05 Migrations per plugin
+  group: 1
+  source: docs/specs/03-technical/t04-plugin-runtime/requirements/req-t04-05-plugin-migrations.md
+  covered-by:
+  - TT-31
+  - TT-35
+- topic: REQ-T04-06 Declared screens
+  group: 1
+  source: docs/specs/03-technical/t04-plugin-runtime/requirements/req-t04-06-declared-screens.md
+  covered-by:
+  - TT-31
+  - TT-73
+- topic: REQ-T04-07 Limits and metering per plugin
+  group: 1
+  source: docs/specs/03-technical/t04-plugin-runtime/requirements/req-t04-07-plugin-limits.md
+  covered-by:
+  - TT-31
+  - TT-64
+- topic: REQ-T04-08 Planning and calculation workers
+  group: 1
+  source: docs/specs/03-technical/t04-plugin-runtime/requirements/req-t04-08-planning-and-calculation-workers.md
+  covered-by:
+  - TT-33
+- topic: T5 API and webhooks (capability)
+  group: 1
+  source: docs/specs/03-technical/t05-api-and-webhooks/README.md
+  covered-by:
+  - TT-44
+  - TT-32
+- topic: REQ-T05-01 REST with OpenAPI behind one gateway
+  group: 1
+  source: docs/specs/03-technical/t05-api-and-webhooks/requirements/req-t05-01-rest-openapi.md
+  covered-by:
+  - TT-44
+- topic: REQ-T05-02 Paging, filters, idempotency
+  group: 1
+  source: docs/specs/03-technical/t05-api-and-webhooks/requirements/req-t05-02-paging-and-idempotency.md
+  covered-by:
+  - TT-44
+- topic: REQ-T05-03 problem+json errors
+  group: 1
+  source: docs/specs/03-technical/t05-api-and-webhooks/requirements/req-t05-03-problem-json.md
+  covered-by:
+  - TT-44
+  - TT-05
+- topic: REQ-T05-04 Signed webhooks
+  group: 1
+  source: docs/specs/03-technical/t05-api-and-webhooks/requirements/req-t05-04-signed-webhooks.md
+  covered-by:
+  - TT-32
+- topic: REQ-T05-05 Contracts tested
+  group: 1
+  source: docs/specs/03-technical/t05-api-and-webhooks/requirements/req-t05-05-contract-tests.md
+  covered-by:
+  - TT-44
+  - TT-71
+- topic: REQ-T05-06 Rate limits
+  group: 1
+  source: docs/specs/03-technical/t05-api-and-webhooks/requirements/req-t05-06-rate-limits.md
+  covered-by:
+  - TT-44
+  - TT-50
+- topic: REQ-T05-07 Offline devices and sync
+  group: 1
+  source: docs/specs/03-technical/t05-api-and-webhooks/requirements/req-t05-07-offline-devices-and-sync.md
+  covered-by:
+  - TT-75
+- topic: T6 MCP and A2A gateway (capability)
+  group: 1
+  source: docs/specs/03-technical/t06-mcp-and-a2a-gateway/README.md
+  covered-by:
+  - TT-45
+- topic: REQ-T06-01 One MCP endpoint, pods per domain
+  group: 1
+  source: docs/specs/03-technical/t06-mcp-and-a2a-gateway/requirements/req-t06-01-mcp-endpoint-pods.md
+  covered-by:
+  - TT-45
+  - TT-27
+- topic: REQ-T06-02 Tools from OpenAPI, tool search
+  group: 1
+  source: docs/specs/03-technical/t06-mcp-and-a2a-gateway/requirements/req-t06-02-tools-from-openapi.md
+  covered-by:
+  - TT-45
+  - TT-44
+- topic: REQ-T06-03 Writes confirmed
+  group: 1
+  source: docs/specs/03-technical/t06-mcp-and-a2a-gateway/requirements/req-t06-03-writes-confirmed.md
+  covered-by:
+  - TT-45
+  - FT-20
+- topic: REQ-T06-04 A2A agents per domain
+  group: 1
+  source: docs/specs/03-technical/t06-mcp-and-a2a-gateway/requirements/req-t06-04-a2a-agents.md
+  covered-by:
+  - TT-45
+- topic: REQ-T06-05 Outside servers and agents allow-listed
+  group: 1
+  source: docs/specs/03-technical/t06-mcp-and-a2a-gateway/requirements/req-t06-05-outside-allow-listed.md
+  covered-by:
+  - TT-45
+- topic: REQ-T06-06 Every call audited and metered
+  group: 1
+  source: docs/specs/03-technical/t06-mcp-and-a2a-gateway/requirements/req-t06-06-audited-and-metered.md
+  covered-by:
+  - TT-45
+  - TT-37
+  - TT-64
+- topic: REQ-T06-07 GitHub tools for the DevOps agents
+  group: 1
+  source: docs/specs/03-technical/t06-mcp-and-a2a-gateway/requirements/req-t06-07-github-tools.md
+  covered-by:
+  - TT-56
+  - TT-10
+- topic: T7 AI providers and models (capability)
+  group: 1
+  source: docs/specs/03-technical/t07-ai-providers-and-models/README.md
+  covered-by:
+  - TT-53
+- topic: REQ-T07-01 One AI gateway
+  group: 1
+  source: docs/specs/03-technical/t07-ai-providers-and-models/requirements/req-t07-01-one-gateway.md
+  covered-by:
+  - TT-53
+- topic: REQ-T07-02 The gateway speaks Claude's Messages API
+  group: 1
+  source: docs/specs/03-technical/t07-ai-providers-and-models/requirements/req-t07-02-messages-api.md
+  covered-by:
+  - TT-53
+- topic: REQ-T07-03 Metering, masking, tracing, fallback
+  group: 1
+  source: docs/specs/03-technical/t07-ai-providers-and-models/requirements/req-t07-03-meter-mask-trace.md
+  covered-by:
+  - TT-53
+  - TT-52
+  - TT-62
+  - TT-64
+- topic: REQ-T07-04 Speech and embeddings local by default
+  group: 1
+  source: docs/specs/03-technical/t07-ai-providers-and-models/requirements/req-t07-04-speech-and-embeddings.md
+  covered-by:
+  - TT-53
+- topic: REQ-T07-05 Evaluation sets gate releases
+  group: 1
+  source: docs/specs/03-technical/t07-ai-providers-and-models/requirements/req-t07-05-evaluation-sets.md
+  covered-by:
+  - TT-54
+- topic: REQ-T07-06 Versioned prompts, policy outside
+  group: 1
+  source: docs/specs/03-technical/t07-ai-providers-and-models/requirements/req-t07-06-prompts-and-policy.md
+  covered-by:
+  - TT-54
+- topic: REQ-T07-07 Any model, listed
+  group: 1
+  source: docs/specs/03-technical/t07-ai-providers-and-models/requirements/req-t07-07-any-model-listed.md
+  covered-by:
+  - TT-53
+  - TT-51
+- topic: REQ-T07-08 Every managed LLM through LangChain-type calls
+  group: 1
+  source: docs/specs/03-technical/t07-ai-providers-and-models/requirements/req-t07-08-every-managed-llm.md
+  covered-by:
+  - TT-53
+- topic: T8 RAG platform (Milvus) (capability)
+  group: 1
+  source: docs/specs/03-technical/t08-rag-platform/README.md
+  covered-by:
+  - TT-55
+- topic: REQ-T08-01 Milvus collections
+  group: 1
+  source: docs/specs/03-technical/t08-rag-platform/requirements/req-t08-01-milvus-collections.md
+  covered-by:
+  - TT-55
+  - TT-34
+- topic: REQ-T08-02 Rights at query time
+  group: 1
+  source: docs/specs/03-technical/t08-rag-platform/requirements/req-t08-02-rights-at-query.md
+  covered-by:
+  - TT-55
+  - TT-48
+- topic: REQ-T08-03 Changes and erasures followed
+  group: 1
+  source: docs/specs/03-technical/t08-rag-platform/requirements/req-t08-03-changes-followed.md
+  covered-by:
+  - TT-55
+  - TT-38
+- topic: REQ-T08-04 Hybrid search on CPU
+  group: 1
+  source: docs/specs/03-technical/t08-rag-platform/requirements/req-t08-04-hybrid-search.md
+  covered-by:
+  - TT-55
+- topic: REQ-T08-05 Index rebuild
+  group: 1
+  source: docs/specs/03-technical/t08-rag-platform/requirements/req-t08-05-index-rebuild.md
+  covered-by:
+  - TT-55
+- topic: REQ-T08-06 Retrieval quality measured
+  group: 1
+  source: docs/specs/03-technical/t08-rag-platform/requirements/req-t08-06-retrieval-quality.md
+  covered-by:
+  - TT-55
+  - TT-54
+- topic: T9 Install, backups and updates (capability)
+  group: 1
+  source: docs/specs/03-technical/t09-install-backups-and-updates/README.md
+  covered-by:
+  - TT-57
+  - TT-58
+  - TT-60
+  - TT-61
+- topic: REQ-T09-01 Fully CNCF
+  group: 1
+  source: docs/specs/03-technical/t09-install-backups-and-updates/requirements/req-t09-01-fully-cncf.md
+  covered-by:
+  - TT-58
+- topic: REQ-T09-02 Compose and Helm everywhere
+  group: 1
+  source: docs/specs/03-technical/t09-install-backups-and-updates/requirements/req-t09-02-compose-and-helm.md
+  covered-by:
+  - TT-57
+- topic: REQ-T09-03 The laptop profile within 8 GB
+  group: 1
+  source: docs/specs/03-technical/t09-install-backups-and-updates/requirements/req-t09-03-laptop-profile.md
+  covered-by:
+  - TT-57
+  - TT-65
+- topic: 'REQ-T09-04 Backups: RPO 15 minutes, RTO 4 hours'
+  group: 1
+  source: docs/specs/03-technical/t09-install-backups-and-updates/requirements/req-t09-04-backups-targets.md
+  covered-by:
+  - TT-60
+- topic: REQ-T09-05 Upgrades on a copy, rollback
+  group: 1
+  source: docs/specs/03-technical/t09-install-backups-and-updates/requirements/req-t09-05-safe-upgrades.md
+  covered-by:
+  - TT-61
+- topic: REQ-T09-06 GitOps for hosted clusters
+  group: 1
+  source: docs/specs/03-technical/t09-install-backups-and-updates/requirements/req-t09-06-gitops.md
+  covered-by:
+  - TT-58
+- topic: REQ-T09-07 Read-only namespace access
+  group: 1
+  source: docs/specs/03-technical/t09-install-backups-and-updates/requirements/req-t09-07-read-only-namespace-access.md
+  covered-by:
+  - TT-63
+  - TT-56
+- topic: REQ-T09-08 A Terraform project for OVHcloud and Scaleway
+  group: 1
+  source: docs/specs/03-technical/t09-install-backups-and-updates/requirements/req-t09-08-terraform-ovhcloud-scaleway.md
+  covered-by:
+  - TT-58
+- topic: T10 Translations and notifications (capability)
+  group: 1
+  source: docs/specs/03-technical/t10-translations-and-notifications/README.md
+  covered-by:
+  - TT-69
+  - TT-70
+- topic: REQ-T10-01 Translation catalogues reviewed
+  group: 1
+  source: docs/specs/03-technical/t10-translations-and-notifications/requirements/req-t10-01-translation-catalogues.md
+  covered-by:
+  - TT-69
+- topic: REQ-T10-02 Legal documents exact
+  group: 1
+  source: docs/specs/03-technical/t10-translations-and-notifications/requirements/req-t10-02-legal-documents-exact.md
+  covered-by:
+  - TT-69
+  - FT-23
+- topic: REQ-T10-03 Money as exact decimals
+  group: 1
+  source: docs/specs/03-technical/t10-translations-and-notifications/requirements/req-t10-03-money-decimals.md
+  covered-by:
+  - TT-69
+  - TT-35
+- topic: REQ-T10-04 One notification service
+  group: 1
+  source: docs/specs/03-technical/t10-translations-and-notifications/requirements/req-t10-04-one-notification-service.md
+  covered-by:
+  - TT-70
+- topic: REQ-T10-05 From events, grouped
+  group: 1
+  source: docs/specs/03-technical/t10-translations-and-notifications/requirements/req-t10-05-events-to-digests.md
+  covered-by:
+  - TT-70
+  - TT-32
+- topic: REQ-T10-06 Mail delivery records checked
+  group: 1
+  source: docs/specs/03-technical/t10-translations-and-notifications/requirements/req-t10-06-mail-records.md
+  covered-by:
+  - TT-70
+- topic: T11 Legal corpora (capability)
+  group: 1
+  source: docs/specs/03-technical/t11-legal-corpora/README.md
+  covered-by:
+  - TT-41
+- topic: REQ-T11-01 Signed, versioned packs
+  group: 1
+  source: docs/specs/03-technical/t11-legal-corpora/requirements/req-t11-01-signed-packs.md
+  covered-by:
+  - TT-41
+- topic: REQ-T11-02 One rules library by date
+  group: 1
+  source: docs/specs/03-technical/t11-legal-corpora/requirements/req-t11-02-rules-library.md
+  covered-by:
+  - TT-41
+- topic: REQ-T11-03 Law ingested and versioned
+  group: 1
+  source: docs/specs/03-technical/t11-legal-corpora/requirements/req-t11-03-law-ingestion.md
+  covered-by:
+  - TT-41
+- topic: REQ-T11-04 Changes flag rules
+  group: 1
+  source: docs/specs/03-technical/t11-legal-corpora/requirements/req-t11-04-change-flags.md
+  covered-by:
+  - TT-41
+- topic: REQ-T11-05 Community packs reviewed
+  group: 1
+  source: docs/specs/03-technical/t11-legal-corpora/requirements/req-t11-05-community-packs.md
+  covered-by:
+  - TT-41
+- topic: REQ-T11-06 Rules tested per date
+  group: 1
+  source: docs/specs/03-technical/t11-legal-corpora/requirements/req-t11-06-tests-per-date.md
+  covered-by:
+  - TT-41
+  - TT-71
+- topic: T12 Connectors and scrapers (capability)
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/README.md
+  covered-by:
+  - TT-46
+- topic: REQ-T12-01 Connector catalogue
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-01-connector-catalogue.md
+  covered-by:
+  - TT-46
+- topic: REQ-T12-02 Static workflow mode
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-02-static-workflow-mode.md
+  covered-by:
+  - TT-46
+  - TT-33
+- topic: REQ-T12-03 Agentic mode
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-03-agentic-mode.md
+  covered-by:
+  - TT-46
+  - TT-56
+- topic: REQ-T12-04 One action contract
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-04-one-action-contract.md
+  covered-by:
+  - TT-46
+- topic: REQ-T12-05 Browser automation for tools without an API
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-05-browser-automation.md
+  covered-by:
+  - TT-46
+- topic: REQ-T12-06 Scraper and connector factory
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-06-scraper-factory.md
+  covered-by:
+  - TT-46
+- topic: REQ-T12-07 Fetch ladder
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-07-fetch-ladder.md
+  covered-by:
+  - TT-46
+- topic: REQ-T12-08 Credentials stored safely
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-08-credential-vault.md
+  covered-by:
+  - TT-49
+- topic: REQ-T12-09 Sandbox for connectors and generated code
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-09-sandbox-isolation.md
+  covered-by:
+  - TT-46
+  - TT-43
+- topic: REQ-T12-10 Audit and evidence
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-10-audit-and-evidence.md
+  covered-by:
+  - TT-46
+  - TT-37
+- topic: REQ-T12-11 Health and drift
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-11-health-and-drift.md
+  covered-by:
+  - TT-46
+  - TT-62
+- topic: REQ-T12-12 Lawful collection
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-12-lawful-collection.md
+  covered-by:
+  - TT-46
+  - FT-23
+- topic: REQ-T12-13 Target discovery
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-13-target-discovery.md
+  covered-by:
+  - TT-46
+- topic: REQ-T12-14 Every connector in the fewest steps
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-14-fewest-steps.md
+  covered-by:
+  - TT-46
+- topic: REQ-T12-15 Office suites' full APIs
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-15-office-suites-api.md
+  covered-by:
+  - TT-46
+  - FT-19
+- topic: REQ-T12-16 The default 25 CRM and 25 ATS
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-16-fifty-ats-crm.md
+  covered-by:
+  - TT-46
+  - FT-19
+- topic: REQ-T12-17 Connector contract tests daily
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-17-contract-tests-daily.md
+  covered-by:
+  - TT-46
+  - TT-71
+- topic: REQ-T12-18 Meeting capture
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-18-meeting-capture.md
+  covered-by:
+  - TT-46
+  - TT-39
+  - TT-52
+- topic: REQ-T12-19 E-invoicing platform connectors
+  group: 1
+  source: docs/specs/03-technical/t12-connectors-and-scrapers/requirements/req-t12-19-e-invoicing-platforms.md
+  covered-by:
+  - TT-46
+  - FT-23
+- topic: T13 Maps and geodata (capability)
+  group: 1
+  source: docs/specs/03-technical/t13-maps-and-geodata/README.md
+  covered-by:
+  - TT-42
+- topic: REQ-T13-01 Self-hosted map tiles
+  group: 1
+  source: docs/specs/03-technical/t13-maps-and-geodata/requirements/req-t13-01-self-hosted-tiles.md
+  covered-by:
+  - TT-42
+- topic: REQ-T13-02 Geocoding of every address
+  group: 1
+  source: docs/specs/03-technical/t13-maps-and-geodata/requirements/req-t13-02-geocoding.md
+  covered-by:
+  - TT-42
+- topic: REQ-T13-03 Routing and travel times
+  group: 1
+  source: docs/specs/03-technical/t13-maps-and-geodata/requirements/req-t13-03-routing.md
+  covered-by:
+  - TT-42
+- topic: REQ-T13-04 Areas and outlines (plots, zones)
+  group: 1
+  source: docs/specs/03-technical/t13-maps-and-geodata/requirements/req-t13-04-areas-and-outlines.md
+  covered-by:
+  - TT-42
+- topic: 'REQ-T13-05 Live positions: ingest, pause, retention'
+  group: 1
+  source: docs/specs/03-technical/t13-maps-and-geodata/requirements/req-t13-05-live-positions.md
+  covered-by:
+  - TT-42
+  - TT-52
+- topic: REQ-T13-06 Map queries respect permissions
+  group: 1
+  source: docs/specs/03-technical/t13-maps-and-geodata/requirements/req-t13-06-map-queries-respect-permissions.md
+  covered-by:
+  - TT-42
+  - TT-48
+- topic: REQ-T13-07 Scheduling engine
+  group: 1
+  source: docs/specs/03-technical/t13-maps-and-geodata/requirements/req-t13-07-scheduling-engine.md
+  covered-by:
+  - TT-33
+  - TT-42
+- topic: REQ-T13-08 Floor and venue plans
+  group: 1
+  source: docs/specs/03-technical/t13-maps-and-geodata/requirements/req-t13-08-floor-and-venue-plans.md
+  covered-by:
+  - TT-42
+- topic: Technical challenges from the functional side (index)
+  group: 1
+  source: docs/specs/03-technical/challenges/README.md
+  covered-by:
+  - TT-22
+- topic: TC-01 Isolation of companies at every layer
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-01-isolation-at-every-layer.md
+  covered-by:
+  - TT-29
+- topic: TC-02 Modules switched on in one click, and a plugin-first core
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-02-modules-and-plugins-at-runtime.md
+  covered-by:
+  - TT-31
+- topic: TC-03 No-code configuration against schema and upgrades
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-03-no-code-configuration-and-schema.md
+  covered-by:
+  - TT-30
+- topic: TC-04 The country pack as a versioned rule engine
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-04-country-pack-rule-engine.md
+  covered-by:
+  - TT-41
+- topic: TC-05 Records that must never change, and those that must be erased
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-05-inalterable-and-certified-records.md
+  covered-by:
+  - TT-37
+  - TT-38
+- topic: TC-06 Offline devices and synchronisation
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-06-offline-devices-and-sync.md
+  covered-by:
+  - TT-75
+- topic: TC-07 The AI assistant can do everything, within the user's rights
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-07-ai-everywhere-within-rights.md
+  covered-by:
+  - TT-45
+  - TT-48
+  - FT-20
+- topic: TC-08 Search and RAG that respect rights and erasure
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-08-permission-aware-search.md
+  covered-by:
+  - TT-55
+- topic: TC-09 Local AI without a graphics card
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-09-local-ai-without-a-graphics-card.md
+  covered-by:
+  - TT-53
+- topic: TC-10 Capturing meetings on outside platforms
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-10-meeting-capture.md
+  covered-by:
+  - TT-46
+  - TT-39
+  - TT-52
+- topic: TC-11 Connectors, scrapers and the outside world
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-11-connectors-and-generated-scrapers.md
+  covered-by:
+  - TT-46
+- topic: TC-12 Code written by an AI, running in production
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-12-generated-code-in-production.md
+  covered-by:
+  - TT-56
+  - TT-31
+- topic: TC-13 Hosted operations helped by an AI
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-13-operations-run-by-an-ai.md
+  covered-by:
+  - TT-56
+  - TT-63
+- topic: TC-14 Planning and calculation engines
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-14-planning-and-calculation-engines.md
+  covered-by:
+  - TT-33
+- topic: TC-15 Large lists, reports and dashboards
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-15-large-data-reports-and-lists.md
+  covered-by:
+  - TT-40
+- topic: TC-16 Files, media and archives
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-16-files-media-and-archives.md
+  covered-by:
+  - TT-39
+- topic: TC-17 Security and compliance profiles
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-17-security-and-compliance-profiles.md
+  covered-by:
+  - TT-50
+- topic: TC-18 Install, upgrade and migrate without a consultant
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-18-install-upgrade-and-migrate.md
+  covered-by:
+  - TT-57
+  - TT-61
+  - TT-36
+- topic: TC-19 Languages, currencies and countries
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-19-languages-currencies-and-countries.md
+  covered-by:
+  - TT-69
+  - FT-22
+- topic: TC-20 Testing a very wide product
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-20-testing-a-very-wide-product.md
+  covered-by:
+  - TT-71
+- topic: TC-21 Metering every paid call, and stopping on a budget
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-21-metering-every-paid-call.md
+  covered-by:
+  - TT-64
+- topic: TC-22 Simulating the whole company on copies
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-22-simulation-on-copies.md
+  covered-by:
+  - TT-43
+  - TT-28
+- topic: TC-23 Many connectors, connected in few steps, kept working
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-23-many-connectors-few-steps.md
+  covered-by:
+  - TT-46
+- topic: TC-24 Agents that read production and write code
+  group: 1
+  source: docs/specs/03-technical/challenges/tc-24-agents-on-code-and-production.md
+  covered-by:
+  - TT-56
+- topic: Non-functional requirements
+  group: 2
+  source: docs/specs/05-non-functional/README.md
+  covered-by:
+  - TT-22
+- topic: Accessibility
+  group: 2
+  source: docs/specs/05-non-functional/accessibility.md
+  covered-by:
+  - TT-68
+- topic: AI governance
+  group: 2
+  source: docs/specs/05-non-functional/ai-governance.md
+  covered-by:
+  - TT-54
+  - FT-20
+  - FT-23
+- topic: Availability
+  group: 2
+  source: docs/specs/05-non-functional/availability.md
+  covered-by:
+  - TT-67
+  - TT-75
+- topic: Backups
+  group: 2
+  source: docs/specs/05-non-functional/backups.md
+  covered-by:
+  - TT-60
+- topic: Data isolation
+  group: 2
+  source: docs/specs/05-non-functional/data-isolation.md
+  covered-by:
+  - TT-29
+- topic: Data retention
+  group: 2
+  source: docs/specs/05-non-functional/data-retention.md
+  covered-by:
+  - TT-38
+- topic: E-invoicing platforms
+  group: 2
+  source: docs/specs/05-non-functional/e-invoicing-platforms.md
+  covered-by:
+  - TT-46
+  - TT-41
+  - FT-23
+- topic: Installation
+  group: 2
+  source: docs/specs/05-non-functional/installation.md
+  covered-by:
+  - TT-57
+  - TT-53
+- topic: Legal advice limits
+  group: 2
+  source: docs/specs/05-non-functional/legal-advice-limits.md
+  covered-by:
+  - FT-23
+  - TT-54
+- topic: Legal rules in France
+  group: 2
+  source: docs/specs/05-non-functional/legal-france.md
+  covered-by:
+  - FT-23
+  - TT-41
+- topic: Localisation
+  group: 2
+  source: docs/specs/05-non-functional/localisation.md
+  covered-by:
+  - TT-69
+  - FT-22
+- topic: Meeting assistant benchmark
+  group: 2
+  source: docs/specs/05-non-functional/meeting-assistant-benchmark.md
+  covered-by:
+  - FT-04
+  - TT-54
+- topic: Meeting recording
+  group: 2
+  source: docs/specs/05-non-functional/meeting-recording.md
+  covered-by:
+  - TT-52
+  - FT-23
+- topic: Observability
+  group: 2
+  source: docs/specs/05-non-functional/observability.md
+  covered-by:
+  - TT-62
+- topic: Performance
+  group: 2
+  source: docs/specs/05-non-functional/performance.md
+  covered-by:
+  - TT-65
+- topic: Privacy and GDPR
+  group: 2
+  source: docs/specs/05-non-functional/privacy-gdpr.md
+  covered-by:
+  - TT-52
+  - TT-38
+- topic: Scalability
+  group: 2
+  source: docs/specs/05-non-functional/scalability.md
+  covered-by:
+  - TT-66
+- topic: Sector technical standards
+  group: 2
+  source: docs/specs/05-non-functional/sector-technical-standards.md
+  covered-by:
+  - TT-41
+  - FT-24
+- topic: Security
+  group: 2
+  source: docs/specs/05-non-functional/security.md
+  covered-by:
+  - TT-50
+  - TT-47
+  - TT-49
+- topic: Updates
+  group: 2
+  source: docs/specs/05-non-functional/updates.md
+  covered-by:
+  - TT-61
+- topic: D32 Several locations per company
+  group: 3
+  source: docs/specs/06-decisions/technical/d32-several-locations.md
+  covered-by:
+  - FT-11
+  - TT-29
+- topic: D55 How users get an account
+  group: 3
+  source: docs/specs/06-decisions/technical/d55-user-onboarding.md
+  covered-by:
+  - TT-47
+  - FT-21
+- topic: D146 Technical design interviews before T1 to T11
+  group: 3
+  source: docs/specs/06-decisions/technical/d146-technical-interviews-placement.md
+  covered-by:
+  - TT-22
+- topic: D147 Target design sections in docs/technical
+  group: 3
+  source: docs/specs/06-decisions/technical/d147-technical-docs-target-design.md
+  covered-by:
+  - TT-22
+  - TT-24
+- topic: D148 The 15 technical design topics
+  group: 3
+  source: docs/specs/06-decisions/technical/d148-technical-interview-topics.md
+  covered-by:
+  - TT-27
+  - TT-62
+  - TT-50
+  - TT-12
+  - TT-35
+  - TT-71
+  - TT-30
+  - TT-44
+  - TT-60
+  - TT-23
+  - TT-36
+  - TT-51
+  - TT-31
+  - TT-53
+  - TT-65
+- topic: D189 Step 19c becomes Storage
+  group: 3
+  source: docs/specs/06-decisions/technical/d189-storage-topic.md
+  covered-by:
+  - TT-34
+  - TT-35
+- topic: D405 Architecture and scalability
+  group: 3
+  source: docs/specs/06-decisions/technical/d405-architecture-and-scalability.md
+  covered-by:
+  - TT-27
+  - TT-66
+- topic: D406 Back end
+  group: 3
+  source: docs/specs/06-decisions/technical/d406-back-end.md
+  covered-by:
+  - TT-28
+  - TT-44
+- topic: D407 Front end
+  group: 3
+  source: docs/specs/06-decisions/technical/d407-front-end.md
+  covered-by:
+  - TT-73
+- topic: D408 Performance targets and resource profiles
+  group: 3
+  source: docs/specs/06-decisions/technical/d408-performance-and-profiles.md
+  covered-by:
+  - TT-65
+- topic: D409 Storage choices
+  group: 3
+  source: docs/specs/06-decisions/technical/d409-storage-choices.md
+  covered-by:
+  - TT-34
+- topic: D410 API style and authentication
+  group: 3
+  source: docs/specs/06-decisions/technical/d410-api-style-and-auth.md
+  covered-by:
+  - TT-44
+  - TT-47
+- topic: D411 MCP server and client
+  group: 3
+  source: docs/specs/06-decisions/technical/d411-mcp-server-and-client.md
+  covered-by:
+  - TT-45
+- topic: D412 A2A agents
+  group: 3
+  source: docs/specs/06-decisions/technical/d412-a2a-agents.md
+  covered-by:
+  - TT-45
+- topic: D413 Configuration layers
+  group: 3
+  source: docs/specs/06-decisions/technical/d413-configuration-layers.md
+  covered-by:
+  - TT-30
+- topic: D414 Security design
+  group: 3
+  source: docs/specs/06-decisions/technical/d414-security-design.md
+  covered-by:
+  - TT-47
+  - TT-48
+  - TT-49
+- topic: D415 Supply chain controls
+  group: 3
+  source: docs/specs/06-decisions/technical/d415-supply-chain-controls.md
+  covered-by:
+  - TT-51
+- topic: D416 Observability design
+  group: 3
+  source: docs/specs/06-decisions/technical/d416-observability-design.md
+  covered-by:
+  - TT-62
+- topic: D417 AI operations design
+  group: 3
+  source: docs/specs/06-decisions/technical/d417-ai-operations-design.md
+  covered-by:
+  - TT-53
+  - TT-54
+- topic: D419 CI/CD and the image registry
+  group: 3
+  source: docs/specs/06-decisions/technical/d419-ci-cd-and-registry.md
+  covered-by:
+  - TT-12
+  - TT-59
+- topic: D420 DevOps practice
+  group: 3
+  source: docs/specs/06-decisions/technical/d420-devops-practice.md
+  covered-by:
+  - TT-58
+  - TT-13
+  - TT-63
+- topic: 'D421 Infrastructure: fully CNCF compatible'
+  group: 3
+  source: docs/specs/06-decisions/technical/d421-infrastructure-cncf.md
+  covered-by:
+  - TT-58
+- topic: D422 Backups and recovery targets
+  group: 3
+  source: docs/specs/06-decisions/technical/d422-backups-and-recovery.md
+  covered-by:
+  - TT-60
+- topic: D423 Release train and long-term support
+  group: 3
+  source: docs/specs/06-decisions/technical/d423-release-train-and-lts.md
+  covered-by:
+  - TT-23
+- topic: D424 Importers from other ERPs
+  group: 3
+  source: docs/specs/06-decisions/technical/d424-importers.md
+  covered-by:
+  - TT-36
+- topic: D425 Plugin SDK and developer tools
+  group: 3
+  source: docs/specs/06-decisions/technical/d425-plugin-sdk-and-cli.md
+  covered-by:
+  - TT-31
+- topic: D426 Testing strategy
+  group: 3
+  source: docs/specs/06-decisions/technical/d426-testing-strategy.md
+  covered-by:
+  - TT-71
+- topic: D438 Repository layout
+  group: 3
+  source: docs/specs/06-decisions/technical/d438-repository-layout.md
+  covered-by:
+  - TT-02
+- topic: D444 Backup targets per edition
+  group: 3
+  source: docs/specs/06-decisions/technical/d444-backups-per-edition.md
+  covered-by:
+  - TT-60
+  - FT-05
+- topic: D576 Repository layout after mega-trends
+  group: 3
+  source: docs/specs/06-decisions/technical/d576-repository-layout-after-mega-trends.md
+  covered-by:
+  - TT-02
+  - TT-03
+  - TT-07
+  - TT-28
+- topic: D577 No `Any` and no `object` in type annotations
+  group: 3
+  source: docs/specs/06-decisions/technical/d577-no-any-and-no-object-in-type-annotations.md
+  covered-by:
+  - TT-04
+- topic: D578 Every service and repository built like devops's
+  group: 3
+  source: docs/specs/06-decisions/technical/d578-every-service-and-repository-built-like-devops.md
+  covered-by:
+  - TT-28
+- topic: D579 Product file names name the entity, not the layer
+  group: 3
+  source: docs/specs/06-decisions/technical/d579-product-file-names-name-the-entity-not-the-layer.md
+  covered-by:
+  - TT-03
+- topic: D580 One folder per entity, in the back end and the front ends
+  group: 3
+  source: docs/specs/06-decisions/technical/d580-one-folder-per-entity.md
+  covered-by:
+  - TT-03
+  - TT-73
+- topic: D581 A service package holds only its layers and `utils/`
+  group: 3
+  source: docs/specs/06-decisions/technical/d581-a-service-package-holds-only-its-layers-and-utils.md
+  covered-by:
+  - TT-28
+  - TT-02
+- topic: D1 One company or an IT provider
+  group: 3
+  source: docs/specs/06-decisions/foundations/d01-runs-for-a-company-or-a-provider.md
+  covered-by:
+  - FT-01
+  - TT-29
+- topic: D2 How SimpleERP is extended
+  group: 3
+  source: docs/specs/06-decisions/foundations/d02-extension-mechanisms.md
+  covered-by:
+  - TT-31
+- topic: D5 Where the AI runs
+  group: 3
+  source: docs/specs/06-decisions/foundations/d05-where-the-ai-runs.md
+  covered-by:
+  - TT-53
+- topic: D6 MCP and A2A in both directions
+  group: 3
+  source: docs/specs/06-decisions/foundations/d06-mcp-and-a2a-both-ways.md
+  covered-by:
+  - TT-45
+- topic: D9 Licence
+  group: 3
+  source: docs/specs/06-decisions/foundations/d09-licence-agpl.md
+  covered-by:
+  - FT-05
+- topic: D12 Permissions model
+  group: 3
+  source: docs/specs/06-decisions/foundations/d12-permissions-model.md
+  covered-by:
+  - TT-48
+  - FT-13
+- topic: D13 Sign-in
+  group: 3
+  source: docs/specs/06-decisions/foundations/d13-sign-in.md
+  covered-by:
+  - TT-47
+- topic: D15 Point of sale, shop, manufacturing and payroll as plugins
+  group: 3
+  source: docs/specs/06-decisions/foundations/d15-industry-areas-as-plugins.md
+  covered-by:
+  - TT-31
+  - FT-24
+- topic: D16 The whole platform first
+  group: 3
+  source: docs/specs/06-decisions/foundations/d16-platform-first.md
+  covered-by:
+  - FT-25
+  - TT-27
+- topic: D17 Portal sign-in
+  group: 3
+  source: docs/specs/06-decisions/foundations/d17-portal-sign-in.md
+  covered-by:
+  - TT-47
+- topic: D18 Installation
+  group: 3
+  source: docs/specs/06-decisions/foundations/d18-installation.md
+  covered-by:
+  - TT-57
+- topic: D19 One database per company
+  group: 3
+  source: docs/specs/06-decisions/foundations/d19-one-database-per-company.md
+  covered-by:
+  - TT-29
+- topic: D20 No size limit
+  group: 3
+  source: docs/specs/06-decisions/foundations/d20-no-size-limit.md
+  covered-by:
+  - TT-66
+- topic: D21 Languages
+  group: 3
+  source: docs/specs/06-decisions/foundations/d21-languages.md
+  covered-by:
+  - TT-69
+  - FT-22
+- topic: D22 No graphics card needed
+  group: 3
+  source: docs/specs/06-decisions/foundations/d22-no-graphics-card-needed.md
+  covered-by:
+  - TT-53
+- topic: D23 Meeting bot consent
+  group: 3
+  source: docs/specs/06-decisions/foundations/d23-meeting-bot-consent.md
+  covered-by:
+  - TT-52
+- topic: D24 Backups and updates
+  group: 3
+  source: docs/specs/06-decisions/foundations/d24-backups-and-updates.md
+  covered-by:
+  - TT-60
+  - TT-61
+- topic: D25 First-version targets
+  group: 3
+  source: docs/specs/06-decisions/foundations/d25-first-version-targets.md
+  covered-by:
+  - TT-65
+  - TT-66
+- topic: D26 Technical and functional capabilities
+  group: 3
+  source: docs/specs/06-decisions/foundations/d26-technical-and-functional-capabilities.md
+  covered-by:
+  - TT-22
+- topic: D27 RAG platform on Milvus
+  group: 3
+  source: docs/specs/06-decisions/foundations/d27-rag-platform-on-milvus.md
+  covered-by:
+  - TT-55
+- topic: D496 One wording in charts and prose, reviewed first
+  group: 3
+  source: docs/specs/06-decisions/foundations/d496-one-wording-in-charts-and-prose-reviewed-first.md
+  covered-by:
+  - FT-27
+- topic: D497 Every entity draws its states
+  group: 3
+  source: docs/specs/06-decisions/foundations/d497-every-entity-draws-its-states.md
+  covered-by:
+  - FT-11
+  - TT-22
+- topic: D516 Naming rules and the seven classes of names
+  group: 3
+  source: docs/specs/06-decisions/foundations/d516-naming-rules-and-the-seven-classes-of-names.md
+  covered-by:
+  - FT-27
+  - TT-04
+- topic: D573 Which page wins when two specification pages disagree
+  group: 3
+  source: docs/specs/06-decisions/foundations/d573-precedence-between-spec-pages.md
+  covered-by:
+  - FT-28
+- topic: D574 Legal items no official source settles are reviewed by a lawyer before launch
+  group: 3
+  source: docs/specs/06-decisions/foundations/d574-lawyer-review-before-launch.md
+  covered-by:
+  - FT-23
+  - FT-28
+- topic: D240 Customers' credentials in a vault
+  group: 3
+  source: docs/specs/06-decisions/security-and-compliance/d240-credential-vault.md
+  covered-by:
+  - TT-49
+- topic: D241 Deployable under security frameworks
+  group: 3
+  source: docs/specs/06-decisions/security-and-compliance/d241-security-frameworks.md
+  covered-by:
+  - TT-50
+- topic: D37 Remote access
+  group: 3
+  source: docs/specs/06-decisions/security-and-compliance/d37-remote-access.md
+  covered-by:
+  - TT-50
+  - TT-63
+- topic: D446 Privacy and retention specified
+  group: 3
+  source: docs/specs/06-decisions/security-and-compliance/d446-privacy-specified.md
+  covered-by:
+  - TT-52
+  - TT-38
+- topic: D450 Two factors for every user
+  group: 3
+  source: docs/specs/06-decisions/security-and-compliance/d450-two-factors-for-every-user.md
+  covered-by:
+  - TT-47
+- topic: D373 Sovereign, AI-native, one suite that replaces the rest
+  group: 3
+  source: docs/specs/06-decisions/vision/d373-sovereign-ai-native-suite.md
+  covered-by:
+  - FT-01
+  - TT-53
+- topic: D375 Managed hosting in the EU only
+  group: 3
+  source: docs/specs/06-decisions/vision/d375-managed-hosting-eu-only.md
+  covered-by:
+  - TT-58
+  - TT-52
+- topic: 'D376 Contributions: DCO now, a foundation later'
+  group: 3
+  source: docs/specs/06-decisions/vision/d376-contributions-dco-then-foundation.md
+  covered-by:
+  - FT-05
+  - TT-11
+- topic: D377 Plugins and sector packs are AGPL too
+  group: 3
+  source: docs/specs/06-decisions/vision/d377-plugins-agpl-only.md
+  covered-by:
+  - TT-31
+  - FT-05
+- topic: 'D388 Hosted edition: closed services around the open core'
+  group: 3
+  source: docs/specs/06-decisions/vision/d388-hosted-edition-open-core.md
+  covered-by:
+  - FT-05
+  - TT-51
+  - TT-02
+- topic: D440 Local by default, outside only by an administrator's choice
+  group: 3
+  source: docs/specs/06-decisions/vision/d440-local-by-default-outside-by-choice.md
+  covered-by:
+  - TT-53
+- topic: D443 Paid plugins and features sell support, updates and hosting
+  group: 3
+  source: docs/specs/06-decisions/vision/d443-paid-plugins-sell-support-updates-hosting.md
+  covered-by:
+  - FT-05
+- topic: D447 Country-pack updates free; hosted-only services named
+  group: 3
+  source: docs/specs/06-decisions/vision/d447-country-pack-updates-free-hosted-only-named.md
+  covered-by:
+  - TT-41
+  - FT-05
+- topic: D451 A dated pilot before the release
+  group: 3
+  source: docs/specs/06-decisions/vision/d451-dated-pilot-before-the-release.md
+  covered-by:
+  - FT-03
+  - TT-23
+- topic: 'D483 Roadmap: everything in V1, the DevOps agents first'
+  group: 3
+  source: docs/specs/06-decisions/vision/d483-roadmap-devops-agents-first.md
+  covered-by:
+  - FT-25
+  - TT-56
+- topic: D569 Roadmap option A, cut into twelve phases
+  group: 3
+  source: docs/specs/06-decisions/vision/d569-roadmap-option-a-in-twelve-phases.md
+  covered-by:
+  - FT-25
+- topic: D120 PNG mockups of every flow step
+  group: 3
+  source: docs/specs/06-decisions/ux/d120-png-mockups.md
+  covered-by:
+  - FT-15
+- topic: D121 Mockup sizes
+  group: 3
+  source: docs/specs/06-decisions/ux/d121-mockup-sizes.md
+  covered-by:
+  - FT-15
+- topic: D122 Error message standard
+  group: 3
+  source: docs/specs/06-decisions/ux/d122-error-message-standard.md
+  covered-by:
+  - TT-05
+- topic: D123 Mockup images in Git LFS
+  group: 3
+  source: docs/specs/06-decisions/ux/d123-mockups-in-git-lfs.md
+  covered-by:
+  - TT-02
+  - FT-15
+- topic: D124 Mockups with each step
+  group: 3
+  source: docs/specs/06-decisions/ux/d124-mockups-with-each-step.md
+  covered-by:
+  - FT-15
+  - TT-18
+- topic: D34 Full phone experience
+  group: 3
+  source: docs/specs/06-decisions/ux/d34-phone-experience.md
+  covered-by:
+  - TT-75
+- topic: D38 Offline field tasks
+  group: 3
+  source: docs/specs/06-decisions/ux/d38-offline-field-tasks.md
+  covered-by:
+  - TT-75
+  - TT-67
+- topic: D42 Density per role
+  group: 3
+  source: docs/specs/06-decisions/ux/d42-density-per-role.md
+  covered-by:
+  - TT-74
+- topic: D43 Light and dark modes
+  group: 3
+  source: docs/specs/06-decisions/ux/d43-light-and-dark.md
+  covered-by:
+  - FT-15
+  - TT-74
+- topic: D44 Typefaces
+  group: 3
+  source: docs/specs/06-decisions/ux/d44-typefaces.md
+  covered-by:
+  - FT-16
+- topic: D45 Lucide icons
+  group: 3
+  source: docs/specs/06-decisions/ux/d45-lucide-icons.md
+  covered-by:
+  - FT-16
+  - TT-74
+- topic: D46 Accessibility standard
+  group: 3
+  source: docs/specs/06-decisions/ux/d46-accessibility-standard.md
+  covered-by:
+  - TT-68
+- topic: D47 App shell
+  group: 3
+  source: docs/specs/06-decisions/ux/d47-app-shell.md
+  covered-by:
+  - TT-74
+- topic: D49 Assistant side panel
+  group: 3
+  source: docs/specs/06-decisions/ux/d49-assistant-side-panel.md
+  covered-by:
+  - TT-74
+  - FT-20
+- topic: D484 Aggregated list view per record type and persona workspaces
+  group: 3
+  source: docs/specs/06-decisions/ux/d484-aggregated-list-view-per-record-type-and-persona-workspaces.md
+  covered-by:
+  - FT-14
+  - TT-40
+- topic: D485 Every entity has an aggregated view
+  group: 3
+  source: docs/specs/06-decisions/ux/d485-every-entity-has-an-aggregated-view.md
+  covered-by:
+  - FT-14
+- topic: D486 Plain-words filter, facets with counts, related-record filters
+  group: 3
+  source: docs/specs/06-decisions/ux/d486-plain-words-filter-facets-with-counts-related-record-filters.md
+  covered-by:
+  - FT-14
+  - TT-40
+- topic: D487 KPI strip, default chart and the Chart button
+  group: 3
+  source: docs/specs/06-decisions/ux/d487-kpi-strip-default-chart-and-the-chart-button.md
+  covered-by:
+  - FT-14
+  - FT-18
+- topic: D488 Totals, facets, charts, AI answers and exports on visible rows only
+  group: 3
+  source: docs/specs/06-decisions/ux/d488-totals-facets-charts-ai-answers-and-exports-on-visible-rows-only.md
+  covered-by:
+  - TT-40
+  - FT-18
+- topic: 'D489 List actions: bulk, export, inline edit, ask about the list, open the record'
+  group: 3
+  source: docs/specs/06-decisions/ux/d489-list-actions-bulk-export-inline-edit-ask-about-the-list-open-the-record.md
+  covered-by:
+  - FT-14
+  - TT-40
+- topic: D490 Example images for every persona that can open a view
+  group: 3
+  source: docs/specs/06-decisions/ux/d490-example-images-for-every-persona-that-can-open-a-view.md
+  covered-by:
+  - FT-15
+- topic: D491 On a phone the list keeps its table and scrolls sideways
+  group: 3
+  source: docs/specs/06-decisions/ux/d491-on-a-phone-the-list-keeps-its-table-and-scrolls-sideways.md
+  covered-by:
+  - TT-74
+  - TT-75
+- topic: D492 View content derived by rules, reviewed per capability
+  group: 3
+  source: docs/specs/06-decisions/ux/d492-view-content-derived-by-rules-reviewed-per-capability.md
+  covered-by:
+  - FT-14
+- topic: D493 Persona workspaces from the use cases
+  group: 3
+  source: docs/specs/06-decisions/ux/d493-persona-workspaces-from-the-use-cases.md
+  covered-by:
+  - FT-14
+  - FT-06
+- topic: D494 Settings and technical records as admin lists
+  group: 3
+  source: docs/specs/06-decisions/ux/d494-settings-and-technical-records-as-admin-lists.md
+  covered-by:
+  - FT-14
+- topic: D495 Views listed under each capability's menu
+  group: 3
+  source: docs/specs/06-decisions/ux/d495-views-listed-under-each-capabilitys-menu.md
+  covered-by:
+  - FT-14
+- topic: D498 One screen with a variant per state
+  group: 3
+  source: docs/specs/06-decisions/ux/d498-one-screen-with-a-variant-per-state.md
+  covered-by:
+  - FT-14
+- topic: D500 Images live in the specs folders
+  group: 3
+  source: docs/specs/06-decisions/ux/d500-images-live-in-the-specs-folders.md
+  covered-by:
+  - FT-15
+  - TT-22
+- topic: 'D501 Maps: planning, list views, record pages, dashboards, in four domains'
+  group: 3
+  source: docs/specs/06-decisions/ux/d501-maps-planning-list-views-record-pages-dashboards-in-four-domains.md
+  covered-by:
+  - TT-42
+  - FT-14
+- topic: D502 Records on a map for planners and managers only
+  group: 3
+  source: docs/specs/06-decisions/ux/d502-records-on-a-map-for-planners-and-managers-only.md
+  covered-by:
+  - TT-42
+  - TT-48
+- topic: D51 "Vous" in French
+  group: 3
+  source: docs/specs/06-decisions/ux/d51-vous-in-french.md
+  covered-by:
+  - FT-16
+  - TT-69
+- topic: D53 Provider access to client data
+  group: 3
+  source: docs/specs/06-decisions/ux/d53-provider-access-always.md
+  covered-by:
+  - TT-29
+  - TT-50
+- topic: Technical documentation index and its "Target design" sections
+  group: 4
+  source: docs/technical/README.md
+  covered-by:
+  - TT-24
+  - TT-22
+- topic: 'Architecture: layers'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-28
+- topic: 'Architecture: current and target layout'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-02
+- topic: 'Architecture: the harness''s own code'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-17
+  - TT-03
+- topic: 'Architecture: services by business domain'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-27
+- topic: 'Architecture: tenancy'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-29
+- topic: 'Architecture: messaging'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-32
+  - TT-27
+- topic: 'Architecture: plugins'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-31
+- topic: 'Architecture: reference sizes'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-66
+  - TT-27
+- topic: 'Architecture: offline devices'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-75
+- topic: 'Architecture: country packs'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-41
+- topic: 'Architecture: long runs'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-33
+- topic: 'Architecture: metering'
+  group: 4
+  source: docs/technical/architecture/architecture.md
+  covered-by:
+  - TT-64
+- topic: 'Back end: language and framework'
+  group: 4
+  source: docs/technical/architecture/backend.md
+  covered-by:
+  - TT-28
+  - TT-01
+- topic: 'Back end: a regular application served by its factory'
+  group: 4
+  source: docs/technical/architecture/backend.md
+  covered-by:
+  - TT-08
+  - TT-28
+- topic: 'Back end: one service and one repository per entity'
+  group: 4
+  source: docs/technical/architecture/backend.md
+  covered-by:
+  - TT-28
+- topic: 'Back end: contracts generated from the API'
+  group: 4
+  source: docs/technical/architecture/backend.md
+  covered-by:
+  - TT-44
+- topic: 'Back end: shared code'
+  group: 4
+  source: docs/technical/architecture/backend.md
+  covered-by:
+  - TT-02
+  - TT-28
+- topic: 'Back end: business rules as pure functions'
+  group: 4
+  source: docs/technical/architecture/backend.md
+  covered-by:
+  - TT-28
+  - TT-43
+- topic: 'Configuration: workspaces'
+  group: 4
+  source: docs/technical/architecture/configuration.md
+  covered-by:
+  - TT-02
+  - TT-01
+- topic: 'Configuration: layers'
+  group: 4
+  source: docs/technical/architecture/configuration.md
+  covered-by:
+  - TT-30
+- topic: 'Configuration: configuration as code'
+  group: 4
+  source: docs/technical/architecture/configuration.md
+  covered-by:
+  - TT-30
+- topic: 'Configuration: module switches'
+  group: 4
+  source: docs/technical/architecture/configuration.md
+  covered-by:
+  - TT-31
+- topic: 'Configuration: no-code workflows'
+  group: 4
+  source: docs/technical/architecture/configuration.md
+  covered-by:
+  - TT-30
+  - TT-33
+- topic: Rules a test enforces
+  group: 4
+  source: docs/technical/architecture/conventions.md
+  covered-by:
+  - TT-17
+  - TT-03
+  - TT-04
+  - TT-05
+  - TT-06
+  - TT-07
+  - TT-08
+  - TT-09
+- topic: 'Front end: error messages on screen'
+  group: 4
+  source: docs/technical/architecture/frontend.md
+  covered-by:
+  - TT-05
+  - TT-73
+- topic: 'Front end: where the texts live, the store keeps keys'
+  group: 4
+  source: docs/technical/architecture/frontend.md
+  covered-by:
+  - TT-69
+  - TT-73
+- topic: 'Front end: framework'
+  group: 4
+  source: docs/technical/architecture/frontend.md
+  covered-by:
+  - TT-73
+- topic: 'Front end: the applications'
+  group: 4
+  source: docs/technical/architecture/frontend.md
+  covered-by:
+  - TT-73
+  - FT-06
+- topic: 'Front end: mobile'
+  group: 4
+  source: docs/technical/architecture/frontend.md
+  covered-by:
+  - TT-75
+- topic: 'Front end: extensions declare their screens'
+  group: 4
+  source: docs/technical/architecture/frontend.md
+  covered-by:
+  - TT-31
+  - TT-74
+- topic: Repository layout
+  group: 4
+  source: docs/technical/architecture/repository-layout.md
+  covered-by:
+  - TT-02
+  - TT-03
+  - TT-28
+- topic: The service and repository layers
+  group: 4
+  source: docs/technical/architecture/service-and-repository-layers.md
+  covered-by:
+  - TT-28
+  - TT-03
+- topic: 'The service and repository layers: logs'
+  group: 4
+  source: docs/technical/architecture/service-and-repository-layers.md
+  covered-by:
+  - TT-06
+- topic: 'Data migration: importers'
+  group: 4
+  source: docs/technical/data/data-migration.md
+  covered-by:
+  - TT-36
+- topic: 'Data model: models'
+  group: 4
+  source: docs/technical/data/data-model.md
+  covered-by:
+  - TT-07
+- topic: 'Data model: where the data lives'
+  group: 4
+  source: docs/technical/data/data-model.md
+  covered-by:
+  - TT-34
+  - TT-29
+- topic: 'Data model: entities'
+  group: 4
+  source: docs/technical/data/data-model.md
+  covered-by:
+  - TT-35
+  - FT-11
+- topic: 'Data model: legal records'
+  group: 4
+  source: docs/technical/data/data-model.md
+  covered-by:
+  - TT-37
+- topic: 'Data model: other stores'
+  group: 4
+  source: docs/technical/data/data-model.md
+  covered-by:
+  - TT-34
+  - TT-40
+- topic: 'Storage: databases'
+  group: 4
+  source: docs/technical/data/storage.md
+  covered-by:
+  - TT-34
+- topic: 'Storage: custom data'
+  group: 4
+  source: docs/technical/data/storage.md
+  covered-by:
+  - TT-30
+  - TT-34
+- topic: 'Storage: files'
+  group: 4
+  source: docs/technical/data/storage.md
+  covered-by:
+  - TT-39
+- topic: 'Storage: vectors'
+  group: 4
+  source: docs/technical/data/storage.md
+  covered-by:
+  - TT-55
+- topic: 'Storage: encryption'
+  group: 4
+  source: docs/technical/data/storage.md
+  covered-by:
+  - TT-34
+  - TT-49
+- topic: 'CI/CD: branches'
+  group: 4
+  source: docs/technical/delivery/ci-cd-and-stages.md
+  covered-by:
+  - TT-11
+- topic: 'CI/CD: host applications and branch protection'
+  group: 4
+  source: docs/technical/delivery/ci-cd-and-stages.md
+  covered-by:
+  - TT-11
+  - TT-10
+  - TT-56
+- topic: 'CI/CD: workflows and pipeline'
+  group: 4
+  source: docs/technical/delivery/ci-cd-and-stages.md
+  covered-by:
+  - TT-12
+  - TT-59
+- topic: 'CI/CD: stages'
+  group: 4
+  source: docs/technical/delivery/ci-cd-and-stages.md
+  covered-by:
+  - TT-13
+- topic: 'CI/CD: releases'
+  group: 4
+  source: docs/technical/delivery/ci-cd-and-stages.md
+  covered-by:
+  - TT-23
+- topic: 'Development process: tracking'
+  group: 4
+  source: docs/technical/delivery/development-process.md
+  covered-by:
+  - TT-14
+- topic: 'Development process: a ticket''s life, plan, run, done, push, groups'
+  group: 4
+  source: docs/technical/delivery/development-process.md
+  covered-by:
+  - TT-18
+  - TT-19
+- topic: 'Development process: agent team in CI'
+  group: 4
+  source: docs/technical/delivery/development-process.md
+  covered-by:
+  - TT-56
+  - TT-16
+- topic: 'Development process: rules, hooks and closing a harness gap'
+  group: 4
+  source: docs/technical/delivery/development-process.md
+  covered-by:
+  - TT-17
+- topic: 'Development process: customer issues'
+  group: 4
+  source: docs/technical/delivery/development-process.md
+  covered-by:
+  - TT-15
+- topic: 'Development process: progress'
+  group: 4
+  source: docs/technical/delivery/development-process.md
+  covered-by:
+  - TT-19
+- topic: 'Development process: release'
+  group: 4
+  source: docs/technical/delivery/development-process.md
+  covered-by:
+  - TT-23
+- topic: 'Release and versioning: versions'
+  group: 4
+  source: docs/technical/delivery/release-and-versioning.md
+  covered-by:
+  - TT-23
+- topic: 'Release and versioning: upgrade paths'
+  group: 4
+  source: docs/technical/delivery/release-and-versioning.md
+  covered-by:
+  - TT-23
+  - TT-61
+  - TT-35
+- topic: 'Tests: levels'
+  group: 4
+  source: docs/technical/delivery/tests-and-traceability.md
+  covered-by:
+  - TT-71
+- topic: 'Tests: Playwright configuration, projects, tags, accessibility, reports'
+  group: 4
+  source: docs/technical/delivery/tests-and-traceability.md
+  covered-by:
+  - TT-72
+  - TT-68
+- topic: 'Tests: API request collections'
+  group: 4
+  source: docs/technical/delivery/tests-and-traceability.md
+  covered-by:
+  - TT-44
+  - TT-71
+- topic: 'Tests: test helpers'
+  group: 4
+  source: docs/technical/delivery/tests-and-traceability.md
+  covered-by:
+  - TT-09
+- topic: 'Tests: tests first'
+  group: 4
+  source: docs/technical/delivery/tests-and-traceability.md
+  covered-by:
+  - TT-71
+  - TT-18
+- topic: 'Tests: evidence and kept reports'
+  group: 4
+  source: docs/technical/delivery/tests-and-traceability.md
+  covered-by:
+  - TT-71
+  - TT-72
+- topic: 'Tests: country-rules tests'
+  group: 4
+  source: docs/technical/delivery/tests-and-traceability.md
+  covered-by:
+  - TT-41
+  - TT-71
+- topic: 'Tests: coverage'
+  group: 4
+  source: docs/technical/delivery/tests-and-traceability.md
+  covered-by:
+  - TT-71
+- topic: 'Tests: load and resilience'
+  group: 4
+  source: docs/technical/delivery/tests-and-traceability.md
+  covered-by:
+  - TT-71
+  - TT-67
+- topic: 'Tests: test data'
+  group: 4
+  source: docs/technical/delivery/tests-and-traceability.md
+  covered-by:
+  - TT-71
+  - FT-07
+- topic: 'Deployment: Compose, values, install, check'
+  group: 4
+  source: docs/technical/infrastructure/deployment.md
+  covered-by:
+  - TT-57
+- topic: 'Deployment: targets'
+  group: 4
+  source: docs/technical/infrastructure/deployment.md
+  covered-by:
+  - TT-58
+- topic: 'Infrastructure: principle'
+  group: 4
+  source: docs/technical/infrastructure/infrastructure.md
+  covered-by:
+  - TT-58
+- topic: 'Infrastructure: data services'
+  group: 4
+  source: docs/technical/infrastructure/infrastructure.md
+  covered-by:
+  - TT-58
+- topic: 'Infrastructure: packaging'
+  group: 4
+  source: docs/technical/infrastructure/infrastructure.md
+  covered-by:
+  - TT-57
+  - TT-59
+- topic: 'Infrastructure: network'
+  group: 4
+  source: docs/technical/infrastructure/infrastructure.md
+  covered-by:
+  - TT-58
+  - TT-50
+- topic: 'Infrastructure: hosted clusters'
+  group: 4
+  source: docs/technical/infrastructure/infrastructure.md
+  covered-by:
+  - TT-58
+  - TT-66
+- topic: 'Performance and capacity: memory of the laptop profile'
+  group: 4
+  source: docs/technical/infrastructure/performance-and-capacity.md
+  covered-by:
+  - TT-57
+  - TT-65
+- topic: 'Performance and capacity: targets and resource profiles'
+  group: 4
+  source: docs/technical/infrastructure/performance-and-capacity.md
+  covered-by:
+  - TT-65
+- topic: 'Performance and capacity: reporting'
+  group: 4
+  source: docs/technical/infrastructure/performance-and-capacity.md
+  covered-by:
+  - TT-40
+- topic: 'Performance and capacity: cache'
+  group: 4
+  source: docs/technical/infrastructure/performance-and-capacity.md
+  covered-by:
+  - TT-65
+  - TT-34
+- topic: A2A
+  group: 4
+  source: docs/technical/interfaces/a2a.md
+  covered-by:
+  - TT-45
+- topic: 'API: how a service is served'
+  group: 4
+  source: docs/technical/interfaces/api.md
+  covered-by:
+  - TT-08
+- topic: 'API: OpenAPI, request collection, typed client, refusals'
+  group: 4
+  source: docs/technical/interfaces/api.md
+  covered-by:
+  - TT-44
+  - TT-73
+  - TT-48
+- topic: 'API: company and user headers'
+  group: 4
+  source: docs/technical/interfaces/api.md
+  covered-by:
+  - TT-29
+  - TT-44
+- topic: 'API: style'
+  group: 4
+  source: docs/technical/interfaces/api.md
+  covered-by:
+  - TT-44
+- topic: 'API: authentication'
+  group: 4
+  source: docs/technical/interfaces/api.md
+  covered-by:
+  - TT-47
+- topic: MCP
+  group: 4
+  source: docs/technical/interfaces/mcp.md
+  covered-by:
+  - TT-45
+- topic: Plugin SDK and developer experience
+  group: 4
+  source: docs/technical/interfaces/plugin-sdk.md
+  covered-by:
+  - TT-31
+- topic: 'AI operations: serving'
+  group: 4
+  source: docs/technical/operations/ai-operations.md
+  covered-by:
+  - TT-53
+- topic: 'AI operations: speech and embeddings'
+  group: 4
+  source: docs/technical/operations/ai-operations.md
+  covered-by:
+  - TT-53
+- topic: 'AI operations: quality'
+  group: 4
+  source: docs/technical/operations/ai-operations.md
+  covered-by:
+  - TT-54
+- topic: 'AI operations: prompts and agents'
+  group: 4
+  source: docs/technical/operations/ai-operations.md
+  covered-by:
+  - TT-54
+- topic: 'DevOps: work contract'
+  group: 4
+  source: docs/technical/operations/devops.md
+  covered-by:
+  - TT-56
+- topic: 'DevOps: GitOps'
+  group: 4
+  source: docs/technical/operations/devops.md
+  covered-by:
+  - TT-58
+- topic: 'DevOps: environments'
+  group: 4
+  source: docs/technical/operations/devops.md
+  covered-by:
+  - TT-13
+- topic: 'DevOps: on-call'
+  group: 4
+  source: docs/technical/operations/devops.md
+  covered-by:
+  - TT-63
+- topic: 'DevOps: DevOps agents as a team'
+  group: 4
+  source: docs/technical/operations/devops.md
+  covered-by:
+  - TT-56
+- topic: 'Observability: signals'
+  group: 4
+  source: docs/technical/operations/observability.md
+  covered-by:
+  - TT-62
+- topic: 'Observability: what customers see'
+  group: 4
+  source: docs/technical/operations/observability.md
+  covered-by:
+  - TT-62
+- topic: 'Observability: service levels'
+  group: 4
+  source: docs/technical/operations/observability.md
+  covered-by:
+  - TT-62
+  - TT-67
+- topic: 'Observability: AI'
+  group: 4
+  source: docs/technical/operations/observability.md
+  covered-by:
+  - TT-62
+  - TT-53
+- topic: 'Operations: what runs'
+  group: 4
+  source: docs/technical/operations/operations.md
+  covered-by:
+  - TT-27
+  - TT-57
+- topic: 'Operations: images'
+  group: 4
+  source: docs/technical/operations/operations.md
+  covered-by:
+  - TT-59
+- topic: 'Operations: logs'
+  group: 4
+  source: docs/technical/operations/operations.md
+  covered-by:
+  - TT-06
+  - TT-62
+- topic: 'Operations: backups'
+  group: 4
+  source: docs/technical/operations/operations.md
+  covered-by:
+  - TT-60
+- topic: 'Operations: upgrades'
+  group: 4
+  source: docs/technical/operations/operations.md
+  covered-by:
+  - TT-61
+- topic: 'Security: sign-in'
+  group: 4
+  source: docs/technical/security/security.md
+  covered-by:
+  - TT-47
+- topic: 'Security: rights'
+  group: 4
+  source: docs/technical/security/security.md
+  covered-by:
+  - TT-48
+- topic: 'Security: secrets'
+  group: 4
+  source: docs/technical/security/security.md
+  covered-by:
+  - TT-49
+- topic: 'Security: compliance'
+  group: 4
+  source: docs/technical/security/security.md
+  covered-by:
+  - TT-50
+- topic: 'Supply chain: dependencies'
+  group: 4
+  source: docs/technical/security/supply-chain-and-licences.md
+  covered-by:
+  - TT-51
+- topic: 'Supply chain: integrity'
+  group: 4
+  source: docs/technical/security/supply-chain-and-licences.md
+  covered-by:
+  - TT-51
+  - TT-59
+- topic: 'Supply chain: the open-core boundary'
+  group: 4
+  source: docs/technical/security/supply-chain-and-licences.md
+  covered-by:
+  - TT-51
+  - FT-05
+- topic: 'Supply chain: AI models'
+  group: 4
+  source: docs/technical/security/supply-chain-and-licences.md
+  covered-by:
+  - TT-51
+  - TT-53
+- topic: 'Architecture: chapter index'
+  group: 4
+  source: docs/technical/architecture/README.md
+  covered-by:
+  - TT-24
+- topic: 'Data: chapter index'
+  group: 4
+  source: docs/technical/data/README.md
+  covered-by:
+  - TT-24
+- topic: 'Delivery: chapter index'
+  group: 4
+  source: docs/technical/delivery/README.md
+  covered-by:
+  - TT-24
+- topic: 'Infrastructure: chapter index'
+  group: 4
+  source: docs/technical/infrastructure/README.md
+  covered-by:
+  - TT-24
+- topic: 'Interfaces: chapter index'
+  group: 4
+  source: docs/technical/interfaces/README.md
+  covered-by:
+  - TT-24
+- topic: 'Operations: chapter index'
+  group: 4
+  source: docs/technical/operations/README.md
+  covered-by:
+  - TT-24
+- topic: 'Security: chapter index'
+  group: 4
+  source: docs/technical/security/README.md
+  covered-by:
+  - TT-24
+- topic: 'Commands: install, lint, format, type check, test; format only edited files'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-01
+- topic: CI runs every check for what the change touches
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-12
+- topic: 'Layout: the api, service, storage layers of each service'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-28
+- topic: Every service a regular application, no command line, the application way of each command
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-08
+- topic: 'Models library: every model defined once, by kind; importers map'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-07
+  - TT-02
+- topic: 'Mono-repo: back end and front end apart, workspaces, packs, infra, qa, tests'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-02
+- topic: 'Mono-repo: services never import each other, call through the API, publish events'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-27
+  - TT-32
+- topic: 'Mono-repo: one image per service and front end, multi-stage, root build context'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-59
+- topic: 'Mono-repo: front ends, package scope, screens from mock-ups, Playwright on real images'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-73
+  - TT-72
+- topic: 'Mono-repo: CI/CD steps in order'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-12
+- topic: Rules a test enforces
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-17
+- topic: 'File shape: one class per file, enums and exceptions grouped'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-03
+  - TT-05
+  - TT-07
+- topic: 'File shape: shared public method names share a base class'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-03
+- topic: 'File shape: five files per folder at most'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-03
+- topic: 'File shape: one folder per entity'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-03
+- topic: 'File shape: nothing at module level, constants as class attributes'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-03
+- topic: 'File shape: member order, banners, async after sync'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-03
+- topic: 'File shape: task graph nodes'
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-03
+  - TT-33
+- topic: Lifecycle and factories
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-08
+- topic: Imports
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-04
+- topic: Typing
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-04
+- topic: Naming
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-04
+- topic: Docstrings and comments
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-04
+- topic: Exceptions
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-05
+- topic: Messages
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-05
+- topic: Logging
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-06
+- topic: Pydantic models
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-07
+- topic: Data and enums; secrets in a secret store
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-07
+  - TT-49
+- topic: Tests
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-09
+  - TT-71
+- topic: READMEs
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-24
+- topic: Harness code
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-17
+  - TT-03
+- topic: Formatting and prose
+  group: 5
+  source: AGENT.md
+  covered-by:
+  - TT-04
+- topic: 'Class layout: async after sync'
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - TT-03
+- topic: Layout decided once, the transition over
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - TT-02
+- topic: 'Rules: an index every session loads, a page per rule, enforcers, gaps closed'
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - TT-17
+- topic: 'Specifications: one page per item, templates, mock-ups, design pages'
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - TT-22
+  - FT-15
+- topic: 'Roadmap: a page per phase, the ticket graph'
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - FT-25
+  - TT-18
+- topic: 'Tickets: plan, approval, run, code review, commit and pull request'
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - TT-18
+- topic: 'Commands: tickets, board, release, publish'
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - TT-19
+  - TT-14
+  - TT-23
+  - TT-11
+- topic: Progress every 2 minutes
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - TT-19
+- topic: Customer issues
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - TT-15
+- topic: GitFlow
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - TT-11
+- topic: Harness code
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - TT-17
+- topic: 'Agents: tiers, workflows, clean up, READMEs'
+  group: 5
+  source: CLAUDE.md
+  covered-by:
+  - TT-16
+  - TT-19
+  - TT-24
+- topic: TKT-1 Roadmap tickets, one folder each
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-18
+- topic: TKT-2 TICKET.md
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-18
+- topic: TKT-3 The plan and its approval
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-18
+- topic: TKT-4 Parallel by design
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-19
+- topic: TKT-5 Worktrees, hand-offs and one commit per ticket
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-19
+- topic: TKT-6 Done
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-18
+- topic: TKT-7 Models and cost (balanced tier)
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-16
+- topic: TKT-8 No invented facts
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-22
+  - TT-18
+- topic: TKT-9 Progress every 2 minutes
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-19
+- topic: TKT-10 Elapsed time and tokens in PROGRESS.md
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-20
+- topic: TKT-11 Re-running continues
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-19
+- topic: TKT-12 The review converges
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-18
+- topic: TKT-13 Hooks format and check before hand-back
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-17
+- topic: TKT-14 EXPLAIN.md and IMPLEMENTATION.md
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-24
+  - TT-18
+- topic: TKT-15 GitFlow on GitHub
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-11
+- topic: TKT-16 Several tickets at once
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-19
+- topic: TKT-17 The board
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-14
+- topic: TKT-18 The person reviews the code before the push
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-18
+- topic: TKT-19 Blocking files go back to their owner
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-19
+- topic: TKT-20 An issue with its child issues, or a group of issues
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-18
+- topic: TKT-21 Front-end tickets list their screens and test them with Playwright
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-72
+- topic: TKT-22 Every rule names what enforces it
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-17
+- topic: TKT-23 One definition of done, and commands that can run again
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-18
+  - TT-19
+- topic: TKT-24 Harness scripts run anywhere
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-19
+  - TT-10
+- topic: TKT-25 A branch lives as long as its work
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-11
+- topic: TKT-26 A release reaches master by itself
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-23
+- topic: TKT-27 The harness cleans up after itself
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-19
+- topic: TKT-28 Always push with automerge
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-11
+- topic: TKT-29 Every README explains its folder like the root one
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-24
+- topic: TKT-30 A harness-efficiency report after each phase
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-20
+- topic: TKT-31 In the CI, each agent acts as its role
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-16
+  - TT-56
+  - TT-21
+- topic: TKT-32 Agent-team workers commit on own branches
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-56
+  - TT-19
+- topic: TKT-33 Harness code follows AGENT.md
+  group: 5
+  source: .claude/rules/tickets.md
+  covered-by:
+  - TT-17
+- topic: Agents of the harness and their kinds
+  group: 5
+  source: .claude/agents/
+  covered-by:
+  - TT-16
+  - TT-19
+- topic: 'Hooks: format edited files, check touched layers, guard Git, ownership and role'
+  group: 5
+  source: .claude/hooks/
+  covered-by:
+  - TT-17
+- topic: 'Skills: board, efficiency, issue plan and run, README, release, ticket'
+  group: 5
+  source: .claude/skills/
+  covered-by:
+  - TT-14
+  - TT-20
+  - TT-18
+  - TT-24
+  - TT-23
+- topic: 'Workflows: ticket plan and ticket run'
+  group: 5
+  source: .claude/workflows/
+  covered-by:
+  - TT-18
+  - TT-19
+- topic: Agent roles in CI, their tools, limits and budgets
+  group: 5
+  source: .claude/roles.json
+  covered-by:
+  - TT-16
+  - TT-56
+  - TT-20
+- topic: Settings and permissions of the AI coding tool
+  group: 5
+  source: .claude/settings.json
+  covered-by:
+  - TT-16
+- topic: Load control of checks
+  group: 5
+  source: docs/harness/check-load.md
+  covered-by:
+  - TT-19
+- topic: Progress report
+  group: 5
+  source: docs/harness/progress-report.md
+  covered-by:
+  - TT-19
+- topic: Rule pages
+  group: 5
+  source: docs/harness/rules/
+  covered-by:
+  - TT-17
+- topic: Workflow Agent check
+  group: 5
+  source: .github/workflows/agent-check.yml
+  covered-by:
+  - TT-56
+- topic: Workflow agent-draft-pull-request
+  group: 5
+  source: .github/workflows/agent-draft-pull-request.yml
+  covered-by:
+  - TT-56
+- topic: Workflow Agent fix
+  group: 5
+  source: .github/workflows/agent-fix.yml
+  covered-by:
+  - TT-56
+- topic: Workflow Agent
+  group: 5
+  source: .github/workflows/agent.yml
+  covered-by:
+  - TT-56
+- topic: Workflow approval-guard
+  group: 5
+  source: .github/workflows/approval-guard.yml
+  covered-by:
+  - TT-15
+  - TT-21
+- topic: Workflow automerge
+  group: 5
+  source: .github/workflows/automerge.yml
+  covered-by:
+  - TT-11
+- topic: Workflow Bug
+  group: 5
+  source: .github/workflows/bug.yml
+  covered-by:
+  - TT-15
+  - TT-56
+  - TT-43
+- topic: Workflow ci
+  group: 5
+  source: .github/workflows/ci.yml
+  covered-by:
+  - TT-12
+- topic: Workflow Feature study
+  group: 5
+  source: .github/workflows/feature-study.yml
+  covered-by:
+  - TT-15
+  - TT-56
+- topic: Workflow gitflow
+  group: 5
+  source: .github/workflows/gitflow.yml
+  covered-by:
+  - TT-11
+- topic: Workflow helm
+  group: 5
+  source: .github/workflows/helm.yml
+  covered-by:
+  - TT-12
+  - TT-57
+- topic: Workflow images
+  group: 5
+  source: .github/workflows/images.yml
+  covered-by:
+  - TT-12
+  - TT-59
+  - TT-51
+  - TT-72
+- topic: Workflow python
+  group: 5
+  source: .github/workflows/python.yml
+  covered-by:
+  - TT-12
+  - TT-01
+- topic: Workflow qa-ci
+  group: 5
+  source: .github/workflows/qa-ci.yml
+  covered-by:
+  - TT-25
+- topic: Workflow rebase-branches
+  group: 5
+  source: .github/workflows/rebase-branches.yml
+  covered-by:
+  - TT-11
+- topic: Workflow release
+  group: 5
+  source: .github/workflows/release.yml
+  covered-by:
+  - TT-23
+- topic: Workflow Revisions
+  group: 5
+  source: .github/workflows/revisions.yml
+  covered-by:
+  - TT-56
+- topic: Workflow Spec checks
+  group: 5
+  source: .github/workflows/spec-checks.yml
+  covered-by:
+  - TT-22
+  - TT-56
+- topic: Workflow Spec pull request
+  group: 5
+  source: .github/workflows/spec-pull-request.yml
+  covered-by:
+  - TT-56
+  - TT-22
+- topic: Workflow Specs feature
+  group: 5
+  source: .github/workflows/specs-feature.yml
+  covered-by:
+  - TT-56
+  - TT-14
+- topic: Workflow stage
+  group: 5
+  source: .github/workflows/stage.yml
+  covered-by:
+  - TT-13
+- topic: Workflow terraform
+  group: 5
+  source: .github/workflows/terraform.yml
+  covered-by:
+  - TT-12
+  - TT-58
+- topic: Workflow Triage
+  group: 5
+  source: .github/workflows/triage.yml
+  covered-by:
+  - TT-15
+  - TT-56
+- topic: Workflow typescript
+  group: 5
+  source: .github/workflows/typescript.yml
+  covered-by:
+  - TT-12
+  - TT-01
+- topic: Workflow Work contract gate
+  group: 5
+  source: .github/workflows/work-contract-gate.yml
+  covered-by:
+  - TT-56
+- topic: Workflow Work contract
+  group: 5
+  source: .github/workflows/work-contract.yml
+  covered-by:
+  - TT-56
+- topic: Issue forms for bugs and feature requests
+  group: 5
+  source: .github/ISSUE_TEMPLATE/
+  covered-by:
+  - TT-15
+- topic: Private reporting of vulnerabilities
+  group: 5
+  source: .github/ISSUE_TEMPLATE/config.yml
+  covered-by:
+  - TT-50
+  - TT-15
+- topic: Host applications of the agents and allowed bots
+  group: 5
+  source: .github/apps/
+  covered-by:
+  - TT-56
+  - TT-10
+- topic: 'Composite actions: agents'' token, run checkpoint and resume'
+  group: 5
+  source: .github/actions/
+  covered-by:
+  - TT-56
+- topic: Agents' prompts for triage and bugs
+  group: 5
+  source: .github/prompts/
+  covered-by:
+  - TT-56
+- topic: Protected branches ruleset
+  group: 5
+  source: .github/rulesets/protected-branches.json
+  covered-by:
+  - TT-11
+- topic: Weekly dependency updates, pinned actions
+  group: 5
+  source: .github/dependabot.yml
+  covered-by:
+  - TT-12
+  - TT-51
+- topic: Pull request template
+  group: 5
+  source: .github/pull_request_template.md
+  covered-by:
+  - TT-11
+- topic: CI scripts and their package
+  group: 5
+  source: .github/scripts/
+  covered-by:
+  - TT-12
+  - TT-17
+- topic: 'Compose profiles: one server and laptop, install, machine check, memory measure'
+  group: 5
+  source: infra/compose/
+  covered-by:
+  - TT-57
+  - TT-65
+- topic: Helm charts of the services and of the CI runners
+  group: 5
+  source: infra/helm/
+  covered-by:
+  - TT-57
+  - TT-12
+- topic: 'Terraform: clouds, DNS, network, Kubernetes cluster, registry, storage, releases, runner groups'
+  group: 5
+  source: infra/terraform/
+  covered-by:
+  - TT-58
+  - TT-12
+  - TT-59
+- topic: Throwaway stack of the real images for end-to-end tests
+  group: 5
+  source: compose.e2e.yaml
+  covered-by:
+  - TT-72
+  - TT-13
+- topic: QA persona fleet
+  group: 5
+  source: qa/docs/SIMPLEERP-QA-FLEET.md
+  covered-by:
+  - TT-25
+- topic: UX principles
+  group: 5
+  source: docs/specs/04-ux/principles.md
+  covered-by:
+  - FT-16
+  - TT-74
+- topic: 'Visual identity: Brand'
+  group: 5
+  source: docs/specs/04-ux/visual-identity/brand.md
+  covered-by:
+  - FT-16
+- topic: 'Visual identity: Colours'
+  group: 5
+  source: docs/specs/04-ux/visual-identity/colours.md
+  covered-by:
+  - FT-16
+- topic: 'Visual identity: Iconography'
+  group: 5
+  source: docs/specs/04-ux/visual-identity/iconography.md
+  covered-by:
+  - FT-16
+- topic: 'Visual identity: Imagery'
+  group: 5
+  source: docs/specs/04-ux/visual-identity/imagery.md
+  covered-by:
+  - FT-16
+- topic: 'Visual identity: Logo'
+  group: 5
+  source: docs/specs/04-ux/visual-identity/logo.md
+  covered-by:
+  - FT-16
+- topic: 'Visual identity: Motion'
+  group: 5
+  source: docs/specs/04-ux/visual-identity/motion.md
+  covered-by:
+  - FT-16
+- topic: 'Visual identity: Tone of voice'
+  group: 5
+  source: docs/specs/04-ux/visual-identity/tone-of-voice.md
+  covered-by:
+  - FT-16
+- topic: 'Visual identity: Typography'
+  group: 5
+  source: docs/specs/04-ux/visual-identity/typography.md
+  covered-by:
+  - FT-16
+- topic: 'Design system: Accessibility'
+  group: 5
+  source: docs/specs/04-ux/design-system/accessibility.md
+  covered-by:
+  - TT-68
+- topic: 'Design system: Layout grid'
+  group: 5
+  source: docs/specs/04-ux/design-system/layout-grid.md
+  covered-by:
+  - TT-74
+- topic: 'Design system: Responsive'
+  group: 5
+  source: docs/specs/04-ux/design-system/responsive.md
+  covered-by:
+  - TT-74
+  - TT-75
+- topic: 'Design system: Tokens'
+  group: 5
+  source: docs/specs/04-ux/design-system/tokens.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-01 Button'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-01-button.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-02 Form field'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-02-form-field.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-03 Data table'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-03-data-table.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-04 Card'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-04-card.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-05 Modal'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-05-modal.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-06 Toast'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-06-toast.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-07 Tabs'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-07-tabs.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-08 Navigation'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-08-navigation.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-09 Chart'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-09-chart.md
+  covered-by:
+  - TT-74
+  - FT-18
+- topic: 'Component: C-10 Empty state'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-10-empty-state.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-11 Chat panel'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-11-chat-panel.md
+  covered-by:
+  - TT-74
+  - FT-20
+- topic: 'Component: C-12 File upload'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-12-file-upload.md
+  covered-by:
+  - TT-74
+  - TT-39
+- topic: 'Component: C-13 Stepper'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-13-stepper.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-14 Timeline'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-14-timeline.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-15 Facet panel'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-15-facet-panel.md
+  covered-by:
+  - TT-74
+- topic: 'Component: C-16 KPI strip'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-16-kpi-strip.md
+  covered-by:
+  - TT-74
+  - FT-18
+- topic: 'Component: C-17 Map'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-17-map.md
+  covered-by:
+  - TT-74
+  - TT-42
+- topic: 'Component: C-18 Plan'
+  group: 5
+  source: docs/specs/04-ux/design-system/components/c-18-plan.md
+  covered-by:
+  - TT-74
+  - TT-42
+- topic: 'Pattern: Aggregated list view'
+  group: 5
+  source: docs/specs/04-ux/design-system/patterns/aggregated-list-view.md
+  covered-by:
+  - FT-14
+  - TT-40
+- topic: 'Pattern: Approval'
+  group: 5
+  source: docs/specs/04-ux/design-system/patterns/approval.md
+  covered-by:
+  - TT-74
+  - FT-10
+- topic: 'Pattern: Bulk actions'
+  group: 5
+  source: docs/specs/04-ux/design-system/patterns/bulk-actions.md
+  covered-by:
+  - TT-74
+- topic: 'Pattern: Error messages'
+  group: 5
+  source: docs/specs/04-ux/design-system/patterns/error-messages.md
+  covered-by:
+  - TT-05
+  - TT-74
+- topic: 'Pattern: Import export'
+  group: 5
+  source: docs/specs/04-ux/design-system/patterns/import-export.md
+  covered-by:
+  - TT-74
+  - TT-36
+- topic: 'Pattern: List detail'
+  group: 5
+  source: docs/specs/04-ux/design-system/patterns/list-detail.md
+  covered-by:
+  - TT-74
+- topic: 'Pattern: Search and filter'
+  group: 5
+  source: docs/specs/04-ux/design-system/patterns/search-and-filter.md
+  covered-by:
+  - FT-14
+  - TT-40
+- topic: 'Pattern: Wizard'
+  group: 5
+  source: docs/specs/04-ux/design-system/patterns/wizard.md
+  covered-by:
+  - TT-74
+- topic: Views and journeys per persona
+  group: 5
+  source: docs/specs/04-ux/views/
+  covered-by:
+  - FT-14
+  - FT-06
+- topic: HTML mock-ups of every screen state
+  group: 5
+  source: docs/specs/04-ux/mockups/
+  covered-by:
+  - FT-15
+- topic: 'Specifications index: vision'
+  group: 5
+  source: docs/specs/README.md
+  covered-by:
+  - FT-01
+  - FT-02
+  - FT-03
+  - FT-04
+  - FT-05
+  - FT-25
+  - FT-27
+- topic: 'Specifications index: users, roles and example companies'
+  group: 5
+  source: docs/specs/README.md
+  covered-by:
+  - FT-06
+  - FT-07
+- topic: 'Specifications index: functional capabilities'
+  group: 5
+  source: docs/specs/README.md
+  covered-by:
+  - FT-08
+  - FT-09
+  - FT-10
+  - FT-11
+  - FT-12
+- topic: 'Specifications index: technical capabilities'
+  group: 5
+  source: docs/specs/README.md
+  covered-by:
+  - TT-22
+- topic: 'Specifications index: UX'
+  group: 5
+  source: docs/specs/README.md
+  covered-by:
+  - FT-14
+  - FT-15
+  - FT-16
+  - TT-74
+- topic: 'Specifications index: non-functional requirements'
+  group: 5
+  source: docs/specs/README.md
+  covered-by:
+  - TT-65
+  - TT-66
+  - TT-67
+  - TT-68
+  - TT-50
+  - TT-52
+  - TT-60
+- topic: 'Specifications index: decisions and questions'
+  group: 5
+  source: docs/specs/README.md
+  covered-by:
+  - TT-22
+  - FT-28
+- topic: 'Specifications index: sectors'
+  group: 5
+  source: docs/specs/README.md
+  covered-by:
+  - FT-24
+- topic: 'Specifications index: waiting for the owner and the lawyer'
+  group: 5
+  source: docs/specs/README.md
+  covered-by:
+  - FT-28
+  - FT-23
+- topic: 'Specifications index: country packs'
+  group: 5
+  source: docs/specs/README.md
+  covered-by:
+  - TT-41
+  - FT-23
+- topic: 'Specifications index: templates, the status board'
+  group: 5
+  source: docs/specs/README.md
+  covered-by:
+  - TT-22
+  - FT-25
+- topic: 'Per-capability pages: AI, integrations, notifications, permissions, regulatory, reports, open questions'
+  group: 5
+  source: docs/specs/02-functional/
+  covered-by:
+  - FT-20
+  - FT-19
+  - FT-17
+  - FT-13
+  - FT-23
+  - FT-18
+  - FT-28
+

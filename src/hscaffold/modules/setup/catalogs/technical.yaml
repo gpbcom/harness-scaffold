@@ -1,0 +1,2571 @@
+version: 0.1.0.dev0
+topics:
+- id: TT-01
+  part: technical
+  group: conventions
+  title: Languages, toolchains and commands
+  condition: always
+  sets:
+  - languages
+  becomes:
+  - decision
+  questions:
+  - id: TT-01.1
+    text: Which languages does the project use?
+    options:
+    - label: 'The registered packs: Python, TypeScript'
+      recommended: true
+    - label: Go and Rust later
+    - label: several of them (Q7)
+  - id: TT-01.2
+    text: Which toolchain per language?
+    options:
+    - label: 'The pack''s default (Python: uv, ruff, mypy, pytest; TypeScript: pnpm, Vite, ESLint, Prettier, Vitest, Playwright)'
+      recommended: true
+    - label: a variant of the pack
+  - id: TT-01.3
+    text: Which language version?
+    options:
+    - label: The pack's current supported version
+      recommended: true
+    - label: the person's own
+  - id: TT-01.4
+    text: Which commands must pass before a change is done?
+    options:
+    - label: The pack's install, format, lint, type check and test commands
+      recommended: true
+    - label: a subset
+- id: TT-02
+  part: technical
+  group: conventions
+  title: Repository layout and workspaces
+  condition: always
+  sets:
+  - project.layout
+  becomes:
+  - decision
+  - design
+  questions:
+  - id: TT-02.1
+    text: One repository or several?
+    options:
+    - label: One repository with the back end and the front end apart (mono-repo)
+      recommended: true
+    - label: one repository per deployable
+    - label: one repository per part
+  - id: TT-02.2
+    text: One lock file per language for the whole repository?
+    options:
+    - label: Yes, one workspace per language
+      recommended: true
+    - label: one per package
+  - id: TT-02.3
+    text: Where do shared code and shared contracts live?
+    options:
+    - label: A shared libraries folder with no business rules, and one contracts library
+      recommended: true
+    - label: inside each service
+  - id: TT-02.4
+    text: Where do data packs, infrastructure and repository-level tests live?
+    options:
+    - label: Their own top-level folders
+      recommended: true
+    - label: beside the code that uses them
+  - id: TT-02.5
+    text: Where do large binary files live?
+    options:
+    - label: Git LFS
+      recommended: true
+    - label: outside the repository
+    - label: in the repository
+- id: TT-03
+  part: technical
+  group: conventions
+  title: Code shape and file layout
+  condition: always
+  sets:
+  - rules.packs
+  becomes:
+  - rule
+  questions:
+  - id: TT-03.1
+    text: How many classes per file?
+    options:
+    - label: One, but for enums and grouped exceptions
+      recommended: true
+    - label: free
+  - id: TT-03.2
+    text: How many source files per folder at most?
+    options:
+    - label: Five, then sub-folders by entity
+      recommended: true
+    - label: ten
+    - label: no limit
+  - id: TT-03.3
+    text: How are folders and files named?
+    options:
+    - label: One folder per entity, each file named after its entity or action, never its layer
+      recommended: true
+    - label: by layer or kind
+  - id: TT-03.4
+    text: In which order are a class's members?
+    options:
+    - label: Constants, constructor, validators, then helper methods, then public methods, each with its banner, sync before async
+      recommended: true
+    - label: free
+  - id: TT-03.5
+    text: What may sit at module level?
+    options:
+    - label: Nothing but the declarations a framework needs
+      recommended: true
+    - label: free
+  - id: TT-03.6
+    text: Do classes of one layer that share a public method name share a base class?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-04
+  part: technical
+  group: conventions
+  title: Typing, imports, naming, docstrings and prose
+  condition: always
+  sets:
+  - rules.packs
+  becomes:
+  - rule
+  questions:
+  - id: TT-04.1
+    text: How strict is typing?
+    options:
+    - label: Every signature annotated, no catch-all type, one union notation
+      recommended: true
+    - label: annotations where useful
+    - label: none
+  - id: TT-04.2
+    text: How are imports written?
+    options:
+    - label: Absolute, at the top, grouped standard, third-party, first-party
+      recommended: true
+    - label: the formatter's default
+  - id: TT-04.3
+    text: Which naming rules?
+    options:
+    - label: Acronyms in title case, units in names of durations and sizes, bounds named after their field, no secret in a field named `_key`
+      recommended: true
+    - label: the language's common style
+  - id: TT-04.4
+    text: Which docstring style, and on what?
+    options:
+    - label: A Google-style docstring on every class and method, with its sections
+      recommended: true
+    - label: on public items only
+  - id: TT-04.5
+    text: May code carry inline comments?
+    options:
+    - label: Almost none, reasons in the docstring
+      recommended: true
+    - label: free
+  - id: TT-04.6
+    text: In which language and spelling are texts, and which line length and quotes?
+    options:
+    - label: Plain British English, no em dash, 120 characters, double quotes
+      recommended: true
+    - label: American English
+    - label: the formatter's defaults
+- id: TT-05
+  part: technical
+  group: conventions
+  title: Errors, exceptions and messages
+  condition: always
+  sets:
+  - rules.packs
+  becomes:
+  - rule
+  - decision
+  questions:
+  - id: TT-05.1
+    text: How are exceptions named and grouped?
+    options:
+    - label: A project prefix, one base per model and one family per domain, grouped in one file each
+      recommended: true
+    - label: free
+  - id: TT-05.2
+    text: Is the cause always kept, and the error logged before it is raised?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+  - id: TT-05.3
+    text: May code catch every exception?
+    options:
+    - label: Only where any failure must be reported rather than end the process
+      recommended: true
+    - label: never
+    - label: freely
+  - id: TT-05.4
+    text: How are messages written?
+    options:
+    - label: 'Full sentences ending with a full stop, one per line, a field error as "Invalid <field>: <value>. Must be ..."'
+      recommended: true
+    - label: free
+  - id: TT-05.5
+    text: How are errors shown to users?
+    options:
+    - label: 'One error message standard: what happened, why, what to do'
+      recommended: true
+    - label: free
+- id: TT-06
+  part: technical
+  group: conventions
+  title: Logging in the code
+  condition: always
+  sets:
+  - rules.packs
+  becomes:
+  - rule
+  questions:
+  - id: TT-06.1
+    text: How does a class get its logger?
+    options:
+    - label: As its last constructor argument, a default one otherwise
+      recommended: true
+    - label: a module-level logger
+  - id: TT-06.2
+    text: What must be logged, at which level?
+    options:
+    - label: Every function at each level that applies (debug for decisions, info for what was done, warning for a degraded result, error before raising), with exempt kinds
+      recommended: true
+    - label: failures only
+  - id: TT-06.3
+    text: Are log arguments lazy?
+    options:
+    - label: Yes, never formatted strings
+      recommended: true
+    - label: free
+  - id: TT-06.4
+    text: What must never be logged?
+    options:
+    - label: Secrets and typed values
+      recommended: true
+    - label: personal data too
+  - id: TT-06.5
+    text: Where do logs go?
+    options:
+    - label: A coloured console and a rotating file
+      recommended: true
+    - label: standard error only
+    - label: a log service
+- id: TT-07
+  part: technical
+  group: conventions
+  title: Data models, validation, catalogues and enums
+  condition: always
+  sets:
+  - rules.packs
+  becomes:
+  - rule
+  - design
+  questions:
+  - id: TT-07.1
+    text: Where are the shared models defined?
+    options:
+    - label: Once, in one models library organised by kind
+      recommended: true
+    - label: in each package that uses them
+  - id: TT-07.2
+    text: How is a model validated?
+    options:
+    - label: Every field described and validated by its own validator raising its own exception, unknown keys refused
+      recommended: true
+    - label: framework defaults
+  - id: TT-07.3
+    text: May data be written in the code?
+    options:
+    - label: 'No: it goes in catalogue files loaded and validated by a model'
+      recommended: true
+    - label: 'yes'
+  - id: TT-07.4
+    text: How is a string that selects behaviour written?
+    options:
+    - label: An enumeration, one file per folder, branched on by pattern matching
+      recommended: true
+    - label: plain strings
+- id: TT-08
+  part: technical
+  group: conventions
+  title: 'Application shape: lifecycle, factories and entry points'
+  condition: always
+  sets:
+  - rules.packs
+  becomes:
+  - rule
+  - design
+  questions:
+  - id: TT-08.1
+    text: Do runnable classes share one lifecycle?
+    options:
+    - label: 'Yes: initialise, run, close, the close safe after a failed start'
+      recommended: true
+    - label: 'no'
+  - id: TT-08.2
+    text: Who builds runnable objects?
+    options:
+    - label: Factories in their layer
+      recommended: true
+    - label: anyone
+  - id: TT-08.3
+    text: How does a service start?
+    options:
+    - label: An application factory served by the language's application server
+      recommended: true
+    - label: a script of its own
+  - id: TT-08.4
+    text: May the product's packages have command lines?
+    options:
+    - label: 'No: a job runs beside the application, an operation is an endpoint, a check is a test, a CI step is a script'
+      recommended: true
+    - label: 'yes'
+- id: TT-09
+  part: technical
+  group: conventions
+  title: 'Tests: layout and style'
+  condition: always
+  sets:
+  - rules.packs
+  becomes:
+  - rule
+  questions:
+  - id: TT-09.1
+    text: Where do tests live, and how are they named?
+    options:
+    - label: A tests folder mirroring the sources, `test_<subject>` files, one test class per file, tests named as sentences
+      recommended: true
+    - label: free
+  - id: TT-09.2
+    text: May tests use mocks?
+    options:
+    - label: Real things preferred, such as a local test server
+      recommended: true
+    - label: mocks allowed
+  - id: TT-09.3
+    text: Is there a fixed set of tests for every model?
+    options:
+    - label: 'Yes: defaults, full construction, none becomes the default, bad values, unknown keys, round trip'
+      recommended: true
+    - label: 'no'
+  - id: TT-09.4
+    text: How are tests run?
+    options:
+    - label: One file or one folder at a time, with a set number of workers
+      recommended: true
+    - label: the whole suite
+- id: TT-10
+  part: technical
+  group: harness
+  title: Git host
+  condition: always
+  sets:
+  - git.host
+  becomes:
+  - decision
+  questions:
+  - id: TT-10.1
+    text: Where is the repository hosted?
+    options:
+    - label: GitHub
+      recommended: true
+    - label: GitLab
+    - label: Bitbucket
+    - label: plain Git with no hosting features
+  - id: TT-10.2
+    text: Which repository, and is it public?
+    options:
+    - label: The person's own answer
+      recommended: true
+    - label: private until the owner confirms
+- id: TT-11
+  part: technical
+  group: harness
+  title: Branches, merges and pull requests
+  condition: always
+  sets:
+  - git.main-branch
+  - git.development-branch
+  - git.branch-prefixes
+  - git.automerge-label
+  - git.keep-branches
+  - git.pull-request.labels
+  becomes:
+  - decision
+  - rule
+  questions:
+  - id: TT-11.1
+    text: Which branching model?
+    options:
+    - label: GitFlow (feature, bugfix, release, hotfix branches, a development and a main branch)
+      recommended: true
+    - label: trunk-based
+    - label: one main branch with short branches
+  - id: TT-11.2
+    text: Do the long-lived branches change only through pull requests?
+    options:
+    - label: Yes, protected on the host and refused by hooks
+      recommended: true
+    - label: 'no'
+  - id: TT-11.3
+    text: When is a pull request merged?
+    options:
+    - label: By itself once every check passes, labelled for it
+      recommended: true
+    - label: by a person
+  - id: TT-11.4
+    text: How are branches kept current and removed?
+    options:
+    - label: Rebased onto the development branch while live, removed with a backup once merged
+      recommended: true
+    - label: by hand
+  - id: TT-11.5
+    text: Which pull request template and commit trailers?
+    options:
+    - label: A template of what, why and how tested, with a sign-off
+      recommended: true
+    - label: none
+- id: TT-12
+  part: technical
+  group: harness
+  title: CI/CD pipeline
+  condition: always
+  sets:
+  - git.ci
+  becomes:
+  - decision
+  - design
+  questions:
+  - id: TT-12.1
+    text: What runs on each change?
+    options:
+    - label: Only the checks of what the change touches, everything when shared code changes
+      recommended: true
+    - label: everything every time
+  - id: TT-12.2
+    text: In which order?
+    options:
+    - label: Checks, then image builds, then end-to-end tests on the built images, then publishing, each step after the last passed
+      recommended: true
+    - label: all at once
+  - id: TT-12.3
+    text: From which branches are artefacts published?
+    options:
+    - label: The development and main branches only, tagged with the commit
+      recommended: true
+    - label: every branch
+  - id: TT-12.4
+    text: On which runners?
+    options:
+    - label: The host's runners
+      recommended: true
+    - label: self-hosted runners in the project's own cluster
+    - label: both
+  - id: TT-12.5
+    text: How are dependencies kept up to date?
+    options:
+    - label: A weekly update bot opening pull requests to the development branch, actions pinned by commit
+      recommended: true
+    - label: by hand
+- id: TT-13
+  part: technical
+  group: harness
+  title: Environments and stages
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - design
+  questions:
+  - id: TT-13.1
+    text: Which environments exist?
+    options:
+    - label: An ephemeral stage per change, a long-lived staging, production
+      recommended: true
+    - label: staging and production
+    - label: production only
+  - id: TT-13.2
+    text: How is a stage started?
+    options:
+    - label: From the commit's real images, with a smoke test, API and browser tests, every report kept
+      recommended: true
+    - label: by hand
+  - id: TT-13.3
+    text: Are deployments recorded on the host?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-14
+  part: technical
+  group: harness
+  title: Project management and board
+  condition: module:board
+  sets:
+  - project-management.tool
+  - project-management.site
+  - project-management.project
+  - project-management.columns
+  - board
+  becomes:
+  - decision
+  questions:
+  - id: TT-14.1
+    text: Which tool holds the roadmap?
+    options:
+    - label: GitHub Projects
+      recommended: true
+    - label: Jira
+    - label: GitLab issues and boards
+    - label: none, the roadmap in files only
+  - id: TT-14.2
+    text: Which columns, and which of the tool's states do they map to?
+    options:
+    - label: Backlog, Ready, Planned, Running, In review, Done
+      recommended: true
+    - label: the tool's own
+  - id: TT-14.3
+    text: What does the board hold?
+    options:
+    - label: One item per phase, epic and ticket
+      recommended: true
+    - label: tickets only
+- id: TT-15
+  part: technical
+  group: harness
+  title: Customer issues and intake
+  condition: always
+  sets:
+  - tickets.customer-issues
+  becomes:
+  - decision
+  - rule
+  questions:
+  - id: TT-15.1
+    text: How do users report a bug or ask for a feature?
+    options:
+    - label: Issue forms of the host, each with its label
+      recommended: true
+    - label: email
+    - label: a support tool
+  - id: TT-15.2
+    text: May an agent open an issue?
+    options:
+    - label: Yes, marked as waiting for a maintainer's approval and kept in the backlog until approved
+      recommended: true
+    - label: 'no'
+  - id: TT-15.3
+    text: Are requests triaged by an agent?
+    options:
+    - label: The agent only answers, and the workflow acts on its answer
+      recommended: true
+    - label: by a person only
+  - id: TT-15.4
+    text: How are security vulnerabilities reported?
+    options:
+    - label: Privately, as the security policy says, never in a public issue
+      recommended: true
+    - label: by email
+- id: TT-16
+  part: technical
+  group: harness
+  title: AI coding tools, scope and agent tiers
+  condition: always
+  sets:
+  - ai-tools
+  - orchestrator.tiers
+  - orchestrator.ci-roles
+  becomes:
+  - decision
+  questions:
+  - id: TT-16.1
+    text: Which AI coding tools does the team use?
+    options:
+    - label: Claude Code
+      recommended: true
+    - label: Codex
+    - label: Gemini CLI
+    - label: Cursor
+    - label: several
+  - id: TT-16.2
+    text: Where is each tool's harness installed?
+    options:
+    - label: The project, versioned and shared
+      recommended: true
+    - label: the user's global configuration
+  - id: TT-16.3
+    text: Which model and effort for each kind of agent?
+    options:
+    - label: The strongest model for the planner and the reviewer, a balanced one for the coding agents, a light one for documents and fixed commands
+      recommended: true
+    - label: one model for all
+  - id: TT-16.4
+    text: In CI, which tools may each agent role use?
+    options:
+    - label: Each role's own list, never merging, deploying or approving
+      recommended: true
+    - label: the same for all
+  - id: TT-16.5
+    text: Which commands may the tool run without asking, and which never?
+    options:
+    - label: The read-only harness commands allowed, the Git writes and the person-only actions denied
+      recommended: true
+    - label: the tool's defaults (T13)
+  - id: TT-16.6
+    text: Does the tool's status line show the branch, the tickets running and the board?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-17
+  part: technical
+  group: harness
+  title: Rules and enforcement
+  condition: module:rules
+  sets:
+  - rules.index-path
+  - rules.pages-dir
+  - rules.id-prefix
+  - rules.statement-lines-max
+  - rules.budget.index-bytes
+  - rules.budget.session-bytes
+  - rules.hooks.format
+  - rules.hooks.check
+  - rules.hooks.max-fix-rounds
+  becomes:
+  - rule
+  questions:
+  - id: TT-17.1
+    text: Where are the rules, and what does every session load?
+    options:
+    - label: A short index loaded by every session, a page per rule with its rule, reason and check
+      recommended: true
+    - label: one long file
+  - id: TT-17.2
+    text: Must every rule name an enforcer other than an agent's reading?
+    options:
+    - label: 'Yes: a test, a script, a hook, a workflow or CI'
+      recommended: true
+    - label: 'no'
+  - id: TT-17.3
+    text: Do hooks format and check each edited file?
+    options:
+    - label: Format each edited file and run the checks of the touched layers before hand-back, at most twice, a missing tool never a failure
+      recommended: true
+    - label: format only
+    - label: none
+  - id: TT-17.4
+    text: Do hooks guard Git and file ownership?
+    options:
+    - label: Yes, refusing forbidden Git commands and writes to another task's files
+      recommended: true
+    - label: 'no'
+  - id: TT-17.5
+    text: How is a gap found in the harness closed?
+    options:
+    - label: With the fix, a test that fails without it, and the rule with its enforcers
+      recommended: true
+    - label: the fix only
+- id: TT-18
+  part: technical
+  group: harness
+  title: Tickets, plans and approvals
+  condition: module:tickets
+  sets:
+  - tickets.folder
+  - tickets.push-approval
+  - tickets.fix-rounds-max
+  becomes:
+  - rule
+  questions:
+  - id: TT-18.1
+    text: What is a ticket?
+    options:
+    - label: A roadmap item with one folder of documents (ticket, plan, progress, explanation, implementation, review, evidence)
+      recommended: true
+    - label: an issue only
+  - id: TT-18.2
+    text: What may a ticket state?
+    options:
+    - label: Only what the specifications and the roadmap state, each linked by its ID
+      recommended: true
+    - label: free
+  - id: TT-18.3
+    text: Who approves the plan and the push?
+    options:
+    - label: A person approves the plan before anything is built and reviews the code before the push
+      recommended: true
+    - label: the plan only
+    - label: nobody
+  - id: TT-18.4
+    text: What is done?
+    options:
+    - label: The checks passing on the change merged onto the development branch, the reviewer's approval, the documents written, browser tests for screens, one commit merged
+      recommended: true
+    - label: the checks only
+  - id: TT-18.5
+    text: How does the review converge?
+    options:
+    - label: Findings blocking or follow-up, one full review then confirmations only
+      recommended: true
+    - label: until no finding
+  - id: TT-18.6
+    text: How is a group of tickets planned and run?
+    options:
+    - label: Planned at once, approved once, run as fast as the start rule allows
+      recommended: true
+    - label: one at a time
+- id: TT-19
+  part: technical
+  group: harness
+  title: Orchestration of agents
+  condition: module:tickets
+  sets:
+  - orchestrator.max-agents
+  - orchestrator.report-interval-s
+  - orchestrator.heavy-slots
+  - orchestrator.max-cpu-percent
+  - orchestrator.max-memory-percent
+  becomes:
+  - decision
+  questions:
+  - id: TT-19.1
+    text: How are a plan's tasks run?
+    options:
+    - label: In waves, tests first, a file owned by one task per wave, each worker in its own worktree handing off an uncommitted patch
+      recommended: true
+    - label: one agent at a time
+  - id: TT-19.2
+    text: How many agents at once, and with which load limits?
+    options:
+    - label: 8 at most, with CPU and memory limits and one slot for heavy checks
+      recommended: true
+    - label: the person's own
+  - id: TT-19.3
+    text: May an agent commit, merge, rebase or push?
+    options:
+    - label: No, only the tool's finish step commits once per ticket
+      recommended: true
+    - label: 'yes'
+  - id: TT-19.4
+    text: May several tickets run at once?
+    options:
+    - label: Yes, on separate files, when the start rule allows it
+      recommended: true
+    - label: 'no'
+  - id: TT-19.5
+    text: How often is progress reported?
+    options:
+    - label: Every 2 minutes, one line per agent with CPU and memory
+      recommended: true
+    - label: at the end only
+  - id: TT-19.6
+    text: What happens to temporary files and worktrees?
+    options:
+    - label: Removed by every run, even a failed one, and by the next run after a killed one
+      recommended: true
+    - label: kept
+- id: TT-20
+  part: technical
+  group: harness
+  title: Cost and efficiency of agent runs
+  condition: module:tickets
+  sets:
+  - tickets.cost-limits.per-run
+  - rules.efficiency.dir
+  - rules.efficiency.required-before-next-phase
+  becomes:
+  - decision
+  questions:
+  - id: TT-20.1
+    text: Are timings, tokens and costs recorded for every run?
+    options:
+    - label: Yes, in the ticket's progress
+      recommended: true
+    - label: 'no'
+  - id: TT-20.2
+    text: Is there a cost limit per run?
+    options:
+    - label: Yes, a hard limit that stops the run
+      recommended: true
+    - label: a warning only
+    - label: none
+  - id: TT-20.3
+    text: Is an efficiency report written after each phase, before the next starts?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: written but not required
+    - label: 'no'
+- id: TT-21
+  part: technical
+  group: harness
+  title: Team and approvers
+  condition: always
+  sets:
+  - team.approvers
+  becomes:
+  - decision
+  questions:
+  - id: TT-21.1
+    text: How many people work on the project with the tool?
+    options:
+    - label: Several, each claiming the tickets they work on
+      recommended: true
+    - label: one
+  - id: TT-21.2
+    text: Who approves plans, pushes and releases?
+    options:
+    - label: Named approvers
+      recommended: true
+    - label: any member
+    - label: the owner only
+  - id: TT-21.3
+    text: Which actions are reserved to a person?
+    options:
+    - label: Merging into the protected branches, releasing, removing an approval label
+      recommended: true
+    - label: the person's own list
+- id: TT-22
+  part: technical
+  group: harness
+  title: Specifications
+  condition: module:specs
+  sets:
+  - specs.folder
+  - specs.templates
+  - specs.owners
+  - specs.checks
+  - specs.retro.gate
+  - specs.retro.folder
+  - specs.interview.topics
+  - specs.interview.record
+  becomes:
+  - decision
+  questions:
+  - id: TT-22.1
+    text: In which format are the specifications?
+    options:
+    - label: One page per item with its ID, from templates, in SimpleERP's format
+      recommended: true
+    - label: free documents
+  - id: TT-22.2
+    text: Where do they live?
+    options:
+    - label: '`docs/specs/` in the repository'
+      recommended: true
+    - label: elsewhere
+  - id: TT-22.3
+    text: Which checks must pass?
+    options:
+    - label: Sections, IDs, links, navigation and a flowchart in every use case and flow
+      recommended: true
+    - label: none
+  - id: TT-22.4
+    text: Is code written before its specification specified from the code, and does the done check refuse unspecified items?
+    options:
+    - label: Yes, retro-specs with the gate
+      recommended: true
+    - label: retro-specs without the gate
+    - label: 'no'
+  - id: TT-22.5
+    text: Do the technical documents hold the target design not built yet, apart from what is built?
+    options:
+    - label: Yes, in a section of its own
+      recommended: true
+    - label: 'no'
+- id: TT-23
+  part: technical
+  group: harness
+  title: Release, versioning and changelog
+  condition: always
+  sets:
+  - release.first-version
+  - release.groups
+  - release.notes-dir
+  - release.versioning
+  - release.cadence
+  becomes:
+  - decision
+  - design
+  questions:
+  - id: TT-23.1
+    text: Which version scheme?
+    options:
+    - label: Semantic versions
+      recommended: true
+    - label: calendar versions
+  - id: TT-23.2
+    text: How often, and is there long-term support?
+    options:
+    - label: A release when ready
+      recommended: true
+    - label: a monthly minor release with a yearly long-term-support version
+    - label: the person's own
+  - id: TT-23.3
+    text: How does a release reach the main branch?
+    options:
+    - label: 'By itself: every suite run, changelog, release notes and test reports written on a release branch, merged, tagged and published'
+      recommended: true
+    - label: by hand
+  - id: TT-23.4
+    text: Are parts versioned apart (packs, plugins), each declaring the versions it works with?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: no, one version for everything
+  - id: TT-23.5
+    text: Which upgrade paths are supported?
+    options:
+    - label: From any version of the last 12 months
+      recommended: true
+    - label: from the previous release only
+- id: TT-24
+  part: technical
+  group: harness
+  title: Documentation and READMEs
+  condition: always
+  sets:
+  - project.documentation
+  becomes:
+  - decision
+  - rule
+  questions:
+  - id: TT-24.1
+    text: Which folders get a README, and in which shape?
+    options:
+    - label: Every package and container folder, in the root README's shape, with a diagram and a code graph
+      recommended: true
+    - label: the root only
+  - id: TT-24.2
+    text: Where are the technical documentation and the user manual?
+    options:
+    - label: Markdown in `docs/`, published as a site at each release
+      recommended: true
+    - label: a wiki
+    - label: none
+  - id: TT-24.3
+    text: Does a ticket update the README of each folder it changes?
+    options:
+    - label: Yes, checked
+      recommended: true
+    - label: 'no'
+  - id: TT-24.4
+    text: Does each ticket leave an explanation of how it works and why it was built so?
+    options:
+    - label: Yes, with working links to every file and line
+      recommended: true
+    - label: 'no'
+- id: TT-25
+  part: technical
+  group: harness
+  title: QA persona fleet
+  condition: module:qa
+  sets:
+  - qa.surfaces
+  - qa.target.url
+  - qa.target.build
+  - qa.personas-dir
+  - qa.scenarios-dir
+  - qa.sink
+  becomes:
+  - decision
+  questions:
+  - id: TT-25.1
+    text: Is the product tested black-box by AI agents acting as its personas?
+    options:
+    - label: Yes, with deterministic verdicts
+      recommended: true
+    - label: 'no'
+  - id: TT-25.2
+    text: Through which surfaces?
+    options:
+    - label: 'Drawn from the interfaces: graphical, API, command line'
+      recommended: true
+  - id: TT-25.3
+    text: Against which environment and build?
+    options:
+    - label: A test environment with its public address and build identifier
+      recommended: true
+    - label: staging
+- id: TT-26
+  part: technical
+  group: harness
+  title: What the existing project already has
+  condition: existing
+  sets: []
+  becomes:
+  - rule
+  questions:
+  - id: TT-26.1
+    text: Are the rules found in the AI tool instructions, linters, CI, hooks, code owners and branch protection right?
+    options:
+    - label: Confirm each
+      recommended: true
+    - label: correct it
+    - label: drop it
+  - id: TT-26.2
+    text: Are the conventions an agent inferred from the code rules of the project?
+    options:
+    - label: Confirm each proposal
+      recommended: true
+    - label: refuse it
+- id: TT-27
+  part: technical
+  group: architecture
+  title: Architecture style and services
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - design
+  questions:
+  - id: TT-27.1
+    text: Which architecture style?
+    options:
+    - label: A modular monolith
+      recommended: true
+    - label: services cut by business domain, one image each
+    - label: serverless functions
+  - id: TT-27.2
+    text: How do parts talk?
+    options:
+    - label: Synchronous HTTP for reads and commands, events for what happened
+      recommended: true
+    - label: synchronous only
+    - label: events only
+  - id: TT-27.3
+    text: May one service import another?
+    options:
+    - label: 'No: shared code in shared libraries, contracts in the contracts library, calls through the API'
+      recommended: true
+    - label: 'yes'
+  - id: TT-27.4
+    text: Which reference sizes must the design serve?
+    options:
+    - label: The person's own, for example one customer, a provider's many customers, the hosted service
+      recommended: true
+- id: TT-28
+  part: technical
+  group: architecture
+  title: Back-end stack and service layering
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - design
+  - rule
+  questions:
+  - id: TT-28.1
+    text: Which back-end framework?
+    options:
+    - label: Per pack, for example FastAPI for Python
+      recommended: true
+    - label: NestJS or Fastify for TypeScript
+    - label: none, no back end
+  - id: TT-28.2
+    text: Which layers does a service hold?
+    options:
+    - label: API, service and storage, each calling only the one below
+      recommended: true
+    - label: free
+  - id: TT-28.3
+    text: One service class and one repository class per entity, on shared generic bases with the same operations?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+  - id: TT-28.4
+    text: Are business rules pure functions over the data they read?
+    options:
+    - label: Yes, so the same code runs on live data and on a copy
+      recommended: true
+    - label: 'no'
+  - id: TT-28.5
+    text: Are endpoints asynchronous?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-29
+  part: technical
+  group: architecture
+  title: Multi-tenancy and data isolation
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - capability
+  - requirement
+  - non-functional
+  questions:
+  - id: TT-29.1
+    text: Does one installation serve several customers (tenants)?
+    options:
+    - label: No, one per installation
+      recommended: true
+    - label: 'yes'
+  - id: TT-29.2
+    text: How is each tenant's data kept apart?
+    options:
+    - label: Its own database, bucket and index
+      recommended: true
+    - label: its own schema
+    - label: a tenant column checked on every query
+  - id: TT-29.3
+    text: Is the tenant context carried and checked at every layer?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: at the API only
+  - id: TT-29.4
+    text: May a provider act inside a tenant, and is it visible?
+    options:
+    - label: Only through a visible, audited session
+      recommended: true
+    - label: never
+    - label: freely
+  - id: TT-29.5
+    text: Can a whole tenant be created from a template, exported and deleted?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: export and delete only
+    - label: 'no'
+- id: TT-30
+  part: technical
+  group: architecture
+  title: Configuration and customisation
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - design
+  - capability
+  questions:
+  - id: TT-30.1
+    text: Where is the configuration, and in which layers?
+    options:
+    - label: A file with every default, overridden per deployment, per tenant and per user
+      recommended: true
+    - label: environment variables only
+  - id: TT-30.2
+    text: Is a tenant's configuration exported, versioned and promoted between environments?
+    options:
+    - label: Yes, as code
+      recommended: true
+    - label: 'no'
+  - id: TT-30.3
+    text: May users add fields, statuses, forms, templates and workflows without code?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, validated against a schema and kept across upgrades
+- id: TT-31
+  part: technical
+  group: architecture
+  title: Modules, plugins and extensions
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - capability
+  - design
+  questions:
+  - id: TT-31.1
+    text: Can parts of the product be switched on and off?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, in one step, with their dependencies, the data kept read-only when off
+  - id: TT-31.2
+    text: May others extend it with plugins?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, through the public API only
+  - id: TT-31.3
+    text: How are plugins trusted and run?
+    options:
+    - label: Signed packages only, sandboxed by trust level, with limits and metering, their own migrations and declared screens
+      recommended: true
+    - label: in process
+  - id: TT-31.4
+    text: Which licence must a plugin carry?
+    options:
+    - label: Any
+      recommended: true
+    - label: the product's own licence
+    - label: a compatible one
+  - id: TT-31.5
+    text: Is there an SDK and a local sandbox for plugin authors?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-32
+  part: technical
+  group: architecture
+  title: Events, messaging and webhooks
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - requirement
+  questions:
+  - id: TT-32.1
+    text: Does the product publish what happened as events?
+    options:
+    - label: Yes, through an outbox to an event bus
+      recommended: true
+    - label: 'no'
+  - id: TT-32.2
+    text: May outside systems subscribe?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, through signed webhooks with retries and a delivery record
+  - id: TT-32.3
+    text: Are event contracts versioned and shared?
+    options:
+    - label: Yes, in the contracts library
+      recommended: true
+    - label: 'no'
+- id: TT-33
+  part: technical
+  group: architecture
+  title: Background jobs, workflows and calculation engines
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - requirement
+  questions:
+  - id: TT-33.1
+    text: How do long or multi-step runs survive failures?
+    options:
+    - label: A self-hosted durable workflow engine
+      recommended: true
+    - label: a job queue
+    - label: in the request
+  - id: TT-33.2
+    text: Where do jobs beside a service run?
+    options:
+    - label: Started by the application at startup and closed at shutdown
+      recommended: true
+    - label: separate processes
+  - id: TT-33.3
+    text: Does the product plan or compute with an optimiser or a calculation engine?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, in workers of their own
+- id: TT-34
+  part: technical
+  group: data
+  title: Data storage
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - design
+  questions:
+  - id: TT-34.1
+    text: Which main database?
+    options:
+    - label: PostgreSQL
+      recommended: true
+    - label: another relational database
+    - label: a document database
+    - label: files only
+  - id: TT-34.2
+    text: Where do flexible fields, files, vectors, caches and analytics live?
+    options:
+    - label: A JSON column, S3-compatible object storage, a vector database, an in-memory cache, a columnar store, as needed
+      recommended: true
+    - label: the main database
+  - id: TT-34.3
+    text: Is data encrypted at rest, with keys per tenant?
+    options:
+    - label: Encrypted disks and backups, keys per tenant in the vault
+      recommended: true
+    - label: encrypted disks only
+- id: TT-35
+  part: technical
+  group: data
+  title: Data model and schema migrations
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - design
+  questions:
+  - id: TT-35.1
+    text: How do entities map to storage?
+    options:
+    - label: One table per entity of the specifications, owned by one service
+      recommended: true
+    - label: free
+  - id: TT-35.2
+    text: How is the schema changed?
+    options:
+    - label: Versioned migrations, backward-compatible for one release (expand, then contract)
+      recommended: true
+    - label: migrations with downtime
+  - id: TT-35.3
+    text: Do identifiers, money and times have value types of their own?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-36
+  part: technical
+  group: data
+  title: Data import from other systems
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - item
+  questions:
+  - id: TT-36.1
+    text: Do customers bring data from the tools they used before?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, from a list of products and spreadsheets, on one mapping model
+  - id: TT-36.2
+    text: How is an import checked?
+    options:
+    - label: A dry run with a report, then the import
+      recommended: true
+    - label: directly
+- id: TT-37
+  part: technical
+  group: data
+  title: Audit trail and records that must not change
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - capability
+  - requirement
+  questions:
+  - id: TT-37.1
+    text: 'Is every action recorded: who, what, when and with which tool?'
+    options:
+    - label: Yes, AI and agent actions in full
+      recommended: true
+    - label: sensitive actions only
+    - label: 'no'
+  - id: TT-37.2
+    text: Must some records never change, and be numbered without gaps?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, append-only and hash-chained, checked
+  - id: TT-37.3
+    text: Is the audit trail searchable and exportable, its personal data erasable apart?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-38
+  part: technical
+  group: data
+  title: Data retention, export and erasure
+  condition: always
+  sets: []
+  becomes:
+  - non-functional
+  - requirement
+  questions:
+  - id: TT-38.1
+    text: How long is each kind of record kept?
+    options:
+    - label: A schedule per kind, set by the law where it exists, defaults otherwise
+      recommended: true
+    - label: forever
+  - id: TT-38.2
+    text: How is an erasure request carried out everywhere (stores, indexes, backups)?
+    options:
+    - label: Followed in every store and index
+      recommended: true
+    - label: by hand
+  - id: TT-38.3
+    text: What happens to a leaver's data?
+    options:
+    - label: Business records kept, private data deleted
+      recommended: true
+    - label: everything kept
+- id: TT-39
+  part: technical
+  group: data
+  title: Files, media and archives
+  condition: answer:FT-11
+  sets: []
+  becomes:
+  - decision
+  - requirement
+  questions:
+  - id: TT-39.1
+    text: Which files does the product store?
+    options:
+    - label: Documents, attachments, images, recordings, videos, archives, as answered
+      recommended: true
+  - id: TT-39.2
+    text: Where, and with which lifecycle?
+    options:
+    - label: S3-compatible storage per tenant, with lifecycle rules per kind of file
+      recommended: true
+    - label: the database
+  - id: TT-39.3
+    text: Must some files be archived for legal reasons?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, unchanged, for their legal period
+- id: TT-40
+  part: technical
+  group: data
+  title: Reporting, large lists and analytics
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - requirement
+  questions:
+  - id: TT-40.1
+    text: How are large lists served?
+    options:
+    - label: Paged on the server, totals on the visible rows
+      recommended: true
+    - label: loaded at once
+  - id: TT-40.2
+    text: How are heavy reports computed?
+    options:
+    - label: In the background with progress, from read models or a columnar store
+      recommended: true
+    - label: on request
+- id: TT-41
+  part: technical
+  group: data
+  title: Reference corpora and domain rules by date
+  condition: answer:FT-23
+  sets: []
+  becomes:
+  - capability
+  - decision
+  questions:
+  - id: TT-41.1
+    text: Does the product apply values or rules that change with time, by country or sector (rates, limits, deadlines)?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, from versioned, signed data packs read by one rules library by date
+  - id: TT-41.2
+    text: Does it ingest reference texts (law, standards, catalogues)?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, versioned, each change flagging the rules it touches
+  - id: TT-41.3
+    text: May others contribute packs, and may packs ship between releases?
+    options:
+    - label: Reviewed contributions, shipped apart
+      recommended: true
+    - label: the team only, with each release
+  - id: TT-41.4
+    text: Are the sources' licences checked before use, AI use included?
+    options:
+    - label: Yes, per source
+      recommended: true
+    - label: 'no'
+- id: TT-42
+  part: technical
+  group: data
+  title: Maps and geodata
+  condition: answer:FT-11
+  sets: []
+  becomes:
+  - capability
+  - decision
+  questions:
+  - id: TT-42.1
+    text: Does the product show maps, geocode addresses, route or track positions?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, which of them
+  - id: TT-42.2
+    text: From which services?
+    options:
+    - label: Self-hosted, on open data and open-source software
+      recommended: true
+    - label: a managed map service
+  - id: TT-42.3
+    text: Are positions tracked live, and under which limits?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, with a pause, a retention period and rights on every map query
+- id: TT-43
+  part: technical
+  group: data
+  title: Copies, sandboxes and simulation
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - requirement
+  questions:
+  - id: TT-43.1
+    text: May users simulate changes on a copy of their data?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, on an isolated copy or overlay, through the product's own rules
+  - id: TT-43.2
+    text: Are reproductions of customer problems made on masked copies?
+    options:
+    - label: Yes, inside the customer's own space
+      recommended: true
+    - label: never on customer data
+- id: TT-44
+  part: technical
+  group: interfaces
+  title: API style, versioning and contracts
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - capability
+  - design
+  questions:
+  - id: TT-44.1
+    text: Which API style?
+    options:
+    - label: REST described by OpenAPI generated from the code
+      recommended: true
+    - label: GraphQL
+    - label: gRPC
+    - label: no public API
+  - id: TT-44.2
+    text: How is it versioned and exposed?
+    options:
+    - label: A version in the path, behind one gateway with rate limits
+      recommended: true
+    - label: unversioned
+  - id: TT-44.3
+    text: Which conventions?
+    options:
+    - label: Paging, filters and idempotency keys on writes, errors as `application/problem+json`
+      recommended: true
+    - label: free
+  - id: TT-44.4
+    text: What is generated from the API description?
+    options:
+    - label: Typed clients, agent tools, a request collection and contract tests, breaking changes caught in CI
+      recommended: true
+    - label: nothing
+- id: TT-45
+  part: technical
+  group: interfaces
+  title: AI agent protocols (MCP and A2A)
+  condition: answer:FT-20
+  sets: []
+  becomes:
+  - decision
+  - capability
+  questions:
+  - id: TT-45.1
+    text: Is the product reachable by outside AI agents?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: as an MCP server with tools generated from the API
+    - label: also as A2A agents
+  - id: TT-45.2
+    text: May the product call outside MCP servers or agents?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, allow-listed
+  - id: TT-45.3
+    text: Are agents' writes confirmed, audited and metered?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-46
+  part: technical
+  group: interfaces
+  title: Connectors to outside systems
+  condition: answer:FT-19
+  sets: []
+  becomes:
+  - capability
+  - decision
+  questions:
+  - id: TT-46.1
+    text: How are outside systems reached?
+    options:
+    - label: Through their APIs, one action contract for all
+      recommended: true
+    - label: also browser automation for systems with no API
+  - id: TT-46.2
+    text: Are connectors written by hand, or also generated?
+    options:
+    - label: By hand
+      recommended: true
+    - label: also generated and tested in a sandbox before use
+  - id: TT-46.3
+    text: How are they kept working?
+    options:
+    - label: Health and drift checks and contract tests run daily
+      recommended: true
+    - label: on failure only
+  - id: TT-46.4
+    text: Is collecting data from outside sources lawful and recorded?
+    options:
+    - label: Checked per source, with evidence kept
+      recommended: true
+    - label: not applicable
+  - id: TT-46.5
+    text: How many steps may connecting a system take?
+    options:
+    - label: As few as possible, the steps counted per connector
+      recommended: true
+    - label: free
+- id: TT-47
+  part: technical
+  group: security
+  title: Identity and sign-in
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - capability
+  - non-functional
+  questions:
+  - id: TT-47.1
+    text: Who handles sign-in?
+    options:
+    - label: A self-hosted identity provider speaking OpenID Connect
+      recommended: true
+    - label: a managed one
+    - label: the product itself
+    - label: none
+  - id: TT-47.2
+    text: Which factors?
+    options:
+    - label: Two factors for every user, passkeys allowed
+      recommended: true
+    - label: passwords only
+  - id: TT-47.3
+    text: May customers sign in with their own identity provider?
+    options:
+    - label: Yes, federated
+      recommended: true
+    - label: 'no'
+  - id: TT-47.4
+    text: How do outside users and machines sign in?
+    options:
+    - label: A portal sign-in for outside users, service accounts with least privilege
+      recommended: true
+    - label: not applicable
+  - id: TT-47.5
+    text: What happens to sessions when an account is deactivated?
+    options:
+    - label: Revoked at once
+      recommended: true
+    - label: at expiry
+- id: TT-48
+  part: technical
+  group: security
+  title: Authorisation and rights
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - requirement
+  questions:
+  - id: TT-48.1
+    text: How are rights expressed and checked?
+    options:
+    - label: As policies in data, evaluated by one library everywhere (screens, API, agents, search)
+      recommended: true
+    - label: in the code of each service
+  - id: TT-48.2
+    text: Which tokens?
+    options:
+    - label: Scoped and short-lived
+      recommended: true
+    - label: long-lived keys
+  - id: TT-48.3
+    text: Are refusals recorded?
+    options:
+    - label: Every refusal audited
+      recommended: true
+    - label: 'no'
+- id: TT-49
+  part: technical
+  group: security
+  title: Secrets and credentials
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - requirement
+  questions:
+  - id: TT-49.1
+    text: Where do the product's secrets live?
+    options:
+    - label: A self-hosted vault with keys per tenant
+      recommended: true
+    - label: the platform's secret store
+    - label: environment variables
+  - id: TT-49.2
+    text: Where are customers' own credentials for outside systems kept?
+    options:
+    - label: In a dedicated vault, never in configuration or logs
+      recommended: true
+    - label: not applicable
+  - id: TT-49.3
+    text: Do configuration fields only name secrets, never hold them?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-50
+  part: technical
+  group: security
+  title: Security baseline and compliance frameworks
+  condition: always
+  sets: []
+  becomes:
+  - non-functional
+  - decision
+  - requirement
+  questions:
+  - id: TT-50.1
+    text: Which frameworks must the product be deployable under?
+    options:
+    - label: None
+      recommended: true
+    - label: the person's list (for example ISO 27001, SOC 2, national cloud schemes, health data hosting, NIS2), with controls built once for all
+  - id: TT-50.2
+    text: How is traffic protected at the edge?
+    options:
+    - label: TLS, rate limits and a web application firewall at one gateway
+      recommended: true
+    - label: TLS only
+  - id: TT-50.3
+    text: How are vulnerabilities in the product disclosed and handled?
+    options:
+    - label: A published policy with private reporting and fix times
+      recommended: true
+    - label: none
+  - id: TT-50.4
+    text: May the publisher or a provider access a customer's installation?
+    options:
+    - label: Only on request, visible and audited
+      recommended: true
+    - label: never
+- id: TT-51
+  part: technical
+  group: security
+  title: Supply chain and dependency licences
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - rule
+  questions:
+  - id: TT-51.1
+    text: Are dependencies locked, scanned and checked against a licence allow-list?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: locked only
+  - id: TT-51.2
+    text: Are built artefacts signed, with a bill of materials and provenance?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+  - id: TT-51.3
+    text: Are closed parts kept apart from the open code?
+    options:
+    - label: Not applicable
+      recommended: true
+    - label: yes, in separate private repositories that depend on the open one
+  - id: TT-51.4
+    text: Which AI models may be used, and are they listed?
+    options:
+    - label: Any model, each listed with its licence
+      recommended: true
+    - label: open models only
+- id: TT-52
+  part: technical
+  group: security
+  title: Privacy and data protection
+  condition: answer:FT-11
+  sets: []
+  becomes:
+  - non-functional
+  - decision
+  questions:
+  - id: TT-52.1
+    text: Who is the controller and who the processor of the data, for each way the product is run?
+    options:
+    - label: Drafted from `FT-01`, confirmed by the person
+      recommended: true
+  - id: TT-52.2
+    text: Which subprocessors does a hosted edition use, and where?
+    options:
+    - label: The person's list, in the customers' region
+      recommended: true
+  - id: TT-52.3
+    text: Is personal data masked before it leaves for an outside service, an AI model included?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+  - id: TT-52.4
+    text: Are people told and asked when they are recorded or processed by AI?
+    options:
+    - label: Yes, with a clear notice and a way to stop
+      recommended: true
+    - label: not applicable
+- id: TT-53
+  part: technical
+  group: ai
+  title: AI providers, models and gateway
+  condition: answer:FT-20
+  sets: []
+  becomes:
+  - decision
+  - capability
+  questions:
+  - id: TT-53.1
+    text: Where do the models run?
+    options:
+    - label: Locally by default, managed models by choice
+      recommended: true
+    - label: managed only
+    - label: local only
+  - id: TT-53.2
+    text: Must the product run with no graphics card?
+    options:
+    - label: Yes, on CPU
+      recommended: true
+    - label: 'no'
+  - id: TT-53.3
+    text: Through what are models called?
+    options:
+    - label: One AI gateway with metering, masking, tracing and fallback
+      recommended: true
+    - label: each feature calls its provider
+  - id: TT-53.4
+    text: Which models may be used, and how are they listed?
+    options:
+    - label: Any model, each listed
+      recommended: true
+    - label: a fixed list
+  - id: TT-53.5
+    text: Speech and embeddings?
+    options:
+    - label: Local by default
+      recommended: true
+    - label: managed
+- id: TT-54
+  part: technical
+  group: ai
+  title: AI quality, prompts and governance
+  condition: answer:FT-20
+  sets: []
+  becomes:
+  - non-functional
+  - decision
+  - requirement
+  questions:
+  - id: TT-54.1
+    text: How is AI quality measured?
+    options:
+    - label: An evaluation set per AI feature that gates each release
+      recommended: true
+    - label: by users' feedback
+  - id: TT-54.2
+    text: How are prompts kept?
+    options:
+    - label: Versioned with the code and tested like it, rights and confirmations outside the prompt
+      recommended: true
+    - label: in the code
+  - id: TT-54.3
+    text: Which autonomy tiers?
+    options:
+    - label: Ask before every write, act alone on chosen actions
+      recommended: true
+    - label: free
+  - id: TT-54.4
+    text: Does the product fall under AI regulation (transparency, high-risk uses, decisions about people)?
+    options:
+    - label: Checked per feature, with a person deciding about people
+      recommended: true
+    - label: not applicable
+- id: TT-55
+  part: technical
+  group: ai
+  title: Search and retrieval (RAG)
+  condition: answer:FT-20
+  sets: []
+  becomes:
+  - capability
+  - decision
+  questions:
+  - id: TT-55.1
+    text: Does the product search or retrieve over its data for users or AI?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, over which data
+  - id: TT-55.2
+    text: With which engine?
+    options:
+    - label: A vector database with hybrid search on CPU, a collection per tenant
+      recommended: true
+    - label: full-text search only
+  - id: TT-55.3
+    text: Are rights checked at query time, and changes and erasures followed?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+  - id: TT-55.4
+    text: Is retrieval quality measured, and can an index be rebuilt?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-56
+  part: technical
+  group: ai
+  title: AI agents on the code and in operations
+  condition: answer:FT-20 or module:tickets
+  sets: []
+  becomes:
+  - decision
+  - rule
+  - capability
+  questions:
+  - id: TT-56.1
+    text: Do agents work in CI (triage, bug reproduction, feature studies, specification pull requests, fixes)?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, each in its role, never merging, approving or deploying, starting only on an approved work contract
+  - id: TT-56.2
+    text: May agents read production?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: read-only, masked, through a granted access
+  - id: TT-56.3
+    text: May code written by an AI run in production?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, as a plugin with its tests, checked, reviewed and signed
+  - id: TT-56.4
+    text: How does a maintainer steer an agent's pull request?
+    options:
+    - label: By a comment turned into an approval, a refusal or a revision run
+      recommended: true
+    - label: by hand
+- id: TT-57
+  part: technical
+  group: operations
+  title: Installation and deployment profiles
+  condition: always
+  sets: []
+  becomes:
+  - non-functional
+  - decision
+  questions:
+  - id: TT-57.1
+    text: How is the product installed?
+    options:
+    - label: One command on one server (Compose), a chart for clusters (Helm), from the same images
+      recommended: true
+    - label: a package
+    - label: a hosted service only
+  - id: TT-57.2
+    text: Is there a laptop profile, and within which memory?
+    options:
+    - label: Yes, within a measured budget, checked before install
+      recommended: true
+    - label: 'no'
+  - id: TT-57.3
+    text: Does the installer check the machine first?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-58
+  part: technical
+  group: operations
+  title: Infrastructure and hosting
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - design
+  questions:
+  - id: TT-58.1
+    text: Which platform?
+    options:
+    - label: Portable, cloud-native components only, on any Kubernetes
+      recommended: true
+    - label: one cloud's managed services
+    - label: a single server
+  - id: TT-58.2
+    text: How are data services run?
+    options:
+    - label: Operators in the cluster
+      recommended: true
+    - label: managed services
+  - id: TT-58.3
+    text: How is the infrastructure described and deployed?
+    options:
+    - label: Infrastructure as code (Terraform), cluster contents in Git through GitOps
+      recommended: true
+    - label: by hand
+  - id: TT-58.4
+    text: Which clouds and regions?
+    options:
+    - label: The person's list, a second region for recovery
+      recommended: true
+    - label: one
+- id: TT-59
+  part: technical
+  group: operations
+  title: Images and packaging of the product
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - rule
+  questions:
+  - id: TT-59.1
+    text: How is each deployable part packaged?
+    options:
+    - label: One container image each, multi-stage, built from the repository root
+      recommended: true
+    - label: a package
+    - label: a binary
+  - id: TT-59.2
+    text: Where are images published?
+    options:
+    - label: A container registry in the customers' region, mirrored
+      recommended: true
+    - label: the host's registry
+- id: TT-60
+  part: technical
+  group: operations
+  title: Backups and recovery
+  condition: always
+  sets: []
+  becomes:
+  - non-functional
+  - decision
+  questions:
+  - id: TT-60.1
+    text: How much data may be lost, and how fast must service come back?
+    options:
+    - label: The person's targets, for example 15 minutes and 4 hours hosted, one day self-hosted
+      recommended: true
+  - id: TT-60.2
+    text: How often, how long kept, and where?
+    options:
+    - label: Daily, kept 30 days, encrypted per tenant, in another region
+      recommended: true
+    - label: the person's own
+  - id: TT-60.3
+    text: Is a restore tested?
+    options:
+    - label: At install and every month
+      recommended: true
+    - label: never
+- id: TT-61
+  part: technical
+  group: operations
+  title: Updates and upgrades
+  condition: always
+  sets: []
+  becomes:
+  - non-functional
+  - decision
+  questions:
+  - id: TT-61.1
+    text: May an update stop the service?
+    options:
+    - label: A few minutes
+      recommended: true
+    - label: never, rolling updates
+  - id: TT-61.2
+    text: Is an upgrade tried on a copy first, with a rollback?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+  - id: TT-61.3
+    text: Are extensions and data packs upgraded with the product?
+    options:
+    - label: Yes, checked for compatibility
+      recommended: true
+    - label: apart
+- id: TT-62
+  part: technical
+  group: operations
+  title: Observability
+  condition: always
+  sets: []
+  becomes:
+  - non-functional
+  - decision
+  questions:
+  - id: TT-62.1
+    text: Which signals, on which stack?
+    options:
+    - label: Logs, metrics and traces on one open stack (for example Loki, Prometheus, OpenTelemetry, Grafana)
+      recommended: true
+    - label: logs only
+  - id: TT-62.2
+    text: How are signals tagged, and what never goes in them?
+    options:
+    - label: Service, tenant as an opaque id and request
+      recommended: true
+    - label: never personal data or secrets
+  - id: TT-62.3
+    text: Are there service level objectives with error budgets and alerts?
+    options:
+    - label: Per user journey
+      recommended: true
+    - label: none
+  - id: TT-62.4
+    text: What do customers see?
+    options:
+    - label: A status page and their own health and usage
+      recommended: true
+    - label: nothing
+  - id: TT-62.5
+    text: How long are signals kept?
+    options:
+    - label: 13 months
+      recommended: true
+    - label: the person's own
+- id: TT-63
+  part: technical
+  group: operations
+  title: Operations, support and on-call
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - requirement
+  questions:
+  - id: TT-63.1
+    text: Who is paged when something breaks?
+    options:
+    - label: An on-call rota paged by the service level alerts
+      recommended: true
+    - label: nobody, best effort
+  - id: TT-63.2
+    text: How does support see a customer's installation?
+    options:
+    - label: Through a granted, read-only, audited access
+      recommended: true
+    - label: never
+- id: TT-64
+  part: technical
+  group: operations
+  title: Cost management and metering
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - capability
+  questions:
+  - id: TT-64.1
+    text: Does the product make paid calls (AI, data providers, connectors)?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, which
+  - id: TT-64.2
+    text: Is every paid call metered where it is made, and checked against a budget before?
+    options:
+    - label: Yes, stopping on a budget
+      recommended: true
+    - label: recorded only
+  - id: TT-64.3
+    text: Do customers see their usage and costs?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-65
+  part: technical
+  group: quality
+  title: Performance and resource profiles
+  condition: always
+  sets: []
+  becomes:
+  - non-functional
+  - decision
+  questions:
+  - id: TT-65.1
+    text: Which response times?
+    options:
+    - label: The person's targets, for example 95 % of screens within 1 second and API calls within 300 ms
+      recommended: true
+  - id: TT-65.2
+    text: On which reference hardware profiles?
+    options:
+    - label: The person's list, a laptop profile included
+      recommended: true
+    - label: production only
+  - id: TT-65.3
+    text: Is there a cache, and of what?
+    options:
+    - label: A self-hosted in-memory cache for sessions, rights and hot reads
+      recommended: true
+    - label: none
+- id: TT-66
+  part: technical
+  group: quality
+  title: Scalability and reference sizes
+  condition: always
+  sets: []
+  becomes:
+  - non-functional
+  questions:
+  - id: TT-66.1
+    text: How many users at once, and how much data over how long?
+    options:
+    - label: The person's targets
+      recommended: true
+    - label: no limit set in the design
+  - id: TT-66.2
+    text: Must nothing in the design stop a larger customer?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+- id: TT-67
+  part: technical
+  group: quality
+  title: Availability and resilience
+  condition: always
+  sets: []
+  becomes:
+  - non-functional
+  questions:
+  - id: TT-67.1
+    text: Which availability target?
+    options:
+    - label: The person's own, per edition
+      recommended: true
+  - id: TT-67.2
+    text: Which work must go on without the network or without a part (the AI included)?
+    options:
+    - label: The person's list
+      recommended: true
+    - label: none
+  - id: TT-67.3
+    text: Are failures tested?
+    options:
+    - label: 'In staging: a pod, a node, the bus, a database failover'
+      recommended: true
+    - label: 'no'
+- id: TT-68
+  part: technical
+  group: quality
+  title: Accessibility
+  condition: always
+  sets: []
+  becomes:
+  - non-functional
+  - decision
+  questions:
+  - id: TT-68.1
+    text: Which standard?
+    options:
+    - label: WCAG 2.2 level AA, plus a national checklist where required
+      recommended: true
+    - label: level A
+  - id: TT-68.2
+    text: How is it checked?
+    condition: gui
+    options:
+    - label: Automated checks in the browser tests, and a review per screen
+      recommended: true
+    - label: review only
+  - id: TT-68.3
+    text: Does text output work with no colour and in plain form?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: not applicable
+- id: TT-69
+  part: technical
+  group: quality
+  title: Localisation engineering
+  condition: always
+  sets: []
+  becomes:
+  - non-functional
+  - decision
+  questions:
+  - id: TT-69.1
+    text: Where do texts live?
+    options:
+    - label: In translation catalogues, stores keeping keys never text, reviewed
+      recommended: true
+    - label: in the code
+  - id: TT-69.2
+    text: May others add a language?
+    options:
+    - label: Yes, the community or a plugin
+      recommended: true
+    - label: 'no'
+  - id: TT-69.3
+    text: Which language does each user and each document get?
+    options:
+    - label: Each user their own, each document its recipient's
+      recommended: true
+    - label: one for all
+  - id: TT-69.4
+    text: How are money, numbers, dates and time zones handled?
+    options:
+    - label: Money as exact decimals with its currency, times with their zone
+      recommended: true
+    - label: free
+- id: TT-70
+  part: technical
+  group: quality
+  title: Notifications engineering
+  condition: answer:FT-17
+  sets: []
+  becomes:
+  - capability
+  - decision
+  questions:
+  - id: TT-70.1
+    text: How are notifications sent?
+    options:
+    - label: One notification service, fed by events, grouped
+      recommended: true
+    - label: each capability sends its own
+  - id: TT-70.2
+    text: Are deliveries recorded and checked?
+    options:
+    - label: Yes, with the mail provider's delivery records
+      recommended: true
+    - label: 'no'
+  - id: TT-70.3
+    text: Through which email provider?
+    options:
+    - label: One in the customers' region
+      recommended: true
+    - label: the platform's
+- id: TT-71
+  part: technical
+  group: quality
+  title: Testing strategy
+  condition: always
+  sets: []
+  becomes:
+  - decision
+  - design
+  - rule
+  questions:
+  - id: TT-71.1
+    text: Which test levels?
+    options:
+    - label: Unit tests first, contract tests from the API, API collections, browser tests on the real images, acceptance tests from the use cases
+      recommended: true
+    - label: unit tests only
+  - id: TT-71.2
+    text: Which coverage target?
+    options:
+    - label: 100 %, every error flow included
+      recommended: true
+    - label: a lower number
+  - id: TT-71.3
+    text: Are load, resilience and upgrade tests run per release?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+  - id: TT-71.4
+    text: Which test data?
+    options:
+    - label: Synthetic only, one seeded example per segment and size, never production data
+      recommended: true
+    - label: anonymised copies
+  - id: TT-71.5
+    text: Are tests written first, and their evidence kept?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+  - id: TT-71.6
+    text: Are time-dependent rules tested per date in force?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: not applicable
+- id: TT-72
+  part: technical
+  group: quality
+  title: Browser tests and test reports
+  condition: gui
+  sets: []
+  becomes:
+  - decision
+  - rule
+  questions:
+  - id: TT-72.1
+    text: Which browser test tool, and against what?
+    options:
+    - label: Playwright, against the real images started for the tests, never a development server
+      recommended: true
+    - label: another tool
+  - id: TT-72.2
+    text: Must a ticket that changes screens list them and test them in a browser?
+    options:
+    - label: 'Yes'
+      recommended: true
+    - label: 'no'
+  - id: TT-72.3
+    text: Which reports are kept?
+    options:
+    - label: The HTML report on failure, and every report of a stage
+      recommended: true
+    - label: none
+- id: TT-73
+  part: technical
+  group: front-end
+  title: Front-end stack and structure
+  condition: gui
+  sets: []
+  becomes:
+  - decision
+  - design
+  - rule
+  questions:
+  - id: TT-73.1
+    text: Which framework, language, build tool and state store?
+    options:
+    - label: Per pack, for example Vue 3 with TypeScript, Vite and Pinia
+      recommended: true
+    - label: React
+    - label: another
+  - id: TT-73.2
+    text: Which applications?
+    options:
+    - label: One back-office application, portals for outside users, a mobile application, as the personas need
+      recommended: true
+  - id: TT-73.3
+    text: How is front-end code organised?
+    options:
+    - label: One folder per entity, shared packages under one package scope, a typed API client generated from the API
+      recommended: true
+    - label: free
+- id: TT-74
+  part: technical
+  group: front-end
+  title: Design system
+  condition: gui
+  sets: []
+  becomes:
+  - design
+  - decision
+  questions:
+  - id: TT-74.1
+    text: Is there a design system with tokens, components and patterns?
+    options:
+    - label: Yes, built for the product
+      recommended: true
+    - label: an existing component library
+  - id: TT-74.2
+    text: Which layout and density?
+    options:
+    - label: One application shell, density per role, responsive to every device size
+      recommended: true
+    - label: the person's own
+  - id: TT-74.3
+    text: Is there an assistant panel in the screens?
+    options:
+    - label: Not applicable
+      recommended: true
+    - label: yes, a side panel on every screen
+- id: TT-75
+  part: technical
+  group: front-end
+  title: Mobile and offline
+  condition: gui and answer:FT-06
+  sets: []
+  becomes:
+  - decision
+  - requirement
+  questions:
+  - id: TT-75.1
+    text: How is the phone served?
+    options:
+    - label: A responsive web application
+      recommended: true
+    - label: a progressive web application, in a native shell only where hardware needs it
+    - label: native applications
+  - id: TT-75.2
+    text: Must some work go on without a network?
+    options:
+    - label: 'No'
+      recommended: true
+    - label: yes, offline-first with a local store and synchronisation
+  - id: TT-75.3
+    text: How are conflicts after synchronisation resolved?
+    options:
+    - label: By rules per kind of record, shown to the user
+      recommended: true
+    - label: the last write wins
+- id: TT-76
+  part: technical
+  group: front-end
+  title: Screens reverse engineered from an existing application
+  condition: gui and existing
+  sets:
+  - gui
+  becomes:
+  - item
+  questions:
+  - id: TT-76.1
+    text: How is the running application reached and signed into for the screenshots?
+    options:
+    - label: A test environment with test accounts
+      recommended: true
+    - label: a local start
+  - id: TT-76.2
+    text: Are the screens found in the code the right list?
+    options:
+    - label: Confirm it
+      recommended: true
+    - label: correct it

@@ -26,6 +26,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🧭 Interview fragment](#-interview-fragment)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [✅ Testing](#-testing)
@@ -56,6 +57,9 @@ only the engine's own models and its base class, `LanguagePack`. No other pack o
   names the toolchains it does declare, so a typing mistake never produces a half-set project (I-T02-01).
 - **Nothing is written without a plan.** The skeleton is only listed. The engine decides what to write, and the pack
   only says which files a Python project needs (I-T02-01).
+- **Python's options join the questions only when Python is chosen.** The pack's interview fragment adds its options
+  to the questions of the requirements interview, and a project that does not use Python never sees them (see
+  [Interview fragment](#-interview-fragment)).
 
 ## ⚙️ How it works
 
@@ -106,6 +110,31 @@ The commands of each toolchain:
 The other operations (`recognise`, `checks`, `hook_commands`, `ci_steps`, `config_files`, `read_settings`, `rules`,
 `agent_instructions` and `scan`) answer nothing yet, and the phases that fill them are named in the status above.
 
+## 🧭 Interview fragment
+
+The pack ships [`interview.yaml`](interview.yaml), its catalogue fragment for the requirements interview. The fragment
+only adds to the catalogue of the interview, as [how a language pack adds options](../../../../docs/specs/02-functional/f11-requirements-interview/question-catalogue.md#how-a-language-pack-adds-options-proposed)
+describes: it names an existing topic by its ID and adds options to it, and it never removes a topic, a question or an
+option, nor adds a topic. Its content is listed in [E-F11-02, the question catalogue](../../../../docs/specs/02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md):
+
+| Topic | Option the pack adds | Its own option |
+| --- | --- | --- |
+| `TT-01`, toolchain | `TT-01.2`: uv, ruff, mypy and pytest | the catalogue's own options, which come first |
+| `TT-28`, frameworks | `TT-28.1`: FastAPI | the catalogue's own options, which come first |
+
+- **After the catalogue's own.** The pack's options are added after the options the catalogue already holds, so the
+  catalogue's order is kept, and the recommended option of a question is still chosen first, as
+  [BR-F11-04](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
+  requires.
+- **Only when the pack is chosen.** The options are shown only when the Python pack is chosen for the project. A
+  project that uses another language does not see them.
+- **Refused when unknown.** A fragment that names a topic the catalogue does not hold is refused when the pack is
+  loaded, with the pack, the file and the unknown ID.
+
+The fragment is read by the interview, not by the pack: the pack only ships the file, and the interface it implements is
+[I-T02-01, the language pack interface](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md),
+with [D3, the language packs](../../../../docs/specs/06-decisions/product/d3-language-packs.md) as the decision behind them.
+
 ## 🕸️ Code graph
 
 ![graphify graph of python](.graphify/graph.svg)
@@ -126,6 +155,7 @@ python/
 ├── README.md               # This page
 ├── __init__.py             # Empty: the package of the pack
 ├── python.py               # PythonPack: the toolchains, the skeleton and the commands
+├── interview.yaml          # The pack's options for the requirements interview
 ├── templates/              # The files a skeleton is made of
 │   ├── pyproject-default.toml.tpl   # uv, ruff, mypy and pytest
 │   ├── pyproject-poetry.toml.tpl    # The Poetry variant
@@ -154,6 +184,8 @@ uv run pytest tests/packs/python/python -n 2
 ## 📖 Related documentation
 
 - [t02-language-packs](../../../../docs/specs/03-technical/t02-language-packs/README.md): the specification of the packs.
+- [The question catalogue](../../../../docs/specs/02-functional/f11-requirements-interview/question-catalogue.md), which the
+  fragment extends, and [E-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md).
 - [The repository layout](../../../../docs/specs/03-technical/repository-layout.md): where the packs sit.
 - [The language pack interface](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
   and the base class `LanguagePack` in [`../language_pack.py`](../language_pack.py).

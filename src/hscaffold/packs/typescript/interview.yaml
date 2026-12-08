@@ -1,0 +1,15 @@
+topics:
+  - topic: TT-01
+    options:
+      TT-01.2:
+        - label: pnpm, Vite, ESLint, Prettier, Vitest and Playwright
+  - topic: TT-28
+    options:
+      TT-28.1:
+        - label: NestJS
+        - label: Fastify
+  - topic: TT-73
+    options:
+      TT-73.1:
+        - label: Vue 3 with TypeScript, Vite and Pinia
+        - label: React

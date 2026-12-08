@@ -1,6 +1,6 @@
 ---
 name: issue-run
-description: Run a GitHub issue with all its child issues, or a group of issues, of the Harness-Scaffold roadmap - every approved ticket the start rule allows starts at once, each other one as soon as its prerequisites are done - with a report every 2 minutes, until the group is merged (TKT-16, TKT-20). Use when the person types /issue-run with references such as #12, T0.10, E0.4, P1, or asks to run an epic, a phase or a set of approved tickets.
+description: 'Run a GitHub issue with all its child issues, or a group of issues, of the Harness-Scaffold roadmap - every approved ticket the start rule allows starts at once, each other one as soon as its prerequisites are done - with a report every 2 minutes, until the group is merged (TKT-16, TKT-20). Use when the person types /issue-run with references such as #12, T0.10, E0.4, P1, or asks to run an epic, a phase or a set of approved tickets.'
 ---
 
 # Run an issue with its child issues, or a group of issues (TKT-20)
@@ -11,8 +11,8 @@ The arguments are references: `#12` (a ticket issue, or an epic or phase issue w
 1. Run `python3 .claude/scripts/tickets/tickets.py resolve <refs>` and show it in full. Sub-issues already done (merged on
    `develop`, or closed on GitHub) are left out, and `next` never returns a ticket that is running, in review or done:
    nothing is started twice. When it prints "nothing to do", say so and stop. Name the tickets that are not
-   approved yet (⬜ no plan, 📝 plan awaits approval): they do not run; `/issue-plan <refs>` and
-   `python3 .claude/scripts/tickets/tickets.py approve <refs>` come first.
+   approved yet (⬜ no plan, 📝 plan awaits approval): they do not run; `/issue-plan <refs>` and the
+   `tickets-approve <refs>` skill (TKT-34) come first.
 2. **Rehearse a new phase with its pilots first (LV-P0-10).** When the group holds tickets of a phase `P<n>` whose
    pilots are not all rehearsed, run `python3 .claude/scripts/reports/roadmap_gantt.py pilots --phase P<n>`: one line
    per kind of area that no earlier phase built (a new service image, a front end, Compose, Helm, Terraform, the
@@ -35,7 +35,7 @@ The arguments are references: `#12` (a ticket issue, or an epic or phase issue w
    approves the push in its `PLAN.md`, run `ticket-run` for it again.
 6. A run that stops (checks, review, environment) is reported to the person with its `next` step; the others go on.
 7. The watch ends when the group is merged (🏁) or waits for the person (✋): give the last report, then what is left
-   to do, and once everything is merged suggest `python3 .claude/scripts/tickets/tickets.py prune`. **When the group
+   to do, and once everything is merged suggest the `tickets-prune` skill. **When the group
    finishes a phase** (every ticket of a phase `P<n>` is done, so its milestone closes), run the analysis at once
    (TKT-30): `python3 .claude/scripts/reports/efficiency.py check --phase P<n>` names the missing report; give the
    `harness-efficiency` skill (`.claude/skills/harness-efficiency/SKILL.md`) to the `efficiency-analyst` agent for

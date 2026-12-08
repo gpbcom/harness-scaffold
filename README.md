@@ -212,13 +212,15 @@ Until the engine runs its own tickets (P5), Harness-Scaffold is built with a boo
 | 🗂️ See the board | `/board` | What is ready, planned, running, in review and done, phase by phase, and what may start next |
 | 📝 Plan one ticket | `/ticket-plan T0.05` | Writes `TICKET.md` and the task graph in `PLAN.md`, then stops for approval |
 | 📝 Plan a group | `/issue-plan E0.2` or `/issue-plan #46 T0.07` | Plans every ticket of an epic, a phase or a list, in parallel, then stops once for all of them |
-| 🟢 Approve a group | `python3 .claude/scripts/tickets/tickets.py approve E0.2` | Approves every plan of the group that passes `check_plan.py` (one approval for the group) |
+| 🟢 Approve a group | `/tickets-approve E0.2` | Approves every plan of the group that passes `check_plan.py` (one approval for the group) |
 | ⚡ Run one ticket | `/ticket-run T0.05` | Runs the approved plan; run it again after setting `**Push:** 🟢 Approved` to push the reviewed code |
 | ⚡ Run a group | `/issue-run E0.2` | Starts every approved ticket the start rule allows, each other one as soon as its prerequisites are merged |
-| 🔎 Check the start rule | `python3 .claude/scripts/tickets/tickets.py check --ticket T0.05` | Prints nothing when the ticket may start |
-| 🧹 Clean up | `python3 .claude/scripts/tickets/tickets.py prune` | Removes the worktrees and branches of merged tickets (`--dry-run` shows them first) |
+| 🔎 Check the start rule | `/tickets-check --ticket T0.05` | Prints nothing when the ticket may start |
+| 🧹 Clean up | `/tickets-prune` | Removes the worktrees and branches of merged tickets (`--dry-run` shows them first) |
 
-Once per clone, `python3 .claude/scripts/tickets/tickets.py setup` turns on the git hooks of GitFlow.
+Once per clone, `/tickets-setup` turns on the git hooks of GitFlow. Every harness command the person runs is a skill
+like these, called from the chat (D40, TKT-34): [`.claude/rules/command-skills.json`](.claude/rules/command-skills.json)
+lists them with the command each one runs.
 
 ## 🔐 Security
 

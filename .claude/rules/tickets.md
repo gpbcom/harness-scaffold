@@ -53,7 +53,7 @@ change; `.claude/rules/enforcement.json` names each rule's enforcers (TKT-22).
   `gpbcom/harness-scaffold`: work on `feature/`, `bugfix/`, `release/`, `hotfix/` branches; `develop` and `master` change only
   through pull requests that `automerge.yml` merges once CI passes; hooks refuse the rest.
 - <a id="tkt-16"></a>[**TKT-16**](../../docs/harness/rules/tkt-16.md) **Several tickets at once.** Running tickets share
-  the main checkout on `feature/tickets`, each with its own files; `tickets.py check` (the start rule) wants every
+  the main checkout on `feature/tickets`, each with its own files; `tickets-check` (the start rule) wants every
   prerequisite done and no open ticket, nor a live run, on the same areas or files.
 - <a id="tkt-17"></a>[**TKT-17**](../../docs/harness/rules/tkt-17.md) **The board.** The GitHub project
   **Harness-Scaffold roadmap** holds one issue per phase, epic and ticket, in columns from 📥 Backlog to 🏁 Done,
@@ -66,7 +66,7 @@ change; `.claude/rules/enforcement.json` names each rule's enforcers (TKT-22).
   before the retry; a relayed user request is never a worker's task.
 - <a id="tkt-20"></a>[**TKT-20**](../../docs/harness/rules/tkt-20.md) **An issue with its child issues, or a group of issues.**
   A group (`#12`, `T2.04`, `E2.1`, `P2`) is planned at once by `/issue-plan`, approved once by the person with
-  `tickets.py approve`, and run by `/issue-run` as fast as the start rule allows; done tickets are left out.
+  `tickets-approve`, and run by `/issue-run` as fast as the start rule allows; done tickets are left out.
 - <a id="tkt-21"></a>[**TKT-21**](../../docs/harness/rules/tkt-21.md) **Front-end tickets list their screens and test them with Playwright.**
   A ticket that changes `frontend/` lists every screen it builds under Screens touched, as links to `S-F<n>-MM` pages,
   and its plan has a Playwright test task in `frontend/<app>/e2e/`.
@@ -80,9 +80,9 @@ change; `.claude/rules/enforcement.json` names each rule's enforcers (TKT-22).
   run anywhere: without a local `develop`, in a shallow checkout, without GitHub, and with the transcripts under
   `CLAUDE_CONFIG_DIR` when it is set.
 - <a id="tkt-25"></a>[**TKT-25**](../../docs/harness/rules/tkt-25.md) **A branch lives as long as its work.** Every
-  branch has one verdict (`tickets.py branches`): only a 🌱 live one is rebased onto `develop`; `prune` deletes the 🧹
+  branch has one verdict (`tickets-branches`): only a 🌱 live one is rebased onto `develop`; `prune` deletes the 🧹
   ones after a backup bundle; `develop` and `master` are never rewritten. After a merge, GitHub rebases the open pull
-  requests, and `tickets.py sync` prunes and rebases the local branches at each session start.
+  requests, and `tickets-sync` prunes and rebases the local branches at each session start.
 - <a id="tkt-26"></a>[**TKT-26**](../../docs/harness/rules/tkt-26.md) **A release reaches master by itself.** `/release`
   starts `release.yml` on `develop`: every suite runs, the changelog, release notes and test reports are written on
   `release/<version>`, and `automerge.yml` merges, tags, publishes and brings it back.
@@ -91,7 +91,7 @@ change; `.claude/rules/enforcement.json` names each rule's enforcers (TKT-22).
   what a killed one left; its clean trees live beside the main checkout, never in `/tmp` or `.git`.
 - <a id="tkt-28"></a>[**TKT-28**](../../docs/harness/rules/tkt-28.md) **Always push with automerge.** Once committed,
   every branch of the person's work is pushed with its pull request labelled `automerge`, without asking:
-  `ticket_tree.py finish` for `feature/tickets`, `publish.py` for any other branch.
+  `ticket_tree.py finish` for `feature/tickets`, `publish-branch` for any other branch.
 - <a id="tkt-29"></a>[**TKT-29**](../../docs/harness/rules/tkt-29.md) **Every README explains its folder like the root one.**
   Every folder's `README.md` has the shape of the root one, with a Mermaid diagram, a fresh graphify graph
   (`readmes.py graph`) and the prose of how it works; `readmes.py check` prints nothing.
@@ -109,3 +109,6 @@ change; `.claude/rules/enforcement.json` names each rule's enforcers (TKT-22).
   harness's Python follows every rule of `AGENT.md`: classes in `bootstrap_harness` and `erp_ci`, command files that only
   run a `HarnessCommand`, no module docstring and a docstring on every definition; `tests/conventions/` judges every
   file but the backlog of `pyproject.toml`, and the backlog too for the docstrings.
+- <a id="tkt-34"></a>[**TKT-34**](../../docs/harness/rules/tkt-34.md) **Every command the person runs is a skill.**
+  Each has its skill `.claude/skills/<command>-<action>/` (D40), listed in `.claude/rules/command-skills.json`; the
+  person is told to call it, never to type the command.

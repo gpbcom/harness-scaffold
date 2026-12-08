@@ -13,12 +13,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   **Push:** 🟡 Awaiting code review
   ```
 
-- The person reviews the code where it lies, uncommitted in the main checkout (`python3 .claude/scripts/tickets/ticket_tree.py
-  diff --ticket <ID>` shows only this ticket's files; VS Code's Source Control shows every running ticket), with
-  `EXPLAIN.md` as the guide. They may change it.
+- The person reviews the code where it lies, uncommitted in the main checkout (the `ticket-tree-diff --ticket <ID>`
+  skill, which runs `python3 .claude/scripts/tickets/ticket_tree.py diff --ticket <ID>`, shows only this ticket's files;
+  VS Code's Source Control shows every running ticket), with `EXPLAIN.md` as the guide. They may change it.
 - The person's review is timed: `python3 .claude/scripts/reports/progress.py review --ticket <ID> --start` when they
-  start reading, `--end` when they are done, run by the person or by the coordinator on their word (TKT-10). The
-  harness-efficiency report reads the time it took (TKT-30).
+  start reading, `--end` when they are done, run by the person with the `progress-review` skill (TKT-34) or by the
+  coordinator on their word (TKT-10). The harness-efficiency report reads the time it took (TKT-30).
 - **The person approves by changing the line to `**Push:** 🟢 Approved`**, then runs `/ticket-run <ID>` again. That run
   skips the waves and the review already done, runs the checks again (the person may have changed the code), checks
   the documents, then commits and pushes with the pull request (TKT-5, TKT-15). **When the code is unchanged since the

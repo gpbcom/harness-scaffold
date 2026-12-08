@@ -17,10 +17,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   `ticket-plan` workflow still runs as 🛠️ plan being written, read from the workflows' journals under
   `CLAUDE_CONFIG_DIR` (TKT-24), and keeps reporting every 2 minutes (TKT-9) until no plan is being written; a run
   whose agents have all returned, or whose files have not changed for 20 minutes, no longer counts.
-- **One approval for the group:** the person reads the plans, then runs `python3 .claude/scripts/tickets/tickets.py approve
-  <refs>`, which approves every plan of the group that awaits approval and passes `check_plan.py`, records it in each
-  `PROGRESS.md` and moves the cards. The PreToolUse hook asks the person before Claude runs it: the approval stays
-  theirs (TKT-3).
+- **One approval for the group:** the person reads the plans, then calls the `tickets-approve <refs>` skill (TKT-34),
+  which runs `python3 .claude/scripts/tickets/tickets.py approve <refs>`, which approves every plan of the group that
+  awaits approval and passes `check_plan.py`, records it in each `PROGRESS.md` and moves the cards. The PreToolUse hook
+  asks the person, in the chat, before Claude runs it: the approval stays theirs (TKT-3).
 - **A new phase is rehearsed with its pilots first** (LV-P0-10: the harness changed twelve times while P0 ran, most
   of them for the first ticket of a kind, and #878 held T0.03 and T0.05). `python3
   .claude/scripts/reports/roadmap_gantt.py pilots --phase P<n>` lists, from the ticket graph, one pilot per kind of

@@ -25,12 +25,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   deletes the head branch unless it moved since (TKT-25). A failing check leaves it open for the person.
 - `.github/workflows/gitflow.yml` checks every pull request: the branch is a GitFlow branch, it targets the right base,
   and a ticket's title starts with its ID.
-- The git hooks of `.githooks/` (`python3 .claude/scripts/tickets/tickets.py setup`, once per clone) refuse a commit on
-  `develop` or `master`, a commit by a worker, a branch outside GitFlow, a ticket commit without its ID, and a push to
-  `develop` or `master`. `HS_GITFLOW_BYPASS=1` is the person's own bypass, for one command typed in their terminal:
-  the first push of `develop` and `master` to GitHub, or a release tag pushed by hand; an agent never sets it. The
-  PreToolUse hook
-  `.claude/hooks/guard_git.py` refuses `--no-verify` everywhere and asks before any push to `develop` or `master`.
+- The git hooks of `.githooks/` (`python3 .claude/scripts/tickets/tickets.py setup`, run once per clone with the
+  `tickets-setup` skill, TKT-34) refuse a commit on `develop` or `master`, a commit by a worker, a branch outside
+  GitFlow, a ticket commit without its ID, and a push to `develop` or `master`. `HS_GITFLOW_BYPASS=1` is the person's
+  own bypass, for one command typed in their terminal: the first push of `develop` and `master` to GitHub, or a release
+  tag pushed by hand; an agent never sets it. The PreToolUse hook `.claude/hooks/guard_git.py` refuses `--no-verify`
+  everywhere and asks before any push to `develop` or `master`.
 - Commits carry the identity configured for this repository (`git config user.email`), never another one.
 
 **Why:** pull requests give every merge its CI run, its review trail and its issue; GitFlow keeps releases apart from

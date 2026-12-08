@@ -75,6 +75,7 @@ happened, so that each problem is closed once and never met twice
 | [L-73](#l-73) | 2026-12-06 | Files of one entity spread over sibling folders passed every check | 🟢 Closed |
 | [L-74](#l-74) | 2026-12-06 | The run gate read the harness files an adapter generates as stale paths of this repository | 🟢 Closed |
 | [L-75](#l-75) | 2026-12-06 | The start rule cut every tests area to its first folder, so two adapters could never run at once | 🟢 Closed |
+| [L-76](#l-76) | 2026-12-08 | The harness told the person to type its commands in a terminal instead of calling them from the chat | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -804,3 +805,20 @@ happened, so that each problem is closed once and never met twice
   the lock.
 - **Test:** `tests/harness/tickets/start_rule/test_start_rule_shared_areas.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-76"></a>L-76: The harness told the person to type its commands in a terminal instead of calling them from the chat
+
+- **Status:** 🟢 Closed
+- **Seen:** IDEAS.md, D40, 2026-12-08
+- **What happened:** CLAUDE.md, the README, the rules index and five skills told the person to type twelve harness
+  commands in a terminal: tickets.py approve, list, prune, branches, sync, setup and check, publish.py, board.py
+  bootstrap and refresh, ticket_tree.py diff and progress.py review. The owner asked that no Python command be run from
+  the terminal and that every one be a skill called from the chat.
+- **Cause:** Skills existed only for the workflows (/ticket-plan, /ticket-run, /issue-plan, /issue-run, /board,
+  /release); the commands the person runs by hand were written for a terminal, and no rule or test said that a
+  person-facing text names a skill rather than a script.
+- **Fix:** One skill per person command in .claude/skills/<command>-<action>/, which runs it from the repository root,
+  relays its output in full and says what failed, listed in .claude/rules/command-skills.json; CLAUDE.md, the README,
+  the index, the skills and the rule pages name the skill; tickets-approve says the hook asks the person in the chat.
+- **Test:** `tests/harness/command_skills/test_command_skills.py`
+- **Rule:** [TKT-34](../../.claude/rules/tickets.md#tkt-34)

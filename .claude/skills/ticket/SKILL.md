@@ -42,7 +42,7 @@ approved brief or check is approved again and recorded in 📝 Events before the
 
 ### Run
 
-- **Gate:** `check_plan.py` runs again, then the start rule `tickets.py check` (TKT-16): every prerequisite merged on
+- **Gate:** `check_plan.py` runs again, then the start rule of the `tickets-check` skill (TKT-16): every prerequisite merged on
   `origin/develop`, no open ticket on the same areas, no field ticket before its campaign. `/ticket-run <ID> --force`
   starts anyway on the person's decision.
 - **Stale paths (TKT-3):** at the gate, `check_plan_paths.py` reads the approved plan against the tree its merged
@@ -84,14 +84,20 @@ approved brief or check is approved again and recorded in 📝 Events before the
 | Command | Does |
 | --- | --- |
 | `/issue-plan <refs>` | Plans every ticket of an issue with its child issues, or of a group: `#12` (a ticket, an epic or a phase issue), `T0.10`, `E0.4`, `P1`, several at once |
-| `python3 .claude/scripts/tickets/tickets.py approve <refs>` | The person's approval of every plan of the group that passes `check_plan.py` (Claude asks first) |
+| `tickets-approve <refs>` | The person's approval of every plan of the group that passes `check_plan.py` (Claude asks first) |
 | `/issue-run <refs>` | Runs the approved tickets of the group, every one the start rule allows at once, the others as soon as they may |
 | `python3 .claude/scripts/tickets/tickets.py resolve <refs>` | The tickets of a group, in order, with their state and what they wait for |
 | `python3 .claude/scripts/tickets/tickets.py watch <refs>` | The progress report of the group every 2 minutes (TKT-9), with `▶️ CAN START <ID>` lines: relayed whole, never summarised |
-| `python3 .claude/scripts/tickets/tickets.py list` | Every open ticket: the files it owns and its areas |
-| `python3 .claude/scripts/tickets/tickets.py prune` | Once everything is merged, puts the main checkout back on `develop`, then deletes every merged, integrated or superseded branch and worker worktree after a backup bundle (TKT-25) |
-| `python3 .claude/scripts/tickets/tickets.py branches` | Every branch with its verdict: 🔒 protected, 🔄 open, 🧹 delete, 🌱 live (the only ones to rebase) |
-| `python3 .claude/scripts/github/board.py show` or `/board` | The Kanban board in the terminal (TKT-17) |
+| `tickets-list` | Every open ticket: the files it owns and its areas |
+| `tickets-prune` | Once everything is merged, puts the main checkout back on `develop`, then deletes every merged, integrated or superseded branch and worker worktree after a backup bundle (TKT-25) |
+| `tickets-branches` | Every branch with its verdict: 🔒 protected, 🔄 open, 🧹 delete, 🌱 live (the only ones to rebase) |
+| `/board` | The Kanban board in the chat (TKT-17) |
+
+Every command the person runs is a skill (TKT-34): `tickets-approve`, `tickets-list`, `tickets-check`,
+`tickets-branches`, `tickets-prune`, `tickets-sync`, `tickets-setup`, `ticket-tree-diff`, `progress-review`,
+`board-bootstrap`, `board-refresh` and `publish-branch`, listed with their commands in
+[`.claude/rules/command-skills.json`](../../rules/command-skills.json). Tell the person to call the skill, never to
+type its command; workflows, agents and hooks call the scripts.
 
 ## Templates
 
@@ -129,7 +135,7 @@ Hooks are registered in [`.claude/settings.json`](../../settings.json).
 | --- | --- | --- | --- |
 | `.claude/hooks/format_edited.py` | After each Edit, Write or MultiEdit | Formats the one file just changed | [`.claude/hooks/formatters.json`](../../hooks/formatters.json) |
 | `.claude/hooks/check_touched.py` | When a worker agent stops | Runs, in the worker's worktree, the light checks of the worker's own changes (since `ticket_tree.py start`): ruff, mypy, the changed packages' own tests and `tests/conventions`, never the whole `tests/`, nothing for documentation alone; under a heavy-work slot (TKT-16), and hands the task back on failure, at most twice | [`.claude/hooks/layer-checks.json`](../../hooks/layer-checks.json) |
-| `.claude/hooks/session/sync_branches.py` | When a session starts | Starts `tickets.py sync` in the background: prunes the 🧹 branches and the worktrees of finished runs after a backup, and rebases the 🌱 live branches onto `origin/develop` (TKT-25) | none |
+| `.claude/hooks/session/sync_branches.py` | When a session starts | Starts the command of the `tickets-sync` skill in the background: prunes the 🧹 branches and the worktrees of finished runs after a backup, and rebases the 🌱 live branches onto `origin/develop` (TKT-25) | none |
 | `.claude/hooks/guard_ownership.py` | Before each Edit, Write or MultiEdit of a team worker | Refuses a write outside the role's files and records it as a blocker (TKT-32) | The role's files in the team record |
 
 The hooks do nothing outside a linked worktree, so the main checkout is never checked by them.

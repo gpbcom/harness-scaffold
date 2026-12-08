@@ -34,6 +34,13 @@ templates:
     file: skills/hscaffold/SKILL.md
     repository-only: false
     scopes: [project, global]
+  - id: gemini-skill-interview
+    version: "1"
+    kind: skill
+    name: interview
+    file: skills/interview/SKILL.md
+    repository-only: false
+    scopes: [project, global]
   - id: gemini-command-ticket-plan
     version: "1"
     kind: command

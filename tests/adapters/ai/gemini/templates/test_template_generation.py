@@ -60,7 +60,7 @@ class TestTemplateGeneration:
         root = tmp_path / "project"
         manifest, specs = self._generate(root, AiToolScope.PROJECT)
         paths = [spec.path for spec in specs]
-        assert len(paths) == 7
+        assert len(paths) == 8
         assert all((root / path).is_file() for path in paths)
         assert (root / "GEMINI.md").is_file()
         assert (root / ".gemini" / "settings.json").is_file()
@@ -69,7 +69,7 @@ class TestTemplateGeneration:
         assert read is not None
         assert sorted(entry.path for entry in read.files) == sorted(paths)
 
-    def test_the_global_scope_writes_the_six_files_below_the_gemini_folder(self, tmp_path: Path) -> None:
+    def test_the_global_scope_writes_the_seven_files_below_the_gemini_folder(self, tmp_path: Path) -> None:
         home = tmp_path / "home"
         root = home / ".gemini"
         manifest, specs = self._generate(root, AiToolScope.GLOBAL)
@@ -80,6 +80,7 @@ class TestTemplateGeneration:
                 "agents/planner.md",
                 "agents/implementer.md",
                 "skills/hscaffold/SKILL.md",
+                "skills/interview/SKILL.md",
                 "commands/ticket-plan.toml",
                 "commands/ticket-run.toml",
             ]

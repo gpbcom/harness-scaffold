@@ -25,6 +25,8 @@ class TestCursorAdapterFiles:
         (FileKind.AGENT, ".cursor/agents/implementer.md", "cursor-agent-implementer", False),
         (FileKind.SKILL, ".cursor/skills/hscaffold/SKILL.md", "cursor-skill-hscaffold", False),
         (FileKind.SKILL, ".grok/skills/hscaffold/SKILL.md", "grok-skill-hscaffold", False),
+        (FileKind.SKILL, ".cursor/skills/interview/SKILL.md", "cursor-skill-interview", False),
+        (FileKind.SKILL, ".grok/skills/interview/SKILL.md", "grok-skill-interview", False),
         (FileKind.COMMAND, ".cursor/commands/ticket-plan.md", "cursor-command-ticket-plan", False),
         (FileKind.COMMAND, ".cursor/commands/ticket-run.md", "cursor-command-ticket-run", False),
         (FileKind.HOOK, ".cursor/hooks.json", "cursor-hooks", True),
@@ -39,7 +41,7 @@ class TestCursorAdapterFiles:
             for kind, path, template, repository_only in self.ROWS
         ]
 
-    def test_the_thirteen_files_are_listed_in_order(self, harness_config: HarnessConfig) -> None:
+    def test_the_fifteen_files_are_listed_in_order(self, harness_config: HarnessConfig) -> None:
         assert CursorAdapter().files(harness_config, AiToolScope.PROJECT) == self._expected()
 
     @pytest.mark.parametrize(
@@ -54,6 +56,8 @@ class TestCursorAdapterFiles:
             ".cursor/mcp.json",
             ".grok/rules/hscaffold.md",
             ".grok/skills/hscaffold/SKILL.md",
+            ".cursor/skills/interview/SKILL.md",
+            ".grok/skills/interview/SKILL.md",
             ".grok/hooks/hscaffold.json",
             ".grok/config.toml",
         ],

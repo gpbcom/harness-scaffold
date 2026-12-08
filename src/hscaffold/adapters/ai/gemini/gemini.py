@@ -82,6 +82,7 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         (FileKind.AGENT, "planner", "gemini-agent-planner", False),
         (FileKind.AGENT, "implementer", "gemini-agent-implementer", False),
         (FileKind.SKILL, "hscaffold", "gemini-skill-hscaffold", False),
+        (FileKind.SKILL, "interview", "gemini-skill-interview", False),
         (FileKind.COMMAND, "ticket-plan", "gemini-command-ticket-plan", False),
         (FileKind.COMMAND, "ticket-run", "gemini-command-ticket-run", False),
     )

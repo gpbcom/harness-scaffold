@@ -60,6 +60,10 @@ CLI as its constants describe it, and the open question is the reason to check t
   Today the templates hold two placeholder agents (`planner` and `implementer`), one skill and two commands
   (`ticket-plan` and `ticket-run`), and two hooks in `settings.json` (the guard and the formatter). The full rules and
   hooks content comes with P3, and the agents' real work with P5.
+- **The requirements interview is a skill at both scopes.** The adapter installs the `interview` skill at project
+  scope, in `.gemini/skills/interview/SKILL.md`, and at global scope, in `~/.gemini/skills/interview/SKILL.md`
+  ([REQ-T05-06](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md), [D30](../../../../../docs/specs/06-decisions/product/d30-requirements-interview-skill.md)). The command that starts it is `/interview` in Claude Code ([UC-F11-01](../../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), Proposed). The
+  interface it implements is [I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
 - **A project file wins over a global one of the same name.** When a file exists at both scopes, Gemini CLI reads the
   project one first, so a repository's own rules are never overruled by a personal setting
   ([BR-F3-04](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
@@ -85,7 +89,7 @@ CLI as its constants describe it, and the open question is the reason to check t
 flowchart LR
     engine[Engine: installation and runs] --> gemini[GeminiAdapter]
     gemini --> base[AiToolAdapter: the interface and the logic it shares]
-    gemini --> templates[(templates/: GEMINI.md, .gemini files, templates.yaml)]
+    gemini --> templates[(templates/: GEMINI.md, .gemini files with the interview skill, templates.yaml)]
     templates --> files[Files written by the engine]
     gemini --> cmd[gemini -p command line]
     cmd --> tool[gemini CLI]
@@ -178,6 +182,7 @@ src/hscaffold/adapters/ai/gemini/
     ├── templates.yaml          # Mirrors TEMPLATES: the id, version, kind, file, repository-only flag and scopes of each template
     ├── agents/                 # The agents: planner and implementer so far
     ├── commands/               # The custom commands, as TOML: ticket-plan and ticket-run
+    ├── skills/interview/       # The requirements interview skill, SKILL.md
     └── skills/hscaffold/       # The skill of the harness, SKILL.md
 ```
 

@@ -18,8 +18,9 @@
 > [!NOTE]
 > **Status:** the root command, `hscaffold --version` and `hscaffold --help`, is built by T0.05. The lifecycle
 > sub-commands `upgrade`, `uninstall` and `doctor` are registered by `HscaffoldCommand.application()`, and their
-> modules are in [`modules/lifecycle/`](../modules/lifecycle/README.md). The sub-commands `init`, `adopt`, `spec`,
-> `rule`, `ticket`, `board`, `release`, `qa` and `hook` come in later phases of the roadmap, with the rest of
+> modules are in [`modules/lifecycle/`](../modules/lifecycle/README.md). The sub-command `interview`, built by
+> T2.11, starts the requirements interview of [`modules/setup/`](../modules/setup/README.md). The sub-commands `init`,
+> `adopt`, `spec`, `rule`, `ticket`, `board`, `release`, `qa` and `hook` come in later phases of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 ## 📑 Table of contents
@@ -57,6 +58,7 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 | Upgrade the managed files, after a preview of their changes | [UC-F3-01](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) |
 | Diagnose an installation, drift included | [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
+| Start the requirements interview from the command line | [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
 
 ## 💼 Business logic
 
@@ -96,6 +98,8 @@ flowchart LR
     app --> upgrade[UpgradeCommand.upgrade]
     app --> uninstall[UninstallCommand.uninstall]
     app --> doctor[DoctorCommand.doctor]
+    app --> interview[InterviewCommand.interview]
+    interview --> interviewmod[modules/setup/interviews]
     upgrade --> upgrademod[modules/lifecycle/upgrades]
     uninstall --> uninstallmod[modules/lifecycle/uninstalls]
     doctor --> doctormod[modules/lifecycle/doctors]
@@ -115,7 +119,8 @@ flowchart LR
    `LifecycleCommand.register(app)`, under its `NAME` and its `HELP`:
    - `UpgradeCommand`, as `upgrade`;
    - `UninstallCommand`, as `uninstall`;
-   - `DoctorCommand`, as `doctor`.
+   - `DoctorCommand`, as `doctor`;
+   - `InterviewCommand`, as `interview`.
 
    With no argument, Typer prints the help, in plain text when `ModeProbe.help_markup()` finds plain mode (no terminal,
    `NO_COLOR`, `TERM=dumb`).
@@ -146,7 +151,14 @@ flowchart LR
    - `2`: a usage or configuration error.
 
    A non-interactive run that needs an answer exits with `1` (UC-F3-01 A4, UC-F3-06 A4), and follows [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
-9. **The toolset.** `UpgradeCommand` and `DoctorCommand` take a `Toolset` in their constructor, so that a test can pass
+9. **The interview.** [`InterviewCommand`](interviews/interview.py) subclasses `LifecycleCommand` and takes one
+   option, `--tool`, which names one AI coding tool of `harness.yaml` (every configured one when it is omitted). Its
+   method `interview` calls `Interview` in [`modules/setup/interviews/`](../modules/setup/interviews/interview.py) with
+   the `ScopeRoots` of the project, the version and the tool, then `_leave()` ends the command with the code it
+   returns. The command holds no logic: the terminal check, the skill install, the scan and the record are all in the
+   module. Without a terminal the module raises `SETerminalNonInteractiveError`, which `ErrorReport` turns into its
+   usage exit code, `2`.
+10. **The toolset.** `UpgradeCommand` and `DoctorCommand` take a `Toolset` in their constructor, so that a test can pass
    its own, and the module builds the default one when none is given. `HscaffoldCommand` takes the version reader, a
    probe and a logger, and `UninstallCommand` takes no toolset.
 
@@ -157,7 +169,7 @@ flowchart LR
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `HscaffoldCommand`, which
-links the three lifecycle commands, and `PackageVersion`, which every command reads; the
+links the three lifecycle commands, and `PackageVersion`, which every command reads, and `InterviewCommand`, the newest sub-command; the
 [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -175,6 +187,9 @@ src/hscaffold/commands/
 ├── upgrade.py                 # UpgradeCommand: the upgrade sub-command, with --scope, --dry-run and --yes
 ├── uninstall.py               # UninstallCommand: the uninstall sub-command, with --scope, --dry-run, --yes and --purge-overrides
 ├── doctor.py                  # DoctorCommand: the doctor sub-command, with --scope and --drift-only
+├── interviews/                # The interview sub-command, in its own folder
+│   ├── __init__.py            # Makes the folder a package
+│   └── interview.py           # InterviewCommand: the interview sub-command, with --tool
 └── .graphify/                 # The code graph of this folder, drawn by readmes.py
 ```
 
@@ -206,6 +221,9 @@ command and the version reader, and run `--version` and `--help` twice to check 
 ## 📖 Related documentation
 
 - [modules/lifecycle](../modules/lifecycle/README.md), the modules that the three lifecycle commands call.
+- [modules/setup](../modules/setup/README.md), the requirements interview that `hscaffold interview` starts, with
+  [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)
+  and [D30](../../../docs/specs/06-decisions/product/d30-requirements-interview-skill.md).
 - [t01-engine-core](../../../docs/specs/03-technical/t01-engine-core/README.md), the technical capability of the engine,
   with [REQ-T01-01](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md),
   [REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) and

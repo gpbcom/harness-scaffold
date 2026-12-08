@@ -99,7 +99,12 @@ The upgrade flow, in the order it runs:
 2. **Render the scope.** [`ScopeRender`](upgrades/upgrade_scope_render.py) renders every managed file of the scope from its
    templates, and merges the overrides of `.hscaffold/overrides/` on top. The adapters come from
    [`Toolset`](toolsets/toolset.py), which loads each AI tool adapter through the registry and refuses a class that is no
-   adapter (`SELifecycleAdapterInvalid`).
+   adapter (`SELifecycleAdapterInvalid`). A template is found where its adapter keeps it: through the adapter's own
+   `templates()` when it has one, through the `templates.yaml` of its templates folder, or as the file of its folder
+   named by the template id. `ScopeRender._known` lists the templates whose file exists, the adapter's own first, and
+   the renderer refuses an id that no listed template holds. Before this change only the file named by the template id
+   was looked for, so an adapter that keeps its templates under other names could not render its files. Nothing is
+   written by the render.
 3. **Diff against the disk and the manifest.** [`UpgradeDiff`](upgrades/upgrade_diff.py) compares the render with the
    files on disk and with the manifest, and classifies each path (see the table below). It only reads.
 4. **Preview.** [`PreviewScreen`](previews/preview_screen.py), built with the name of the command, prints the header,
@@ -190,7 +195,7 @@ lifecycle/
 ├── upgrades/                 # The upgrade flow, the diff of changes and the render of a scope
 │   ├── upgrade.py            # Upgrade: preview, confirm, back up, write
 │   ├── upgrade_diff.py       # UpgradeDiff: classifies every path
-│   └── upgrade_scope_render.py # ScopeRender: renders a scope, overrides merged
+│   └── upgrade_scope_render.py # ScopeRender: renders a scope, overrides merged, templates found where each adapter keeps them
 ├── uninstalls/
 │   └── uninstall.py          # Uninstall: one scope, manifest files only
 ├── doctors/                  # The doctor run and its report

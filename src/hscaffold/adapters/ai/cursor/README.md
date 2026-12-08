@@ -49,6 +49,12 @@ The contents of those files are the templates of the [`templates/`](templates/) 
 written only in a repository (`repository-only`). The adapter declares the same paths in `TEMPLATES`, and its tests keep the two
 in step.
 
+The requirements interview is a skill of both surfaces: the editor finds it at `.cursor/skills/interview/SKILL.md`,
+and the command line at `.grok/skills/interview/SKILL.md`. Cursor declares no global scope
+([REQ-T05-06](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md), [D30](../../../../../docs/specs/06-decisions/product/d30-requirements-interview-skill.md)). Cursor has no structured question, so each question comes as numbered options in plain text,
+the recommended one first ([S-F11-01](../../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)). The command that starts it is `/interview` in Claude Code ([UC-F11-01](../../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), Proposed),
+and the interface it implements is [I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
+
 The adapter delivers the interface of the [T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
 [I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
 and the requirement that [Cursor is configured](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-05-cursor.md).
@@ -164,12 +170,14 @@ src/hscaffold/adapters/ai/cursor/
     ├── cursor/                    # The editor's files, written under .cursor/
     │   ├── rules/hscaffold.mdc    # The rule of the editor
     │   ├── agents/                # The planner and the implementer
+    │   ├── skills/interview/     # The requirements interview skill of the editor
     │   ├── skills/hscaffold/      # The skill of the editor
     │   ├── commands/              # The ticket-plan and ticket-run commands
     │   ├── hooks.json             # The guard hooks, failing closed
     │   └── mcp.json               # The MCP settings
     └── grok/                      # The command line's files, written under .grok/
         ├── rules/hscaffold.md     # The rule of the command line
+        ├── skills/interview/     # The requirements interview skill of the command line
         ├── skills/hscaffold/      # The skill of the command line
         ├── hooks/hscaffold.json   # The guard hooks, failing closed
         └── config.toml            # The permissions of the command line

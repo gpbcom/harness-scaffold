@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, List, Set, Union
+from typing import ClassVar, List, Mapping, Sequence, Set, Union
 
 # Third-party imports
 from pydantic import Field, JsonValue, field_validator, model_validator
@@ -14,6 +14,7 @@ from hscaffold.models.config.harness_config.exceptions import (
     SEHarnessConfigInvalidLanguages,
 )
 from hscaffold.models.config.harness_section import HarnessSection
+from hscaffold.models.config.languages.language_config import LanguageConfig
 from hscaffold.models.config.modules.modules_config import ModulesConfig
 from hscaffold.models.config.project.project_config import ProjectConfig
 from hscaffold.models.config.project_management.project_management_config import ProjectManagementConfig
@@ -25,7 +26,7 @@ class HarnessConfig(HarnessSection):
     Attributes:
         SECTION (ClassVar[str]): The dotted path of the model, empty because it is the root.
         project (ProjectConfig): The project.
-        languages (List[str]): The ids of the language packs, possibly none.
+        languages (List[LanguageConfig]): The language packs, possibly none, each id once.
         git (GitConfig): The repository host and branches.
         project_management (ProjectManagementConfig): The project management tool.
         ai_tools (List[AiToolConfig]): The AI tools, possibly none, each id once.
@@ -35,7 +36,7 @@ class HarnessConfig(HarnessSection):
     SECTION: ClassVar[str] = ""
 
     project: ProjectConfig = Field(description="The project.")
-    languages: List[str] = Field(description="The ids of the language packs, possibly none.")
+    languages: List[LanguageConfig] = Field(description="The language packs, possibly none, each id once.")
     git: GitConfig = Field(description="The repository host and branches.")
     project_management: ProjectManagementConfig = Field(description="The project management tool.")
     ai_tools: List[AiToolConfig] = Field(description="The AI tools, possibly none, each id once.")
@@ -43,31 +44,30 @@ class HarnessConfig(HarnessSection):
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
-        """Check that the languages are a list of distinct, non-empty strings.
+        """Check that the languages are a list of bare ids or mappings.
 
         Args:
             value (JsonValue): The raw languages.
 
         Returns:
-            JsonValue: The list of stripped language ids.
+            JsonValue: The list, each bare id turned into an ``{id}`` mapping.
 
         Raises:
-            SEHarnessConfigInvalidLanguages: If the value is not a list of distinct, non-empty strings.
+            SEHarnessConfigInvalidLanguages: If the value is not a list, or an item is neither a non-empty string
+                nor a mapping.
         """
         action = "Give a list of the ids of the installed language packs."
         if not isinstance(value, list):
             raise SEHarnessConfigInvalidLanguages(f"Invalid languages: {value!r}.", action)
-        cleaned: List[str] = []
+        entries: List[JsonValue] = []
         for item in value:
-            if not isinstance(item, str) or not item.strip():
+            if isinstance(item, str) and item.strip():
+                entries.append({"id": item.strip()})
+            elif isinstance(item, (dict, LanguageConfig)):
+                entries.append(item)
+            else:
                 raise SEHarnessConfigInvalidLanguages(f"Invalid languages: {value!r}.", action)
-            cleaned.append(item.strip())
-        if len(set(cleaned)) != len(cleaned):
-            raise SEHarnessConfigInvalidLanguages(
-                f"Invalid languages: {value!r}.",
-                "Give each language pack id once.",
-            )
-        return list(cleaned)
+        return entries
 
     @field_validator("ai_tools", mode="before")
     def validate_ai_tools(cls, value: JsonValue) -> JsonValue:
@@ -122,3 +122,64 @@ class HarnessConfig(HarnessSection):
                 )
             seen.add(tool.id.value)
         return self
+
+    @model_validator(mode="after")
+    def validate_language_ids(self) -> HarnessConfig:  # noqa: N804
+        """Check that no language pack is listed twice.
+
+        Returns:
+            HarnessConfig: The model.
+
+        Raises:
+            SEHarnessConfigInvalidLanguages: If an id is listed twice.
+        """
+        seen: Set[str] = set()
+        for language in self.languages:
+            if language.id in seen:
+                raise SEHarnessConfigInvalidLanguages(
+                    f"Invalid languages: the id {language.id!r} is listed twice.",
+                    "Give each language pack id once.",
+                )
+            seen.add(language.id)
+        return self
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    @property
+    def language_ids(self) -> List[str]:
+        """List the ids of the language packs.
+
+        Returns:
+            List[str]: The ids, in order.
+        """
+        return [language.id for language in self.languages]
+
+    def check_toolchains(self, toolchains: Mapping[str, Sequence[str]]) -> None:
+        """Check the toolchain of each language against the toolchains its pack declares.
+
+        Args:
+            toolchains (Mapping[str, Sequence[str]]): The declared toolchains by pack id.
+
+        Raises:
+            SELanguageConfigUnknownToolchain: If a toolchain is not declared by its pack.
+        """
+        for language in self.languages:
+            if language.id in toolchains:
+                language.check_toolchain(toolchains[language.id])
+
+    def without_default_toolchains(self, toolchains: Mapping[str, Sequence[str]]) -> HarnessConfig:
+        """Drop each language's toolchain when it is its pack's default.
+
+        Args:
+            toolchains (Mapping[str, Sequence[str]]): The declared toolchains by pack id.
+
+        Returns:
+            HarnessConfig: A copy whose languages went through ``without_default_toolchain``.
+        """
+        languages = [
+            language.without_default_toolchain(toolchains[language.id]) if language.id in toolchains else language
+            for language in self.languages
+        ]
+        return self.model_copy(update={"languages": languages})

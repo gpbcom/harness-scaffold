@@ -6,6 +6,7 @@
 # inputs it changed (the job `scope` decides). Windows, macOS and Python 3.14 run every night when develop changed, on
 # a release or a hotfix, on a push to master, by hand, and on a pull request labelled `full-matrix`. The frozen
 # binaries are uploaded only for a release, a push to master or a run by hand, and kept 7 days.
+# Poetry is installed with pipx for the `poetry` toolchain of the Python pack's tests (T2.02).
 name: CI
 
 on:
@@ -122,6 +123,8 @@ jobs:
         run: uv run ruff format --check .
       - name: Types
         run: uv run mypy src tests --exclude "^tests/(harness|ci)/"
+      - name: Poetry
+        run: pipx install poetry
       - name: Tests
         run: uv run pytest -n 2 --ignore=tests/harness --ignore=tests/ci
 

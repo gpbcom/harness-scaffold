@@ -1,0 +1,9 @@
+$ uv run ruff check src/hscaffold/packs/python/python.py tests/packs/python/python/test_commands.py tests/packs/python/python/test_description.py tests/packs/python/python/test_generated_project.py tests/packs/python/python/test_other_operations.py tests/packs/python/python/test_skeleton.py
+(cwd ., on the ticket's own files only)
+
+All checks passed!
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-982979-fppopvru
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-982979-fppopvru
+Installed 53 packages in 121ms

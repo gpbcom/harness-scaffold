@@ -48,7 +48,12 @@ scripts, in the layout of [D438](../../docs/specs/06-decisions/technical/d438-re
 
 - **Every change is checked on three systems.** The engine must work on Windows, macOS and Linux, so `ci.yml` runs the
   checks on all three, on the lowest Python the project supports
-  ([NFR-PLAT-02](../../docs/specs/05-non-functional/platforms.md)).
+  ([NFR-PLAT-02](../../docs/specs/05-non-functional/platforms.md)), and a red job blocks the merge
+  ([NFR-PLAT-09](../../docs/specs/05-non-functional/platforms.md)).
+- **The Python pack is tested with Poetry present.** The tests of the Python pack run the five commands of the `poetry`
+  toolchain in CI, so the `checks` job installs Poetry with `pipx` on each system, and the tests fail there when Poetry
+  is missing ([REQ-T02-02](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md),
+  [REQ-T02-05](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md)).
 - **The binaries are built where they run.** The `freeze` job builds the frozen programs on each operating system, so
   that a binary is never cross-compiled
   ([REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)).
@@ -62,14 +67,16 @@ scripts, in the layout of [D438](../../docs/specs/06-decisions/technical/d438-re
 ```mermaid
 flowchart LR
     pr[Pull request or push] --> ci[ci.yml]
-    ci --> checks[checks: ruff, format, mypy, pytest]
+    ci --> checks[checks: ruff, format, mypy, Poetry, pytest]
     ci --> harness[harness: tests of the bootstrap harness]
     ci --> freeze[freeze: cx_Freeze build]
     freeze --> artefact[(Artefact hscaffold-os-arch)]
 ```
 
 1. **`checks`.** On Windows, macOS and Linux with Python 3.11, and on Linux with Python 3.14, the job runs `ruff check`,
-   `ruff format --check`, `mypy` and `pytest` ([`ci.yml`](ci.yml)).
+   `ruff format --check` and `mypy`, then installs Poetry with `pipx install poetry`, then runs `pytest`
+   ([`ci.yml`](ci.yml)). The Poetry step lets the tests of the Python pack run the `poetry` toolchain, and it fails the
+   job when Poetry is missing.
 2. **`harness`.** The tests of the bootstrap harness run in a job of their own, on Linux with Python 3.13, since the
    harness is written for that version ([`ci.yml`](ci.yml)).
 3. **`freeze`.** The job runs on three runners, `ubuntu-latest`, `macos-latest` and `windows-latest`, with
@@ -128,8 +135,11 @@ HSCAFFOLD_FROZEN_BUILD=build/freeze uv run --no-sync pytest tests/packaging/free
 - [T10, distribution](../../docs/specs/03-technical/t10-distribution/README.md), and
   [REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md).
 - [D17, install channels](../../docs/specs/06-decisions/distribution/d17-install-channels.md).
-- [NFR-PLAT-02, platforms](../../docs/specs/05-non-functional/platforms.md) and
+- [NFR-PLAT-02 and NFR-PLAT-09, platforms](../../docs/specs/05-non-functional/platforms.md) and
   [NFR-PERF-01, performance](../../docs/specs/05-non-functional/performance.md).
+- [REQ-T02-02, the Python pack with uv, Ruff, mypy and pytest](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md)
+  and [REQ-T02-05, the variants of a pack for other tools](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md),
+  which the Poetry step serves.
 - [`packaging/`](../../packaging/README.md), the freeze set-up that the `freeze` job runs.
 
 **Proposed for P9, not built here:** the release pipeline (the release workflow, its publication of the binaries and

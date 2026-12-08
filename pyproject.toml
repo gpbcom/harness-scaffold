@@ -18,6 +18,9 @@ gemini = "hscaffold.adapters.ai.gemini.gemini:GeminiAdapter"
 cursor = "hscaffold.adapters.ai.cursor.cursor:CursorAdapter"
 antigravity = "hscaffold.adapters.ai.antigravity.antigravity:AntigravityAdapter"
 
+[project.entry-points."hscaffold.language_packs"]
+python = "hscaffold.packs.python.python:PythonPack"
+
 [project.urls]
 Repository = "https://github.com/gpbcom/harness-scaffold"
 

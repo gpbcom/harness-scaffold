@@ -14,7 +14,8 @@ permissions:
 
 jobs:
   rules:
-    runs-on: ubuntu-latest
+    # D42: the 1-core runner, at a third of the 2-core's price, is enough for a script of API calls.
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - name: Check the branch, its base and the title

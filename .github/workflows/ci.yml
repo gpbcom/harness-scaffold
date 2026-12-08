@@ -2,12 +2,19 @@
 # Python the project supports (3.11, Q1's proposed option), and on the newest one on Linux. The bootstrap harness
 # copied from SimpleERP (T0.04, D34) and its CI scripts are written for Python 3.13 and Linux: their tests run in a job
 # of their own, never in the engine's matrix, and are not type-checked, as SimpleERP's CI never type-checked them.
+# D42: the minutes are spent where they find faults. A pull request runs on Linux, Python 3.11, and only the jobs whose
+# inputs it changed (the job `scope` decides). Windows, macOS and Python 3.14 run every night when develop changed, on
+# a release or a hotfix, on a push to master, by hand, and on a pull request labelled `full-matrix`. The frozen
+# binaries are uploaded only for a release, a push to master or a run by hand, and kept 7 days.
 name: CI
 
 on:
   pull_request:
   push:
     branches: [develop, master]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,18 +24,90 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    name: Scope
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+      harness: ${{ steps.scope.outputs.harness }}
+      checks: ${{ steps.scope.outputs.checks }}
+      systems: ${{ steps.scope.outputs.systems }}
+      upload: ${{ steps.scope.outputs.upload }}
+    steps:
+      # Two commits: a pull request's merge commit and its first parent, the base it is compared with.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      - name: Scope
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          BASE_REF: ${{ github.base_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          # code: the engine's checks and the freeze. Every test of tests/ but the harness's reads the engine, AGENT.md,
+          # README.md, pyproject.toml, mkdocs.yml, assets/ or the site's pages, and ruff and the convention tests read
+          # every Python file; only the pages the site excludes and the harness's other files are left out.
+          # harness: the bootstrap harness's job. Its tests read .claude/, .github/, .githooks/, .vscode/, .gitignore,
+          # docs/harness/, the root's Markdown, the packaging files and every enforcer of enforcement.json.
+          full=false; upload=false; code=true; harness=true
+          case "$EVENT" in
+            pull_request)
+              case "$HEAD_REF" in release/*|hotfix/*) full=true; upload=true ;; esac
+              [ "$BASE_REF" != master ] || full=true
+              case " $LABELS " in *" full-matrix "*) full=true ;; esac
+              files=$(git diff --name-only HEAD^1 HEAD)
+              code=false; harness=false
+              enforcers=$(jq -r '.. | objects | .path? // empty' .claude/rules/enforcement.json 2> /dev/null || true)
+              while IFS= read -r file; do
+                [ -n "$file" ] || continue
+                case "$file" in
+                  *.py|*.py.txt) code=true ;;
+                  docs/specs/*|docs/tickets/*|docs/harness/*|.claude/*|.githooks/*) ;;
+                  *) code=true ;;
+                esac
+                case "$file" in
+                  .claude/*|.github/*|.githooks/*|.vscode/*|.gitignore|tests/harness/*|tests/ci/*|tests/conventions/*) harness=true ;;
+                  docs/harness/*|AGENT.md|CLAUDE.md|README.md|pyproject.toml|uv.lock) harness=true ;;
+                esac
+                if printf '%s\n' "$enforcers" | grep -qxF "$file"; then harness=true; fi
+              done <<< "$files"
+              ;;
+            schedule)
+              full=true
+              if [ -z "$(git log -1 --since='25 hours ago' --format=%H)" ]; then code=false; harness=false; fi
+              ;;
+            workflow_dispatch) full=true; upload=true ;;
+            push) [ "$HEAD_REF" != master ] || { full=true; upload=true; } ;;
+          esac
+          if [ "$full" = true ]; then
+            checks='[{"os":"ubuntu-latest","python":"3.11"},{"os":"macos-latest","python":"3.11"},{"os":"windows-latest","python":"3.11"},{"os":"ubuntu-latest","python":"3.14"}]'
+            systems='["ubuntu-latest","macos-latest","windows-latest"]'
+          else
+            checks='[{"os":"ubuntu-latest","python":"3.11"}]'
+            systems='["ubuntu-latest"]'
+          fi
+          {
+            echo "code=$code"
+            echo "harness=$harness"
+            echo "checks=$checks"
+            echo "systems=$systems"
+            echo "upload=$upload"
+          } >> "$GITHUB_OUTPUT"
+          echo "Scope of $EVENT on $HEAD_REF: engine $code, harness $harness, every system $full, upload $upload."
+
   checks:
     name: ${{ matrix.os }} · Python ${{ matrix.python }}
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        python: ["3.11"]
-        include:
-          - os: ubuntu-latest
-            python: "3.14"
+        include: ${{ fromJSON(needs.scope.outputs.checks) }}
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
@@ -48,6 +127,8 @@ jobs:
 
   harness:
     name: Bootstrap harness · ubuntu-latest · Python 3.13
+    needs: scope
+    if: needs.scope.outputs.harness == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -67,12 +148,14 @@ jobs:
 
   freeze:
     name: Freeze · ${{ matrix.os }}
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(needs.scope.outputs.systems) }}
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
@@ -90,8 +173,9 @@ jobs:
         run: uv run --no-sync pytest tests/packaging/freeze
       - name: Upload
         uses: actions/upload-artifact@v4
-        if: always() && steps.freeze.outcome == 'success'
+        if: always() && steps.freeze.outcome == 'success' && needs.scope.outputs.upload == 'true'
         with:
           name: hscaffold-${{ runner.os }}-${{ runner.arch }}
           path: build/freeze
           if-no-files-found: error
+          retention-days: 7

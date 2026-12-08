@@ -41,4 +41,4 @@ The owner, on 2026-12-08, in `IDEAS.md` and in the answer "Both" to the question
 
 ---
 
-⬅️ [D38 Data names in kebab-case, Python names in snake_case](d38-kebab-case-data-names.md) · ⬆️ [Up](README.md)
+⬅️ [D38 Data names in kebab-case, Python names in snake_case](d38-kebab-case-data-names.md) · ⬆️ [Up](README.md) · ➡️ [D42 CI minutes spent where they find faults](d42-ci-minutes-spent-where-they-find-faults.md)

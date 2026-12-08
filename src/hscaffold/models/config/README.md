@@ -72,6 +72,11 @@ The models deliver the following specifications:
   Antigravity CLI id is **Proposed**: it stays until [Q14](../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md)
   is answered, and [REQ-T05-08](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)
   describes its adapter.
+- **Languages are added by a pack, never by the engine.** `languages` holds only the ids of the installed language
+  packs, which the registry finds ([REQ-T02-01](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md),
+  [REQ-T01-05](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
+  The engine names no language, so an invalid list asks for "the ids of the installed language packs" and never
+  names one.
 - **An unknown key is refused,** so that a typing mistake never passes unnoticed, and a missing required key is refused
   too ([REQ-T01-02](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 
@@ -80,7 +85,7 @@ The fields, their values and their defaults:
 | Section | Field | Rule and values | Default |
 | --- | --- | --- | --- |
 | root | `project` | Required, a `project` section | none |
-| root | `languages` | A list of distinct, non-empty language pack ids, possibly empty | none, required |
+| root | `languages` | A list of distinct, non-empty ids of the installed language packs, possibly empty, found through the registry ([REQ-T02-01](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [REQ-T01-05](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)) | none, required |
 | root | `git` | Required, a `git` section | none |
 | root | `project-management` | Required, a `project-management` section | none |
 | root | `ai-tools` | A list, possibly empty, each AI tool id once | none, required |

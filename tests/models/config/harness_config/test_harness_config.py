@@ -150,7 +150,7 @@ modules:
             HarnessConfig.model_validate(data)
 
         assert caught.value.cause == "Invalid languages: 'python'."
-        assert caught.value.action == "Give a list of language pack ids, such as [python, typescript]."
+        assert caught.value.action == "Give a list of the ids of the installed language packs."
 
     def test_an_empty_list_of_languages_is_accepted(self) -> None:
         data = self.minimal()

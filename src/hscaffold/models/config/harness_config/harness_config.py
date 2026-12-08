@@ -54,7 +54,7 @@ class HarnessConfig(HarnessSection):
         Raises:
             SEHarnessConfigInvalidLanguages: If the value is not a list of distinct, non-empty strings.
         """
-        action = "Give a list of language pack ids, such as [python, typescript]."
+        action = "Give a list of the ids of the installed language packs."
         if not isinstance(value, list):
             raise SEHarnessConfigInvalidLanguages(f"Invalid languages: {value!r}.", action)
         cleaned: List[str] = []

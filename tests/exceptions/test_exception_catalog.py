@@ -42,6 +42,8 @@ class TestExceptionCatalog:
         parameters = inspect.signature(exception_class).parameters
         if "adapter_id" in parameters:
             return exception_class("claude-code", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
+        if "pack_id" in parameters:
+            return exception_class("fake", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
         return exception_class(self.CAUSE, self.ACTION)
 
     def _holds(self, check: str, exception_class: Type[BaseException]) -> bool:

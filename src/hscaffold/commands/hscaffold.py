@@ -10,6 +10,7 @@ import typer
 
 # First-party imports
 from hscaffold.commands.doctor import DoctorCommand
+from hscaffold.commands.init.init import InitCommand
 from hscaffold.commands.interviews.interview import InterviewCommand
 from hscaffold.commands.uninstall import UninstallCommand
 from hscaffold.commands.upgrade import UpgradeCommand
@@ -80,7 +81,7 @@ class HscaffoldCommand:
         """Build the Typer application.
 
         Returns:
-            typer.Typer: The application, with the upgrade, uninstall, doctor and interview commands.
+            typer.Typer: The application, with the upgrade, uninstall, doctor, init and interview commands.
 
         Notes:
             - In plain mode the help and the usage errors are Click's plain text (``ModeProbe.help_markup``).
@@ -97,6 +98,7 @@ class HscaffoldCommand:
         UpgradeCommand(version=self.version).register(app)
         UninstallCommand().register(app)
         DoctorCommand(version=self.version).register(app)
+        InitCommand(version=self.version).register(app)
         InterviewCommand(version=self.version).register(app)
         self.logger.debug("Built the %s application.", self.NAME)
         return app

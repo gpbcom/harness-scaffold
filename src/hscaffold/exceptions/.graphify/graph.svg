@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!-- graphify sources sha256:92ecf65645f5f51f0fd896009a3ab08e002122ad1575e44e4efcafd975074d70 nodes:24 -->
+<!-- graphify sources sha256:fd4f10789b61d06c8b71509f21820dca0a278fed8db7a14f872c542024eed0a7 nodes:24 -->
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1432.8pt" height="1000.8pt" viewBox="0 0 1432.8 1000.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -492,7 +492,7 @@ z
    </g>
    <g id="text_12">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="366.214107" y="845.836508" transform="rotate(-0 366.214107 845.836508)">Exit code of a command. Attributes: FAILURE (int): The work failed or a check…</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="366.214107" y="845.836508" transform="rotate(-0 366.214107 845.836508)">Exit code of a command. Attributes: CANCELLED (int): The person cancelled the…</text>
     </g>
    </g>
    <g id="text_13">

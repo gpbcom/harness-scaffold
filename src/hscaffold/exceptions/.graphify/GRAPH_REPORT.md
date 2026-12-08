@@ -1,7 +1,7 @@
 # Graph Report - exceptions
 
 ## Corpus Check
-- 3 files · ~317 words
+- 3 files · ~333 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

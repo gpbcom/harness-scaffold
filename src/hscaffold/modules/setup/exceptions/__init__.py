@@ -9,6 +9,18 @@ from hscaffold.modules.setup.exceptions.interview_errors import (
     SEInterviewFragmentRefused,
     SEInterviewVersionMismatch,
 )
+from hscaffold.modules.setup.exceptions.setup_errors import (
+    SESetupError,
+    SESetupFolderAlreadySetUpError,
+    SESetupFolderHoldsProjectError,
+    SESetupFolderUnwritableError,
+    SESetupGitMissingError,
+    SESetupInterviewAnswerInvalidError,
+    SESetupNoAiToolError,
+    SESetupNoPackError,
+    SESetupNoTerminalError,
+    SESetupToolchainUnknownError,
+)
 
 __all__ = [
     "SEInterviewError",
@@ -18,4 +30,14 @@ __all__ = [
     "SEInterviewFileUnreadable",
     "SEInterviewFragmentRefused",
     "SEInterviewVersionMismatch",
+    "SESetupError",
+    "SESetupFolderAlreadySetUpError",
+    "SESetupFolderHoldsProjectError",
+    "SESetupFolderUnwritableError",
+    "SESetupGitMissingError",
+    "SESetupInterviewAnswerInvalidError",
+    "SESetupNoAiToolError",
+    "SESetupNoPackError",
+    "SESetupNoTerminalError",
+    "SESetupToolchainUnknownError",
 ]

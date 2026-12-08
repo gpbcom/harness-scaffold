@@ -15,9 +15,9 @@
 
 > [!NOTE]
 > **Status:** T0.06 writes the loader, the writer and the three refusals of the file, `SEHarnessFileMissing`,
-> `SEHarnessFileUnparsable` and `SEHarnessFileUnreadable`, with `SEHarnessFileUnwritable` for the writer. The models the
-> loader validates against are in [`models/config/`](../models/config/README.md). The commands that call them come with
-> the tickets that use them.
+> `SEHarnessFileUnparsable` and `SEHarnessFileUnreadable`, with `SEHarnessFileUnwritable` for the writer. T2.05 adds
+> `HarnessConfigFile.read_data`, which reads the file without validating it. The models the loader validates against are
+> in [`models/config/`](../models/config/README.md). The commands that call them come with the tickets that use them.
 
 ## 📑 Table of contents
 
@@ -54,6 +54,10 @@ beside [`models/`](../models/README.md), and delivers the following specificatio
   ([REQ-T01-02](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 - **No credential in the file.** A key that names a credential is refused before anything is written, so the file that a
   team shares in its repository never holds a secret ([BR-F1-06](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+- **An answer already given is not asked again.** The setup wizard reads the file as data, key by key, so that the
+  technical answers the requirements interview wrote are reused rather than asked a second time, even when the file as a
+  whole is not yet valid ([BR-F11-07](../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md),
+  [I-T01-02](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
 - **A secret is never printed.** The value of a credential is never shown in a message or a log. A key ending in `-key`
   names an entry of the keyring instead, where the secret lives ([REQ-T08-03](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
@@ -62,6 +66,8 @@ beside [`models/`](../models/README.md), and delivers the following specificatio
 ```mermaid
 flowchart LR
     file[(harness.yaml)] -->|read as UTF-8| load[HarnessConfigFile.load]
+    file -->|read and parse, no validation| data[HarnessConfigFile.read_data]
+    data -->|raw YAML data, key by key| wizard[setup wizard reuses the answers]
     load -->|parse YAML| parse{valid YAML?}
     parse -->|no| unparsable[SEHarnessFileUnparsable]
     parse -->|yes| validate[HarnessConfig.model_validate]
@@ -78,17 +84,20 @@ flowchart LR
    `SEHarnessFileUnreadable`.
 2. **Parse.** The text goes through `yaml.safe_load`. A text that is not YAML raises `SEHarnessFileUnparsable`, with the
    line and the column of the problem.
-3. **Validate.** `HarnessConfigFile.validate` gives the data to `HarnessConfig.model_validate`, the root model of
+3. **Read the data.** `HarnessConfigFile.read_data` stops after the parse: it returns the parsed YAML as it is, a dict for
+   a mapping file and `None` for an empty one, and never validates it. The setup wizard uses it to keep the answers that
+   are already valid in the file, key by key. The file is not changed and no value of it is logged.
+4. **Validate.** `HarnessConfigFile.validate` gives the data to `HarnessConfig.model_validate`, the root model of
    [`models/config/`](../models/config/README.md). The first error of Pydantic becomes an
    `SEInvalidHarnessConfigException` that names the field, and `load` puts the path of the file in front of the cause, so
    that the person knows which file to fix.
-4. **Dump.** `HarnessConfigFile.dump` turns a model into YAML: `model_dump` in JSON mode,
+5. **Dump.** `HarnessConfigFile.dump` turns a model into YAML: `model_dump` in JSON mode,
    without the `None` values and with the keys in kebab-case, then `yaml.safe_dump` with the keys in the model's order.
-5. **Credential guard.** Before any text is made, `_find_credential` walks the dumped data and finds the first key that
+6. **Credential guard.** Before any text is made, `_find_credential` walks the dumped data and finds the first key that
    names a credential. `dump` then raises `SEHarnessConfigCredential` and writes nothing.
-6. **Write.** `HarnessConfigFile.write` writes the text with `encoding="utf-8"` and `newline="\n"`, so that every system
+7. **Write.** `HarnessConfigFile.write` writes the text with `encoding="utf-8"` and `newline="\n"`, so that every system
    gets the same bytes. A file that cannot be written raises `SEHarnessFileUnwritable`.
-7. **Errors.** Every error of the folder derives from `SEHarnessFileError`, which derives from `SEError`, so the command
+8. **Errors.** Every error of the folder derives from `SEHarnessFileError`, which derives from `SEError`, so the command
    line ends it with exit code `1`. The family is in [`exceptions/`](exceptions/README.md).
 
 ## 🕸️ Code graph

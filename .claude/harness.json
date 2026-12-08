@@ -4,5 +4,15 @@
     "owner_type": "user",
     "project_title": "Harness-Scaffold roadmap",
     "product": "Harness-Scaffold",
-    "image_prefix": "ghcr.io/gpbcom/harness-scaffold"
+    "image_prefix": "ghcr.io/gpbcom/harness-scaffold",
+    "throttle": {
+        "max_running": 10,
+        "max_starts_per_minute": 10,
+        "start_window_s": 60,
+        "backoff_first_s": 30,
+        "backoff_max_s": 600,
+        "wait_limit_s": 1500,
+        "max_hold_s": 7200,
+        "poll_s": 2
+    }
 }

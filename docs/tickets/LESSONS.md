@@ -76,6 +76,7 @@ happened, so that each problem is closed once and never met twice
 | [L-74](#l-74) | 2026-12-06 | The run gate read the harness files an adapter generates as stale paths of this repository | 🟢 Closed |
 | [L-75](#l-75) | 2026-12-06 | The start rule cut every tests area to its first folder, so two adapters could never run at once | 🟢 Closed |
 | [L-76](#l-76) | 2026-12-08 | The harness told the person to type its commands in a terminal instead of calling them from the chat | 🟢 Closed |
+| [L-77](#l-77) | 2026-12-08 | Several sessions started agents with no shared limit, so together they could pass the provider's rate limit | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -822,3 +823,20 @@ happened, so that each problem is closed once and never met twice
   the index, the skills and the rule pages name the skill; tickets-approve says the hook asks the person in the chat.
 - **Test:** `tests/harness/command_skills/test_command_skills.py`
 - **Rule:** [TKT-34](../../.claude/rules/tickets.md#tkt-34)
+
+### <a id="l-77"></a>L-77: Several sessions started agents with no shared limit, so together they could pass the provider's rate limit
+
+- **Status:** 🟢 Closed
+- **Seen:** D41, 2026-12-08
+- **What happened:** Several ticket runs start agents at once, each in its own Claude Code session on the same account.
+  Each run kept under its own limit of eight agents, but nothing counted the agents of the other sessions, and nothing
+  held new agents after one met an HTTP 429, so the runs together could overload the provider and lose agents to
+  rate-limit answers. The owner asked for a cross-session credit check (D41).
+- **Cause:** The harness had no state shared across sessions about the provider: the workflows' MAX_PARALLEL is per run,
+  Claude Code retries a 429 alone in the session that met it, and no hook watched the agents start or fail.
+- **Fix:** One throttle in the git common directory: the SubagentStart hook throttle.py start waits for a running slot
+  (a flock held by a holder process), a start of the minute and no hold; SubagentStop and StopFailure release the slot,
+  and a rate_limit or overloaded StopFailure holds every session's next agents for the given delay or a doubling
+  back-off. Caps in .claude/harness.json; the report shows each waiting agent and why.
+- **Test:** `tests/harness/throttle/test_api_throttle.py`
+- **Rule:** [TKT-35](../../.claude/rules/tickets.md#tkt-35)

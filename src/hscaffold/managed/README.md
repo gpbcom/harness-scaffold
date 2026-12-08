@@ -26,6 +26,9 @@
 > T1.11 adds the managed settings of an AI coding tool: `SettingsFile` upgrades its harness keys one by one, `SettingsMerge`
 > merges and removes them without touching the disk, `GitIgnoreFile` lists the local files of a project, and `ToolFolder`
 > names the files of a tool's folder that nothing manages. Their refusals are the `SESettingsFileError` family.
+> T2.04 adds the check of several language packs in one repository: `PackClaim` refuses overlapping pack folders, two
+> files that clash once case-folded and a pack's file outside its folders, before `Generation` writes any file. Their
+> refusals are the three `SEGenerationPack` errors of `SEGenerationError`.
 > The models the folder reads are in [`models/managed/`](../models/managed/README.md).
 
 ## 📑 Table of contents
@@ -52,6 +55,7 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 | [`digests/`](digests/) | `ContentDigest` | The `sha256:` digest of a file's content, as written in the manifest |
 | [`manifests/`](manifests/) | `ManifestFile` | Reads, validates and writes `manifest.json` of a scope |
 | [`generations/`](generations/) | `Generation` | Writes one batch of managed files, then their manifest, and recovers from a failure |
+| [`pack_claims/`](pack_claims/) | `PackClaim` | Checks a batch of several language packs before `Generation` writes it: overlapping folders, clashing paths and files outside their pack's folders |
 | [`overrides/`](overrides/) | `OverrideFolder`, `OverrideMerge` | Reads the project's overrides folder and merges each override into the text rendered for its target |
 | [`drift/`](drift/) | `DriftCheck`, `DriftReportPrinter` | Compares each managed file with its hash in the manifest, and writes nothing, then prints `No drift.` or each drifted, missing or unreadable file with its reason and fix |
 | [`settings/`](settings/) | `SettingsFile` | Reads, upgrades key by key, uninstalls and checks a JSON settings file, with the harness's part hashed and the team's keys never touched |
@@ -100,6 +104,15 @@ decided in [D35](../../../docs/specs/06-decisions/technical/d35-ai-tool-settings
 - **A second run changes nothing.** `Generation` rewrites a file only when its bytes change, and rewrites `manifest.json`
   only when its bytes change, so that running the same generation again leaves the project as it was
   ([REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
+- **Several language packs never claim one file.** A repository can hold several language packs, each owning its folders.
+  `PackClaim` refuses a pack listed twice, two packs whose folders overlap, two files whose paths are equal once
+  case-folded, and a pack's file outside its folders, and the refusal names the packs and the file. Nothing is written
+  when one of them is found ([REQ-T02-04](../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-04-several-packs-in-one-repository.md),
+  [I-T02-01](../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md),
+  [D3](../../../docs/specs/06-decisions/product/d3-language-packs.md)).
+- **One manifest lists every pack.** The checked batch goes to the unchanged `Generation`, so `manifest.json` lists each
+  file once, with its pack in `tool`, and a project with one pack gets the same manifest as before
+  ([E-F3-01](../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)).
 - **A bad batch is refused before anything is written.** The manifest of the batch is built and validated first, so that
   an invalid file, or a manifest the models refuse, writes nothing.
 - **Only a file of the manifest is managed.** A file that is not listed in `manifest.json` belongs to the person, and the
@@ -158,6 +171,19 @@ decided in [D35](../../../docs/specs/06-decisions/technical/d35-ai-tool-settings
 - **The check only reads.** `SettingsFile.key_report` and `ToolFolder.unmanaged` create, change and delete nothing.
 
 ## ⚙️ How it works
+
+```mermaid
+flowchart TD
+    check[PackClaim.check: batch of several packs] --> owners[_check_owners: each pack listed once, folders disjoint]
+    owners -->|a pack listed twice or folders overlap| clash[SEGenerationPackFolderClash]
+    owners --> clashes[_check_clashes: paths equal once case-folded]
+    clashes -->|two files clash| pathclash[SEGenerationPackClash]
+    clashes --> folders[_check_folders: each file inside its pack's folders]
+    folders -->|outside its folders| outside[SEGenerationPackOutsideFolders]
+    folders --> sorted[files sorted by path]
+    sorted --> generate[Generation.generate: unchanged]
+    generate --> manifest[(one manifest.json, pack in tool)]
+```
 
 ```mermaid
 flowchart TD
@@ -250,6 +276,21 @@ scope. Its fields, and the rules they follow, are in [`models/managed/`](../mode
    sorted by path, as two-space indented JSON with `\n` line endings. [`ManifestFile.save`](manifests/manifest_file.py)
    writes it as UTF-8 without a byte order mark, and only when the bytes change. It returns whether it wrote the file. A
    failure raises `SEManifestFileUnwritable`.
+
+### 🧩 Checking several packs
+
+[`PackClaim.generate`](pack_claims/pack_claim.py) checks a batch of several language packs, then hands it to
+`Generation`. The check runs in this order, and the first refusal stops it:
+
+1. **Folders.** `_check_owners` refuses a pack listed twice and two packs whose folders overlap, with exit code `2`.
+   A folder belongs to one pack, and a folder inside another counts as an overlap.
+2. **Clashes.** `_check_clashes` refuses two files whose paths are equal once case-folded, with exit code `2`. The
+   message names both packs and both paths, because on some systems the two are one file.
+3. **Folders of each file.** `_check_folders` refuses a pack's file outside the folders the pack owns, with exit code `1`.
+
+The checked batch is sorted by path and goes to the unchanged `Generation`, so one `manifest.json` lists each file once,
+with its pack in `tool`. A project with a single pack has no folder to share, so its batch passes the same way it did
+before. Nothing is written when a check fails.
 
 ### 🧱 Generating a batch
 
@@ -419,7 +460,9 @@ The refusals of the folder come in six families, all derived from `SEError`, so 
   `SETextFileUnwritable`.
 - [`SEManifestFileError`](exceptions/manifest_file_errors.py) covers `manifest.json`: `SEManifestFileMissing`,
   `SEManifestFileUnreadable`, `SEManifestFileUnparsable` and `SEManifestFileUnwritable`.
-- [`SEGenerationError`](exceptions/generation_errors.py) covers a batch: `SEGenerationFileUnwritable`.
+- [`SEGenerationError`](exceptions/generation_errors.py) covers a batch: `SEGenerationFileUnwritable`, and the three
+  refusals of several packs: `SEGenerationPackFolderClash` and `SEGenerationPackClash`, both exit code `2` (usage), and
+  `SEGenerationPackOutsideFolders`, exit code `1`.
 
 ## 🕸️ Code graph
 
@@ -456,7 +499,7 @@ src/hscaffold/managed/
 │   └── drift_report.py       # DriftReportPrinter: No drift., or each finding with its fix
 ├── exceptions/                       # The error families of the folder
 │   ├── __init__.py                   # Re-exports the errors through a sorted __all__
-│   ├── generation_errors.py          # SEGenerationError and its refusal
+│   ├── generation_errors.py          # SEGenerationError and its four refusals
 │   ├── manifest_file_errors.py       # SEManifestFileError and its four refusals
 │   ├── settings_file_errors.py       # SESettingsFileError and its three refusals
 │   ├── template_errors.py            # SETemplateError and its three refusals
@@ -464,6 +507,9 @@ src/hscaffold/managed/
 ├── generations/                      # The writing of one batch and its manifest
 │   ├── __init__.py                   # Makes the package importable
 │   └── generation.py                 # Generation: write a batch, recover, save the manifest
+├── pack_claims/                      # The check of several language packs before a generation
+│   ├── __init__.py                   # Makes the package importable
+│   └── pack_claim.py                 # PackClaim: refuse shared folders, clashing paths and foreign files
 ├── git_ignores/                      # The local entries of the project's .gitignore
 │   ├── __init__.py                   # Makes the package importable
 │   └── git_ignore_file.py            # GitIgnoreFile: list an entry, append the missing ones

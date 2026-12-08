@@ -1,7 +1,7 @@
 # Graph Report - typescript
 
 ## Corpus Check
-- 12 files · ~6,890 words
+- 12 files · ~6,942 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

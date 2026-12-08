@@ -21,6 +21,9 @@ class TypeScriptSkeleton:
         PACK_ID (ClassVar[str]): ``typescript``.
         TEMPLATES_FOLDER (ClassVar[str]): The folder of the templates, beside ``skeletons/``.
         COMMON_FILES (ClassVar[Tuple[Tuple[str, str], ...]]): The template and target of each file every toolchain has.
+        PNPM_FILES (ClassVar[Tuple[Tuple[str, str], ...]]): The template and target of each file of the toolchains that
+            run pnpm.
+        PNPM_TOOLCHAINS (ClassVar[Tuple[str, ...]]): The toolchains that run pnpm.
         RUNNER_FILES (ClassVar[Dict[str, Tuple[Tuple[str, str], ...]]]): The template and target of each file of a
             test runner.
         TEST_RUNNERS (ClassVar[Dict[str, str]]): The test runner of each toolchain.
@@ -42,6 +45,8 @@ class TypeScriptSkeleton:
         ("common/src/greeting.ts.tpl", "src/greeting.ts"),
         ("common/e2e/app.spec.ts.tpl", "e2e/app.spec.ts"),
     )
+    PNPM_FILES: ClassVar[Tuple[Tuple[str, str], ...]] = (("common/pnpm-workspace.yaml.tpl", "pnpm-workspace.yaml"),)
+    PNPM_TOOLCHAINS: ClassVar[Tuple[str, ...]] = ("default", "jest")
     RUNNER_FILES: ClassVar[Dict[str, Tuple[Tuple[str, str], ...]]] = {
         "vitest": (
             ("vitest/package.json.tpl", "package.json"),
@@ -110,7 +115,8 @@ class TypeScriptSkeleton:
             toolchain (str): One of ``default``, ``npm`` and ``jest``.
 
         Returns:
-            List[SkeletonFile]: For each folder, once, the common files then those of the test runner.
+            List[SkeletonFile]: For each folder, once, the common files, those of the test runner, then
+                ``pnpm-workspace.yaml`` for the pnpm toolchains.
 
         Raises:
             SELanguagePackToolchainUnknownError: When the toolchain is not declared.
@@ -124,6 +130,8 @@ class TypeScriptSkeleton:
                 "Use one of the toolchains default, npm and jest.",
             )
         pairs = self.COMMON_FILES + self.RUNNER_FILES[self.TEST_RUNNERS[toolchain]]
+        if toolchain in self.PNPM_TOOLCHAINS:
+            pairs = pairs + self.PNPM_FILES
         cleaned = [self._clean_folder(folder) for folder in folders]
         files: List[SkeletonFile] = []
         seen: List[str] = []

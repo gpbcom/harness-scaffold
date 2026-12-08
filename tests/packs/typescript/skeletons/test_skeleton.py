@@ -36,6 +36,7 @@ class TestTypeScriptSkeleton:
         "e2e/app.spec.ts",
     )
     VITEST: Tuple[str, ...] = ("package.json", "vitest.config.ts", "src/greeting.test.ts")
+    PNPM: Tuple[str, ...] = ("pnpm-workspace.yaml",)
 
     def _config(self) -> HarnessConfig:
         return HarnessConfig.model_validate(
@@ -64,22 +65,34 @@ class TestTypeScriptSkeleton:
     def test_the_default_skeleton_holds_the_common_files_then_the_vitest_ones_in_order(self) -> None:
         files = TypeScriptSkeleton().files_of(["."], "default")
 
-        assert self._targets(files) == list(self.COMMON + self.VITEST)
+        assert self._targets(files) == list(self.COMMON + self.VITEST + self.PNPM)
 
     def test_every_skeleton_file_is_of_the_skeleton_kind(self) -> None:
         files = TypeScriptSkeleton().files_of(["."], "default")
 
         assert {item.kind for item in files} == {ManagedFileKind.SKELETON}
 
-    def test_the_npm_toolchain_gives_the_same_files_as_the_default_one(self) -> None:
+    def test_the_npm_toolchain_gives_the_default_files_but_no_pnpm_workspace(self) -> None:
         skeleton = TypeScriptSkeleton()
+        default = [item for item in skeleton.files_of(["."], "default") if item.target_path != "pnpm-workspace.yaml"]
 
-        assert skeleton.files_of(["."], "npm") == skeleton.files_of(["."], "default")
+        assert skeleton.files_of(["."], "npm") == default
+
+    def test_npm_gets_no_pnpm_workspace_file(self) -> None:
+        targets = self._targets(TypeScriptSkeleton().files_of([".", "web"], "npm"))
+
+        assert not [path for path in targets if path.endswith("pnpm-workspace.yaml")]
+
+    @pytest.mark.parametrize("toolchain", ["default", "jest"])
+    def test_the_pnpm_toolchains_get_a_pnpm_workspace_beside_package_json(self, toolchain: str) -> None:
+        files = TypeScriptSkeleton().files_of(["web"], toolchain)
+
+        assert SkeletonFile(target_path="web/pnpm-workspace.yaml", template="common/pnpm-workspace.yaml.tpl") in files
 
     def test_the_jest_toolchain_swaps_vitest_for_jest(self) -> None:
         targets = self._targets(TypeScriptSkeleton().files_of(["."], "jest"))
 
-        assert targets == [*self.COMMON, "package.json", "jest.config.cjs", "src/greeting.test.ts"]
+        assert targets == [*self.COMMON, "package.json", "jest.config.cjs", "src/greeting.test.ts", *self.PNPM]
         assert "vitest.config.ts" not in targets
 
     def test_the_jest_templates_are_in_the_jest_folder(self) -> None:
@@ -89,12 +102,13 @@ class TestTypeScriptSkeleton:
             "jest/package.json.tpl",
             "jest/jest.config.cjs.tpl",
             "jest/src/greeting.test.ts.tpl",
+            "common/pnpm-workspace.yaml.tpl",
         ]
 
     def test_several_folders_are_prefixed_in_order_and_a_repeated_one_is_taken_once(self) -> None:
         files = TypeScriptSkeleton().files_of(["frontend", "web/", "frontend"], "default")
-        expected = [f"frontend/{path}" for path in self.COMMON + self.VITEST]
-        expected += [f"web/{path}" for path in self.COMMON + self.VITEST]
+        expected = [f"frontend/{path}" for path in self.COMMON + self.VITEST + self.PNPM]
+        expected += [f"web/{path}" for path in self.COMMON + self.VITEST + self.PNPM]
 
         assert self._targets(files) == expected
 

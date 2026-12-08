@@ -22,7 +22,8 @@
 > manifest and of the overrides are in [`managed/`](../../managed/README.md), which uses these models. T1.04 adds
 > `DriftFinding` and `DriftReport`, the enum `DriftState`, and their exceptions. The drift check itself is run by the
 > tickets that use these models, on the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The names of the overrides folder
-> and of the extend header are **Proposed**, pending the owner's confirmation.
+> and of the extend header are **Proposed**, pending the owner's confirmation. T2.04 adds `PackOwnership`, the folders
+> one language pack owns in a generation, with its three exceptions.
 
 ## 📑 Table of contents
 
@@ -48,6 +49,7 @@ drift. This folder holds the models that describe it, one entity or one operatio
 | [`manifests/`](manifests/) | `Manifest`, `ManifestEntry` | The managed files of one scope, with the engine version and the manifest version, and in [`entries/`](manifests/entries/) each managed file with the `sha256:` hash of its content |
 | [`overrides/`](overrides/) | `Override`, `OverrideReport` | One override of a generated file, and the outcome of merging the overrides of one generation |
 | [`drift/`](drift/) | `DriftFinding`, `DriftReport` | One managed file that failed the drift check, with its path, its state and the system's reason, and the verdict of one drift check of one scope, with its findings sorted by path |
+| [`pack_ownerships/`](pack_ownerships/) | `PackOwnership` | The folders one language pack owns in a generation, relative to the root, defaulting to `.` (the whole root), and whether it owns a path or overlaps another pack |
 
 The enum of the folder, `ManagedFileKind`, is in [`enums.py`](enums.py), and the enums of the overrides,
 `OverrideFormat` and `OverrideMode`, are in [`overrides/enums.py`](overrides/enums.py). The state of a drift finding,
@@ -67,6 +69,9 @@ specifications:
 | The drift check of the managed files, its findings and its exit code | [REQ-T07-04](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md) |
 | The hand-edited managed files of a project, found by the check | [UC-F3-04](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md) |
 | A hand-edited managed file fails the check and is never overwritten silently | [BR-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md) |
+| Several language packs in one repository, each owning its folders | [REQ-T02-04](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-04-several-packs-in-one-repository.md) |
+| The language pack interface, which the folders of a pack are read through | [I-T02-01](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
+| The platforms the engine runs on, whose paths use forward slashes | [NFR-PLAT-03](../../../../docs/specs/05-non-functional/platforms.md) |
 
 ## 💼 Business logic
 
@@ -92,6 +97,10 @@ specifications:
   ([REQ-T07-04](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)).
   The check reports it, and a managed file is never overwritten silently
   ([BR-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)).
+- **A project of several packs owns each folder once.** `PackOwnership` lists the folders one language pack owns. A
+  single-pack project keeps the default `.`, which owns the whole root, so it is unchanged. Two packs never own
+  overlapping folders, and `PackOwnership.overlaps` finds the first clash
+  ([REQ-T02-04](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-04-several-packs-in-one-repository.md)).
 - **A drift report has one state per path.** `DriftReport` refuses two states for one path and a repeated detail, keeps
   one `DRIFTED` finding per drifted key of a settings file, and sorts its findings by path, so the same check always
   reads the same. It is clean when it holds no finding, and its exit code is `0` when
@@ -122,6 +131,12 @@ classDiagram
     }
     class ManagedFileKind {
         <<enumeration>>
+    }
+    class PackOwnership {
+        +str pack
+        +List~str~ folders
+        +owns(path)
+        +overlaps(other)
     }
     class Override {
         +str path
@@ -267,6 +282,33 @@ A path that is applied must be in `merged`, and a path that is skipped must not 
 [`overrides/exceptions/override_report_exceptions.py`](overrides/exceptions/override_report_exceptions.py), with
 `SEInvalidOverrideReportException` as their base.
 
+### 🧩 `PackOwnership`
+
+[`pack_ownerships/pack_ownership.py`](pack_ownerships/pack_ownership.py) holds `PackOwnership`, the folders one language
+pack owns in a generation. It is the link between a pack and the managed files it may write, as
+[I-T02-01](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) describes.
+
+| Field | Rule | Exception when refused |
+| --- | --- | --- |
+| `pack` | A non-empty string, stripped | `SEPackOwnershipInvalidPack` |
+| `folders` | A non-empty list of distinct folders, relative to the root, with forward slashes, or only `.`. The default is `["."]`, which owns the whole root. A trailing slash is dropped | `SEPackOwnershipInvalidFolders` |
+
+The folder rules are these. A folder holds no backslash, no leading slash and no drive letter, and no empty, `.` or `..`
+segment, except the single `.`. Two folders are distinct once case-folded, so `Docs` and `docs` are refused. `.` may not
+sit beside another folder, because it already covers them.
+
+- `owns(path)` tells whether the pack owns a path: `True` for every path when the folder is `.`, and otherwise when the
+  path is a folder or lies inside one, compared case-folded.
+- `overlaps(other)` returns the first folder of this pack that shares a path with a folder of `other`, or `None`. Two
+  folders overlap when they are equal, one is inside the other, or either is `.`.
+
+The exceptions are in [`pack_ownerships/exceptions/pack_ownership_exceptions.py`](pack_ownerships/exceptions/pack_ownership_exceptions.py),
+with `SEInvalidPackOwnershipException` as their base, and they are the three of the model: the base, the invalid pack and
+the invalid folders. The model validates and raises, and never logs
+([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). The
+[non-functional rule on platforms](../../../../docs/specs/05-non-functional/platforms.md) is why the separator is always
+`/`, whatever the system.
+
 ### 🧩 `DriftFinding`
 
 [`drift/findings/drift_finding.py`](drift/findings/drift_finding.py) holds `DriftFinding`, one managed file that failed
@@ -336,6 +378,9 @@ managed/
 │   └── entries/                      # ManifestEntry, a managed file with its hash
 │       ├── manifest_entry.py         # The hash, checked against the sha256 form
 │       └── exceptions/               # SEInvalidManifestEntryException and SEManifestEntryInvalidHash
+├── pack_ownerships/                  # PackOwnership, the folders one language pack owns
+│   ├── pack_ownership.py             # Pack and folders, with their validators, owns and overlaps
+│   └── exceptions/                   # SEInvalidPackOwnershipException and its field errors
 ├── overrides/                        # Override and OverrideReport, the overrides of a generation
 │   ├── enums.py                      # OverrideFormat and OverrideMode
 │   ├── override.py                   # Path, mode and content of one override, with their validators

@@ -133,6 +133,9 @@ The folders work as follows:
 - [`skeletons/`](skeletons/) lists the skeleton files, and maps them to their templates.
 - [`templates/`](templates/) holds the files written into a generated project: `common/` for every toolchain, then
   `vitest/` and `jest/` for each test runner. Each `.tpl` file is a template, and its target is named by the skeleton.
+  `common/pnpm-workspace.yaml.tpl` approves the build scripts of `esbuild` and `@parcel/watcher` for pnpm 11 and later,
+  which ignore `pnpm.onlyBuiltDependencies` in `package.json`: the `default` and `jest` toolchains get it as
+  `pnpm-workspace.yaml` beside `package.json`, and `npm` does not.
 - [`settings/`](settings/) reads ESLint, Prettier and TypeScript configuration files.
 - [`code_items/`](code_items/) scans source files for their classes, functions and routes.
 

@@ -1,40 +1,40 @@
 # Graph Report - setup
 
 ## Corpus Check
-- 60 files · ~38,003 words
+- 66 files · ~39,952 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 704 nodes · 1051 edges · 61 communities (7 shown, 54 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 18 edges (avg confidence: 0.95)
+- 783 nodes · 1176 edges · 64 communities (6 shown, 58 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 19 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - LanguageStep
+- .confirm
+- exceptions/interview_errors.py
 - Interview
 - InterviewRecordFile
-- AnswerRecorder
 - WizardStep
+- AnswerRecorder
+- SummaryBuilder
 - InterviewFile
+- ManagementToolStep
 - FragmentFile
 - AiToolStep
 - SetupWizard
 - setup_errors.py
-- ManagementToolStep
 - GitHostStep
 - MachineCheck
 - InterviewAnswers
 - TopicSelection
-- exceptions/interview_errors.py
 - ProjectStep
 - topics
 - topics
-- interviews/exceptions/interview_errors.py
 - QuestionScreen
 - .skill_files
 - WelcomeScreen
 - ProposalScan
-- TokenCheck
 - rows
 - markers
 
@@ -65,29 +65,25 @@
 ## Import Cycles
 - None detected.
 
-## Communities (61 total, 54 thin omitted)
+## Communities (64 total, 58 thin omitted)
 
-### Community 11 - "setup_errors.py"
+### Community 3 - "exceptions/interview_errors.py"
+Cohesion: 0.08
+Nodes (14): SEInterviewError, SEInterviewFileInvalid, SEInterviewFileMissing, SEInterviewFileUnparsable, SEInterviewFileUnreadable, SEInterviewFragmentRefused, SEInterviewVersionMismatch, SEInterviewError (+6 more)
+
+### Community 15 - "setup_errors.py"
 Cohesion: 0.13
 Nodes (10): SESetupError, SESetupFolderAlreadySetUpError, SESetupFolderHoldsProjectError, SESetupFolderUnwritableError, SESetupGitMissingError, SESetupInterviewAnswerInvalidError, SESetupNoAiToolError, SESetupNoPackError (+2 more)
 
-### Community 17 - "exceptions/interview_errors.py"
-Cohesion: 0.16
-Nodes (7): SEInterviewError, SEInterviewFileInvalid, SEInterviewFileMissing, SEInterviewFileUnparsable, SEInterviewFileUnreadable, SEInterviewFragmentRefused, SEInterviewVersionMismatch
-
-### Community 20 - "topics"
+### Community 22 - "topics"
 Cohesion: 0.12
 Nodes (15): label, recommended, condition, id, options, text, topics, becomes (+7 more)
 
-### Community 21 - "topics"
+### Community 23 - "topics"
 Cohesion: 0.12
 Nodes (15): label, recommended, id, options, text, topics, becomes, condition (+7 more)
 
-### Community 22 - "interviews/exceptions/interview_errors.py"
-Cohesion: 0.17
-Nodes (7): SEInterviewError, SEInterviewMarkersUnreadable, SEInterviewOptionUnknown, SEInterviewReasonMissing, SEInterviewRecordUnwritable, SEInterviewToolMissing, SEInterviewTopicUnknown
-
-### Community 30 - "rows"
+### Community 32 - "rows"
 Cohesion: 0.29
 Nodes (6): checked-against, rows, covered-by, group, source, topic
 
@@ -96,22 +92,22 @@ Cohesion: 0.40
 Nodes (4): markers, file, harness-key, value
 
 ## Knowledge Gaps
-- **54 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **58 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `SetupWizard` connect `SetupWizard` to `LanguageStep`, `WizardStep`, `AiToolStep`, `ManagementToolStep`, `GitHostStep`, `MachineCheck`, `InterviewAnswers`, `ProjectStep`, `WelcomeScreen`, `wizard.py`?**
-  _High betweenness centrality (0.115) - this node is a cross-community bridge._
+- **Why does `SetupWizard` connect `SetupWizard` to `LanguageStep`, `WizardStep`, `ManagementToolStep`, `AiToolStep`, `GitHostStep`, `MachineCheck`, `InterviewAnswers`, `ProjectStep`, `WelcomeScreen`, `wizard.py`?**
+  _High betweenness centrality (0.096) - this node is a cross-community bridge._
 - **Are the 10 inferred relationships involving `SetupWizard` (e.g. with `AiToolStep` and `FolderCheck`) actually correct?**
   _`SetupWizard` has 10 INFERRED edges - model-reasoned connections that need verification._
 - **Should `LanguageStep` be split into smaller, more focused modules?**
   _Cohesion score 0.07539118065433854 - nodes in this community are weakly interconnected._
-- **Why does `InterviewRecordFile` connect `InterviewRecordFile` to `interview.py`, `Interview`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+- **Why does `InterviewRecordFile` connect `InterviewRecordFile` to `typing`, `Interview`?**
+  _High betweenness centrality (0.072) - this node is a cross-community bridge._
 - **Should `language_step.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.12834224598930483 - nodes in this community are weakly interconnected._
-- **Why does `AnswerRecorder` connect `AnswerRecorder` to `interview.py`, `Interview`?**
-  _High betweenness centrality (0.074) - this node is a cross-community bridge._
-- **Should `interview.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.08143939393939394 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.13109243697478992 - nodes in this community are weakly interconnected._
+- **Why does `AnswerRecorder` connect `AnswerRecorder` to `typing`, `Interview`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **Should `.confirm` be split into smaller, more focused modules?**
+  _Cohesion score 0.08067226890756303 - nodes in this community are weakly interconnected._

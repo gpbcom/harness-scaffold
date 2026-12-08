@@ -1,24 +1,20 @@
 # Graph Report - config
 
 ## Corpus Check
-- 4 files · ~1,064 words
+- 4 files · ~1,190 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 51 nodes · 68 edges · 12 communities (0 shown, 12 thin omitted)
+- 55 nodes · 74 edges · 11 communities (1 shown, 10 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- HarnessConfigFile
-- harness_file_errors.py
 - SEHarnessFileError
-- SEHarnessFileUnparsable
-- SEHarnessFileUnreadable
-- SEHarnessFileUnwritable
+- HarnessConfigFile
 
 ## God Nodes (most connected - your core abstractions)
-1. `HarnessConfigFile` - 11 edges
+1. `HarnessConfigFile` - 12 edges
 2. `SEHarnessFileError` - 7 edges
 3. `SEHarnessFileMissing` - 3 edges
 4. `SEHarnessFileUnparsable` - 3 edges
@@ -30,29 +26,22 @@
 10. `Raised when harness.yaml exists but cannot be read.` - 1 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `SEHarnessFileMissing` --inherits--> `SEHarnessFileError`  [EXTRACTED]
-  exceptions/harness_file_errors.py → exceptions/harness_file_errors.py  _Bridges community 5 → community 4_
-- `SEHarnessFileUnparsable` --inherits--> `SEHarnessFileError`  [EXTRACTED]
-  exceptions/harness_file_errors.py → exceptions/harness_file_errors.py  _Bridges community 5 → community 6_
-- `SEHarnessFileUnreadable` --inherits--> `SEHarnessFileError`  [EXTRACTED]
-  exceptions/harness_file_errors.py → exceptions/harness_file_errors.py  _Bridges community 5 → community 7_
-- `SEHarnessFileUnwritable` --inherits--> `SEHarnessFileError`  [EXTRACTED]
-  exceptions/harness_file_errors.py → exceptions/harness_file_errors.py  _Bridges community 5 → community 8_
+- None detected - all connections are within the same source files.
 
 ## Import Cycles
 - None detected.
 
-## Communities (12 total, 12 thin omitted)
+## Communities (11 total, 10 thin omitted)
+
+### Community 0 - "SEHarnessFileError"
+Cohesion: 0.21
+Nodes (5): SEHarnessFileError, SEHarnessFileMissing, SEHarnessFileUnparsable, SEHarnessFileUnreadable, SEHarnessFileUnwritable
 
 ## Knowledge Gaps
-- **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `HarnessConfigFile` connect `HarnessConfigFile` to `.read_data`, `harness_config_file.py`, `.load`, `._parse`?**
-  _High betweenness centrality (0.322) - this node is a cross-community bridge._
-- **Why does `SEHarnessFileError` connect `SEHarnessFileError` to `SEHarnessFileUnwritable`, `harness_file_errors.py`, `SEHarnessFileUnparsable`, `SEHarnessFileUnreadable`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
-- **Why does `SEHarnessFileMissing` connect `harness_file_errors.py` to `SEHarnessFileError`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+- **Why does `HarnessConfigFile` connect `HarnessConfigFile` to `harness_config_file.py`, `.write`, `.load`, `._find_credential`, `.__init__`, `Path`, `._read`?**
+  _High betweenness centrality (0.346) - this node is a cross-community bridge._

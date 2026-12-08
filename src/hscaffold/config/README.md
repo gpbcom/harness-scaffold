@@ -74,9 +74,13 @@ flowchart LR
     validate -->|refused| refused[SEInvalidHarnessConfigException, path added]
     validate -->|accepted| config[HarnessConfig]
     config --> write[HarnessConfigFile.write]
-    write -->|credential key found| credential[SEHarnessConfigCredential]
-    write -->|dump canonical YAML| text[UTF-8 text, LF line ends]
-    text -->|write| file
+    write -->|dump canonical YAML| dump{credential key found?}
+    dump -->|yes, nothing created| credential[SEHarnessConfigCredential]
+    dump -->|no| text[UTF-8 text, LF line ends]
+    text -->|mkstemp beside the target| temporary[temporary file]
+    temporary -->|write the text| temporary
+    temporary -->|os.replace onto the target| file
+    temporary -->|failure: temporary file removed| unwritable[SEHarnessFileUnwritable]
 ```
 
 1. **Read.** [`HarnessConfigFile.load`](harness_config_file.py), the one class of the file, reads the file as UTF-8, with any line end accepted.
@@ -93,12 +97,27 @@ flowchart LR
    that the person knows which file to fix.
 5. **Dump.** `HarnessConfigFile.dump` turns a model into YAML: `model_dump` in JSON mode,
    without the `None` values and with the keys in kebab-case, then `yaml.safe_dump` with the keys in the model's order.
-6. **Credential guard.** Before any text is made, `_find_credential` walks the dumped data and finds the first key that
-   names a credential. `dump` then raises `SEHarnessConfigCredential` and writes nothing.
-7. **Write.** `HarnessConfigFile.write` writes the text with `encoding="utf-8"` and `newline="\n"`, so that every system
-   gets the same bytes. A file that cannot be written raises `SEHarnessFileUnwritable`.
-8. **Errors.** Every error of the folder derives from `SEHarnessFileError`, which derives from `SEError`, so the command
+6. **Credential guard.** Before anything is created, `_find_credential` walks the dumped data and finds the first key that
+   names a credential. `dump` then raises `SEHarnessConfigCredential`, and `write` stops there: no temporary file is made
+   and the target is not touched ([BR-F1-06](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+7. **Atomic write.** `HarnessConfigFile.write` makes a temporary file beside the target with `mkstemp`, writes the text to it
+   with `encoding="utf-8"` and `newline="\n"`, so that every system gets the same bytes, then moves it onto the target with
+   `os.replace`. The replacement is one step: a reader sees the old file or the new one, never a half-written file. Any
+   `OSError` removes the temporary file, leaves an existing target as it was and raises `SEHarnessFileUnwritable`, which
+   names the file and the cause ([UC-F1-06](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md#error-flows)).
+8. **Languages.** An entry of `languages` is either a bare pack id or a mapping `{id, toolchain}`, and it is written back
+   as it was read: a bare id stays a bare id, and a mapping keeps its `toolchain`, or none when it has none
+   ([I-T01-02](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
+9. **Errors.** Every error of the folder derives from `SEHarnessFileError`, which derives from `SEError`, so the command
    line ends it with exit code `1`. The family is in [`exceptions/`](exceptions/README.md).
+
+| Error | Raised when | Nothing left behind |
+| --- | --- | --- |
+| `SEHarnessFileMissing` | The path given to `load` or `read_data` does not exist | Nothing is read |
+| `SEHarnessFileUnreadable` | The path is a folder, cannot be read or is not UTF-8 | Nothing is changed |
+| `SEHarnessFileUnparsable` | The text is not valid YAML, with its line and column | Nothing is changed |
+| `SEHarnessConfigCredential` | A key of the model names a credential | No temporary file, the target untouched |
+| `SEHarnessFileUnwritable` | The temporary file cannot be written or moved onto the target | The temporary file is removed, the target keeps its old text |
 
 ## 🕸️ Code graph
 

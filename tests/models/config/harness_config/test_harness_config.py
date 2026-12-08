@@ -19,6 +19,7 @@ from hscaffold.models.config.harness_config.exceptions import (
     SEInvalidHarnessConfigException,
 )
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.config.languages.exceptions import SELanguageConfigUnknownToolchain
 from hscaffold.models.config.modules.modules_config import ModulesConfig
 
 
@@ -80,7 +81,7 @@ modules:
 
         assert config.project.name == "demo"
         assert config.project.description == "A demo project."
-        assert config.languages == ["python", "typescript"]
+        assert config.language_ids == ["python", "typescript"]
         assert config.git.main_branch == "master"
         assert config.git.development_branch == "dev"
         assert config.project_management.project == "DEMO"
@@ -103,6 +104,10 @@ modules:
             ("languages", "python", SEHarnessConfigInvalidLanguages),
             ("languages", [""], SEHarnessConfigInvalidLanguages),
             ("languages", ["python", "python"], SEHarnessConfigInvalidLanguages),
+            ("languages", ["python", {"id": "python", "toolchain": "poetry"}], SEHarnessConfigInvalidLanguages),
+            ("languages", [5], SEHarnessConfigInvalidLanguages),
+            ("languages", [None], SEHarnessConfigInvalidLanguages),
+            ("languages", [["python"]], SEHarnessConfigInvalidLanguages),
             ("ai-tools", "claude-code", SEHarnessConfigInvalidAiTools),
             (
                 "ai-tools",
@@ -156,7 +161,78 @@ modules:
         data = self.minimal()
         data["languages"] = []
 
-        assert HarnessConfig.model_validate(data).languages == []
+        assert HarnessConfig.model_validate(data).language_ids == []
+
+    def test_a_language_is_a_bare_id_or_a_mapping_with_a_toolchain(self) -> None:
+        data = self.minimal()
+        data["languages"] = yaml.safe_load("[python, {id: typescript, toolchain: npm}]")
+
+        config = HarnessConfig.model_validate(data)
+
+        assert config.language_ids == ["python", "typescript"]
+        assert config.languages[0].toolchain is None
+        assert config.languages[1].toolchain == "npm"
+        assert config.model_dump(mode="json")["languages"] == ["python", {"id": "typescript", "toolchain": "npm"}]
+
+    def test_a_default_toolchain_mapping_survives_a_round_trip(self) -> None:
+        data = self.minimal()
+        data["languages"] = [{"id": "python", "toolchain": "default"}]
+        config = HarnessConfig.model_validate(data)
+
+        dumped = yaml.safe_load(yaml.safe_dump(config.model_dump(mode="json"), sort_keys=False))
+
+        assert dumped["languages"] == [{"id": "python", "toolchain": "default"}]
+        assert HarnessConfig.model_validate(dumped) == config
+
+    def test_a_duplicate_language_id_is_named(self) -> None:
+        data = self.minimal()
+        data["languages"] = ["python", {"id": "python", "toolchain": "poetry"}]
+
+        with pytest.raises(SEHarnessConfigInvalidLanguages) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert "python" in caught.value.cause
+        assert caught.value.action == "Give each language pack id once."
+
+    def test_an_undeclared_toolchain_is_refused_and_names_the_declared_ones(self) -> None:
+        data = self.minimal()
+        data["languages"] = [{"id": "python", "toolchain": "maven"}]
+        config = HarnessConfig.model_validate(data)
+
+        with pytest.raises(SELanguageConfigUnknownToolchain) as caught:
+            config.check_toolchains({"python": ["default", "poetry"]})
+
+        assert "default, poetry" in caught.value.action
+
+    def test_a_language_absent_from_the_toolchains_is_not_checked(self) -> None:
+        data = self.minimal()
+        data["languages"] = [{"id": "python", "toolchain": "maven"}]
+
+        HarnessConfig.model_validate(data).check_toolchains({"typescript": ["npm"]})
+
+    def test_a_declared_toolchain_is_accepted(self) -> None:
+        data = self.minimal()
+        data["languages"] = ["python", {"id": "typescript", "toolchain": "npm"}]
+
+        HarnessConfig.model_validate(data).check_toolchains({"python": ["default"], "typescript": ["pnpm", "npm"]})
+
+    def test_the_default_toolchain_is_written_as_a_bare_id(self) -> None:
+        data = self.minimal()
+        data["languages"] = [
+            {"id": "python", "toolchain": "default"},
+            {"id": "typescript", "toolchain": "npm"},
+            {"id": "go", "toolchain": "default"},
+        ]
+
+        config = HarnessConfig.model_validate(data).without_default_toolchains(
+            {"python": ["default", "poetry"], "typescript": ["pnpm", "npm"]}
+        )
+
+        assert config.model_dump(mode="json")["languages"] == [
+            "python",
+            {"id": "typescript", "toolchain": "npm"},
+            {"id": "go", "toolchain": "default"},
+        ]
 
     def test_an_empty_list_of_ai_tools_is_accepted(self) -> None:
         data = self.minimal()

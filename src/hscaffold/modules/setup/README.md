@@ -11,17 +11,21 @@
 
 <p align="center">
   <b>The setup module</b> starts a project on the harness. Its <b>setup wizard</b> runs <code>hscaffold init</code>: it
-  checks the terminal, the machine and the folder, then asks six steps in order, and keeps every answer <b>in memory</b>.
-  Nothing is written until the summary is confirmed. The module also holds the <b>requirements interview</b>, which reads
-  the question <b>catalogue</b> and records every answer in <b>one file</b>, <code>docs/INTERVIEW.md</code>.
+  checks the terminal, the machine and the folder, then asks the steps in order, and keeps every answer <b>in memory</b>.
+  Its <b>summary</b> of every file it would write, and the confirmation that writes <b>one file</b>, <code>harness.yaml</code>,
+  only once the person confirms, are built here and wired into the command by T2.13. The module also holds the
+  <b>requirements interview</b>, which reads the question
+  <b>catalogue</b> and records every answer in <b>one file</b>, <code>docs/INTERVIEW.md</code>.
 </p>
 
 > [!NOTE]
-> **Status:** the wizard runs from the welcome screen to the modules step: [`SetupWizard.init()`](wizards/wizard.py)
-> returns the answers in memory and writes no file. The summary and `harness.yaml` (T2.06), the generation of the
-> skeleton and the harness (T2.07), the replay from `--config harness.yaml` (T2.08) and the resume of an interrupted
-> setup (T2.09) come in the next tickets of phase P2 of the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
-> The requirements interview is built by tickets T2.10 and T2.11, and its flow is described below.
+> **Status:** the wizard runs from the welcome screen to the modules step, and `hscaffold init` stops there. The summary
+> and the confirmation (T2.06) are built, [`SummaryConfirmation`](confirmations/confirmation.py) writes `harness.yaml` on
+> yes and nothing on no or an edit, but no code calls them yet: T2.13 wires them into `hscaffold init`, with the loop back
+> to the step to change. The steps of the wizard (T2.05), the generation of the skeleton and the harness (T2.07), the replay from `--config harness.yaml` and
+> `--dry-run` (T2.08) and the resume of an interrupted setup (T2.09) come in the next tickets of phase P2 of the
+> [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The requirements interview is built by tickets T2.10
+> and T2.11, and its flow is described below.
 
 ## 📑 Table of contents
 
@@ -37,16 +41,18 @@
 ## 🔭 Overview
 
 This folder holds the steps that run before the harness manages its files. Its first part is the setup wizard of
-`hscaffold init`, a flow of screens and questions that ends, for now, at the modules step. Its second part is the
-requirements interview, whose data is read here and whose flow runs in [`interviews/`](interviews/), started by
-`hscaffold interview`.
+`hscaffold init`: a flow of screens and questions that ends with the answers in memory. Its summary and confirmation
+are built beside it, and are not yet run by the command. Its second part is the requirements interview, whose data is read here and whose flow runs in
+[`interviews/`](interviews/), started by `hscaffold interview`.
 
 The wizard is [`SetupWizard`](wizards/wizard.py). It reads the registry of the packs and the environment, asks through
 the [terminal](../../terminal/README.md) and keeps its answers in a [`WizardAnswers`](../../models/setup/wizard_answers/wizard_answers.py)
 model. It is not a runnable: its public method is `init`.
 
-The folder sits in the `hscaffold` package of the [repository layout](../../../../docs/specs/03-technical/repository-layout.md),
-with its command under [`commands/`](../../commands/README.md). It delivers the first use cases of the project setup:
+The summary is built by [`SummaryBuilder`](summaries/summary_builder.py), shown by [`SummaryScreen`](summaries/screens/summary_screen.py),
+and confirmed by [`SummaryConfirmation`](confirmations/confirmation.py). The folder sits in the `hscaffold` package of the
+[repository layout](../../../../docs/specs/03-technical/repository-layout.md), with its command under
+[`commands/`](../../commands/README.md). It delivers the first use cases of the project setup:
 
 | Delivers | Specification |
 | --- | --- |
@@ -55,24 +61,33 @@ with its command under [`commands/`](../../commands/README.md). It delivers the 
 | Choose the git host and the project management tool | [UC-F1-03](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md) |
 | Choose the AI coding tools and their scope | [UC-F1-04](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md) |
 | Choose the modules | [UC-F1-05](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md) |
+| Confirm the summary and save `harness.yaml` | [UC-F1-06](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md), [S-F1-03](../../../../docs/specs/02-functional/f01-project-setup/screens/s-f1-03-summary.md) |
 | Each wizard step, with its header and its done line | [S-F1-02](../../../../docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md) |
 | Nothing is written before the summary is confirmed | [BR-F1-01](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md) |
+| Every answer is saved in `harness.yaml` | [BR-F1-02](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md) |
+| No credential is ever written to `harness.yaml` | [BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md) |
 | `init` refuses a folder that holds a project | [BR-F1-04](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md) |
 | A technical answer already given is not asked again | [BR-F11-07](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md) |
 | The requirements interview: its use cases, catalogue and record | [UC-F11-01](../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), [UC-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md), [UC-F11-03](../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), [UC-F11-07](../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md) |
 
 ## 💼 Business logic
 
-- **Nothing is written before the summary is confirmed.** The wizard holds its answers in memory. A cancelled setup,
-  with Ctrl+C, writes nothing and says so ([BR-F1-01](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)).
+- **Nothing is written before the summary is confirmed.** The wizard holds its answers in memory, and the summary lists
+  every file before anything is written. A cancelled setup, with Ctrl+C, or a no, writes nothing and says so
+  ([BR-F1-01](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)).
+- **Every answer is saved in one file.** On a yes, the answers go to `harness.yaml`, written atomically, so a crash never
+  leaves a half-written file ([BR-F1-02](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md)).
+- **A toolchain is saved only when it is not the default.** Each language pack chooses its toolchain, and the first one it
+  declares is the default ([D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
+  A non-default toolchain is saved as `{id, toolchain}`, and the default is left out of the file.
+- **No credential is kept as a project setting.** A value typed as a setting that looks like a credential is spotted,
+  and it is never written or logged ([BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+- **Two sources cannot claim one file.** The summary finds every path claimed by two or more sources, and the confirmation
+  sends the person back to the step that claimed it, without writing anything.
 - **A folder that holds a project is refused before any question.** The folder check names the folder and stops the
   setup ([BR-F1-04](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md)).
 - **A missing prerequisite stops the setup early.** The machine check refuses when Git is missing or the folder cannot
   be written (`SESetupFolderUnwritableError`), before the first question.
-- **No credential is kept as a project setting.** A value typed as a setting that looks like a credential is spotted,
-  and it is never logged ([BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
-- **Each language pack chooses its toolchain.** A pack that declares several toolchains asks which one to use. The first
-  one it declares is the default ([D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
 - **An answer of the interview is kept, not asked again.** A technical answer given in the interview is checked and
   shown by the wizard instead of being asked again ([BR-F11-07](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
 - **Nothing is decided for the person.** A value found in the folder is proposed, with its source, and it counts as an
@@ -87,7 +102,8 @@ with its command under [`commands/`](../../commands/README.md). It delivers the 
 ## ⚙️ How it works
 
 The wizard runs in the order of [`SetupWizard.init()`](wizards/wizard.py). Each stage stops the flow on a refusal, and
-Ctrl+C at any point ends it with the cancelled line and no file written.
+Ctrl+C at any point ends it with the cancelled line and no file written. `SetupWizard.init()` ends after the steps, with
+the answers in memory.
 
 ```mermaid
 flowchart TD
@@ -100,14 +116,24 @@ flowchart TD
     folder -- refused --> stop2[Setup error, exit code]
     folder -- passed --> wait[Wait for Enter]
     wait --> answers[InterviewAnswers: kept answers of the interview]
-    answers --> s1[1 Project]
-    s1 --> s2[2 Languages and toolchain]
-    s2 --> s3[Step 3 of 5: Git host]
-    s3 --> s4[Step 3 of 5: Management tool]
-    s4 --> s5[Step 4 of 5: AI coding tools]
-    s5 --> s6[Step 5 of 5: Modules]
-    s6 --> mem[(WizardAnswers in memory)]
-    mem --> next[Summary and harness.yaml: T2.06]
+    answers --> steps[Steps: project, languages, git host, management tool, AI tools, modules]
+    steps --> mem[(WizardAnswers in memory)]
+```
+
+The summary and the confirmation are a separate flow, which starts from the answers in memory. No code calls it yet:
+T2.13 calls it from `hscaffold init`, and sends the person back to the step to change.
+
+```mermaid
+flowchart TD
+    mem[(WizardAnswers in memory)] --> build[SummaryBuilder: files of each group, clashes]
+    build --> show[SummaryScreen: S-F1-03]
+    show --> clash{Clashes?}
+    clash -- yes --> back[Back to the step that claimed the file]
+    clash -- no --> ask{y, n or e?}
+    ask -- n --> nothing[Nothing was written.]
+    ask -- e --> back
+    ask -- y --> save[HarnessConfigFile: harness.yaml, atomically]
+    save --> done[Wrote harness.yaml]
 ```
 
 1. **Check the terminal.** [`SetupWizard.init()`](wizards/wizard.py) asks the console whether it is interactive. Without a
@@ -123,7 +149,7 @@ flowchart TD
 6. **Read the interview answers.** [`InterviewAnswers`](interviews/interview_answers.py) reads the answers already given
    in the requirements interview, if any, and checks each one. The steps keep and show a valid answer, and ask the
    others.
-7. **Run the six steps in order.** Each step is a [`WizardStep`](steps/step.py): it writes its header, asks its
+7. **Run the steps in order.** Each step is a [`WizardStep`](steps/step.py): it writes its header, asks its
    questions or keeps the interview answer, then writes its done line.
    - [`ProjectStep`](projects/project_step.py): the project name and its settings.
    - [`LanguageStep`](languages/language_step.py): the language packs. For a pack with several toolchains it asks
@@ -134,7 +160,25 @@ flowchart TD
    - [`AiToolStep`](ai_tools/ai_tool_step.py): the AI coding tools and their scope.
    - [`ModuleStep`](modules/module_step.py): the modules this version builds.
 8. **Keep the answers in memory.** Each step returns new answers, and the wizard holds the last ones in its
-   `answers` attribute. Nothing is written: the summary and `harness.yaml` come next.
+   `answers` attribute. Nothing is written yet, and `init` ends here.
+
+The summary and the confirmation, built by T2.06 and called by T2.13, run on those answers:
+
+9. **Build the summary.** [`SummaryBuilder`](summaries/summary_builder.py) writes one answer line per key of `harness.yaml`,
+   lists the files of each language pack ([`pack_group()`](summaries/summary_builder.py)) and each AI coding tool
+   ([`ai_tool_group()`](summaries/summary_builder.py)), adds `harness.yaml` as the last group, and finds the paths that
+   two or more sources claim. It works in memory and reads nothing on disk.
+10. **Show the summary.** [`SummaryScreen`](summaries/screens/summary_screen.py) prints S-F1-03 through the terminal kit: the
+    answers, one line per group of files, the skipped choices, the warnings and the clashes.
+11. **Ask for the confirmation.** [`SummaryConfirmation.confirm()`](confirmations/confirmation.py) checks the toolchains
+    first. With a clash it does not ask: it returns the edit choice and the step that claimed the first clashing path.
+    Otherwise it asks `y`, `n` or `e`, with `n` as the default:
+    - **n** prints "Nothing was written." and returns, with no file written.
+    - **e** asks which step to change ([`SummaryStep`](../../models/setup/summaries/enums.py)) and returns it, so the wizard
+      goes back to that step.
+    - **y** writes `harness.yaml` through [`HarnessConfigFile`](../../config/harness_config_file.py), with each non-default
+      toolchain as `{id, toolchain}`. The write is atomic, and a credential or an unwritable folder raises before anything
+      is left behind.
 
 ### Errors and exit codes
 
@@ -189,7 +233,8 @@ flow are listed in [`interviews/exceptions/`](interviews/exceptions/interview_er
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. The [graph report](.graphify/GRAPH_REPORT.md) lists its
-communities and its most connected nodes.
+communities and its most connected nodes. Its most connected nodes are `InterviewRecordFile`, `SetupWizard`, `WizardStep`,
+`AnswerRecorder` and `LanguageStep`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/modules/setup
@@ -204,6 +249,7 @@ setup/
 ├── interview_file.py         # InterviewFile: reads one YAML file of the interview into its model
 ├── ai_tools/                 # AiToolStep: the AI coding tools and their scope
 ├── catalogs/                 # CatalogFile, and the functional and technical catalogues
+├── confirmations/            # SummaryConfirmation: asks y, n or e, and writes harness.yaml on yes
 ├── coverages/                # CoverageFile, and the technical coverage of SimpleERP
 ├── exceptions/               # SESetupError family, and the interview data errors
 ├── folders/                  # FolderCheck: the folder of the setup
@@ -215,7 +261,8 @@ setup/
 ├── management_tools/         # ManagementToolStep: the project management tool
 ├── modules/                  # ModuleStep: the modules this version builds
 ├── projects/                 # ProjectStep: the project name and settings
-├── steps/                    # WizardStep: the base of the six steps
+├── steps/                    # WizardStep: the base of the steps
+├── summaries/                # SummaryBuilder: the files of the summary, and SummaryScreen (S-F1-03)
 ├── tokens/                   # TokenCheck: spots a typed credential
 ├── toolchains/               # ToolchainQuestion: the toolchain of a pack
 ├── topics/                   # TopicSelection: the topics a project is asked
@@ -231,9 +278,10 @@ hscaffold interview              # the requirements interview, every AI coding t
 hscaffold interview --tool codex # one tool only
 ```
 
-`hscaffold init` runs from an interactive terminal. It asks the six steps and then stops, until the summary of
-T2.06 is built. The command class is in [`commands/`](../../commands/README.md) and calls the wizard, so it holds no
-logic.
+`hscaffold init` runs from an interactive terminal. It asks the steps and keeps the answers in memory, and it writes
+nothing yet: the summary and the confirmation that writes `harness.yaml` are built, and T2.13 makes the command call
+them. The skeleton and the harness are generated by T2.07. The command class is in [`commands/`](../../commands/README.md)
+and calls the wizard, so it holds no logic.
 
 ## ✅ Testing
 
@@ -242,7 +290,7 @@ uv run pytest tests/setup -n 2
 uv run pytest tests/contracts/interview_skills -n 2
 ```
 
-`tests/setup/` runs the wizard, its steps and its checks. The skill contract
+`tests/setup/` runs the wizard, its steps, its checks, the summary and the confirmation. The skill contract
 ([`tests/contracts/interview_skills/`](../../../../tests/contracts/README.md)) checks that each tool gets its skill at its
 paths, that the manifest lists it and that the doctor finds no fault with it.
 

@@ -15,8 +15,9 @@
 </p>
 
 > [!NOTE]
-> **Status:** T0.06 writes the models of every section of `harness.yaml`, with their enums and their exceptions. The
-> loader that reads the file and the commands that write it come with the tickets that use them. The configuration is
+> **Status:** T0.06 writes the models of every section of `harness.yaml`, with their enums and their exceptions. T2.06
+> adds the `languages` entry, a bare pack id or `{id, toolchain}`, and its toolchain checks. The loader that reads the
+> file and the commands that write it come with the tickets that use them. The configuration is
 > specified by [E-F1-01](../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
 > and [I-T01-02](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
 
@@ -42,6 +43,7 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`project/`](project/) | `ProjectConfig` | `project` |
 | [`git/`](git/) | `GitConfig` | `git` |
 | [`project_management/`](project_management/) | `ProjectManagementConfig` | `project-management` |
+| [`languages/`](languages/) | `LanguageConfig`, one per language pack | `languages` (each entry) |
 | [`ai_tools/`](ai_tools/) | `AiToolConfig`, one per AI tool | `ai-tools` |
 | [`modules/`](modules/) | `ModulesConfig` | `modules` |
 
@@ -57,6 +59,7 @@ The models deliver the following specifications:
 | A file validated, with a clear error for each problem | [REQ-T01-02](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md) |
 | No credential written to the file | [BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md) |
 | The AI tools a file may name, the Antigravity CLI included (Proposed) | [REQ-T05-08](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md) |
+| A language's toolchain chosen per pack, in the wizard | [D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) |
 | The layer rule of the models | [D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 
 ## 💼 Business logic
@@ -77,6 +80,11 @@ The models deliver the following specifications:
   [REQ-T01-05](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
   The engine names no language, so an invalid list asks for "the ids of the installed language packs" and never
   names one.
+- **A language can pin its toolchain.** An entry is either a bare pack id, or `{id, toolchain}` when the person chose a
+  toolchain other than the pack's default in the wizard ([D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
+  A toolchain the pack does not declare is refused, and the error names the toolchains the pack does declare.
+  Each entry is written back as it was read: a default toolchain is written as the bare id, so the file stays short
+  ([E-F1-01](../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
 - **An unknown key is refused,** so that a typing mistake never passes unnoticed, and a missing required key is refused
   too ([REQ-T01-02](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 
@@ -85,7 +93,7 @@ The fields, their values and their defaults:
 | Section | Field | Rule and values | Default |
 | --- | --- | --- | --- |
 | root | `project` | Required, a `project` section | none |
-| root | `languages` | A list of distinct, non-empty ids of the installed language packs, possibly empty, found through the registry ([REQ-T02-01](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [REQ-T01-05](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)) | none, required |
+| root | `languages` | A list, possibly empty, of entries each either a non-empty id of an installed language pack or `{id, toolchain}`, with each id once, found through the registry ([REQ-T02-01](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [REQ-T01-05](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)) | none, required |
 | root | `git` | Required, a `git` section | none |
 | root | `project-management` | Required, a `project-management` section | none |
 | root | `ai-tools` | A list, possibly empty, each AI tool id once | none, required |
@@ -98,6 +106,7 @@ The fields, their values and their defaults:
 | `project-management` | `tool` | One of `github-projects`, `jira`, `gitlab`, `none` | none, required |
 | `project-management` | `site` | An `http` or `https` address with no space | none |
 | `project-management` | `project` | The name of the project in the tool, with no space at its ends | none |
+| `languages` item | `id`, `toolchain` | A bare pack id, or a mapping with `id` and an optional `toolchain`, a non-empty name the pack declares ([D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | none, `toolchain` defaults to the pack's first |
 | `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor`, and `antigravity` (Antigravity CLI, Proposed until [Q14](../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered, see [REQ-T05-08](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)) | none, required |
 | `ai-tools` item | `scope` | `project` (in the project) or `global` (in the user's home), as [E-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) sets them | none, required |
 | `modules` | `tickets`, `specs`, `board`, `rules` | A boolean | `true` |
@@ -124,10 +133,20 @@ classDiagram
     class HarnessConfig {
         +project ProjectConfig
         +languages list
+        +language_ids list
+        +check_toolchains(toolchains) None
+        +without_default_toolchains(toolchains) HarnessConfig
         +git GitConfig
         +project_management ProjectManagementConfig
         +ai_tools list
         +modules ModulesConfig
+    }
+    class LanguageConfig {
+        +id str
+        +toolchain str
+        +check_toolchain(toolchains) None
+        +without_default_toolchain(toolchains) LanguageConfig
+        +serialize_entry() str
     }
     class ProjectConfig
     class GitConfig
@@ -140,7 +159,9 @@ classDiagram
     HarnessSection <|-- ProjectManagementConfig
     HarnessSection <|-- AiToolConfig
     HarnessSection <|-- ModulesConfig
+    HarnessSection <|-- LanguageConfig
     HarnessConfig *-- ProjectConfig
+    HarnessConfig *-- LanguageConfig
     HarnessConfig *-- GitConfig
     HarnessConfig *-- ProjectManagementConfig
     HarnessConfig *-- AiToolConfig
@@ -166,6 +187,17 @@ The mechanism, in the order it runs:
 3. **The rules across fields are checked last.** `GitConfig` refuses equal branches, and `HarnessConfig` refuses an AI
    tool named twice in its `ai-tools` list and a `languages` list with a repeated id. Each check is a
    `@model_validator(mode="after")`, or a validator that sees the whole value.
+4. **A language entry keeps its shape.** `HarnessConfig.validate_languages` turns each bare id into an `{id}` mapping,
+   and `LanguageConfig` validates `id` and `toolchain` with their own exceptions
+   (`SELanguageConfigInvalidId`, `SELanguageConfigInvalidToolchain`). Its `serialize_entry` writes an entry without a
+   toolchain as the bare id, and one with a toolchain as `{id, toolchain}`, so a file read and written again keeps its
+   form ([`languages/language_config.py`](languages/language_config.py)).
+5. **The toolchains are checked against the packs.** `HarnessConfig.check_toolchains` takes the toolchains each pack
+   declares, by pack id, and each `LanguageConfig.check_toolchain` refuses a toolchain its pack does not declare with
+   `SELanguageConfigUnknownToolchain`, which names the pack's toolchains. A pack that is not in the mapping is not
+   checked here. `HarnessConfig.without_default_toolchains` returns a copy in which a toolchain that is its pack's first
+   is dropped, so the default is written as the bare id ([D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
+6. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
 4. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
    ([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
    only `hscaffold.models` and `hscaffold.exceptions`, and no `@classmethod` is written: validators take `cls` as the
@@ -196,6 +228,9 @@ config/
 ├── harness_config/                   # HarnessConfig, the whole of harness.yaml
 │   ├── harness_config.py             # The root model and its list and rule checks
 │   └── exceptions/                   # The errors of the root, grouped by family
+├── languages/                        # LanguageConfig, one entry of the languages list
+│   ├── language_config.py            # Pack id and toolchain, their checks and their written form
+│   └── exceptions/                   # The errors of a language entry
 ├── project/                          # ProjectConfig, the project section
 │   ├── project_config.py             # Name and description, with their bounds
 │   └── exceptions/                   # The errors of the project section

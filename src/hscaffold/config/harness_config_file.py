@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 # Standard library imports
+import os
 from logging import Logger, getLogger
 from pathlib import Path
+from tempfile import mkstemp
 from typing import Optional
 
 # Third-party imports
@@ -129,6 +131,38 @@ class HarnessConfigFile:
                     return found
         return None
 
+    def _replace(self, text: str, path: Path) -> None:
+        """Write text to a temporary file beside the target, then move it onto the target.
+
+        Args:
+            text (str): The YAML text to write.
+            path (Path): The file to replace.
+
+        Raises:
+            SEHarnessFileUnwritable: If the temporary file cannot be written or moved.
+
+        Notes:
+            - The temporary file is removed on any failure, and an existing target is left as it was.
+            - Neither the text nor a value is logged.
+        """
+        temporary: Optional[Path] = None
+        try:
+            descriptor, name = mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+            temporary = Path(name)
+            self.logger.debug("Writing %s through the temporary file %s.", path, temporary.name)
+            with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(text)
+            os.replace(temporary, path)
+        except OSError as error:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+            reason = error.strerror or type(error).__name__
+            self.logger.error("Cannot write %s: %s.", path, type(error).__name__)
+            raise SEHarnessFileUnwritable(
+                f"Cannot write {path}: {reason}.",
+                "Check that the folder exists and that you may write to it.",
+            ) from error
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -237,12 +271,5 @@ class HarnessConfigFile:
             SEHarnessFileUnwritable: If the file cannot be written.
         """
         text = self.dump(config)
-        try:
-            path.write_text(text, encoding="utf-8", newline="\n")
-        except OSError as error:
-            self.logger.error("Cannot write %s: %s.", path, type(error).__name__)
-            raise SEHarnessFileUnwritable(
-                f"Cannot write {path}.",
-                "Check that the folder exists and that you may write to it.",
-            ) from error
+        self._replace(text, path)
         self.logger.info("Wrote %s.", path)

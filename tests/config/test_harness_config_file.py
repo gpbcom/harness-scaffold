@@ -17,6 +17,7 @@ from hscaffold.config.exceptions import (
     SEHarnessFileUnwritable,
 )
 from hscaffold.config.harness_config_file import HarnessConfigFile
+from hscaffold.exceptions.enums import ExitCode
 from hscaffold.models.config.git.exceptions import SEGitConfigInvalidHost
 from hscaffold.models.config.harness_config.exceptions import (
     SEHarnessConfigCredential,
@@ -268,6 +269,7 @@ class TestHarnessConfigFile:
         with pytest.raises(SEHarnessFileUnwritable) as raised:
             HarnessConfigFile().write(self.a_sample(), path)
         assert str(path) in raised.value.cause
+        assert raised.value.cause.startswith(f"Cannot write {path}: ")
         assert isinstance(raised.value.__cause__, OSError)
 
     def test_read_data_returns_a_partial_file_without_validating_it(self, tmp_path: Path) -> None:
@@ -302,3 +304,54 @@ class TestHarnessConfigFile:
         before = self.a_snapshot(tmp_path)
         HarnessConfigFile().read_data(source)
         assert self.a_snapshot(tmp_path) == before
+
+    def test_a_write_leaves_only_harness_yaml_with_the_dumped_bytes(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        harness_file = HarnessConfigFile()
+        harness_file.write(self.a_sample(), path)
+        assert sorted(item.name for item in tmp_path.iterdir()) == ["harness.yaml"]
+        assert path.read_bytes() == harness_file.dump(self.a_sample()).encode("utf-8")
+        assert b"\r" not in path.read_bytes()
+
+    def test_a_write_over_an_existing_file_replaces_it_whole(self, tmp_path: Path) -> None:
+        path = tmp_path / "harness.yaml"
+        path.write_bytes(b"before: " + b"x" * 5000 + b"\n")
+        HarnessConfigFile().write(self.a_sample(), path)
+        assert path.read_bytes() == HarnessConfigFile().dump(self.a_sample()).encode("utf-8")
+        assert sorted(item.name for item in tmp_path.iterdir()) == ["harness.yaml"]
+
+    def test_a_folder_as_the_target_is_unwritable_and_left_as_it_was(self, tmp_path: Path) -> None:
+        folder = tmp_path / "harness.yaml"
+        folder.mkdir()
+        (folder / "keep.txt").write_bytes(b"kept")
+        before = self.a_snapshot(tmp_path)
+        with pytest.raises(SEHarnessFileUnwritable) as raised:
+            HarnessConfigFile().write(self.a_sample(), folder)
+        assert str(folder) in raised.value.cause
+        assert isinstance(raised.value.__cause__, OSError)
+        assert folder.is_dir()
+        assert self.a_snapshot(tmp_path) == before
+        assert sorted(item.name for item in tmp_path.iterdir()) == ["harness.yaml"]
+
+    def test_a_missing_parent_folder_is_unwritable_with_its_action(self, tmp_path: Path) -> None:
+        with pytest.raises(SEHarnessFileUnwritable) as raised:
+            HarnessConfigFile().write(self.a_sample(), tmp_path / "missing" / "harness.yaml")
+        assert raised.value.action == "Check that the folder exists and that you may write to it."
+        assert not (tmp_path / "missing").exists()
+
+    def test_a_credential_writes_nothing_at_all(self, tmp_path: Path) -> None:
+        with pytest.raises(SEHarnessConfigCredential):
+            HarnessConfigFile().write(self.a_token(), tmp_path / "harness.yaml")
+        assert list(tmp_path.iterdir()) == []
+
+    def test_an_unwritable_error_is_not_a_success_exit_code(self) -> None:
+        assert SEHarnessFileUnwritable.EXIT_CODE != ExitCode.SUCCESS
+
+    def test_a_language_with_a_toolchain_loads_and_is_dumped_back_as_written(self, tmp_path: Path) -> None:
+        text = self.CANONICAL.replace(
+            "languages:\n- python\n- typescript\n",
+            "languages:\n- python\n- id: typescript\n  toolchain: npm\n",
+        )
+        path = self.a_file(tmp_path / "harness.yaml", text)
+        harness_file = HarnessConfigFile()
+        assert harness_file.dump(harness_file.load(path)) == text

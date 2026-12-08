@@ -18,6 +18,7 @@ One file per decision.
 | 📜 | D37 | [Pydantic models in one models package, in layers, with no class methods](d37-pydantic-models-layers-and-no-classmethods.md) | ✅ |
 | 📜 | D38 | [Data names in kebab-case, Python names in snake_case](d38-kebab-case-data-names.md) | ✅ |
 | 📜 | D41 | [One credit check shared by every session](d41-one-credit-check-shared-by-every-session.md) | ✅ |
+| 📜 | D42 | [CI minutes spent where they find faults](d42-ci-minutes-spent-where-they-find-faults.md) | ✅ |
 
 ---
 

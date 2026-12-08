@@ -1,0 +1,9 @@
+$ uv run ruff check src/hscaffold/packs/typescript/code_items/code_item_scanner.py src/hscaffold/packs/typescript/settings/__init__.py src/hscaffold/packs/typescript/settings/setting_eslint.py src/hscaffold/packs/typescript/settings/setting_prettier.py src/hscaffold/packs/typescript/settings/setting_reader.py src/hscaffold/packs/typescript/settings/setting_tsconfig.py src/hscaffold/packs/typescript/skeletons/__init__.py src/hscaffold/packs/typescript/skeletons/skeleton.py src/hscaffold/packs/typescript/toolchains/__init__.py src/hscaffold/packs/typescript/toolchains/toolchain.py src/hscaffold/packs/typescript/typescript_pack.py tests/ci/workflows/test_ci_workflow.py tests/packs/typescript/code_items/test_code_item_scanner.py tests/packs/typescript/generated_projects/generated_project.py tests/packs/typescript/generated_projects/test_generated_project.py tests/packs/typescript/settings/test_setting_eslint.py tests/packs/typescript/settings/test_setting_prettier.py tests/packs/typescript/settings/test_setting_tsconfig.py tests/packs/typescript/skeletons/test_skeleton.py tests/packs/typescript/toolchains/test_toolchain.py tests/packs/typescript/typescript_pack/test_typescript_pack_contract.py tests/packs/typescript/typescript_pack/test_typescript_pack_description.py tests/packs/typescript/typescript_pack/test_typescript_pack_operations.py tests/packs/typescript/typescript_pack/test_typescript_pack_recognition.py
+(cwd ., on the ticket's own files only)
+
+All checks passed!
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2328825-cvu3kx2o
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2328825-cvu3kx2o
+Installed 53 packages in 146ms

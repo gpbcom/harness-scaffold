@@ -1,0 +1,9 @@
+$ uv run ruff check src/hscaffold/managed/exceptions/__init__.py src/hscaffold/managed/exceptions/generation_errors.py src/hscaffold/managed/pack_claims/__init__.py src/hscaffold/managed/pack_claims/pack_claim.py src/hscaffold/models/managed/pack_ownerships/__init__.py src/hscaffold/models/managed/pack_ownerships/exceptions/__init__.py src/hscaffold/models/managed/pack_ownerships/exceptions/pack_ownership_exceptions.py src/hscaffold/models/managed/pack_ownerships/pack_ownership.py src/hscaffold/packs/typescript/skeletons/skeleton.py tests/managed/exceptions/test_generation_errors.py tests/managed/pack_claims/test_pack_claim.py tests/models/managed/pack_ownerships/test_pack_ownership.py tests/packs/several_packs/test_mixed_project.py tests/packs/several_packs/test_pack_clash.py tests/packs/several_packs/test_pack_imports.py tests/packs/typescript/skeletons/test_skeleton.py
+(cwd ., on the ticket's own files only)
+
+All checks passed!
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2467908-rvilezk2
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2467908-rvilezk2
+Installed 53 packages in 131ms

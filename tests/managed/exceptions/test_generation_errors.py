@@ -10,9 +10,21 @@ import pytest
 from hscaffold.exceptions import SEError
 from hscaffold.exceptions.enums import ExitCode
 from hscaffold.managed import exceptions as managed_exceptions
-from hscaffold.managed.exceptions import SEGenerationError, SEGenerationFileUnwritable
+from hscaffold.managed.exceptions import (
+    SEGenerationError,
+    SEGenerationFileUnwritable,
+    SEGenerationPackClash,
+    SEGenerationPackFolderClash,
+    SEGenerationPackOutsideFolders,
+)
 
-ALL_ERRORS: List[Type[SEGenerationError]] = [SEGenerationError, SEGenerationFileUnwritable]
+FAILURE_ERRORS: List[Type[SEGenerationError]] = [
+    SEGenerationError,
+    SEGenerationFileUnwritable,
+    SEGenerationPackOutsideFolders,
+]
+USAGE_ERRORS: List[Type[SEGenerationError]] = [SEGenerationPackClash, SEGenerationPackFolderClash]
+ALL_ERRORS: List[Type[SEGenerationError]] = [*FAILURE_ERRORS, *USAGE_ERRORS]
 
 
 class TestGenerationErrors:
@@ -22,7 +34,15 @@ class TestGenerationErrors:
     def test_the_unwritable_file_error_belongs_to_the_family(self) -> None:
         assert issubclass(SEGenerationFileUnwritable, SEGenerationError)
 
-    @pytest.mark.parametrize("error_class", ALL_ERRORS)
+    @pytest.mark.parametrize("error_class", [*USAGE_ERRORS, SEGenerationPackOutsideFolders])
+    def test_the_new_errors_belong_to_the_family(self, error_class: Type[SEGenerationError]) -> None:
+        assert issubclass(error_class, SEGenerationError)
+
+    @pytest.mark.parametrize("error_class", USAGE_ERRORS)
+    def test_each_clash_error_exits_with_usage(self, error_class: Type[SEGenerationError]) -> None:
+        assert error_class("cause.", "action.").exit_code == ExitCode.USAGE
+
+    @pytest.mark.parametrize("error_class", FAILURE_ERRORS)
     def test_each_error_exits_with_failure(self, error_class: Type[SEGenerationError]) -> None:
         assert error_class("cause.", "action.").exit_code == ExitCode.FAILURE
 
@@ -32,6 +52,9 @@ class TestGenerationErrors:
         assert error.cause == "The cause."
         assert error.message == "The cause.\nThe action."
 
-    @pytest.mark.parametrize("name", ["SEGenerationError", "SEGenerationFileUnwritable"])
-    def test_each_error_is_exported_by_the_package(self, name: str) -> None:
-        assert name in managed_exceptions.__all__
+    @pytest.mark.parametrize("error_class", ALL_ERRORS)
+    def test_each_error_is_exported_by_the_package(self, error_class: Type[SEGenerationError]) -> None:
+        assert error_class.__name__ in managed_exceptions.__all__
+
+    def test_the_exported_names_are_sorted(self) -> None:
+        assert managed_exceptions.__all__ == sorted(managed_exceptions.__all__)

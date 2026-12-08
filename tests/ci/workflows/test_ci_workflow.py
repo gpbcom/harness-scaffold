@@ -163,7 +163,14 @@ class TestCiWorkflow:
         assert workflow["checks"]["if"] == "needs.scope.outputs.code == 'true'"
         assert workflow["freeze"]["if"] == "needs.scope.outputs.code == 'true'"
         assert workflow["harness"]["if"] == "needs.scope.outputs.harness == 'true'"
-        matrices = cast(Dict[str, Dict[str, str]], {name: workflow[name]["strategy"] for name in ("checks", "freeze")})
+        assert workflow["typescript-pack"]["needs"] == "scope"
+        assert workflow["typescript-pack"]["if"] == "needs.scope.outputs.code == 'true'"
+        assert all(body["needs"] == "scope" for name, body in workflow.items() if name != "scope")
+        matrices = cast(
+            Dict[str, Dict[str, str]],
+            {name: workflow[name]["strategy"] for name in ("checks", "freeze", "typescript-pack")},
+        )
+        assert matrices["typescript-pack"]["matrix"] == {"os": "${{ fromJSON(needs.scope.outputs.systems) }}"}
         assert matrices["checks"]["matrix"] == {"include": "${{ fromJSON(needs.scope.outputs.checks) }}"}
         assert matrices["freeze"]["matrix"] == {"os": "${{ fromJSON(needs.scope.outputs.systems) }}"}
 

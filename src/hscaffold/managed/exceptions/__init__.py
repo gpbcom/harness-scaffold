@@ -3,6 +3,9 @@ from __future__ import annotations
 from hscaffold.managed.exceptions.generation_errors import (
     SEGenerationError,
     SEGenerationFileUnwritable,
+    SEGenerationPackClash,
+    SEGenerationPackFolderClash,
+    SEGenerationPackOutsideFolders,
 )
 from hscaffold.managed.exceptions.manifest_file_errors import (
     SEManifestFileError,
@@ -32,6 +35,9 @@ from hscaffold.managed.exceptions.text_file_errors import (
 __all__ = [
     "SEGenerationError",
     "SEGenerationFileUnwritable",
+    "SEGenerationPackClash",
+    "SEGenerationPackFolderClash",
+    "SEGenerationPackOutsideFolders",
     "SEManifestFileError",
     "SEManifestFileMissing",
     "SEManifestFileUnparsable",

@@ -7,6 +7,7 @@
 # a release or a hotfix, on a push to master, by hand, and on a pull request labelled `full-matrix`. The frozen
 # binaries are uploaded only for a release, a push to master or a run by hand, and kept 7 days.
 # Poetry is installed with pipx for the `poetry` toolchain of the Python pack's tests (T2.02).
+# The job `typescript-pack` runs the generated TypeScript projects (pnpm, Vite, Vitest, Playwright) on the systems the scope gives (T2.03).
 name: CI
 
 on:
@@ -182,3 +183,37 @@ jobs:
           path: build/freeze
           if-no-files-found: error
           retention-days: 7
+
+  typescript-pack:
+    name: TypeScript pack · ${{ matrix.os }}
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.scope.outputs.systems) }}
+    env:
+      HSCAFFOLD_NODE_PROJECTS: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: uv sync --locked
+      - name: Chromium system libraries
+        if: runner.os == 'Linux'
+        run: npx --yes playwright@1.65.2 install-deps chromium
+      - name: Tests
+        run: uv run pytest tests/packs/typescript -n 2 --ignore=tests/packs/typescript/generated_projects
+      - name: Generated projects, in one process
+        run: uv run pytest tests/packs/typescript/generated_projects -p no:xdist

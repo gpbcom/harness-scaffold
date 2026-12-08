@@ -1,99 +1,104 @@
 # Graph Report - hscaffold
 
 ## Corpus Check
-- 406 files · ~79,908 words
+- 417 files · ~86,798 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3293 nodes · 5408 edges · 363 communities (72 shown, 291 thin omitted)
-- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 405 edges (avg confidence: 0.95)
+- 3470 nodes · 5733 edges · 370 communities (73 shown, 297 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 433 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
+- HarnessConfig
+- Manifest
 - OverrideMerge
 - AiToolScope
 - HscaffoldCommand
-- Upgrade
 - Diagnostic
-- Manifest
+- Template
 - AiToolAdapter
+- ToolchainCommand
 - InterviewAnswer
-- ScanFinding
-- InterviewRecord
+- PythonPack
 - SEInvalidInterviewAnswerException
-- hscaffold_exceptions
-- ManagedFile
+- Interview
+- InterviewQuestion
+- InterviewRecord
 - RegistryKind
 - AsyncRunnable
 - InterviewRecordFile
-- PythonPack
 - LineKind
-- UpgradeDiff
-- OverrideFolder
+- LifecycleCommand
 - InterviewTopic
-- SecretMask
+- TypeScriptPack
+- TemplateRenderer
 - SEInvalidInterviewQuestionException
 - Uninstall
+- TypeScriptCodeItemScanner
 - ProgressTracker
 - TerminalConsole
-- InterviewQuestion
+- ScopeRender
 - AgentOutputReader
+- Upgrade
+- PreviewScreen
 - ExitCode
 - HeadlessCommand
-- ToolchainCommand
+- ManifestFile
+- LanguagePack
+- SkeletonFile
 - ModeProbe
 - Prompt
-- enum
+- SEError
 - QuestionOption
 - SEInvalidInterviewTopicException
-- ScopeRoots
-- LanguagePack
 - ScopeSpec
 - ClaudeCodeAdapter
 - FileKind
-- LifecycleCommand
-- DiagnosticPrinter
+- enum
+- OverrideFolder
 - SettingsFile
+- RecordStatus
 - Doctor
 - Lack
 - AgentRequest
+- ContentDigest
+- CodeItem
+- ChangePreview
 - RegistryEntry
 - GeminiAdapter
-- TextFile
+- SettingsMerge
 - SEInvalidManagedFileException
 - ToolFolder
 - SEInvalidInterviewRecordException
+- CiStep
+- PackDescription
+- PackRule
 - SEInvalidChangePreviewException
 - RegistryContract
 - LifecycleFlow
+- EslintSettingReader
+- SettingReader
 - JsonEnvelopeReader
 - ClaudeCodeOutputReader
 - SEInvalidModelException
-- SkeletonFile
+- SecretMask
 - ConfirmPrompt
-- Template
-- HarnessSection
-- SettingsMerge
 - SEInvalidAgentRequestException
 - adapter_errors.py
 - FileSpec
-- GitConfig
+- GitHost
 - SEInvalidHarnessConfigException
-- CiStep
-- CodeItem
-- PackDescription
-- PackRule
 - SEInvalidManifestException
 - SEInvalidRegistryEntryException
-- lifecycle_errors.py
+- interview_errors.py
 - CodexOutputReader
-- GitIgnoreFile
-- TemplateRenderer
 - ToolAvailability
 - PackRecognition
+- TsconfigSettingReader
 - LineWrapper
 - AgentOutput
-- RenderedFile
+- hscaffold_exceptions
 - runnable_factory.py
 - DriftReport
 - AdapterDescription
@@ -101,39 +106,41 @@
 - SEInvalidQuestionOptionException
 - SEInvalidPackDescriptionException
 - PackSetting
+- FileChange
 - SEInvalidDoctorCheckException
 - SEInvalidDiagnosticException
 - DriftFinding
 - SummaryTable
+- TypeScriptSkeleton
 - CursorAdapter
-- SEHarnessFileError
+- LogSetup
+- DriftState
 - SEManifestFileError
 - SEInvalidToolAvailabilityException
 - SEInvalidAdapterDescriptionException
 - SEInvalidHeadlessCommandException
 - SEInvalidScopeSpecException
 - SEInvalidGitConfigException
+- ScanMarker
 - SEInvalidCiStepException
 - SEInvalidCodeItemException
 - language_pack_errors.py
 - SEInvalidPackSettingException
 - SEInvalidToolchainCommandException
 - SEInvalidOverrideReportException
-- PreviewScreen
-- QuestionScreen
 - registry_errors.py
 - MultipleChoicePrompt
 - AntigravityRuleCheck
 - EntryPointScanner
-- DriftCheck
-- ProjectManagementConfig
+- PrettierSettingReader
 - AntigravityAdapter
 - templates
 - CursorOutputReader
 - templates
 - templates
+- SESettingsFileError
 - SETemplateError
-- SEInvalidLackException
+- SEInvalidAgentOutputException
 - SEInvalidProjectManagementConfigException
 - SEInvalidScanFindingException
 - SEInvalidScanMarkerException
@@ -150,31 +157,28 @@
 - terminal_errors.py
 - ChoicePrompt
 - TextPrompt
-- ProjectConfig
 - BackupFolder
 - VersionFlag
 - SEInvalidAiToolConfigException
-- ModulesConfig
 - SEInvalidProjectConfigException
-- CostClass
 - SEInvalidPackRecognitionException
 - SEInvalidScopeRootsException
-- GitHost
 - SEInvalidModulesConfigException
-- DriftState
+- ChangeKind
+- DiagnosticPrinter
 - markers
 
 ## God Nodes (most connected - your core abstractions)
 1. `AiToolScope` - 63 edges
 2. `AiToolAdapter` - 60 edges
-3. `TerminalConsole` - 53 edges
-4. `HarnessConfig` - 48 edges
+3. `HarnessConfig` - 54 edges
+4. `TerminalConsole` - 53 edges
 5. `ExitCode` - 46 edges
 6. `SEInvalidModelException` - 43 edges
 7. `Manifest` - 41 edges
 8. `InterviewRecord` - 37 edges
-9. `Uninstall` - 34 edges
-10. `InterviewQuestion` - 31 edges
+9. `TypeScriptPack` - 37 edges
+10. `Uninstall` - 34 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `AgentOutputReader` --uses--> `AgentOutput`  [INFERRED]
@@ -191,313 +195,317 @@
 ## Import Cycles
 - None detected.
 
-## Communities (363 total, 291 thin omitted)
+## Communities (370 total, 297 thin omitted)
 
-### Community 0 - "OverrideMerge"
+### Community 1 - "HarnessConfig"
 Cohesion: 0.05
+Nodes (7): HarnessConfigFile, GitConfig, HarnessConfig, HarnessSection, ModulesConfig, ProjectManagementConfig, ProjectConfig
+
+### Community 3 - "Manifest"
+Cohesion: 0.06
+Nodes (5): Generation, ManagedFile, ManifestEntry, Manifest, UpgradeDiff
+
+### Community 4 - "OverrideMerge"
+Cohesion: 0.06
 Nodes (6): SEOverrideError, SEOverrideInvalid, OverrideMerge, OverrideFormat, OverrideMode, Override
 
-### Community 1 - "AiToolScope"
+### Community 5 - "AiToolScope"
 Cohesion: 0.06
-Nodes (8): HarnessConfigFile, AiToolConfig, AiToolId, AiToolScope, HarnessConfig, Toolset, Interview, InterviewSkillInstall
+Nodes (6): AiToolConfig, AiToolId, AiToolScope, ScopeRoots, Toolset, InterviewSkillInstall
 
-### Community 2 - "HscaffoldCommand"
-Cohesion: 0.04
-Nodes (5): DoctorCommand, HscaffoldCommand, InterviewCommand, UpgradeCommand, PackageVersion
+### Community 6 - "HscaffoldCommand"
+Cohesion: 0.05
+Nodes (4): DoctorCommand, HscaffoldCommand, InterviewCommand, PackageVersion
 
-### Community 4 - "Upgrade"
-Cohesion: 0.06
-Nodes (4): FileChange, ChangeKind, ChangePreview, Upgrade
-
-### Community 6 - "Diagnostic"
+### Community 7 - "Diagnostic"
 Cohesion: 0.06
 Nodes (3): CheckSection, CheckStatus, Diagnostic
 
-### Community 12 - "ScanFinding"
+### Community 8 - "Template"
+Cohesion: 0.06
+Nodes (3): GitIgnoreFile, TextFile, Template
+
+### Community 10 - "ToolchainCommand"
 Cohesion: 0.08
-Nodes (3): ScanFinding, ScanMarker, ProposalScan
+Nodes (4): CodeItemKind, CostClass, ToolchainCommand, TypeScriptToolchain
 
-### Community 14 - "InterviewRecord"
-Cohesion: 0.11
-Nodes (3): AnswerState, InterviewRecord, AnswerRecorder
-
-### Community 15 - "SEInvalidInterviewAnswerException"
+### Community 14 - "SEInvalidInterviewAnswerException"
 Cohesion: 0.09
 Nodes (16): SEInterviewAnswerInvalidAnswer, SEInterviewAnswerInvalidGivenBy, SEInterviewAnswerInvalidHarnessKey, SEInterviewAnswerInvalidId, SEInterviewAnswerInvalidOn, SEInterviewAnswerInvalidOption, SEInterviewAnswerInvalidProposedBy, SEInterviewAnswerInvalidQuestion (+8 more)
 
-### Community 16 - "hscaffold_exceptions"
+### Community 15 - "Interview"
 Cohesion: 0.08
-Nodes (11): SEError, SEException, SEGenerationError, SEGenerationFileUnwritable, SESettingsFileError, SESettingsFileUnparsable, SESettingsFileUnreadable, SESettingsFileUnwritable (+3 more)
+Nodes (3): ScanFinding, Interview, ProposalScan
 
-### Community 18 - "ManagedFile"
-Cohesion: 0.11
-Nodes (3): Generation, ManagedFile, ManifestEntry
-
-### Community 20 - "AsyncRunnable"
+### Community 22 - "AsyncRunnable"
 Cohesion: 0.08
 Nodes (3): AsyncRunnable, BaseRunnable, Runnable
 
-### Community 23 - "LineKind"
+### Community 25 - "LineKind"
 Cohesion: 0.10
 Nodes (3): LineKind, ThemeRole, Theme
 
-### Community 25 - "OverrideFolder"
-Cohesion: 0.10
-Nodes (3): OverrideFolder, OverrideReport, ScopeRender
-
-### Community 29 - "SEInvalidInterviewQuestionException"
+### Community 30 - "SEInvalidInterviewQuestionException"
 Cohesion: 0.11
 Nodes (13): SEInterviewQuestionDuplicateOption, SEInterviewQuestionInvalidHarnessKey, SEInterviewQuestionInvalidId, SEInterviewQuestionInvalidOptions, SEInterviewQuestionInvalidPart, SEInterviewQuestionInvalidPosition, SEInterviewQuestionInvalidText, SEInterviewQuestionInvalidTopicId (+5 more)
 
-### Community 35 - "ExitCode"
+### Community 38 - "PreviewScreen"
+Cohesion: 0.08
+Nodes (4): DriftReportPrinter, PreviewScreen, QuestionScreen, TerminalView
+
+### Community 39 - "ExitCode"
 Cohesion: 0.13
-Nodes (8): ExitCode, SEInterviewError, SEInterviewMarkersUnreadable, SEInterviewOptionUnknown, SEInterviewReasonMissing, SEInterviewRecordUnwritable, SEInterviewToolMissing, SEInterviewTopicUnknown
+Nodes (8): ExitCode, SELifecycleAdapterInvalid, SELifecycleBackupFailed, SELifecycleConfigRefused, SELifecycleError, SELifecycleManifestUnreadable, SELifecyclePathOutsideScope, SELifecycleScopeMissing
 
-### Community 40 - "enum"
-Cohesion: 0.10
-Nodes (4): ProjectManagementTool, RecordStatus, InterviewPart, TopicState
+### Community 47 - "SEError"
+Cohesion: 0.12
+Nodes (7): SEHarnessFileError, SEHarnessFileMissing, SEHarnessFileUnparsable, SEHarnessFileUnreadable, SEHarnessFileUnwritable, SEError, SEException
 
-### Community 42 - "SEInvalidInterviewTopicException"
+### Community 49 - "SEInvalidInterviewTopicException"
 Cohesion: 0.14
 Nodes (10): SEInterviewTopicDuplicateAnswer, SEInterviewTopicForeignAnswer, SEInterviewTopicInvalidAnswers, SEInterviewTopicInvalidId, SEInterviewTopicInvalidPart, SEInterviewTopicInvalidReason, SEInterviewTopicInvalidState, SEInterviewTopicInvalidTitle (+2 more)
 
-### Community 47 - "FileKind"
+### Community 52 - "FileKind"
 Cohesion: 0.14
 Nodes (3): CodexAdapter, AdapterCapability, FileKind
 
-### Community 49 - "DiagnosticPrinter"
-Cohesion: 0.10
-Nodes (3): DriftReportPrinter, DiagnosticPrinter, TerminalView
+### Community 53 - "enum"
+Cohesion: 0.11
+Nodes (4): ProjectManagementTool, AnswerState, InterviewPart, TopicState
 
-### Community 55 - "GeminiAdapter"
+### Community 64 - "GeminiAdapter"
 Cohesion: 0.14
 Nodes (3): GeminiAdapter, AgentTier, AgentTool
 
-### Community 57 - "SEInvalidManagedFileException"
+### Community 67 - "SEInvalidManagedFileException"
 Cohesion: 0.15
 Nodes (8): SEInvalidManagedFileException, SEManagedFileInvalidKind, SEManagedFileInvalidOverride, SEManagedFileInvalidPath, SEManagedFileInvalidTemplate, SEManagedFileInvalidTool, SEInvalidManifestEntryException, SEManifestEntryInvalidHash
 
-### Community 60 - "SEInvalidInterviewRecordException"
+### Community 69 - "SEInvalidInterviewRecordException"
 Cohesion: 0.17
 Nodes (8): SEInterviewRecordDuplicateTopic, SEInterviewRecordInvalidAiTool, SEInterviewRecordInvalidCatalogueVersion, SEInterviewRecordInvalidProjectName, SEInterviewRecordInvalidStarted, SEInterviewRecordInvalidStatus, SEInterviewRecordInvalidTopics, SEInvalidInterviewRecordException
 
-### Community 61 - "SEInvalidChangePreviewException"
+### Community 73 - "SEInvalidChangePreviewException"
 Cohesion: 0.17
 Nodes (8): SEChangePreviewDuplicatePath, SEChangePreviewInvalidChanges, SEChangePreviewInvalidEngineFrom, SEChangePreviewInvalidEngineTo, SEChangePreviewInvalidManifest, SEChangePreviewInvalidOverridesKept, SEChangePreviewInvalidScope, SEInvalidChangePreviewException
 
-### Community 64 - "JsonEnvelopeReader"
+### Community 78 - "JsonEnvelopeReader"
 Cohesion: 0.15
 Nodes (3): AntigravityOutputReader, GeminiOutputReader, JsonEnvelopeReader
 
-### Community 66 - "SEInvalidModelException"
+### Community 80 - "SEInvalidModelException"
 Cohesion: 0.16
-Nodes (7): SEInvalidModelException, SEAgentOutputInvalidResult, SEAgentOutputInvalidText, SEAgentOutputInvalidTokens, SEInvalidAgentOutputException, SEDriftReportInvalidFindings, SEInvalidDriftReportException
+Nodes (7): SEInvalidModelException, SEInvalidLackException, SELackInvalidCapability, SELackInvalidMessage, SELackInvalidReplacement, SEDriftReportInvalidFindings, SEInvalidDriftReportException
 
-### Community 74 - "SEInvalidAgentRequestException"
+### Community 84 - "SEInvalidAgentRequestException"
 Cohesion: 0.19
 Nodes (7): SEAgentRequestInvalidPrompt, SEAgentRequestInvalidTaskId, SEAgentRequestInvalidTier, SEAgentRequestInvalidTimeout, SEAgentRequestInvalidTools, SEAgentRequestInvalidWorktree, SEInvalidAgentRequestException
 
-### Community 75 - "adapter_errors.py"
+### Community 85 - "adapter_errors.py"
 Cohesion: 0.18
 Nodes (6): SEAdapterError, SEAdapterHeadlessUnavailable, SEAdapterKindUnsupported, SEAdapterOutputUnreadable, SEAdapterScopeUnsupported, SEAdapterTierUnknown
 
-### Community 78 - "SEInvalidHarnessConfigException"
+### Community 88 - "SEInvalidHarnessConfigException"
 Cohesion: 0.19
 Nodes (7): SEHarnessConfigCredential, SEHarnessConfigInvalidAiTools, SEHarnessConfigInvalidLanguages, SEHarnessConfigInvalidSection, SEHarnessConfigMissingKey, SEHarnessConfigUnknownKey, SEInvalidHarnessConfigException
 
-### Community 84 - "SEInvalidManifestException"
+### Community 89 - "SEInvalidManifestException"
 Cohesion: 0.19
 Nodes (7): SEInvalidManifestException, SEManifestDuplicatePath, SEManifestInvalidEngineVersion, SEManifestInvalidFiles, SEManifestInvalidManifestVersion, SEManifestInvalidRoot, SEManifestInvalidScope
 
-### Community 85 - "SEInvalidRegistryEntryException"
+### Community 90 - "SEInvalidRegistryEntryException"
 Cohesion: 0.19
 Nodes (7): SEInvalidRegistryEntryException, SERegistryEntryInvalidInterfaceVersion, SERegistryEntryInvalidKind, SERegistryEntryInvalidName, SERegistryEntryInvalidPackage, SERegistryEntryInvalidPackageVersion, SERegistryEntryInvalidTarget
 
-### Community 86 - "lifecycle_errors.py"
+### Community 91 - "interview_errors.py"
 Cohesion: 0.19
-Nodes (7): SELifecycleAdapterInvalid, SELifecycleBackupFailed, SELifecycleConfigRefused, SELifecycleError, SELifecycleManifestUnreadable, SELifecyclePathOutsideScope, SELifecycleScopeMissing
+Nodes (7): SEInterviewError, SEInterviewMarkersUnreadable, SEInterviewOptionUnknown, SEInterviewReasonMissing, SEInterviewRecordUnwritable, SEInterviewToolMissing, SEInterviewTopicUnknown
 
-### Community 99 - "SEInvalidFileSpecException"
+### Community 98 - "hscaffold_exceptions"
+Cohesion: 0.19
+Nodes (5): SEGenerationError, SEGenerationFileUnwritable, SETextFileError, SETextFileUnreadable, SETextFileUnwritable
+
+### Community 102 - "SEInvalidFileSpecException"
 Cohesion: 0.22
 Nodes (6): SEFileSpecInvalidKind, SEFileSpecInvalidPath, SEFileSpecInvalidRepositoryOnly, SEFileSpecInvalidTemplate, SEFileSpecInvalidTemplateVersion, SEInvalidFileSpecException
 
-### Community 100 - "SEInvalidQuestionOptionException"
+### Community 103 - "SEInvalidQuestionOptionException"
 Cohesion: 0.22
 Nodes (6): SEInvalidQuestionOptionException, SEQuestionOptionInvalidDescription, SEQuestionOptionInvalidId, SEQuestionOptionInvalidLabel, SEQuestionOptionInvalidProposedFrom, SEQuestionOptionInvalidRecommended
 
-### Community 101 - "SEInvalidPackDescriptionException"
+### Community 104 - "SEInvalidPackDescriptionException"
 Cohesion: 0.22
 Nodes (6): SEInvalidPackDescriptionException, SEPackDescriptionInvalidExtensions, SEPackDescriptionInvalidId, SEPackDescriptionInvalidInterfaceVersion, SEPackDescriptionInvalidName, SEPackDescriptionInvalidToolchains
 
-### Community 103 - "SEInvalidDoctorCheckException"
+### Community 107 - "SEInvalidDoctorCheckException"
 Cohesion: 0.22
 Nodes (6): SEDoctorCheckInvalidDetail, SEDoctorCheckInvalidFix, SEDoctorCheckInvalidSection, SEDoctorCheckInvalidStatus, SEDoctorCheckInvalidSubject, SEInvalidDoctorCheckException
 
-### Community 104 - "SEInvalidDiagnosticException"
+### Community 108 - "SEInvalidDiagnosticException"
 Cohesion: 0.22
 Nodes (6): SEDiagnosticInvalidChecks, SEDiagnosticInvalidEngineVersion, SEDiagnosticInvalidManifests, SEDiagnosticInvalidUsageError, SEDiagnosticInvalidUsageFix, SEInvalidDiagnosticException
 
-### Community 108 - "SEHarnessFileError"
-Cohesion: 0.25
-Nodes (5): SEHarnessFileError, SEHarnessFileMissing, SEHarnessFileUnparsable, SEHarnessFileUnreadable, SEHarnessFileUnwritable
-
-### Community 109 - "SEManifestFileError"
+### Community 117 - "SEManifestFileError"
 Cohesion: 0.25
 Nodes (5): SEManifestFileError, SEManifestFileMissing, SEManifestFileUnparsable, SEManifestFileUnreadable, SEManifestFileUnwritable
 
-### Community 110 - "SEInvalidToolAvailabilityException"
+### Community 118 - "SEInvalidToolAvailabilityException"
 Cohesion: 0.25
 Nodes (5): SEInvalidToolAvailabilityException, SEToolAvailabilityInconsistent, SEToolAvailabilityInvalidHeadless, SEToolAvailabilityInvalidInstalled, SEToolAvailabilityInvalidVersion
 
-### Community 111 - "SEInvalidAdapterDescriptionException"
+### Community 119 - "SEInvalidAdapterDescriptionException"
 Cohesion: 0.25
 Nodes (5): SEAdapterDescriptionInvalidCapabilities, SEAdapterDescriptionInvalidId, SEAdapterDescriptionInvalidName, SEAdapterDescriptionInvalidScopes, SEInvalidAdapterDescriptionException
 
-### Community 112 - "SEInvalidHeadlessCommandException"
+### Community 120 - "SEInvalidHeadlessCommandException"
 Cohesion: 0.25
 Nodes (5): SEHeadlessCommandInvalidArguments, SEHeadlessCommandInvalidEnvironment, SEHeadlessCommandInvalidStdinText, SEHeadlessCommandInvalidWorkingFolder, SEInvalidHeadlessCommandException
 
-### Community 113 - "SEInvalidScopeSpecException"
+### Community 121 - "SEInvalidScopeSpecException"
 Cohesion: 0.25
 Nodes (5): SEInvalidScopeSpecException, SEScopeSpecInvalidKinds, SEScopeSpecInvalidName, SEScopeSpecInvalidRoot, SEScopeSpecRepositoryOnlyKind
 
-### Community 114 - "SEInvalidGitConfigException"
+### Community 122 - "SEInvalidGitConfigException"
 Cohesion: 0.25
 Nodes (5): SEGitConfigInvalidDevelopmentBranch, SEGitConfigInvalidHost, SEGitConfigInvalidMainBranch, SEGitConfigSameBranches, SEInvalidGitConfigException
 
-### Community 115 - "SEInvalidCiStepException"
+### Community 124 - "SEInvalidCiStepException"
 Cohesion: 0.25
 Nodes (5): SECiStepInvalidArguments, SECiStepInvalidName, SECiStepInvalidToolVersions, SECiStepInvalidWorkingFolder, SEInvalidCiStepException
 
-### Community 116 - "SEInvalidCodeItemException"
+### Community 125 - "SEInvalidCodeItemException"
 Cohesion: 0.25
 Nodes (5): SECodeItemInvalidFile, SECodeItemInvalidKind, SECodeItemInvalidLine, SECodeItemInvalidName, SEInvalidCodeItemException
 
-### Community 117 - "language_pack_errors.py"
+### Community 126 - "language_pack_errors.py"
 Cohesion: 0.24
 Nodes (4): SELanguagePackError, SELanguagePackSettingsUnreadableError, SELanguagePackTargetOutsideError, SELanguagePackToolchainUnknownError
 
-### Community 118 - "SEInvalidPackSettingException"
+### Community 127 - "SEInvalidPackSettingException"
 Cohesion: 0.25
 Nodes (5): SEInvalidPackSettingException, SEPackSettingInvalidCommand, SEPackSettingInvalidFile, SEPackSettingInvalidLine, SEPackSettingInvalidStatement
 
-### Community 119 - "SEInvalidToolchainCommandException"
+### Community 128 - "SEInvalidToolchainCommandException"
 Cohesion: 0.25
 Nodes (5): SEInvalidToolchainCommandException, SEToolchainCommandInvalidArguments, SEToolchainCommandInvalidCostClass, SEToolchainCommandInvalidName, SEToolchainCommandInvalidWorkingFolder
 
-### Community 120 - "SEInvalidOverrideReportException"
+### Community 129 - "SEInvalidOverrideReportException"
 Cohesion: 0.25
 Nodes (5): SEInvalidOverrideReportException, SEOverrideReportInvalidApplied, SEOverrideReportInvalidMerged, SEOverrideReportInvalidOrphans, SEOverrideReportInvalidSkipped
 
-### Community 123 - "registry_errors.py"
+### Community 130 - "registry_errors.py"
 Cohesion: 0.25
 Nodes (5): SERegistryContractError, SERegistryDuplicateNameError, SERegistryError, SERegistryImportError, SERegistryUnknownNameError
 
-### Community 131 - "templates"
+### Community 136 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
-### Community 133 - "templates"
+### Community 138 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
-### Community 134 - "templates"
+### Community 139 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
-### Community 136 - "SETemplateError"
+### Community 140 - "SESettingsFileError"
+Cohesion: 0.31
+Nodes (4): SESettingsFileError, SESettingsFileUnparsable, SESettingsFileUnreadable, SESettingsFileUnwritable
+
+### Community 141 - "SETemplateError"
 Cohesion: 0.31
 Nodes (4): SETemplateError, SETemplateNotFound, SETemplateVariableInvalid, SETemplateVariableMissing
 
-### Community 137 - "SEInvalidLackException"
+### Community 142 - "SEInvalidAgentOutputException"
 Cohesion: 0.31
-Nodes (4): SEInvalidLackException, SELackInvalidCapability, SELackInvalidMessage, SELackInvalidReplacement
+Nodes (4): SEAgentOutputInvalidResult, SEAgentOutputInvalidText, SEAgentOutputInvalidTokens, SEInvalidAgentOutputException
 
-### Community 138 - "SEInvalidProjectManagementConfigException"
+### Community 143 - "SEInvalidProjectManagementConfigException"
 Cohesion: 0.31
 Nodes (4): SEInvalidProjectManagementConfigException, SEProjectManagementConfigInvalidProject, SEProjectManagementConfigInvalidSite, SEProjectManagementConfigInvalidTool
 
-### Community 139 - "SEInvalidScanFindingException"
+### Community 144 - "SEInvalidScanFindingException"
 Cohesion: 0.31
 Nodes (4): SEInvalidScanFindingException, SEScanFindingInvalidHarnessKey, SEScanFindingInvalidSource, SEScanFindingInvalidValue
 
-### Community 140 - "SEInvalidScanMarkerException"
+### Community 145 - "SEInvalidScanMarkerException"
 Cohesion: 0.31
 Nodes (4): SEInvalidScanMarkerException, SEScanMarkerInvalidFile, SEScanMarkerInvalidHarnessKey, SEScanMarkerInvalidValue
 
-### Community 141 - "SEInvalidPackRuleException"
+### Community 146 - "SEInvalidPackRuleException"
 Cohesion: 0.31
 Nodes (4): SEInvalidPackRuleException, SEPackRuleInvalidEnforcers, SEPackRuleInvalidName, SEPackRuleInvalidStatement
 
-### Community 142 - "SEInvalidSkeletonFileException"
+### Community 147 - "SEInvalidSkeletonFileException"
 Cohesion: 0.31
 Nodes (4): SEInvalidSkeletonFileException, SESkeletonFileInvalidKind, SESkeletonFileInvalidTargetPath, SESkeletonFileInvalidTemplate
 
-### Community 143 - "SEInvalidFileChangeException"
+### Community 148 - "SEInvalidFileChangeException"
 Cohesion: 0.31
 Nodes (4): SEFileChangeInvalidKind, SEFileChangeInvalidPath, SEFileChangeInvalidReason, SEInvalidFileChangeException
 
-### Community 144 - "SEInvalidDriftFindingException"
+### Community 149 - "SEInvalidDriftFindingException"
 Cohesion: 0.31
 Nodes (4): SEDriftFindingInvalidDetail, SEDriftFindingInvalidPath, SEDriftFindingInvalidState, SEInvalidDriftFindingException
 
-### Community 145 - "SEInvalidOverrideException"
+### Community 150 - "SEInvalidOverrideException"
 Cohesion: 0.31
 Nodes (4): SEInvalidOverrideException, SEOverrideInvalidContent, SEOverrideInvalidMode, SEOverrideInvalidPath
 
-### Community 146 - "SEInvalidRenderedFileException"
+### Community 151 - "SEInvalidRenderedFileException"
 Cohesion: 0.31
 Nodes (4): SEInvalidRenderedFileException, SERenderedFileInvalidTemplateId, SERenderedFileInvalidTemplateVersion, SERenderedFileInvalidText
 
-### Community 147 - "SEInvalidTemplateException"
+### Community 152 - "SEInvalidTemplateException"
 Cohesion: 0.31
 Nodes (4): SEInvalidTemplateException, SETemplateInvalidId, SETemplateInvalidPath, SETemplateInvalidVersion
 
-### Community 148 - "SEInvalidRegistryContractException"
+### Community 153 - "SEInvalidRegistryContractException"
 Cohesion: 0.31
 Nodes (4): SEInvalidRegistryContractException, SERegistryContractInvalidInterfaceVersions, SERegistryContractInvalidKind, SERegistryContractInvalidOperations
 
-### Community 151 - "terminal_errors.py"
+### Community 156 - "terminal_errors.py"
 Cohesion: 0.31
 Nodes (4): SETerminalError, SETerminalNonInteractiveError, SETerminalProgressError, SETerminalUnknownIconError
 
-### Community 160 - "SEInvalidAiToolConfigException"
+### Community 164 - "SEInvalidAiToolConfigException"
 Cohesion: 0.38
 Nodes (3): SEAiToolConfigInvalidId, SEAiToolConfigInvalidScope, SEInvalidAiToolConfigException
 
-### Community 162 - "SEInvalidProjectConfigException"
+### Community 165 - "SEInvalidProjectConfigException"
 Cohesion: 0.38
 Nodes (3): SEInvalidProjectConfigException, SEProjectConfigInvalidDescription, SEProjectConfigInvalidName
 
-### Community 164 - "SEInvalidPackRecognitionException"
+### Community 166 - "SEInvalidPackRecognitionException"
 Cohesion: 0.38
 Nodes (3): SEInvalidPackRecognitionException, SEPackRecognitionInvalidFolders, SEPackRecognitionInvalidPackageManager
 
-### Community 165 - "SEInvalidScopeRootsException"
+### Community 167 - "SEInvalidScopeRootsException"
 Cohesion: 0.38
 Nodes (3): SEInvalidScopeRootsException, SEScopeRootsInvalidHome, SEScopeRootsInvalidProject
 
-### Community 171 - "markers"
+### Community 176 - "markers"
 Cohesion: 0.40
 Nodes (4): markers, file, harness-key, value
 
 ## Knowledge Gaps
-- **291 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **297 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ExitCode` connect `ExitCode` to `DriftReport`, `SEInvalidModelException`, `AiToolScope`, `Upgrade`, `Diagnostic`, `enum`, `adapter_errors.py`, `LifecycleCommand`, `hscaffold_exceptions`, `Doctor`, `language_pack_errors.py`, `lifecycle_errors.py`, `ErrorReport`, `terminal_errors.py`, `registry_errors.py`, `Uninstall`?**
-  _High betweenness centrality (0.136) - this node is a cross-community bridge._
+- **Why does `HarnessConfig` connect `HarnessConfig` to `typing`, `ScopeRender`, `AiToolScope`, `Upgrade`, `CiStep`, `AiToolAdapter`, `ToolchainCommand`, `LifecycleFlow`, `LanguagePack`, `SkeletonFile`, `PythonPack`, `Interview`, `ScopeSpec`, `Doctor`, `TypeScriptPack`, `TemplateRenderer`?**
+  _High betweenness centrality (0.142) - this node is a cross-community bridge._
 - **Are the 26 inferred relationships involving `AiToolScope` (e.g. with `AiToolAdapter` and `AntigravityAdapter`) actually correct?**
   _`AiToolScope` has 26 INFERRED edges - model-reasoned connections that need verification._
-- **Should `OverrideMerge` be split into smaller, more focused modules?**
-  _Cohesion score 0.05096153846153846 - nodes in this community are weakly interconnected._
-- **Why does `SEInvalidModelException` connect `SEInvalidModelException` to `SEInvalidLackException`, `SEInvalidScanFindingException`, `SEInvalidScanMarkerException`, `SEInvalidPackRuleException`, `SEInvalidSkeletonFileException`, `SEInvalidInterviewAnswerException`, `hscaffold_exceptions`, `SEInvalidFileChangeException`, `SEInvalidDriftFindingException`, `SEInvalidOverrideException`, `SEInvalidRenderedFileException`, `SEInvalidTemplateException`, `SEInvalidRegistryContractException`, `SEInvalidInterviewQuestionException`, `ExitCode`, `SEInvalidPackRecognitionException`, `SEInvalidScopeRootsException`, `SEInvalidInterviewTopicException`, `SEInvalidManagedFileException`, `SEInvalidInterviewRecordException`, `SEInvalidChangePreviewException`, `SEInvalidAgentRequestException`, `SEInvalidHarnessConfigException`, `SEInvalidManifestException`, `SEInvalidRegistryEntryException`, `SEInvalidFileSpecException`, `SEInvalidQuestionOptionException`, `SEInvalidPackDescriptionException`, `SEInvalidDoctorCheckException`, `SEInvalidDiagnosticException`, `SEInvalidToolAvailabilityException`, `SEInvalidAdapterDescriptionException`, `SEInvalidHeadlessCommandException`, `SEInvalidScopeSpecException`, `SEInvalidCiStepException`, `SEInvalidCodeItemException`, `SEInvalidPackSettingException`, `SEInvalidToolchainCommandException`, `SEInvalidOverrideReportException`?**
-  _High betweenness centrality (0.125) - this node is a cross-community bridge._
+- **Should `typing` be split into smaller, more focused modules?**
+  _Cohesion score 0.04405775638652351 - nodes in this community are weakly interconnected._
+- **Why does `ExitCode` connect `ExitCode` to `registry_errors.py`, `DriftReport`, `Upgrade`, `Diagnostic`, `ErrorReport`, `SEError`, `SEInvalidModelException`, `Interview`, `adapter_errors.py`, `enum`, `Doctor`, `LifecycleCommand`, `interview_errors.py`, `terminal_errors.py`, `language_pack_errors.py`, `Uninstall`?**
+  _High betweenness centrality (0.133) - this node is a cross-community bridge._
 - **Are the 16 inferred relationships involving `AiToolAdapter` (e.g. with `AgentTier` and `AgentTool`) actually correct?**
   _`AiToolAdapter` has 16 INFERRED edges - model-reasoned connections that need verification._
-- **Should `AiToolScope` be split into smaller, more focused modules?**
-  _Cohesion score 0.05593220338983051 - nodes in this community are weakly interconnected._
-- **Why does `HarnessConfig` connect `AiToolScope` to `ProjectManagementConfig`, `ModulesConfig`, `Upgrade`, `pydantic`, `HarnessSection`, `AiToolAdapter`, `LanguagePack`, `GitConfig`, `ScopeSpec`, `CiStep`, `Doctor`, `PythonPack`, `TemplateRenderer`, `.validate_modules`, `ProjectConfig`, `OverrideFolder`, `LifecycleFlow`?**
-  _High betweenness centrality (0.113) - this node is a cross-community bridge._
+- **Should `HarnessConfig` be split into smaller, more focused modules?**
+  _Cohesion score 0.04915254237288136 - nodes in this community are weakly interconnected._
+- **Why does `SEInvalidModelException` connect `SEInvalidModelException` to `SEInvalidToolchainCommandException`, `SEInvalidOverrideReportException`, `SEInvalidAgentOutputException`, `SEInvalidInterviewAnswerException`, `SEInvalidScanFindingException`, `SEInvalidScanMarkerException`, `SEInvalidPackRuleException`, `SEInvalidSkeletonFileException`, `SEInvalidFileChangeException`, `SEInvalidDriftFindingException`, `SEInvalidOverrideException`, `SEInvalidRenderedFileException`, `SEInvalidTemplateException`, `SEInvalidRegistryContractException`, `SEInvalidInterviewQuestionException`, `SEInvalidPackRecognitionException`, `ExitCode`, `SEInvalidScopeRootsException`, `SEError`, `SEInvalidInterviewTopicException`, `SEInvalidManagedFileException`, `SEInvalidInterviewRecordException`, `SEInvalidChangePreviewException`, `SEInvalidAgentRequestException`, `SEInvalidHarnessConfigException`, `SEInvalidManifestException`, `SEInvalidRegistryEntryException`, `SEInvalidFileSpecException`, `SEInvalidQuestionOptionException`, `SEInvalidPackDescriptionException`, `SEInvalidDoctorCheckException`, `SEInvalidDiagnosticException`, `SEInvalidToolAvailabilityException`, `SEInvalidAdapterDescriptionException`, `SEInvalidHeadlessCommandException`, `SEInvalidScopeSpecException`, `SEInvalidCiStepException`, `SEInvalidCodeItemException`, `SEInvalidPackSettingException`?**
+  _High betweenness centrality (0.121) - this node is a cross-community bridge._

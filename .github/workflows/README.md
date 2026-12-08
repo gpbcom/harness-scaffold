@@ -17,7 +17,7 @@
 
 > [!NOTE]
 > **Status:** `ci.yml` (T0.03) runs the checks and the `freeze` job (T0.10) builds the frozen binaries on three
-> runners. `automerge.yml` and `gitflow.yml` keep the GitFlow branches in order (TKT-15). The release pipeline is
+> runners, and its `typescript-pack` job (T2.03) runs the generated TypeScript projects on the systems the scope gives it. `automerge.yml` and `gitflow.yml` keep the GitFlow branches in order (TKT-15). The release pipeline is
 > **Proposed** for P9 and not written yet.
 
 ## 📑 Table of contents
@@ -54,6 +54,12 @@ scripts, in the layout of [D438](../../docs/specs/06-decisions/technical/d438-re
   toolchain in CI, so the `checks` job installs Poetry with `pipx` on each system, and the tests fail there when Poetry
   is missing ([REQ-T02-02](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md),
   [REQ-T02-05](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md)).
+- **The TypeScript pack is run where it ships.** The generated TypeScript projects (pnpm, Vite, Vitest, Playwright) are
+  built and tested by the `typescript-pack` job, which follows the scope like the other engine jobs: on Linux for a
+  pull request, and on Windows, macOS and Linux at night, at a release and on a `full-matrix` run, with Node 22 and
+  pnpm 10, so that a project that installs on one system is shown to install on the others
+  ([NFR-PLAT-09](../../docs/specs/05-non-functional/platforms.md),
+  [REQ-T02-03](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)).
 - **The binaries are built where they run.** The `freeze` job builds the frozen programs on each operating system, so
   that a binary is never cross-compiled
   ([REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)).
@@ -70,6 +76,7 @@ flowchart LR
     ci --> checks[checks: ruff, format, mypy, Poetry, pytest]
     ci --> harness[harness: tests of the bootstrap harness]
     ci --> freeze[freeze: cx_Freeze build]
+    ci --> tspack[typescript-pack: pnpm, Vite, Vitest, Playwright]
     freeze --> artefact[(Artefact hscaffold-os-arch)]
 ```
 
@@ -79,15 +86,24 @@ flowchart LR
    job when Poetry is missing.
 2. **`harness`.** The tests of the bootstrap harness run in a job of their own, on Linux with Python 3.13, since the
    harness is written for that version ([`ci.yml`](ci.yml)).
-3. **`freeze`.** The job runs on three runners, `ubuntu-latest`, `macos-latest` and `windows-latest`, with
+3. **`typescript-pack`.** The job waits for `scope`, runs only when the scope says the code changed, and takes its
+   systems from it: Linux on a pull request, `ubuntu-latest`, `macos-latest` and `windows-latest` at night, at a
+   release and on a `full-matrix` run, with `fail-fast: false`. It sets up uv with Python 3.11, pnpm 10 and Node 22, then runs `uv sync --locked`. On Linux only, it installs the
+   Chromium system libraries with `npx --yes playwright@1.65.2 install-deps chromium`. It then runs
+   `pytest tests/packs/typescript -n 2` on the other tests, then the generated projects in one process
+   (`-p no:xdist`), because each project's e2e server holds port 4173, with `HSCAFFOLD_NODE_PROJECTS=1`
+   ([`ci.yml`](ci.yml)). The `checks` job does not
+   run these command runs: the generated-project test skips them unless that variable is set to `1`, so the `checks` job
+   keeps its time for the engine's own checks.
+4. **`freeze`.** The job runs on three runners, `ubuntu-latest`, `macos-latest` and `windows-latest`, with
    `fail-fast: false`, so that one system failing does not stop the others. It installs the `freeze` group with
    `uv sync --locked --group freeze --no-editable`, then runs [`freeze_setup.py`](../../packaging/freeze/freeze_setup.py)
    with `uv run --no-sync`, then runs `pytest tests/packaging/freeze` with `HSCAFFOLD_FROZEN_BUILD=build/freeze`
    ([`ci.yml`](ci.yml)).
-4. **The artefact.** The build folder `build/freeze` is uploaded as `hscaffold-<os>-<arch>`
+5. **The artefact.** The build folder `build/freeze` is uploaded as `hscaffold-<os>-<arch>`
    (`${{ runner.os }}` and `${{ runner.arch }}`). The upload runs even when the tests fail, but only once the freeze
    itself has succeeded, and it fails when no file is found ([`ci.yml`](ci.yml)).
-5. **Merging.** `automerge.yml` merges a pull request into `develop` once its checks pass, and never a change to
+6. **Merging.** `automerge.yml` merges a pull request into `develop` once its checks pass, and never a change to
    `.github/workflows/`, which a person merges ([`automerge.yml`](automerge.yml)).
 
 **The `freeze` job at a glance:**
@@ -111,7 +127,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 ```text
 .github/workflows/
 ├── README.md        # This page
-├── ci.yml           # The checks on three systems, the harness tests and the freeze job
+├── ci.yml           # The checks on three systems, the harness tests, the freeze job and the TypeScript pack job
 ├── automerge.yml    # Merges a pull request once its checks pass, GitFlow (TKT-15)
 └── gitflow.yml      # Checks the GitFlow branches of a pull request
 ```
@@ -141,6 +157,8 @@ HSCAFFOLD_FROZEN_BUILD=build/freeze uv run --no-sync pytest tests/packaging/free
   and [REQ-T02-05, the variants of a pack for other tools](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md),
   which the Poetry step serves.
 - [`packaging/`](../../packaging/README.md), the freeze set-up that the `freeze` job runs.
+- [REQ-T02-03, the TypeScript pack with pnpm, Vite, ESLint, Prettier, Vitest and Playwright](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md),
+  whose CI job is `typescript-pack`.
 
 **Proposed for P9, not built here:** the release pipeline (the release workflow, its publication of the binaries and
 the install channels), and the timing targets of [NFR-PERF-01](../../docs/specs/05-non-functional/performance.md).

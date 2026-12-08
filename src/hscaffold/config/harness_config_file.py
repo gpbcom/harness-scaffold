@@ -158,6 +158,26 @@ class HarnessConfigFile:
         self.logger.info("Loaded %s.", path)
         return config
 
+    def read_data(self, path: Path) -> JsonValue:
+        """Read and parse a harness.yaml file without validating it.
+
+        Args:
+            path (Path): The file to read.
+
+        Returns:
+            JsonValue: The parsed YAML, a dict for a mapping file and ``None`` for an empty file.
+
+        Raises:
+            SEHarnessFileMissing: If the path does not exist.
+            SEHarnessFileUnreadable: If the path is a folder, cannot be read or is not UTF-8.
+            SEHarnessFileUnparsable: If the text is not valid YAML.
+
+        Notes:
+            - The file is never changed, and no value of it is logged.
+        """
+        self.logger.debug("Reading the data of %s.", path)
+        return self._parse(path, self._read(path))
+
     def validate(self, data: JsonValue) -> HarnessConfig:
         """Validate parsed data as a harness configuration.
 

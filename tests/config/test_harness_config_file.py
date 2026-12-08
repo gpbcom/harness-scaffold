@@ -269,3 +269,36 @@ class TestHarnessConfigFile:
             HarnessConfigFile().write(self.a_sample(), path)
         assert str(path) in raised.value.cause
         assert isinstance(raised.value.__cause__, OSError)
+
+    def test_read_data_returns_a_partial_file_without_validating_it(self, tmp_path: Path) -> None:
+        source = self.a_file(tmp_path / "harness.yaml", "git:\n  host: gitlab\n")
+        assert HarnessConfigFile().read_data(source) == {"git": {"host": "gitlab"}}
+
+    def test_read_data_gives_none_for_an_empty_file(self, tmp_path: Path) -> None:
+        source = self.a_file(tmp_path / "harness.yaml", "")
+        assert HarnessConfigFile().read_data(source) is None
+
+    def test_read_data_refuses_a_missing_path(self, tmp_path: Path) -> None:
+        with pytest.raises(SEHarnessFileMissing):
+            HarnessConfigFile().read_data(tmp_path / "absent.yaml")
+
+    def test_read_data_refuses_a_folder(self, tmp_path: Path) -> None:
+        with pytest.raises(SEHarnessFileUnreadable):
+            HarnessConfigFile().read_data(tmp_path)
+
+    def test_read_data_refuses_bytes_that_are_not_utf_8(self, tmp_path: Path) -> None:
+        source = tmp_path / "harness.yaml"
+        source.write_bytes(b"git: \xff\xfe\n")
+        with pytest.raises(SEHarnessFileUnreadable):
+            HarnessConfigFile().read_data(source)
+
+    def test_read_data_refuses_invalid_yaml(self, tmp_path: Path) -> None:
+        source = self.a_file(tmp_path / "harness.yaml", "git: [unclosed\n")
+        with pytest.raises(SEHarnessFileUnparsable):
+            HarnessConfigFile().read_data(source)
+
+    def test_read_data_does_not_change_the_file(self, tmp_path: Path) -> None:
+        source = self.a_file(tmp_path / "harness.yaml", "git:\n  host: gitlab\n")
+        before = self.a_snapshot(tmp_path)
+        HarnessConfigFile().read_data(source)
+        assert self.a_snapshot(tmp_path) == before

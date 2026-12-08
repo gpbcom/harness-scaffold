@@ -14,7 +14,8 @@
 </p>
 
 > [!NOTE]
-> **Status:** T0.08 adds the three roots, `SEException`, `SEError` and `SEInvalidModelException`, and `ExitCode`. The
+> **Status:** T0.08 adds the three roots, `SEException`, `SEError` and `SEInvalidModelException`, and `ExitCode`. T2.05
+> adds the exit code `ExitCode.CANCELLED` (`130`), returned when the person presses Ctrl+C. The
 > families of errors and the invalid models come with the tickets that raise them. The rules of every message are in
 > [REQ-T09-06](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md).
 
@@ -51,6 +52,9 @@ the packs and adapters that raise them. It sits in the `hscaffold` package of th
 - **A script can tell a failure from a bad input.** A failed run or check ends with exit code `1`, and an invalid
   configuration or input ends with exit code `2`, so that a pipeline reacts to each differently
   ([I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)).
+- **Ctrl+C is a choice, not a failure.** When the person presses Ctrl+C, the command ends with exit code `130`, the
+  conventional code of an interrupt, and nothing is written. A script can tell it from a failure. The setup wizard's
+  error flow is in [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md).
 - **No secret in a message.** A message names what went wrong without quoting a credential, and the log keeps the type of
   the error rather than its text when the text might hold one ([REQ-T08-03](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 - **One naming rule for the engine's code.** Every exception starts with `SE`, and the engine's code follows the rules of
@@ -77,6 +81,7 @@ classDiagram
     }
     class ExitCode {
         <<enumeration>>
+        CANCELLED 130
         FAILURE 1
         SUCCESS 0
         USAGE 2
@@ -90,7 +95,8 @@ classDiagram
 1. **The roots.** [`base_exceptions.py`](base_exceptions.py) defines `SEException`, the root of every exception of the
    engine. It takes a cause and an action, and its message is the two of them, one sentence per line.
 2. **The exit code.** Each root sets its `EXIT_CODE` from [`enums.py`](enums.py): `SEError` ends with `ExitCode.FAILURE`
-   (`1`), and `SEInvalidModelException` with `ExitCode.USAGE` (`2`). `SEException` alone defaults to `FAILURE`.
+   (`1`), and `SEInvalidModelException` with `ExitCode.USAGE` (`2`). `SEException` alone defaults to `FAILURE`. The
+   interrupt is not an exception: the command line returns `ExitCode.CANCELLED` (`130`) directly when Ctrl+C is pressed.
 3. **The families.** A family of errors, `SE<Domain>Error`, derives from `SEError`, and an invalid model,
    `SEInvalid<Model>Exception`, from `SEInvalidModelException`. Each one lives in a grouped file, as below.
 4. **The export.** [`__init__.py`](__init__.py) re-exports the three roots, so callers import from the package.
@@ -131,7 +137,7 @@ src/hscaffold/exceptions/
 ├── README.md                 # This page
 ├── __init__.py               # Re-exports the roots through a sorted __all__
 ├── base_exceptions.py        # SEException, SEError and SEInvalidModelException
-└── enums.py                  # ExitCode: the exit codes 0, 1 and 2
+└── enums.py                  # ExitCode: the exit codes 0, 1, 2 and 130
 ```
 
 ## 🚀 Usage

@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+# Standard library imports
+import sys
+from pathlib import Path
+from typing import Callable, Iterator, Tuple
+
+# Third-party imports
+import pytest
+
+# First-party imports
+from hscaffold.models.registry.enums import RegistryKind
+from hscaffold.registry.entry_point import EntryPointScanner
+from hscaffold.registry.registry import Registry
+from hscaffold.terminal.consoles.console import TerminalConsole
+from tests.lifecycle.tty import TtyProbe
+from tests.registry.throw_away_package import ThrowAwayPackage
+
+MULTI = "tests.setup.languages.fakes.multi_toolchain_pack:MultiToolchainPack"
+SINGLE = "tests.setup.languages.fakes.single_toolchain_pack:SingleToolchainPack"
+
+
+@pytest.fixture
+def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    folder = tmp_path / "site"
+    folder.mkdir()
+    monkeypatch.syspath_prepend(str(folder))
+    yield folder
+    root = str(folder.resolve())
+    for name, module in list(sys.modules.items()):
+        file = getattr(module, "__file__", None)
+        if file and str(Path(file).resolve()).startswith(root):
+            del sys.modules[name]
+
+
+@pytest.fixture
+def registry(site: Path) -> Registry:
+    group = RegistryKind.LANGUAGE_PACK.group
+    ThrowAwayPackage(site, "fake-packs").declare(group, "multi", MULTI).declare(group, "solo", SINGLE).install()
+    return Registry(scanner=EntryPointScanner(paths=[str(site)]))
+
+
+@pytest.fixture
+def empty_registry(tmp_path: Path) -> Registry:
+    folder = tmp_path / "empty"
+    folder.mkdir()
+    return Registry(scanner=EntryPointScanner(paths=[str(folder)]))
+
+
+@pytest.fixture
+def console_for() -> Callable[[str], Tuple[TerminalConsole, TtyProbe]]:
+    def build(answers: str) -> Tuple[TerminalConsole, TtyProbe]:
+        probe = TtyProbe(answers=answers)
+        return TerminalConsole(probe=probe), probe
+
+    return build
+
+
+@pytest.fixture
+def tool_folder(tmp_path: Path) -> str:
+    folder = tmp_path / "bin"
+    folder.mkdir()
+    for tool in ("alpha", "npm", "npx", "jest", "solo-pm"):
+        program = folder / tool
+        program.write_text("#!/bin/sh\n", encoding="utf-8")
+        program.chmod(0o755)
+    return str(folder)

@@ -11,29 +11,47 @@ from hscaffold.exceptions import SEError
 from hscaffold.exceptions.enums import ExitCode
 from hscaffold.modules.setup.interviews import exceptions as interview_exceptions
 from hscaffold.modules.setup.interviews.exceptions import (
+    SEInterviewConfirmerMissing,
     SEInterviewError,
     SEInterviewMarkersUnreadable,
+    SEInterviewOptionsConflict,
     SEInterviewOptionUnknown,
     SEInterviewReasonMissing,
+    SEInterviewRecordConflicted,
+    SEInterviewRecordMissing,
+    SEInterviewRecordUnparsable,
+    SEInterviewRecordUnsettled,
     SEInterviewRecordUnwritable,
     SEInterviewToolMissing,
     SEInterviewTopicUnknown,
 )
 
 NAMES: List[str] = [
+    "SEInterviewConfirmerMissing",
     "SEInterviewError",
     "SEInterviewMarkersUnreadable",
     "SEInterviewOptionUnknown",
+    "SEInterviewOptionsConflict",
     "SEInterviewReasonMissing",
+    "SEInterviewRecordConflicted",
+    "SEInterviewRecordMissing",
+    "SEInterviewRecordUnparsable",
+    "SEInterviewRecordUnsettled",
     "SEInterviewRecordUnwritable",
     "SEInterviewToolMissing",
     "SEInterviewTopicUnknown",
 ]
 EXIT_CODES: List[Tuple[Type[SEInterviewError], ExitCode]] = [
+    (SEInterviewConfirmerMissing, ExitCode.USAGE),
     (SEInterviewError, ExitCode.FAILURE),
     (SEInterviewMarkersUnreadable, ExitCode.FAILURE),
     (SEInterviewOptionUnknown, ExitCode.USAGE),
+    (SEInterviewOptionsConflict, ExitCode.USAGE),
     (SEInterviewReasonMissing, ExitCode.USAGE),
+    (SEInterviewRecordConflicted, ExitCode.FAILURE),
+    (SEInterviewRecordMissing, ExitCode.FAILURE),
+    (SEInterviewRecordUnparsable, ExitCode.FAILURE),
+    (SEInterviewRecordUnsettled, ExitCode.FAILURE),
     (SEInterviewRecordUnwritable, ExitCode.FAILURE),
     (SEInterviewToolMissing, ExitCode.USAGE),
     (SEInterviewTopicUnknown, ExitCode.USAGE),
@@ -45,7 +63,7 @@ class TestInterviewErrors:
     def test_each_error_is_importable_from_the_package(self, name: str) -> None:
         assert hasattr(interview_exceptions, name)
 
-    def test_the_package_exports_the_seven_names_sorted(self) -> None:
+    def test_the_package_exports_the_thirteen_names_sorted(self) -> None:
         assert interview_exceptions.__all__ == NAMES
         assert interview_exceptions.__all__ == sorted(interview_exceptions.__all__)
 

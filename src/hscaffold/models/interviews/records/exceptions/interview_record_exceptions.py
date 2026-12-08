@@ -19,6 +19,18 @@ class SEInterviewRecordInvalidCatalogueVersion(SEInvalidInterviewRecordException
     """Exception raised when an invalid ``catalogue_version`` is provided."""
 
 
+class SEInterviewRecordInvalidConfirmation(SEInvalidInterviewRecordException):
+    """Exception raised when the confirmation does not match the ``status``."""
+
+
+class SEInterviewRecordInvalidConfirmedBy(SEInvalidInterviewRecordException):
+    """Exception raised when an invalid ``confirmed_by`` is provided."""
+
+
+class SEInterviewRecordInvalidConfirmedOn(SEInvalidInterviewRecordException):
+    """Exception raised when an invalid ``confirmed_on`` is provided."""
+
+
 class SEInterviewRecordInvalidProjectName(SEInvalidInterviewRecordException):
     """Exception raised when an invalid ``project_name`` is provided."""
 

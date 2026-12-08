@@ -5,21 +5,28 @@ import os
 import tempfile
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional
+from typing import ClassVar, Dict, List, NoReturn, Optional, Tuple
 
 # Third-party imports
 import yaml
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.exceptions import SEInvalidModelException
 from hscaffold.models.interviews.answers.answer import InterviewAnswer
 from hscaffold.models.interviews.answers.enums import AnswerState
 from hscaffold.models.interviews.records.record import InterviewRecord
 from hscaffold.models.interviews.topics.topic import InterviewTopic
-from hscaffold.modules.setup.interviews.exceptions import SEInterviewRecordUnwritable
+from hscaffold.modules.setup.interviews.exceptions import (
+    SEInterviewRecordConflicted,
+    SEInterviewRecordMissing,
+    SEInterviewRecordUnparsable,
+    SEInterviewRecordUnwritable,
+)
 
 
 class InterviewRecordFile:
-    """The ``docs/INTERVIEW.md`` file: its text built from a record, and written, by this class only.
+    """The ``docs/INTERVIEW.md`` file: its text built from a record, written and read, by this class only.
 
     Attributes:
         RECORD_PATH (ClassVar[str]): The path of the record, relative to the project.
@@ -27,6 +34,8 @@ class InterviewRecordFile:
         PROPOSED_MARK (ClassVar[str]): The mark written after a proposed answer.
         EMPTY (ClassVar[str]): The text of a section with nothing in it.
         NEXT_STEP (ClassVar[str]): The text of the next step.
+        CONFIRMED_NEXT_STEP (ClassVar[str]): The text of the next step once the record is confirmed.
+        CONFLICT_MARKERS (ClassVar[Tuple[str, ...]]): The lines Git writes around a conflict.
         logger (Logger): The logger of the file.
 
     Notes:
@@ -41,9 +50,11 @@ class InterviewRecordFile:
     NEXT_STEP: ClassVar[str] = (
         "Review and confirm this record, then generate the specifications from it and run hscaffold init."
     )
+    CONFIRMED_NEXT_STEP: ClassVar[str] = "Generate the specifications from this record, then run hscaffold init."
+    CONFLICT_MARKERS: ClassVar[Tuple[str, ...]] = ("<<<<<<< ", "=======", ">>>>>>> ")
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
-        """Create the writer of the record.
+        """Create the reader and writer of the record.
 
         Args:
             logger (Optional[Logger]): The logger to use, or ``None`` for the module's own.
@@ -198,6 +209,160 @@ class InterviewRecordFile:
         lines.extend(bullets if bullets else [self.EMPTY])
         return lines
 
+    def _conflict_line(self, lines: List[str]) -> Optional[int]:
+        """Find the first line that is a Git conflict marker.
+
+        Args:
+            lines (List[str]): The lines of the file.
+
+        Returns:
+            Optional[int]: The 1-based number of the line, or ``None`` when there is no marker.
+        """
+        start, middle, end = self.CONFLICT_MARKERS
+        for number, line in enumerate(lines, start=1):
+            if line.startswith(start) or line.startswith(end) or line == middle:
+                self.logger.debug("Found a conflict marker at line %d.", number)
+                return number
+        self.logger.debug("Found no conflict marker in %d lines.", len(lines))
+        return None
+
+    def _block_start(self, lines: List[str]) -> Optional[int]:
+        """Find the fenced block of the record.
+
+        Args:
+            lines (List[str]): The lines of the file.
+
+        Returns:
+            Optional[int]: The 0-based index of the opening fence, or ``None`` when there is no such block.
+        """
+        for index, line in enumerate(lines[:-1]):
+            if line.strip() == "```yaml" and lines[index + 1].startswith(f"{self.BLOCK_NAME}:"):
+                self.logger.debug("Found the record block at line %d.", index + 1)
+                return index
+        self.logger.debug("Found no record block in %d lines.", len(lines))
+        return None
+
+    def _block_body(self, lines: List[str], fence: int) -> str:
+        """Give the text between the fences of the block.
+
+        Args:
+            lines (List[str]): The lines of the file.
+            fence (int): The 0-based index of the opening fence.
+
+        Returns:
+            str: The lines after the opening fence, up to the closing fence or the end of the file.
+        """
+        body: List[str] = []
+        for line in lines[fence + 1 :]:
+            if line.strip() == "```":
+                break
+            body.append(line)
+        self.logger.debug("Read a block of %d lines.", len(body))
+        return "\n".join(body)
+
+    def _drop_empty_history(self, data: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
+        """Remove the ``history`` key of every answer whose history is empty.
+
+        Args:
+            data (Dict[str, JsonValue]): The dumped record.
+
+        Returns:
+            Dict[str, JsonValue]: The same data, with those keys removed.
+        """
+        topics = data.get("topics")
+        for topic in topics if isinstance(topics, list) else []:
+            answers = topic.get("answers") if isinstance(topic, dict) else None
+            for answer in answers if isinstance(answers, list) else []:
+                if isinstance(answer, dict):
+                    self._drop_history_key(answer)
+        self.logger.debug("Dropped the empty histories of the block.")
+        return data
+
+    def _drop_history_key(self, answer: Dict[str, JsonValue]) -> None:
+        """Remove the ``history`` key of an answer and of its entries when it is empty.
+
+        Args:
+            answer (Dict[str, JsonValue]): The dumped answer.
+        """
+        history = answer.get("history")
+        self.logger.debug(
+            "Dropping the history key of an answer with %d entries.", len(history) if isinstance(history, list) else 0
+        )
+        if not history:
+            answer.pop("history", None)
+            return
+        for entry in history if isinstance(history, list) else []:
+            if isinstance(entry, dict) and not entry.get("history"):
+                entry.pop("history", None)
+
+    def _invalid_reason(self, error: Exception) -> str:
+        """Give the reason a record is refused, with no answer text.
+
+        Args:
+            error (Exception): The exception of the model.
+
+        Returns:
+            str: The message of a model exception, or the first problem of a validation error.
+        """
+        self.logger.debug("Giving the reason of a %s.", type(error).__name__)
+        if isinstance(error, ValidationError):
+            first = error.errors()[0]
+            return f"{'.'.join(str(part) for part in first['loc'])}: {first['msg']}"
+        if isinstance(error, SEInvalidModelException):
+            return f"{error.cause} {error.action}".strip()
+        return type(error).__name__
+
+    def _refuse(self, path: Path, line: int, reason: str, cause: Optional[Exception] = None) -> NoReturn:
+        """Refuse a record that cannot be read.
+
+        Args:
+            path (Path): The file.
+            line (int): The 1-based line the problem is at.
+            reason (str): The reason.
+            cause (Optional[Exception]): The exception that caused the refusal, if any.
+
+        Raises:
+            SEInterviewRecordUnparsable: Always.
+        """
+        self.logger.error("Cannot parse %s at line %d.", path, line)
+        raise SEInterviewRecordUnparsable(
+            f"Cannot read {path} at line {line}: {reason}",
+            "Fix the file, or restore it from Git, then run the command again.",
+        ) from cause
+
+    def _parse(self, path: Path, lines: List[str]) -> InterviewRecord:
+        """Parse the machine-readable block of the record.
+
+        Args:
+            path (Path): The file, for the messages.
+            lines (List[str]): The lines of the file.
+
+        Returns:
+            InterviewRecord: The record.
+
+        Raises:
+            SEInterviewRecordUnparsable: If there is no block, the YAML is invalid or the model refuses it.
+        """
+        fence = self._block_start(lines)
+        if fence is None:
+            self._refuse(path, 1, f"no ``yaml`` block starts with ``{self.BLOCK_NAME}:``.")
+        first = fence + 1
+        try:
+            loaded = yaml.safe_load(self._block_body(lines, fence))
+        except yaml.YAMLError as error:
+            mark = error.problem_mark if isinstance(error, yaml.MarkedYAMLError) else None
+            line = first + 1 + mark.line if mark is not None else first
+            self._refuse(path, line, "the YAML does not parse.", error)
+        data = loaded.get(self.BLOCK_NAME) if isinstance(loaded, dict) else None
+        if not isinstance(data, dict):
+            self._refuse(path, first, f"``{self.BLOCK_NAME}`` is not a mapping.")
+        try:
+            record = InterviewRecord.model_validate(data)
+        except (SEInvalidModelException, ValidationError) as error:
+            self._refuse(path, first, self._invalid_reason(error), error)
+        self.logger.debug("Parsed a record of %d topics.", len(record.topics))
+        return record
+
     def _block_lines(self, record: InterviewRecord) -> List[str]:
         """Write the machine-readable block.
 
@@ -208,7 +373,8 @@ class InterviewRecordFile:
             List[str]: The lines of the section.
         """
         self.logger.debug("Dumping the machine-readable block.")
-        data = {self.BLOCK_NAME: record.model_dump(mode="json", by_alias=True, exclude_none=True)}
+        dumped = self._drop_empty_history(record.model_dump(mode="json", by_alias=True, exclude_none=True))
+        data = {self.BLOCK_NAME: dumped}
         body = yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
         return ["## Machine-readable record", "", "```yaml", body.rstrip("\n"), "```"]
 
@@ -234,6 +400,10 @@ class InterviewRecordFile:
             f"- started: {record.started.isoformat()}",
             f"- ai-tool: {record.ai_tool}",
         ]
+        confirmed = record.confirmed_by is not None
+        if confirmed:
+            header.append(f"- confirmed-by: {record.confirmed_by}")
+            header.append(f"- confirmed-on: {record.confirmed_on.isoformat() if record.confirmed_on else ''}")
         sections: List[List[str]] = [header]
         sections.extend(self._topic_lines(topic) for topic in record.topics)
         sections.append(
@@ -261,9 +431,45 @@ class InterviewRecordFile:
                 ],
             )
         )
-        sections.append(["## Next step", "", self.NEXT_STEP])
+        sections.append(["## Next step", "", self.CONFIRMED_NEXT_STEP if confirmed else self.NEXT_STEP])
         sections.append(self._block_lines(record))
         return "\n\n".join("\n".join(lines) for lines in sections) + "\n"
+
+    def read(self, path: Path) -> InterviewRecord:
+        """Read the record from its file, and never change the file.
+
+        Args:
+            path (Path): The file to read.
+
+        Returns:
+            InterviewRecord: The record of the machine-readable block.
+
+        Raises:
+            SEInterviewRecordMissing: If the file does not exist.
+            SEInterviewRecordConflicted: If the file holds Git conflict markers.
+            SEInterviewRecordUnparsable: If the file cannot be read or parsed.
+        """
+        if not path.is_file():
+            self.logger.error("There is no interview record at %s.", path)
+            raise SEInterviewRecordMissing(
+                f"There is no interview record at {path}.",
+                "Start the interview with hscaffold interview.",
+            )
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            self._refuse(path, 1, f"the file cannot be read as UTF-8 ({type(error).__name__}).", error)
+        lines = text.splitlines()
+        conflict = self._conflict_line(lines)
+        if conflict is not None:
+            self.logger.error("The interview record %s has a conflict marker at line %d.", path, conflict)
+            raise SEInterviewRecordConflicted(
+                f"The interview record {path} has a Git conflict marker at line {conflict}.",
+                "Resolve the conflict, remove the markers, then run the command again.",
+            )
+        record = self._parse(path, lines)
+        self.logger.info("Read %s.", path)
+        return record
 
     def write(self, path: Path, record: InterviewRecord) -> None:
         """Write the record, atomically.

@@ -2,24 +2,28 @@ from __future__ import annotations
 
 # Standard library imports
 import os
+from copy import deepcopy
 from logging import Logger, getLogger
 from pathlib import Path
 from tempfile import mkstemp
-from typing import Optional
+from typing import Dict, List, Mapping, Optional, Type
 
 # Third-party imports
 import yaml
-from pydantic import JsonValue, ValidationError
+from pydantic import JsonValue, ValidationError, create_model
 
 # First-party imports
 from hscaffold.config.exceptions import (
+    SEHarnessFileKeyInvalid,
     SEHarnessFileMissing,
     SEHarnessFileUnparsable,
     SEHarnessFileUnreadable,
     SEHarnessFileUnwritable,
 )
+from hscaffold.exceptions import SEException
 from hscaffold.models.config.harness_config.exceptions import (
     SEHarnessConfigCredential,
+    SEHarnessConfigMissingKey,
     SEInvalidHarnessConfigException,
 )
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
@@ -130,6 +134,119 @@ class HarnessConfigFile:
                 if found:
                     return found
         return None
+
+    def _refuse_key(self, key: str, value: JsonValue, action: str, cause: Optional[BaseException] = None) -> None:
+        """Log and raise the refusal of one key.
+
+        Args:
+            key (str): The dotted key refused.
+            value (JsonValue): The value refused, quoted in the cause and never logged.
+            action (str): What is expected.
+            cause (Optional[BaseException]): The error that led to the refusal.
+
+        Raises:
+            SEHarnessFileKeyInvalid: Always.
+        """
+        self.logger.error("Refused the key %s.", key)
+        raise SEHarnessFileKeyInvalid(f"Invalid {key}: {value!r}.", action) from cause
+
+    def _merge(self, data: Dict[str, JsonValue], values: Mapping[str, JsonValue]) -> Dict[str, JsonValue]:
+        """Copy the data and set each dotted key in the copy.
+
+        Args:
+            data (Dict[str, JsonValue]): The mapping read from the file.
+            values (Mapping[str, JsonValue]): The dotted keys and their values.
+
+        Returns:
+            Dict[str, JsonValue]: The merged copy, the data itself being left as it was.
+
+        Raises:
+            SEHarnessFileKeyInvalid: If the path of a key goes through a value that is not a mapping.
+        """
+        merged = deepcopy(data)
+        for key, value in values.items():
+            self.logger.debug("Setting the key %s.", key)
+            parts = key.split(".")
+            node = merged
+            for part in parts[:-1]:
+                child = node.setdefault(part, {})
+                if isinstance(child, dict):
+                    node = child
+                else:
+                    self._refuse_key(
+                        key,
+                        value,
+                        f"Replace {part!r} by a mapping first, or write a key that does not go through it.",
+                    )
+            node[parts[-1]] = deepcopy(value)
+        return merged
+
+    def _check_leaves(
+        self, model: Type[HarnessSection], top: str, data: JsonValue, values: Mapping[str, JsonValue]
+    ) -> None:
+        """Check the keys given of a section that lacks required keys, one validator at a time.
+
+        Args:
+            model (Type[HarnessSection]): The model of the section.
+            top (str): The top-level key of the section.
+            data (JsonValue): The section as merged.
+            values (Mapping[str, JsonValue]): The dotted keys given.
+
+        Raises:
+            SEHarnessFileKeyInvalid: If a validator of the model refuses a key given.
+        """
+        self.logger.debug("Checking the keys given of %s one by one.", top)
+        names = {str(field.alias): name for name, field in model.model_fields.items()}
+        for key in values:
+            parts = key.split(".")
+            if parts[0] != top or len(parts) != 2 or not isinstance(data, dict):
+                continue
+            validator = getattr(model, f"validate_{names.get(parts[1], '')}", None)
+            if validator is None:
+                continue
+            try:
+                validator(data[parts[1]])
+            except (SEException, ValueError) as error:
+                self._refuse_key(key, data[parts[1]], "Use a value the harness.yaml schema accepts.", error)
+
+    def _check_section(self, top: str, data: JsonValue, values: Mapping[str, JsonValue]) -> None:
+        """Validate one top-level section against the field of HarnessConfig of that key.
+
+        Args:
+            top (str): The top-level key.
+            data (JsonValue): The section as merged.
+            values (Mapping[str, JsonValue]): The dotted keys given.
+
+        Raises:
+            SEHarnessFileKeyInvalid: If the key is no field of HarnessConfig, or the model refuses the value.
+        """
+        self.logger.debug("Checking the section %s.", top)
+        fields = {str(field.alias): (name, field) for name, field in HarnessConfig.model_fields.items()}
+        given = [key for key in values if key.split(".")[0] == top]
+        first = given[0] if given else top
+        if top not in fields:
+            allowed = ", ".join(fields)
+            self._refuse_key(first, values.get(first), f"Use one of the keys {allowed}.")
+        name, field = fields[top]
+        annotation = field.annotation
+        if annotation is None:
+            return
+        partial: Optional[Type[HarnessSection]] = None
+        try:
+            if isinstance(annotation, type) and issubclass(annotation, HarnessSection):
+                try:
+                    annotation.model_validate(data)
+                except SEHarnessConfigMissingKey:
+                    partial = annotation
+            else:
+                validator = getattr(HarnessConfig, f"validate_{name}", None)
+                checked = validator(data) if validator is not None else data
+                create_model("Probe", value=(annotation, ...)).model_validate({"value": checked})
+        except (SEException, ValidationError, ValueError) as error:
+            self.logger.debug("The section %s was refused: %s.", top, type(error).__name__)
+            self._refuse_key(first, values.get(first, data), "Use a value the harness.yaml schema accepts.", error)
+        if partial is not None:
+            self._check_leaves(partial, top, data, values)
 
     def _replace(self, text: str, path: Path) -> None:
         """Write text to a temporary file beside the target, then move it onto the target.
@@ -273,3 +390,56 @@ class HarnessConfigFile:
         text = self.dump(config)
         self._replace(text, path)
         self.logger.info("Wrote %s.", path)
+
+    def write_keys(self, values: Mapping[str, JsonValue], path: Path) -> bool:
+        """Set dotted keys of harness.yaml, validate the sections changed and write the file if it changed.
+
+        Args:
+            values (Mapping[str, JsonValue]): The dotted keys, such as ``git.host``, and their values.
+            path (Path): The file to update, created when it does not exist.
+
+        Returns:
+            bool: ``True`` when the file was written, ``False`` when it already held every value.
+
+        Raises:
+            SEHarnessFileUnreadable: If the path is a folder, cannot be read or is not UTF-8.
+            SEHarnessFileUnparsable: If the text is not valid YAML.
+            SEHarnessFileKeyInvalid: If the file is no mapping, a path goes through a value that is not a mapping,
+                a top-level key is not a field of HarnessConfig, or a section is refused by its model.
+            SEHarnessConfigCredential: If a key of the result names a credential, and then nothing is written.
+            SEHarnessFileUnwritable: If the file cannot be written.
+
+        Notes:
+            - Existing keys keep their order, and new top-level keys follow in the order given.
+            - **No value is logged**, only the path and the names of the keys.
+        """
+        self.logger.debug("Writing %d keys to %s.", len(values), path)
+        read: JsonValue = self.read_data(path) if path.exists() else None
+        current = {} if read is None else read
+        if not isinstance(current, dict):
+            self.logger.error("The file %s holds no mapping.", path)
+            raise SEHarnessFileKeyInvalid(
+                f"Invalid {path}: it holds no mapping.",
+                "Make the file a mapping of harness.yaml keys, or remove it.",
+            )
+        merged = self._merge(current, values)
+        found = self._find_credential(merged, "")
+        if found:
+            self.logger.error("Refused to write the credential key %s to %s.", found, path)
+            raise SEHarnessConfigCredential(
+                f"Invalid {found}: harness.yaml never holds a credential.",
+                "Keep the credential in the keyring and name its entry in a key ending '-key'.",
+            )
+        changed: List[str] = [top for top, section in merged.items() if top not in current or current[top] != section]
+        for top in changed:
+            self._check_section(top, merged[top], values)
+        if merged == current and path.exists():
+            self.logger.info("%s already holds every key.", path)
+            return False
+        if not values:
+            return False
+        self._replace(
+            yaml.safe_dump(merged, allow_unicode=True, default_flow_style=False, sort_keys=False, width=4096), path
+        )
+        self.logger.info("Wrote %d keys to %s.", len(values), path)
+        return True

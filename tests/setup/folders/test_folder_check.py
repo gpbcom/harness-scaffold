@@ -47,6 +47,19 @@ class TestFolderCheck:
         (tmp_path / "harness.yaml").write_text("x", encoding="utf-8")
         assert FolderCheck().check(tmp_path).status == CheckStatus.OK
 
+    def test_a_docs_folder_holding_only_the_interview_record_is_accepted(self, tmp_path: Path) -> None:
+        (tmp_path / "docs").mkdir()
+        (tmp_path / "docs" / "INTERVIEW.md").write_text("x", encoding="utf-8")
+        assert FolderCheck().check(tmp_path).status == CheckStatus.OK
+
+    def test_a_docs_folder_holding_another_file_is_refused(self, tmp_path: Path) -> None:
+        (tmp_path / "docs").mkdir()
+        (tmp_path / "docs" / "INTERVIEW.md").write_text("x", encoding="utf-8")
+        (tmp_path / "docs" / "notes.md").write_text("x", encoding="utf-8")
+        with pytest.raises(SESetupFolderHoldsProjectError) as caught:
+            FolderCheck().check(tmp_path)
+        assert "docs" in caught.value.cause
+
     def test_a_manifest_of_a_finished_setup_is_refused_with_upgrade(self, tmp_path: Path) -> None:
         manifest = tmp_path / ManifestFile.FOLDER_NAME / ManifestFile.FILE_NAME
         manifest.parent.mkdir()

@@ -1,22 +1,22 @@
 # Graph Report - commands
 
 ## Corpus Check
-- 10 files · ~2,331 words
+- 10 files · ~2,481 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 156 nodes · 191 edges · 13 communities (0 shown, 13 thin omitted)
+- 160 nodes · 195 edges · 12 communities (0 shown, 12 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 6 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - LifecycleCommand
+- .interview
+- HscaffoldCommand
 - .upgrade
 - .doctor
 - .uninstall
-- InterviewCommand
 - .init
-- HscaffoldCommand
 
 ## God Nodes (most connected - your core abstractions)
 1. `LifecycleCommand` - 13 edges
@@ -45,25 +45,25 @@
 ## Import Cycles
 - None detected.
 
-## Communities (13 total, 13 thin omitted)
+## Communities (12 total, 12 thin omitted)
 
 ## Knowledge Gaps
-- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `HscaffoldCommand` connect `HscaffoldCommand` to `.upgrade`, `.doctor`, `.uninstall`, `InterviewCommand`, `.init`, `hscaffold.py`, `._root`?**
+- **Why does `HscaffoldCommand` connect `HscaffoldCommand` to `.interview`, `.upgrade`, `.doctor`, `.uninstall`, `.init`, `hscaffold.py`?**
   _High betweenness centrality (0.426) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `HscaffoldCommand` (e.g. with `DoctorCommand` and `InitCommand`) actually correct?**
   _`HscaffoldCommand` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **Should `LifecycleCommand` be split into smaller, more focused modules?**
   _Cohesion score 0.10952380952380952 - nodes in this community are weakly interconnected._
-- **Why does `LifecycleCommand` connect `LifecycleCommand` to `.upgrade`, `.doctor`, `.uninstall`, `InterviewCommand`, `.init`?**
-  _High betweenness centrality (0.348) - this node is a cross-community bridge._
-- **Should `.upgrade` be split into smaller, more focused modules?**
+- **Why does `LifecycleCommand` connect `LifecycleCommand` to `.interview`, `.upgrade`, `.doctor`, `.uninstall`, `.init`?**
+  _High betweenness centrality (0.349) - this node is a cross-community bridge._
+- **Should `.interview` be split into smaller, more focused modules?**
+  _Cohesion score 0.1 - nodes in this community are weakly interconnected._
+- **Why does `InterviewCommand` connect `.interview` to `LifecycleCommand`, `HscaffoldCommand`, `doctor.py`?**
+  _High betweenness centrality (0.235) - this node is a cross-community bridge._
+- **Should `HscaffoldCommand` be split into smaller, more focused modules?**
   _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
-- **Why does `UpgradeCommand` connect `.upgrade` to `HscaffoldCommand`, `doctor.py`, `LifecycleCommand`?**
-  _High betweenness centrality (0.220) - this node is a cross-community bridge._
-- **Should `.doctor` be split into smaller, more focused modules?**
-  _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._

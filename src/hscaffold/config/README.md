@@ -17,7 +17,9 @@
 > **Status:** T0.06 writes the loader, the writer and the three refusals of the file, `SEHarnessFileMissing`,
 > `SEHarnessFileUnparsable` and `SEHarnessFileUnreadable`, with `SEHarnessFileUnwritable` for the writer. T2.05 adds
 > `HarnessConfigFile.read_data`, which reads the file without validating it. The models the loader validates against are
-> in [`models/config/`](../models/config/README.md). The commands that call them come with the tickets that use them.
+> in [`models/config/`](../models/config/README.md). T2.12 adds `HarnessConfigFile.write_keys`, which sets dotted keys
+> such as `git.host` from the technical answers of the interview, and `SEHarnessFileKeyInvalid`, refused with exit code
+> `2`. The commands that call them come with the tickets that use them.
 
 ## 📑 Table of contents
 
@@ -43,6 +45,8 @@ beside [`models/`](../models/README.md), and delivers the following specificatio
 | The keys, their values and their defaults of `harness.yaml`, read and written | [E-F1-01](../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) |
 | The schema of the file, validated section by section | [I-T01-02](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md) |
 | A file validated, with a clear error for each problem | [REQ-T01-02](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md) |
+| The technical answers of the interview written to the file, key by key | [FL-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md) |
+| A wrong value named with its field, its value and the values expected, exit code 2 | [REQ-T09-06](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md) |
 | No credential written to the file | [BR-F1-06](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md) |
 
 ## 💼 Business logic
@@ -58,6 +62,9 @@ beside [`models/`](../models/README.md), and delivers the following specificatio
   technical answers the requirements interview wrote are reused rather than asked a second time, even when the file as a
   whole is not yet valid ([BR-F11-07](../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md),
   [I-T01-02](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
+- **An answer is written only when it changes.** When the interview answers a technical topic, the dotted keys it gives
+  are set in `harness.yaml`, each section they touch is validated, and the file is replaced only if a value differs. A
+  refused answer writes nothing, so the file stays as it was ([FL-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
 - **A secret is never printed.** The value of a credential is never shown in a message or a log. A key ending in `-key`
   names an entry of the keyring instead, where the secret lives ([REQ-T08-03](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
@@ -108,11 +115,37 @@ flowchart LR
 8. **Languages.** An entry of `languages` is either a bare pack id or a mapping `{id, toolchain}`, and it is written back
    as it was read: a bare id stays a bare id, and a mapping keeps its `toolchain`, or none when it has none
    ([I-T01-02](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
-9. **Errors.** Every error of the folder derives from `SEHarnessFileError`, which derives from `SEError`, so the command
-   line ends it with exit code `1`. The family is in [`exceptions/`](exceptions/README.md).
+9. **Write keys.** `HarnessConfigFile.write_keys` takes a mapping of dotted keys, such as `git.host`, and their values. It
+   reads the file as data (a missing file starts from nothing), and sets each key in a copy: a dotted key goes through
+   its mappings and creates the missing ones, and a key whose path crosses a value that is not a mapping is refused.
+   It then refuses a credential key of the result, as `dump` does, and validates each top-level section changed, one
+   field at a time for a section that lacks required keys. A refused value raises `SEHarnessFileKeyInvalid`, which
+   names the key, the value and the values expected, and is ended with exit code `2`, the usage code, as
+   [REQ-T09-06](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)
+   asks. The write is the atomic one of step 7, and it happens only when the merged data differs from the file: the
+   method returns `True` when it wrote the file and `False` when the file already held every value.
+
+```mermaid
+flowchart TD
+    answer[A technical answer of the interview] --> keys[Dotted keys and values]
+    keys --> read[Read the file as data]
+    read --> merge[Set each key in a copy]
+    merge --> credential{Credential key?}
+    credential -- yes --> refuse[SEHarnessConfigCredential, nothing written]
+    credential -- no --> sections{Each section changed valid?}
+    sections -- no --> key[SEHarnessFileKeyInvalid, exit 2]
+    sections -- yes --> same{Same as the file?}
+    same -- yes --> kept[Return False, file untouched]
+    same -- no --> replace[Atomic write, return True]
+```
+
+10. **Errors.** Every error of the folder derives from `SEHarnessFileError`, which derives from `SEError`, so the command
+    line ends it with exit code `1`, except `SEHarnessFileKeyInvalid`, which ends it with exit code `2`. The family is in
+    [`exceptions/`](exceptions/README.md).
 
 | Error | Raised when | Nothing left behind |
 | --- | --- | --- |
+| `SEHarnessFileKeyInvalid` | A key or value written is refused, with the key, the value and the values expected (exit code `2`) | Nothing is written |
 | `SEHarnessFileMissing` | The path given to `load` or `read_data` does not exist | Nothing is read |
 | `SEHarnessFileUnreadable` | The path is a folder, cannot be read or is not UTF-8 | Nothing is changed |
 | `SEHarnessFileUnparsable` | The text is not valid YAML, with its line and column | Nothing is changed |
@@ -156,6 +189,8 @@ from hscaffold.config.harness_config_file import HarnessConfigFile
 harness_file = HarnessConfigFile()
 config = harness_file.load(Path("harness.yaml"))
 harness_file.write(config, Path("harness.yaml"))
+
+changed = harness_file.write_keys({"git.host": "github.com"}, Path("harness.yaml"))
 ```
 
 ## ✅ Testing

@@ -28,7 +28,9 @@
 > of the sequence and shows the done screen; no command calls it yet. The wizard, the summary, and the replay from
 > `--config harness.yaml` and `--dry-run` come with their own tickets of phase P2, in the
 > [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The requirements interview is built by tickets T2.10
-> and T2.11, and its flow is described below.
+> and T2.11, and its flow is described below. T2.12 adds the check and coverage report, the resume, the review and
+> confirmation, the revisit of a topic, and the carrying of the technical answers into `harness.yaml`. `Interview.dispatch`
+> runs these modes, and `hscaffold interview` reaches them through `--report`, `--resume`, `--review` and `--topic`.
 
 ## 📑 Table of contents
 
@@ -51,6 +53,13 @@ are built beside it, and are not yet run by the command. Its second part is the 
 The wizard is [`SetupWizard`](wizards/wizard.py). It reads the registry of the packs and the environment, asks through
 the [terminal](../../terminal/README.md) and keeps its answers in a [`WizardAnswers`](../../models/setup/wizard_answers/wizard_answers.py)
 model. It is not a runnable: its public method is `init`.
+
+The interview's record is the only state of the interview. [`InterviewRecordFile`](interviews/records/interview_record_file.py)
+reads and writes `docs/INTERVIEW.md`, and every mode works on it: [`InterviewReport`](interviews/reports/interview_report.py)
+prints its coverage, [`InterviewResume`](interviews/resumes/interview_resume.py) shows where it stopped,
+[`InterviewReview`](interviews/reviews/interview_review.py) confirms it, and [`InterviewRevisit`](interviews/revisits/interview_revisit.py)
+revisits one topic after a change. [`InterviewKeyCarrier`](interviews/keys/interview_key_carrier.py) carries the technical
+answers into `harness.yaml`, where the wizard reads them. [`Interview.dispatch()`](interviews/interview.py) starts the mode asked for.
 
 The summary is built by [`SummaryBuilder`](summaries/summary_builder.py), shown by [`SummaryScreen`](summaries/screens/summary_screen.py),
 and confirmed by [`SummaryConfirmation`](confirmations/confirmation.py). The folder sits in the `hscaffold` package of the
@@ -114,6 +123,22 @@ and confirmed by [`SummaryConfirmation`](confirmations/confirmation.py). The fol
   reason ([BR-F11-01](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
 - **The technical catalogue covers every technical topic of SimpleERP.** The check refuses a gap that has no reason
   ([BR-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md)).
+- **A record is draft, in review or confirmed, and only a person confirms it.** Review moves a finished record to
+  in-review, and only a person's yes, with the name of who confirms, makes it confirmed. The agent never confirms
+  ([UC-F11-05](../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)).
+- **A record with a gap is never confirmed.** A topic still open, a proposal not chosen, or a technical key that differs
+  from `harness.yaml` keeps the record out of confirmation, and the review says which
+  ([BR-F11-01](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
+- **A resume never rewrites the record.** It shows the coverage, the last answer and the next question, and asks nothing
+  twice ([UC-F11-04](../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)).
+- **An old answer is never deleted.** A revisit moves the previous answer into the history of the new one, and it
+  clears the confirmation, so the record is in review again
+  ([UC-F11-06](../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)).
+- **A technical answer reaches `harness.yaml` only for the sections the wizard reads.** Only the answered keys of its
+  six sections are carried, and a key the file already holds with another value is listed, never overwritten, unless the
+  revisit names it ([BR-F11-07](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
+- **The coverage report never writes a file**, and it works without a terminal
+  ([S-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)).
 - **Without a terminal, nothing is asked or written.** The command refuses with the non-interactive error
   ([REQ-T09-02](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
 
@@ -389,6 +414,110 @@ and `answer:<topic-id>`.
 The errors of the data files are the [`SEInterviewError`](exceptions/interview_errors.py) family, and the errors of the
 flow are listed in [`interviews/exceptions/`](interviews/exceptions/interview_errors.py) with their exit codes.
 
+### The record's life
+
+The record of `docs/INTERVIEW.md` carries a status, [`RecordStatus`](../../models/interviews/records/enums.py), which
+only the person's confirmation sets to confirmed. The interview creates it as a draft, review moves it to in review, and a
+revisit moves it back to in review, clearing the confirmation.
+
+```mermaid
+stateDiagram-v2
+    [*] --> draft: hscaffold interview creates the record
+    draft --> in_review: review, once every topic is settled and no key differs
+    draft --> in_review: revisit saves a changed answer
+    in_review --> confirmed: review, a yes and the name of who confirms
+    confirmed --> in_review: revisit saves a changed answer, the confirmation is cleared
+    confirmed --> [*]: the specifications are generated from the record
+```
+
+1. **Create the draft.** [`Interview`](interviews/interview.py) builds a draft with [`AnswerRecorder`](interviews/answers/interview_answer_recorder.py)
+   and writes it with [`InterviewRecordFile.write()`](interviews/records/interview_record_file.py), which is atomic. An
+   existing record is kept as it is.
+2. **Read the record.** [`InterviewRecordFile.read()`](interviews/records/interview_record_file.py) parses the machine-readable
+   block of the file. A damaged block, an unknown key or a conflict marker left by Git refuses the read and names the line,
+   so every mode stops before it changes anything.
+3. **Move to in review.** [`InterviewReview.review()`](interviews/reviews/interview_review.py) first asks the record whether it is
+   confirmable, and lists the gaps and stops if not. It then compares the keys with `harness.yaml`, and stops if one differs.
+   Only then does it write the in-review status, before the question, so a no leaves the record in review.
+4. **Confirm.** On a yes, and a name, [`InterviewReview.confirm()`](interviews/reviews/interview_review.py) sets the status to
+   confirmed with the date and the name. Any other answer, or no name, leaves the record in review.
+5. **Revisit after a change.** [`InterviewRevisit.revise()`](interviews/revisits/interview_revisit.py) keeps the old answer in the
+   history of the new one, sets the status to in review and clears the confirmation.
+
+### Checking, resuming and reviewing the interview
+
+[`Interview.dispatch()`](interviews/interview.py) runs one mode. At most one of `report`, `resume`, `review` and `topic` may be
+given: with two, it raises `SEInterviewOptionsConflict` before reading anything. With none, it starts the interview.
+
+```mermaid
+flowchart TD
+    dispatch[Interview.dispatch] --> one{More than one mode?}
+    one -- yes --> conflict[SEInterviewOptionsConflict: nothing is read]
+    one -- no --> mode{Mode}
+    mode -- none --> start[interview: skill, record, proposals]
+    mode -- report --> report[InterviewReport: S-F11-02, read only]
+    mode -- resume --> resume[InterviewResume: shows the place, carries the keys]
+    mode -- review --> review[InterviewReview: moves to in review, confirms on a yes]
+    mode -- topic --> revisit[InterviewRevisit.show: the topic and its answers]
+```
+
+- **The check and coverage report.** [`InterviewReport.report()`](interviews/reports/interview_report.py) reads the record and
+  prints [S-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)
+  through [`InterviewReportScreen`](interviews/reports/screens/interview_report_screen.py): a row of counts per part, with
+  the proposals, the open topics, the topics not applicable with their reasons, and the topics to do. It names the next
+  action, and it never writes a file. Only key names of `harness.yaml` are shown, never a value.
+- **The resume.** [`InterviewResume.resume()`](interviews/resumes/interview_resume.py) refuses without a terminal, and prints
+  the coverage, the last answer and its date, and the next question or topic. A confirmed record is named and left alone.
+  It carries the technical answers into `harness.yaml`, without overwriting, and it lists each key that differs. The record
+  is the only state, so the resume never writes `docs/INTERVIEW.md`.
+- **The review and confirmation.** [`InterviewReview.review()`](interviews/reviews/interview_review.py) is the only path to
+  confirmation (see the record's life). It refuses without a terminal, and it lists each key that differs from `harness.yaml`
+  and stops, so a difference is never settled by the tool.
+- **The revisit.** [`InterviewRevisit.show()`](interviews/revisits/interview_revisit.py) prints one topic, its answers and the
+  next step, with the closest ids when the id is unknown. [`InterviewRevisit.save()`](interviews/revisits/interview_revisit.py)
+  writes a revised answer: it writes `harness.yaml` first, with the changed key overwritten if the record names it, and then the
+  record, so an invalid value changes neither file.
+
+### The answers that flow into harness.yaml
+
+[`InterviewKeyCarrier`](interviews/keys/interview_key_carrier.py) turns the answered technical topics of the record into the keys
+of `harness.yaml`. Only the sections the wizard reads are carried, the six of
+[`WizardAnswers.INTERVIEW_KEYS`](../../models/setup/wizard_answers/wizard_answers.py), with the list of `languages`. A write is whole or
+nothing: every key is computed first, then `harness.yaml` is written once.
+
+```mermaid
+flowchart TD
+    rec[(docs/INTERVIEW.md: answered topics)] --> vals[InterviewKeyCarrier.values: answered keys of the wizard's sections]
+    vals --> held{Key held by harness.yaml?}
+    held -- no --> write[Written to harness.yaml]
+    held -- yes, same value --> kept[Left as it is]
+    held -- yes, other value --> diff[Listed as differing, overwritten only if the revisit names it]
+    write --> cfg[(harness.yaml)]
+    kept --> cfg
+    diff --> cfg
+    cfg --> wiz[InterviewAnswers: kept answers, checked and shown by the wizard]
+    wiz --> steps[WizardStep: the answer is not asked again, BR-F11-07]
+```
+
+1. **Compute the keys.** [`InterviewKeyCarrier.values()`](interviews/keys/interview_key_carrier.py) keeps the answered topics
+   whose key is one the wizard reads, and gives each its value.
+2. **Compare with the file.** [`InterviewKeyCarrier.differences()`](interviews/keys/interview_key_carrier.py) lists the keys that
+   `harness.yaml` already holds with another value. Such a key is never written by a resume, and a review refuses to confirm
+   while one differs.
+3. **Carry the keys.** [`InterviewKeyCarrier.carry()`](interviews/keys/interview_key_carrier.py) writes the keys the file lacks,
+   and only the named keys that differ. Its logs name keys and counts, never a value.
+4. **Keep them in the wizard.** The wizard reads the answers as [`InterviewAnswers`](interviews/interview_answers.py), which
+   keeps a valid one and shows it, so the step does not ask it again.
+
+### Assumptions the specifications leave open
+
+- **Keys are carried only for the sections the wizard reads.** BR-F11-07 names the wizard's steps, so the other keys stay out of
+  `harness.yaml`.
+- **Differences are listed, not settled.** UC-F11-04 step 6b asks, for each differing key, which value stands. This version
+  lists the keys and leaves the file alone, so the person settles them by changing `harness.yaml` or by a revisit.
+- **A resume writes no record.** The Proposed header line of UC-F11-04 (the date of the resume, and a "Paused on" line) is not
+  built, so the resume changes only `harness.yaml`, and only the missing keys.
+
 ## 🕸️ Code graph
 
 ![graphify graph of setup](.graphify/graph.svg)
@@ -396,7 +525,8 @@ flow are listed in [`interviews/exceptions/`](interviews/exceptions/interview_er
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. The [graph report](.graphify/GRAPH_REPORT.md) lists its
-communities and its most connected nodes. Its most connected nodes are `InterviewRecordFile`, `StepPerformer`, `SetupStateFile`, `SetupWizard` and `WizardStep`:
+communities and its most connected nodes. Its most connected nodes are `InterviewRecordFile`, `Interview`, `AnswerRecorder`, `StepPerformer` and `SetupStateFile`:
+`InterviewRecordFile` reads and writes the record that every interview mode works on, `Interview` dispatches the modes,
 `StepPerformer` is the generation's step runner, and `SetupStateFile` holds the state the sequence records.
 
 ```bash
@@ -419,7 +549,7 @@ setup/
 ├── folders/                  # FolderCheck: the folder of the setup
 ├── fragments/                # FragmentFile: a language pack's interview fragment
 ├── git_hosts/                # GitHostStep: the git host
-├── interviews/               # The requirements interview flow, and its answers
+├── interviews/               # The requirements interview: flow, record, check, resume, review, revisit and keys
 ├── languages/                # LanguageStep: the language packs
 ├── machines/                 # MachineCheck: the tools and the write access
 ├── management_tools/         # ManagementToolStep: the project management tool
@@ -452,7 +582,15 @@ setup/
 hscaffold init [FOLDER]          # the setup wizard, in FOLDER or the current folder
 hscaffold interview              # the requirements interview, every AI coding tool of harness.yaml
 hscaffold interview --tool codex # one tool only
+hscaffold interview --report     # the coverage report, changes nothing
+hscaffold interview --resume     # continues an interrupted interview, needs a terminal
+hscaffold interview --review     # reviews and confirms the record, needs a terminal
+hscaffold interview --topic FT-09 # revisits one topic after a change, needs a terminal
 ```
+
+`Interview.dispatch()` runs the modes: `--report` prints the coverage report, `--resume` continues the interview,
+`--review` confirms the record and `--topic <id>` shows one topic for a revisit. The four options reach dispatch from
+`InterviewCommand`, which holds no logic.
 
 `hscaffold init` runs from an interactive terminal. It asks the steps and keeps the answers in memory, and it writes
 nothing yet: the summary and the confirmation that writes `harness.yaml` are built, and T2.13 makes the command call

@@ -18,6 +18,16 @@ class SEInterviewError(SEError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SEInterviewConfirmerMissing(SEInterviewError):
+    """Raised when a confirmation of the record names nobody.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a confirmation with no name, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
 class SEInterviewMarkersUnreadable(SEInterviewError):
     """Raised when the markers catalogue of the scan cannot be read or is invalid.
 
@@ -38,6 +48,16 @@ class SEInterviewOptionUnknown(SEInterviewError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
 
 
+class SEInterviewOptionsConflict(SEInterviewError):
+    """Raised when more than one of ``--report``, ``--resume``, ``--review`` and ``--topic`` is given.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of conflicting options, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
 class SEInterviewReasonMissing(SEInterviewError):
     """Raised when a topic is left open or not applicable with no reason.
 
@@ -46,6 +66,46 @@ class SEInterviewReasonMissing(SEInterviewError):
     """
 
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
+class SEInterviewRecordConflicted(SEInterviewError):
+    """Raised when the interview record holds Git conflict markers.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a conflicted record, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
+class SEInterviewRecordMissing(SEInterviewError):
+    """Raised when there is no interview record to read.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a missing record, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
+class SEInterviewRecordUnparsable(SEInterviewError):
+    """Raised when the interview record cannot be read or parsed.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of an unparsable record, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
+class SEInterviewRecordUnsettled(SEInterviewError):
+    """Raised when a record that still has unsettled topics or proposals is confirmed.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of an unsettled record, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
 class SEInterviewRecordUnwritable(SEInterviewError):

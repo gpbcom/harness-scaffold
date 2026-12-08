@@ -12,7 +12,7 @@ What a language pack gives the engine: the one interface every pack implements, 
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
-| `describe()` | None | The id (`python`), the name, the file extensions, the interface version and the toolchain names (`default` only in the first release) | None |
+| `describe()` | None | The id (`python`), the name, the file extensions, the interface version and the toolchain names, `default` first ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | None |
 | `recognise(folder)` | A folder | The folders the pack owns there and the package manager found, from marker files (`pyproject.toml`, `package.json`), or nothing ([UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)) | None: nothing found is an answer |
 | `skeleton(config, folders)` | The configuration and the folders the pack owns | The files to generate: target path, template, and the managed-file kind, rendered through [T7](../../../03-technical/t07-templates-and-managed-files/README.md) | A target outside the pack's folders, or a path another pack claims: both named |
 | `commands(toolchain)` | A toolchain name | The five commands: `install`, `format`, `lint`, `typecheck`, `test`, each a command line and a working folder, and the end-to-end command where there is one | A toolchain the pack does not declare |

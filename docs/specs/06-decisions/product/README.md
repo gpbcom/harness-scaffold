@@ -20,7 +20,7 @@ One file per decision.
 | 📜 | D12 | [Wizard and configuration file, equal paths](d12-wizard-and-configuration-file.md) | ✅ |
 | 📜 | D14 | [The QA fleet is a module built with Harness-Scaffold](d14-qa-fleet-module-built-with-it.md) | ✅ |
 | 📜 | D15 | [Managed files plus overrides](d15-managed-files-plus-overrides.md) | ✅ |
-| 📜 | D22 | [One default toolchain per pack](d22-one-default-toolchain-per-pack.md) | ✅ |
+| 📜 | D22 | [One default toolchain per pack](d22-one-default-toolchain-per-pack.md), superseded by D39 | ✅ |
 | 📜 | D24 | [Project or global scope for the AI coding tool](d24-project-or-global-scope.md) | ✅ |
 | 📜 | D25 | [Specification templates adapted to a developer tool](d25-spec-templates-adapted-to-a-developer-tool.md) | 🔄 |
 | 📜 | D27 | [Several people work on one project with the tool](d27-several-people-work-with-the-tool.md) | ✅ |
@@ -29,6 +29,8 @@ One file per decision.
 | 📜 | D30 | [A requirements interview skill whose record generates the specifications](d30-requirements-interview-skill.md) | ✅ |
 | 📜 | D32 | [A colourised terminal with icons](d32-colourised-terminal-with-icons.md) | ✅ |
 | 📜 | D33 | [As many tickets at once as allowed, the cap set by the team](d33-as-many-tickets-at-once-as-allowed.md) | ✅ |
+| 📜 | D39 | [The toolchain of each language pack is chosen in the wizard](d39-toolchain-chosen-per-pack-in-the-wizard.md) | ✅ |
+| 📜 | D40 | [Every harness command is a skill called from the chat](d40-every-harness-command-is-a-skill.md) | ✅ |
 
 ---
 

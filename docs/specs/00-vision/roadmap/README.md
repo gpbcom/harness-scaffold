@@ -22,14 +22,14 @@ after P5, Harness-Scaffold is built with a copy of SimpleERP's harness
 | P2 | [Language packs and project setup](phases/03-p2-language-packs-and-init.md) | `hscaffold init` sets up an empty Python, TypeScript or mixed project step by step, and replays from `harness.yaml`, and the requirements interview defines what the project needs | F1, F11, T2 | 3 | 12 |
 | P3 | [Rules and specifications](phases/04-p3-rules-and-specifications.md) | Rules with their enforcers rendered for each AI coding tool, the specifications module with its templates, checks and retro-specs, and the mock-ups and screenshots of graphical interfaces | F4, F7, F10, T12, T13 | 3 | 13 |
 | P4 | [Git hosts, project management and credentials](phases/05-p4-git-hosts-project-management-and-credentials.md) | The adapters of GitHub, GitLab, Bitbucket and plain Git, of GitHub Projects, Jira and GitLab boards, and the keyring | T3, T4, T8 | 3 | 11 |
-| P5 | [Orchestrator and tickets](phases/06-p5-orchestrator-and-tickets.md) | Tickets planned and run by agents in parallel through any AI coding tool's headless mode, verified, reviewed and committed once, and the specifications generated from the interview record | F5, F11 (UC-F4-04), T6 | 3 | 13 |
-| P6 | [Board, GitFlow and release](phases/07-p6-board-gitflow-and-release.md) | The board kept in step with the tickets on every project-management tool, GitFlow with automerge, the release, and several people working together | F6, F9 | 3 | 12 |
+| P5 | [Orchestrator and tickets](phases/06-p5-orchestrator-and-tickets.md) | Tickets planned and run by agents in parallel through any AI coding tool's headless mode, verified, reviewed and committed once, and the specifications generated from the interview record | F5, F11 (UC-F4-04), T6 | 3 | 14 |
+| P6 | [Board, GitFlow and release](phases/07-p6-board-gitflow-and-release.md) | The board kept in step with the tickets on every project-management tool, GitFlow with automerge, the release, and several people working together | F6, F9 | 4 | 13 |
 | P7 | [Project adoption](phases/08-p7-project-adoption.md) | `hscaffold adopt` installs the harness on an existing project, its rules extracted from four sources and confirmed, and its screens reverse engineered | F2, F10, T12 | 3 | 10 |
 | P8 | [QA persona fleet](phases/09-p8-qa-persona-fleet.md) | A generic QA persona fleet that tests a product black-box from its specifications, with deterministic verdicts | F8 | 1 | 7 |
 | P9 | [Distribution, documentation and 1.0](phases/10-p9-distribution-and-documentation.md) | Every install channel, the user manual and the technical documentation, and the 1.0 release | T10, T11 | 3 | 12 |
 | P10 | [SimpleERP on Harness-Scaffold](phases/11-p10-simpleerp-on-harness-scaffold.md) | SimpleERP's harness replaced by the engine, with no redundant code left, and a real ticket run end to end | All | 1 | 5 |
 
-**Total: 11 phases, 118 tickets.**
+**Total: 11 phases, 120 tickets.**
 
 ```mermaid
 flowchart LR

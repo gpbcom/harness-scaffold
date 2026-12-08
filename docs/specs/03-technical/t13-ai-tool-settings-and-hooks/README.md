@@ -16,7 +16,7 @@ What the harness writes into each AI coding tool's own settings, and the hooks t
 
 ## Decisions
 
-[D35](../../06-decisions/technical/d35-ai-tool-settings-and-hooks-are-managed-files.md), [D15](../../06-decisions/product/d15-managed-files-plus-overrides.md), [D24](../../06-decisions/product/d24-project-or-global-scope.md)
+[D35](../../06-decisions/technical/d35-ai-tool-settings-and-hooks-are-managed-files.md), [D15](../../06-decisions/product/d15-managed-files-plus-overrides.md), [D24](../../06-decisions/product/d24-project-or-global-scope.md), [D40](../../06-decisions/product/d40-every-harness-command-is-a-skill.md)
 
 ## Contents
 

@@ -36,6 +36,23 @@ The languages step, a multiple choice:
  Space select   Enter confirm   b back   ? help   Ctrl+C cancel
 ```
 
+The toolchain of each chosen pack, a single choice asked right after the languages, once per pack that declares more than one toolchain ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), tools Proposed):
+
+```text
+ 🧰 Step 2 of 5   Languages · TypeScript toolchain
+ ----------------------------------------------------------------------------------
+ Which toolchain should the TypeScript pack use?
+
+   (o) default   pnpm, Vite, ESLint, Prettier, Vitest, Playwright
+   ( ) npm       npm, Vite, ESLint, Prettier, Vitest, Playwright
+   ( ) jest      pnpm, Vite, ESLint, Prettier, Jest, Playwright
+
+   ℹ️ Help: the toolchain gives the project its package manager, linters and test runners.
+   ⚠️ Warning: pnpm was not found, needed only by default and jest.
+
+ ↑↓ choose   Enter confirm   b back   ? help   Ctrl+C cancel
+```
+
 The AI coding tools step, with a scope question:
 
 ```text

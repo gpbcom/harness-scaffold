@@ -17,6 +17,7 @@ One file per decision.
 | 📜 | D36 | [SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md) | ✅ |
 | 📜 | D37 | [Pydantic models in one models package, in layers, with no class methods](d37-pydantic-models-layers-and-no-classmethods.md) | ✅ |
 | 📜 | D38 | [Data names in kebab-case, Python names in snake_case](d38-kebab-case-data-names.md) | ✅ |
+| 📜 | D41 | [One credit check shared by every session](d41-one-credit-check-shared-by-every-session.md) | ✅ |
 
 ---
 

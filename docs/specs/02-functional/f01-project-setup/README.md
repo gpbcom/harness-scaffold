@@ -8,7 +8,7 @@ Phase: P2 of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## Summary
 
-A team lead sets up an empty project with `hscaffold init`: a guided wizard asks for the languages, the Git host, the project-management tool, the AI coding tools and their scope, and the modules; a summary is confirmed; the skeleton and the harness are then generated step by step, each with its progress bar. Every answer is saved in `harness.yaml`, and `hscaffold init --config harness.yaml` replays the same setup with no question.
+A team lead sets up an empty project with `hscaffold init`: a guided wizard asks for the languages and the toolchain of each, the Git host, the project-management tool, the AI coding tools and their scope, and the modules; a summary is confirmed; the skeleton and the harness are then generated step by step, each with its progress bar. Every answer is saved in `harness.yaml`, and `hscaffold init --config harness.yaml` replays the same setup with no question.
 
 ## Scope
 
@@ -36,7 +36,7 @@ A team lead sets up an empty project with `hscaffold init`: a guided wizard asks
 
 ## Decisions
 
-[D10](../../06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md), [D12](../../06-decisions/product/d12-wizard-and-configuration-file.md), [D22](../../06-decisions/product/d22-one-default-toolchain-per-pack.md), [D24](../../06-decisions/product/d24-project-or-global-scope.md)
+[D10](../../06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md), [D12](../../06-decisions/product/d12-wizard-and-configuration-file.md), [D22](../../06-decisions/product/d22-one-default-toolchain-per-pack.md), [D39](../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), [D24](../../06-decisions/product/d24-project-or-global-scope.md)
 
 ## Contents
 

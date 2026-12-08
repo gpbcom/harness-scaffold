@@ -2,7 +2,7 @@
 
 # ❓ Q11 Cost limits of agent runs
 
-**Status:** ❓ open
+**Status:** ✅ answered by the owner on 2026-12-08
 
 ## Question
 
@@ -23,7 +23,7 @@ The owner of Harness-Scaffold.
 
 ## Answer
 
-Open.
+The owner answered on 2026-12-08, in `IDEAS.md`: "Cross sessions credit check to avoid overloading LLM provider APIs (and therefore HTTP 429 errors)", for both the engine's orchestrator and the bootstrap harness. The orchestrator keeps one credit check per provider, shared by every session of the machine ([D41](../06-decisions/technical/d41-one-credit-check-shared-by-every-session.md), [REQ-T06-09](../03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md)). The per-run and per-ticket cost limit proposed above is kept, off by default (Proposed).
 
 ---
 

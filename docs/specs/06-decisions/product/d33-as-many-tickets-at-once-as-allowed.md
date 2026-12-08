@@ -33,4 +33,4 @@ The owner, on 2026-12-03, answering Q2.
 
 ---
 
-⬅️ [D32 A colourised terminal with icons](d32-colourised-terminal-with-icons.md) · ⬆️ [Up](README.md)
+⬅️ [D32 A colourised terminal with icons](d32-colourised-terminal-with-icons.md) · ⬆️ [Up](README.md) · ➡️ [D39 The toolchain of each language pack is chosen in the wizard](d39-toolchain-chosen-per-pack-in-the-wizard.md)

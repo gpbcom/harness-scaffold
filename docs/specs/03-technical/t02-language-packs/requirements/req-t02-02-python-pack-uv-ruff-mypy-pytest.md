@@ -6,11 +6,11 @@
 
 ## Statement
 
-The Python pack must generate a Python project and give the engine its toolchain, with uv, ruff, mypy and pytest as its one default, and it must ship the coding rules of SimpleERP's `AGENT.md` and their convention tests as its rules.
+The Python pack must generate a Python project and give the engine its toolchain, with uv, ruff, mypy and pytest as its default toolchain and Poetry, ruff, mypy and pytest as its `poetry` toolchain ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), Proposed), and it must ship the coding rules of SimpleERP's `AGENT.md` and their convention tests as its rules.
 
 ## Why
 
-[D22](../../../06-decisions/product/d22-one-default-toolchain-per-pack.md) gives each pack one default toolchain, and [D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md) says the engine follows the rules its Python pack ships, so the rules are proven on the engine itself.
+[D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), which supersedes [D22](../../../06-decisions/product/d22-one-default-toolchain-per-pack.md), has each pack offer its toolchains in the wizard, its default first, and [D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md) says the engine follows the rules its Python pack ships, so the rules are proven on the engine itself.
 
 ## Acceptance criteria
 
@@ -20,6 +20,7 @@ The Python pack must generate a Python project and give the engine its toolchain
 4. Given the pack's rules, when `hscaffold rule check` runs on a project that breaks one (two classes in a file), then the convention test fails and names the file ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
 5. Given `hscaffold adopt` on a Python project, when the pack reads its configuration, then ruff, mypy and pytest settings become rules with their source file and line ([UC-F2-03](../../../02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md)).
 6. Given a file the hook formats, when `hook format` runs on a `.py` file, then the pack's formatter runs on that file only ([F7](../../../02-functional/f07-rules-and-enforcement/README.md)).
+7. Given the `poetry` toolchain is chosen, when the skeleton is generated, then `poetry install`, `poetry run ruff check`, `poetry run mypy` and `poetry run pytest` pass, and the engine gets those commands for it ([REQ-T02-05](req-t02-05-variants-of-a-pack-for-other-tools.md)).
 
 ## Measure
 

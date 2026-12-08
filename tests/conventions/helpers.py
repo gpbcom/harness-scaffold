@@ -29,6 +29,7 @@ FORCED_ANNOTATIONS: FrozenSet[str] = frozenset(
 # folders whose names share their first word holds one entity or one operation, and goes in one parent folder.
 UNRELATED_SIBLINGS: Dict[str, str] = {
     "models/config/project_management": "The settings of the project-management tool, not a part of the project's.",
+    "models/interview": "The question catalogue of the interview, apart from the answers and records of interviews.",
 }
 # The folders below ``src/hscaffold/`` that are about no entity, each with the reason (D580), as paths relative to the
 # root in posix form. The entity-folder rule leaves their files alone. Empty until a folder needs it.

@@ -31,6 +31,7 @@
 - [💼 Business logic](#-business-logic)
 - [🧰 Toolchains](#-toolchains)
 - [⚙️ How it works](#️-how-it-works)
+- [🧭 Interview fragment](#-interview-fragment)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🚀 Usage](#-usage)
@@ -62,6 +63,9 @@ the second pack that proves the interface is not Python's.
   supersedes [D22](../../../../docs/specs/06-decisions/product/d22-one-default-toolchain-per-pack.md)).
 - **Formatting is not a debate.** Prettier formats every file and ESLint reports every error, through the hooks that run
   on each edited file.
+- **TypeScript's options join the questions only when TypeScript is chosen.** The pack's interview fragment adds the
+  toolchain, the back-end frameworks and the front-end frameworks of TypeScript to the requirements interview, and a
+  project that does not use TypeScript never sees them (see [Interview fragment](#-interview-fragment)).
 
 ## 🧰 Toolchains
 
@@ -89,6 +93,32 @@ The end-to-end command is listed apart from the five above, as REQ-T02-03 asks: 
 
 The CI steps state Node 22 and pnpm 10 ([`toolchain.py`](toolchains/toolchain.py)): install, lint, typecheck, test,
 build, Playwright browsers (Chromium) and end-to-end tests, in that order.
+
+## 🧭 Interview fragment
+
+The pack ships [`interview.yaml`](interview.yaml), its catalogue fragment for the requirements interview. The fragment
+only adds to the catalogue, as [how a language pack adds options](../../../../docs/specs/02-functional/f11-requirements-interview/question-catalogue.md#how-a-language-pack-adds-options-proposed)
+describes: it names an existing topic by its ID and adds options to it, and it never removes a topic, a question or an
+option, nor adds a topic. Its content is listed in [E-F11-02, the question catalogue](../../../../docs/specs/02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md):
+
+| Topic | Options the pack adds |
+| --- | --- |
+| `TT-01`, toolchain | `TT-01.2`: pnpm, Vite, ESLint, Prettier, Vitest and Playwright |
+| `TT-28`, back-end frameworks | `TT-28.1`: NestJS and Fastify |
+| `TT-73`, front-end frameworks | `TT-73.1`: Vue 3 with TypeScript, Vite and Pinia, and React |
+
+- **After the catalogue's own.** The pack's options are added after the options the catalogue already holds, so the
+  catalogue's order is kept, and the recommended option of a question is still chosen first, as
+  [BR-F11-04](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
+  requires.
+- **Only when the pack is chosen.** The options are shown only when the TypeScript pack is chosen for the project. A
+  project that uses another language does not see them.
+- **Refused when unknown.** A fragment that names a topic the catalogue does not hold is refused when the pack is
+  loaded, with the pack, the file and the unknown ID.
+
+The fragment is read by the interview, not by the pack: the pack only ships the file, and the interface it implements is
+[I-T02-01, the language pack interface](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md),
+with [D3, the language packs](../../../../docs/specs/06-decisions/product/d3-language-packs.md) as the decision behind them.
 
 ## ⚙️ How it works
 
@@ -159,6 +189,7 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/packs/types
 typescript/
 ├── __init__.py                 # The package
 ├── typescript_pack.py          # TypeScriptPack, the facade the engine calls
+├── interview.yaml              # The pack's options for the requirements interview
 ├── toolchains/                 # The commands, checks, hooks and CI steps
 │   └── toolchain.py            # TypeScriptToolchain
 ├── skeletons/                  # The skeleton files of each toolchain
@@ -217,6 +248,8 @@ uv run pytest tests/packs/typescript -n 2
 - [REQ-T02-03, the TypeScript pack](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)
   and [REQ-T02-05, the variants of a pack](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md).
 - [D39, the toolchain chosen per pack in the wizard](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md).
+- [The question catalogue](../../../../docs/specs/02-functional/f11-requirements-interview/question-catalogue.md), which the
+  fragment extends, and [E-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md).
 - [`packs/`](../README.md) and the [Python pack](../python/README.md), its sibling.
 
 <p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

@@ -1,0 +1,9 @@
+topics:
+  - topic: TT-01
+    options:
+      TT-01.2:
+        - label: uv, ruff, mypy and pytest
+  - topic: TT-28
+    options:
+      TT-28.1:
+        - label: FastAPI

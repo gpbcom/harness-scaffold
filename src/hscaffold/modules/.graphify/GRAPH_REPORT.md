@@ -1,46 +1,49 @@
 # Graph Report - modules
 
 ## Corpus Check
-- 92 files · ~47,687 words
+- 111 files · ~51,231 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1055 nodes · 1650 edges · 85 communities (12 shown, 73 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 32 edges (avg confidence: 0.95)
+- 1217 nodes · 1904 edges · 98 communities (18 shown, 80 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 40 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
+- SetupSequence
+- Upgrade
 - Toolset
+- WizardStep
 - Interview
-- InterviewFile
-- SESetupError
+- setup/exceptions/interview_errors.py
+- setup_errors.py
+- SetupStateFile
 - SetupWizard
 - LanguageStep
-- .confirm
 - Uninstall
-- Upgrade
+- .confirm
 - InterviewRecordFile
 - AnswerRecorder
 - SummaryBuilder
-- WizardStep
+- InterviewFile
 - ManagementToolStep
 - Doctor
+- topic_selection.py
 - UpgradeDiff
 - AiToolStep
 - LifecycleFlow
 - GitHostStep
 - MachineCheck
-- TopicSelection
-- ProjectStep
 - lifecycle_errors.py
 - topics
 - topics
+- interviews/exceptions/interview_errors.py
 - DiagnosticPrinter
-- PreviewScreen
 - QuestionScreen
-- SEInterviewError
-- SEInterviewError
-- CoverageFile
+- setup_state_file_errors.py
+- hscaffold_exceptions
+- hscaffold_exceptions_enums
+- setup_sequence_errors.py
 - rows
 - markers
 
@@ -48,13 +51,13 @@
 1. `Uninstall` - 18 edges
 2. `Toolset` - 17 edges
 3. `InterviewRecordFile` - 16 edges
-4. `SetupWizard` - 16 edges
-5. `WizardStep` - 15 edges
-6. `Upgrade` - 14 edges
-7. `AnswerRecorder` - 14 edges
-8. `Doctor` - 13 edges
-9. `Interview` - 13 edges
-10. `LanguageStep` - 13 edges
+4. `SetupStateFile` - 16 edges
+5. `SetupWizard` - 16 edges
+6. `WizardStep` - 15 edges
+7. `Upgrade` - 14 edges
+8. `AnswerRecorder` - 14 edges
+9. `Doctor` - 13 edges
+10. `Interview` - 13 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Interview` --uses--> `Toolset`  [INFERRED]
@@ -71,73 +74,97 @@
 ## Import Cycles
 - None detected.
 
-## Communities (85 total, 73 thin omitted)
+## Communities (98 total, 80 thin omitted)
 
-### Community 0 - "Toolset"
+### Community 0 - "SetupSequence"
+Cohesion: 0.05
+Nodes (4): ResumeOutcome, SetupResume, SetupSequence, SetupStepRunner
+
+### Community 1 - "Upgrade"
+Cohesion: 0.05
+Nodes (3): BackupFolder, PreviewScreen, Upgrade
+
+### Community 2 - "Toolset"
 Cohesion: 0.05
 Nodes (3): Toolset, ScopeRender, InterviewSkillInstall
 
-### Community 1 - "Interview"
+### Community 3 - "WizardStep"
+Cohesion: 0.05
+Nodes (3): ModuleStep, ProjectStep, WizardStep
+
+### Community 4 - "Interview"
 Cohesion: 0.05
 Nodes (3): Interview, ProposalScan, QuestionSource
 
-### Community 2 - "InterviewFile"
+### Community 5 - "setup/exceptions/interview_errors.py"
 Cohesion: 0.06
-Nodes (3): CatalogFile, FragmentFile, InterviewFile
+Nodes (9): CatalogFile, SEInterviewError, SEInterviewFileInvalid, SEInterviewFileMissing, SEInterviewFileUnparsable, SEInterviewFileUnreadable, SEInterviewFragmentRefused, SEInterviewVersionMismatch (+1 more)
 
-### Community 4 - "SESetupError"
-Cohesion: 0.06
+### Community 6 - "setup_errors.py"
+Cohesion: 0.07
 Nodes (11): SESetupError, SESetupFolderAlreadySetUpError, SESetupFolderHoldsProjectError, SESetupFolderUnwritableError, SESetupGitMissingError, SESetupInterviewAnswerInvalidError, SESetupNoAiToolError, SESetupNoPackError (+3 more)
 
-### Community 5 - "SetupWizard"
+### Community 9 - "SetupWizard"
 Cohesion: 0.06
 Nodes (3): FolderCheck, WelcomeScreen, SetupWizard
 
-### Community 27 - "lifecycle_errors.py"
+### Community 29 - "lifecycle_errors.py"
 Cohesion: 0.17
 Nodes (7): SELifecycleAdapterInvalid, SELifecycleBackupFailed, SELifecycleConfigRefused, SELifecycleError, SELifecycleManifestUnreadable, SELifecyclePathOutsideScope, SELifecycleScopeMissing
 
-### Community 28 - "topics"
+### Community 30 - "topics"
 Cohesion: 0.12
 Nodes (15): label, recommended, condition, id, options, text, topics, becomes (+7 more)
 
-### Community 29 - "topics"
+### Community 31 - "topics"
 Cohesion: 0.12
 Nodes (15): label, recommended, id, options, text, topics, becomes, condition (+7 more)
 
-### Community 33 - "SEInterviewError"
-Cohesion: 0.13
-Nodes (7): SEInterviewError, SEInterviewFileInvalid, SEInterviewFileMissing, SEInterviewFileUnparsable, SEInterviewFileUnreadable, SEInterviewFragmentRefused, SEInterviewVersionMismatch
-
-### Community 34 - "SEInterviewError"
-Cohesion: 0.13
+### Community 32 - "interviews/exceptions/interview_errors.py"
+Cohesion: 0.17
 Nodes (7): SEInterviewError, SEInterviewMarkersUnreadable, SEInterviewOptionUnknown, SEInterviewReasonMissing, SEInterviewRecordUnwritable, SEInterviewToolMissing, SEInterviewTopicUnknown
 
-### Community 38 - "rows"
+### Community 36 - "setup_state_file_errors.py"
+Cohesion: 0.23
+Nodes (5): SESetupStateFileError, SESetupStateFileInvalid, SESetupStateFileUnparsable, SESetupStateFileUnreadable, SESetupStateFileUnwritable
+
+### Community 37 - "hscaffold_exceptions"
+Cohesion: 0.24
+Nodes (4): SESetupResumeConfigChanged, SESetupResumeError, SESetupResumeFinished, SESetupResumeStateDamaged
+
+### Community 39 - "hscaffold_exceptions_enums"
+Cohesion: 0.28
+Nodes (3): SEAtomicWriteError, SEAtomicWriteLeftoverStuck, SEAtomicWriteUnwritable
+
+### Community 40 - "setup_sequence_errors.py"
+Cohesion: 0.32
+Nodes (3): SESetupSequenceConfigUnreadable, SESetupSequenceError, SESetupSequenceStepFailed
+
+### Community 42 - "rows"
 Cohesion: 0.29
 Nodes (6): checked-against, rows, covered-by, group, source, topic
 
-### Community 39 - "markers"
+### Community 43 - "markers"
 Cohesion: 0.40
 Nodes (4): markers, file, harness-key, value
 
 ## Knowledge Gaps
-- **73 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **80 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Upgrade` connect `Upgrade` to `Toolset`, `upgrade.py`, `UpgradeDiff`, `LifecycleFlow`, `PreviewScreen`?**
-  _High betweenness centrality (0.086) - this node is a cross-community bridge._
+- **Why does `Upgrade` connect `Upgrade` to `LifecycleFlow`, `Toolset`, `upgrade.py`, `UpgradeDiff`?**
+  _High betweenness centrality (0.076) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `Uninstall` (e.g. with `BackupFolder` and `PreviewScreen`) actually correct?**
   _`Uninstall` has 2 INFERRED edges - model-reasoned connections that need verification._
+- **Should `SetupSequence` be split into smaller, more focused modules?**
+  _Cohesion score 0.05101327742837177 - nodes in this community are weakly interconnected._
+- **Why does `Toolset` connect `Toolset` to `Upgrade`, `Doctor`, `Interview`, `hscaffold_terminal_consoles_console`?**
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+- **Should `Upgrade` be split into smaller, more focused modules?**
+  _Cohesion score 0.05319148936170213 - nodes in this community are weakly interconnected._
+- **Why does `Uninstall` connect `Uninstall` to `LifecycleFlow`, `Upgrade`, `upgrade.py`?**
+  _High betweenness centrality (0.064) - this node is a cross-community bridge._
 - **Should `Toolset` be split into smaller, more focused modules?**
   _Cohesion score 0.054078014184397165 - nodes in this community are weakly interconnected._
-- **Why does `Toolset` connect `Toolset` to `Doctor`, `language_step.py`, `Upgrade`, `Interview`?**
-  _High betweenness centrality (0.076) - this node is a cross-community bridge._
-- **Should `Interview` be split into smaller, more focused modules?**
-  _Cohesion score 0.05217391304347826 - nodes in this community are weakly interconnected._
-- **Why does `Uninstall` connect `Uninstall` to `Upgrade`, `PreviewScreen`, `LifecycleFlow`, `upgrade.py`?**
-  _High betweenness centrality (0.068) - this node is a cross-community bridge._
-- **Should `InterviewFile` be split into smaller, more focused modules?**
-  _Cohesion score 0.06262626262626263 - nodes in this community are weakly interconnected._

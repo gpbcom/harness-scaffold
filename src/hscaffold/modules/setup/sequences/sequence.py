@@ -1,0 +1,178 @@
+from __future__ import annotations
+
+# Standard library imports
+from datetime import UTC, datetime
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import Callable, ClassVar, Optional, Sequence
+
+# First-party imports
+from hscaffold.exceptions import SEException
+from hscaffold.managed.digests.digest import ContentDigest
+from hscaffold.models.setup.states.state import SetupState
+from hscaffold.models.setup.steps.step import SetupStep
+from hscaffold.modules.setup.atomic_writes.atomic_write import AtomicWrite
+from hscaffold.modules.setup.sequences.exceptions import SESetupSequenceConfigUnreadable, SESetupSequenceStepFailed
+from hscaffold.modules.setup.states.state_file import SetupStateFile
+from hscaffold.modules.setup.step_runners.step_runner import SetupStepRunner
+
+
+class SetupSequence:
+    """Run the steps of a setup in order, recording each one so that a stopped setup can resume.
+
+    Attributes:
+        CONFIG_FILE (str): The name of the configuration file whose hash the state keeps.
+        project_root (Path): The project folder.
+        runner (SetupStepRunner): The runner that performs each step.
+        clock (Callable[[], datetime]): The source of the times recorded.
+        state_file (SetupStateFile): The file that holds the state.
+        atomic_write (AtomicWrite): The writer, used to remove leftover temporary files.
+        digest (ContentDigest): The hasher of the configuration file.
+        logger (Logger): The logger of the sequence.
+
+    Notes:
+        - **A step is recorded running before it starts, and done or skipped only after ``perform`` returned**.
+        - Only ``SEException`` is caught from ``perform``: any other exception leaves the step running.
+        - No file content is logged.
+    """
+
+    CONFIG_FILE: ClassVar[str] = "harness.yaml"
+
+    def __init__(
+        self,
+        project_root: Path,
+        runner: SetupStepRunner,
+        clock: Optional[Callable[[], datetime]] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create a sequence.
+
+        Args:
+            project_root (Path): The project folder.
+            runner (SetupStepRunner): The runner that performs each step.
+            clock (Optional[Callable[[], datetime]]): The source of times, the current UTC time by default.
+            logger (Optional[Logger]): The logger to use, a module logger by default.
+        """
+        self.project_root = project_root
+        self.runner = runner
+        self.clock = clock if clock else self._now
+        self.state_file = SetupStateFile()
+        self.atomic_write = AtomicWrite()
+        self.digest = ContentDigest()
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _now(self) -> datetime:
+        """Give the current UTC time.
+
+        Returns:
+            datetime: The current time.
+        """
+        return datetime.now(UTC)
+
+    def _record(self, state: SetupState, step: SetupStep) -> SetupState:
+        """Replace a step in the state and save it.
+
+        Args:
+            state (SetupState): The current state.
+            step (SetupStep): The step as it now is.
+
+        Returns:
+            SetupState: The new state, saved.
+        """
+        updated = state.with_step(step)
+        self.state_file.save(updated, self.project_root)
+        self.logger.info("Recorded step %s as %s.", step.id, step.state.value)
+        return updated
+
+    def _play_step(self, state: SetupState, step: SetupStep) -> SetupState:
+        """Run one step and record its outcome.
+
+        Args:
+            state (SetupState): The current state.
+            step (SetupStep): The step to run.
+
+        Returns:
+            SetupState: The state after the step.
+
+        Raises:
+            SESetupSequenceStepFailed: If the runner raises an ``SEException``.
+        """
+        self.logger.debug("Starting step %s.", step.id)
+        self.atomic_write.remove_leftovers(self.project_root, step.files)
+        running = step.as_pending().as_running(self.clock())
+        state = self._record(state, running)
+        try:
+            reason = self.runner.perform(running, self.project_root)
+        except SEException as error:
+            state = self._record(state, running.as_failed(self.clock(), error.cause))
+            self.logger.error("Step %s failed: %s.", step.id, type(error).__name__)
+            raise SESetupSequenceStepFailed(
+                f"Step {step.order}, {step.title}, failed: {error.cause}",
+                error.action,
+            ) from error
+        if reason is None:
+            return self._record(state, running.as_done(self.clock()))
+        return self._record(state, running.as_skipped(self.clock(), reason))
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def config_hash(self) -> str:
+        """Hash harness.yaml.
+
+        Returns:
+            str: The digest of the file, ``sha256:<hex>``.
+
+        Raises:
+            SESetupSequenceConfigUnreadable: If the file cannot be read.
+        """
+        path = self.project_root / self.CONFIG_FILE
+        try:
+            return self.digest.of_file(path)
+        except OSError as error:
+            self.logger.error("Cannot read %s: %s.", path, type(error).__name__)
+            raise SESetupSequenceConfigUnreadable(
+                f"Cannot read {path}.",
+                "Check that the file exists and that you may read it.",
+            ) from error
+
+    def begin(self, steps: Sequence[SetupStep], engine_version: str) -> SetupState:
+        """Create the setup state and save it.
+
+        Args:
+            steps (Sequence[SetupStep]): The steps of the setup.
+            engine_version (str): The version of the engine.
+
+        Returns:
+            SetupState: The state saved.
+        """
+        state = SetupState.model_validate(
+            {"config-hash": self.config_hash(), "engine-version": engine_version, "steps": list(steps)}
+        )
+        self.state_file.save(state, self.project_root)
+        self.logger.info("Began a setup of %d steps.", len(state.steps))
+        return state
+
+    def play(self, state: SetupState) -> SetupState:
+        """Run the steps not done, in order.
+
+        Args:
+            state (SetupState): The state to continue from.
+
+        Returns:
+            SetupState: The final state.
+
+        Raises:
+            SESetupSequenceStepFailed: If a step fails.
+        """
+        for step in state.steps_to_run():
+            state = self._play_step(state, step)
+        if state.is_complete():
+            self.state_file.remove(self.project_root)
+            self.logger.info("The setup is complete.")
+        return state

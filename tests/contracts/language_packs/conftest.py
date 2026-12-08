@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+# Standard library imports
+import sys
+from pathlib import Path
+from typing import Callable, Dict, Iterator, List, Type
+
+# Third-party imports
+import pytest
+from _pytest.python import Metafunc
+from pydantic import JsonValue
+
+# First-party imports
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.registry.enums import RegistryKind
+from hscaffold.packs.language_pack import LanguagePack
+from hscaffold.registry.registry import Registry
+from tests.contracts.language_packs.fakes.fake_language_pack import FakeLanguagePack
+from tests.registry.throw_away_package import ThrowAwayPackage
+
+
+def pytest_generate_tests(metafunc: Metafunc) -> None:
+    if "pack_class" not in metafunc.fixturenames:
+        return
+    registry = Registry(contracts=[LanguagePack.CONTRACT])
+    classes: List[Type[LanguagePack]] = [FakeLanguagePack]
+    classes.extend(
+        registry.get(RegistryKind.LANGUAGE_PACK, name) for name in registry.names(RegistryKind.LANGUAGE_PACK)
+    )
+    metafunc.parametrize("pack_class", classes, ids=[pack.__name__ for pack in classes])
+
+
+@pytest.fixture
+def harness_config() -> HarnessConfig:
+    data: Dict[str, JsonValue] = {
+        "project": {"name": "demo"},
+        "languages": ["fake"],
+        "git": {"host": "github"},
+        "project-management": {"tool": "none"},
+        "ai-tools": [{"id": "claude-code", "scope": "project"}],
+    }
+    return HarnessConfig.model_validate(data)
+
+
+@pytest.fixture
+def project_folder(tmp_path: Path) -> Path:
+    folder = tmp_path / "project"
+    folder.mkdir()
+    return folder
+
+
+@pytest.fixture
+def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    monkeypatch.syspath_prepend(str(tmp_path))
+    yield tmp_path
+    root = str(tmp_path.resolve())
+    for name, module in list(sys.modules.items()):
+        file = getattr(module, "__file__", None)
+        if file and str(Path(file).resolve()).startswith(root):
+            del sys.modules[name]
+
+
+@pytest.fixture
+def install_package(site: Path) -> Callable[[str], ThrowAwayPackage]:
+    def build(package: str) -> ThrowAwayPackage:
+        return ThrowAwayPackage(site, package)
+
+    return build

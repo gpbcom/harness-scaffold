@@ -81,6 +81,11 @@ every project once.
   When both exist, `file_in_force` returns the project file, so the global default never overrides a project's choice.
 - **Global scope holds agents and skills only.** A person gets the same agents and skills in every project, without the
   files that describe one repository.
+- **The requirements interview is a skill at both scopes.** The adapter installs the `interview` skill at project
+  scope, in `.claude/skills/interview/SKILL.md`, and at global scope, in `~/.claude/skills/interview/SKILL.md`, so
+  a person can start it in any project ([REQ-T05-06](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md), [D30](../../../../../docs/specs/06-decisions/product/d30-requirements-interview-skill.md)). Claude Code starts it with `/interview`
+  ([UC-F11-01](../../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), Proposed), and shows each question as a structured choice, as [S-F11-01](../../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md) describes. The interface is
+  [I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
 - **A missing tool is reported, never a crash.** When `claude` is not on the `PATH`, `check_available` reports the tool
   as not installed, and the headless command is refused with `SEAdapterHeadlessUnavailable`, which says to install Claude
   Code and sign in. The files of the install do not depend on the tool, so the install itself still runs.

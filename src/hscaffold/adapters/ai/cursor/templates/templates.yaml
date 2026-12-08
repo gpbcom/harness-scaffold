@@ -48,6 +48,20 @@ templates:
     name: grok-hscaffold
     scopes: [project]
     repository-only: false
+  - id: cursor-skill-interview
+    version: "1"
+    file: cursor/skills/interview/SKILL.md
+    kind: skill
+    name: cursor-interview
+    scopes: [project]
+    repository-only: false
+  - id: grok-skill-interview
+    version: "1"
+    file: grok/skills/interview/SKILL.md
+    kind: skill
+    name: grok-interview
+    scopes: [project]
+    repository-only: false
   - id: cursor-command-ticket-plan
     version: "1"
     file: cursor/commands/ticket-plan.md

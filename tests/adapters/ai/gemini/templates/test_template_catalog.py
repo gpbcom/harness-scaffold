@@ -135,6 +135,9 @@ class TestTemplateCatalog:
     def test_the_skill_is_named_hscaffold(self) -> None:
         assert self._front_matter("gemini-skill-hscaffold")["name"] == "hscaffold"
 
+    def test_the_interview_skill_is_named_interview(self) -> None:
+        assert self._front_matter("gemini-skill-interview")["name"] == "interview"
+
     @pytest.mark.parametrize("template_id", ["gemini-command-ticket-plan", "gemini-command-ticket-run"])
     def test_a_command_parses_as_toml_with_a_description_and_a_prompt(self, template_id: str) -> None:
         data = tomllib.loads(self._render(template_id))

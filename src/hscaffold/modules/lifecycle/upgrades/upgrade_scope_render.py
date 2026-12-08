@@ -5,7 +5,11 @@ from logging import Logger, getLogger
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+# Third-party imports
+import yaml
+
 # First-party imports
+from hscaffold.adapters.ai.ai_tool import AiToolAdapter
 from hscaffold.managed.overrides.override_folder import OverrideFolder
 from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.config.ai_tools.enums import AiToolScope
@@ -29,6 +33,8 @@ class ScopeRender:
     Notes:
         - Nothing is written.
         - A template whose file is absent is not given to the renderer, which then refuses its id.
+        - A template is found where the adapter keeps it: its own ``templates()`` when it has one, the
+          ``templates.yaml`` of its folder, or a file of its folder named by the template id.
         - **No content of a file is logged.**
     """
 
@@ -53,6 +59,39 @@ class ScopeRender:
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _known(self, adapter: AiToolAdapter, folder: Path, spec_template: str, version: str) -> List[Template]:
+        """List the templates of one adapter that can render a file.
+
+        Args:
+            adapter (AiToolAdapter): The adapter.
+            folder (Path): Its templates folder.
+            spec_template (str): The template id of the file to render.
+            version (str): The template version the file names.
+
+        Returns:
+            List[Template]: The templates whose file exists, the adapter's own first.
+        """
+        found: List[Template] = []
+        own = getattr(adapter, "templates", None)
+        if callable(own):
+            found.extend(own())
+        catalogue = folder / "templates.yaml"
+        if catalogue.is_file():
+            data = yaml.safe_load(catalogue.read_text(encoding="utf-8"))
+            entries = data["templates"] if isinstance(data, dict) else (data or [])
+            found.extend(
+                Template(id=str(entry["id"]), version=str(entry["version"]), path=folder / str(entry["file"]))
+                for entry in entries
+            )
+        found.append(Template(id=spec_template, version=version, path=folder / spec_template))
+        existing = [template for template in found if template.path.is_file()]
+        self.logger.debug("Found %d templates for %s.", len(existing), spec_template)
+        return existing
+
+    ############################
     # Publicly Exposed Methods #
     ############################
 
@@ -74,8 +113,7 @@ class ScopeRender:
         for adapter in self.toolset.adapters(config, self.scope, chosen):
             folder = self.toolset.templates_folder(adapter)
             for spec in adapter.files(config, self.scope):
-                template = Template(id=spec.template, version=spec.template_version, path=folder / spec.template)
-                known = [template] if template.path.is_file() else []
+                known = self._known(adapter, folder, spec.template, spec.template_version)
                 texts[spec.path] = TemplateRenderer(known).render(spec.template, config).text
                 origins[spec.path] = (adapter.ID, spec.template, ManagedFileKind(spec.kind.value))
                 self.logger.debug("Rendered %s for %s.", spec.path, adapter.ID)

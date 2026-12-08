@@ -46,6 +46,11 @@ class TestHscaffoldCommand:
             assert name in result.stdout
             assert info.help
 
+    def test_the_interview_command_is_registered_with_its_help(self) -> None:
+        application = HscaffoldCommand().application()
+        names = {info.name: info.help for info in application.registered_commands}
+        assert names.get("interview")
+
     def test_version_twice_on_one_runner_gives_the_same_result(self) -> None:
         runner = CliRunner()
         first = self._invoke(runner, ["--version"])

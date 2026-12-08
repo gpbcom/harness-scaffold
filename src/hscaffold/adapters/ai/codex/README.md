@@ -58,6 +58,11 @@ and is found through the registry of adapters, [I-T01-03](../../../../../docs/sp
   ([REQ-T05-07](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 - **Git history is protected.** Commits, merges, rebases, stashes, resets and pushes are forbidden to every agent, as a
   Codex rule and as a list of forbidden actions (TKT-5, TKT-15).
+- **The requirements interview is a skill at project scope.** The adapter installs the `interview` skill in
+  `.agents/skills/interview/SKILL.md`. Codex has no global scope here, so the skill lives in the repository
+  ([REQ-T05-06](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md), [D30](../../../../../docs/specs/06-decisions/product/d30-requirements-interview-skill.md)). The command that starts it is `/interview` in Claude Code ([UC-F11-01](../../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), Proposed). Codex has no
+  structured question, so each question comes as numbered options in plain text, the recommended one first
+  ([S-F11-01](../../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)).
 - **What the engine owns here.** At project scope the engine owns the whole `.codex/` folder (`tool_folders()`), and it
   has no folder exception. No file is merged key by key (`key_managed_paths()` is empty): `.codex/config.toml` is a
   managed file written whole. A forbidden push is refused by the prefix rules of `.codex/rules/hscaffold.rules`. The Git
@@ -71,7 +76,7 @@ flowchart LR
     engine[Engine: installation and runs] --> codex[CodexAdapter]
     codex --> base[AiToolAdapter: the interface, and the version, tier and forbidden-action logic it shares]
     codex --> reader[CodexOutputReader]
-    codex --> templates[(templates/: AGENTS.md, agents, skills, config, hooks, rules)]
+    codex --> templates[(templates/: AGENTS.md, agents, skills with interview, config, hooks, rules)]
     templates --> files[Files written in the repository]
     codex --> cmd[codex exec command line]
     cmd --> tool[codex CLI]

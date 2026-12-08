@@ -1,7 +1,7 @@
 # Graph Report - gemini
 
 ## Corpus Check
-- 6 files · ~1,049 words
+- 6 files · ~1,069 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

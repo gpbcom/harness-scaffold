@@ -51,7 +51,7 @@ class TestCursorTemplatesRendering:
         end = lines.index("---", 1)
         return yaml.safe_load("\n".join(lines[1:end])), "\n".join(lines[end + 1 :])
 
-    @pytest.mark.parametrize("index", range(13))
+    @pytest.mark.parametrize("index", range(15))
     def test_every_template_renders(self, index: int, harness_config: HarnessConfig) -> None:
         template_id = CursorAdapter.TEMPLATES[index][2]
         assert self._render(template_id, harness_config).strip()
@@ -63,7 +63,7 @@ class TestCursorTemplatesRendering:
         assert text.startswith("# ")
         assert "demo" in text
         for entry in self._entries():
-            if entry["id"] != "cursor-instructions":
+            if entry["id"] != "cursor-instructions" and not str(entry["id"]).endswith("interview"):
                 assert "{{" not in (self._folder() / entry["file"]).read_text(encoding="utf-8")
 
     def test_the_rule_front_matter_holds_a_description_and_always_apply(self, harness_config: HarnessConfig) -> None:
@@ -86,12 +86,20 @@ class TestCursorTemplatesRendering:
         assert "model" not in meta
         assert body.strip()
 
-    @pytest.mark.parametrize("template_id", ["cursor-skill-hscaffold", "grok-skill-hscaffold"])
+    @pytest.mark.parametrize(
+        ("template_id", "name"),
+        [
+            ("cursor-skill-hscaffold", "hscaffold"),
+            ("grok-skill-hscaffold", "hscaffold"),
+            ("cursor-skill-interview", "interview"),
+            ("grok-skill-interview", "interview"),
+        ],
+    )
     def test_a_skill_front_matter_holds_its_name_and_description(
-        self, template_id: str, harness_config: HarnessConfig
+        self, template_id: str, name: str, harness_config: HarnessConfig
     ) -> None:
         meta, body = self._front_matter(self._render(template_id, harness_config))
-        assert meta["name"] == "hscaffold"
+        assert meta["name"] == name
         assert isinstance(meta["description"], str)
         assert meta["description"].strip()
         assert body.strip()

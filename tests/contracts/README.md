@@ -19,7 +19,8 @@
 
 > [!NOTE]
 > **Status:** the AI coding tool contract suite exists, built by ticket `T1.05` (`ai_adapters/`). The language pack
-> contract suite exists too, built by ticket `T2.01` (`language_packs/`). The other kinds of adapter come with their
+> contract suite exists too, built by ticket `T2.01` (`language_packs/`). The interview skill contract, built by
+> ticket `T2.11` (`interview_skills/`), checks the `interview` skill that each AI coding tool receives. The other kinds of adapter come with their
 > phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
@@ -55,6 +56,10 @@ it imports the engine but never the other way round.
 | Packs and adapters found through a registry | [REQ-T01-05](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) |
 | The registry of packs and adapters | [I-T01-03](../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) |
 | Language packs, decision | [D3](../../docs/specs/06-decisions/product/d3-language-packs.md) |
+| The interview skill is installed for each AI coding tool, at its paths | [UC-F11-01](../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
+| The interview is a skill of the AI coding tool, not a program | [D30](../../docs/specs/06-decisions/product/d30-requirements-interview-skill.md) |
+| One question at a time, with the recommended option first | [BR-F11-04](../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md) |
+| Only the person answers: a proposal stays a proposal until chosen | [BR-F11-03](../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md) |
 
 ## 💼 Business logic
 
@@ -77,6 +82,16 @@ checked for every adapter or pack, the fakes included.
   `SEAdapterHeadlessUnavailable`.
 - **A missing tool is reported, never raised.** Without its executable, `check_available()` answers "not installed".
 - **Reading writes nothing.** An empty folder holds no instruction file, and reading one does not create anything in it.
+- **The interview skill reaches every tool at its paths.** Each AI coding tool of the table in
+  [`test_interview_skill.py`](interview_skills/test_interview_skill.py) gets its `interview/SKILL.md` at the project or
+  the global path it names (D30).
+- **The skill is in the manifest, and the doctor finds no fault with it.** The generation lists the skill, every path
+  exists, and `Doctor` reports each path `ok` and no `FAIL` anywhere.
+- **The skill opens with its front matter and holds the rules of the interview.** Its text names `docs/INTERVIEW.md`,
+  asks one question at a time, marks the `(Recommended)` and `(Proposed)` options, lets a topic be `not applicable`, and
+  states that only the person answers (BR-F11-03, BR-F11-04).
+- **The Claude Code skill names the question tool.** Its test checks that the skill text names the tool the agent uses
+  to ask a question.
 - **A language pack has every operation.** Each operation of `LanguagePack.OPERATIONS` is present, callable and not
   abstract, and the pack speaks an interface version the contract accepts (REQ-T02-01, I-T02-01).
 - **A language pack answers the same way twice.** Two calls of each operation on the same input give equal answers.
@@ -110,6 +125,12 @@ flowchart LR
     incomplete[IncompleteLanguagePack] -.->|builds a fake missing one operation| lp_contract
     lp_contract -->|checks| lp_pack[LanguagePack]
     lp_fake -->|subclasses| lp_pack
+
+    skill_suite[Test classes] --> skill_conftest[conftest.py]
+    skill_conftest -->|parametrises interview_case| skill_suite
+    skill_suite -->|ScopeRender renders| skill_render[interview/SKILL.md per tool and scope]
+    skill_render -->|Generation lists| skill_manifest[(Manifest)]
+    skill_render -->|Doctor checks| skill_doctor[Doctor: ok, no fault]
 ```
 
 1. **The adapters under test are collected.** `pytest_generate_tests` in
@@ -137,6 +158,13 @@ flowchart LR
 9. **The entry point is tested.** [`test_language_pack_registration.py`](language_packs/test_language_pack_registration.py)
    installs a throw-away package that declares a pack in the `hscaffold.language_packs` group, and checks that the
    registry lists and loads it with `LanguagePack.CONTRACT`, and refuses a pack missing `scan`.
+10. **The interview skill is collected per tool and scope.** [`conftest.py`](interview_skills/conftest.py)
+   parametrises `interview_case` over six cases: Claude Code, Codex, Gemini and Cursor at project scope, and Claude
+   Code and Gemini at global scope, each with its expected paths.
+11. **The interview skill is rendered and checked.** [`test_interview_skill.py`](interview_skills/test_interview_skill.py)
+   (`TestInterviewSkill`) renders each scope with `ScopeRender`, keeps the `interview/SKILL.md` files, and checks their
+   paths, the manifest written by `Generation`, the `Doctor` diagnosis and the text of the skill. It runs on the real
+   templates, with no fake.
 
 ### The fakes
 
@@ -181,6 +209,9 @@ python3 .claude/scripts/docs/readmes.py graph --folder tests/contracts
 ```text
 tests/contracts/
 ├── README.md                                   # This page
+├── interview_skills/
+│   ├── conftest.py                             # Parametrises interview_case over the six tool and scope cases
+│   └── test_interview_skill.py                 # TestInterviewSkill: the skill's paths, manifest, doctor and text
 ├── ai_adapters/
 │   ├── ai_adapter_contract.py                  # AiAdapterContract: the checks, one check_* per rule
 │   ├── conftest.py                             # Parametrises adapter_class over the fakes and the registry

@@ -1,18 +1,25 @@
 from __future__ import annotations
 
+import shutil
 import sys
 from pathlib import Path
 
 import pytest
 
+from hscaffold.config.harness_config_file import HarnessConfigFile
+from hscaffold.exceptions.enums import ExitCode
 from hscaffold.modules.setup.exceptions import SESetupNoTerminalError
 from hscaffold.modules.setup.launches.launch import SetupLaunch
+from hscaffold.modules.setup.plans.plan import SetupPlan
 from hscaffold.modules.setup.replays.exceptions import (
     SESetupReplayConfigElsewhereError,
     SESetupReplayUnknownNameError,
 )
+from hscaffold.modules.setup.resumes.exceptions import SESetupResumeStateDamaged
+from hscaffold.modules.setup.sequences.sequence import SetupSequence
 from tests.setup.helpers import tree
 from tests.setup.launches.stdin_watch import StdinWatch
+from tests.setup.scripted_runner import ScriptedStepRunner
 
 COBOL_CONFIG = (
     "project:\n"
@@ -25,6 +32,30 @@ COBOL_CONFIG = (
     "  tool: none\n"
     "ai-tools: []\n"
 )
+
+SMALL_CONFIG = (
+    "project:\n"
+    "  name: demo\n"
+    "languages: []\n"
+    "git:\n"
+    "  host: plain\n"
+    "project-management:\n"
+    "  tool: none\n"
+    "ai-tools:\n"
+    "- id: claude-code\n"
+    "  scope: project\n"
+)
+
+needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="git is not on the PATH")
+
+
+def interrupted_folder(folder: Path) -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    config = folder / "harness.yaml"
+    config.write_text(SMALL_CONFIG, encoding="utf-8")
+    steps = SetupPlan().steps(HarnessConfigFile().load(config))
+    SetupSequence(folder, ScriptedStepRunner()).begin(steps, "0.1.0")
+    return config
 
 
 def write_cobol_config(folder: Path) -> Path:
@@ -82,3 +113,39 @@ class TestSetupLaunch:
 
     def test_the_folder_is_the_working_folder_when_none_is_given(self) -> None:
         assert SetupLaunch(None, None, "").folder == Path.cwd()
+
+    @needs_git
+    def test_an_interrupted_setup_is_resumed_with_its_config_and_no_terminal(self, tmp_path: Path) -> None:
+        config = interrupted_folder(tmp_path)
+        state = tmp_path / ".hscaffold" / "setup.json"
+        assert state.is_file()
+
+        code = SetupLaunch(tmp_path, config, "0.1.0").launch()
+
+        assert code is ExitCode.SUCCESS
+        assert not state.exists()
+
+    @needs_git
+    def test_an_interrupted_setup_is_resumed_with_no_config_and_no_terminal(self, tmp_path: Path) -> None:
+        interrupted_folder(tmp_path)
+
+        code = SetupLaunch(tmp_path, None, "0.1.0").launch()
+
+        assert code is ExitCode.SUCCESS
+        assert not (tmp_path / ".hscaffold" / "setup.json").exists()
+
+    def test_a_damaged_state_is_refused_before_anything_is_written(self, tmp_path: Path) -> None:
+        interrupted_folder(tmp_path)
+        (tmp_path / ".hscaffold" / "setup.json").write_text('{"steps": [\n  oops\n', encoding="utf-8")
+        before = tree(tmp_path)
+
+        with pytest.raises(SESetupResumeStateDamaged):
+            SetupLaunch(tmp_path, None, "0.1.0").launch()
+
+        assert tree(tmp_path) == before
+
+    def test_an_empty_folder_with_no_terminal_and_no_config_writes_nothing(self, tmp_path: Path) -> None:
+        with pytest.raises(SESetupNoTerminalError):
+            SetupLaunch(tmp_path, None, "0.1.0").launch()
+
+        assert tree(tmp_path) == {}

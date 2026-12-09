@@ -60,7 +60,7 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 | Upgrade the managed files, after a preview of their changes | [UC-F3-01](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) |
 | Diagnose an installation, drift included | [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
-| Set up a new project, from the welcome screen to the modules step | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
+| Set up a new project, from the welcome screen to the generated project | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
 | Replay a saved setup with `--config harness.yaml`, asking no question | [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md), [UC-F1-08](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), [BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md) |
 | Non-interactive mode asks nothing, and a folder that holds a project is refused | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md), [BR-F1-04](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md) |
 | Start the requirements interview from the command line | [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
@@ -172,21 +172,31 @@ flowchart LR
 9. **The init command.** [`InitCommand`](init/init.py) subclasses `LifecycleCommand`, takes one optional argument,
    `FOLDER` (the current folder when omitted), and the option `--config FILE`. Its method `init` calls `SetupLaunch` in
    [`modules/setup/launches/`](../modules/setup/launches/launch.py) with the folder, the file and the version, then
-   `_leave()` ends the command with the code the launch returns. `SetupLaunch.launch` picks the path: without
-   `--config` it runs `SetupWizard` in [`modules/setup/wizards/`](../modules/setup/wizards/wizard.py), and with
-   `--config` it runs `SetupReplay` in [`modules/setup/replays/`](../modules/setup/replays/replay.py), which asks no
-   question ([BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)),
-   with or without a terminal. The command holds no logic: the terminal check, the folder check, the steps and the
-   Ctrl+C handling are all in the modules. Its exit codes are:
-   - `0`: a healthy replay, or a folder already set up from the file; for the wizard, every step is answered and the
-     wizard ends at the modules step;
-   - `1`: a folder that holds a project, or a generation with problems (a missing Git, or an unwritable folder for the
-     wizard);
+   `_leave()` ends the command with the code the launch returns. `SetupLaunch.launch()` runs in this order:
+   - first, [`SetupInterruption`](../modules/setup/interruptions/interruption.py) resumes a setup that an earlier run left
+     in `.hscaffold/setup.json`, before any question. A refused resume (a missing or changed `harness.yaml`) exits `1`,
+     a resume the person declines changes nothing and exits `0`, and a resumed setup ends with the done screen;
+   - then, without `--config`, [`InitFlow`](../modules/setup/init_flows/init_flow.py) runs the interactive setup. The
+     wizard ([`SetupWizard`](../modules/setup/wizards/wizard.py)) asks the steps and keeps the answers in memory. The
+     summary is built from them by [`WizardConfiguration`](../modules/setup/configurations/configuration.py) and
+     [`SetupPreview`](../modules/setup/previews/preview.py), and [`SummaryConfirmation`](../modules/setup/confirmations/confirmation.py)
+     asks for the confirmation. Each edit runs the chosen step and shows the summary again, until the person answers yes
+     or no. On yes, `harness.yaml` is saved and [`SetupGeneration`](../modules/setup/generations/generation.py) generates
+     the files, one step at a time, then shows the done screen. Nothing is written before the summary is confirmed
+     ([BR-F1-01](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md));
+   - or, with `--config`, [`SetupReplay`](../modules/setup/replays/replay.py) runs, which asks no question
+     ([BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)),
+     with or without a terminal.
+
+   The command holds no logic: the terminal check, the folder check, the steps and the Ctrl+C handling are all in the
+   modules. Its exit codes are:
+   - `0`: the setup is done, a resume the person declined, a healthy replay, a folder already set up from the file, or
+     a person who answers no at the summary (nothing is written);
+   - `1`: a folder that holds a project, a refused resume, a failed step, or a generation with problems (the files are kept);
    - `2`: a refused file (missing, not YAML, an unknown key or an invalid value), or, for the wizard, no terminal to ask on
      or an invalid interview answer;
-   - `130`: the person pressed Ctrl+C in the wizard, and nothing was written.
-
-   The wizard writes no file yet: the summary and `harness.yaml` come with the next tickets of the setup.
+   - `130`: the person pressed Ctrl+C. Before the summary is confirmed nothing was written; during the generation the
+     finished steps are kept, and the next run resumes them.
 10. **The interview.** [`InterviewCommand`](interviews/interview.py) subclasses `LifecycleCommand` and takes five
    options: `--tool`, which names one AI coding tool of `harness.yaml` (every configured one when it is omitted), and
    four modes, `--report`, `--resume`, `--review` and `--topic <id>`. Its method `interview` builds `Interview` in

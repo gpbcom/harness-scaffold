@@ -22,6 +22,7 @@
 > (T2.12). `replays/` checks the replay of a `harness.yaml` through the `hscaffold` script (T2.08). The checks of Windows,
 > macOS and Linux are judged by CI, not by the machine that writes the tests. The generation and the interview are called
 > directly, except the two command checks of the interview and every replay, which run the `hscaffold` script.
+> `inits/` runs the real `hscaffold init` under a pseudo-terminal (T2.13), with its wizard, its summary and its resume.
 
 ## 📑 Table of contents
 
@@ -61,6 +62,20 @@ The replay is specified by the use case
 The folder is filled from P2 of the [roadmap](../../docs/specs/00-vision/roadmap/README.md) on.
 
 ## 💼 Business logic
+
+### The setup
+
+`inits/` checks the acceptance criteria of [UC-F1-09](../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md),
+[UC-F1-06](../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md)
+and [UC-F1-01](../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) that a person meets
+in a terminal:
+
+| File | Criteria | What it checks |
+| --- | --- | --- |
+| `test_init_setup.py` | UC-F1-01 and UC-F1-06, criterion 3 | The screens come in order, and `harness.yaml` is saved, loads and leaves the state file gone |
+| `test_init_refusals.py` | UC-F1-06, criterion 2 | Answering no at the summary writes nothing and exits 0; Ctrl+C at the summary exits 130 and writes nothing |
+| `test_init_resume.py` | UC-F1-09, criteria 1, 2 and 5 | A killed setup is resumed before any question and gives the files of an uninterrupted run; a finished setup is refused |
+| `test_init_replay.py` | FL-F1-02 | The saved `harness.yaml`, replayed in another folder with `--config`, gives the same files |
 
 ### The generation
 
@@ -138,6 +153,21 @@ A skip is reported by pytest with its reason, so a run on a machine without `pnp
 and never as passed.
 
 ## ⚙️ How it works
+
+### The setup under a pseudo-terminal
+
+`inits/` runs the installed `hscaffold` script as a child process, under a real pseudo-terminal:
+[`TerminalSession`](inits/terminal_session.py) opens the pair with `os.openpty()`, sets its size to 120 by 40, and reads
+the output with the control sequences removed. The test waits for a text with `expect`, answers with `send`, kills the
+process with `kill` to simulate a stop, and reads its exit code with `wait`. The environment drops the variables that
+change the output (`CI`, `NO_COLOR`, `TERM`, `COLUMNS`, `LINES`, `HOME`), sets its own, and points `HOME` to a temporary folder, so the setup writes nothing
+outside its test. [`conftest.py`](inits/conftest.py) holds the answers to each prompt of the wizard, and the fixtures.
+
+The suite skips, with a reason, when it cannot run:
+
+- on any system but Linux, the whole suite is skipped;
+- when `git` or `uv` is not on the `PATH`, each test is skipped, since the generation needs both;
+- when no `hscaffold` script is installed beside the Python of the environment, each test is skipped.
 
 ### The generation
 
@@ -260,6 +290,13 @@ e2e/
 │   ├── conftest.py           # The run, write_harness, harness_data and tree_of fixtures
 │   ├── test_replay_outcomes.py # TestReplayOutcomes: the bytes, the toolchain, the plain output and the second run
 │   └── test_replay_refusals.py # TestReplayRefusals: the refusals, the token and the project folder
+├── inits/                    # hscaffold init under a pseudo-terminal, from the screens to the resume
+│   ├── conftest.py           # The starter, the wizard answers and the skip rules
+│   ├── terminal_session.py   # TerminalSession: the child process on a pseudo-terminal
+│   ├── test_init_setup.py    # TestInitSetup: the screens in order and the saved harness.yaml
+│   ├── test_init_refusals.py # TestInitRefusals: no at the summary and Ctrl+C
+│   ├── test_init_resume.py   # TestInitResume: the killed setup and the finished one
+│   └── test_init_replay.py   # TestInitReplay: the replay of harness.yaml with --config
 ├── generations/              # The generation of a project, checked end to end
 │   ├── helpers.py            # write_config, roots, generate, run_command, require, tree
 │   ├── test_outcomes.py      # TestOutcomes: the plain output, the failures, the skips and the determinism
@@ -271,6 +308,7 @@ e2e/
 ## 🚀 Usage
 
 ```bash
+uv run pytest tests/e2e/inits -n 2
 uv run pytest tests/e2e/replays -n 2
 uv run pytest tests/e2e/generations -n 2
 uv run pytest tests/e2e/interviews -n 2
@@ -286,6 +324,10 @@ The folder is itself the test suite: its tests are the checks above. CI runs the
 are installed. Run one file at a time while developing:
 
 ```bash
+uv run pytest tests/e2e/inits/test_init_setup.py -n 2
+uv run pytest tests/e2e/inits/test_init_refusals.py -n 2
+uv run pytest tests/e2e/inits/test_init_resume.py -n 2
+uv run pytest tests/e2e/inits/test_init_replay.py -n 2
 uv run pytest tests/e2e/replays/test_replay_outcomes.py -n 2
 uv run pytest tests/e2e/replays/test_replay_refusals.py -n 2
 uv run pytest tests/e2e/generations/test_outcomes.py -n 2

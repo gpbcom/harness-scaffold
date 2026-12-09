@@ -18,11 +18,13 @@ from hscaffold.models.setup.steps.enums import SetupStepState
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
 from hscaffold.modules.setup.generations.generation import SetupGeneration
 from hscaffold.modules.setup.pack_sets.pack_set import PackSet
+from hscaffold.modules.setup.performers.performer import StepPerformer
 from hscaffold.modules.setup.plans.plan import SetupPlan
 from hscaffold.modules.setup.sequences.exceptions import SESetupSequenceStepFailed
 from hscaffold.modules.setup.states.state_file import SetupStateFile
 from hscaffold.terminal.consoles.console import TerminalConsole
 from hscaffold.terminal.modes.mode import ModeProbe
+from hscaffold.terminal.progress.progress import ProgressTracker
 
 NAME = "demo"
 CONFIG_TEXT = (
@@ -150,3 +152,16 @@ class TestSetupGeneration:
         rows: List[Tuple[str, str]] = self.generation(roots, output).next_commands(config)
         pack = PackSet().packs(config)[0]
         assert rows == [("uv sync && uv run pytest", f"check the {pack.describe().name} skeleton")]
+
+    def test_finish_shows_the_done_screen_and_returns_its_exit_code(
+        self, roots: ScopeRoots, output: io.StringIO
+    ) -> None:
+        config = self.write_config(roots)
+        generation = self.generation(roots, output)
+        performer = StepPerformer(
+            config, roots, "1.2.3", ProgressTracker(generation.console, 1, generation.clock), PackSet(), Toolset()
+        )
+        assert generation.finish(config, performer, generation.clock(), []) == ExitCode.SUCCESS
+        assert f"Setup finished: {NAME}" in output.getvalue()
+        assert generation.finish(config, performer, generation.clock(), [("check", "a problem")]) == ExitCode.FAILURE
+        assert "Setup finished with problems" in output.getvalue()

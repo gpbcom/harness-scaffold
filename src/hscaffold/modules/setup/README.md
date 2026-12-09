@@ -13,21 +13,20 @@
   <b>The setup module</b> starts a project on the harness. Its <b>setup wizard</b> runs <code>hscaffold init</code>: it
   checks the terminal, the machine and the folder, then asks the steps in order, and keeps every answer <b>in memory</b>.
   Its <b>summary</b> of every file it would write, and the confirmation that writes <b>one file</b>, <code>harness.yaml</code>,
-  only once the person confirms, are built here and wired into the command by T2.13. The module also holds the
+  only once the person confirms, are built here, and the command runs them. The module also holds the
   <b>requirements interview</b>, which reads the question
   <b>catalogue</b> and records every answer in <b>one file</b>, <code>docs/INTERVIEW.md</code>.
 </p>
 
 > [!NOTE]
-> **Status:** the wizard runs from the welcome screen to the modules step, and `hscaffold init` stops there. The summary
-> and the confirmation (T2.06) are built, [`SummaryConfirmation`](confirmations/confirmation.py) writes `harness.yaml` on
-> yes and nothing on no or an edit, but no code calls them yet: T2.13 wires them into `hscaffold init`, with the loop back
-> to the step to change. T2.09 builds the parts that make a setup resumable: the atomic writes, the state file
-> `.hscaffold/setup.json`, the step runner interface, the sequence that records each step, and the resume. No command
-> calls the resume yet. T2.07 builds the generation, [`SetupGeneration`](generations/generation.py), which plays the steps
+> **Status:** `hscaffold init` runs the whole setup: the wizard, the summary with its edit loop, and the confirmation
+> that saves [`harness.yaml`](confirmations/confirmation.py), then the generation (T2.13, see
+> [how it runs](#how-hscaffold-init-runs-from-start-to-finish)). T2.06 builds the summary and the confirmation. T2.09 builds the parts that make a setup resumable: the atomic writes, the state file
+> `.hscaffold/setup.json`, the step runner interface, the sequence that records each step, and the resume, which
+> `hscaffold init` calls first. T2.07 builds the generation, [`SetupGeneration`](generations/generation.py), which plays the steps
 > of the sequence and shows the done screen. T2.08 builds the replay from `--config harness.yaml`, [`SetupReplay`](replays/replay.py),
-> which [`SetupLaunch`](launches/launch.py) picks instead of the wizard. The wizard's wiring into the summary, and `--dry-run`,
-> come with their own tickets of phase P2, in the
+> which [`SetupLaunch`](launches/launch.py) picks instead of the wizard. T2.13 wires the wizard into the summary, the confirmation and the generation, and `--dry-run` comes with a
+> later ticket of phase P2, in the
 > [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The requirements interview is built by tickets T2.10
 > and T2.11, and its flow is described below. T2.12 adds the check and coverage report, the resume, the review and
 > confirmation, the revisit of a topic, and the carrying of the technical answers into `harness.yaml`. `Interview.dispatch`
@@ -48,7 +47,7 @@
 
 This folder holds the steps that run before the harness manages its files. Its first part is the setup wizard of
 `hscaffold init`: a flow of screens and questions that ends with the answers in memory. Its summary and confirmation
-are built beside it, and are not yet run by the command. Its second part is the requirements interview, whose data is read here and whose flow runs in
+are run by the command, which writes `harness.yaml` on yes. Its second part is the requirements interview, whose data is read here and whose flow runs in
 [`interviews/`](interviews/), started by `hscaffold interview`.
 
 The wizard is [`SetupWizard`](wizards/wizard.py). It reads the registry of the packs and the environment, asks through
@@ -159,6 +158,71 @@ and confirmed by [`SummaryConfirmation`](confirmations/confirmation.py). The fol
 
 ## ⚙️ How it works
 
+### How `hscaffold init` runs, from start to finish
+
+`hscaffold init` is one path through four parts. [`SetupLaunch`](launches/launch.py) decides which one runs, and the
+flowchart below is [FL-F1-01, set up an empty project](../../../../docs/specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md)
+with the resume branch of [UC-F1-09](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md):
+
+1. **Resume first.** [`SetupLaunch.launch()`](launches/launch.py) asks [`SetupInterruption`](interruptions/interruption.py)
+   to resume before any question and before the replay reads its file. When no setup state is found, it returns `None`
+   and the launch goes on.
+2. **Replay or wizard.** With `--config`, [`SetupReplay`](replays/replay.py) runs and asks no question. Without it,
+   [`InitFlow.init()`](init_flows/init_flow.py) runs the interactive setup.
+3. **Interrupted setup.** [`SetupResume`](resumes/resume.py) (T2.09) shows the steps and their states, asks
+   "Resume the setup?" in a terminal without `--config`, and gives the steps not done to the performer. The generation
+   of the resumed run ends with [`SetupGeneration.finish()`](generations/generation.py): the verification of the files,
+   then the done screen.
+4. **The wizard.** [`SetupWizard`](wizards/wizard.py) asks the steps and keeps the answers in memory. Then
+   [`WizardConfiguration`](configurations/configuration.py) builds the configuration, and [`SetupPreview`](previews/preview.py)
+   builds the summary. [`SummaryConfirmation`](confirmations/confirmation.py) asks "Write these files?": on `e` the
+   flow runs the step that was chosen and shows the summary again, on `n` nothing is written, and on `y` `harness.yaml`
+   is saved and [`SetupGeneration.generate()`](generations/generation.py) writes the files, one step at a time.
+
+```mermaid
+flowchart TD
+    A["hscaffold init"] --> L["SetupLaunch.launch"]
+    L --> R{"SetupInterruption: a setup state?"}
+    R -- "Yes, refused: harness.yaml changed or damaged" --> X1["Exit 1, name the file, nothing written"]
+    R -- "Yes" --> RS{"SetupResume: resume? Asked only in a terminal without --config"}
+    RS -- "No" --> X0["Exit 0, nothing changed"]
+    RS -- "Yes, or with --config" --> G
+    R -- "No" --> C{"--config given?"}
+    C -- "Yes" --> P["SetupReplay: no question, exit 2 on a refusal"]
+    C -- "No" --> W["Welcome, machine check, folder check and the steps"]
+    W -- "Refused, or no terminal" --> X2["Exit 1 or 2, folder unchanged"]
+    W -- "Ctrl+C" --> X3["Exit 130, nothing written"]
+    W --> S["WizardConfiguration and SetupPreview: the summary"]
+    S --> SC{"SummaryConfirmation: write these files?"}
+    SC -- "e: edit a step" --> E["Run the chosen step"]
+    E --> S
+    SC -- "n" --> X0
+    SC -- "Ctrl+C" --> X3
+    SC -- "y" --> H["Save harness.yaml and the setup state"]
+    H --> G["SetupGeneration: each step, with a progress bar"]
+    G -- "Ctrl+C" --> X4["Exit 130, finished steps kept, resumed by the next run"]
+    G -- "A step fails" --> X5["Exit 1, the cause shown, resumed by the next run"]
+    G --> V{"Verification problems?"}
+    V -- "Yes" --> X6["Exit 1, files kept"]
+    V -- "No" --> D["Done and next steps, exit 0"]
+```
+
+The rules that hold along it: nothing is written before the summary is confirmed
+([BR-F1-01](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)),
+and each step can run again and skips what is done
+([BR-F1-05](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
+The command creates the harness and the skeleton ([D10](../../../../docs/specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md)),
+and its wizard and configuration file follow [D12](../../../../docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
+
+**Exit codes.** The command ends with one of four codes, the values of [`ExitCode`](../../exceptions/enums.py):
+
+| Code | Name | When |
+| --- | --- | --- |
+| `0` | `SUCCESS` | The setup is done, or the person answers no at the summary and nothing is written |
+| `1` | `FAILURE` | A refused machine, folder or pack, a refused resume, a failed step, or a verification problem with the files kept |
+| `2` | `USAGE` | An invalid input, such as no terminal, an invalid answer or a replay that refuses its file |
+| `130` | `CANCELLED` | Ctrl+C before the summary is confirmed, or during the generation, with the finished steps kept |
+
 The wizard runs in the order of [`SetupWizard.init()`](wizards/wizard.py). Each stage stops the flow on a refusal, and
 Ctrl+C at any point ends it with the cancelled line and no file written. `SetupWizard.init()` ends after the steps, with
 the answers in memory.
@@ -178,8 +242,8 @@ flowchart TD
     steps --> mem[(WizardAnswers in memory)]
 ```
 
-The summary and the confirmation are a separate flow, which starts from the answers in memory. No code calls it yet:
-T2.13 calls it from `hscaffold init`, and sends the person back to the step to change.
+The summary and the confirmation are a separate flow, which starts from the answers in memory.
+[`InitFlow.confirm()`](init_flows/init_flow.py) calls it from `hscaffold init`, and sends the person back to the step to change.
 
 ```mermaid
 flowchart TD
@@ -218,9 +282,9 @@ flowchart TD
    - [`AiToolStep`](ai_tools/ai_tool_step.py): the AI coding tools and their scope.
    - [`ModuleStep`](modules/module_step.py): the modules this version builds.
 8. **Keep the answers in memory.** Each step returns new answers, and the wizard holds the last ones in its
-   `answers` attribute. Nothing is written yet, and `init` ends here.
+   `answers` attribute. Nothing is written yet, and `SetupWizard.init()` ends here, with the answers in memory; `InitFlow` goes on to the summary.
 
-The summary and the confirmation, built by T2.06 and called by T2.13, run on those answers:
+The summary and the confirmation, built by T2.06 and called by `InitFlow.confirm()`, run on those answers:
 
 9. **Build the summary.** [`SummaryBuilder`](summaries/summary_builder.py) writes one answer line per key of `harness.yaml`,
    lists the files of each language pack ([`pack_group()`](summaries/summary_builder.py)) and each AI coding tool
@@ -607,6 +671,11 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/modules/set
 setup/
 ├── README.md                 # This page
 ├── __init__.py
+├── configurations/           # WizardConfiguration: builds harness.yaml's configuration from the wizard answers
+├── init_flows/               # InitFlow: the whole interactive hscaffold init, from the wizard to the done screen
+├── interruptions/            # SetupInterruption: resumes an interrupted setup, ending with the done screen
+├── launches/                 # SetupLaunch: resumes first, then runs InitFlow or the replay
+├── previews/                 # SetupPreview: builds the summary of the answers
 ├── interview_file.py         # InterviewFile: reads one YAML file of the interview into its model
 ├── ai_tools/                 # AiToolStep: the AI coding tools and their scope
 ├── atomic_writes/            # AtomicWrite: a write through a temporary name and a rename, and the leftovers
@@ -662,12 +731,11 @@ hscaffold interview --topic FT-09 # revisits one topic after a change, needs a t
 `--review` confirms the record and `--topic <id>` shows one topic for a revisit. The four options reach dispatch from
 `InterviewCommand`, which holds no logic.
 
-`hscaffold init` runs from an interactive terminal. It asks the steps and keeps the answers in memory, and it writes
-nothing yet: the summary and the confirmation that writes `harness.yaml` are built, and T2.13 makes the command call
-them. `hscaffold init --config harness.yaml` replays a saved setup from the folder that holds the file: it asks nothing, prints
+`hscaffold init` runs from an interactive terminal. It asks the steps, shows the summary, writes `harness.yaml` on
+confirmation and generates the project. `hscaffold init --config harness.yaml` replays a saved setup from the folder that holds the file: it asks nothing, prints
 the summary and generates the project, and it exits with code 2 on a refused file. The skeleton and the harness are
-generated by `SetupGeneration`, which the replay calls and the wizard does not yet. The command class is in [`commands/`](../../commands/README.md)
-and calls the wizard, so it holds no logic.
+generated by `SetupGeneration`, which the replay calls, and which `InitFlow.init()` calls once the summary is confirmed. The command class is in [`commands/`](../../commands/README.md)
+and calls `SetupLaunch`, so it holds no logic.
 
 ## ✅ Testing
 

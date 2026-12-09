@@ -1,0 +1,50 @@
+from __future__ import annotations
+
+import shutil
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from hscaffold.config.harness_config_file import HarnessConfigFile
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.lifecycle.roots.roots import ScopeRoots
+from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
+from hscaffold.modules.setup.pack_sets.pack_set import PackSet
+from hscaffold.modules.setup.plans.plan import SetupPlan
+from hscaffold.modules.setup.sequences.sequence import SetupSequence
+from hscaffold.modules.setup.states.state_file import SetupStateFile
+from tests.setup.interruptions.stand_in_runner import StandInRunner
+
+needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="Git is not installed")
+
+
+@pytest.fixture
+def roots(tmp_path: Path) -> ScopeRoots:
+    return ScopeRoots(project=tmp_path / "project", home=tmp_path / "home")
+
+
+@pytest.fixture
+def config() -> HarnessConfig:
+    return HarnessConfig.model_validate(
+        {
+            "project": {"name": "demo"},
+            "languages": [],
+            "git": {"host": "plain"},
+            "project-management": {"tool": "none"},
+            "ai-tools": [{"id": "claude-code", "scope": "project"}],
+        }
+    )
+
+
+@pytest.fixture
+def interrupted(roots: ScopeRoots, config: HarnessConfig) -> Path:
+    """A project whose setup stopped after its first step."""
+    roots.project.mkdir(parents=True)
+    HarnessConfigFile().write(config, roots.project / "harness.yaml")
+    steps = SetupPlan(PackSet(), Toolset()).steps(config)
+    state = SetupSequence(roots.project, StandInRunner()).begin(steps, "0.1.0")
+    now = datetime.now(UTC)
+    first = state.ordered_steps()[0].as_pending().as_running(now).as_done(now)
+    SetupStateFile().save(state.with_step(first), roots.project)
+    return roots.project

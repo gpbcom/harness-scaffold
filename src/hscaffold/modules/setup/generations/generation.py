@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import time
 from logging import Logger, getLogger
-from typing import Callable, ClassVar, List, Optional, Tuple
+from typing import Callable, ClassVar, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.config.harness_config_file import HarnessConfigFile
@@ -121,6 +121,40 @@ class SetupGeneration:
         self.logger.debug("Listed the key files of %d AI tools.", len(rows))
         return rows
 
+    def finish(
+        self,
+        config: HarnessConfig,
+        performer: StepPerformer,
+        started: float,
+        problems: Sequence[Tuple[str, str]],
+    ) -> ExitCode:
+        """Show the done screen of a generation, fresh or resumed.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            performer (StepPerformer): The performer that ran the steps.
+            started (float): The time the generation started, from ``clock``.
+            problems (Sequence[Tuple[str, str]]): The problems the verification found.
+
+        Returns:
+            ExitCode: ``SUCCESS``, or ``FAILURE`` when there are problems.
+        """
+        skipped = list(performer.skipped)
+        if config.project_management.tool != ProjectManagementTool.NONE:
+            skipped.append((config.project_management.tool.value, StepPerformer.ADAPTER_UNAVAILABLE))
+        code = CompletionScreen(self.console).show(
+            project=config.project.name,
+            project_root=self.roots.project,
+            written=performer.written,
+            seconds=self.clock() - started,
+            skipped=skipped,
+            files=self.key_files(config),
+            commands=self.next_commands(config),
+            problems=list(problems),
+        )
+        self.logger.debug("Showed the done screen of %s.", config.project.name)
+        return code
+
     def generate(self) -> ExitCode:
         """Generate the project and show the done screen.
 
@@ -148,18 +182,6 @@ class SetupGeneration:
         problems: List[Tuple[str, str]] = []
         if performer.diagnostic is not None:
             problems = performer.verification.problems(performer.diagnostic)
-        skipped = list(performer.skipped)
-        if config.project_management.tool != ProjectManagementTool.NONE:
-            skipped.append((config.project_management.tool.value, StepPerformer.ADAPTER_UNAVAILABLE))
-        code = CompletionScreen(self.console).show(
-            project=config.project.name,
-            project_root=self.roots.project,
-            written=performer.written,
-            seconds=self.clock() - start,
-            skipped=skipped,
-            files=self.key_files(config),
-            commands=self.next_commands(config),
-            problems=problems,
-        )
+        code = self.finish(config, performer, start, problems)
         self.logger.info("Generated the project %s.", config.project.name)
         return code

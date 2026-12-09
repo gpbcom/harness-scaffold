@@ -7,12 +7,14 @@ from typing import Optional
 
 # First-party imports
 from hscaffold.exceptions.enums import ExitCode
+from hscaffold.models.lifecycle.roots.roots import ScopeRoots
+from hscaffold.modules.setup.init_flows.init_flow import InitFlow
+from hscaffold.modules.setup.interruptions.interruption import SetupInterruption
 from hscaffold.modules.setup.replays.replay import SetupReplay
-from hscaffold.modules.setup.wizards.wizard import SetupWizard
 
 
 class SetupLaunch:
-    """The start of ``hscaffold init``: the wizard, or the replay when a configuration file is given.
+    """The start of ``hscaffold init``: the resume, the setup flow, or the replay when a configuration file is given.
 
     Attributes:
         folder (Path): The project folder.
@@ -50,17 +52,27 @@ class SetupLaunch:
     ############################
 
     def launch(self) -> ExitCode:
-        """Start the wizard, or the replay when a configuration file is given.
+        """Resume an interrupted setup, else start the whole setup, or the replay with a configuration file.
 
         Returns:
-            ExitCode: The exit code of the wizard or of the replay.
+            ExitCode: The exit code of the resume, of the setup flow or of the replay.
 
         Notes:
-            - The exceptions of the wizard and of the replay pass unchanged.
+            - An interrupted setup is resumed first, before any question and before the replay reads its file.
+            - Without a configuration file, ``InitFlow`` runs the whole interactive setup, and a Ctrl+C there
+              ends with exit code 130.
+            - The exceptions of the resume, the flow and the replay pass unchanged.
         """
-        if self.config_path is None:
-            self.logger.debug("No configuration file: starting the wizard in %s.", self.folder)
-            return SetupWizard(self.folder, self.version).init()
-        self.logger.debug("Configuration file %s: starting the replay in %s.", self.config_path, self.folder)
         engine_version = self.version if self.version else None
+        roots = ScopeRoots(project=self.folder.resolve(), home=Path.home())
+        code = SetupInterruption(
+            roots, engine_version=engine_version, config_given=self.config_path is not None
+        ).resume()
+        if code is not None:
+            self.logger.debug("Interrupted setup in %s: resumed.", self.folder)
+            return code
+        if self.config_path is None:
+            self.logger.debug("No configuration file: starting the setup flow in %s.", self.folder)
+            return InitFlow(self.folder, self.version).init()
+        self.logger.debug("Configuration file %s: starting the replay in %s.", self.config_path, self.folder)
         return SetupReplay(self.folder, self.config_path, engine_version=engine_version).replay()

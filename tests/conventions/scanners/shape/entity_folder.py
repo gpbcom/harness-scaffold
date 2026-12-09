@@ -22,7 +22,7 @@ class EntityFolderScanner(RuleScanner):
     def _singular(self, name: str) -> str:
         if name.endswith("ies"):
             return f"{name[:-3]}y"
-        if name.endswith(("sses", "statuses")):
+        if name.endswith(("sses", "statuses", "ches")):
             return name[:-2]
         if name.endswith("s") and not name.endswith("ss"):
             return name[:-1]

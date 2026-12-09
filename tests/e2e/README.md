@@ -11,15 +11,17 @@
   <b>The end-to-end tests</b> run the product as a user does. They run a whole <b>generation</b> of <code>hscaffold init</code>
   on a temporary folder and check the project it writes, and they run the <b>interview</b> of <code>hscaffold</code> on a
   project and check the record it keeps: which topics are settled, what a revisit changes, and what a resume or a
-  scripted run does with the answers. They run the real steps, with no stand-in for the generation or the interview.
+  scripted run does with the answers. They also <b>replay</b> a <code>harness.yaml</code> through the installed
+  <code>hscaffold</code> script, with no terminal, and check the bytes, the refusals and the second run. They run the real
+  steps, with no stand-in for the generation or the interview.
 </p>
 
 > [!NOTE]
 > **Status:** `generations/` checks the generation that [`SetupGeneration`](../../src/hscaffold/modules/setup/generations/generation.py)
 > runs (T2.07). `interviews/` checks the interview flow of F11, the pause, the review, the revisit and the scripted keys
-> (T2.12). The checks of Windows, macOS and Linux are judged by CI, not by the machine that writes the tests. No command
-> calls the generation or the interview yet, so these tests call them directly, except the two command checks of the
-> interview, which run the `hscaffold` script.
+> (T2.12). `replays/` checks the replay of a `harness.yaml` through the `hscaffold` script (T2.08). The checks of Windows,
+> macOS and Linux are judged by CI, not by the machine that writes the tests. The generation and the interview are called
+> directly, except the two command checks of the interview and every replay, which run the `hscaffold` script.
 
 ## 📑 Table of contents
 
@@ -39,7 +41,9 @@ the test reads what it wrote; an interview writes its record in a project, and t
 the command that reports it. The tests of each module sit beside its code, in `tests/`; the tests here cross several
 modules at once, so they live apart. Each file of `generations/` is one class, `TestOutcomes` or `TestToolchains`, and
 each runs one generation per test. `interviews/` holds one class, `TestInterviewFlow`, whose tests each run one step of
-the interview on its own project.
+the interview on its own project. `replays/` runs the installed `hscaffold` script, with no terminal, on a
+`harness.yaml`: its `conftest.py` provides the runner, the file writer and the folder reader, and each of its two files
+holds one class, `TestReplayOutcomes` or `TestReplayRefusals`.
 
 The folder is specified by [02-functional](../../docs/specs/02-functional/README.md). The generation is the use case
 [UC-F1-07](../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
@@ -50,6 +54,10 @@ and the use cases
 [UC-F11-04](../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md),
 [UC-F11-05](../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)
 and [UC-F11-06](../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md).
+The replay is specified by the use case
+[UC-F1-08](../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), its flow
+[FL-F1-02](../../docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md), and the measure of
+[reliability and repeatability](../../docs/specs/05-non-functional/reliability-and-repeatability.md#measure).
 The folder is filled from P2 of the [roadmap](../../docs/specs/00-vision/roadmap/README.md) on.
 
 ## 💼 Business logic
@@ -89,6 +97,28 @@ Each test proves one point of the flow:
 | `test_a_record_with_every_topic_settled_has_no_next_question` | Once every topic is settled, a resume has no question left to ask | UC-F11-04 |
 | `test_a_confirmed_record_revisited_keeps_the_old_answer_and_returns_to_review` | A revisit of a confirmed answer replaces it, keeps the old answer in its history, and sends the record back to review | UC-F11-06 |
 | `test_a_scripted_interview_carries_its_keys_and_the_wizard_does_not_ask_them` | The keys of a scripted interview (`languages`, `git.host`) are written to `harness.yaml`, and the setup wizard skips the questions they answer, marking them `[from the interview]` | BR-F11-07 |
+
+### The replay
+
+The replay is the use case of a setup written by hand or by a previous run, run again on another machine or in CI. The
+acceptance criteria 1 to 7 of [T2.08](../../docs/tickets/T2.08/TICKET.md) are the business checks, each run through the
+installed `hscaffold` script, with no terminal. The tests of `replays/` check them:
+
+| Criterion | What it says | Test |
+| --- | --- | --- |
+| 1 | Two folders replayed from the same `harness.yaml` hold the same bytes | `TestReplayOutcomes.test_the_same_file_replayed_in_two_folders_gives_the_same_bytes` |
+| 2 | A language entry `{id, toolchain}` gives the skeleton of the named toolchain | `TestReplayOutcomes.test_a_poetry_language_entry_gives_the_poetry_skeleton` |
+| 3 | With no terminal, the output is plain and no question is asked | `TestReplayOutcomes.test_a_run_without_a_terminal_prints_plain_output_and_asks_nothing` |
+| 4 | An invalid file exits with code 2, names the field, and leaves the folder as it was | `TestReplayRefusals.test_an_invalid_file_exits_2_names_the_field_and_leaves_the_folder_as_it_was` |
+| 5 | A file holding a token is refused with code 2, the field is named and the token is never printed | `TestReplayRefusals.test_a_file_holding_a_token_exits_2_names_the_field_and_never_prints_the_token` |
+| 6 | A folder that holds a project exits with code 1, names the folder and changes nothing | `TestReplayRefusals.test_a_folder_that_holds_a_project_exits_1_and_names_the_folder` |
+| 7 | A second run in the same folder changes no file and is not an error | `TestReplayOutcomes.test_a_second_run_in_the_same_folder_changes_no_file` |
+
+A further check, `TestReplayRefusals.test_a_config_path_in_another_folder_exits_2`, covers a `--config` path that points
+outside the folder of the command.
+
+The byte-for-byte equality of criterion 1 is judged by CI on Windows and macOS, as well as on Linux, because CI runs the
+same tests on each platform.
 
 ### Commands skipped when their tool is missing
 
@@ -140,6 +170,35 @@ flowchart TD
    compared byte for byte, as the determinism check does.
 
 The folders are the temporary ones of pytest, under its own `tmp_path`.
+
+### The replay
+
+Each test of `replays/` runs the `hscaffold` script in a folder of its own, from the `run` fixture of
+[`replays/conftest.py`](replays/conftest.py). The runner gives the process a home folder of its own, removes `NO_COLOR`
+from the environment, and closes its standard input, so that no question can wait for an answer.
+
+```mermaid
+flowchart TD
+    test[Test in TestReplayOutcomes or TestReplayRefusals] --> write[write_harness: harness.yaml in the folder]
+    write --> run[run: hscaffold init --config harness.yaml, no terminal]
+    run --> code{Exit code}
+    code -- 0 --> same[tree_of: the bytes of every file]
+    code -- 2 --> refused[Refusal: field named, folder unchanged]
+    code -- 1 --> project[Folder holds a project: named, folder unchanged]
+    same --> compare[Two folders, or a second run, compared]
+```
+
+1. **Write the file.** [`write_harness`](replays/conftest.py) writes a valid `harness.yaml` with
+   [`HarnessConfigFile`](../../src/hscaffold/config/harness_config_file.py), or the raw data a test gives it, such as an
+   invalid value or a token.
+2. **Run the script.** [`run`](replays/conftest.py) calls the console script found beside the interpreter, and returns
+   its exit code, its standard output and its standard error.
+3. **Check the exit code.** Code 0 is a replay that wrote the project, 2 is a refused file, and 1 is a folder that already
+   holds a project. A refusal is checked for the field it names and for the absence of any token in its output.
+4. **Compare the folders.** [`tree_of`](replays/conftest.py) reads every file of a folder, without its `.git` folder, so
+   that two replays, or a replay and its second run, are compared byte for byte.
+
+The temporary folders are the ones of pytest, and the git check of each test skips the test when `git` is not on the `PATH`.
 
 ### The interview
 
@@ -197,6 +256,10 @@ python3 .claude/scripts/docs/readmes.py graph --folder tests/e2e
 ```text
 e2e/
 ├── README.md                 # This page
+├── replays/                  # The replay of a harness.yaml through the hscaffold script
+│   ├── conftest.py           # The run, write_harness, harness_data and tree_of fixtures
+│   ├── test_replay_outcomes.py # TestReplayOutcomes: the bytes, the toolchain, the plain output and the second run
+│   └── test_replay_refusals.py # TestReplayRefusals: the refusals, the token and the project folder
 ├── generations/              # The generation of a project, checked end to end
 │   ├── helpers.py            # write_config, roots, generate, run_command, require, tree
 │   ├── test_outcomes.py      # TestOutcomes: the plain output, the failures, the skips and the determinism
@@ -208,12 +271,14 @@ e2e/
 ## 🚀 Usage
 
 ```bash
+uv run pytest tests/e2e/replays -n 2
 uv run pytest tests/e2e/generations -n 2
 uv run pytest tests/e2e/interviews -n 2
 ```
 
 The tests run from the repository root, with the environment of `uv sync`. A test that needs a missing tool is skipped.
-The interview tests need the `hscaffold` script of the environment, because two of them run it.
+The replay tests, and the two interview tests that run the script, need the `hscaffold` script of the environment. The
+replay suite skips every test when `git` is not on the `PATH`.
 
 ## ✅ Testing
 
@@ -221,6 +286,8 @@ The folder is itself the test suite: its tests are the checks above. CI runs the
 are installed. Run one file at a time while developing:
 
 ```bash
+uv run pytest tests/e2e/replays/test_replay_outcomes.py -n 2
+uv run pytest tests/e2e/replays/test_replay_refusals.py -n 2
 uv run pytest tests/e2e/generations/test_outcomes.py -n 2
 uv run pytest tests/e2e/generations/test_toolchains.py -n 2
 uv run pytest tests/e2e/interviews -n 2
@@ -232,7 +299,10 @@ uv run pytest tests/e2e/interviews -n 2
 - [F11, the requirements interview](../../docs/specs/02-functional/f11-requirements-interview/README.md), with its
   [business rules](../../docs/specs/02-functional/f11-requirements-interview/business-rules/) and
   [use cases](../../docs/specs/02-functional/f11-requirements-interview/use-cases/).
+- [UC-F1-08, the replay of a setup from `harness.yaml`](../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md),
+  [FL-F1-02, the replay in CI](../../docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md) and
+  [reliability and repeatability](../../docs/specs/05-non-functional/reliability-and-repeatability.md#measure).
 - [The setup module](../../src/hscaffold/modules/setup/README.md), which holds the generation and the interview the tests run.
-- [T2.07, the generation with progress bars](../../docs/tickets/T2.07/TICKET.md) and [T2.12, the interview flow](../../docs/tickets/T2.12/TICKET.md).
+- [T2.07, the generation with progress bars](../../docs/tickets/T2.07/TICKET.md), [T2.08, the replay](../../docs/tickets/T2.08/TICKET.md) and [T2.12, the interview flow](../../docs/tickets/T2.12/TICKET.md).
 
 <p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

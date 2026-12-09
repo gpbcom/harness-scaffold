@@ -20,7 +20,8 @@
 > sub-commands `upgrade`, `uninstall` and `doctor` are registered by `HscaffoldCommand.application()`, and their
 > modules are in [`modules/lifecycle/`](../modules/lifecycle/README.md). The sub-command `interview`, built by
 > T2.11, starts the requirements interview of [`modules/setup/`](../modules/setup/README.md). The sub-command `init`,
-> built by T2.05, starts the setup wizard of the same module. The sub-commands `adopt`, `spec`, `rule`, `ticket`,
+> built by T2.05, starts the setup wizard of the same module, and its `--config` option, built by T2.08, replays a
+> saved `harness.yaml` with no question. The sub-commands `adopt`, `spec`, `rule`, `ticket`,
 > `board`, `release`, `qa` and `hook` come in later phases of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
@@ -60,6 +61,7 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 | Diagnose an installation, drift included | [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 | Set up a new project, from the welcome screen to the modules step | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
+| Replay a saved setup with `--config harness.yaml`, asking no question | [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md), [UC-F1-08](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), [BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md) |
 | Non-interactive mode asks nothing, and a folder that holds a project is refused | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md), [BR-F1-04](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md) |
 | Start the requirements interview from the command line | [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
 | Resume, review or revisit an interview, and report its coverage | [UC-F11-04](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md), [UC-F11-05](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md), [UC-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md), [S-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md) |
@@ -107,7 +109,9 @@ flowchart LR
     app --> uninstall[UninstallCommand.uninstall]
     app --> doctor[DoctorCommand.doctor]
     app --> initcmd[InitCommand.init]
-    initcmd --> wizard[SetupWizard.init in modules/setup/wizards]
+    initcmd --> launch[SetupLaunch.launch in modules/setup/launches]
+    launch -->|no --config| wizard[SetupWizard.init in modules/setup/wizards]
+    launch -->|--config FILE| replay[SetupReplay.replay in modules/setup/replays]
     app --> interview[InterviewCommand.interview]
     interview --> dispatch[Interview.dispatch]
     dispatch --> interviewmod[modules/setup/interviews]
@@ -166,15 +170,21 @@ flowchart LR
 
    A non-interactive run that needs an answer exits with `1` (UC-F3-01 A4, UC-F3-06 A4), and follows [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
 9. **The init command.** [`InitCommand`](init/init.py) subclasses `LifecycleCommand`, takes one optional argument,
-   `FOLDER` (the current folder when omitted), and has the method `init`, which calls `SetupWizard` in
-   [`modules/setup/wizards/`](../modules/setup/wizards/wizard.py) with the folder and the version, then `_leave()` ends
-   the command with the code the wizard returns. The command holds no logic: the terminal check, the folder check, the
-   six steps and the Ctrl+C handling are all in the wizard. Its exit codes are those of the wizard and of the errors it
-   raises:
-   - `0`: every step is answered, and the wizard ends at the modules step;
-   - `1`: a folder that holds a project or a finished setup, a missing Git, or an unwritable folder;
-   - `2`: no terminal to ask on, or an invalid interview answer;
-   - `130`: the person pressed Ctrl+C, and nothing was written.
+   `FOLDER` (the current folder when omitted), and the option `--config FILE`. Its method `init` calls `SetupLaunch` in
+   [`modules/setup/launches/`](../modules/setup/launches/launch.py) with the folder, the file and the version, then
+   `_leave()` ends the command with the code the launch returns. `SetupLaunch.launch` picks the path: without
+   `--config` it runs `SetupWizard` in [`modules/setup/wizards/`](../modules/setup/wizards/wizard.py), and with
+   `--config` it runs `SetupReplay` in [`modules/setup/replays/`](../modules/setup/replays/replay.py), which asks no
+   question ([BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)),
+   with or without a terminal. The command holds no logic: the terminal check, the folder check, the steps and the
+   Ctrl+C handling are all in the modules. Its exit codes are:
+   - `0`: a healthy replay, or a folder already set up from the file; for the wizard, every step is answered and the
+     wizard ends at the modules step;
+   - `1`: a folder that holds a project, or a generation with problems (a missing Git, or an unwritable folder for the
+     wizard);
+   - `2`: a refused file (missing, not YAML, an unknown key or an invalid value), or, for the wizard, no terminal to ask on
+     or an invalid interview answer;
+   - `130`: the person pressed Ctrl+C in the wizard, and nothing was written.
 
    The wizard writes no file yet: the summary and `harness.yaml` come with the next tickets of the setup.
 10. **The interview.** [`InterviewCommand`](interviews/interview.py) subclasses `LifecycleCommand` and takes five
@@ -244,6 +254,7 @@ uv run hscaffold upgrade --scope project --dry-run
 uv run hscaffold uninstall --scope global --yes --purge-overrides
 uv run hscaffold doctor --drift-only
 uv run hscaffold init ./my-project
+uv run hscaffold init --config harness.yaml
 uv run hscaffold interview --tool claude-code
 uv run hscaffold interview --report
 uv run hscaffold interview --resume
@@ -283,7 +294,9 @@ command and the version reader, and run `--version` and `--help` twice to check 
 ## 📖 Related documentation
 
 - [modules/lifecycle](../modules/lifecycle/README.md), the modules that the three lifecycle commands call.
-- [modules/setup](../modules/setup/README.md), the setup wizard that `hscaffold init` starts, with
+- [modules/setup](../modules/setup/README.md), the setup launch, wizard and replay that `hscaffold init` starts, with
+  [UC-F1-08](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md)
+  for `--config`, and
   [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md), and the
   requirements interview that `hscaffold interview` starts, with
   [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)

@@ -25,8 +25,9 @@
 > to the step to change. T2.09 builds the parts that make a setup resumable: the atomic writes, the state file
 > `.hscaffold/setup.json`, the step runner interface, the sequence that records each step, and the resume. No command
 > calls the resume yet. T2.07 builds the generation, [`SetupGeneration`](generations/generation.py), which plays the steps
-> of the sequence and shows the done screen; no command calls it yet. The wizard, the summary, and the replay from
-> `--config harness.yaml` and `--dry-run` come with their own tickets of phase P2, in the
+> of the sequence and shows the done screen. T2.08 builds the replay from `--config harness.yaml`, [`SetupReplay`](replays/replay.py),
+> which [`SetupLaunch`](launches/launch.py) picks instead of the wizard. The wizard's wiring into the summary, and `--dry-run`,
+> come with their own tickets of phase P2, in the
 > [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The requirements interview is built by tickets T2.10
 > and T2.11, and its flow is described below. T2.12 adds the check and coverage report, the resume, the review and
 > confirmation, the revisit of a topic, and the carrying of the technical answers into `harness.yaml`. `Interview.dispatch`
@@ -61,6 +62,11 @@ prints its coverage, [`InterviewResume`](interviews/resumes/interview_resume.py)
 revisits one topic after a change. [`InterviewKeyCarrier`](interviews/keys/interview_key_carrier.py) carries the technical
 answers into `harness.yaml`, where the wizard reads them. [`Interview.dispatch()`](interviews/interview.py) starts the mode asked for.
 
+The replay is the other way into `hscaffold init`. Given `--config harness.yaml`, [`SetupLaunch`](launches/launch.py)
+starts [`SetupReplay`](replays/replay.py), which reads the file, checks it and generates the project without a question.
+It is the setup of [UC-F1-08](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md),
+run in CI by [FL-F1-02](../../../../docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md).
+
 The summary is built by [`SummaryBuilder`](summaries/summary_builder.py), shown by [`SummaryScreen`](summaries/screens/summary_screen.py),
 and confirmed by [`SummaryConfirmation`](confirmations/confirmation.py). The folder sits in the `hscaffold` package of the
 [repository layout](../../../../docs/specs/03-technical/repository-layout.md), with its command under
@@ -68,6 +74,8 @@ and confirmed by [`SummaryConfirmation`](confirmations/confirmation.py). The fol
 
 | Delivers | Specification |
 | --- | --- |
+| Replay a setup from `harness.yaml`, asking no question | [UC-F1-08](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), [FL-F1-02](../../../../docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md), [BR-F1-03](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md) |
+| The file of the replay is validated, and its answers are checked against the registry | [I-T01-02](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md), [D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) |
 | Start the setup wizard: the welcome screen, the machine check and the folder check | [UC-F1-01](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md), [S-F1-01](../../../../docs/specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md) |
 | Choose the languages, and the toolchain of a pack that declares several | [UC-F1-02](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md), [D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) |
 | Choose the git host and the project management tool | [UC-F1-03](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md) |
@@ -98,6 +106,13 @@ and confirmed by [`SummaryConfirmation`](confirmations/confirmation.py). The fol
   A non-default toolchain is saved as `{id, toolchain}`, and the default is left out of the file.
 - **No credential is kept as a project setting.** A value typed as a setting that looks like a credential is spotted,
   and it is never written or logged ([BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+- **A replay asks no question.** The file is the confirmation, so the summary is printed and the generation starts without
+  a prompt, with or without a terminal ([BR-F1-03](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)).
+- **A replay checks the file before it writes.** A credential-like value is refused, every name is checked against the
+  registry, and a folder that holds a project is refused
+  ([BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md),
+  [BR-F1-04](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md)).
+  A folder that is already set up is reported with exit code 0, and nothing is written.
 - **Two sources cannot claim one file.** The summary finds every path claimed by two or more sources, and the confirmation
   sends the person back to the step that claimed it, without writing anything.
 - **A folder that holds a project is refused before any question.** The folder check names the folder and stops the
@@ -222,6 +237,57 @@ The summary and the confirmation, built by T2.06 and called by T2.13, run on tho
     - **y** writes `harness.yaml` through [`HarnessConfigFile`](../../config/harness_config_file.py), with each non-default
       toolchain as `{id, toolchain}`. The write is atomic, and a credential or an unwritable folder raises before anything
       is left behind.
+
+### The replay from harness.yaml
+
+`hscaffold init --config harness.yaml` never reaches the wizard. [`SetupLaunch.launch()`](launches/launch.py) picks the
+replay when a file is given, and [`SetupReplay.replay()`](replays/replay.py) runs the order below. Every refusal stops
+the replay before any file is written.
+
+```mermaid
+flowchart TD
+    launch([hscaffold init --config harness.yaml]) --> pick{Configuration file given?}
+    pick -- no --> wizard[SetupWizard: the wizard]
+    pick -- yes --> load[SetupReplay: load harness.yaml]
+    load -- not the folder's file --> stop1[SESetupReplayConfigElsewhereError: exit 2]
+    load -- unreadable --> stop6[SESetupReplayFileError: exit 2]
+    load -- invalid or missing key --> stop7[SEInvalidHarnessConfigException: exit 2]
+    load -- valid --> cred[CredentialScan: a token-like value?]
+    cred -- yes --> stop2[SESetupReplayCredentialError: exit 2]
+    cred -- no --> names[RegistryCheck: languages and AI tools in the registry, toolchains declared?]
+    names -- unknown language or AI tool --> stop3[SESetupReplayUnknownNameError: exit 2]
+    names -- unknown toolchain --> stop8[SELanguageConfigUnknownToolchain: exit 2]
+    names -- known --> folder[FolderCheck: project or finished setup?]
+    folder -- finished --> done0[Already set up: exit 0, nothing written]
+    folder -- project --> stop4[SESetupFolderHoldsProjectError: exit 1]
+    folder -- free --> summary[UnattendedSummary: the summary, no question]
+    summary -- clash --> stop5[SESetupReplayClashError: exit 2]
+    summary -- no clash --> gen[SetupGeneration: skeleton and harness]
+    gen --> done1[Done screen: exit 0]
+```
+
+1. **Load the file.** [`HarnessConfigFile`](../../config/harness_config_file.py) reads and validates `harness.yaml`, and
+   every key is checked ([I-T01-02](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
+   The file must be the folder's own `harness.yaml`. Any other file is refused with `SESetupReplayConfigElsewhereError`.
+   Only an unreadable file (`SEHarnessFileError`) is wrapped into `SESetupReplayFileError`. An invalid or missing key
+   stays the model's `SEInvalidHarnessConfigException`, which also exits with code 2.
+2. **Scan for credentials.** [`CredentialScan`](credential_scans/credential_scan.py) refuses a token-like value in any
+   field, and names it, without logging the value ([BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+3. **Check the names.** [`RegistryCheck`](registry_checks/registry_check.py) checks each language pack and AI coding tool
+   against the registry, and refuses the first unknown one with `SESetupReplayUnknownNameError`. Each toolchain is checked
+   against the pack that declares it: an unknown one raises `SELanguageConfigUnknownToolchain`. The Git host and the
+   project-management tool are not looked up here: their adapters come in P4.
+4. **Check the folder.** [`FolderCheck`](folders/folder_check.py) refuses a folder that holds a project. A folder that holds
+   a finished setup prints the path of `harness.yaml`, then the upgrade hint, with exit code 0: the replay writes nothing.
+5. **Print the summary.** [`UnattendedSummary`](unattended_summaries/unattended_summary.py) prints the files of each group
+   without the question of the wizard. When two sources write one path, it raises `SESetupReplayClashError` before the
+   generation starts.
+6. **Generate.** [`SetupGeneration`](generations/generation.py), built in T2.07, plays the steps of the sequence, shows the
+   progress and the done screen, and returns its exit code.
+
+The replay's own refusals are [`SESetupReplayError`](replays/exceptions/setup_replay_errors.py) subclasses with
+`ExitCode.USAGE`, so the command exits with code 2. The invalid or missing key of the file exits with code 2 as well, as
+the model's exception. A failed generation returns its own code, and a finished setup returns 0.
 
 ### The generation of the project
 
@@ -385,6 +451,8 @@ pack exits with `ExitCode.FAILURE`. Ctrl+C exits with `ExitCode.CANCELLED`.
 | `SESetupFolderHoldsProjectError` | `FAILURE` | The folder holds a project that is not set up |
 | `SESetupNoAiToolError` | `FAILURE` | No AI coding tool adapter is installed |
 | `SESetupNoPackError` | `FAILURE` | No pack is installed |
+| `SESetupReplayError` and its subclasses | `USAGE` (exit code 2) | The replay refuses: a file that is not the folder's `harness.yaml`, an unreadable file, a credential, an unknown name or a clash |
+| `SEInvalidHarnessConfigException` | `USAGE` (exit code 2) | `harness.yaml` has an invalid or missing key: the model refuses it, not a replay error |
 
 ### The requirements interview
 
@@ -555,6 +623,7 @@ setup/
 ├── management_tools/         # ManagementToolStep: the project management tool
 ├── modules/                  # ModuleStep: the modules this version builds
 ├── projects/                 # ProjectStep: the project name and settings
+├── replays/                  # SetupReplay: replays harness.yaml without a question (UC-F1-08)
 ├── resumes/                  # SetupResume: finds, refuses, shows, asks and plays an interrupted setup
 ├── sequences/                # SetupSequence: runs the steps in order and records each one
 ├── states/                   # SetupStateFile: reads, writes and removes .hscaffold/setup.json
@@ -580,6 +649,7 @@ setup/
 
 ```bash
 hscaffold init [FOLDER]          # the setup wizard, in FOLDER or the current folder
+hscaffold init --config harness.yaml # the replay of a saved setup, from the folder that holds the file, asks nothing
 hscaffold interview              # the requirements interview, every AI coding tool of harness.yaml
 hscaffold interview --tool codex # one tool only
 hscaffold interview --report     # the coverage report, changes nothing
@@ -594,7 +664,9 @@ hscaffold interview --topic FT-09 # revisits one topic after a change, needs a t
 
 `hscaffold init` runs from an interactive terminal. It asks the steps and keeps the answers in memory, and it writes
 nothing yet: the summary and the confirmation that writes `harness.yaml` are built, and T2.13 makes the command call
-them. The skeleton and the harness are generated by `SetupGeneration`, which no command calls yet. The command class is in [`commands/`](../../commands/README.md)
+them. `hscaffold init --config harness.yaml` replays a saved setup from the folder that holds the file: it asks nothing, prints
+the summary and generates the project, and it exits with code 2 on a refused file. The skeleton and the harness are
+generated by `SetupGeneration`, which the replay calls and the wizard does not yet. The command class is in [`commands/`](../../commands/README.md)
 and calls the wizard, so it holds no logic.
 
 ## ✅ Testing

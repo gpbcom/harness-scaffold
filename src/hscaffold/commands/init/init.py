@@ -10,24 +10,33 @@ import typer
 
 # First-party imports
 from hscaffold.commands.lifecycle import LifecycleCommand
-from hscaffold.modules.setup.wizards.wizard import SetupWizard
+from hscaffold.modules.setup.launches.launch import SetupLaunch
 from hscaffold.terminal.package_version import PackageVersion
 
 
 class InitCommand(LifecycleCommand):
-    """Command class of ``hscaffold init``, which holds no logic and calls the setup wizard.
+    """Command class of ``hscaffold init``, which holds no logic and calls the setup launch.
 
     Attributes:
         NAME (str): Name of the command.
         HELP (str): Help of the command.
         FOLDER_HELP (str): Help of the ``FOLDER`` argument.
+        CONFIG_HELP (str): Help of the ``--config`` option.
         version (PackageVersion): Reader of the installed version.
         logger (Logger): Logger instance.
+
+    Notes:
+        - Usage: ``hscaffold init [FOLDER] [--config FILE]``.
+        - ``--config`` replays the folder's ``harness.yaml`` and asks no question.
+        - Exit codes: 0 when the setup ends healthy or the folder is already set up from the file.
+        - Exit code 1 for a folder that holds a project, or a generation that ends with problems.
+        - Exit code 2 for a refused file, or a ``--config`` that is not the folder's own ``harness.yaml``.
     """
 
     NAME: ClassVar[str] = "init"
     HELP: ClassVar[str] = "Set up the harness and the skeleton of a new project."
     FOLDER_HELP: ClassVar[str] = "Folder of the new project, the current folder when omitted."
+    CONFIG_HELP: ClassVar[str] = "Replay the folder's harness.yaml and ask no question."
 
     def __init__(self, version: Optional[PackageVersion] = None, logger: Optional[Logger] = None) -> None:
         """Create the command.
@@ -56,13 +65,14 @@ class InitCommand(LifecycleCommand):
         self,
         ctx: typer.Context,
         folder: Annotated[Optional[Path], typer.Argument(help=InitCommand.FOLDER_HELP)] = None,
+        config: Annotated[Optional[Path], typer.Option("--config", help=InitCommand.CONFIG_HELP)] = None,
     ) -> None:
-        """Start the setup wizard of a new project.
+        """Start the setup wizard, or replay the configuration file when given.
 
         Args:
             ctx (typer.Context): Context of the invocation.
             folder (Optional[Path]): Folder of the project, the current folder when ``None``.
+            config (Optional[Path]): Configuration file to replay, ``None`` for the wizard.
         """
-        self.logger.debug("Init, folder %s.", folder)
-        code = SetupWizard(folder, self.version.read()).init()
-        self._leave(ctx, code)
+        self.logger.debug("Init, folder %s, config %s.", folder, config)
+        self._leave(ctx, SetupLaunch(folder, config, self.version.read()).launch())

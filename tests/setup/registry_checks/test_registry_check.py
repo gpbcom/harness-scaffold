@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Dict, List, Optional
+
+import pytest
+from pydantic import JsonValue
+
+from hscaffold.config.harness_config_file import HarnessConfigFile
+from hscaffold.exceptions.enums import ExitCode
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.config.languages.exceptions import SELanguageConfigUnknownToolchain
+from hscaffold.models.registry.enums import RegistryKind
+from hscaffold.modules.setup.registry_checks.registry_check import RegistryCheck
+from hscaffold.modules.setup.replays.exceptions import SESetupReplayUnknownNameError
+from hscaffold.registry.exceptions import SERegistryUnknownNameError
+from hscaffold.registry.registry import Registry
+from tests.setup.registry_checks.stand_in_scanner import StandInScanner
+
+
+class TestRegistryCheck:
+    def _config(
+        self,
+        languages: Optional[List[JsonValue]] = None,
+        tools: Optional[List[str]] = None,
+        host: str = "github",
+        tool: str = "none",
+    ) -> HarnessConfig:
+        management: Dict[str, JsonValue] = {"tool": tool}
+        if tool == "jira":
+            management = {"tool": "jira", "site": "https://acme.atlassian.net", "project": "PRJ"}
+        names = tools if tools is not None else ["claude-code"]
+        return HarnessConfigFile().validate(
+            {
+                "project": {"name": "acme-api"},
+                "languages": languages if languages is not None else ["python"],
+                "git": {"host": host, "main-branch": "main", "development-branch": "develop"},
+                "project-management": management,
+                "ai-tools": [{"id": name, "scope": "project"} for name in names],
+                "modules": {"qa": False},
+            }
+        )
+
+    def test_a_bare_python_id_passes_and_writes_nothing(self, tmp_path: Path) -> None:
+        toolchains = RegistryCheck().check_names(self._config())
+        assert list(toolchains) == ["python"]
+        assert toolchains["python"]
+        assert list(tmp_path.iterdir()) == []
+
+    def test_a_toolchain_the_pack_declares_passes(self) -> None:
+        toolchains = RegistryCheck().check_names(self._config(languages=[{"id": "python", "toolchain": "poetry"}]))
+        assert "poetry" in toolchains["python"]
+
+    def test_a_toolchain_the_pack_does_not_declare_is_refused(self) -> None:
+        config = self._config(languages=[{"id": "python", "toolchain": "maven"}])
+        with pytest.raises(SELanguageConfigUnknownToolchain) as raised:
+            RegistryCheck().check_names(config)
+        assert raised.value.EXIT_CODE == ExitCode.USAGE
+
+    def test_a_language_no_package_installs_is_refused(self) -> None:
+        with pytest.raises(SESetupReplayUnknownNameError) as raised:
+            RegistryCheck().check_names(self._config(languages=["cobol"]))
+        assert "languages" in raised.value.cause
+        assert "'cobol'" in raised.value.cause
+        assert raised.value.EXIT_CODE == ExitCode.USAGE
+        assert isinstance(raised.value.__cause__, SERegistryUnknownNameError)
+
+    def test_an_ai_tool_no_package_installs_is_refused(self) -> None:
+        check = RegistryCheck(registry=Registry(scanner=StandInScanner({RegistryKind.AI_TOOL})))
+        with pytest.raises(SESetupReplayUnknownNameError) as raised:
+            check.check_names(self._config())
+        assert "ai-tools" in raised.value.cause
+        assert "claude-code" in raised.value.cause
+        assert isinstance(raised.value.__cause__, SERegistryUnknownNameError)
+
+    def test_the_git_host_and_the_management_tool_are_not_looked_up(self) -> None:
+        check = RegistryCheck(registry=Registry(scanner=StandInScanner({RegistryKind.GIT_HOST, RegistryKind.PM_TOOL})))
+        toolchains = check.check_names(self._config(host="github", tool="jira"))
+        assert list(toolchains) == ["python"]

@@ -418,6 +418,26 @@
     "kind": "test",
     "path": "tests/harness/workflows/unreported/test_unreported_runner_steps.py",
     "what": "a runner step that reports nothing (no result, an empty output, or lines without the marks of the steps that ran) is retried once with the same command line and never read as a verdict; silent twice, the gate stops with that, never with Plan not approved (T1.39)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/tiers/test_agent_tiers.py",
+    "what": "each agent kind's tier and reasoning level come from harness.json as provider-neutral data (D43, BR-F5-10, BR-F5-13)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/turns/test_agent_turn_limits.py",
+    "what": "each agent's instructions end with its turn limit, equal to its setting (REQ-T06-18)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/settings/test_workflow_settings.py",
+    "what": "the run reads its constants from harness.json at the gate, and keeps today's values without them (D47)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/steps/test_step_records.py",
+    "what": "every step of a run records its model and reasoning level (REQ-T06-18)"
    }
   ],
   "TKT-8": [

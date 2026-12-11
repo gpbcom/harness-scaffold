@@ -60,3 +60,5 @@ When the prompt asks for `python3 .claude/skills/ticket/scripts/check_ticket.py 
 run exactly that command from the repository root, and
 nothing else. Return `passed` as true only when it exits 0 and prints nothing, and return every printed line as a
 problem. Otherwise keep the checks.py procedure above.
+
+**Turn limit:** 40 turns.

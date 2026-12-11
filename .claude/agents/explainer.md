@@ -58,3 +58,5 @@ date, no `{{...}}` placeholder is left, and every file and line is a link that r
 section of their template, and no template comment is left. `ticket_tree.py finish` refuses to commit otherwise.
 
 Return one line: the files you wrote and the number of decisions in `IMPLEMENTATION.md`.
+
+**Turn limit:** 60 turns.

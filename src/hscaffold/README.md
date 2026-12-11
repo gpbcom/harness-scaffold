@@ -102,9 +102,14 @@ flowchart LR
    the only code that reads and writes text, as UTF-8 with LF line ends and no byte order mark. The refusals derive from
    `SEError` (`SETemplateError` and `SETextFileError`), and the models `Template` and `RenderedFile` are in
    [`models/managed/`](models/managed/README.md). The manifest and the overrides come with later tickets.
-8. **The folders still empty.** `orchestrator/`, `credentials/`, `modules/`, `packs/` and
-   `adapters/` hold only their package files. The dashed arrows above show where later tickets connect them, and are not
-   built yet.
+8. **The orchestrator.** [`orchestrator/`](orchestrator/README.md) holds the task graph of a ticket's plan.
+   [`TaskGraph`](orchestrator/graphs/graph.py) validates the plan's `PlanTask`s, of [`models/plans/`](models/plans/),
+   against the project's agent roles and splits them into waves. [`FixedCommand`](orchestrator/fixed_commands/fixed_command.py),
+   built by [`FixedCommandFactory`](orchestrator/fixed_commands/factories/fixed_command_factory.py), runs an argument list
+   with no shell and keeps a `FixedCommandResult`, of [`models/fixed_commands/`](models/fixed_commands/). The refusals
+   derive from `SEGraphError` and `SEFixedCommandError`, in [`orchestrator/exceptions/`](orchestrator/exceptions/).
+9. **The folders still empty.** `credentials/`, `modules/`, `packs/` and `adapters/` hold only their package files. The
+   dashed arrows above show where later tickets connect them, and are not built yet.
 
 ## 🕸️ Code graph
 

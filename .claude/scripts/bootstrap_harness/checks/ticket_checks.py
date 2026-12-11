@@ -11,6 +11,8 @@ from bootstrap_harness.checks.check_commands import CheckCommands
 from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.checks.failures.environment_failures import EnvironmentFailures
 from bootstrap_harness.checks.failures.failing_files import FailingFiles
+from bootstrap_harness.checks.models.check_entry import CheckEntry
+from bootstrap_harness.checks.models.check_status import CheckStatus
 
 
 class TicketChecks:
@@ -31,6 +33,8 @@ class TicketChecks:
         failures (List[Dict[str, Union[str, bool]]]): Each failure, with its check, its file and its detail.
         not_applicable (List[str]): Each check that does not apply, with its reason.
         passed (List[str]): The names of the checks that passed.
+        entries (List[CheckEntry]): One entry per recorded check, in order.
+        outputs (Dict[str, Tuple[str, str]]): Each check's command, as its evidence shows it, and its evidence path.
         logger (Logger): Logger instance.
     """
 
@@ -69,7 +73,48 @@ class TicketChecks:
         self.failures: List[Dict[str, Union[str, bool]]] = []
         self.not_applicable: List[str] = []
         self.passed: List[str] = []
+        self.entries: List[CheckEntry] = []
+        self.outputs: Dict[str, Tuple[str, str]] = {}
         self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _decide(self, name: str, code: int, out: str, file: str, route: bool, blame_environment: bool) -> bool:
+        """Decide the verdict of a check, and add its failures.
+
+        Args:
+            name (str): The check.
+            code (int): Its exit code.
+            out (str): The output its failure is read from.
+            file (str): The file a failure goes to when its output names none of the ticket's.
+            route (bool): Whether a failure goes to the ticket's files its output names.
+            blame_environment (bool): Whether the caller already knows that a failure is the environment's fault.
+
+        Returns:
+            bool: True when it passed.
+        """
+        if code == 0:
+            self.logger.debug("The check %s passed.", name)
+            self.passed.append(name)
+            return True
+        detail = "\n".join(out.splitlines()[-self.DETAIL_LINES :])
+        if blame_environment or self.environment.environment_failure(code, out, self.root):
+            self.logger.info("The check %s failed because of the environment.", name)
+            self.failures.append(
+                {"check": name, "file": file, "detail": detail[: self.DETAIL_MAX], "environment": True}
+            )
+            return False
+        named = self.routing.failing_files(out, self.changed) if route else []
+        found = [(path, f"{lines}\n...\n{detail}") for path, lines in named] or [(file, detail)]
+        for dockerfile in self.routing.image_test_dockerfiles(out, [path for path, _ in found], self.root):
+            if dockerfile not in (path for path, _ in found):
+                found.append((dockerfile, f"An image test built from this Dockerfile failed.\n{detail}"))
+        for path, text in found:
+            self.failures.append({"check": name, "file": path, "detail": text[: self.DETAIL_MAX], "environment": False})
+        self.logger.info("The check %s failed on %d files.", name, len(found))
+        return False
 
     ############################
     # Publicly Exposed Methods #
@@ -87,6 +132,7 @@ class TicketChecks:
         slug = self.SLUG.sub("-", name.lower()).strip("-")
         where = "the ticket's own files only" if self.root != self.repository else "the main checkout"
         (self.evidence / f"{slug}.txt").write_text(f"{command}\n({context}, on {where})\n\n{out}\n", encoding="utf-8")
+        self.outputs[name] = (command, f"docs/tickets/{self.ticket}/tests-evidences/{slug}.txt")
         self.logger.debug("Saved the evidence of %s.", name)
 
     def check(
@@ -142,26 +188,26 @@ class TicketChecks:
             environment (a missing tool or module, or tests that ran out of time on an overloaded machine) goes to no
             file's owner: it is flagged ``environment`` for the person (TKT-6).
         """
+        start = len(self.failures)
+        verdict = self._decide(name, code, out, file, route, blame_environment)
+        command, output = self.outputs.get(name, ("", ""))
         if code == 0:
-            self.logger.debug("The check %s passed.", name)
-            self.passed.append(name)
-            return True
-        detail = "\n".join(out.splitlines()[-self.DETAIL_LINES :])
-        if blame_environment or self.environment.environment_failure(code, out, self.root):
-            self.logger.info("The check %s failed because of the environment.", name)
-            self.failures.append(
-                {"check": name, "file": file, "detail": detail[: self.DETAIL_MAX], "environment": True}
+            status = CheckStatus.PASSED
+        elif code == CheckCommands.TIMED_OUT_CODE:
+            status = CheckStatus.TIMED_OUT
+        else:
+            status = CheckStatus.FAILED
+        self.entries.append(
+            CheckEntry(
+                name=name,
+                command=command or "",
+                exit_code=code,
+                status=status,
+                output=output or "",
+                failures=tuple(self.failures[start:]),
             )
-            return False
-        named = self.routing.failing_files(out, self.changed) if route else []
-        found = [(path, f"{lines}\n...\n{detail}") for path, lines in named] or [(file, detail)]
-        for dockerfile in self.routing.image_test_dockerfiles(out, [path for path, _ in found], self.root):
-            if dockerfile not in (path for path, _ in found):
-                found.append((dockerfile, f"An image test built from this Dockerfile failed.\n{detail}"))
-        for path, text in found:
-            self.failures.append({"check": name, "file": path, "detail": text[: self.DETAIL_MAX], "environment": False})
-        self.logger.info("The check %s failed on %d files.", name, len(found))
-        return False
+        )
+        return verdict
 
     def record(self, name: str, out: str, problems: List[Tuple[str, str]]) -> bool:
         """Record a check made in this process, with its evidence: it passes when it found no problem.
@@ -175,11 +221,22 @@ class TicketChecks:
             bool: True when it passed.
         """
         self.save(name, f"# {name}", "checked by checks.py itself", out)
+        start = len(self.failures)
+        for path, text in problems:
+            self.failures.append({"check": name, "file": path, "detail": text[: self.DETAIL_MAX], "environment": False})
+        self.entries.append(
+            CheckEntry(
+                name=name,
+                command=f"# {name}",
+                exit_code=None,
+                status=CheckStatus.FAILED if problems else CheckStatus.PASSED,
+                output=self.outputs[name][1],
+                failures=tuple(self.failures[start:]),
+            )
+        )
         if not problems:
             self.passed.append(name)
             return True
-        for path, text in problems:
-            self.failures.append({"check": name, "file": path, "detail": text[: self.DETAIL_MAX], "environment": False})
         self.logger.info("The check %s found %d problems.", name, len(problems))
         return False
 
@@ -192,3 +249,6 @@ class TicketChecks:
         """
         self.logger.debug("The check %s does not apply: %s.", name, reason)
         self.not_applicable.append(f"{name}: {reason}")
+        self.entries.append(
+            CheckEntry(name=name, command="", exit_code=None, status=CheckStatus.SKIPPED, output="", reason=reason)
+        )

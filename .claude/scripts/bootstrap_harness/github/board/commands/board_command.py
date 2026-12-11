@@ -36,10 +36,12 @@ class BoardCommand(HarnessCommand):
         prerequisite of ``docs/specs/00-vision/roadmap/phases/gantt/ticket-graph.json``, every issue on the project with
         its status, and the merged tickets closed. The repository is the ``repo`` of ``.claude/harness.json``. Every
         step is recorded in ``.claude/github.json`` as soon as it is done, so a stop (GitHub throttles content creation)
-        is resumed by running it again. ``move`` sets one ticket's column, ``sync`` recomputes Ready, the parents'
-        columns and the closed issues from the tickets merged on ``develop``, ``refresh`` brings GitHub in line after
-        the roadmap or the specifications changed (new issues and links created, changed titles, bodies, roadmap labels
-        and milestone dates updated), and ``show`` prints the board from the local cache ``.git/erp/board.json``.
+        is resumed by running it again. ``move`` sets one ticket's column, and a move to Done also moves to Ready each
+        ticket it unblocked. ``sync`` recomputes Ready, the parents' columns and the closed issues from the tickets
+        merged on ``develop``, repairs any missed or hand-moved card and empties the pending moves. ``refresh`` brings
+        GitHub in line after the roadmap or the specifications changed (new issues and links created, changed titles,
+        bodies, roadmap labels and milestone dates updated), and ``show`` prints the board from the local cache
+        ``.git/erp/board.json``.
 
         Columns: 📥 Backlog (prerequisites open), ✅ Ready (every prerequisite merged), 📝 Planned (PLAN.md awaits
         approval), 🔄 Running (``/ticket-run``), 👀 In review (pull request open), 🏁 Done (merged into ``develop``).

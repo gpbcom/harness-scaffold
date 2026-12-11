@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.15",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.15/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check .claude/scripts/bootstrap_harness/checks/commands/checks_command.py .claude/scripts/bootstrap_harness/checks/models/check_entry.py .claude/scripts/bootstrap_harness/checks/models/check_status.py .claude/scripts/bootstrap_harness/checks/models/exceptions/__init__.py .claude/scripts/bootstrap_harness/checks/models/exceptions/se_verdict_file_error.py .claude/scripts/bootstrap_harness/checks/ticket_checks.py .claude/scripts/bootstrap_harness/checks/ticket_verifier.py .claude/scripts/bootstrap_harness/checks/verdicts/verdict_file.py .claude/scripts/bootstrap_harness/tickets/cleanup/branch_verdicts.py .claude/scripts/bootstrap_harness/tickets/cleanup/task_worktrees.py tests/harness/checks/verdicts/test_verdict_entries.py tests/harness/checks/verdicts/test_verdict_file.py tests/harness/checks/verdicts/test_verdict_page_command.py tests/harness/checks/verdicts/test_verdict_written.py tests/harness/tickets/cleanup/test_cleanup_branch_verdicts.py tests/harness/tickets/cleanup/test_cleanup_task_worktrees.py tests/harness/workflows/verdict_pages/test_verdict_pages_routing.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.15/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check .claude/scripts/bootstrap_harness/checks/commands/checks_command.py .claude/scripts/bootstrap_harness/checks/models/check_entry.py .claude/scripts/bootstrap_harness/checks/models/check_status.py .claude/scripts/bootstrap_harness/checks/models/exceptions/__init__.py .claude/scripts/bootstrap_harness/checks/models/exceptions/se_verdict_file_error.py .claude/scripts/bootstrap_harness/checks/ticket_checks.py .claude/scripts/bootstrap_harness/checks/ticket_verifier.py .claude/scripts/bootstrap_harness/checks/verdicts/verdict_file.py .claude/scripts/bootstrap_harness/tickets/cleanup/branch_verdicts.py .claude/scripts/bootstrap_harness/tickets/cleanup/task_worktrees.py tests/harness/checks/verdicts/test_verdict_entries.py tests/harness/checks/verdicts/test_verdict_file.py tests/harness/checks/verdicts/test_verdict_page_command.py tests/harness/checks/verdicts/test_verdict_written.py tests/harness/tickets/cleanup/test_cleanup_branch_verdicts.py tests/harness/tickets/cleanup/test_cleanup_task_worktrees.py tests/harness/workflows/verdict_pages/test_verdict_pages_routing.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.15/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-77731-hhrsel8v-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.15/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest conventions",
+   "command": "$ uv run pytest tests/conventions -q -n 2 -o verbosity_assertions=2 --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-77731-hhrsel8v-pytest/tests-conventions",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.15/tests-evidences/pytest-conventions.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.15/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.15",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.15/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.15",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.15/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

@@ -13,9 +13,14 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   with a clear message while the roadmap has none.
 - Every ticket sits in one column: 📥 Backlog (a prerequisite is open), ✅ Ready, 📝 Planned (`/ticket-plan`),
   🔄 Running (`/ticket-run`), 👀 In review (pull request open), 🏁 Done (merged). The workflows move the card;
-  `board.py sync` recomputes every column from the repository. An epic or a phase takes its column from its
-  children: 🏁 Done when all are, 🔄 Running while one is planned, running or in review or once some are done, ✅ Ready
-  when one can start, 📥 Backlog otherwise; a parent whose children only wait never shows as Running.
+  `board.py sync` recomputes every column from the repository. A move to 🏁 Done also moves to ✅ Ready each ticket
+  that waited on it and can now start, in the same command, with its epic and phase. The extra moves are spaced by the
+  board's pause and wait when GitHub throttles. A refused write is reported once and kept pending in the local cache
+  `.git/erp/board-items.json`, replayed by the next move or by `board.py sync`. A card in any column but 📥 Backlog
+  (a hand move) is left as it is until `board.py sync`, which still repairs every missed or hand-moved card. An epic or
+  a phase takes its column from its children: 🏁 Done when all are, 🔄 Running while one is planned, running or in
+  review or once some are done, ✅ Ready when one can start, 📥 Backlog otherwise; a parent whose children only wait
+  never shows as Running.
 - **What is done is closed on GitHub**, so that a phase never looks open once its work is merged: a merged ticket's
   issue, an epic whose tickets are all done, a phase whose epics are all done, and the milestone of a done phase.
   `automerge.yml` closes them at the merge (TKT-15); `board.py sync` closes whatever is still open, the milestones
@@ -35,6 +40,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 **Why:** with several tickets running, the person needs one place that says what runs, what waits for review and what
 can start next, from GitHub, from VS Code and from the terminal alike.
 
-**Check:** the tests of `tests/harness/statusline/` and `tests/harness/board/test_board_sync.py` (the milestone of a
-done phase is closed, once) pass; `board.py bootstrap --dry-run` counts every phase, epic and ticket of the roadmap,
+**Check:** the tests of `tests/harness/statusline/`, `tests/harness/board/test_board_sync.py` (the milestone of a
+done phase is closed, once) and `tests/harness/board/unblocking/` (the Done move's extra moves, their pacing and the
+pending writes) pass; `board.py bootstrap --dry-run` counts every phase, epic and ticket of the roadmap,
 on a fixture roadmap of eleven phases.

@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.plans.paths.plan_file_globs import PlanFileGlobs
 from bootstrap_harness.team.models.exceptions import SETeamRecordError
 from bootstrap_harness.team.team_git import TeamGit
 
@@ -27,6 +28,7 @@ class TeamRecord:
         STATE_FOLDER (str): The folder of the harness state in the git common directory.
         SLUG_PATTERN (re.Pattern[str]): What a slug replaces with a dash.
         git (TeamGit): Runs git.
+        globs (PlanFileGlobs): The reading of file entries that the gate shares.
         logger (Logger): Logger instance.
 
     Notes:
@@ -43,14 +45,21 @@ class TeamRecord:
     STATE_FOLDER: ClassVar[str] = "erp"
     SLUG_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"[^a-z0-9]+")
 
-    def __init__(self, git: Optional[TeamGit] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        git: Optional[TeamGit] = None,
+        globs: Optional[PlanFileGlobs] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the record reader.
 
         Args:
             git (Optional[TeamGit]): Runs git. Defaults to a new one.
+            globs (Optional[PlanFileGlobs]): Reads file entries. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         self.git = git if git else TeamGit()
+        self.globs = globs if globs else PlanFileGlobs()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -204,7 +213,7 @@ class TeamRecord:
         return record
 
     def owner_of(self, path: str, ownership: Dict[str, List[str]]) -> Optional[str]:
-        """Return the role that owns a path: an entry ending in a slash owns the folder, any other the exact path.
+        """Return the role that owns a path, reading each entry through ``PlanFileGlobs.covers``.
 
         Args:
             path (str): The path.
@@ -216,10 +225,7 @@ class TeamRecord:
         self.logger.debug("Return the role that owns a path.")
         for role, entries in ownership.items():
             for entry in entries:
-                if entry.endswith("/"):
-                    if path.startswith(entry):
-                        return role
-                elif path == entry:
+                if self.globs.covers(entry, path):
                     return role
         return None
 

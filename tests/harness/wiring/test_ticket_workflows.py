@@ -199,7 +199,7 @@ class TestTicketWorkflows:
     def test_a_task_blocked_only_by_files_of_later_waves_counts_as_done(self) -> None:
         text = repo_text(self.RUN)
         assert "function laterOnly(r, w)" in text
-        assert "o.every(t => Number.isInteger(t.wave) && t.wave > w)" in text
+        assert "routed.every(x => x.kept.length > 0 && !x.sent.length && !x.unowned.length)" in text
         assert "(await runTasks(waveTasks, 'Waves')).map(r => laterOnly(r, w))" in text
         assert "concat(again.map(r => laterOnly(r, w)))" in text
         assert "does not block you" in text

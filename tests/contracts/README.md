@@ -12,16 +12,18 @@
 <p align="center">
   <b>The contract suite</b> holds the checks that every adapter and every language pack of a kind passes, first-party and
   third-party alike. It covers the <b>AI coding tool adapters</b>, one set of checks that an adapter for Claude Code,
-  Codex, Cursor, Gemini or any other tool must pass before the harness trusts it, and the <b>language packs</b>, one set
-  of checks that a pack for Python, TypeScript or any other language must pass before the engine uses it. The
-  <b>key words</b> are in bold.
+  Codex, Cursor, Gemini or any other tool must pass before the harness trusts it, the <b>language packs</b>, one set
+  of checks that a pack for Python, TypeScript or any other language must pass before the engine uses it, and the
+  <b>Git host adapters</b>, one set of checks that an adapter for GitHub, GitLab, Bitbucket or any other host must pass
+  before the harness uses it. The <b>key words</b> are in bold.
 </p>
 
 > [!NOTE]
 > **Status:** the AI coding tool contract suite exists, built by ticket `T1.05` (`ai_adapters/`). The language pack
 > contract suite exists too, built by ticket `T2.01` (`language_packs/`). The interview skill contract, built by
-> ticket `T2.11` (`interview_skills/`), checks the `interview` skill that each AI coding tool receives. The other kinds of adapter come with their
-> phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
+> ticket `T2.11` (`interview_skills/`), checks the `interview` skill that each AI coding tool receives. The Git host
+> contract suite, built by ticket `T4.02` (`git_hosts/`), checks every Git host adapter. The other kinds of adapter come
+> with their phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -37,12 +39,14 @@
 ## 🔭 Overview
 
 `tests/contracts/` holds the contract tests of the adapters and of the language packs. An adapter is the piece of code
-that lets the harness drive one AI coding tool, and a language pack is the piece that teaches the engine one language.
-Every adapter subclasses `AiToolAdapter` ([`ai_tool.py`](../../src/hscaffold/adapters/ai/ai_tool.py)), and every pack
-subclasses `LanguagePack` ([`language_pack.py`](../../src/hscaffold/packs/language_pack.py)). The contract suite runs
-the same checks on each of them, so a new tool or a new language is accepted by the same rules as the others. The suite
-is run by the test runner only: it is not shipped in the engine. It sits beside the tests of the packages it checks, and
-it imports the engine but never the other way round.
+that lets the harness drive one AI coding tool or one Git host, and a language pack is the piece that teaches the engine
+one language. Every AI coding tool adapter subclasses `AiToolAdapter`
+([`ai_tool.py`](../../src/hscaffold/adapters/ai/ai_tool.py)), every Git host adapter subclasses `GitHostAdapter`
+([`git_host.py`](../../src/hscaffold/adapters/git/git_host.py)), and every pack subclasses `LanguagePack`
+([`language_pack.py`](../../src/hscaffold/packs/language_pack.py)). The contract suite runs the same checks on each of
+them, so a new tool, host or language is accepted by the same rules as the others. The suite is run by the test runner
+only: it is not shipped in the engine. It sits beside the tests of the packages it checks, and it imports the engine but
+never the other way round.
 
 | Delivers | Specification |
 | --- | --- |
@@ -51,6 +55,10 @@ it imports the engine but never the other way round.
 | Project and global scopes | [REQ-T05-06](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md) |
 | A missing capability is degraded and reported | [REQ-T05-07](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) |
 | The installation scope of a file | [E-F3-03](../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) |
+| One interface for every Git host | [REQ-T03-01](../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md) |
+| The Git host adapter interface | [I-T03-01](../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md) |
+| Agents never take the actions reserved to a person | [REQ-T08-04](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
+| The Git hosts of the first release | [D5](../../docs/specs/06-decisions/product/d5-git-hosts-of-the-first-release.md) |
 | A language is added by a pack, never by changing the engine | [REQ-T02-01](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md) |
 | The language pack interface | [I-T02-01](../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
 | Packs and adapters found through a registry | [REQ-T01-05](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) |
@@ -92,6 +100,21 @@ checked for every adapter or pack, the fakes included.
   states that only the person answers (BR-F11-03, BR-F11-04).
 - **The Claude Code skill names the question tool.** Its test checks that the skill text names the tool the agent uses
   to ask a question.
+- **Every Git host operation is present, and a missing one is named.** Each operation of `GitHostAdapter.OPERATIONS`,
+  and each hook of the reserved and the long-lived operations, is present, callable and not abstract, and the adapter
+  speaks an interface version the contract accepts (REQ-T03-01, I-T03-01).
+- **A Git host operation of a missing capability says so.** Each operation of a capability the host lacks returns a
+  `Degradation` that names that operation, and never fails in silence (REQ-T05-07 applied to hosts, I-T03-01).
+- **An agent never runs a reserved Git host operation.** Merging a pull request, setting branch protection, starting a
+  workflow and creating a release are refused for an agent, with the operation and the adapter named, and allowed for a
+  person (REQ-T08-04).
+- **A long-lived branch is never pushed or deleted.** The main and the development branches are refused by `push_branch`
+  and `delete_branch` for every caller.
+- **A second pull request for a branch is the first one.** A second `open_pull_request` for the same branch returns the
+  pull request already open, and opens no other.
+- **A Git host is found by its name and checked against the contract.** An adapter declared in `hscaffold.git_hosts` is
+  listed and loaded, and is checked against `GitHostAdapter.CONTRACT`. An adapter missing an operation is refused by the
+  registry, naming that operation (REQ-T01-05, I-T01-03).
 - **A language pack has every operation.** Each operation of `LanguagePack.OPERATIONS` is present, callable and not
   abstract, and the pack speaks an interface version the contract accepts (REQ-T02-01, I-T02-01).
 - **A language pack answers the same way twice.** Two calls of each operation on the same input give equal answers.
@@ -126,6 +149,16 @@ flowchart LR
     lp_contract -->|checks| lp_pack[LanguagePack]
     lp_fake -->|subclasses| lp_pack
 
+    git_suite[Test classes] --> git_contract[GitHostContract]
+    git_conftest[conftest.py] -->|parametrises adapter_class| git_suite
+    git_registry[(Registry, group hscaffold.git_hosts, GitHostAdapter.CONTRACT)] --> git_conftest
+    git_fake[FakeGitHost] --> git_conftest
+    git_limited[LimitedGitHost] --> git_conftest
+    git_incomplete[IncompleteGitHost] -.->|builds a fake missing one operation| git_contract
+    git_contract -->|checks| git_host[GitHostAdapter]
+    git_fake -->|subclasses| git_host
+    git_limited -->|subclasses| git_fake
+
     skill_suite[Test classes] --> skill_conftest[conftest.py]
     skill_conftest -->|parametrises interview_case| skill_suite
     skill_suite -->|ScopeRender renders| skill_render[interview/SKILL.md per tool and scope]
@@ -158,18 +191,33 @@ flowchart LR
 9. **The entry point is tested.** [`test_language_pack_registration.py`](language_packs/test_language_pack_registration.py)
    installs a throw-away package that declares a pack in the `hscaffold.language_packs` group, and checks that the
    registry lists and loads it with `LanguagePack.CONTRACT`, and refuses a pack missing `scan`.
-10. **The interview skill is collected per tool and scope.** [`conftest.py`](interview_skills/conftest.py)
+10. **The Git hosts under test are collected.** `pytest_generate_tests` in
+    [`git_hosts/conftest.py`](git_hosts/conftest.py) runs every test that takes `adapter_class` once for `FakeGitHost`,
+    once for `LimitedGitHost`, then once for each Git host the `Registry` lists under the `hscaffold.git_hosts` group.
+11. **Each Git host check is one method.** [`git_host_contract.py`](git_hosts/git_host_contract.py)
+    (`GitHostContract`) has a `check_*` method per rule: the operations, the interface version, the description, the
+    degradations of a missing capability, the reserved operations, the marking of the operations apart and the idempotent
+    pull request. [`test_git_host_contract.py`](git_hosts/test_git_host_contract.py) calls each of them on the adapter
+    class. A check that needs a branch or a pull request calls the adapter itself, so the fake answers the calls.
+12. **A missing operation is named for a Git host.** [`incomplete_git_host.py`](git_hosts/fakes/incomplete_git_host.py)
+    (`IncompleteGitHost`) builds a class from `FakeGitHost` that lacks exactly one operation, given by name, or its
+    hook. The failure tests check that the suite names the missing operation and the class.
+13. **The entry point of a Git host is tested.** [`test_git_host_registration.py`](git_hosts/test_git_host_registration.py)
+    installs a throw-away package that declares a host in the `hscaffold.git_hosts` group, and checks that the registry
+    lists and loads it and that the contract passes. It refuses a host missing `enable_automerge`, naming it.
+14. **The interview skill is collected per tool and scope.** [`conftest.py`](interview_skills/conftest.py)
    parametrises `interview_case` over six cases: Claude Code, Codex, Gemini and Cursor at project scope, and Claude
    Code and Gemini at global scope, each with its expected paths.
-11. **The interview skill is rendered and checked.** [`test_interview_skill.py`](interview_skills/test_interview_skill.py)
+15. **The interview skill is rendered and checked.** [`test_interview_skill.py`](interview_skills/test_interview_skill.py)
    (`TestInterviewSkill`) renders each scope with `ScopeRender`, keeps the `interview/SKILL.md` files, and checks their
    paths, the manifest written by `Generation`, the `Doctor` diagnosis and the text of the skill. It runs on the real
    templates, with no fake.
 
 ### The fakes
 
-The fakes are in [`ai_adapters/fakes/`](ai_adapters/fakes/) and [`language_packs/fakes/`](language_packs/fakes/). None of
-them is a real tool or a real language, and each one exists for a test:
+The fakes are in [`ai_adapters/fakes/`](ai_adapters/fakes/), [`language_packs/fakes/`](language_packs/fakes/) and
+[`git_hosts/fakes/`](git_hosts/fakes/). None of them is a real tool, a real language or a real host, and each one exists
+for a test:
 
 | Fake | Role |
 | --- | --- |
@@ -178,17 +226,23 @@ them is a real tool or a real language, and each one exists for a test:
 | [`project_only_ai_tool.py`](ai_adapters/fakes/project_only_ai_tool.py) (`ProjectOnlyAiToolAdapter`) | An adapter whose tool has only the project scope. The suite checks that it refuses the global scope without writing. |
 | [`fake_language_pack.py`](language_packs/fakes/fake_language_pack.py) (`FakeLanguagePack`) | The reference language pack. It is correct, and it is checked against the contract before any real pack. |
 | [`incomplete_language_pack.py`](language_packs/fakes/incomplete_language_pack.py) (`IncompleteLanguagePack`) | A builder of packs that miss one operation each, so the contract must name the missing operation. |
+| [`fake_git_host.py`](git_hosts/fakes/fake_git_host.py) (`FakeGitHost`) | The reference Git host. It is complete and in memory, with no network, and it has every capability. Every host is checked against it too. |
+| [`limited_git_host.py`](git_hosts/fakes/limited_git_host.py) (`LimitedGitHost`) | A host that lacks five capabilities (automerge, accounts, workflows, issue forms and branch protection) and degrades each of their operations, so the degradation rule is checked. |
+| [`incomplete_git_host.py`](git_hosts/fakes/incomplete_git_host.py) (`IncompleteGitHost`) | A builder of Git host classes that miss one operation or hook each, so the contract must name the missing one. |
 
 ### Adding an adapter or a pack to the suite
 
 A new adapter or pack joins the suite with no change to the tests:
 
 1. Write it in its own folder: an adapter under `src/hscaffold/adapters/ai/<tool>/`, subclassing `AiToolAdapter`, with
-   its `ID`; a pack under `src/hscaffold/packs/<name>/`, subclassing `LanguagePack`, with its `INTERFACE_VERSION`.
-2. Register it: an adapter under the `ai-tool` kind of the `Registry`, a pack under the `hscaffold.language_packs` group
-   of its package's entry points.
-3. Run the suite. `conftest.py` parametrises every test over it, so its scopes, paths, capabilities, commands and
-   operations are checked the first time.
+   its `ID`; a Git host adapter under `src/hscaffold/adapters/git/<host>/`, subclassing `GitHostAdapter` of
+   [`git_host.py`](../../src/hscaffold/adapters/git/git_host.py), with its `ID`; a pack
+   under `src/hscaffold/packs/<name>/`, subclassing `LanguagePack`, with its `INTERFACE_VERSION`.
+2. Register it: an AI coding tool adapter under the `ai-tool` kind of the `Registry`, a Git host adapter under the
+   `hscaffold.git_hosts` group of its package's entry points, named after its `git.host` value, and a pack under the
+   `hscaffold.language_packs` group of its package's entry points.
+3. Run the suite. `conftest.py` parametrises every test over it, so its scopes, paths, capabilities, commands, operations
+   and reserved operations are checked the first time.
 
 ## 🕸️ Code graph
 
@@ -196,9 +250,9 @@ A new adapter or pack joins the suite with no change to the tests:
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `AiAdapterContract` (18 edges),
-`FakeAiToolAdapter` (17), `TestAiAdapterContract` (12), `TestAiAdapterContractFailures` (10) and the fixture
-`an_agent_request()` (6); the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `FakeGitHost` (35 edges), `AiAdapterContract` (18), `GitHostContract` (18),
+`FakeLanguagePack` (18), `FakeAiToolAdapter` (17) and `LanguagePackContract` (17); the
+[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder tests/contracts
@@ -221,6 +275,16 @@ tests/contracts/
 │       ├── fake_ai_tool.py
 │       ├── silent_ai_tool.py
 │       └── project_only_ai_tool.py
+├── git_hosts/
+│   ├── git_host_contract.py                    # GitHostContract: the checks, one check_* per rule
+│   ├── conftest.py                             # Parametrises adapter_class over the fakes and the hscaffold.git_hosts group
+│   ├── test_git_host_contract.py               # TestGitHostContract: runs every check on every Git host
+│   ├── test_git_host_contract_failures.py      # TestGitHostContractFailures: the incomplete hosts must fail, naming the operation
+│   ├── test_git_host_registration.py           # TestGitHostRegistration: the entry-point registration
+│   └── fakes/                                  # The reference and limited hosts, and the builder of incomplete hosts
+│       ├── fake_git_host.py
+│       ├── limited_git_host.py
+│       └── incomplete_git_host.py
 └── language_packs/
     ├── language_pack_contract.py               # LanguagePackContract: the checks, one check_* per rule
     ├── conftest.py                             # Parametrises pack_class over the fake and the registered packs
@@ -240,9 +304,10 @@ The suite runs with the other tests of the repository. To run it on its own, fro
 uv run pytest tests/contracts -n 2
 ```
 
-A failure names the adapter or the pack and the rule, for instance `Adapter 'claude-code': the global scope allows the
-repository-only kind ...`, or `Language pack 'Without_scan': the operation 'scan' is missing.`, so the fix is in that
-adapter or pack, never in the check.
+A failure names the adapter, the host or the pack and the rule, for instance `Adapter 'claude-code': the global scope allows the
+repository-only kind ...`, `Git host adapter 'UnguardedMerge (fake)': the reserved operation 'merge_pull_request' did not
+refuse an agent.`, or `Language pack 'Without_scan': the operation 'scan' is missing.`, so the fix is in that adapter, host or
+pack, never in the check.
 
 ## ✅ Testing
 
@@ -250,8 +315,8 @@ adapter or pack, never in the check.
 uv run pytest tests/contracts -n 2
 ```
 
-The failure tests check the contract itself: a contract that passes a broken adapter or pack would be a gap in the suite,
-not in the adapter.
+The failure tests check the contract itself: a contract that passes a broken adapter, host or pack would be a gap in the
+suite, not in the adapter.
 
 ## 📖 Related documentation
 
@@ -261,6 +326,10 @@ not in the adapter.
 - [REQ-T05-07, what a tool lacks is degraded and reported](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
 - [E-F3-03, installation scope](../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)
 - [BR-F3-05, what belongs to one repository never goes to the global scope](../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)
+- [REQ-T03-01, one interface for every Git host](../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md)
+- [I-T03-01, the Git host adapter interface](../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
+- [REQ-T08-04, agents never take the actions reserved to a person](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
+- [D5, the Git hosts of the first release](../../docs/specs/06-decisions/product/d5-git-hosts-of-the-first-release.md)
 - [I-T02-01, the language pack interface](../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 - [REQ-T02-01, a language is added by a pack](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)
 - [I-T01-03, the registry of packs and adapters](../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
@@ -268,5 +337,6 @@ not in the adapter.
 - [D3, language packs](../../docs/specs/06-decisions/product/d3-language-packs.md)
 - [Platforms](../../docs/specs/05-non-functional/platforms.md)
 - [The adapters of the AI coding tools](../../src/hscaffold/adapters/ai/README.md)
+- [The adapters of the Git hosts](../../src/hscaffold/adapters/git/README.md)
 
 <p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of SimpleERP's ticket harness · AGPL-3.0</sub></p>

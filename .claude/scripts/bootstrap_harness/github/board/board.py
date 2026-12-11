@@ -9,6 +9,7 @@ from typing import Dict, List, Optional, Tuple, cast
 # First-party imports
 from bootstrap_harness.github.board.board_config import BoardConfig
 from bootstrap_harness.github.board.board_printer import BoardPrinter
+from bootstrap_harness.github.board.dependents.dependent_moves import DependentMoves
 from bootstrap_harness.github.board.gateway.github_client import GithubClient
 from bootstrap_harness.github.board.roadmap.board_roadmap import BoardRoadmap
 from bootstrap_harness.github.board.roadmap.issue_bodies import IssueBodies
@@ -44,12 +45,15 @@ class Board:
         text (TicketText): The reading of tickets and cells.
         bodies (IssueBodies): The title, body and labels of every issue.
         judge (BoardStatuses): The column of every card.
+        dependents (DependentMoves): The extra moves that a move to Done brings to the tickets that waited on it.
         logger (Logger): Logger instance.
 
     Notes:
         - **Every call to GitHub is recorded in the state as soon as it is made**, so that a stop (GitHub throttles
           content creation) is resumed by running the command again (TKT-23).
         - Moving a card never changes a tracked file: the columns are a local cache (TKT-17).
+        - A move to Done also moves to Ready the tickets it unblocked, paced by ``HS_BOARD_PAUSE_S``, and a write
+          that GitHub refuses is kept pending, in the local cache, until ``sync`` or the next move makes it.
     """
 
     def __init__(
@@ -108,6 +112,7 @@ class Board:
         self.judge = BoardStatuses(
             self.config, self.graph, self.phases, self.epics, self.tickets, self.done, self.finished, self.open
         )
+        self.dependents = DependentMoves(self.graph, self.tickets)
 
     ############################
     # Internal Helpers Methods #
@@ -148,6 +153,32 @@ class Board:
             statuses (Dict[str, str]): The column of each phase, epic and ticket.
         """
         self.state.write_cache(statuses, {t["id"]: t["title"] for t in self.tickets})
+
+    def _follow(self, moves: List[Tuple[str, str]]) -> None:
+        """Make extra card moves, one after the other, and keep pending those that GitHub refuses.
+
+        Args:
+            moves (List[Tuple[str, str]]): The card and the key of its new column, in order.
+
+        Notes:
+            - ``_set_status`` pauses ``HS_BOARD_PAUSE_S`` after each move, which spaces the writes.
+            - On the first refused write, that move and every move left are kept pending and no other write is tried.
+        """
+        for index, (ident, column) in enumerate(moves):
+            if ident not in self.state.issues:
+                continue
+            try:
+                self._set_status(ident, column)
+            except SystemExit:
+                left = [(i, c) for i, c in moves[index:] if i in self.state.issues]
+                for kept, kept_column in left:
+                    self.state.pending[kept] = kept_column
+                self.state.save()
+                self.logger.warning("GitHub refused a card move, so %d card moves are kept pending.", len(left))
+                self.printer.out(f"⏸️  {len(left)} card moves kept pending: board.py sync or the next move makes them")
+                return
+            self.state.pending.pop(ident, None)
+        self.state.save()
 
     def _labels(self) -> None:
         """Create the labels of the roadmap the repository lacks, one ``phase:P<n>`` label per phase included."""
@@ -506,6 +537,9 @@ class Board:
             for phase in self.phases:
                 if statuses.get(phase["id"]) == "done":
                     self._close_milestone(phase["id"])
+            if self.state.pending:
+                self.state.pending.clear()
+                self.state.save()
         self._write_cache(statuses)
         self.logger.info("Placed %d cards.", len(statuses))
 
@@ -528,20 +562,45 @@ class Board:
         self.logger.info("Bootstrapped the board of %s.", self.config.repo)
 
     def move(self, ticket: str, status: str) -> None:
-        """Move a ticket's card, and those of its epic and its phase, then write the local cache.
+        """Move a ticket's card, its epic's, its phase's and the unblocked tickets', then write the local cache.
 
         Args:
             ticket (str): The ticket ID.
             status (str): The key of the ticket's new column.
+
+        Raises:
+            SystemExit: When GitHub refuses the ticket's own move, which is then kept pending.
+
+        Notes:
+            - A move to Done also moves to Ready each ticket it unblocked, paced, with refused writes kept pending.
+            - A move that blocks nothing makes exactly the calls it made before.
         """
+        columns = {ident: item["status"] for ident, item in self.state.items.items() if "status" in item}
         statuses = self.judge.statuses()
         statuses[ticket] = status
         if "project" in self.state.data and ticket in self.state.issues:
-            self._set_status(ticket, status)
+            try:
+                self._set_status(ticket, status)
+            except SystemExit:
+                self.state.pending[ticket] = status
+                self.state.save()
+                self.logger.error("GitHub refused the move of %s to %s, which is kept pending.", ticket, status)
+                raise
             epic = self.by_id[ticket]["epic"]
-            for parent in (epic, self.by_id[ticket]["phase"]):
-                if parent:
-                    self._set_status(parent, statuses[parent])
+            parents = [parent for parent in (epic, self.by_id[ticket]["phase"]) if parent]
+            for parent in parents:
+                self._set_status(parent, statuses[parent])
+            for ident in [ticket, *parents]:
+                self.state.pending.pop(ident, None)
+            self._follow(list(self.state.pending.items()))
+            if status == "done" and self.dependents.dependents(ticket):
+                self.done.add(ticket)
+                after = self.judge.statuses()
+                after[ticket] = status
+                moves = self.dependents.moves(ticket, status, after, columns)
+                self._follow(moves)
+                for ident, column in moves:
+                    statuses[ident] = column
         self._write_cache(statuses)
         name = {k: n for k, n, _, _ in self.config.STATUSES}[status]
         self.logger.info("Moved %s to %s.", ticket, status)

@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.19",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.19/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check .claude/scripts/bootstrap_harness/github/board/board.py .claude/scripts/bootstrap_harness/github/board/commands/board_command.py .claude/scripts/bootstrap_harness/github/board/dependents/__init__.py .claude/scripts/bootstrap_harness/github/board/dependents/dependent_moves.py .claude/scripts/bootstrap_harness/github/board/state/board_state.py tests/harness/board/dependents/test_dependent_moves.py tests/harness/board/state/test_board_state.py tests/harness/board/unblocking/helpers.py tests/harness/board/unblocking/test_unblocking_moves.py tests/harness/board/unblocking/test_unblocking_pacing.py tests/harness/board/unblocking/test_unblocking_repair.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.19/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check .claude/scripts/bootstrap_harness/github/board/board.py .claude/scripts/bootstrap_harness/github/board/commands/board_command.py .claude/scripts/bootstrap_harness/github/board/dependents/__init__.py .claude/scripts/bootstrap_harness/github/board/dependents/dependent_moves.py .claude/scripts/bootstrap_harness/github/board/state/board_state.py tests/harness/board/dependents/test_dependent_moves.py tests/harness/board/state/test_board_state.py tests/harness/board/unblocking/helpers.py tests/harness/board/unblocking/test_unblocking_moves.py tests/harness/board/unblocking/test_unblocking_pacing.py tests/harness/board/unblocking/test_unblocking_repair.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.19/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-57104-kpi1kg_1-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.19/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest conventions",
+   "command": "$ uv run pytest tests/conventions -q -n 2 -o verbosity_assertions=2 --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-57104-kpi1kg_1-pytest/tests-conventions",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.19/tests-evidences/pytest-conventions.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.19/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.19",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.19/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.19",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.19/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

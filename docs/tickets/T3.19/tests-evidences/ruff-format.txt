@@ -1,0 +1,5 @@
+$ uv run ruff format --check .claude/scripts/bootstrap_harness/github/board/board.py .claude/scripts/bootstrap_harness/github/board/commands/board_command.py .claude/scripts/bootstrap_harness/github/board/dependents/__init__.py .claude/scripts/bootstrap_harness/github/board/dependents/dependent_moves.py .claude/scripts/bootstrap_harness/github/board/state/board_state.py tests/harness/board/dependents/test_dependent_moves.py tests/harness/board/state/test_board_state.py tests/harness/board/unblocking/helpers.py tests/harness/board/unblocking/test_unblocking_moves.py tests/harness/board/unblocking/test_unblocking_pacing.py tests/harness/board/unblocking/test_unblocking_repair.py
+(cwd ., on the ticket's own files only)
+
+11 files already formatted
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead

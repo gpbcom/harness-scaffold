@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.03",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.03/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/models/orchestrator/__init__.py src/hscaffold/models/orchestrator/git_refusals/__init__.py src/hscaffold/models/orchestrator/git_refusals/enums.py src/hscaffold/models/orchestrator/git_refusals/exceptions/__init__.py src/hscaffold/models/orchestrator/git_refusals/exceptions/git_refusal_exceptions.py src/hscaffold/models/orchestrator/git_refusals/git_refusal.py src/hscaffold/models/orchestrator/handoffs/__init__.py src/hscaffold/models/orchestrator/handoffs/enums.py src/hscaffold/models/orchestrator/handoffs/exceptions/__init__.py src/hscaffold/models/orchestrator/handoffs/exceptions/handoff_exceptions.py src/hscaffold/models/orchestrator/handoffs/handoff.py src/hscaffold/models/orchestrator/integration_results/__init__.py src/hscaffold/models/orchestrator/integration_results/exceptions/__init__.py src/hscaffold/models/orchestrator/integration_results/exceptions/integration_result_exceptions.py src/hscaffold/models/orchestrator/integration_results/integration_result.py src/hscaffold/models/orchestrator/worktrees/__init__.py src/hscaffold/models/orchestrator/worktrees/exceptions/__init__.py src/hscaffold/models/orchestrator/worktrees/exceptions/worktree_exceptions.py src/hscaffold/models/orchestrator/worktrees/worktree.py src/hscaffold/orchestrator/handoffs/__init__.py src/hscaffold/orchestrator/handoffs/exceptions/__init__.py src/hscaffold/orchestrator/handoffs/exceptions/handoff_errors.py src/hscaffold/orchestrator/handoffs/handoff.py src/hscaffold/orchestrator/handoffs/integrations/__init__.py src/hscaffold/orchestrator/handoffs/integrations/handoff_integration.py src/hscaffold/orchestrator/worktrees/__init__.py src/hscaffold/orchestrator/worktrees/exceptions/__init__.py src/hscaffold/orchestrator/worktrees/exceptions/worktree_errors.py src/hscaffold/orchestrator/worktrees/guards/__init__.py src/hscaffold/orchestrator/worktrees/guards/worktree_guard.py src/hscaffold/orchestrator/worktrees/processes/__init__.py src/hscaffold/orchestrator/worktrees/processes/worktree_process.py src/hscaffold/orchestrator/worktrees/worktree.py tests/models/orchestrator/git_refusals/test_enums.py tests/models/orchestrator/git_refusals/test_git_refusal.py tests/models/orchestrator/handoffs/test_enums.py tests/models/orchestrator/handoffs/test_handoff.py tests/models/orchestrator/integration_results/test_integration_result.py tests/models/orchestrator/worktrees/test_worktree.py tests/orchestrator/conftest.py tests/orchestrator/handoffs/integrations/test_handoff_integration.py tests/orchestrator/handoffs/test_handoff.py tests/orchestrator/worktrees/guards/test_worktree_guard.py tests/orchestrator/worktrees/processes/test_worktree_process.py tests/orchestrator/worktrees/test_worktree.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.03/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/models/orchestrator/__init__.py src/hscaffold/models/orchestrator/git_refusals/__init__.py src/hscaffold/models/orchestrator/git_refusals/enums.py src/hscaffold/models/orchestrator/git_refusals/exceptions/__init__.py src/hscaffold/models/orchestrator/git_refusals/exceptions/git_refusal_exceptions.py src/hscaffold/models/orchestrator/git_refusals/git_refusal.py src/hscaffold/models/orchestrator/handoffs/__init__.py src/hscaffold/models/orchestrator/handoffs/enums.py src/hscaffold/models/orchestrator/handoffs/exceptions/__init__.py src/hscaffold/models/orchestrator/handoffs/exceptions/handoff_exceptions.py src/hscaffold/models/orchestrator/handoffs/handoff.py src/hscaffold/models/orchestrator/integration_results/__init__.py src/hscaffold/models/orchestrator/integration_results/exceptions/__init__.py src/hscaffold/models/orchestrator/integration_results/exceptions/integration_result_exceptions.py src/hscaffold/models/orchestrator/integration_results/integration_result.py src/hscaffold/models/orchestrator/worktrees/__init__.py src/hscaffold/models/orchestrator/worktrees/exceptions/__init__.py src/hscaffold/models/orchestrator/worktrees/exceptions/worktree_exceptions.py src/hscaffold/models/orchestrator/worktrees/worktree.py src/hscaffold/orchestrator/handoffs/__init__.py src/hscaffold/orchestrator/handoffs/exceptions/__init__.py src/hscaffold/orchestrator/handoffs/exceptions/handoff_errors.py src/hscaffold/orchestrator/handoffs/handoff.py src/hscaffold/orchestrator/handoffs/integrations/__init__.py src/hscaffold/orchestrator/handoffs/integrations/handoff_integration.py src/hscaffold/orchestrator/worktrees/__init__.py src/hscaffold/orchestrator/worktrees/exceptions/__init__.py src/hscaffold/orchestrator/worktrees/exceptions/worktree_errors.py src/hscaffold/orchestrator/worktrees/guards/__init__.py src/hscaffold/orchestrator/worktrees/guards/worktree_guard.py src/hscaffold/orchestrator/worktrees/processes/__init__.py src/hscaffold/orchestrator/worktrees/processes/worktree_process.py src/hscaffold/orchestrator/worktrees/worktree.py tests/models/orchestrator/git_refusals/test_enums.py tests/models/orchestrator/git_refusals/test_git_refusal.py tests/models/orchestrator/handoffs/test_enums.py tests/models/orchestrator/handoffs/test_handoff.py tests/models/orchestrator/integration_results/test_integration_result.py tests/models/orchestrator/worktrees/test_worktree.py tests/orchestrator/conftest.py tests/orchestrator/handoffs/integrations/test_handoff_integration.py tests/orchestrator/handoffs/test_handoff.py tests/orchestrator/worktrees/guards/test_worktree_guard.py tests/orchestrator/worktrees/processes/test_worktree_process.py tests/orchestrator/worktrees/test_worktree.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.03/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.03/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-603557-5idsrvwh-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.03/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.03/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.03",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.03/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.03",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.03/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

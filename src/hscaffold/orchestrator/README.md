@@ -9,15 +9,18 @@
 </p>
 
 <p align="center">
-  <b>The orchestrator</b> turns a ticket's plan into a <b>task graph</b> split into <b>waves</b>, and runs the
-  <b>fixed commands</b> the engine itself must run, with no agent and no shell, its exit code deciding the outcome.
-  It is the part of Harness-Scaffold that decides what runs, in which order, and what counts as done.
+  <b>The orchestrator</b> turns a ticket's plan into a <b>task graph</b> split into <b>waves</b>, gives each worker its
+  own <b>Git worktree</b>, keeps the worker's changes as an <b>uncommitted hand-off</b>, and integrates those hand-offs
+  into the main checkout in task order. It runs the <b>fixed commands</b> the engine itself must run, with no agent and
+  no shell, its exit code deciding the outcome. It is the part of Harness-Scaffold that decides what runs, in which
+  order, and what counts as done.
 </p>
 
 > [!NOTE]
-> **Status:** the task graph (`graphs/`), the fixed commands (`fixed_commands/`) and their error families
-> (`exceptions/`) exist, built from the plan model of T5.01. Agent runs, worktrees, hand-offs, the journal, the limits
-> and the progress come next, in T5.02 to T5.05.
+> **Status:** the task graph (`graphs/`), the fixed commands (`fixed_commands/`), their error families
+> (`exceptions/`), the worktrees of a run (`worktrees/`), the Git guard that refuses the actions reserved to a person,
+> the hand-offs (`handoffs/`) and the integration of a wave exist. The agent runs, the journal, the limits and the
+> progress come next, in T5.02 to T5.05.
 
 ## 📑 Table of contents
 
@@ -34,30 +37,40 @@
 
 The orchestrator is the layer of `src/hscaffold/` that runs a ticket. It sits above the models and the runnables, and
 the `commands/` layer calls it. It imports `hscaffold.models` (the plan's tasks and agent roles, the fixed command
-results), `hscaffold.exceptions` and `hscaffold.runnables`, and nothing above it imports it except the commands. The
-layout is set in [the repository layout](../../../docs/specs/03-technical/repository-layout.md) (D438).
+results, the worktrees, the hand-offs and the Git refusals), `hscaffold.exceptions` and `hscaffold.runnables`, and
+nothing above it imports it except the commands. The layout is set in
+[the repository layout](../../../docs/specs/03-technical/repository-layout.md) (D438).
 
 | Delivers | Specification |
 | --- | --- |
 | A plan's tasks, with their agent, their dependencies and their files | [E-F5-02](../../../docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md) |
 | A task graph checked and split into waves | [REQ-T06-01](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-01-task-graph-run-in-waves-with-file-ownership.md) |
 | Fixed commands run by the engine, their exit code deciding | [REQ-T06-03](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md) |
+| One worktree per worker, and hand-offs saved as uncommitted patches | [REQ-T06-04](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md) |
+| Agents never take the actions reserved to a person | [REQ-T08-04](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 | Planning a ticket as a task graph | [UC-F5-02](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) |
 | Running a ticket in waves | [UC-F5-04](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
 
-The orchestrator of the T6 capability is specified in [t06-orchestrator](../../../docs/specs/03-technical/t06-orchestrator/README.md).
+The folder name of the worktrees and the place of the pending hand-offs are **Proposed** in the specifications, waiting
+for the owner's confirmation: the worktrees sit in `<parent>/.<repository>-hscaffold/`, and the hand-offs in
+`.git/hscaffold/<ID>/pending/`. The orchestrator of the T6 capability is specified in
+[t06-orchestrator](../../../docs/specs/03-technical/t06-orchestrator/README.md).
 
 ## 💼 Business logic
 
-Each rule protects the ticket from a plan that would give wrong or unsafe work. A refused graph names its tasks and
-its plan field, and exits with the usage code, so the person sees what to fix before any agent starts.
+Each rule protects the ticket from a plan that would give wrong or unsafe work, or from an agent that would change the
+history of the repository. A refused graph names its tasks and its plan field, and exits with the usage code, so the
+person sees what to fix before any agent starts.
 
 | Rule | Why it matters | Source |
 | --- | --- | --- |
 | Tests come first: each code task depends directly on a tests task | The code is written against tests that already fail, so the work is checked, not guessed | [BR-F5-02](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md) |
 | A file belongs to one task per wave | Two agents never write one file at the same time, so no change is lost | [BR-F5-03](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md) |
+| Workers hand off uncommitted patches from their own worktrees | The person reviews the code before anything is committed, and a hand-off holds only the worker's own changes | [BR-F5-04](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md) |
+| An agent never commits, merges, rebases, stashes, resets or pushes | Only a person takes those actions, so the history of the repository stays under the person's control | [REQ-T08-04](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 | A fixed command decides by its exit code only | A check passes or fails on evidence the engine keeps, never on an agent's word | [REQ-T06-03](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md) |
 | The waves depend on the dependencies only | The same plan always runs in the same waves, on every machine and every run | [REQ-T06-01](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-01-task-graph-run-in-waves-with-file-ownership.md) |
+| A wave stops at the first patch that does not apply | No later hand-off is applied on top of a conflict, and the conflict names the task that owns each file | [UC-F5-04](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
 
 ## ⚙️ How it works
 
@@ -68,6 +81,13 @@ flowchart LR
     graph --> checks{Seven checks}
     checks -->|refused| graph_errors[SEGraphError]
     checks -->|valid| waves[Waves]
+    waves --> folder[WorktreeFolder]
+    folder -->|create| worktree[Worktree]
+    worktree -->|worker ends| handoff[HandoffFile]
+    guard[GitGuard] -.->|refuses a commit, merge...| worktree
+    handoff --> integration[WaveIntegration]
+    integration -->|in task order| checkout[Main checkout]
+    integration -->|does not apply| conflict[Conflict, no commit]
     command[FixedCommand] --> result[FixedCommandResult]
     factory[FixedCommandFactory] -->|create| command
     command -->|unstartable| fixed_errors[SEFixedCommandError]
@@ -92,6 +112,56 @@ and the plan field it names, and its `EXIT_CODE` is the usage code.
 1 + the highest wave of its dependencies otherwise. The tasks of one wave keep their plan order. The computation only
 reads the dependencies, so the same plan gives the same waves on every run.
 
+**Git process.** [`GitProcess`](worktrees/processes/worktree_process.py) runs every Git call as a list of arguments,
+never through a shell, with the prompts switched off and a time limit. Every call runs `git -c core.quotepath=false` in
+the folder it is given. It only runs the sub-commands its callers choose: nothing in it commits.
+
+**Worktrees.** [`WorktreeFolder`](worktrees/worktree.py) gives each task of a ticket its own worktree, in a folder
+beside the main checkout named `.<repository>-hscaffold`, and never in the temporary folder of the system. A worktree
+is named `<ticket>-<task>` and starts detached at `HEAD`. Its creation:
+
+1. removes a leftover worktree of the same task, with a warning;
+2. adds the worktree, then applies the checkout's tracked changes to it, through a patch that is deleted at once;
+3. copies the untracked files that are not ignored;
+4. stages everything, and records the starting commit and the base tree, which the [`Worktree`](../models/orchestrator/worktrees/worktree.py)
+   model holds.
+
+If any step fails, the partial worktree is removed and `SEWorktreeGitFailedError` is raised. The checkout's HEAD and
+index are never moved. `remove_all()` removes every worktree of the ticket, those that Git registers and those a
+killed run left behind, then prunes Git's records and deletes the folder when it is empty. A second call removes
+nothing. A run calls it after a failure, and at the start of the next run after a kill.
+
+**Git guard.** [`GitGuard`](worktrees/guards/worktree_guard.py) is the engine's check on the command lines an agent
+attempts. It splits a line at `;`, `&&`, `||`, `|`, `&` and new lines, looks through the wrappers (`env`, `sudo`,
+`xargs`...) and the global options of `git`, and refuses the sub-commands `commit`, `merge`, `push`, `rebase`,
+`reset` and `stash`. A command line quoted for a shell, as in `sh -c "git push"`, is checked the same way. Each refusal
+is kept as a [`GitRefusal`](../models/orchestrator/git_refusals/git_refusal.py) with the task and the action, and raises
+`SEWorktreeActionRefusedError`. The command line itself is never kept or logged, as it may hold a secret.
+
+**Hand-offs.** [`HandoffFile`](handoffs/handoff.py) saves a worker's work when it ends:
+
+1. it refuses a worktree whose HEAD moved from its start commit, with `SEHandoffCommittedError`, because an agent
+   committed, merged, rebased or reset;
+2. it stages the worktree and writes the patch of its changes since the base tree, as bytes;
+3. it writes the record, a [`Handoff`](../models/orchestrator/handoffs/handoff.py) in JSON, through a temporary file
+   and a rename.
+
+Both files go to `.git/hscaffold/<ticket>/pending/` in the common Git directory, so they sit outside every worktree.
+`load()` raises `SEHandoffMissingError` when a record is absent and `SEHandoffUnreadableError` when it is not a valid
+hand-off, and `remove()` deletes both files whatever is already absent.
+
+**Integration of a wave.** [`WaveIntegration`](handoffs/integrations/handoff_integration.py) applies the hand-offs of
+one wave to the main checkout, in task order, with `git apply` and never with `--index`, `--cached` or `--3way`:
+
+1. for each task it reads the patch's files and compares them with the files the task owns;
+2. a file that another task owns is **refused**, and the whole hand-off of that task is refused with it, its files
+   named. A new file beside an owned file, and owned by no other task, is **appended** to the task instead;
+3. it checks the patch with `git apply --check`. When it does not apply, the integration **stops** there: the later
+   tasks are left **pending**, the conflict names the task that owns each file, and nothing is committed or staged;
+4. otherwise it applies the patch and removes the hand-off.
+
+The result is an `IntegrationResult` that lists the tasks integrated, refused and pending, and the conflict if any.
+
 **Fixed commands.** [`FixedCommand`](fixed_commands/fixed_command.py) is a `Runnable`. Its lifecycle is:
 
 1. **Check.** `initialize()` refuses an empty argument list, a folder that does not exist, or an executable that
@@ -112,8 +182,8 @@ built by a factory of its layer (`RunnableFactory[FixedCommand]`).
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `TaskGraph` (12 edges),
-`SEGraphError` (11 edges), `FixedCommand` (10 edges) and `FixedCommandFactory` (6 edges); the
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `WorktreeFolder` (17 edges),
+`GitProcess` (13 edges), `TaskGraph` (12 edges), `HandoffFile` (12 edges) and `GitGuard` (12 edges); the
 [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -126,7 +196,7 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/orchestrato
 orchestrator/
 ├── README.md                          # This page
 ├── __init__.py                        # The orchestrator package
-├── exceptions/                        # The two error families
+├── exceptions/                        # The error families of the fixed commands and the graph
 │   ├── fixed_command_errors.py        # SEFixedCommandError and SEFixedCommandUnstartable
 │   ├── graph_errors.py                # SEGraphError and its seven refusals
 │   └── __init__.py                    # Re-exports every error, sorted in __all__
@@ -134,8 +204,20 @@ orchestrator/
 │   ├── fixed_command.py               # FixedCommand, a Runnable
 │   └── factories/
 │       └── fixed_command_factory.py   # FixedCommandFactory, a RunnableFactory
-└── graphs/                            # One entity: a task graph
-    └── graph.py                       # TaskGraph: checks and waves
+├── graphs/                            # One entity: a task graph
+│   └── graph.py                       # TaskGraph: checks and waves
+├── worktrees/                         # The worktrees of a run, and the Git checks
+│   ├── worktree.py                    # WorktreeFolder: create, list and remove the worktrees
+│   ├── exceptions/                    # The errors of the worktrees and the Git guard
+│   ├── guards/
+│   │   └── worktree_guard.py          # GitGuard: refuses the Git actions reserved to a person
+│   └── processes/
+│       └── worktree_process.py        # GitProcess: runs Git as a list of arguments
+└── handoffs/                          # The hand-offs of a ticket, and their integration
+    ├── handoff.py                     # HandoffFile: saves, loads and removes a hand-off
+    ├── exceptions/                    # The errors of the hand-offs
+    └── integrations/
+        └── handoff_integration.py     # WaveIntegration: applies a wave's hand-offs in task order
 ```
 
 ## 🚀 Usage
@@ -164,15 +246,20 @@ outcome reads `result` after `run()`, then calls `close()` in every case.
 uv run pytest tests/orchestrator -n 2
 ```
 
-The tests of this folder live in `tests/orchestrator/`, and mirror its layout. A refused graph and a failing command
-are tested with real plans and real processes, never with mocks.
+The tests of this folder live in `tests/orchestrator/`, and mirror its layout. A refused graph, a failing command, a
+worktree, a hand-off and a conflict are tested with real plans, real Git repositories and real processes, never with
+mocks.
 
 ## 📖 Related documentation
 
 - [t06-orchestrator](../../../docs/specs/03-technical/t06-orchestrator/README.md): the capability this folder builds.
+- [REQ-T06-04, worktrees and hand-offs](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md).
+- [REQ-T08-04, agents never take the actions reserved to a person](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md).
 - [E-F5-02, a plan and its task](../../../docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md).
+- [E-F5-04, a hand-off](../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md).
 - [BR-F5-02, the tests come first](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md).
 - [BR-F5-03, a file is owned by one task per wave](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md).
+- [BR-F5-04, workers hand off uncommitted patches from their own worktrees](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md).
 - [UC-F5-02, plan a ticket as a task graph](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md).
 - [UC-F5-04, run a ticket in waves](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md).
 - [Platforms budget](../../../docs/specs/05-non-functional/platforms.md).

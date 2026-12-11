@@ -1,0 +1,9 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "command": "rm -rf build"
+      }
+    ]
+  }
+}

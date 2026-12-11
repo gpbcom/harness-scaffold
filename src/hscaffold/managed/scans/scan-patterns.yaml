@@ -1,0 +1,69 @@
+patterns:
+  - name: rm-recursive
+    kind: command
+    pattern: '\brm\s+-[A-Za-z]*[rR]'
+    what: Removes files recursively with rm
+  - name: sudo
+    kind: command
+    pattern: '\bsudo\s'
+    what: Runs a command as root with sudo
+  - name: shell-string
+    kind: command
+    pattern: '\b(bash|sh|zsh|pwsh|powershell)(\.exe)?\s+-(c|Command)\b'
+    what: Runs a shell on a string of commands
+  - name: pipe-to-shell
+    kind: command
+    pattern: '\|\s*(sudo\s+)?(bash|sh|zsh|pwsh|iex)\b'
+    what: Pipes text into a shell
+  - name: eval
+    kind: command
+    pattern: '\beval\s*[("''$]'
+    what: Evaluates text as code
+  - name: chmod
+    kind: command
+    pattern: '\bchmod\s+(-R\s+)?(\+x|[0-7]{3,4})\b'
+    what: Changes the permissions of files
+  - name: curl
+    kind: network
+    pattern: '\bcurl\b'
+    what: Reaches the network with curl
+  - name: wget
+    kind: network
+    pattern: '\bwget\b'
+    what: Reaches the network with wget
+  - name: web-request
+    kind: network
+    pattern: '\b(Invoke-WebRequest|Invoke-RestMethod)\b'
+    what: Reaches the network with a PowerShell web request
+  - name: remote-shell
+    kind: network
+    pattern: '\b(ssh|scp|sftp)\s+(-\w+\s+)*[\w.-]+@[\w.-]+'
+    what: Opens a connection to another machine
+  - name: http-client
+    kind: network
+    pattern: '\b(requests\.(get|post|put|patch|delete)|urlopen|fetch)\s*\('
+    what: Reaches the network from code
+  - name: private-key
+    kind: secret
+    pattern: '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+    what: Holds what looks like a private key
+  - name: github-token
+    kind: secret
+    pattern: '\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})'
+    what: Holds what looks like a GitHub token
+  - name: aws-key
+    kind: secret
+    pattern: '\bAKIA[0-9A-Z]{16}\b'
+    what: Holds what looks like an AWS access key
+  - name: api-key
+    kind: secret
+    pattern: '\b(sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,})'
+    what: Holds what looks like an API key
+  - name: secret-variable
+    kind: secret
+    pattern: '\$\{?[A-Za-z0-9_]*(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY)|\$\{\{\s*secrets\.|(getenv|environ(\.get)?)\s*[\[(]\s*["''][A-Za-z0-9_]*(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY)'
+    what: Reads a secret from the environment
+  - name: secret-file
+    kind: secret
+    pattern: '(~|\$HOME|%USERPROFILE%)[/\\]\.(ssh|aws|gnupg|netrc|docker[/\\]config\.json)|(?<![\w.])\.env(\.\w+)?\b'
+    what: Reads a file that holds secrets

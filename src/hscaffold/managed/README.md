@@ -29,6 +29,9 @@
 > T2.04 adds the check of several language packs in one repository: `PackClaim` refuses overlapping pack folders, two
 > files that clash once case-folded and a pack's file outside its folders, before `Generation` writes any file. Their
 > refusals are the three `SEGenerationPack` errors of `SEGenerationError`.
+> T4.16 adds the scan of skills and hooks before they are written: `SafetyScan` looks for commands, network access and
+> secrets, `ScanPatternFile` reads its catalogue, `ScanReview` asks the person about each finding, and `ScanQuestionView`
+> prints it. `Generation` runs the review before it writes a batch. Their refusals are the `SEScanPatternFileError` family.
 > The models the folder reads are in [`models/managed/`](../models/managed/README.md).
 
 ## 📑 Table of contents
@@ -54,7 +57,8 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 | [`texts/`](texts/) | `TextFile` | The only code that reads and writes text, so line ends and encoding are the same everywhere |
 | [`digests/`](digests/) | `ContentDigest` | The `sha256:` digest of a file's content, as written in the manifest |
 | [`manifests/`](manifests/) | `ManifestFile` | Reads, validates and writes `manifest.json` of a scope |
-| [`generations/`](generations/) | `Generation` | Writes one batch of managed files, then their manifest, and recovers from a failure |
+| [`generations/`](generations/) | `Generation` | Scans the skills and hooks of one batch, writes it, then its manifest, and recovers from a failure |
+| [`scans/`](scans/) | `SafetyScan`, `ScanPatternFile`, `ScanQuestionView`, `ScanReview` | Scans the skills and hooks for commands, network access and secrets before they are written, and asks the person about each finding |
 | [`pack_claims/`](pack_claims/) | `PackClaim` | Checks a batch of several language packs before `Generation` writes it: overlapping folders, clashing paths and files outside their pack's folders |
 | [`overrides/`](overrides/) | `OverrideFolder`, `OverrideMerge` | Reads the project's overrides folder and merges each override into the text rendered for its target |
 | [`drift/`](drift/) | `DriftCheck`, `DriftReportPrinter` | Compares each managed file with its hash in the manifest, and writes nothing, then prints `No drift.` or each drifted, missing or unreadable file with its reason and fix |
@@ -87,6 +91,10 @@ beside [`config/`](../config/README.md), and delivers the following specificatio
 | Personal settings are never written into the project | [REQ-T13-04](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md) |
 | Settings and hooks are checked | [REQ-T13-07](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-07-settings-and-hooks-are-checked.md) |
 | The whole AI tool folder is set up by the engine | [REQ-T13-08](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-08-the-whole-ai-tool-folder-is-set-up-by-the-engine.md) |
+| Skills and hooks are scanned before they are written | [REQ-T08-06](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md) |
+| Nothing is written without the person's approval | [BR-F3-08](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md) |
+| The engine keeps today's behaviour and asks when in doubt | [D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) |
+| Nothing is written without the person's approval, the decision | [D49](../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md) |
 
 The settings rules are of the [T13 capability, AI tool settings and hooks](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/README.md),
 decided in [D35](../../../docs/specs/06-decisions/technical/d35-ai-tool-settings-and-hooks-are-managed-files.md).
@@ -169,6 +177,20 @@ decided in [D35](../../../docs/specs/06-decisions/technical/d35-ai-tool-settings
   when nothing is left in it, so a settings file the team also uses survives the removal of the harness
   ([REQ-T13-03](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md)).
 - **The check only reads.** `SettingsFile.key_report` and `ToolFolder.unmanaged` create, change and delete nothing.
+- **Every skill, hook and settings file is scanned before it is written.** `Generation` runs the scan on each batch, and the scan looks
+  for commands, network access and secrets in the text of the skills, the hook files and the settings files that hold hooks (kinds `PERMISSIONS` and `CI`)
+  ([REQ-T08-06](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)).
+- **The scan only reads.** It never runs a skill or a hook, opens no file and starts no process
+  ([REQ-T08-06](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)).
+- **A finding names its place, never its secret.** Each finding gives the file and the line, and the check it failed. No
+  line's content is logged or returned, so a secret is never quoted
+  ([REQ-T08-06](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)).
+- **Without a terminal, a finding is a warning.** Each finding is printed as one warning line, and neither the write nor
+  the exit code changes ([D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+- **A file is left out only after the person's confirmation.** In a terminal, the person chooses for each finding and
+  confirms the files left out, and the confirmation defaults to No
+  ([BR-F3-08](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md),
+  [D49](../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)).
 
 ## ⚙️ How it works
 
@@ -442,9 +464,37 @@ flowchart LR
 3. **Report.** [`ToolFolder.report`](tool_folders/tool_folder.py) gives each of those files a `DRIFTED` finding with the
    detail "neither managed nor an exception". A folder that cannot be listed is logged at `WARNING` and skipped.
 
+### 🛡️ Scanning skills and hooks
+
+```mermaid
+flowchart TD
+    generate[Generation.generate: batch of files] --> validate[_manifest: validate the batch]
+    validate --> review[ScanReview.review: before the write]
+    review --> scan[SafetyScan.scan_batch: hooks and skills]
+    scan -->|no finding| write[_write_all: the batch]
+    scan -->|findings| questions[ScanReview.questions]
+    questions --> terminal{a terminal?}
+    terminal -->|no| warning[ScanQuestionView.warning: one warning line]
+    warning --> write
+    terminal -->|yes| display[ScanQuestionView.display]
+    display --> choice[ChoicePrompt: keep or leave out]
+    choice --> confirm[ConfirmPrompt: confirm the files left out]
+    confirm --> write
+```
+
+[`SafetyScan`](scans/scan.py) reads each skill and hook of a batch line by line, against the patterns of
+[`ScanPatternFile`](scans/scan_pattern_file.py). Its catalogue is [`scans/scan-patterns.yaml`](scans/scan-patterns.yaml),
+and each pattern has one of three kinds: `command` (a shell command that removes, elevates, evaluates or changes
+permissions), `network` (a request to another machine) or `secret` (what looks like a private key or a token).
+
+[`ScanReview`](scans/scan_review.py) turns each finding into a question. Without a terminal, [`ScanQuestionView`](scans/scan_question_view.py)
+prints each one as a warning and the batch is written unchanged. In a terminal, the question is asked and the person
+chooses which files to leave out, and a confirmation that defaults to No makes the choice final. A typed answer is
+never logged or kept.
+
 ### 🚦 Errors
 
-The refusals of the folder come in six families, all derived from `SEError`, so the command line ends with exit code
+The refusals of the folder come in seven families, all derived from `SEError`, so the command line ends with exit code
 `1`:
 
 - [`SESettingsFileError`](exceptions/settings_file_errors.py) covers a settings file: `SESettingsFileUnparsable` (not
@@ -464,14 +514,19 @@ The refusals of the folder come in six families, all derived from `SEError`, so 
   refusals of several packs: `SEGenerationPackFolderClash` and `SEGenerationPackClash`, both exit code `2` (usage), and
   `SEGenerationPackOutsideFolders`, exit code `1`.
 
+- [`SEScanPatternFileError`](scans/exceptions/scan_pattern_file_errors.py) covers the scan catalogue:
+  `SEScanPatternFileUnparsable` (not a valid catalogue) and `SEScanPatternFileUnreadable` (missing, a folder, unreadable
+  or not UTF-8).
+
 ## 🕸️ Code graph
 
 ![graphify graph of managed](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
-The largest hub is `OverrideMerge`, which merges each override into its target. `Generation` comes next: it calls
-`ManifestFile` to read and save the manifest, and `ContentDigest` to hash each file. `ManifestFile` is the only reader and
+The largest hub is `ScanReview`, which asks about each finding of the scan before a batch is written, and `SafetyScan`,
+`ScanPatternFile` and `ScanQuestionView` form its community. `OverrideMerge` comes next, as it merges each override into
+its target. `Generation` follows: it calls `ManifestFile` to read and save the manifest, and `ContentDigest` to hash each file. The review runs in `Generation` before the write. `ManifestFile` to read and save the manifest, and `ContentDigest` to hash each file. `ManifestFile` is the only reader and
 writer of `manifest.json`. `TemplateRenderer` reads through `TextFile`, the only reader and writer of text. `DriftCheck`
 hashes the files of the manifest with the same `ContentDigest`, so a drift check and a generation agree on every digest.
 `SettingsFile` comes second in the graph: it calls `SettingsMerge` to merge and remove the harness's keys, `TextFile` to read
@@ -501,6 +556,7 @@ src/hscaffold/managed/
 │   ├── __init__.py                   # Re-exports the errors through a sorted __all__
 │   ├── generation_errors.py          # SEGenerationError and its four refusals
 │   ├── manifest_file_errors.py       # SEManifestFileError and its four refusals
+│   ├── scan_pattern_file_errors.py   # SEScanPatternFileError and its two refusals
 │   ├── settings_file_errors.py       # SESettingsFileError and its three refusals
 │   ├── template_errors.py            # SETemplateError and its three refusals
 │   └── text_file_errors.py           # SETextFileError and its two refusals
@@ -510,6 +566,16 @@ src/hscaffold/managed/
 ├── pack_claims/                      # The check of several language packs before a generation
 │   ├── __init__.py                   # Makes the package importable
 │   └── pack_claim.py                 # PackClaim: refuse shared folders, clashing paths and foreign files
+├── scans/                            # The safety scan of skills and hooks before they are written
+│   ├── __init__.py                   # Makes the package importable
+│   ├── exceptions/                   # The scan catalogue error family
+│   │   ├── __init__.py               # Re-exports the errors through a sorted __all__
+│   │   └── scan_pattern_file_errors.py # SEScanPatternFileError and its two refusals
+│   ├── scan.py                       # SafetyScan: find the patterns of each skill and hook line by line
+│   ├── scan-patterns.yaml            # The catalogue: command, network and secret patterns
+│   ├── scan_pattern_file.py          # ScanPatternFile: read the catalogue
+│   ├── scan_question_view.py         # ScanQuestionView: print a finding as a question or a warning
+│   └── scan_review.py                # ScanReview: ask about each finding and return the batch to write
 ├── git_ignores/                      # The local entries of the project's .gitignore
 │   ├── __init__.py                   # Makes the package importable
 │   └── git_ignore_file.py            # GitIgnoreFile: list an entry, append the missing ones
@@ -565,7 +631,9 @@ managed files with their bytes.
 uv run pytest tests/managed -n 2
 ```
 
-The tests of the settings, the `.gitignore` entries and the tool folder sit beside the code they test, in
+The tests of the safety scan sit in `tests/managed/scans/`, with the scan's fixtures in `tests/managed/scans/scan/`, and
+the scan of a generation in `tests/managed/generations/generation/`. The tests of the settings, the `.gitignore` entries
+and the tool folder sit beside the code they test, in
 `tests/managed/settings/`, `tests/managed/settings/merges/`, `tests/managed/git_ignores/` and
 `tests/managed/tool_folders/`, with the error family in `tests/managed/exceptions/test_settings_file_errors.py`.
 

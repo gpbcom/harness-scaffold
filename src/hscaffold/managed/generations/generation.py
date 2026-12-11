@@ -12,6 +12,7 @@ from pydantic import JsonValue
 from hscaffold.managed.digests.digest import ContentDigest
 from hscaffold.managed.exceptions import SEGenerationFileUnwritable
 from hscaffold.managed.manifests.manifest_file import ManifestFile
+from hscaffold.managed.scans.scan_review import ScanReview
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.managed.managed_files.managed_file import ManagedFile
 from hscaffold.models.managed.manifests.entries.manifest_entry import ManifestEntry
@@ -28,9 +29,12 @@ class Generation:
         engine_version (str): The version of the engine written in the manifest.
         manifest_file (ManifestFile): The reader and writer of the manifest.
         digest (ContentDigest): The digest of the content of a file.
+        review (ScanReview): The review that scans the skills and hooks of a batch before it is written.
         logger (Logger): The logger of the generation.
 
     Notes:
+        - **No skill or hook is written without a scan**: the review runs on every batch, and a file it leaves
+          out is neither written nor listed in the manifest.
         - **No content of a file is ever logged**, only paths and counts.
         - A file that is not in the batch is never read, rewritten or removed, the manifest file aside.
     """
@@ -38,7 +42,12 @@ class Generation:
     ROOT: ClassVar[str] = "."
 
     def __init__(
-        self, scope_root: Path, scope: AiToolScope, engine_version: str, logger: Optional[Logger] = None
+        self,
+        scope_root: Path,
+        scope: AiToolScope,
+        engine_version: str,
+        review: Optional[ScanReview] = None,
+        logger: Optional[Logger] = None,
     ) -> None:
         """Create a generation.
 
@@ -46,6 +55,7 @@ class Generation:
             scope_root (Path): The folder the files are written in.
             scope (AiToolScope): The scope of the generation.
             engine_version (str): The version of the engine, written in the manifest.
+            review (Optional[ScanReview]): The scan review of a batch, a default one when None.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.scope_root = scope_root
@@ -53,6 +63,7 @@ class Generation:
         self.engine_version = engine_version
         self.manifest_file = ManifestFile()
         self.digest = ContentDigest()
+        self.review = review if review else ScanReview()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -221,6 +232,7 @@ class Generation:
 
         Raises:
             SEGenerationFileUnwritable: If a folder or a file cannot be written.
+            SETerminalNonInteractiveError: If the input ends before the person answers the scan review.
 
         Notes:
             - Reading the manifest or validating the batch raises before anything is written.
@@ -230,11 +242,16 @@ class Generation:
         current = self.manifest_file.read(self.scope_root)
         fresh = [self._entry(file, content) for file, content in files]
         manifest = self._manifest(self._merge(current, fresh))
+        batch = self.review.review(files)
+        if len(batch) != len(files):
+            self.logger.info("Left %d of %d files out of the write.", len(files) - len(batch), len(files))
+            fresh = [self._entry(file, content) for file, content in batch]
+            manifest = self._manifest(self._merge(current, fresh))
         created_files: List[Path] = []
         created_folders: List[Path] = []
         on_disk: List[ManifestEntry] = []
         try:
-            self._write_all(files, created_files, created_folders, on_disk)
+            self._write_all(batch, created_files, created_folders, on_disk)
         except OSError as error:
             self.logger.error("Cannot write the files in %s: %s.", self.scope_root, type(error).__name__)
             self._recover(current, on_disk, created_files, created_folders)
@@ -243,5 +260,5 @@ class Generation:
                 "Check that the folders can be created and that you may write to them.",
             ) from error
         self.manifest_file.save(manifest, self.manifest_file.location(self.scope_root))
-        self.logger.info("Generated %d files in %s.", len(files), self.scope_root)
+        self.logger.info("Generated %d files in %s.", len(batch), self.scope_root)
         return manifest

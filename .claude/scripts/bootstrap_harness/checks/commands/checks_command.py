@@ -12,10 +12,11 @@ from bootstrap_harness.checks.check_commands import CheckCommands
 from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.checks.load.heavy_slots import HeavySlots
 from bootstrap_harness.checks.models.check_base import CheckBase
-from bootstrap_harness.checks.models.exceptions import SEDevelopConflictError
+from bootstrap_harness.checks.models.exceptions import SEDevelopConflictError, SEVerdictFileError
 from bootstrap_harness.checks.ticket_verifier import TicketVerifier
 from bootstrap_harness.checks.trees.clean_trees import CleanTrees
 from bootstrap_harness.checks.trees.develop_base import DevelopBase
+from bootstrap_harness.checks.verdicts.verdict_file import VerdictFile
 from bootstrap_harness.checks.verdicts.verdict_key import VerdictKey
 from bootstrap_harness.checks.verdicts.verdict_store import VerdictStore
 from bootstrap_harness.commands.harness_command import HarnessCommand
@@ -30,6 +31,8 @@ class ChecksCommand(HarnessCommand):
         TICKET_OPTION (str): The option that names the ticket.
         BASE_OPTION (str): The option that names the base branch.
         NO_REUSE_OPTION (str): The option that runs every check whatever was recorded.
+        PAGE_OPTION (str): The option that prints one page of the verdict file and runs no check.
+        PAGE_SIZE_OPTION (str): The option that sets the size of a page, in characters.
         DEFAULT_BASE (str): The base branch when none is given.
         runner (CheckCommands): Runs the commands of the checks.
         repository (CheckRepository): Reads the repository and the ticket's own files.
@@ -40,6 +43,7 @@ class ChecksCommand(HarnessCommand):
         verifier (TicketVerifier): Runs the checks.
         derived (DerivedFiles): Writes again, in the clean tree, the files that belong to no ticket.
         slots (HeavySlots): The machine-wide queue the code checks wait in, at most ``HS_HEAVY_SLOTS`` at once.
+        verdict_file (VerdictFile): The verdict file of a ticket, cleared by a run and read by ``--page``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -78,6 +82,12 @@ class ChecksCommand(HarnessCommand):
           ``backend/models/importers.yaml`` and the graphs of the container folders belong to no ticket, and
           ``finish`` commits them written from the ticket's own files, so the checks judge them as they will be
           committed.
+        - **The verdict file** is ``docs/tickets/<ID>/tests-evidences/verdict.json``. A run clears the one of an earlier
+          run once the ticket is valid and before any check, so that a killed run leaves no old verdict to be routed
+          (REQ-T06-12). ``--ticket <ID> --page <offset> [--page-size <chars>]`` runs no check and prints, as one JSON
+          line, one page of that file: a page is 20000 characters by default and never cuts a check. A file that is
+          missing or unreadable, or an offset out of range, prints its message on stderr and exits 1; a page or a
+          page size that is no integer prints the usage and exits 2.
     """
 
     USAGE: ClassVar[
@@ -86,6 +96,7 @@ class ChecksCommand(HarnessCommand):
 
 Usage, from the repository root, on the ticket branch:
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 [--base develop] [--no-reuse]
+    python3 .claude/scripts/tickets/checks.py --ticket T0.01 --page <offset> [--page-size <chars>]
 
 Which checks apply is decided here, never by a model (TKT-6): a check whose target does not exist yet (no Python source for
 mypy) is reported under
@@ -121,10 +132,16 @@ index, as ``ticket_tree.py`` writes its trees), the files changed, the base, the
 script and the tools on the ``PATH``, and the other open tickets' files. A later run with the same key reuses that verdict instead of running the
 code checks again (``"reused"`` in the verdict, TKT-18); the ticket's documents are always checked again, since the
 documents change between runs. ``--no-reuse`` runs every check whatever was recorded.
+
+The verdict is also written to ``docs/tickets/<ID>/tests-evidences/verdict.json``, and a run clears the file of an
+earlier run before any check. ``--page <offset>`` runs no check and prints one page of that file as one JSON line;
+``--page-size <chars>`` sets the page (20000 characters by default), and a page never cuts a check.
 """  # noqa: E501
     TICKET_OPTION: ClassVar[str] = "--ticket"
     BASE_OPTION: ClassVar[str] = "--base"
     NO_REUSE_OPTION: ClassVar[str] = "--no-reuse"
+    PAGE_OPTION: ClassVar[str] = "--page"
+    PAGE_SIZE_OPTION: ClassVar[str] = "--page-size"
     DEFAULT_BASE: ClassVar[str] = "develop"
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
@@ -143,6 +160,7 @@ documents change between runs. ``--no-reuse`` runs every check whatever was reco
         self.verifier = TicketVerifier(self.runner)
         self.derived = DerivedFiles()
         self.slots = HeavySlots(self.repository)
+        self.verdict_file = VerdictFile(self.repository.ROOT)
 
     ############################
     # Internal Helpers Methods #
@@ -160,6 +178,33 @@ documents change between runs. ``--no-reuse`` runs every check whatever was reco
             str: The value.
         """
         return args[args.index(option) + 1] if option in args else default
+
+    def _page(self, ticket: str, args: List[str]) -> int:
+        """Print one page of the verdict file of a ticket.
+
+        Args:
+            ticket (str): The ticket ID.
+            args (List[str]): The arguments of the command line.
+
+        Returns:
+            int: 0 when the page is printed, 1 when the file cannot be paged, 2 on a usage error.
+        """
+        size_text = self._option(args, self.PAGE_SIZE_OPTION, "")
+        try:
+            offset = int(self._option(args, self.PAGE_OPTION, ""))
+            size_chars = int(size_text) if size_text else None
+        except ValueError:
+            self.logger.info("Refused the page arguments of checks.py.")
+            print(self.USAGE, file=sys.stderr)
+            return 2
+        try:
+            page = self.verdict_file.page(ticket, offset, size_chars)
+        except SEVerdictFileError as error:
+            self.logger.info("The verdict file of %s cannot be paged.", ticket)
+            print(str(error), file=sys.stderr)
+            return 1
+        print(json.dumps(page))
+        return 0
 
     def _refresh_derived(self, tree: Path, changed: List[str]) -> None:
         """Write again, in the clean tree, the derived files the ticket's changes make stale.
@@ -202,7 +247,7 @@ documents change between runs. ``--no-reuse`` runs every check whatever was reco
         """Run the checks of the ticket named on the command line and print the JSON verdict.
 
         Args:
-            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse]``.
+            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse]``, or ``--ticket <ID> --page <offset>``.
 
         Returns:
             int: 0 when every check passed, 1 when one failed, 2 on a usage error.
@@ -223,6 +268,9 @@ documents change between runs. ``--no-reuse`` runs every check whatever was reco
             self.logger.info("Refused the arguments of checks.py.")
             print(self.USAGE, file=sys.stderr)
             return 2
+        if self.PAGE_OPTION in args:
+            return self._page(ticket, args)
+        self.verdict_file.clear(ticket)
         root = self.repository.ROOT
         onto = self.develop.resolve()
         changed = self.repository.changed_files(base, ticket)

@@ -294,6 +294,39 @@ function workerPrompt(t, extra) {
     `(again after any later change), and report your decisions (choice, alternatives, trade-off, file:line) for IMPLEMENTATION.md.`
 }
 
+// REQ-T06-12 (criteria 2 to 4): the verdict file is read in pages, each one runner step, and the failures are routed from
+// it, not from the verifier's printed report. A file that cannot be read leaves the report in use (D47).
+const VERDICT_PAGES_MAX = 50
+async function verdictFromFile(phaseName) {
+  const pages = []
+  let offset = 0
+  while (offset !== null && pages.length < VERDICT_PAGES_MAX) {
+    const ran = await runExactly(HOME, `python3 .claude/scripts/tickets/checks.py --ticket ${ID} --page ${offset}`,
+      { exit: 0, quiet: false }, { phase: phaseName, label: `verdict page ${offset}` })
+    const body = ran && ran.passed ? jsonOf(ran.problems) : null
+    if (!body || typeof body !== 'object' || Array.isArray(body) || !Array.isArray(body.checks)) return null
+    const next = body.next_offset
+    if (next !== null && !(Number.isInteger(next) && next > offset)) return null
+    pages.push(body)
+    offset = next
+  }
+  if (offset !== null || !pages.length) return null
+  const checks = pages.flatMap(pg => pg.checks)
+  const failures = checks.flatMap(c => (Array.isArray(c.failures) ? c.failures : []))
+  const passed = pages[0].passed === true && !checks.some(c => c.status === 'failed' || c.status === 'timed-out')
+  const notApplicable = checks.filter(c => c.status === 'skipped').map(c => `${c.name}: ${c.reason}`)
+  log(`Verify: routed from verdict.json, ${failures.length} failure(s) in ${pages.length} page(s) (REQ-T06-12)`)
+  return { passed, failures, not_applicable: notApplicable }
+}
+// REQ-T06-12: the verifier runs, then the verdict file decides; the verifier's report is the fallback.
+async function verify(label, phaseName) {
+  const reported = await agent(verifyPrompt(), { agentType: 'verifier', schema: VERDICT, phase: phaseName, label })
+  if (!reported) return reported // a verifier that gave no report ran no checks.py: verdict.json may be an earlier tree's (TKT-6)
+  const fromFile = await verdictFromFile(phaseName)
+  if (fromFile) return fromFile
+  log("Verify: verdict.json could not be read, the verifier's report is used (REQ-T06-12)")
+  return reported
+}
 // REQ-T06-10 (criterion 8): a problem kept for an owner that has not run yet waits here, and is added to that task's
 // worker prompt when it runs, so that it fixes the problem as part of its own work instead of being asked twice.
 const waiting = []
@@ -1048,7 +1081,7 @@ for (let w = 1; w <= waveCount; w++) {
 phase('Verify')
 let verdict = null
 for (let round = 0; round <= MAX_FIX_ROUNDS; round++) {
-  verdict = await agent(verifyPrompt(), { agentType: 'verifier', schema: VERDICT, phase: 'Verify', label: `verifier round ${round + 1}` })
+  verdict = await verify(`verifier round ${round + 1}`, 'Verify')
   note(`Verify ${round + 1}${verdict && verdict.not_applicable && verdict.not_applicable.length ? ` (${verdict.not_applicable.length} not applicable)` : ''}`, 'verifier', verdict && verdict.passed ? '✅ passed' : `❌ ${verdict ? verdict.failures.length : '?'} failures`)
   if (!verdict || verdict.passed || round === MAX_FIX_ROUNDS) break
   // TKT-6: a missing tool or module is the environment's fault; fixers cannot repair it, so stop at once. So are
@@ -1123,7 +1156,7 @@ if (verdict && verdict.passed && !pushOnly && !planChanges.length) {
     reviewedTree = currentTree
     await fixRound(blocking.map(f => ({ file: f.file, check: f.rule, detail: f.change })), 'Review')
     if (planChanges.length) break
-    verdict = await agent(verifyPrompt(), { agentType: 'verifier', schema: VERDICT, phase: 'Review', label: `verifier after review ${round + 1}` })
+    verdict = await verify(`verifier after review ${round + 1}`, 'Review')
     if (!verdict || !verdict.passed) break
   }
 }

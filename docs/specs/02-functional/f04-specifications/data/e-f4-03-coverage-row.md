@@ -54,4 +54,4 @@ None.
 
 ---
 
-⬅️ [E-F4-02 Specification ID](e-f4-02-specification-id.md) · ⬆️ [Up](README.md)
+⬅️ [E-F4-02 Specification ID](e-f4-02-specification-id.md) · ⬆️ [Up](README.md) · ➡️ [E-F4-04 Glossary term](e-f4-04-glossary-term.md)

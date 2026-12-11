@@ -23,6 +23,7 @@ The owner, on 2026-12-03, answering Q2.
 
 ## Consequences
 
+- Amended by [D48](d48-each-ticket-names-its-real-prerequisites.md) on 2026-12-11: a sprint groups tickets for reading, and a ticket's prerequisites are the tickets that build what it uses, not the sprint before.
 - A sprint is an ordering group of tickets, with no fixed length and no dates: a ticket starts as soon as the start rule allows it, whatever its sprint, and a phase ends when its last ticket is merged (Proposed reading of the answer).
 - A new key, `tickets.max_running` (Proposed), caps the tickets running at once in a project; by default it is unset, so only the start rule and the limits `orchestrator.max_agents`, `orchestrator.max_cpu_percent`, `orchestrator.max_memory_percent` and `orchestrator.heavy_slots` hold ([REQ-T06-08](../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)). Each can be set in `harness.yaml`, and narrowed in a person's own settings ([E-F9-05](../../02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md)).
 - The phase pages say so in place of the two-week sprints.

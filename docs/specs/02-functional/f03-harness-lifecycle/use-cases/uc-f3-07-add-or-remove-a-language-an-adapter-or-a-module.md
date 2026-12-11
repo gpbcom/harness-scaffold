@@ -166,4 +166,4 @@ sequenceDiagram
 
 ---
 
-⬅️ [UC-F3-06 Uninstall the harness from a scope](uc-f3-06-uninstall-the-harness-from-a-scope.md) · ⬆️ [Up](README.md)
+⬅️ [UC-F3-06 Uninstall the harness from a scope](uc-f3-06-uninstall-the-harness-from-a-scope.md) · ⬆️ [Up](README.md) · ➡️ [UC-F3-08 Update the workflow packs and model catalogues](uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)

@@ -19,6 +19,7 @@ A plan is a ticket's task graph, written in the json block of `PLAN.md`. A task 
 | `files` | list of paths | yes | The files the task alone may change in its wave ([BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)) | `["src/x/graph.py"]` |
 | `brief` | string | yes | What to do, linking the pages it applies | `Implement ...` |
 | `done-when` | string | yes | A check the engine or the reviewer can run | `The tests of K01 pass` |
+| `covers` | list of requirement IDs | no | The requirements of `TICKET.md` the task meets. A requirement no task covers is asked about ([BR-F5-14](../../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)) | `["REQ-T01-02"]` |
 | `interface` | string | for a task that creates a module | The module paths, classes, signatures and exceptions, the same text for the tests and the code | `class Graph: def waves(self) -> ...` |
 
 ## Relations
@@ -41,7 +42,7 @@ A plan is a ticket's task graph, written in the json block of `PLAN.md`. A task 
 
 ## Format and validation
 
-Markdown holding a json block. The engine validates the graph (known agents, no cycle, every `depends-on` a known task, a test task before each code task, a file owned by one task per wave) and `hscaffold ticket plan --check <ID>` prints nothing when the view is current (Proposed). An invalid plan is reported with the task and the field.
+Markdown holding a json block. The engine validates the graph (known agents, no cycle, every `depends-on` a known task, a test task before each code task, a file owned by one task per wave) and `hscaffold ticket plan --check <ID>` prints nothing when the view is current (Proposed). An invalid plan is reported with the task and the field. The plan check also raises the plan questions of [BR-F5-14](../../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md): a requirement no task covers, a change of storage without the data model page, a change of an image or a chart without the Compose file. A question is shown with the plan, never refuses it, and leaves the check's exit code as it is.
 
 ## Used by
 
@@ -49,6 +50,7 @@ Markdown holding a json block. The engine validates the graph (known agents, no 
 - [UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)
 - [UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
 - [UC-F5-07](../../../02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)
+- [BR-F5-14](../../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)
 
 ## Open questions
 

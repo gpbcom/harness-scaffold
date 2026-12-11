@@ -165,4 +165,4 @@ None: no choice of this page is waiting for an answer, apart from its "(Proposed
 
 ---
 
-⬅️ [UC-F11-06 Revisit a topic after a change](uc-f11-06-revisit-a-topic-after-a-change.md) · ⬆️ [Up](README.md)
+⬅️ [UC-F11-06 Revisit a topic after a change](uc-f11-06-revisit-a-topic-after-a-change.md) · ⬆️ [Up](README.md) · ➡️ [UC-F11-08 Facilitate the interview](uc-f11-08-facilitate-the-interview.md)

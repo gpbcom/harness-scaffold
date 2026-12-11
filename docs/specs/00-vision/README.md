@@ -87,6 +87,10 @@ approval of plans and code, and black-box QA.
 How it compares with the other spec-driven and agent-orchestration tools (BMAD Method, GitHub Spec Kit and others), and
 when to use which, is in the [benchmark](../../BENCHMARK.md).
 
+## V2
+
+V2 adds twenty-one things to the engine so that it can be rated at least as well as BMAD and OpenSpec on every criterion that can be built, proven by a scripted head-to-head, the exit test of 1.0 ([D46](../06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)). It follows one rule, the owner's: its checks add safety and never change the overall behaviour. Every new key is optional and defaults to today's behaviour, and when a check finds something fishy, its only effect is a clarification question to the person, with the recommended option first, applied only with their approval. The one exception is a verified assignee before a ticket is planned or run ([D47](../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [D44](../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)). The workflows themselves become provider-neutral data ([D43](../06-decisions/technical/d43-workflows-as-provider-neutral-data.md)).
+
 ## Licence
 
 Apache-2.0 ([D8](../06-decisions/vision/d8-apache-2-licence.md)). SimpleERP stays under AGPL-3.0.

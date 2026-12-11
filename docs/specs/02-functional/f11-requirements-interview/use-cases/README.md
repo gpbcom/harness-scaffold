@@ -17,6 +17,8 @@ One page per item.
 | 📝 | UC-F11-05 | [Review and confirm the interview record](uc-f11-05-review-and-confirm-the-interview-record.md) | 🔄 |
 | 📝 | UC-F11-06 | [Revisit a topic after a change](uc-f11-06-revisit-a-topic-after-a-change.md) | 🔄 |
 | 📝 | UC-F11-07 | [Interview the team of an existing project](uc-f11-07-interview-the-team-of-an-existing-project.md) | 🔄 |
+| 📝 | UC-F11-08 | [Facilitate the interview](uc-f11-08-facilitate-the-interview.md) | 🔄 |
+| 📝 | UC-F11-09 | [Draft the data model from the personas and entities](uc-f11-09-draft-the-data-model-from-the-personas-and-entities.md) | 🔄 |
 
 ---
 

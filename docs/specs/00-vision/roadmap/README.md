@@ -7,9 +7,11 @@
 The roadmap is proposed (Proposed) from the founding interview: eleven phases, P0 to P10, built in the order their
 dependencies need, the last one moving SimpleERP onto the engine
 ([D26](../../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md)). Each ticket is `T<phase>.<nn>` and is worked
-with the harness method itself: written, planned, approved, run, reviewed, committed once. Sprints are ordering groups
-with no fixed length or dates: as many tickets run at once as the start rule and the machine allow, under the team's
-cap ([D33](../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Until the engine runs its own tickets
+with the harness method itself: written, planned, approved, run, reviewed, committed once. Each ticket names its real
+prerequisites, the tickets that build what it uses, in the ticket graph ([D48](../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)), and a sprint only groups tickets for
+reading: a ticket starts as soon as its prerequisites are merged and the start rule allows it, as many at once as the
+machine allows, under the team's cap ([D33](../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)).
+Until the engine runs its own tickets
 after P5, Harness-Scaffold is built with a copy of SimpleERP's harness
 ([D34](../../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)).
 
@@ -19,17 +21,17 @@ after P5, Harness-Scaffold is built with a copy of SimpleERP's harness
 |---|---|---|---|---|---|
 | P0 | [Foundations](phases/01-p0-foundations.md) | The repository, its rules and CI on three operating systems, the engine's core, the terminal kit and a first frozen binary | T1, T9 (foundations of T10 and T11) | 4 | 11 |
 | P1 | [Managed files and AI coding tools](phases/02-p1-managed-files-and-ai-tools.md) | Generated files that stay managed and upgradable, at project or global scope, for Claude Code, Codex, Gemini CLI and Cursor | F3, T5, T7, T13 | 3 | 12 |
-| P2 | [Language packs and project setup](phases/03-p2-language-packs-and-init.md) | `hscaffold init` sets up an empty Python, TypeScript or mixed project step by step, and replays from `harness.yaml`, and the requirements interview defines what the project needs | F1, F11, T2 | 3 | 12 |
-| P3 | [Rules and specifications](phases/04-p3-rules-and-specifications.md) | Rules with their enforcers rendered for each AI coding tool, the specifications module with its templates, checks and retro-specs, and the mock-ups and screenshots of graphical interfaces | F4, F7, F10, T12, T13 | 3 | 13 |
-| P4 | [Git hosts, project management and credentials](phases/05-p4-git-hosts-project-management-and-credentials.md) | The adapters of GitHub, GitLab, Bitbucket and plain Git, of GitHub Projects, Jira and GitLab boards, and the keyring | T3, T4, T8 | 3 | 11 |
-| P5 | [Orchestrator and tickets](phases/06-p5-orchestrator-and-tickets.md) | Tickets planned and run by agents in parallel through any AI coding tool's headless mode, verified, reviewed and committed once, and the specifications generated from the interview record | F5, F11 (UC-F4-04), T6 | 3 | 14 |
-| P6 | [Board, GitFlow and release](phases/07-p6-board-gitflow-and-release.md) | The board kept in step with the tickets on every project-management tool, GitFlow with automerge, the release, and several people working together | F6, F9 | 4 | 13 |
-| P7 | [Project adoption](phases/08-p7-project-adoption.md) | `hscaffold adopt` installs the harness on an existing project, its rules extracted from four sources and confirmed, and its screens reverse engineered | F2, F10, T12 | 3 | 10 |
+| P2 | [Language packs and project setup](phases/03-p2-language-packs-and-init.md) | `hscaffold init` sets up an empty Python, TypeScript or mixed project step by step, and replays from `harness.yaml`, and the requirements interview defines what the project needs | F1, F11, T2 | 3 | 13 |
+| P3 | [Rules and specifications](phases/04-p3-rules-and-specifications.md) | Rules with their enforcers rendered for each AI coding tool, the specifications module with its templates, checks and retro-specs, and the mock-ups and screenshots of graphical interfaces | F4, F7, F10, T12, T13 | 6 | 37 |
+| P4 | [Git hosts, project management and credentials](phases/05-p4-git-hosts-project-management-and-credentials.md) | The adapters of GitHub, GitLab, Bitbucket and plain Git, of GitHub Projects, Jira and GitLab boards, and the keyring | T3, T4, T8 | 3 | 17 |
+| P5 | [Orchestrator and tickets](phases/06-p5-orchestrator-and-tickets.md) | Tickets planned and run by agents in parallel through any AI coding tool's headless mode, verified, reviewed and committed once, and the specifications generated from the interview record | F5, F11 (UC-F4-04), T6 | 4 | 29 |
+| P6 | [Board, GitFlow and release](phases/07-p6-board-gitflow-and-release.md) | The board kept in step with the tickets on every project-management tool, GitFlow with automerge, the release, and several people working together | F6, F9 | 4 | 16 |
+| P7 | [Project adoption](phases/08-p7-project-adoption.md) | `hscaffold adopt` installs the harness on an existing project, its rules extracted from four sources and confirmed, and its screens reverse engineered | F2, F10, T12 | 3 | 11 |
 | P8 | [QA persona fleet](phases/09-p8-qa-persona-fleet.md) | A generic QA persona fleet that tests a product black-box from its specifications, with deterministic verdicts | F8 | 1 | 7 |
-| P9 | [Distribution, documentation and 1.0](phases/10-p9-distribution-and-documentation.md) | Every install channel, the user manual and the technical documentation, and the 1.0 release | T10, T11 | 3 | 12 |
+| P9 | [Distribution, documentation and 1.0](phases/10-p9-distribution-and-documentation.md) | Every install channel, the user manual and the technical documentation, and the 1.0 release | T10, T11 | 3 | 15 |
 | P10 | [SimpleERP on Harness-Scaffold](phases/11-p10-simpleerp-on-harness-scaffold.md) | SimpleERP's harness replaced by the engine, with no redundant code left, and a real ticket run end to end | All | 1 | 5 |
 
-**Total: 11 phases, 120 tickets.**
+**Total: 11 phases, 35 epics, 173 tickets.**
 
 ```mermaid
 flowchart LR
@@ -73,31 +75,36 @@ flowchart LR
 
 ### P3 Rules and specifications
 
-- **E3.1 Rules and enforcement:** T3.01 Rule index, rule pages and enforcement registry · T3.02 Rules rendered for each AI coding tool · T3.03 Hooks that format and check edited files, per language pack · T3.04 Byte budget of what every session loads · T3.13 Hook catalogue: Git and ownership guards, session sync, CI role guard and status line
+- **E3.1 Rules and enforcement:** T3.01 Rule index, rule pages and enforcement registry · T3.02 Rules rendered for each AI coding tool · T3.03 Hooks that format and check edited files, per language pack · T3.04 Byte budget of what every session loads · T3.13 Hook catalogue: Git and ownership guards, session sync, CI role guard and status line · T3.23 Rules in any language: rule files, enforcer kinds and their examples · T3.24 Structural rules through a multi-language syntax-tree engine · T3.25 A rule added from the chat · T3.26 Rule packs, rules turned off with their reason, and adoption backlogs · T3.31 The common layer for any AI coding tool: `AGENTS.md` and Agent Skills
 - **E3.2 Specifications:** T3.05 Specifications folder from the templates · T3.06 Page creation with its next free ID · T3.07 Specification checks: sections, IDs, links, navigation · T3.08 Retro-specs: inventory per language pack, coverage and gate
 - **E3.3 UI mock-ups and screenshots:** T3.09 Graphical interfaces declared and GUI screen specifications · T3.10 HTML mock-ups of every screen state from the screen, entity and persona specifications · T3.11 Screenshots of the mock-ups per device and theme · T3.12 Mock-up and screenshot checks
+- **E3.4 Bootstrap harness V2:** T3.14 Fix routing: blocking findings reach their owners, unfinished agents retried · T3.15 The done check's verdict file, and the last worktree of a task kept · T3.16 Progress report states and turn counts · T3.17 A verified assignee before a ticket is planned or run · T3.18 The plan written from the planner's answer, and approvals never silent · T3.19 Board moves update the tickets that waited on them · T3.20 Workflow constants and agent tiers as provider-neutral data · T3.21 Credit check shared by the repositories of the machine · T3.22 Finish and refresh rebuild a ticket's commits on `origin/develop`
+- **E3.5 Specification safety checks:** T3.32 Clarification questions in place of refusals · T3.33 Wording rules and measurable quality words · T3.34 Glossary and terminology drift · T3.35 What a change touches: `spec impact` · T3.36 Contradictions across the specifications · T3.37 Change proposals as deltas, opt-in
+- **E3.6 Packs, upgrades and approvals:** T3.27 Packs from a Git repository, versioned, signed and pinned · T3.28 A generic language pack · T3.29 Three-way merge of an overridden managed file at upgrade · T3.30 Every write approved by the person, never into the engine's own repository
 
 ### P4 Git hosts, project management and credentials
 
-- **E4.1 Credentials:** T4.01 Credentials in the OS keyring, overridden by environment variables
-- **E4.2 Git hosts:** T4.02 Git host adapter interface · T4.03 GitHub adapter · T4.04 GitLab adapter · T4.05 Bitbucket adapter · T4.06 Plain Git adapter · T4.07 CI pipeline per Git host
-- **E4.3 Project management:** T4.08 Project-management adapter interface · T4.09 GitHub Projects adapter · T4.10 Jira adapter · T4.11 GitLab issues and boards adapter
+- **E4.1 Credentials:** T4.01 Credentials in the OS keyring, overridden by environment variables · T4.16 Skills and hooks scanned before they are written
+- **E4.2 Git hosts:** T4.02 Git host adapter interface · T4.03 GitHub adapter · T4.04 GitLab adapter · T4.05 Bitbucket adapter · T4.06 Plain Git adapter · T4.07 CI pipeline per Git host · T4.17 Pipelines of projects with images, an API or front ends
+- **E4.3 Project management:** T4.08 Project-management adapter interface · T4.09 GitHub Projects adapter · T4.10 Jira adapter · T4.11 GitLab issues and boards adapter · T4.12 Linear adapter · T4.13 Trello adapter · T4.14 Notion adapter · T4.15 Shortcut adapter
 
 ### P5 Orchestrator and tickets
 
 - **E5.1 Orchestrator:** T5.01 Task graph and waves · T5.02 Agent runs through each AI coding tool's headless mode · T5.03 Worktrees and hand-offs · T5.04 Run journal and resume · T5.05 Progress report every two minutes
-- **E5.2 Tickets:** T5.06 Open and plan a ticket · T5.07 Run and integrate a ticket · T5.08 Done check from the language packs · T5.09 Review and the person's push approval · T5.10 Finish: one commit and its pull request · T5.11 Groups of tickets and the start rule · T5.12 Timings, tokens and the efficiency report
-- **E5.3 Specifications from the interview:** T5.13 Specifications generated from `INTERVIEW.md` by writer and reviewer agents
+- **E5.2 Tickets:** T5.06 Open and plan a ticket · T5.07 Run and integrate a ticket · T5.08 Done check from the language packs · T5.09 Review and the person's push approval · T5.10 Finish: one commit and its pull request · T5.11 Groups of tickets and the start rule · T5.12 Timings, tokens and the efficiency report · T5.21 Review lenses in parallel · T5.22 Plan questions: `covers`, the data model and the Compose file · T5.23 A verified assignee before a ticket is planned or run · T5.24 Fix routing, retries and the verdict file · T5.25 Progress states, turn counts and what each step ran on · T5.27 Parity with the bootstrap harness
+- **E5.3 Specifications from the interview:** T5.13 Specifications generated from `INTERVIEW.md` by writer and reviewer agents · T5.28 Interview facilitation: panel, elicitation, PRFAQ and three bands · T5.29 The data model drafted from the personas and entities, and enforced
+- **E5.4 Workflows as data:** T5.15 Workflow packs: step kinds, the pack schema and the `default` pack · T5.16 One model catalogue per provider, and generic reasoning levels · T5.17 Provider neutrality checked on every adapter · T5.18 The `quick` and `thorough` packs, chosen per ticket · T5.19 Workflow commands: update, new, check and explain · T5.20 Agent kinds routed to several AI coding tools · T5.26 An adapter for an open, multi-provider coding agent
 
 ### P6 Board, GitFlow and release
 
-- **E6.1 Board:** T6.01 Board created from the roadmap · T6.02 Cards moved as tickets progress · T6.03 Board in the terminal
-- **E6.2 GitFlow and release:** T6.04 Publish a branch with its automerge pull request · T6.05 Branch verdicts and prune · T6.06 Release with its changelog and notes · T6.07 Customer issue forms and the approval label
+- **E6.1 Board:** T6.01 Board created from the roadmap · T6.02 Cards moved as tickets progress · T6.03 Board in the terminal · T6.14 A card move updates the tickets that waited on it · T6.15 The efficiency report of an epic
+- **E6.2 GitFlow and release:** T6.04 Publish a branch with its automerge pull request · T6.05 Branch verdicts and prune · T6.06 Release with its changelog and notes · T6.07 Customer issue forms and the approval label · T6.16 Open pull requests rebased after a merge
 - **E6.3 Working as a team:** T6.08 People and their approval roles · T6.09 Claim a ticket · T6.10 Start rule across every person's tickets · T6.11 Approvals by the people named for them · T6.12 Everyone's work in progress
+- **E6.4 Commands from the chat:** T6.13 Every harness command a skill of each AI coding tool
 
 ### P7 Project adoption
 
-- **E7.1 Extraction:** T7.01 Scan of an existing project · T7.02 Rules of the AI coding tool instructions · T7.03 Rules of the linter and formatter configuration · T7.04 What CI, hooks and branch protection enforce · T7.05 Code conventions inferred by an agent
+- **E7.1 Extraction:** T7.01 Scan of an existing project · T7.02 Rules of the AI coding tool instructions · T7.03 Rules of the linter and formatter configuration · T7.04 What CI, hooks and branch protection enforce · T7.05 Code conventions inferred by an agent · T7.11 Importers from BMAD and OpenSpec
 - **E7.2 Adoption:** T7.06 Review and confirmation of the proposed rules · T7.07 Installation on the adopted project, with backups
 - **E7.3 Screens of an existing application:** T7.08 Screens of a running application found · T7.09 Screenshots of an existing application · T7.10 Screen specifications drawn from the code and the screenshots
 
@@ -107,9 +114,9 @@ flowchart LR
 
 ### P9 Distribution, documentation and 1.0
 
-- **E9.1 Distribution:** T9.01 Binaries for every platform · T9.02 PyPI package · T9.03 Homebrew tap · T9.04 winget and Scoop · T9.05 Install scripts · T9.06 Checksums and signing · T9.07 One release pipeline for every channel
+- **E9.1 Distribution:** T9.01 Binaries for every platform · T9.02 PyPI package · T9.03 Homebrew tap · T9.04 winget and Scoop · T9.05 Install scripts · T9.06 Checksums and signing · T9.07 One release pipeline for every channel · T9.13 A plugin in the AI coding tools' marketplaces · T9.14 Telemetry, opt-in and off by default
 - **E9.2 Documentation:** T9.08 User manual · T9.09 Technical documentation and guides to write a pack or an adapter · T9.10 Documentation site published at each release · T9.11 README with the owner's logo
-- **E9.3 Release:** T9.12 Release 1.0
+- **E9.3 Release:** T9.12 Release 1.0 · T9.15 The head-to-head against BMAD and OpenSpec
 
 ### P10 SimpleERP on Harness-Scaffold
 

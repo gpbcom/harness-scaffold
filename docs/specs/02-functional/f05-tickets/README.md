@@ -35,7 +35,7 @@ The roadmap's tickets are opened, planned as task graphs, approved by a person, 
 
 ## Decisions
 
-[D9](../../06-decisions/product/d9-modules-of-the-first-release.md), [D13](../../06-decisions/technical/d13-engine-orchestrator.md)
+[D9](../../06-decisions/product/d9-modules-of-the-first-release.md), [D13](../../06-decisions/technical/d13-engine-orchestrator.md), [D43](../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [D44](../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [D47](../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [D48](../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)
 
 ## Contents
 

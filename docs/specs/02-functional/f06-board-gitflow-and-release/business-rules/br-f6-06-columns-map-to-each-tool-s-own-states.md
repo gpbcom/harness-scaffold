@@ -48,4 +48,4 @@ None.
 
 ---
 
-⬅️ [BR-F6-05 One board item per phase, epic and ticket](br-f6-05-one-board-item-per-phase-epic-and-ticket.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F6-05 One board item per phase, epic and ticket](br-f6-05-one-board-item-per-phase-epic-and-ticket.md) · ⬆️ [Up](README.md) · ➡️ [BR-F6-07 A card move updates the tickets that waited on it](br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md)

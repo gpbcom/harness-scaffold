@@ -26,7 +26,7 @@ The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.
 
 ## Consequences
 
-- The workflows become engine code.
+- The workflows become engine code. Amended by [D43](d43-workflows-as-provider-neutral-data.md) on 2026-12-11: the engine runs workflow definitions, versioned data that name no provider, tool or model.
 - Fixed commands are run by the engine directly, their exit code deciding ([REQ-T06-03](../../03-technical/t06-orchestrator/README.md)).
 - Cost limits are open: [Q11](../../07-questions/q11-cost-limits-of-agent-runs.md).
 

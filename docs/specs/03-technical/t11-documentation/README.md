@@ -8,7 +8,7 @@ Phase: P9 of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## Summary
 
-A professional README in the shape of SimpleERP's with the logo the owner provides (D23), and the user manual and technical documentation in Markdown, published as a MkDocs Material site on GitHub Pages at each release (D18), including the guides to write a language pack or an adapter.
+A professional README in the shape of SimpleERP's with the logo the owner provides (D23), and the user manual and technical documentation in Markdown, published as a MkDocs Material site on GitHub Pages at each release (D18), including the guides to write a language pack or an adapter, and the head-to-head against BMAD and OpenSpec, the exit test of 1.0 ([REQ-T11-06](../../03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md)).
 
 ## Used by
 
@@ -16,7 +16,7 @@ A professional README in the shape of SimpleERP's with the logo the owner provid
 
 ## Decisions
 
-[D18](../../06-decisions/distribution/d18-mkdocs-material-site.md), [D23](../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)
+[D18](../../06-decisions/distribution/d18-mkdocs-material-site.md), [D23](../../06-decisions/distribution/d23-logo-provided-by-the-owner.md), [D46](../../06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)
 
 ## Contents
 

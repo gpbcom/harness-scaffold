@@ -41,7 +41,7 @@ About six moves per ticket, and one `sync` when a person wants it or when the bo
 3. It reads `project-management.columns` and finds the tool's own column for that state ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)).
 4. The project-management adapter moves the item.
 5. The engine updates the local cache with the new column. The tracked board file is not opened ([BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)).
-6. The engine recomputes the column of the epic and of the phase from their children: Done when every child is, Running while one child is planned, running or in review or some are done, Ready when one can start, Backlog otherwise (as SimpleERP does; a parent whose children only wait never shows as Running).
+6. The engine recomputes the column of the epic and of the phase from their children: Done when every child is, Running while one child is planned, running or in review or some are done, Ready when one can start, Backlog otherwise (as SimpleERP does; a parent whose children only wait never shows as Running). It also recomputes each ticket the moved one blocked, so that a ticket whose last prerequisite is Done becomes Ready at once, the moves paced under the tool's write limits ([BR-F6-07](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md)).
 7. When the ticket is Done, the engine closes its item, then every epic and phase whose items are all closed, then each milestone left with none open.
 
 ## Alternative flows
@@ -62,7 +62,7 @@ About six moves per ticket, and one `sync` when a person wants it or when the bo
 
 ## Business rules
 
-[BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md), [BR-F6-05](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md), [BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md).
+[BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md), [BR-F6-05](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md), [BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md), [BR-F6-07](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md).
 
 ## Entities
 
@@ -104,7 +104,7 @@ flowchart TD
     F --> G["Update the local cache, not the tracked file"]
     G -->|"Cache missing"| R["Rebuild the cache as sync does"]
     R --> H
-    G --> H["Recompute epic and phase columns"]
+    G --> H["Recompute epic, phase and the tickets that waited on this one"]
     H --> I{"Ticket Done?"}
     I -->|"No"| Z["End"]
     I -->|"Yes"| J["Close the item, then done epics, phases and milestones"]
@@ -131,6 +131,8 @@ sequenceDiagram
     E->>C: record the column
     E->>A: move the epic and phase if their column changed
     A-->>E: moved
+    E->>A: move each ticket the moved one blocked, paced under the write limit
+    A-->>E: moved
     E-->>T: continue the run
 ```
 
@@ -145,6 +147,7 @@ sequenceDiagram
 7. Given `project-management.columns` names a column the tool lacks, when a move is due, then no move is made and the message names the state and the column.
 8. Given a claimed ticket, when its card moves, then its assignee is unchanged.
 9. Given the same sample on Windows, macOS and Linux, then the moves and the cache are identical.
+10. Given a ticket that waited only on the one that just became Done, when the card moves, then the waiting ticket is Ready in the same move.
 
 ## Non-functional notes
 

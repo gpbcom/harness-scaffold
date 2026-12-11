@@ -8,7 +8,7 @@ Phase: P4 of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## Summary
 
-One interface for what the harness asks of a Git host: branches, pull requests, labels, automerge, CI status, branch protection, issue forms and the CI pipeline itself, implemented for GitHub, GitLab and Bitbucket, and by plain Git with the hosting features off (D5).
+One interface for what the harness asks of a Git host: branches, pull requests, labels, automerge, CI status, branch protection, issue forms and the CI pipeline itself, implemented for GitHub, GitLab and Bitbucket, and by plain Git with the hosting features off (D5). The pipelines of projects with images, an API or front ends carry four more safeguards ([REQ-T03-08](../../03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md)), and the account of a person is never guessed from `git config` (D44).
 
 ## Used by
 
@@ -16,7 +16,7 @@ One interface for what the harness asks of a Git host: branches, pull requests, 
 
 ## Decisions
 
-[D5](../../06-decisions/product/d5-git-hosts-of-the-first-release.md)
+[D5](../../06-decisions/product/d5-git-hosts-of-the-first-release.md), [D44](../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
 
 ## Contents
 

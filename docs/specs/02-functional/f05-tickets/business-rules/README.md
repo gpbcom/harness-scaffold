@@ -20,6 +20,10 @@ One page per item.
 | 📏 | BR-F5-08 | [The start rule](br-f5-08-the-start-rule.md) | 🔄 |
 | 📏 | BR-F5-09 | [The machine is never saturated](br-f5-09-the-machine-is-never-saturated.md) | 🔄 |
 | 📏 | BR-F5-10 | [Each agent kind runs on its tier](br-f5-10-each-agent-kind-runs-on-its-tier.md) | 🔄 |
+| 📏 | BR-F5-11 | [A verified assignee before a ticket is planned or run](br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md) | 🔄 |
+| 📏 | BR-F5-12 | [No workflow pack removes the person's controls](br-f5-12-no-workflow-pack-removes-the-person-s-controls.md) | 🔄 |
+| 📏 | BR-F5-13 | [A workflow pack names no provider, tool or model](br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md) | 🔄 |
+| 📏 | BR-F5-14 | [The plan check asks about what a plan seems to miss](br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md) | 🔄 |
 
 ---
 

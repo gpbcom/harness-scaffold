@@ -41,4 +41,4 @@ None. What the check proves is the presence and the opening keyword of each bloc
 
 ---
 
-⬅️ [BR-F4-06 A project may override the templates](br-f4-06-a-project-may-override-the-templates.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F4-06 A project may override the templates](br-f4-06-a-project-may-override-the-templates.md) · ⬆️ [Up](README.md) · ➡️ [BR-F4-08 The semantic checks ask, and never change the behaviour](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)

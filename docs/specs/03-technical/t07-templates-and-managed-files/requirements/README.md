@@ -16,6 +16,8 @@ One page per item.
 | 📌 | REQ-T07-04 | [Drift check](req-t07-04-drift-check.md) | 🔄 |
 | 📌 | REQ-T07-05 | [Line endings and encodings right on every platform](req-t07-05-line-endings-and-encodings-right-on-every-platform.md) | 🔄 |
 | 📌 | REQ-T07-06 | [Preview of every change](req-t07-06-preview-of-every-change.md) | 🔄 |
+| 📌 | REQ-T07-07 | [Three-way merge of an overridden managed file](req-t07-07-three-way-merge-of-an-overridden-managed-file.md) | 🔄 |
+| 📌 | REQ-T07-08 | [Changes a project needs come as one previewed change set](req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md) | 🔄 |
 
 ---
 

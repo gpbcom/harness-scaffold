@@ -15,6 +15,7 @@ A project is specified first, in the format of SimpleERP's specifications: one p
 - **Folder and templates:** the specifications folder created from the templates, which a project may override.
 - **Pages:** each page created with its next free ID, its breadcrumb, its footer and its row in its folder's Contents.
 - **Checks:** sections, IDs, links and navigation, and a Mermaid flowchart in every use case and flow (D29).
+- **Semantic checks (V2):** wording, quality words, glossary, drift and contradictions, which only ask clarification questions and never change the result of the check ([BR-F4-08](business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)); what a change touches; change proposals as opt-in deltas; the data model enforced.
 - **Retro-specs:** inventory of the code per language pack, coverage files, pages drawn from the code, findings, and the gate of the done check (SimpleERP's TKT-34).
 
 ## Personas
@@ -33,7 +34,7 @@ A project is specified first, in the format of SimpleERP's specifications: one p
 
 ## Decisions
 
-[D9](../../06-decisions/product/d9-modules-of-the-first-release.md), [D25](../../06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md), [D29](../../06-decisions/product/d29-flowcharts-are-mandatory.md)
+[D9](../../06-decisions/product/d9-modules-of-the-first-release.md), [D25](../../06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md), [D29](../../06-decisions/product/d29-flowcharts-are-mandatory.md), [D47](../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 
 ## Contents
 

@@ -19,6 +19,7 @@ One file per decision.
 | 📜 | D38 | [Data names in kebab-case, Python names in snake_case](d38-kebab-case-data-names.md) | ✅ |
 | 📜 | D41 | [One credit check shared by every session](d41-one-credit-check-shared-by-every-session.md) | ✅ |
 | 📜 | D42 | [CI minutes spent where they find faults](d42-ci-minutes-spent-where-they-find-faults.md) | ✅ |
+| 📜 | D43 | [Workflows as provider-neutral data](d43-workflows-as-provider-neutral-data.md) | ✅ |
 
 ---
 

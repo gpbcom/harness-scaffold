@@ -8,7 +8,7 @@ Phase: P5 of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## Summary
 
-The engine runs the task graph itself (D13): waves with file ownership, worker agents started through the AI coding tool adapter in their own worktrees, hand-offs integrated, the fixed commands run by the engine directly rather than by an agent, a journal that lets a stopped run resume, a progress report every two minutes with CPU and RAM, and the timings, tokens and costs of each run, within the machine's limits.
+The engine runs the task graph itself (D13): waves with file ownership, worker agents started through the AI coding tool adapter in their own worktrees, hand-offs integrated, the fixed commands run by the engine directly rather than by an agent, a journal that lets a stopped run resume, a progress report every two minutes with CPU and RAM, and the timings, tokens and costs of each run, within the machine's limits. It runs versioned workflow packs ([REQ-T06-14](../../03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)), routes each finding to the owner of its files ([REQ-T06-10](../../03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)), and tells every agent state apart ([REQ-T06-13](../../03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md)).
 
 ## Used by
 
@@ -16,7 +16,7 @@ The engine runs the task graph itself (D13): waves with file ownership, worker a
 
 ## Decisions
 
-[D13](../../06-decisions/technical/d13-engine-orchestrator.md), [D41](../../06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)
+[D13](../../06-decisions/technical/d13-engine-orchestrator.md), [D41](../../06-decisions/technical/d41-one-credit-check-shared-by-every-session.md), [D43](../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [D48](../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)
 
 ## Contents
 

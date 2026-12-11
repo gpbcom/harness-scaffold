@@ -43,4 +43,4 @@ None.
 
 ---
 
-⬅️ [REQ-T08-04 Agents never take the actions reserved to a person](req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T08-04 Agents never take the actions reserved to a person](req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T08-06 Skills and hooks scanned before they are written](req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)

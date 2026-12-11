@@ -17,6 +17,9 @@ One page per item.
 | 📝 | UC-F7-05 | [Close a harness gap](uc-f7-05-close-a-harness-gap.md) | 🔄 |
 | 📝 | UC-F7-06 | [Write the efficiency report of a phase](uc-f7-06-write-the-efficiency-report-of-a-phase.md) | 🔄 |
 | 📝 | UC-F7-07 | [Keep what every session loads under its byte budget](uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md) | 🔄 |
+| 📝 | UC-F7-08 | [Add a rule from the chat](uc-f7-08-add-a-rule-from-the-chat.md) | 🔄 |
+| 📝 | UC-F7-09 | [Choose the rule packs of a project](uc-f7-09-choose-the-rule-packs-of-a-project.md) | 🔄 |
+| 📝 | UC-F7-10 | [Write the efficiency report of an epic](uc-f7-10-write-the-efficiency-report-of-an-epic.md) | 🔄 |
 
 ---
 

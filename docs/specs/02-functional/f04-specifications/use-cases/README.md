@@ -17,6 +17,10 @@ One page per item.
 | 📝 | UC-F4-05 | [Specify existing code from the code](uc-f4-05-specify-existing-code-from-the-code.md) | 🔄 |
 | 📝 | UC-F4-06 | [Gate the code a change adds](uc-f4-06-gate-the-code-a-change-adds.md) | 🔄 |
 | 📝 | UC-F4-07 | [Collect the findings of a retro-spec run](uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) | 🔄 |
+| 📝 | UC-F4-08 | [Check the wording and terminology of a change](uc-f4-08-check-the-wording-and-terminology-of-a-change.md) | 🔄 |
+| 📝 | UC-F4-09 | [Find contradictions across the specifications](uc-f4-09-find-contradictions-across-the-specifications.md) | 🔄 |
+| 📝 | UC-F4-10 | [List what a change touches](uc-f4-10-list-what-a-change-touches.md) | 🔄 |
+| 📝 | UC-F4-11 | [Propose a change as a delta](uc-f4-11-propose-a-change-as-a-delta.md) | 🔄 |
 
 ---
 

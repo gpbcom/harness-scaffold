@@ -16,6 +16,7 @@ The engine must ship one catalogue of hooks, each run as `hscaffold hook <name>`
 | `check-touched` | When a worker agent stops | Runs the checks of the layers it touched, at most twice, and sends the failures back to it ([UC-F7-04](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md)) | Rules |
 | `sync-branches` | When a session starts | Prunes and rebases the local branches in the background, and returns at once ([UC-F6-05](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md)) | Board and release |
 | `guard-role` | Before every tool call, in CI only | Refuses a tool or a command outside the agent role's list ([REQ-T13-05](req-t13-05-settings-of-the-agents-in-ci.md)) | Tickets |
+| `guard-confirm` | Before a shell command | Refuses an agent's `--yes` on any command of `hscaffold`, so that only the person confirms a write ([REQ-T08-07](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md), [D49](../../../06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)) | Tickets |
 
 ## Why
 
@@ -23,7 +24,7 @@ SimpleERP's harness runs five hooks from Claude Code's settings (`guard_git.py`,
 
 ## Acceptance criteria
 
-1. Given Claude Code at project scope with every module on, when `hscaffold upgrade` runs, then the project settings hold the five local hooks of the catalogue, each calling `hscaffold hook <name>`, and no hook calls a script copied into the repository.
+1. Given Claude Code at project scope with every module on, when `hscaffold upgrade` runs, then the project settings hold the six local hooks of the catalogue, each calling `hscaffold hook <name>`, and no hook calls a script copied into the repository.
 2. Given the tickets module off, when the harness is installed, then `guard-ownership` and `guard-role` are not installed, and the other hooks are.
 3. Given a tool that has no event for a hook, when the harness is installed, then the hook is listed as a lack with what replaces it ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)): the orchestrator runs the same formatting and checks at hand-back.
 4. Given `hscaffold hook --list`, when it runs, then it prints each hook with its module and, for each installed tool, the event it is wired to or "not available".
@@ -31,7 +32,7 @@ SimpleERP's harness runs five hooks from Claude Code's settings (`guard_git.py`,
 
 ## Measure
 
-Hooks of the catalogue installed for Claude Code: 6 of 6 (5 in the project settings, 1 in the CI settings). Hook scripts outside the engine: 0.
+Hooks of the catalogue installed for Claude Code: 7 of 7 (6 in the project settings, 1 in the CI settings). Hook scripts outside the engine: 0.
 
 ## Priority
 

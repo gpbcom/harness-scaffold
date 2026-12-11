@@ -39,6 +39,18 @@ Lets the person see every change an upgrade would make to the managed files, and
   Write the changes? [y/N]
 ```
 
+When packs or catalogues change, a block of their own follows the files ([UC-F3-08](../use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)), and an overridden file whose template changed shows the three-way merge, with its overlaps asked about ([BR-F3-10](../business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md)):
+
+```text
+  Packs and catalogues
+  ~ pack      workflow default 1.0.0 -> 1.1.0   steps: 1 added   turn limit: 40 -> 50
+  ~ catalogue anthropic 2026.11 -> 2026.12      prices: 2 changed   models: 1 changed
+
+  Merged three ways
+  ~ merged    .claude/agents/reviewer.md         your line 3 and the engine's line 20 both kept
+  ? overlap   .claude/agents/planner.md          line 12: keep your text (recommended), take the engine's, or edit
+```
+
 The wording and the backup folder are Proposed. The columns shown are the change, the path and the reason.
 
 ## Prompts and fields
@@ -49,6 +61,7 @@ The wording and the backup folder are Proposed. The columns shown are the change
 | Path | Output | | Relative to the scope's root |
 | Reason | Output | | Template version change, override applied, no longer generated, edited by hand |
 | Replace this drifted file | Confirm, per file | No | Only for a drifted file; a backup is saved first (Proposed) |
+| Merge the engine's changes into an overridden file | Confirm, per file | No | [BR-F3-10](../business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md): without a yes, the file stays as it is today |
 | Write the changes | Confirm | No | [BR-F3-07](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md) |
 
 ## Actions

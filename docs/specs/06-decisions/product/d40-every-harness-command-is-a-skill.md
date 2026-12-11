@@ -40,4 +40,4 @@ The owner, on 2026-12-08, in `IDEAS.md` and in the answer "Both" to the question
 
 ---
 
-⬅️ [D39 The toolchain of each language pack is chosen in the wizard](d39-toolchain-chosen-per-pack-in-the-wizard.md) · ⬆️ [Up](README.md)
+⬅️ [D39 The toolchain of each language pack is chosen in the wizard](d39-toolchain-chosen-per-pack-in-the-wizard.md) · ⬆️ [Up](README.md) · ➡️ [D44 A verified assignee before a ticket is planned or run](d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)

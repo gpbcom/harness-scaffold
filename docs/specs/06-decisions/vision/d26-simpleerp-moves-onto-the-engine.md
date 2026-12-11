@@ -30,4 +30,4 @@ The owner, in the brief of the founding interview of 2026-12-03 ([record](../../
 
 ---
 
-⬅️ [D21 Harness-Scaffold's own code follows SimpleERP's AGENT.md](d21-own-rules-are-simpleerp-s-agent-md.md) · ⬆️ [Up](README.md)
+⬅️ [D21 Harness-Scaffold's own code follows SimpleERP's AGENT.md](d21-own-rules-are-simpleerp-s-agent-md.md) · ⬆️ [Up](README.md) · ➡️ [D46 The scope of V2 and the head-to-head](d46-scope-of-v2-and-the-head-to-head.md)

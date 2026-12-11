@@ -23,6 +23,8 @@ Files the tool owns can change a team's agents and rules. The preview is the mit
 | Nothing changed | "Already up to date.", nothing written |
 | The person declines | Nothing written, exit `0` |
 
+The rule is stated for every command that writes in [BR-F3-08](br-f3-08-nothing-is-written-without-the-person-s-approval.md), the owner's decision of 2026-12-11 ([D49](../../../06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)), which keeps this page's wording and the built behaviour of `upgrade`.
+
 ## Applies to
 
 [UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md), [UC-F3-07](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-07-add-or-remove-a-language-an-adapter-or-a-module.md), [S-F3-01](../../../02-functional/f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md).
@@ -41,4 +43,4 @@ None.
 
 ---
 
-⬅️ [BR-F3-06 Uninstall removes only the files of the manifest](br-f3-06-uninstall-removes-only-the-files-of-the-manifest.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F3-06 Uninstall removes only the files of the manifest](br-f3-06-uninstall-removes-only-the-files-of-the-manifest.md) · ⬆️ [Up](README.md) · ➡️ [BR-F3-08 Nothing is written without the person's approval](br-f3-08-nothing-is-written-without-the-person-s-approval.md)

@@ -10,7 +10,7 @@ The engine must generate the CI pipeline of each host from templates that live b
 
 ## Why
 
-The checks of a project run in its CI ([F7](../../../02-functional/f07-rules-and-enforcement/README.md)) and the host's own pipeline is the enforcer of the merge rule ([BR-F6-01](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)). SimpleERP's `.github/workflows/` is the model. A generated file is managed and checked for drift like any other ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md)).
+The checks of a project run in its CI ([F7](../../../02-functional/f07-rules-and-enforcement/README.md)) and the host's own pipeline is the enforcer of the merge rule ([BR-F6-01](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)). SimpleERP's `.github/workflows/` is the model. A generated file is managed and checked for drift like any other ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md)). When a pull request is merged, the others fall behind, and a pipeline that rebases them saves the person a step ([REQ-T03-08](../../../03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md) adds the safeguards of projects with images, an API or front ends).
 
 ## Acceptance criteria
 
@@ -21,6 +21,8 @@ The checks of a project run in its CI ([F7](../../../02-functional/f07-rules-and
 5. Given a rendered pipeline, when the manifest is read, then the file is listed with its hash, and a hand edit is flagged by `hscaffold doctor --drift-only` ([REQ-T07-04](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)).
 6. Given a team that needs a different step, when it adds an override, then the override is merged in and `upgrade` keeps it ([UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md)).
 7. Given a pipeline, when it is generated, then it holds no secret: tokens are named as the host's own secrets (Proposed).
+8. Given `git.rebase-after-merge` set to true (Proposed key, false by default), when a pull request is merged into the main development branch, then the generated pipeline rebases every open pull request onto that branch, in one run per merge and not one per pull request, so that the CI minutes stay low ([D42](../../../06-decisions/technical/d42-ci-minutes-spent-where-they-find-faults.md)); on GitHub and GitLab, and a host that cannot do it reports the lack (Proposed).
+9. Given the key false or absent, when a pipeline is rendered, then it is the one rendered today and no such workflow exists ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
 ## Measure
 
@@ -36,7 +38,7 @@ Must.
 
 ## Tests
 
-`tests/adapters/git/` renders each pipeline and validates it with the host's schema or linter, then edits it and runs the drift check ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.07). Run on the three systems.
+`tests/adapters/git/` renders each pipeline and validates it with the host's schema or linter, then edits it and runs the drift check ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.07, and for the rebase [P6](../../../00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md), ticket T6.16). Run on the three systems.
 
 ## Open questions
 

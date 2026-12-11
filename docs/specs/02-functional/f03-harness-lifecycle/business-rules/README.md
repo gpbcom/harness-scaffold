@@ -17,6 +17,9 @@ One page per item.
 | 📏 | BR-F3-05 | [What belongs to one repository never goes to the global scope](br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md) | 🔄 |
 | 📏 | BR-F3-06 | [Uninstall removes only the files of the manifest](br-f3-06-uninstall-removes-only-the-files-of-the-manifest.md) | 🔄 |
 | 📏 | BR-F3-07 | [An upgrade shows its changes before it writes](br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md) | 🔄 |
+| 📏 | BR-F3-08 | [Nothing is written without the person's approval](br-f3-08-nothing-is-written-without-the-person-s-approval.md) | 🔄 |
+| 📏 | BR-F3-09 | [The engine never manages its own repository unless told to](br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md) | 🔄 |
+| 📏 | BR-F3-10 | [An overridden managed file is merged three ways](br-f3-10-an-overridden-managed-file-is-merged-three-ways.md) | 🔄 |
 
 ---
 

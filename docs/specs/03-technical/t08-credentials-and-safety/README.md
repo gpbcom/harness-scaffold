@@ -8,7 +8,7 @@ Phase: P4 of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## Summary
 
-The tokens of Jira, GitLab, Bitbucket and the GitHub API live in the operating system's keyring, overridden by environment variables in CI, and never appear in a configuration file or a log (D19). Agents are kept from the actions only a person takes: merging, pushing to long-lived branches, releasing, approving.
+The tokens of Jira, GitLab, Bitbucket and the GitHub API live in the operating system's keyring, overridden by environment variables in CI, and never appear in a configuration file or a log (D19). Agents are kept from the actions only a person takes: merging, pushing to long-lived branches, releasing, approving, and from confirming a write for the person ([REQ-T08-07](../../03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md)). Every skill and hook is scanned before it is written ([REQ-T08-06](../../03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)).
 
 ## Used by
 
@@ -16,7 +16,7 @@ The tokens of Jira, GitLab, Bitbucket and the GitHub API live in the operating s
 
 ## Decisions
 
-[D19](../../06-decisions/technical/d19-os-keyring-and-environment-variables.md)
+[D19](../../06-decisions/technical/d19-os-keyring-and-environment-variables.md), [D49](../../06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)
 
 ## Contents
 

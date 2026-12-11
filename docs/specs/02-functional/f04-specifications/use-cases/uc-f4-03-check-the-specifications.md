@@ -42,13 +42,15 @@ After every page edit, in every pull request, and in every ticket's done check.
 5. The links check opens every relative link, and every heading anchor it names.
 6. The navigation check refuses a page with no breadcrumb or no footer, and a page missing from the Contents of its folder.
 7. The flowcharts check refuses a use case or a flow with no `flowchart` or no `sequenceDiagram` block ([BR-F4-07](../../../02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)).
-8. The engine prints the report and exits with 0 or 1.
+8. The semantic checks read the changed pages: wording, quality words, glossary, drift and contradictions ([UC-F4-08](uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-09](uc-f4-09-find-contradictions-across-the-specifications.md)). Each finding is a clarification question and nothing else ([BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+9. The engine prints the report, with the questions listed apart from the failures, and exits with 0 or 1 as the structural checks of steps 3 to 7 decide.
 
 ## Alternative flows
 
 - **2a. One folder only.** `--path <folder>` checks that folder (Proposed).
 - **2b. Changed pages only.** `--changed --base <ref>` checks the pages the change touches, still resolving IDs and links against the whole tree (Proposed).
 - **8a. Machine-readable output.** `--format json` prints the findings as a list of objects, for CI and hooks (Proposed).
+- **8c. Questions.** In a terminal the questions are asked after the report ([S-F4-02](../screens/s-f4-02-clarification-questions.md)). With no terminal, each is a warning line. `--format json` lists them apart from the findings.
 - **8b. Summary.** `--summary` prints the count per check and the first 30 findings.
 
 ## Error flows
@@ -60,11 +62,11 @@ After every page edit, in every pull request, and in every ticket's done check.
 
 ## Business rules
 
-[BR-F4-01](../../../02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md), [BR-F4-02](../../../02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md), [BR-F4-03](../../../02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md), [BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md), [BR-F4-07](../../../02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md).
+[BR-F4-01](../../../02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md), [BR-F4-02](../../../02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md), [BR-F4-03](../../../02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md), [BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md), [BR-F4-07](../../../02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md), [BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) (the semantic checks only ask).
 
 ## Entities
 
-[E-F4-01](../../../02-functional/f04-specifications/data/e-f4-01-specification-page.md), [E-F4-02](../../../02-functional/f04-specifications/data/e-f4-02-specification-id.md).
+[E-F4-01](../../../02-functional/f04-specifications/data/e-f4-01-specification-page.md), [E-F4-02](../../../02-functional/f04-specifications/data/e-f4-02-specification-id.md), [E-F4-06](../data/e-f4-06-clarification-question.md) (written by the semantic checks).
 
 ## Commands and configuration
 
@@ -81,11 +83,11 @@ None: the check only reads. It writes nothing to the project or to the user's sc
 
 ## AI involvement
 
-None: no agent judges a page here. An agent that wrote a page runs the command and fixes what it prints, until it prints nothing.
+None for the structural checks: no agent judges a page there. An agent that wrote a page runs the command and fixes what it prints, until it prints nothing. The contradiction search may ask an agent to confirm a candidate pair ([UC-F4-09](uc-f4-09-find-contradictions-across-the-specifications.md)), and no agent ever answers a clarification question.
 
 ## Terminal screens
 
-[S-F4-01](../../../02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md).
+[S-F4-01](../../../02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md), [S-F4-02](../screens/s-f4-02-clarification-questions.md).
 
 ## Flowchart
 
@@ -103,7 +105,8 @@ flowchart TD
     F --> G["Check relative links and anchors"]
     G --> H["Check breadcrumb, footer and Contents row"]
     H --> I["Check flowchart and sequence diagram"]
-    I --> J{"Any breach?"}
+    I --> I2["Semantic checks: findings are questions only"]
+    I2 --> J{"Any breach?"}
     J -->|no| K["Print nothing, exit code 0"]
     J -->|yes| L["Print one finding per breach with page and line"]
     L --> M["Exit code 1"]
@@ -122,6 +125,7 @@ sequenceDiagram
     E->>F: read pages and templates
     F-->>E: pages, headings, IDs, links
     E->>E: sections, IDs, links, navigation, flowcharts
+    E->>E: wording, glossary, drift, contradictions: questions only
     E-->>H: findings
     H-->>Persona: report and exit code
 ```
@@ -137,6 +141,7 @@ sequenceDiagram
 7. Given a page absent from its folder's Contents, when the check runs, then it reports the folder README.
 8. Given `--format json`, when the check runs, then the output is valid JSON with the same findings, on Windows, macOS and Linux.
 9. Given the repository's own `docs/specs/`, when the check runs for the first time, then every finding is listed or fixed in its ticket ([UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) is the first tree it meets).
+10. Given a tree whose only findings are wording, glossary, drift, contradiction or measure findings, when the check runs, then it lists them as questions apart from the failures, changes no page and exits 0, and with no terminal each question is a warning ([BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 
 ## Non-functional notes
 
@@ -146,7 +151,7 @@ sequenceDiagram
 
 ## Related use cases
 
-[UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md), [UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md).
+[UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md), [UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [UC-F4-08](uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-09](uc-f4-09-find-contradictions-across-the-specifications.md), [UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md).
 
 ## Open questions
 

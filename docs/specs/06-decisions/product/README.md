@@ -31,6 +31,11 @@ One file per decision.
 | 📜 | D33 | [As many tickets at once as allowed, the cap set by the team](d33-as-many-tickets-at-once-as-allowed.md) | ✅ |
 | 📜 | D39 | [The toolchain of each language pack is chosen in the wizard](d39-toolchain-chosen-per-pack-in-the-wizard.md) | ✅ |
 | 📜 | D40 | [Every harness command is a skill called from the chat](d40-every-harness-command-is-a-skill.md) | ✅ |
+| 📜 | D44 | [A verified assignee before a ticket is planned or run](d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md) | ✅ |
+| 📜 | D45 | [Rules in any language, and rule packs](d45-rules-in-any-language-and-rule-packs.md) | ✅ |
+| 📜 | D48 | [Each ticket names its real prerequisites](d48-each-ticket-names-its-real-prerequisites.md) | ✅ |
+| 📜 | D49 | [Nothing is written without the person's approval, nor into the engine's own repository](d49-nothing-written-without-the-person-s-approval.md) | ✅ |
+| 📜 | D50 | [Telemetry, opt-in and off by default](d50-telemetry-opt-in-and-off-by-default.md) | ✅ |
 
 ---
 

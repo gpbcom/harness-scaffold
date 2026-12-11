@@ -16,6 +16,7 @@ One page per item.
 | 📏 | BR-F6-04 | [A branch is deleted only after a backup](br-f6-04-a-branch-is-deleted-only-after-a-backup.md) | 🔄 |
 | 📏 | BR-F6-05 | [One board item per phase, epic and ticket](br-f6-05-one-board-item-per-phase-epic-and-ticket.md) | 🔄 |
 | 📏 | BR-F6-06 | [Columns map to each tool's own states](br-f6-06-columns-map-to-each-tool-s-own-states.md) | 🔄 |
+| 📏 | BR-F6-07 | [A card move updates the tickets that waited on it](br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md) | 🔄 |
 
 ---
 

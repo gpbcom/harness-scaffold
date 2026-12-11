@@ -16,8 +16,8 @@ Two people work on the same phase from their own machines: they claim different 
 
 ```mermaid
 flowchart TD
-    A["Phase tickets on the board"] --> B["Ana claims T6.09"]
-    A --> C["Ben claims T6.10"]
+    A["Phase tickets on the board"] --> B["Ana claims T6.09, verified account confirmed"]
+    A --> C["Ben claims T6.10, verified account confirmed"]
     B --> D{"Ben claims T6.09 too?"}
     D -->|"yes"| X1["Error: claim conflict"]
     B --> E["Ana plans, lead approves"]
@@ -49,8 +49,12 @@ sequenceDiagram
     participant PM as Project-management adapter
     participant GH as Git host adapter
     Ana->>HS: ticket claim T6.09
+    HS-->>Ana: T6.09 will be assigned to you, confirm?
+    Ana->>HS: confirm
     HS->>PM: assignee ana
     Ben->>HS: ticket claim T6.10
+    HS-->>Ben: T6.10 will be assigned to you, confirm?
+    Ben->>HS: confirm
     HS->>PM: assignee ben
     Lead->>HS: ticket approve T6.09
     Ana->>HS: ticket run T6.09
@@ -66,7 +70,7 @@ sequenceDiagram
 ## Steps
 
 1. The lead names Ana and Ben ([UC-F9-01](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-01-name-the-people-of-the-project-and-their-roles.md)); each joined from their own clone ([FL-F9-02](../../../02-functional/f09-team-collaboration/flows/fl-f9-02-a-newcomer-joins-the-project.md)).
-2. Ana claims `T6.09`, and Ben claims `T6.10`, each on the board item ([UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)). A second claim on the same ticket is refused on [S-F9-02](../../../02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md).
+2. Ana claims `T6.09`, and Ben claims `T6.10`, each from their own verified account, shown and confirmed before any plan or run starts ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)), and each on the board item ([UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)). A second claim on the same ticket is refused on [S-F9-02](../../../02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md).
 3. Each plans their ticket, and the lead approves each plan, recorded with their name ([UC-F9-05](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-05-approve-as-the-person-named-for-it.md)).
 4. Each runs their ticket. The start rule reads the other person's open ticket and pull request, and lets both start because their areas differ ([UC-F9-04](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md), [BR-F9-04](../../../02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md)).
 5. Ben's next ticket depends on Ana's. It waits, and the line names Ana.

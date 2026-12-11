@@ -15,6 +15,7 @@ One page per item.
 | 📌 | REQ-T02-03 | [TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright](req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md) | 🔄 |
 | 📌 | REQ-T02-04 | [Several packs in one repository](req-t02-04-several-packs-in-one-repository.md) | 🔄 |
 | 📌 | REQ-T02-05 | [Variants of a pack for other tools](req-t02-05-variants-of-a-pack-for-other-tools.md) | 🔄 |
+| 📌 | REQ-T02-06 | [A generic language pack](req-t02-06-a-generic-language-pack.md) | 🔄 |
 
 ---
 

@@ -2,7 +2,7 @@
 
 # ❓ Q5 Telemetry
 
-**Status:** ❓ open
+**Status:** ✅ answered by the owner on 2026-12-11
 
 ## Question
 
@@ -14,8 +14,8 @@ Usage data would guide the roadmap, but a developer tool that phones home loses 
 
 ## Options
 
-- **None (Proposed):** no telemetry at all.
-- Opt-in, anonymous counts of commands and adapters.
+- None: no telemetry at all.
+- **Opt-in, anonymous counts of commands and outcomes, off by default.**
 
 ## Owner
 
@@ -23,7 +23,7 @@ The owner of Harness-Scaffold.
 
 ## Answer
 
-Open.
+The owner answered on 2026-12-11: opt-in and off by default. Telemetry counts only commands and their outcomes, never code, a path, a name or any content ([D50](../06-decisions/product/d50-telemetry-opt-in-and-off-by-default.md), [REQ-T01-08](../03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md)).
 
 ---
 

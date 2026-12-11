@@ -6,7 +6,7 @@
 
 ## Statement
 
-A ticket starts only when every prerequisite is done, no open ticket and no live run is on the same areas or files, and the ticket is not done or finished. Done is defined once.
+A ticket starts only when every prerequisite is done, no open ticket and no live run is on the same areas or files, and the ticket is not done or finished. It also wants a verified assignee who is the person starting ([BR-F5-11](br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)). A prerequisite is a ticket that builds what this one uses, as the ticket graph lists, not the whole previous sprint ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)). Done is defined once.
 
 ## Why
 
@@ -21,7 +21,9 @@ Tickets share the main checkout, each with its own files. Two tickets on one fil
 | A manifest and its lock file | One owner for both |
 | A ticket whose run is live but not yet recorded | Counts as running |
 | A group of five tickets, two on one file | Never both running |
-| `--force` | Starts on the person's word and logs the problems |
+| A ticket whose own prerequisites are merged, while another ticket of the previous sprint is not | Starts: a sprint groups tickets for reading only |
+| A ticket with no verified assignee, or assigned to someone else | Held until the person confirms the claim or the ticket is reassigned |
+| `--force` | Starts on the person's word and logs the problems, but never skips the assignee |
 
 ## Applies to
 
@@ -30,10 +32,11 @@ Tickets share the main checkout, each with its own files. Two tickets on one fil
 - [UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)
 - [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
 - [E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
+- [BR-F5-11](br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
 
 ## Exceptions
 
-`--force` on the person's decision, never for a ticket done or finished. A ticket whose acceptance needs an external item waits for it.
+`--force` on the person's decision, never for a ticket done or finished, and never for the verified assignee. A ticket whose acceptance needs an external item waits for it.
 
 ## Configurable
 

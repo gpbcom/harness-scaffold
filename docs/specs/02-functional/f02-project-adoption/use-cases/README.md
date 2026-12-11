@@ -17,6 +17,7 @@ One page per item.
 | 📝 | UC-F2-05 | [Infer the code conventions with an agent](uc-f2-05-infer-the-code-conventions-with-an-agent.md) | 🔄 |
 | 📝 | UC-F2-06 | [Review and confirm the proposed rules](uc-f2-06-review-and-confirm-the-proposed-rules.md) | 🔄 |
 | 📝 | UC-F2-07 | [Install the harness on the adopted project](uc-f2-07-install-the-harness-on-the-adopted-project.md) | 🔄 |
+| 📝 | UC-F2-08 | [Import a BMAD or OpenSpec project](uc-f2-08-import-a-bmad-or-openspec-project.md) | 🔄 |
 
 ---
 

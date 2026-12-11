@@ -13,6 +13,7 @@ One page per item.
 | 🗃️ | E-F3-01 | [Manifest of managed files](e-f3-01-manifest-of-managed-files.md) | 🔄 |
 | 🗃️ | E-F3-02 | [Override](e-f3-02-override.md) | 🔄 |
 | 🗃️ | E-F3-03 | [Installation scope](e-f3-03-installation-scope.md) | 🔄 |
+| 🗃️ | E-F3-04 | [Pack pin and lock](e-f3-04-pack-pin-and-lock.md) | 🔄 |
 
 ---
 

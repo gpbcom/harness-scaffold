@@ -52,4 +52,4 @@ The owner, on 2026-12-08, answering "Go ahead" to a study of the GitHub Actions 
 
 ---
 
-⬅️ [D41 One credit check shared by every session](d41-one-credit-check-shared-by-every-session.md) · ⬆️ [Up](README.md)
+⬅️ [D41 One credit check shared by every session](d41-one-credit-check-shared-by-every-session.md) · ⬆️ [Up](README.md) · ➡️ [D43 Workflows as provider-neutral data](d43-workflows-as-provider-neutral-data.md)

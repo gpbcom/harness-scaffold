@@ -56,6 +56,8 @@ Per project, after each engine release, or after each change to `harness.yaml`: 
 - **A3, from step 7: the person declines.** Nothing is written and `hscaffold` exits with `0`.
 - **A4, from step 1: non-interactive.** With `--yes`, the preview is printed and the writing follows with no question. With no terminal and no `--yes`, the preview is printed, it names `--yes` or the CI way to confirm, nothing is written and the exit code is `1` (Proposed) ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
 - **A5, from step 5: a managed file was edited by hand.** The preview marks it as drifted ([BR-F3-03](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)). The upgrade does not overwrite it unless the person confirms that file, and a copy of the edited file is saved first (Proposed: `.hscaffold/backups/<timestamp>/`). In non-interactive mode the drifted file is skipped and the exit code is `1`.
+- **A7, from step 1: packs and catalogues.** The workflow packs, agent packs, rule packs and model catalogues update apart from the engine, with their own preview and confirmation, by `hscaffold workflow update` ([UC-F3-08](uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)). A pack from a Git repository is installed by [UC-F3-09](uc-f3-09-install-a-pack-from-a-git-repository.md).
+- **A8, from step 5: an overridden file whose template changed.** The preview offers a three-way merge, and the file stays as it is today until the person confirms it ([BR-F3-10](../business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md)).
 - **A6, from step 1: both scopes.** `--scope all` (Proposed) runs the flow once for each scope the configuration lists, each with its own preview and manifest.
 
 ## Error flows
@@ -74,12 +76,14 @@ Per project, after each engine release, or after each change to `harness.yaml`: 
 - [BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)
 - [BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)
 - [BR-F3-07](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md)
+- [BR-F3-08](../business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [BR-F3-09](../business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md) and [BR-F3-10](../business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md)
 
 ## Entities
 
 - [E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md), read and rewritten.
 - [E-F3-02](../../../02-functional/f03-harness-lifecycle/data/e-f3-02-override.md), read and merged, never written.
 - [E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md), read to choose the folders.
+- [E-F3-04](../data/e-f3-04-pack-pin-and-lock.md), read to render the pinned packs.
 
 ## Commands and configuration
 
@@ -176,6 +180,7 @@ sequenceDiagram
 
 - Before: [UC-F3-03](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md) (the first install), [UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md) (customisation).
 - Alongside: [UC-F3-04](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md) (drift check), [UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) (doctor).
+- Packs: [UC-F3-08](uc-f3-08-update-the-workflow-packs-and-model-catalogues.md), [UC-F3-09](uc-f3-09-install-a-pack-from-a-git-repository.md).
 - Flow: [FL-F3-01](../../../02-functional/f03-harness-lifecycle/flows/fl-f3-01-upgrade-a-project.md).
 
 ## Open questions

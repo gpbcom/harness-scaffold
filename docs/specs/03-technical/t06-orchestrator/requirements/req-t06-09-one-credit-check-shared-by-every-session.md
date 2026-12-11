@@ -43,4 +43,4 @@ None.
 
 ---
 
-⬅️ [REQ-T06-08 Limits on agents, CPU and memory](req-t06-08-limits-on-agents-cpu-and-memory.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T06-08 Limits on agents, CPU and memory](req-t06-08-limits-on-agents-cpu-and-memory.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T06-10 Blocking findings reach the owners of their files](req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)

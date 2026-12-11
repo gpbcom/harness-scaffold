@@ -10,7 +10,7 @@ While agents run, the orchestrator must print a progress report every two minute
 
 ## Why
 
-A run is in the background and the person must see it move without opening anything. SimpleERP relays one fixed report every two minutes (TKT-9 there). [UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md) and [S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md) state what the person sees.
+A run is in the background and the person must see it move without opening anything. SimpleERP relays one fixed report every two minutes (TKT-9 there). [UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md) and [S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md) state what the person sees. The states of the agents and of the run that the report tells apart are those of [REQ-T06-13](../../../03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md).
 
 ## Acceptance criteria
 
@@ -20,6 +20,7 @@ A run is in the background and the person must see it move without opening anyth
 4. Given standard output is not a terminal or `NO_COLOR` is set, when a report is printed, then it holds no colour code and no cursor movement ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)).
 5. Given a figure cannot be read, when a report is printed, then it shows `not known` and the report still prints.
 6. Given `hscaffold ticket status` runs, when it is asked, then it prints the same report once.
+7. Given an agent or a run in a state of [REQ-T06-13](../../../03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md) (stopped, deadlocked, silent, capped or failed), when a report is printed, then it is shown as that requirement says, and a run in none of them prints as above.
 
 ## Measure
 

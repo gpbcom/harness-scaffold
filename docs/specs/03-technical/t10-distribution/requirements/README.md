@@ -17,6 +17,7 @@ One page per item.
 | 📌 | REQ-T10-05 | [Install scripts](req-t10-05-install-scripts.md) | 🔄 |
 | 📌 | REQ-T10-06 | [Checksums and signatures](req-t10-06-checksums-and-signatures.md) | 🔄 |
 | 📌 | REQ-T10-07 | [One release pipeline for every channel](req-t10-07-one-release-pipeline-for-every-channel.md) | 🔄 |
+| 📌 | REQ-T10-08 | [A plugin in the AI coding tools' marketplaces](req-t10-08-a-plugin-in-the-ai-coding-tools-marketplaces.md) | 🔄 |
 
 ---
 

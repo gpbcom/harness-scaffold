@@ -16,6 +16,7 @@ A maintainer brings an existing project under the harness with `hscaffold adopt`
 - **Extraction:** one proposed rule per instruction, enforced setting or check found, each citing its file and line.
 - **Inference:** conventions the code follows without a written rule, proposed by a read-only agent as "(Proposed)".
 - **Review:** the maintainer confirms, edits or rejects each proposed rule.
+- **Import (V2):** a project specified with BMAD or OpenSpec imported into the specifications, every source ID kept as an alias.
 - **Installation:** the harness installed beside what exists, every replaced file backed up first.
 
 ## Personas
@@ -37,7 +38,7 @@ A maintainer brings an existing project under the harness with `hscaffold adopt`
 
 ## Decisions
 
-[D11](../../06-decisions/product/d11-adopt-extracts-from-four-sources.md)
+[D11](../../06-decisions/product/d11-adopt-extracts-from-four-sources.md), [D46](../../06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)
 
 ## Contents
 

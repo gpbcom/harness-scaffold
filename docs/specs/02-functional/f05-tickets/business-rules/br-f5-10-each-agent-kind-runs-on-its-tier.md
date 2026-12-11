@@ -6,7 +6,7 @@
 
 ## Statement
 
-Each agent kind runs on its tier: the planner, the reviewer and the analyst on the strongest model, the coding agents on a mid tier, and mechanical work on the lightest. The adapter of each AI tool maps a tier to its models.
+Each agent kind runs on its tier: the planner, the reviewer and the analyst on the strongest model, the coding agents on a mid tier, and mechanical work on the lightest. The adapter of each AI tool maps a tier to its models. A tier (`strong`, `mid`, `light`) and a reasoning level (`low`, `medium`, `high`) are generic words: the catalogue of the tool's provider turns them into its model and its own setting ([D43](../../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [REQ-T05-10](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)).
 
 ## Why
 
@@ -20,6 +20,8 @@ Errors in a plan or a review cost whole waves, while most coding work does not n
 | `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer` | Mid tier |
 | `doc-writer`, `scribe`, `verifier`, `runner` | Lightest tier |
 | A fixed command | Run by the engine, no agent |
+| A reasoning level `high` | The provider's own setting for it: an effort, a reasoning effort or a thinking budget. A provider with none is a lack, reported ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)) |
+| A project that sets nothing | Today's tiers and today's models: the first catalogue of each provider is today's mapping |
 | A tool with one model only | All tiers map to it, and the report says so ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)) |
 
 ## Applies to
@@ -36,7 +38,7 @@ A tool that cannot choose a model.
 
 ## Configurable
 
-Yes, per AI tool, in `ai-tools.<tool>.tiers` (Proposed). The default mapping comes from each adapter.
+Yes, per AI tool, in `ai-tools.<tool>.tiers` (Proposed). The default mapping comes from each adapter, as the first catalogue of its provider, which a project may pin and update apart from the engine ([UC-F3-08](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)).
 
 ## Open questions
 
@@ -44,4 +46,4 @@ None.
 
 ---
 
-⬅️ [BR-F5-09 The machine is never saturated](br-f5-09-the-machine-is-never-saturated.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F5-09 The machine is never saturated](br-f5-09-the-machine-is-never-saturated.md) · ⬆️ [Up](README.md) · ➡️ [BR-F5-11 A verified assignee before a ticket is planned or run](br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)

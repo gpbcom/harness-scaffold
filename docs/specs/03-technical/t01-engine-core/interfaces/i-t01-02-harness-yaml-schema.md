@@ -33,13 +33,16 @@ A load or a validation never writes anything. `dump` is the only writer, and it 
 | `modules` | `tickets`, `specs`, `board`, `rules`, `qa`, each true or false | [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) |
 | `team` | The people, their accounts and their approval roles, such as `approvers` | [F9](../../../02-functional/f09-team-collaboration/README.md) |
 | `gui` | The settings of mock-ups and screenshots | [F10](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
-| `specs`, `rules`, `tickets` | The settings of the modules of the same name | [F4](../../../02-functional/f04-specifications/README.md), [F7](../../../02-functional/f07-rules-and-enforcement/README.md), [F5](../../../02-functional/f05-tickets/README.md) |
-| `orchestrator` | The limits of agent runs: concurrency, CPU and memory; `ci-roles`, each agent role's tools in CI (Proposed, [REQ-T13-05](../../t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)) | [T6](../../../03-technical/t06-orchestrator/README.md) |
+| `specs`, `rules`, `tickets` | The settings of the modules of the same name, among them `specs.change-format` (the delta format of changes, in place by default) and `specs.wording` (the vague words the wording check looks for), and `rules.packs` (the rule packs and the rules turned off with their reason), all Proposed | [F4](../../../02-functional/f04-specifications/README.md), [F7](../../../02-functional/f07-rules-and-enforcement/README.md), [F5](../../../02-functional/f05-tickets/README.md) |
+| `orchestrator` | The limits of agent runs: concurrency, CPU and memory; `ci-roles`, each agent role's tools in CI (Proposed, [REQ-T13-05](../../t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)); `workflow`, the workflow pack and its version, such as `default@1.0.0`, and `routing`, the AI coding tool of each agent kind (both Proposed, [REQ-T06-14](../../../03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md), [REQ-T06-16](../../../03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md)) | [T6](../../../03-technical/t06-orchestrator/README.md) |
 | `board` | `close-done`, `backup-dir`, `cache-file`, `ids-file`, `issue-labels`, `issue-forms`, `approval-label` | [F6](../../../02-functional/f06-board-gitflow-and-release/README.md) |
 | `release` | `notes-dir`, `groups`, `first-version` | [F6](../../../02-functional/f06-board-gitflow-and-release/README.md) |
 | `qa` | The settings of the QA persona fleet | [F8](../../../02-functional/f08-qa-persona-fleet/README.md) |
+| `packs` | The sources and the pins of the packs installed from a Git repository or the registry: kind, name, source, version (Proposed) | [REQ-T01-07](../../../03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md), [E-F3-04](../../../02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md) |
+| `catalogues` | The pinned version of the model catalogue of each provider, such as `anthropic: 2026.12` (Proposed) | [REQ-T05-10](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md) |
+| `telemetry` | Whether telemetry is on, off by default (Proposed) | [REQ-T01-08](../../../03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md) |
 
-These are the only top-level keys. The sub-keys marked in a functional page as Proposed stay Proposed. A key ending `-key` names an entry of the keyring and never holds a secret ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+These are the only top-level keys. The sub-keys marked in a functional page as Proposed stay Proposed. Every key added for V2 (`orchestrator.workflow`, `orchestrator.routing`, `catalogues`, `packs`, `telemetry`, `specs.change-format`, `specs.wording`, `rules.packs`, and the `commands` of a generic language pack, [REQ-T02-06](../../../03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md)) is optional, and a file without it behaves as today ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)). The names are Proposed. A key ending `-key` names an entry of the keyring and never holds a secret ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 
 ## Errors
 
@@ -55,7 +58,7 @@ The file carries `project.config-version` (Proposed). The engine reads the curre
 
 ## Tests
 
-`tests/config/` holds the six tests of every model of the coding rules (`test_defaults`, `test_full_valid_construction`, `test_none_becomes_the_default`, `test_rejects_bad_values`, `test_rejects_unknown_keys`, `test_round_trip`) and a test that a file with each secret-looking field is refused. All run on the three systems.
+`tests/config/` loads a file with none of the keys added for V2 and checks that it is valid and gives today's defaults, and holds the six tests of every model of the coding rules (`test_defaults`, `test_full_valid_construction`, `test_none_becomes_the_default`, `test_rejects_bad_values`, `test_rejects_unknown_keys`, `test_round_trip`) and a test that a file with each secret-looking field is refused. All run on the three systems.
 
 ## Open questions
 

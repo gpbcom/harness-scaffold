@@ -32,6 +32,9 @@ Rules  12 in the index, 12 pages, registry rules.registry-path
  RULE-5      test tests/rules/test_old.py    ❌ FAIL path not found
  RULE-6      script                          ❌ FAIL page missing
  PY-1..PY-9  test (pack python)              ✅ ok
+ RULE-8      command eslint                  ⚠️ WARN warning, backlog 14 files, was 17
+ RULE-9      pattern                         ❌ FAIL does not fail on its broken example
+ RULE-10     test                            ❓ ASK no examples, add them?
 
 Index  RULE-7: statement is 5 lines, the limit is 3                              ❌ FAIL
 
@@ -43,7 +46,7 @@ Budget  bytes loaded by every session
    .harness/rules/index    13,204
    AGENTS.md                9,512
 
-❌ 3 findings in rules, 1 in the index, 1 in the budget. Exit code 1.
+❌ 5 findings in rules, 1 in the index, 1 in the budget. 1 warning, 1 question. Exit code 1.
 ```
 
 ## Prompts and fields
@@ -52,7 +55,7 @@ Budget  bytes loaded by every session
 | --- | --- | --- | --- |
 | `RULE` | Text column | | The rule's ID or a range of the pack's rules |
 | `ENFORCERS` | Text column | | The kinds of the enforcers, with the path of a broken one |
-| `VERDICT` | Text column | | `ok` or `FAIL` with the reason in words |
+| `VERDICT` | Text column | | `ok`, `FAIL`, `WARN` or `ASK`, with the reason in words. `WARN` is a rule that is a warning, with its backlog and how it shrank. `ASK` is a clarification question, for a rule of today's format with no examples |
 | Budget lines | Text | | Bytes loaded, the limit, and the verdict |
 | `--only <id>` | Option | all rules | Prints one rule |
 
@@ -60,7 +63,7 @@ The command asks nothing.
 
 ## Actions
 
-None: it prints and exits. The exit code is 0 when everything passes and non-zero when a finding exists. `--json` prints the same findings as JSON, and `--budget-only` only the budget part (Proposed).
+None: it prints and exits. The exit code is 0 when everything passes and non-zero when a finding exists. Warnings, backlogs and questions never change it ([BR-F7-08](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md), [D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)). A rule of the new rule file format that does not prove itself on its examples is a `FAIL` ([BR-F7-06](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)). `--json` prints the same findings as JSON, and `--budget-only` only the budget part (Proposed).
 
 ## States
 
@@ -68,6 +71,7 @@ None: it prints and exits. The exit code is 0 when everything passes and non-zer
 - **Empty:** no rule in the index: `No rules in the index. Add one with hscaffold rule new.`
 - **Partial:** a rule whose page is missing is listed with its other findings; the check goes on.
 - **Error:** the registry is unreadable: `Registry rules.registry-path is not valid JSON at line 14.` Exit code 2 (Proposed).
+- **Warnings:** a rule that is a warning is listed with its backlog, and the exit code is 0 if nothing else fails.
 - **Done:** `All 12 rules are enforced and within the budget.` Exit code 0.
 
 ## Non-interactive mode

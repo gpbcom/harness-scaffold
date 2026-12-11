@@ -45,8 +45,9 @@ Once per plan, and again for each change to an approved plan.
 
 ## Alternative flows
 
-1. At step 3, the group has many plans: the person runs `hscaffold ticket approve <refs>`, which approves every plan of the group that awaits approval and passes its check, in one go ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)). The command asks the person to confirm and cannot be run by an agent.
+1. At step 3, the group has many plans: the person runs `hscaffold ticket approve <refs>`, which approves every plan of the group that awaits approval and passes its check, in one go ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)). The command asks the person to confirm and cannot be run by an agent. It is never silent: it prints one line per ticket, and exits 1 when a plan is missing or failing, naming it.
 2. At step 2, the person wants a change: they edit the plan or ask for a new one with `hscaffold ticket plan <ID> --replace`. The status goes back to awaiting approval.
+3. At step 4, the ticket was stopped and its plan changed since (a fixer's plan change, or a re-plan): `hscaffold ticket approve <ref>` takes the changed plan of the stopped ticket, so that the next run resumes with it ([UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)).
 
 ## Error flows
 
@@ -132,7 +133,8 @@ sequenceDiagram
 2. Given a plan the person set to Approved and not changed, when `run` runs, then the gate passes and `PROGRESS.md` holds the approval event.
 3. Given an approved plan whose json block changed, when `run` runs, then it refuses with the stale view and the plan returns to awaiting approval.
 4. Given an agent session that edits the status line, when the next gate reads it, then the approval is refused and logged.
-5. Given a group of three plans, two passing their check, when `hscaffold ticket approve <refs>` runs and the person confirms, then two plans are approved and the third is named with its failure.
+5. Given a group of three plans, two passing their check, when `hscaffold ticket approve <refs>` runs and the person confirms, then two plans are approved, the third is named with its failure, one line is printed per ticket and the exit code is 1.
+6. Given a stopped ticket whose plan changed, when `hscaffold ticket approve <ref>` runs and the person confirms, then the changed plan is approved and the next run resumes with it.
 
 ## Non-functional notes
 

@@ -17,6 +17,7 @@ After setup, the harness lives with the project: `hscaffold upgrade` rewrites th
 - **Scopes:** project scope in the repository, global scope in the user's configuration, the project winning over the global.
 - **Drift:** a check, run in CI, that fails on a managed file edited by hand.
 - **Doctor and uninstall:** a report of what is installed and healthy; a removal of exactly the managed files.
+- **Packs and approvals (V2):** workflow, agent, rule and language packs and model catalogues, installed from a Git repository, versioned, signed and pinned in a lock, updated apart from the engine; nothing written without the person's approval; the engine never manages its own repository unless told to; a three-way merge of an overridden file.
 - **Change after setup:** add or remove a language, an adapter or a module.
 
 ## Personas
@@ -36,7 +37,7 @@ After setup, the harness lives with the project: `hscaffold upgrade` rewrites th
 
 ## Decisions
 
-[D15](../../06-decisions/product/d15-managed-files-plus-overrides.md), [D24](../../06-decisions/product/d24-project-or-global-scope.md)
+[D15](../../06-decisions/product/d15-managed-files-plus-overrides.md), [D24](../../06-decisions/product/d24-project-or-global-scope.md), [D43](../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [D49](../../06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)
 
 ## Contents
 

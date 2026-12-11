@@ -8,7 +8,7 @@ Phase: P1 of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## Summary
 
-Every file the tool writes comes from a template rendered with the project's configuration, is listed in the manifest of its scope with its hash, and is rewritten by `upgrade`; a team's changes live in an overrides folder merged in at every generation; a managed file edited by hand is found by the drift check (D15).
+Every file the tool writes comes from a template rendered with the project's configuration, is listed in the manifest of its scope with its hash, and is rewritten by `upgrade`; a team's changes live in an overrides folder merged in at every generation; a managed file edited by hand is found by the drift check (D15). An overridden file may be merged in three ways at upgrade ([REQ-T07-07](../../03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md)), and the changes a project needs come as one previewed change set ([REQ-T07-08](../../03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)).
 
 ## Used by
 
@@ -16,7 +16,7 @@ Every file the tool writes comes from a template rendered with the project's con
 
 ## Decisions
 
-[D15](../../06-decisions/product/d15-managed-files-plus-overrides.md)
+[D15](../../06-decisions/product/d15-managed-files-plus-overrides.md), [D49](../../06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)
 
 ## Contents
 

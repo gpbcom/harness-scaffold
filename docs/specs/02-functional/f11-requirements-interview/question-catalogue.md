@@ -845,6 +845,7 @@ keys, until the owner confirms them. The catalogue's data model is
 
 - **Asked:** always. **Sets:** none.
 - **Becomes:** decisions; the storage design page.
+- **Gate:** asked once the person confirms that the personas (FT-06) and the entities (FT-11) are complete, or when they ask for it now ([BR-F11-09](business-rules/br-f11-09-storage-is-asked-once-personas-and-entities-are-confirmed.md)).
 
 | Question | Options, the recommended one first |
 | --- | --- |
@@ -856,6 +857,7 @@ keys, until the owner confirms them. The catalogue's data model is
 
 - **Asked:** always; tools `language:<pack>`. **Sets:** none.
 - **Becomes:** decisions; the data model design page.
+- **Gate:** the same as TT-34 ([BR-F11-09](business-rules/br-f11-09-storage-is-asked-once-personas-and-entities-are-confirmed.md)). An agent may draft the model from the confirmed personas and entities, for the person to approve ([UC-F11-09](use-cases/uc-f11-09-draft-the-data-model-from-the-personas-and-entities.md)).
 
 | Question | Options, the recommended one first |
 | --- | --- |

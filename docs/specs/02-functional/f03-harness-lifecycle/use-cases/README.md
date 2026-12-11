@@ -17,6 +17,8 @@ One page per item.
 | 📝 | UC-F3-05 | [Diagnose an installation](uc-f3-05-diagnose-an-installation.md) | 🔄 |
 | 📝 | UC-F3-06 | [Uninstall the harness from a scope](uc-f3-06-uninstall-the-harness-from-a-scope.md) | 🔄 |
 | 📝 | UC-F3-07 | [Add or remove a language, an adapter or a module](uc-f3-07-add-or-remove-a-language-an-adapter-or-a-module.md) | 🔄 |
+| 📝 | UC-F3-08 | [Update the workflow packs and model catalogues](uc-f3-08-update-the-workflow-packs-and-model-catalogues.md) | 🔄 |
+| 📝 | UC-F3-09 | [Install a pack from a Git repository](uc-f3-09-install-a-pack-from-a-git-repository.md) | 🔄 |
 
 ---
 

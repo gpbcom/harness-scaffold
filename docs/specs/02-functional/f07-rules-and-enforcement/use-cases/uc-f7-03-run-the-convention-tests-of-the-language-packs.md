@@ -42,12 +42,12 @@ On every change to the source for the hook and the done check, and on every push
 4. The runner prints the findings, one line for each break, with its rule's ID.
 5. The developer fixes the code, or, for a case the rule does not cover, adds the file to the project's exemption list, which lives in the overrides ([REQ-T07-03](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)).
 6. The run passes, and `hscaffold rule check` still finds every pack rule enforced.
-
+7. The same run covers every rule of the project: the packs' rules and the team's own rules, of every enforcer kind ([UC-F7-08](uc-f7-08-add-a-rule-from-the-chat.md), [UC-F7-09](uc-f7-09-choose-the-rule-packs-of-a-project.md)). A rule that is a warning is listed with its backlog and does not fail the run ([BR-F7-08](../business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)).
 ## Alternative flows
 
 - **2a. One rule only.** The developer runs a single test file, as `AGENT.md` asks for, for a faster loop.
 - **3a. A project that holds two languages.** Each pack's tests scan only the folders of its language ([REQ-T02-01](../../../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md)).
-- **5a. A pack's rule the team does not want.** The team turns the rule off in the overrides, and its enforcer and its index entry are removed together, never one without the other.
+- **5a. A pack's rule the team does not want.** The team turns the rule off in the overrides, with its reason, and its enforcer and its index entry are removed together, never one without the other.
 
 ## Error flows
 
@@ -94,7 +94,7 @@ flowchart TD
     B -->|"Yes"| C["Scan the source with the pack scanner"]
     C --> D{"A file cannot be parsed?"}
     D -->|"Yes"| E2["Finding: file and syntax error"]
-    D -->|"No"| F["Apply each rule of the pack"]
+    D -->|"No"| F["Apply each rule of the project, the packs and the team's own"]
     F --> G{"A rule broken?"}
     G -->|"Yes"| H["Print rule ID, file and line"]
     G -->|"No"| I["All tests pass"]
@@ -114,7 +114,7 @@ sequenceDiagram
     Developer->>CLI: init or upgrade
     CLI->>Pack: write the convention tests and register their enforcers
     Developer->>Runner: uv run pytest tests/conventions
-    Runner->>Pack: scan the source, apply each rule
+    Runner->>Pack: scan the source, apply each rule of the project
     Pack-->>Runner: findings with rule, file and line
     Runner-->>Developer: tests pass or fail
     Developer->>CLI: rule check
@@ -129,6 +129,8 @@ sequenceDiagram
 4. Given a TypeScript-only project, when it is generated, then no Python convention test is written.
 5. Given a convention test deleted by hand, when `hscaffold rule check` runs, then it names the rule whose enforcer path is missing.
 6. Given the exemption list in the overrides, when `hscaffold upgrade` runs, then the list is kept and the tests are rewritten.
+7. Given a project with no rule of its own and no rule pack, when the convention tests run, then they are those of the language packs and nothing more, as today.
+8. Given a team's rule that is a warning with a backlog, when the tests run, then the warning is listed and the run does not fail.
 
 ## Non-functional notes
 

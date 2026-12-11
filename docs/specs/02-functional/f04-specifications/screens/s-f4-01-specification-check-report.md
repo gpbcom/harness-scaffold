@@ -35,6 +35,16 @@ Checks   sections 1   ids 1   links 1   navigation 1   flowcharts 1
 ❌ Result   FAIL: 5 breaches in 3 pages. Exit code 1.
 ```
 
+When the semantic checks have something to ask, the questions are listed apart from the failures, after the result line, and never change it ([BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [S-F4-02](s-f4-02-clarification-questions.md)):
+
+```text
+✅ Result   ok: 214 pages, no breach. Exit code 0.
+
+❓ 2 questions, 0 failures. They are asked one by one, or printed as warnings with no terminal.
+  line 14   wording     "quickly" is on your vague-word list.   (S-F4-02, question 1)
+  line 31   glossary    "install scope" is not a glossary term.  (S-F4-02, question 2)
+```
+
 ## Prompts and fields
 
 None: the report asks nothing. Its columns are:
@@ -50,7 +60,7 @@ None: the report asks nothing. Its columns are:
 
 - None are accepted: the screen is a report.
 - Options of the command: `--summary` (counts and the first 30 findings), `--format json` (the same findings, machine-readable), `--path <folder>` and `--changed --base <ref>` (Proposed).
-- The exit code is 0 when there is no breach, 1 when there is one, and 2 when the check could not run.
+- The exit code is 0 when there is no breach, 1 when there is one, and 2 when the check could not run. A question is never a breach: it does not change the exit code.
 
 ## States
 
@@ -60,6 +70,7 @@ None: the report asks nothing. Its columns are:
 | Empty | Nothing in plain mode; on a terminal, `ok  214 pages, no breach` |
 | Partial | `--changed`: `Checking 6 changed pages (the IDs and links resolve against the whole tree)` |
 | Error | `Cannot check: docs/specs does not exist. Run hscaffold spec init.` and exit code 2 |
+| Questions | The list of questions after the result line, or one `WARN` line each with no terminal; `--format json` holds them in a list of their own |
 | Done | The summary line `Result  FAIL: 5 breaches in 3 pages. Exit code 1.` or `Result  ok` |
 
 The retro-spec gate prints, in the same shape, `FAIL  src/api/imports.py  line 42  gate  route POST /v1/imports is added and not specified.`
@@ -82,7 +93,7 @@ Nothing is asked in any mode. Without a TTY, the progress bar is not drawn and o
 
 ## Shown in
 
-[UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [FL-F4-01](../../../02-functional/f04-specifications/flows/fl-f4-01-specify-a-project.md), [FL-F4-02](../../../02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md).
+[UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [UC-F4-08](../use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [FL-F4-01](../../../02-functional/f04-specifications/flows/fl-f4-01-specify-a-project.md), [FL-F4-02](../../../02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md).
 
 ## Open questions
 
@@ -90,4 +101,4 @@ None.
 
 ---
 
-⬆️ [Up](README.md)
+⬆️ [Up](README.md) · ➡️ [S-F4-02 Clarification questions](s-f4-02-clarification-questions.md)

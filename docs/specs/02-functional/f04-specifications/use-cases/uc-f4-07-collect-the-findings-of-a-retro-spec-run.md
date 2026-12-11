@@ -151,4 +151,4 @@ None.
 
 ---
 
-⬅️ [UC-F4-06 Gate the code a change adds](uc-f4-06-gate-the-code-a-change-adds.md) · ⬆️ [Up](README.md)
+⬅️ [UC-F4-06 Gate the code a change adds](uc-f4-06-gate-the-code-a-change-adds.md) · ⬆️ [Up](README.md) · ➡️ [UC-F4-08 Check the wording and terminology of a change](uc-f4-08-check-the-wording-and-terminology-of-a-change.md)

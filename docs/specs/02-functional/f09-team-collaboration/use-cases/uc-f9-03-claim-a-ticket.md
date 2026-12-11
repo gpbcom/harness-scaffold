@@ -18,7 +18,7 @@ The ticket's item names the person, and no one else can claim or run it ([BR-F9-
 
 ## Trigger
 
-`hscaffold ticket claim <ID>` (Proposed). `hscaffold ticket plan <ID>` and `hscaffold ticket run <ID>` claim the ticket first when it has no claimant.
+`hscaffold ticket claim <ID>` (Proposed). `hscaffold ticket plan <ID>` and `hscaffold ticket run <ID>` claim the ticket first, before the plan or the run starts, when it has no claimant. The claim shows "T3.04 will be assigned to you (@login)" and waits for the person to confirm, before any agent starts ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 
 ## Frequency
 
@@ -26,6 +26,7 @@ Once per ticket, a few times a day per person on an active project.
 
 ## Preconditions
 
+- The person's account is verified: the host's own credential, or a handle they stated once with `hscaffold whoami --set <handle>` (Proposed). It is never read from `git config` ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 - The person is in `team.people` and active, and `team.me` is set ([UC-F9-02](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md)).
 - The ticket exists in the roadmap and its board item exists ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)).
 - The ticket is not Done.
@@ -38,7 +39,7 @@ Once per ticket, a few times a day per person on an active project.
 ## Main flow
 
 1. The person types `hscaffold ticket claim T6.09`.
-2. `hscaffold` finds the person from the credential and `team.me`.
+2. `hscaffold` finds the person from the verified account of the credential and `team.me`, never from `git config`, and shows who the ticket will be assigned to. The person confirms.
 3. The engine reads the item through the project-management adapter, never from the cache alone.
 4. It finds no assignee.
 5. It checks the start rule is not already refusing the ticket for someone else's overlap ([BR-F9-04](../../../02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md)), and says so as a warning only.
@@ -56,14 +57,15 @@ Once per ticket, a few times a day per person on an active project.
 
 - **3a. The item has a claimant.** The command shows the claim conflict screen ([S-F9-02](../../../02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md)) and exits non-zero.
 - **3b. The tool is unreachable.** The command stops with the reason. It never claims by guess, because a second person could do the same.
-- **3c. The tool has no assignee.** The command says so, and refuses in a team of more than one person (Proposed).
+- **3c. The tool has no assignee field, or there is no tool.** The assignee is written in the ticket's `TICKET.md` (`**Assignee:** @login`) and on the files-only board, instead of refusing ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+- **2b. The account cannot be verified.** The command asks the person to state who they are once, with `hscaffold whoami --set <handle>` (Proposed), and writes nothing until they do.
 - **7a. Two people claimed at once.** The item's assignee shows the other person: the command prints the conflict screen, and its own write is undone.
 - **1b. The ticket is Done.** Refused: nothing is left to claim.
 - **2a. The person is not in the team or has left.** Refused, with the way to ask the lead ([UC-F9-01](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-01-name-the-people-of-the-project-and-their-roles.md)).
 
 ## Business rules
 
-[BR-F9-01](../../../02-functional/f09-team-collaboration/business-rules/br-f9-01-one-person-per-ticket-at-a-time.md), [BR-F9-04](../../../02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md), [BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md).
+[BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [BR-F9-01](../../../02-functional/f09-team-collaboration/business-rules/br-f9-01-one-person-per-ticket-at-a-time.md), [BR-F9-04](../../../02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md), [BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md).
 
 ## Entities
 
@@ -100,8 +102,11 @@ flowchart TD
     C -->|"yes"| X2["Error: nothing to claim"]
     C -->|"no"| D{"Tool reachable?"}
     D -->|"no"| X3["Error: tool unreachable"]
-    D -->|"yes"| E{"Tool has assignees?"}
-    E -->|"no"| X4["Error: cannot share a claim"]
+    D -->|"yes"| V{"Account verified and confirmed?"}
+    V -->|"no"| X7["Stop: ask for whoami set, never git config"]
+    V -->|"yes"| E{"Tool has assignees?"}
+    E -->|"no"| W["Write the assignee in TICKET.md"]
+    W --> K
     E -->|"yes"| F{"Item has a claimant?"}
     F -->|"the person"| G["Alternative: nothing to do"]
     F -->|"another, idle"| H["Alternative: release it first"]
@@ -122,7 +127,9 @@ sequenceDiagram
     participant EN as Engine
     participant PM as Project-management adapter
     Ana->>HS: ticket claim T6.09
-    HS->>EN: claim T6.09 as ana
+    HS->>EN: claim T6.09 as ana, verified account
+    EN-->>Ana: T6.09 will be assigned to you, confirm?
+    Ana->>EN: confirm
     EN->>PM: read item T6.09
     PM-->>EN: no assignee
     EN->>PM: set assignee ana and comment
@@ -137,7 +144,9 @@ sequenceDiagram
 1. Given a ticket with no claimant on a stand-in tool, when Ana claims it, then the item names Ana.
 2. Given Ana holds it, when Ben claims it, then the command exits non-zero, names Ana, and the item is unchanged.
 3. Given Ana holds it, when Ana claims it again, then nothing changes and the command exits zero.
-4. Given a tool with no assignee and two people in the team, when a claim is made, then it is refused with the reason.
+4. Given a tool with no assignee field, when a claim is made, then the assignee is written in `TICKET.md` and the command succeeds.
+7. Given an account that cannot be verified, when a claim is made, then nothing is written until the person states who they are, and `git config` is never read.
+8. Given a ticket with no claimant, when it is planned, then the claim is confirmed by the person before the planner starts.
 5. Given the tool is unreachable, when a claim is made, then nothing is written and the reason is printed.
 6. Given the same commands on Windows, macOS and Linux, then the outcomes are identical.
 

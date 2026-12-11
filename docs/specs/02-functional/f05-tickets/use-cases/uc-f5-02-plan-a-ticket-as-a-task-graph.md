@@ -30,6 +30,7 @@ Once per ticket, and again when the person asks for a new plan.
 
 - `TICKET.md` exists and passes its check ([UC-F5-01](../../../02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)).
 - The ticket is not done or finished.
+- The person's account is verified, so that the ticket can be assigned to them ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 - The AI coding tool of `ai-tools` is installed and signed in.
 
 ## Postconditions
@@ -40,13 +41,13 @@ Once per ticket, and again when the person asks for a new plan.
 ## Main flow
 
 1. The developer types `hscaffold ticket plan T1.01`.
-2. The engine checks `TICKET.md` and refuses a ticket done or finished.
+2. The engine checks `TICKET.md`, refuses a ticket done or finished, and claims the ticket first: it shows "T1.01 will be assigned to you (@login)", the person confirms, and the assignee is written to the tracker before any agent starts ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)).
 3. The engine writes the planner's facts to `tests-evidences/planner-facts.md`: the open tickets and the files each holds, the shared files with their holder, the folders at or near the folder limit of the project's rules, and the public interface of each prerequisite. A script reads them from Git and the files, never a model.
 4. The engine runs the `planner` agent, read-only, on the strongest tier ([BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)), with the ticket, the facts and the specifications it links.
-5. The planner returns the graph: per task `id`, `title`, `agent`, `depends-on`, `files`, `brief`, `done-when` and `interface` ([E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)).
+5. The planner returns the graph as a structured answer, whose schema refuses an empty field: per task `id`, `title`, `agent`, `depends-on`, `files`, `brief`, `done-when`, `covers` and `interface` ([E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)). The engine writes the plan from that answer, never the agent.
 6. The engine validates the graph and computes its waves from `depends-on`. A task that shares a file with another of its wave moves to the next wave, and the move is logged ([BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)).
-7. The engine writes `PLAN.md`: the status line, the waves table, a Mermaid dependency graph and one section per task, then the json block folded at the end, and checks that the view matches the json.
-8. It shows the plan view ([S-F5-02](../../../02-functional/f05-tickets/screens/s-f5-02-plan-view.md)) and stops: `Approve the plan, then run: hscaffold ticket run T1.01`.
+7. The engine writes `PLAN.md`: the status line, the waves table, a Mermaid dependency graph and one section per task, then the json block folded at the end, and checks that the view matches the json. It also raises the plan questions of [BR-F5-14](../../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md): a requirement no task covers, a change of storage without the data model page, a change of an image or a chart without the Compose file.
+8. It shows the plan view ([S-F5-02](../../../02-functional/f05-tickets/screens/s-f5-02-plan-view.md)) with its questions beside it, and stops: `Approve the plan, then run: hscaffold ticket run T1.01`.
 
 ## Alternative flows
 
@@ -57,11 +58,12 @@ Once per ticket, and again when the person asks for a new plan.
 
 ## Error flows
 
-1. `TICKET.md` fails its check (step 2): the engine stops and names the failing links.
-2. The planner returns a graph with a cycle, an unknown agent or a task with no file (step 6): the engine sends it back once with the error, then stops with the error. No `PLAN.md` is written.
-3. A task of a code wave has no tests before it (step 6): the graph is refused with the task named.
-4. A plan names a file another open ticket holds (step 6): the plan is written, and the start rule will hold the run ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)). The plan view shows the holder.
-5. The AI tool call fails (step 4): the adapter's error is printed and nothing is written ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+1. The ticket is assigned to someone else, or no one can confirm the claim (step 2): the engine names the assignee, asks whether to leave the ticket to them, and plans nothing until the claim or the reassignment is settled ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+2. `TICKET.md` fails its check (step 2): the engine stops and names the failing links.
+3. The planner returns a graph with a cycle, an unknown agent or a task with no file (step 6): the engine sends it back once with the error, then stops with the error. No `PLAN.md` is written.
+4. A task of a code wave has no tests before it (step 6): the graph is refused with the task named.
+5. A plan names a file another open ticket holds (step 6): the plan is written, and the start rule will hold the run ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)). The plan view shows the holder.
+6. The AI tool call fails (step 4): the adapter's error is printed and nothing is written ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 
 ## Business rules
 
@@ -69,6 +71,8 @@ Once per ticket, and again when the person asks for a new plan.
 - [BR-F5-02](../../../02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)
 - [BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)
 - [BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
+- [BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
+- [BR-F5-14](../../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)
 
 ## Entities
 
@@ -77,7 +81,7 @@ Once per ticket, and again when the person asks for a new plan.
 
 ## Commands and configuration
 
-- `hscaffold ticket plan <ID>|<refs>`.
+- `hscaffold ticket plan <ID>|<refs>`, and `hscaffold whoami --set <handle>` (Proposed) for plain Git, asked once.
 - `harness.yaml`: `ai-tools` (tool and tiers), `orchestrator.max-agents` (the plan is sized for it, Proposed), `tickets.folder`.
 
 ## Files written
@@ -85,6 +89,7 @@ Once per ticket, and again when the person asks for a new plan.
 - `docs/tickets/<ID>/PLAN.md`.
 - `docs/tickets/<ID>/tests-evidences/planner-facts.md`.
 - An event line in `docs/tickets/<ID>/PROGRESS.md`: `Plan written: <n> tasks, <m> waves`.
+- The assignee, in the tracker, or in `TICKET.md` when the tracker has none.
 
 ## Adapters involved
 
@@ -94,7 +99,8 @@ Once per ticket, and again when the person asks for a new plan.
 
 ## AI involvement
 
-- The planner proposes the graph. It reads and never writes: the engine writes `PLAN.md`.
+- The planner proposes the graph as a structured answer. It reads and never writes: the engine writes `PLAN.md`.
+- The plan questions are asked by the engine's check, never decided by an agent.
 - It starts from the facts the engine collected and never searches the repository again for them.
 - It never marks the plan approved ([BR-F5-01](../../../02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)).
 
@@ -110,7 +116,9 @@ flowchart TD
     B -->|"no"| E1["Error: failing links named"]
     B -->|"yes"| C{"Ticket done or finished?"}
     C -->|"yes"| E2["Error: refused"]
-    C -->|"no"| D{"PLAN.md already exists?"}
+    C -->|"no"| C2{"Assignee verified and confirmed?"}
+    C2 -->|"no"| E6["Stop: assignee named or to be confirmed"]
+    C2 -->|"yes"| D{"PLAN.md already exists?"}
     D -->|"approved"| E3["Error: an approved plan is not replaced"]
     D -->|"awaiting, no replace flag"| N["Show the plan view"]
     D -->|"no, or replace flag"| F["Write planner-facts.md"]
@@ -119,7 +127,8 @@ flowchart TD
     H -->|"no, first time"| G
     H -->|"no, again"| E4["Error: invalid graph, nothing written"]
     H -->|"yes"| I["Compute the waves, move shared files to a later wave"]
-    I --> J["Write PLAN.md awaiting approval"]
+    I --> Q["Plan questions: covers, data model, Compose file"]
+    Q --> J["Write PLAN.md awaiting approval, questions beside it"]
     J --> K["Show the plan view and stop"]
     G -->|"AI tool call fails"| E5["Error: adapter error, nothing written"]
 ```
@@ -134,10 +143,12 @@ sequenceDiagram
     participant AI as AI tool adapter
     Dev->>HS: ticket plan T1.01
     HS->>EN: plan ticket
-    EN->>EN: check TICKET.md, collect the planner facts
+    EN-->>Dev: T1.01 will be assigned to you, confirm?
+    Dev->>EN: confirm
+    EN->>EN: check TICKET.md, write the assignee, collect the planner facts
     EN->>AI: run planner, read-only, strongest tier
-    AI-->>EN: task graph
-    EN->>EN: validate, compute waves, write PLAN.md
+    AI-->>EN: structured task graph
+    EN->>EN: validate, compute waves, write PLAN.md, raise the plan questions
     EN-->>HS: plan view
     HS-->>Dev: plan view and the next step
 ```
@@ -150,6 +161,10 @@ sequenceDiagram
 4. Given a plan not approved, when `hscaffold ticket run <ID>` runs, then it exits non-zero and builds nothing.
 5. Given an approved `PLAN.md`, when `ticket plan` runs again without `--replace`, then the file is unchanged and the command says why.
 6. Given Windows, macOS and Linux, when the command runs, then `PLAN.md` is the same, with `/` in every path.
+7. Given an unassigned ticket and a verified account, when the person confirms, then the tracker's assignee is set before the planner starts.
+8. Given a ticket assigned to someone else, when `ticket plan` runs, then no agent starts and the assignee is named.
+9. Given a planner answer with an empty `brief`, when it is checked, then its schema refuses it and the answer is sent back once.
+10. Given a requirement no task covers, when the plan is written, then a question is shown beside the plan, the plan is still written and the exit code is the one of today.
 
 ## Non-functional notes
 

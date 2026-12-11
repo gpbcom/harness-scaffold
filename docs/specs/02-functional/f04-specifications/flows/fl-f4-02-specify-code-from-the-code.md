@@ -89,4 +89,4 @@ sequenceDiagram
 
 ---
 
-⬅️ [FL-F4-01 Specify a project](fl-f4-01-specify-a-project.md) · ⬆️ [Up](README.md)
+⬅️ [FL-F4-01 Specify a project](fl-f4-01-specify-a-project.md) · ⬆️ [Up](README.md) · ➡️ [FL-F4-03 From a change to its clarifications](fl-f4-03-from-a-change-to-its-clarifications.md)

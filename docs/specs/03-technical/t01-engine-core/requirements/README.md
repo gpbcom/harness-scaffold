@@ -16,6 +16,8 @@ One page per item.
 | 📌 | REQ-T01-04 | [Logs on stderr, a stable stdout for scripts](req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) | 🔄 |
 | 📌 | REQ-T01-05 | [Packs and adapters found through a registry, third-party ones included](req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) | 🔄 |
 | 📌 | REQ-T01-06 | [The engine's code follows SimpleERP's AGENT.md](req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md) | 🔄 |
+| 📌 | REQ-T01-07 | [Packs from a Git repository, versioned, signed and pinned](req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md) | 🔄 |
+| 📌 | REQ-T01-08 | [Telemetry, opt-in and off by default](req-t01-08-telemetry-opt-in-and-off-by-default.md) | 🔄 |
 
 ---
 

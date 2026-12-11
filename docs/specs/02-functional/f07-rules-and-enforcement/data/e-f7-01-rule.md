@@ -18,8 +18,11 @@ A rule of the harness: its statement, its reason and its check, in an index entr
 | `rule` | Markdown | yes | The page's **Rule** part: what must hold | A list of obligations |
 | `why` | Markdown | yes | The page's **Why** part: the past failure or the choice behind it | `In phase P0, 17 runs stopped on ...` |
 | `check` | Markdown | yes | The page's **Check** part: the tests and commands that prove it | `uv run pytest tests/rules` |
+| `scope` | object | no | The `paths` (globs) and `languages` the rule applies to, default the whole project (Proposed) | `{"paths": ["src/**/controllers/**"], "languages": ["java"]}` |
+| `severity` | enum | no | `error` or `warning`, default `error`. A rule added to existing code starts as `warning` with its backlog ([BR-F7-08](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)) | `warning` |
+| `examples` | object | for a rule file of the new format | `broken` and `clean`, each a path to a file the enforcer is run on ([BR-F7-06](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)) | `rules/examples/RULE-12/broken/OrderController.java` |
 | `anchor` | string | yes | The lower-case ID, the same in the index and the page heading | `rule-14` |
-| `source` | enum | yes | `own`, `pack:<name>` or `adopted` ([BR-F7-05](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md), [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md)) | `pack:python` |
+| `source` | enum | yes | `own`, `pack:<name>` (a [rule pack](../../../02-functional/f07-rules-and-enforcement/data/e-f7-04-rule-pack.md)) or `adopted` ([BR-F7-05](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md), [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md)) | `pack:python` |
 | `status` | enum | yes | `proposed`, `confirmed` or `retired` | `confirmed` |
 | `enforcers` | list of [E-F7-02](../../../02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md) | yes, one at least not an agent | [BR-F7-01](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md) | See the enforcer |
 
@@ -42,11 +45,12 @@ A rule has one or more enforcers ([E-F7-02](../../../02-functional/f07-rules-and
 
 - The index and the pages are Markdown. The page's first line is `# <a id="<anchor>"></a><ID>: <title>`, then **Rule**, **Why** and **Check** in this order.
 - The index entry holds the ID linked to its page, the title and the statement, with the same anchor.
+- A rule may also be one file of data, for example `rules/<name>.yaml` (the format is Proposed), beside its page ([BR-F7-07](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)).
 - `hscaffold rule check` reports a missing part, a statement longer than its limit, an entry with no page, a page with no entry, and two rules with one ID, each with the file and the line ([S-F7-01](../../../02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md)).
 
 ## Used by
 
-[UC-F7-01](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md), [UC-F7-02](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md), [UC-F7-03](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md), [UC-F7-05](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md), [UC-F7-07](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md), [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md).
+[UC-F7-01](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md), [UC-F7-02](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md), [UC-F7-03](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md), [UC-F7-05](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md), [UC-F7-08](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-08-add-a-rule-from-the-chat.md), [UC-F7-09](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md), [UC-F7-07](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md), [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md).
 
 ## Open questions
 

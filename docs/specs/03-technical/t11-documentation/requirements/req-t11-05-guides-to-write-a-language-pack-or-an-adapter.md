@@ -44,4 +44,4 @@ None.
 
 ---
 
-⬅️ [REQ-T11-04 Technical documentation](req-t11-04-technical-documentation.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T11-04 Technical documentation](req-t11-04-technical-documentation.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T11-06 The head-to-head against BMAD and OpenSpec](req-t11-06-the-head-to-head-against-bmad-and-openspec.md)

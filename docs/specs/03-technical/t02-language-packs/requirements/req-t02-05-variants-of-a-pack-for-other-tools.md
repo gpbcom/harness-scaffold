@@ -44,4 +44,4 @@ None.
 
 ---
 
-⬅️ [REQ-T02-04 Several packs in one repository](req-t02-04-several-packs-in-one-repository.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T02-04 Several packs in one repository](req-t02-04-several-packs-in-one-repository.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T02-06 A generic language pack](req-t02-06-a-generic-language-pack.md)

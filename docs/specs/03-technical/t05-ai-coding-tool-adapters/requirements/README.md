@@ -18,6 +18,10 @@ One page per item.
 | 📌 | REQ-T05-06 | [Project and global scopes](req-t05-06-project-and-global-scopes.md) | 🔄 |
 | 📌 | REQ-T05-07 | [What a tool lacks is degraded and reported, never silently dropped](req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) | 🔄 |
 | 📌 | REQ-T05-08 | [Antigravity CLI](req-t05-08-antigravity-cli.md) | 🔄 |
+| 📌 | REQ-T05-09 | [Packs and agent instructions are provider-neutral](req-t05-09-packs-and-agent-instructions-are-provider-neutral.md) | 🔄 |
+| 📌 | REQ-T05-10 | [One model catalogue per provider](req-t05-10-one-model-catalogue-per-provider.md) | 🔄 |
+| 📌 | REQ-T05-11 | [A common layer for any AI coding tool](req-t05-11-a-common-layer-for-any-ai-coding-tool.md) | 🔄 |
+| 📌 | REQ-T05-12 | [An adapter for an open, multi-provider coding agent](req-t05-12-an-adapter-for-an-open-multi-provider-coding-agent.md) | 🔄 |
 
 ---
 

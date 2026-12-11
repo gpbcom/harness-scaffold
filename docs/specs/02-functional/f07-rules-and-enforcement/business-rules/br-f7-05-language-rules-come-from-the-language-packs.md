@@ -6,7 +6,7 @@
 
 ## Statement
 
-The rules of a language come from its language pack, and are written into the index, the pages, the registry and the instruction files only when that pack is chosen.
+The rules of a language come from its language pack, and are written into the index, the pages, the registry and the instruction files only when that pack is chosen. The pack's rules and convention tests are on by default, exactly as they are today. A team adds rules of its own in any language ([BR-F7-07](br-f7-07-a-project-s-own-rules-come-in-any-language.md)), and turns a pack rule off only with its reason ([D45](../../../06-decisions/product/d45-rules-in-any-language-and-rule-packs.md)).
 
 ## Why
 
@@ -21,6 +21,10 @@ A Python rule in a TypeScript-only project is noise that costs bytes of every se
 | Python and TypeScript | Both sets, each limited to the folders of its language ([Q7](../../../07-questions/q7-several-language-packs-in-one-project.md)) | Both |
 | A language added later | Its rules join the index at the next `upgrade` | Registered with them |
 | A pack removed | Its rules, pages and enforcers leave together | |
+| A project that chooses nothing more | The language packs' rules and convention tests, on, as today | Its convention tests |
+| A team's own rule in a language with no pack | The rule, with its enforcer of kind `command`, `pattern` or `structure` | Its own |
+| A pack rule turned off with its reason | Its page, entry and enforcer leave together, and the reason is recorded | |
+| A pack rule turned off with no reason | Refused: the reason is asked for | |
 
 ## Applies to
 
@@ -28,11 +32,11 @@ A Python rule in a TypeScript-only project is noise that costs bytes of every se
 
 ## Exceptions
 
-A project may turn off a single pack rule in the overrides. Its page, entry and enforcer are removed together, and the choice is recorded in the configuration (Proposed).
+A project may turn off a single pack rule in the overrides, with its reason. Its page, entry and enforcer are removed together, and the choice and its reason are recorded in the configuration (Proposed).
 
 ## Configurable
 
-Yes: the `languages` key decides which packs apply, and `rules.packs` turns pack rules on or off (Proposed).
+Yes: the `languages` key decides which packs apply, and `rules.packs` turns pack rules on or off, a rule off with its reason (Proposed). A team may also add rule packs of its own ([UC-F7-09](../use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md)). A project that sets none keeps today's behaviour.
 
 ## Open questions
 
@@ -40,4 +44,4 @@ Yes: the `languages` key decides which packs apply, and `rules.packs` turns pack
 
 ---
 
-⬅️ [BR-F7-04 Rules are rendered for each AI coding tool](br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F7-04 Rules are rendered for each AI coding tool](br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md) · ⬆️ [Up](README.md) · ➡️ [BR-F7-06 Every rule proves itself on its examples](br-f7-06-every-rule-proves-itself-on-its-examples.md)

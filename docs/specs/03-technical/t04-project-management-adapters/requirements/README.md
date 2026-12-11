@@ -17,6 +17,10 @@ One page per item.
 | 📌 | REQ-T04-05 | [Columns mapped in `harness.yaml`](req-t04-05-columns-mapped-in-harness-yaml.md) | 🔄 |
 | 📌 | REQ-T04-06 | [No tool: the roadmap in files only](req-t04-06-no-tool-the-roadmap-in-files-only.md) | 🔄 |
 | 📌 | REQ-T04-07 | [Assignees of the board items](req-t04-07-assignees-of-the-board-items.md) | 🔄 |
+| 📌 | REQ-T04-08 | [Linear](req-t04-08-linear.md) | 🔄 |
+| 📌 | REQ-T04-09 | [Trello](req-t04-09-trello.md) | 🔄 |
+| 📌 | REQ-T04-10 | [Notion](req-t04-10-notion.md) | 🔄 |
+| 📌 | REQ-T04-11 | [Shortcut](req-t04-11-shortcut.md) | 🔄 |
 
 ---
 

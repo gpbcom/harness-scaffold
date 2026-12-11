@@ -173,4 +173,4 @@ Before: [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-0
 
 ---
 
-⬅️ [UC-F2-06 Review and confirm the proposed rules](uc-f2-06-review-and-confirm-the-proposed-rules.md) · ⬆️ [Up](README.md)
+⬅️ [UC-F2-06 Review and confirm the proposed rules](uc-f2-06-review-and-confirm-the-proposed-rules.md) · ⬆️ [Up](README.md) · ➡️ [UC-F2-08 Import a BMAD or OpenSpec project](uc-f2-08-import-a-bmad-or-openspec-project.md)

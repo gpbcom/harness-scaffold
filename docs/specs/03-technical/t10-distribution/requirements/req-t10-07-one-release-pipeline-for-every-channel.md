@@ -47,4 +47,4 @@ Must.
 
 ---
 
-⬅️ [REQ-T10-06 Checksums and signatures](req-t10-06-checksums-and-signatures.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T10-06 Checksums and signatures](req-t10-06-checksums-and-signatures.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T10-08 A plugin in the AI coding tools' marketplaces](req-t10-08-a-plugin-in-the-ai-coding-tools-marketplaces.md)

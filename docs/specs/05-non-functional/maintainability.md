@@ -15,6 +15,7 @@
 7. **NFR-MAINT-07.** What the tool generates must be upgradable: managed files are rewritten by `upgrade`, a team's changes live in the overrides folder, and a hand edit of a managed file is found by the drift check in CI.
 8. **NFR-MAINT-08.** The documentation must stay true: every folder has a README in the shape of the root one, the user manual and the technical documentation are published at each release, and the guides to write a pack or an adapter are tested by building the throw-away one they describe.
 9. **NFR-MAINT-09.** The versions of the tools that an adapter or a pack was written for must be named and checked by the doctor, so that a change in an AI coding tool or a host API is found by a failing check and not by a user.
+10. **NFR-MAINT-10.** What V2 adds must keep today's behaviour by default: every new key is optional and defaults to today's behaviour, and a new check never refuses, blocks or rewrites, nor changes an exit code that today's behaviour gives, but asks a clarification question ([D47](../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)), the one exception being a verified assignee ([D44](../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 
 ## Why
 
@@ -36,26 +37,28 @@ The tool is meant to outlive its first four AI coding tools and its first two la
 12. (NFR-MAINT-08) Given a folder of the repository, when `hscaffold` documentation checks run, then every folder has a README of the shape of the root one ([REQ-T11-01](../03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md), [REQ-T11-04](../03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md)).
 13. (NFR-MAINT-08) Given the guide to write an adapter, when its steps are followed on a throw-away package, then the contract suite passes ([REQ-T11-05](../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md)).
 14. (NFR-MAINT-09) Given a tool whose installed version is not the one an adapter names, when `doctor` runs, then it reports the version found and the version expected ([UC-F3-05](../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)).
+15. (NFR-MAINT-10) Given a project whose `harness.yaml` holds none of the keys of V2, when a V2 ticket is merged, then every test that passed before it passes unchanged, and the commands give the same output and the same exit codes ([D47](../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+16. (NFR-MAINT-10) Given a specification page with a vague word, a term missing from the glossary or two contradicting values, when `spec check` runs, then the finding is a clarification question or, with no terminal, a warning, and the exit code is the one the run had without the check ([BR-F4-08](../02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 
 ## Measure
 
-Rules of `AGENT.md` with a convention test and a broken fixture: all that a test can judge. Violations on the main branch: 0. Names of packs and adapters in the engine's code: 0. Adapters and packs passing their contract suite: all, on the three systems. Commands with a second-run test: all. Fields with a good-value and a bad-value test: 100 percent. Folders with a README that passes its check: all.
+Rules of `AGENT.md` with a convention test and a broken fixture: all that a test can judge. Violations on the main branch: 0. Names of packs and adapters in the engine's code: 0. Adapters and packs passing their contract suite: all, on the three systems. Commands with a second-run test: all. Fields with a good-value and a bad-value test: 100 percent. Folders with a README that passes its check: all. Tests that passed before a V2 ticket and fail after it: 0. Exit codes changed by a new check: 0.
 
 ## Priority
 
-Must for NFR-MAINT-01, 02, 03, 04, 05 and 07. Should for NFR-MAINT-06, 08 and 09.
+Must for NFR-MAINT-01, 02, 03, 04, 05, 07 and 10. Should for NFR-MAINT-06, 08 and 09.
 
 ## Capabilities served
 
-[T1](../03-technical/t01-engine-core/README.md), [T2](../03-technical/t02-language-packs/README.md), [T3](../03-technical/t03-git-host-adapters/README.md), [T4](../03-technical/t04-project-management-adapters/README.md), [T5](../03-technical/t05-ai-coding-tool-adapters/README.md), [T7](../03-technical/t07-templates-and-managed-files/README.md), [T11](../03-technical/t11-documentation/README.md), [F3](../02-functional/f03-harness-lifecycle/README.md), [F7](../02-functional/f07-rules-and-enforcement/README.md).
+[T1](../03-technical/t01-engine-core/README.md), [T2](../03-technical/t02-language-packs/README.md), [T3](../03-technical/t03-git-host-adapters/README.md), [T4](../03-technical/t04-project-management-adapters/README.md), [T5](../03-technical/t05-ai-coding-tool-adapters/README.md), [T7](../03-technical/t07-templates-and-managed-files/README.md), [T11](../03-technical/t11-documentation/README.md), [F3](../02-functional/f03-harness-lifecycle/README.md), [F4](../02-functional/f04-specifications/README.md), [F7](../02-functional/f07-rules-and-enforcement/README.md).
 
 ## Tests
 
-`tests/conventions/` runs on the repository and on broken fixtures ([P0](../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.02). `tests/contracts/` runs on every registered pack and adapter. `tests/registry/` installs a throw-away package. The documentation job builds the guides' examples. All run on the three systems.
+`tests/conventions/` runs on the repository and on broken fixtures ([P0](../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.02). `tests/contracts/` runs on every registered pack and adapter. `tests/registry/` installs a throw-away package. The existing tests run unchanged after every V2 ticket. The documentation job builds the guides' examples. All run on the three systems.
 
 ## Open questions
 
-[D34](../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md) (the bootstrap harness that enforces the rules while the engine is built).
+[D34](../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md) (the bootstrap harness that enforces the rules while the engine is built), [D47](../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) (the compatibility rule of V2).
 
 ---
 

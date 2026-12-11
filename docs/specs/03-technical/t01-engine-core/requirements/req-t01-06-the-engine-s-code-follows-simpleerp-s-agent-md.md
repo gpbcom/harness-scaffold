@@ -43,4 +43,4 @@ All capabilities (every ticket's done check), [T2](../../../03-technical/t02-lan
 
 ---
 
-⬅️ [REQ-T01-05 Packs and adapters found through a registry, third-party ones included](req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T01-05 Packs and adapters found through a registry, third-party ones included](req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T01-07 Packs from a Git repository, versioned, signed and pinned](req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)

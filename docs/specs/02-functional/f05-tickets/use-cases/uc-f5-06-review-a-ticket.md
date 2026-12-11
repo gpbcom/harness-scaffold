@@ -37,9 +37,9 @@ One full review per ticket, and one confirming round per fix round.
 
 ## Main flow
 
-1. The engine starts the `reviewer` agent, read-only, on the strongest tier ([BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)), with the ticket, the diff of the ticket's own files, the specifications it links and the project's rules.
+1. The engine starts the `reviewer` agents, read-only, on the strongest tier ([BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)), one per review lens of the workflow pack, in parallel: specifications, tests, security, performance, readability ([REQ-T06-17](../../../03-technical/t06-orchestrator/requirements/req-t06-17-review-lenses-run-in-parallel.md)). The `default` pack lists one lens, the specifications, which is today's single review. Each reviewer gets the ticket, the diff of the ticket's own files, the specifications it links and the project's rules.
 2. The reviewer checks the acceptance criteria, the rules and each assumption recorded in `PROGRESS.md` against the specifications ([BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)).
-3. It returns each finding as blocking (wrong behaviour, safety, an unmet criterion, a rule violation that breaks the checks) or follow-up (everything else, and when in doubt).
+3. Each reviewer returns each finding as blocking (wrong behaviour, safety, an unmet criterion, a rule violation that breaks the checks) or follow-up (everything else, and when in doubt).
 4. With no blocking finding, the review approves and the engine writes `REVIEW.md` and the follow-ups.
 5. The `explainer` agent writes `EXPLAIN.md` and `IMPLEMENTATION.md` ([E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)).
 6. The engine runs the done check again and stops with `**Push:** 🟡 Awaiting code review` ([UC-F5-07](../../../02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)).
@@ -49,6 +49,7 @@ One full review per ticket, and one confirming round per fix round.
 1. At step 4, blocking findings exist: the engine sends only those to the owners of the files, integrates the fixes, runs the done check, then starts a confirm-only review of the diff of the fixes.
 2. A re-run after a stop on blocking findings starts in confirm-only mode on them, from the tree the last review saw. Only a ticket with no open finding gets a full review.
 3. At step 3, the reviewer disagrees with an assumption: that is blocking, and the assumption is fixed or the person decides.
+4. At step 1, the pack sets several lenses: their findings are merged in one list, each finding naming its lens, and the rules of blocking and follow-up are the same for every lens (TKT-12).
 
 ## Error flows
 
@@ -71,7 +72,7 @@ One full review per ticket, and one confirming round per fix round.
 ## Commands and configuration
 
 - `hscaffold ticket run <ID>` (the step is part of the run).
-- `harness.yaml`: `tickets.fix-rounds-max` (default 2, Proposed), `ai-tools` (the strongest tier of the reviewer).
+- `harness.yaml`: `tickets.fix-rounds-max` (default 2, Proposed), `ai-tools` (the strongest tier of the reviewer), `orchestrator.workflow` (the pack that sets the lenses, Proposed).
 
 ## Files written
 
@@ -99,7 +100,7 @@ One full review per ticket, and one confirming round per fix round.
 flowchart TD
     A["Done check passes"] --> B{"Open blocking findings from a stop?"}
     B -->|"yes"| C["Confirm-only review from the saved tree"]
-    B -->|"no"| D["Full review, once"]
+    B -->|"no"| D["Full review, once, one reviewer per lens of the pack"]
     C --> E{"Blocking findings?"}
     D --> E
     E -->|"no"| F["Write REVIEW.md and the follow-ups"]
@@ -122,7 +123,7 @@ sequenceDiagram
     participant RV as Reviewer agent
     participant FX as Fixer agents
     participant EX as Explainer agent
-    EN->>RV: full review of the diff
+    EN->>RV: full review of the diff, one reviewer per lens in parallel
     RV-->>EN: findings, blocking or follow-up
     alt blocking findings
         EN->>FX: fix items per owner
@@ -144,7 +145,9 @@ sequenceDiagram
 3. Given a missing or unreadable findings file, when the review runs, then the ticket counts as having no open finding.
 4. Given blocking findings left after the fix rounds, when the run ends, then it stops, saves the findings and starts no new full review.
 5. Given an assumption that contradicts the specifications, when the reviewer reads it, then it returns a blocking finding.
-6. Given an approved review, when the run continues, then `REVIEW.md`, `EXPLAIN.md` and `IMPLEMENTATION.md` exist and every link in them resolves.
+6. Given the `default` pack, when the review runs, then one reviewer runs with the specifications lens, as today.
+7. Given a pack with three lenses, when the review runs, then three reviewers run in parallel and one merged list of findings is returned.
+8. Given an approved review, when the run continues, then `REVIEW.md`, `EXPLAIN.md` and `IMPLEMENTATION.md` exist and every link in them resolves.
 
 ## Non-functional notes
 

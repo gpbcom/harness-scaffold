@@ -15,6 +15,8 @@ One page per item.
 | 📌 | REQ-T08-03 | [No credential in a configuration file or a log](req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) | 🔄 |
 | 📌 | REQ-T08-04 | [Agents never take the actions reserved to a person](req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) | 🔄 |
 | 📌 | REQ-T08-05 | [Least-privilege tokens documented per adapter](req-t08-05-least-privilege-tokens-documented-per-adapter.md) | 🔄 |
+| 📌 | REQ-T08-06 | [Skills and hooks scanned before they are written](req-t08-06-skills-and-hooks-scanned-before-they-are-written.md) | 🔄 |
+| 📌 | REQ-T08-07 | [An agent never confirms a write for the person](req-t08-07-an-agent-never-confirms-a-write-for-the-person.md) | 🔄 |
 
 ---
 

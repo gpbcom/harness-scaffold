@@ -37,4 +37,4 @@ The owner, on 2026-12-03, after reading the first specifications.
 
 ---
 
-⬅️ [D23 The logo is provided by the owner](d23-logo-provided-by-the-owner.md) · ⬆️ [Up](README.md)
+⬅️ [D23 The logo is provided by the owner](d23-logo-provided-by-the-owner.md) · ⬆️ [Up](README.md) · ➡️ [D51 The repository goes public once P5 is done](d51-the-repository-goes-public-once-p5-is-done.md)

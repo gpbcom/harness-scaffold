@@ -143,4 +143,4 @@ None: the default values are recorded as an assumption in T3.04, and the owner c
 
 ---
 
-⬅️ [UC-F7-06 Write the efficiency report of a phase](uc-f7-06-write-the-efficiency-report-of-a-phase.md) · ⬆️ [Up](README.md)
+⬅️ [UC-F7-06 Write the efficiency report of a phase](uc-f7-06-write-the-efficiency-report-of-a-phase.md) · ⬆️ [Up](README.md) · ➡️ [UC-F7-08 Add a rule from the chat](uc-f7-08-add-a-rule-from-the-chat.md)

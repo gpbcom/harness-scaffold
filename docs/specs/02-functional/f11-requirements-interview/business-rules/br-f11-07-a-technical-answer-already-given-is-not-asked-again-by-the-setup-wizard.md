@@ -42,4 +42,4 @@ None: no choice of this page is waiting for an answer, apart from its "(Proposed
 
 ---
 
-⬅️ [BR-F11-06 The interview record is the only input of the generated specifications](br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F11-06 The interview record is the only input of the generated specifications](br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md) · ⬆️ [Up](README.md) · ➡️ [BR-F11-08 Objectives are stated in three bands](br-f11-08-objectives-are-stated-in-three-bands.md)

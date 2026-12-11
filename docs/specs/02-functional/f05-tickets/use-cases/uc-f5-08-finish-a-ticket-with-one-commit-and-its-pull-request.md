@@ -39,7 +39,7 @@ Once per ticket. A run again on a finished ticket does nothing.
 
 1. The engine reads the `Push` line and runs the checks again if the code changed since the last pass ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
 2. It checks that every file to commit is one of the ticket's own files, those of the tasks and the ticket's folder.
-3. It makes one commit on the work branch with only those files. The message is the ticket ID and title.
+3. It rebuilds the ticket's changes on top of the current main development branch (`origin/develop`), regenerating the generated files, then makes one commit on the work branch with only those files. The message is the ticket ID and title. The result is still one commit, now on a base that includes what was merged meanwhile.
 4. It pushes the branch and opens the pull request through the Git host adapter ([I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)), with the ticket's description and the `automerge` label where the host has it.
 5. It writes the pull request's address to `PROGRESS.md`, moves the card when the board is on ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)), and cleans every worktree and temporary file.
 6. It prints the address of the pull request.
@@ -49,6 +49,7 @@ Once per ticket. A run again on a finished ticket does nothing.
 1. The host is plain Git ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)): the branch is pushed and no pull request is opened. The run says so.
 2. The push failed on an earlier run: the commit is on the work branch, so the run pushes it and opens the pull request without a second commit.
 3. The host deleted the remote branch after an automatic merge: the push is tried again after a fetch, making the branch again.
+4. At step 3, the rebuild meets a conflict: the `integrator` agent resolves it before the commit, and the checks run again.
 
 ## Error flows
 
@@ -107,7 +108,8 @@ flowchart TD
     C -->|"no"| F["List the files to commit"]
     F --> G{"Only the ticket's own files?"}
     G -->|"no"| X3["Error: foreign file named, not committed"]
-    G -->|"yes"| H{"Commit already made?"}
+    G -->|"yes"| R["Rebuild on the development branch, regenerate generated files"]
+    R --> H{"Commit already made?"}
     H -->|"yes"| J
     H -->|"no"| I["One commit"]
     I --> J["Push the branch"]
@@ -131,6 +133,7 @@ sequenceDiagram
     Dev->>HS: ticket run T1.01
     HS->>EN: finish ticket
     EN->>EN: gate, checks, list of own files
+    EN->>EN: rebuild on the development branch, regenerate files
     EN->>EN: one commit
     EN->>GH: push the branch
     EN->>GH: open the pull request with the label
@@ -148,6 +151,7 @@ sequenceDiagram
 4. Given a push that failed once, when the run is repeated, then the existing commit is pushed and no second commit is made.
 5. Given a plain Git project, when the run finishes, then the branch is pushed and the output says no pull request was opened.
 6. Given any agent, when it tries to merge or push to a long-lived branch, then the engine refuses.
+7. Given a development branch that moved since the ticket began, when the run finishes, then the commit sits on top of it with the generated files regenerated, and is still the only commit of the ticket.
 
 ## Non-functional notes
 

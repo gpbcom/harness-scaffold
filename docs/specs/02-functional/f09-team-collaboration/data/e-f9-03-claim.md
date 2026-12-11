@@ -14,6 +14,7 @@ A claim is the mark that one person works on one ticket. The engine needs it so 
 | --- | --- | --- | --- | --- |
 | `ticket` | `roadmap-id` | yes | A ticket of the roadmap that is not Done | `T6.09` |
 | `person` | person `id` | yes | An active person of [E-F9-01](../../../02-functional/f09-team-collaboration/data/e-f9-01-person.md) | `ana` |
+| `verified` | `host-credential`, `stated` | yes | How the account was verified: the host's own credential, or a handle the person stated once with `hscaffold whoami --set` (Proposed). Never `git config` ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)) | `host-credential` |
 | `claimed-at` | UTC time | yes | When the claim was written | `2026-12-03T09:15:00Z` |
 | `last-activity-at` | UTC time | yes | The last commit, run event or pull request update of the ticket by the person. Read, never written by hand | `2026-12-04T16:02:00Z` |
 | `handed-over-from` | person `id` | no | The previous claimant after a hand-over or a take-over | `ben` |
@@ -37,7 +38,8 @@ A claim is the mark that one person works on one ticket. The engine needs it so 
 
 - **On the tool:** the assignee of the board item, and a comment holding `claimed-at` and the previous claimant, where the tool has comments (Proposed). The tool is the one source everyone reads ([REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
 - **Untracked, per clone:** a copy in the board cache (`.git/hscaffold/board-items.json`, Proposed path of [E-F6-01](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)), for the plain view.
-- A tool with no assignee holds no claim: the engine says so and refuses to claim in a team of more than one person (Proposed).
+- A tool with no assignee field, or no tool: the claim is the `**Assignee:** @login` line of `TICKET.md` and of the files-only board ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+- **Never** from `git config`: an account that is not verified is asked about once, with `hscaffold whoami --set`.
 
 ## Format and validation
 

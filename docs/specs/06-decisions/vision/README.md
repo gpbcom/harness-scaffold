@@ -18,6 +18,8 @@ One file per decision.
 | 📜 | D20 | [Specifications and roadmap first](d20-specifications-and-roadmap-first.md) | ✅ |
 | 📜 | D21 | [Harness-Scaffold's own code follows SimpleERP's AGENT.md](d21-own-rules-are-simpleerp-s-agent-md.md) | ✅ |
 | 📜 | D26 | [SimpleERP moves onto the engine](d26-simpleerp-moves-onto-the-engine.md) | ✅ |
+| 📜 | D46 | [The scope of V2 and the head-to-head](d46-scope-of-v2-and-the-head-to-head.md) | ✅ |
+| 📜 | D47 | [V2 keeps today's behaviour and asks when in doubt](d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) | ✅ |
 
 ---
 

@@ -15,6 +15,7 @@ One page per item.
 | 📌 | REQ-T11-03 | [User manual](req-t11-03-user-manual.md) | 🔄 |
 | 📌 | REQ-T11-04 | [Technical documentation](req-t11-04-technical-documentation.md) | 🔄 |
 | 📌 | REQ-T11-05 | [Guides to write a language pack or an adapter](req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md) | 🔄 |
+| 📌 | REQ-T11-06 | [The head-to-head against BMAD and OpenSpec](req-t11-06-the-head-to-head-against-bmad-and-openspec.md) | 🔄 |
 
 ---
 

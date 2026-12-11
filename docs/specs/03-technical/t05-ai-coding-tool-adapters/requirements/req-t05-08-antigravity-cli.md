@@ -42,4 +42,4 @@ The contract suite and the adapter's own tests, with a stand-in `agy` executable
 
 ---
 
-⬅️ [REQ-T05-07 What a tool lacks is degraded and reported, never silently dropped](req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T05-07 What a tool lacks is degraded and reported, never silently dropped](req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T05-09 Packs and agent instructions are provider-neutral](req-t05-09-packs-and-agent-instructions-are-provider-neutral.md)

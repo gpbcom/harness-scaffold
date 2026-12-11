@@ -21,6 +21,7 @@ One page per item.
 | 📝 | UC-F5-09 | [Plan and run a group of tickets](uc-f5-09-plan-and-run-a-group-of-tickets.md) | 🔄 |
 | 📝 | UC-F5-10 | [Follow the progress of the runs](uc-f5-10-follow-the-progress-of-the-runs.md) | 🔄 |
 | 📝 | UC-F5-11 | [Resume a stopped run](uc-f5-11-resume-a-stopped-run.md) | 🔄 |
+| 📝 | UC-F5-12 | [Choose the workflow pack of a ticket](uc-f5-12-choose-the-workflow-pack-of-a-ticket.md) | 🔄 |
 
 ---
 

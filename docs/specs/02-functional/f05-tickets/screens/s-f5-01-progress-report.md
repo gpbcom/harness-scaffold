@@ -27,6 +27,9 @@ Lets the person see, every two minutes, what each agent does and what it costs, 
  K04   test-writer  mid       🔄 writing tests/plan_test.py      3 files handed off          41k
  K05   implementer  mid       🔄 running the tests of K04        2 of 5 passing              63k
  K06   doc-writer   light     ⏳ waiting for K05                 -                            0
+ K07   implementer  mid       🧱 capped, 80 of 80 turns          2 files handed off          90k
+ K08   implementer  mid       ⚠️ silent for 6 minutes            -                           12k
+ K09   implementer  mid       ⛔ deadlocked with K10             -                            8k
  K02   reviewer     strong    ⏳ idle                            not started                  0
 ──────────────────────────────────────────────────────────────────────────────────────────────────
  Agents 3 of 8   CPU 62% of 85%   RAM 9.1 of 16 GB (limit 80%)   Integrated 4 of 9 tasks
@@ -39,6 +42,7 @@ Lets the person see, every two minutes, what each agent does and what it costs, 
 | Header: ticket, wave, elapsed time, report number | text |  | One line per running ticket |
 | Task, agent, tier | text |  | Task ID of the plan, agent kind, the tier of [BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
 | Doing now | text |  | The agent's last step, cut to the column |
+| State | icon and text |  | One of `live`, `stopped` (an open ticket whose run is not live), `deadlocked` (tasks that block each other), `silent` (no row for longer than the silence limit) and `capped` (the turn limit reached). A working agent's time runs from its first row, and its turns are counted against its limit |
 | Result so far | text | `-` | Files handed off, tests passing, or the stop reason |
 | Tokens | number | `0` | Each API call counted once, `not known` if the tool gives none |
 | Machine line | text |  | Agents at once against `orchestrator.max-agents`, CPU and RAM against their limits |
@@ -53,6 +57,11 @@ None: the screen is output only. `Ctrl+C` stops the run, which the next run resu
 - Empty: `No agent is running.` when a wave is being integrated.
 - Partial: a figure that cannot be read prints `not known`.
 - Error: a stopped task prints `STOPPED` with the reason and the command to continue.
+- Live: the agent has written a row within its timeout, even during one long tool call.
+- Stopped: an open ticket whose run is not live shows `stopped`, also when the person stopped it by hand.
+- Deadlocked: tasks that block each other show `deadlocked` and become one fixer.
+- Silent: an agent with no row for longer than its limit shows `silent`.
+- Capped: an agent that used its turn limit shows `capped`, with its turns against the limit. One agent's failure marks that agent and never the run.
 - Done: a final line, `Ticket T1.01: 9 of 9 tasks integrated in 00:41:07`.
 
 ## Non-interactive mode

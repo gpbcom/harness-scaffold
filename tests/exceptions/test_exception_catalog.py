@@ -40,6 +40,8 @@ class TestExceptionCatalog:
 
     def _build(self, exception_class: Type[SEException]) -> SEException:
         parameters = inspect.signature(exception_class).parameters
+        if "adapter_id" in parameters and "operation" in parameters:
+            return exception_class("github", "merge", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
         if "adapter_id" in parameters:
             return exception_class("claude-code", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
         if "pack_id" in parameters:

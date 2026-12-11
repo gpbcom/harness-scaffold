@@ -9,6 +9,7 @@ from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.reports.progress.models.transcripts.agent_activity import AgentActivity
 from bootstrap_harness.reports.progress.models.transcripts.agent_stats import AgentStats
 from bootstrap_harness.reports.progress.models.transcripts.agent_window import AgentWindow
 from bootstrap_harness.reports.progress.models.transcripts.api_call import ApiCall
@@ -68,6 +69,90 @@ class TranscriptReader:
         """
         meta_file = run / f"agent-{agent_id}.meta.json"
         return json.loads(meta_file.read_text(encoding="utf-8")).get("model", "") if meta_file.exists() else ""
+
+    def _type_of(self, run: Path, agent_id: str) -> str:
+        """Return the agent type an agent's meta file names, empty when it has none.
+
+        Args:
+            run (Path): The folder of the run.
+            agent_id (str): The ID of the agent.
+
+        Returns:
+            str: The ``agentType`` named, or an empty string.
+
+        Notes:
+            - Runs for every event: its outcome is logged one level up by ``agent_activity``.
+        """
+        meta_file = run / f"agent-{agent_id}.meta.json"
+        if not meta_file.exists():
+            return ""
+        try:
+            meta = json.loads(meta_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return ""
+        agent_type = meta.get("agentType") if isinstance(meta, dict) else None
+        return agent_type if isinstance(agent_type, str) else ""
+
+    def _blocks_of(self, row: JsonTypes.Object) -> List[JsonTypes.Object]:
+        """Return the content blocks of a row, none when its content is not a list.
+
+        Args:
+            row (JsonTypes.Object): The row.
+
+        Returns:
+            List[JsonTypes.Object]: The blocks that are objects.
+
+        Notes:
+            - Runs for every event: its outcome is logged one level up by ``agent_activity``.
+        """
+        message = row.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        return [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
+
+    def _timeout_of(self, tool_input: JsonTypes.Value) -> Optional[float]:
+        """Return a tool call's timeout in seconds.
+
+        Args:
+            tool_input (JsonTypes.Value): The input of the call.
+
+        Returns:
+            Optional[float]: Its ``timeout`` in seconds, ``None`` when absent, not a number or a bool.
+
+        Notes:
+            - Runs for every event: its outcome is logged one level up by ``agent_activity``.
+        """
+        timeout = tool_input.get("timeout") if isinstance(tool_input, dict) else None
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+            return None
+        return timeout / 1000
+
+    def _pending_of(self, rows: List[JsonTypes.Object]) -> Tuple[str, Optional[float], Optional[float]]:
+        """Return the last tool call of a transcript that no later result answers.
+
+        Args:
+            rows (List[JsonTypes.Object]): The rows of the transcript.
+
+        Returns:
+            Tuple[str, Optional[float], Optional[float]]: Its name, its moment and its timeout in seconds, an empty
+                name and no moments when none is pending.
+
+        Notes:
+            - Runs for every event: its outcome is logged one level up by ``agent_activity``.
+        """
+        pending: Dict[str, Tuple[str, Optional[float], Optional[float]]] = {}
+        for row in rows:
+            for block in self._blocks_of(row):
+                ident = str(block.get("id") or "")
+                if block.get("type") == "tool_use":
+                    pending.pop(ident, None)
+                    pending[ident] = (
+                        str(block.get("name") or ""),
+                        self.stamp_of(row),
+                        self._timeout_of(block.get("input")),
+                    )
+                elif block.get("type") == "tool_result":
+                    pending.pop(str(block.get("tool_use_id") or ""), None)
+        return list(pending.values())[-1] if pending else ("", None, None)
 
     def _rows_of(self, run: Path, agent_id: str) -> List[JsonTypes.Object]:
         """Return the rows of an agent's transcript, none when it has no transcript.
@@ -216,4 +301,28 @@ class TranscriptReader:
         first_context = sum(calls[0].usage[key] for key in self.CONTEXT_KINDS) if calls else 0
         return AgentWindow(
             min(moments) if moments else None, max(moments) if moments else None, used, model, first_context
+        )
+
+    def agent_activity(self, run: Path, agent_id: str) -> AgentActivity:
+        """Return the type, the moments, the turns and the pending tool call of an agent of a run.
+
+        Args:
+            run (Path): The folder of the run.
+            agent_id (str): The agent.
+
+        Returns:
+            AgentActivity: What its transcript and meta file tell of its activity.
+        """
+        self.logger.debug("Returning the type, the moments, the turns and the pending tool call of an agent.")
+        rows = self._rows_of(run, agent_id)
+        moments = [moment for moment in (self.stamp_of(row) for row in rows) if moment is not None]
+        name, since, timeout_s = self._pending_of(rows)
+        return AgentActivity(
+            self._type_of(run, agent_id),
+            min(moments) if moments else None,
+            max(moments) if moments else None,
+            len(self.api_calls(rows)),
+            name,
+            since,
+            timeout_s,
         )

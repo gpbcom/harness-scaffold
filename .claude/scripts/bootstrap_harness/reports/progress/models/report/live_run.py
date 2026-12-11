@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from dataclasses import dataclass
-from typing import Tuple
+from typing import Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.reports.progress.models.report.run_agent import RunAgent
@@ -25,6 +25,9 @@ class LiveRun:
             ``⬜`` waiting.
         agents (Tuple[RunAgent, ...]): Its agents, in the order they started.
         by_model (Tuple[Tuple[str, int], ...]): Its tokens by model, each model with its icon.
+        stopped (bool): Whether the person stopped the run by hand.
+        waiting_until (Optional[float]): The latest call deadline of its agents still working while it has not ended,
+            in seconds since the epoch, ``None`` otherwise.
     """
 
     run_id: str
@@ -37,6 +40,8 @@ class LiveRun:
     phases: Tuple[Tuple[str, str], ...]
     agents: Tuple[RunAgent, ...]
     by_model: Tuple[Tuple[str, int], ...]
+    stopped: bool = False
+    waiting_until: Optional[float] = None
 
     ############################
     # Publicly Exposed Methods #

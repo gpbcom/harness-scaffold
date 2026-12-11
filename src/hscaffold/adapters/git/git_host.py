@@ -1,0 +1,639 @@
+from __future__ import annotations
+
+# Standard library imports
+from abc import ABC, abstractmethod
+from logging import Logger, getLogger
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
+
+# First-party imports
+from hscaffold.models.config.git.git_config import GitConfig
+from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.models.git_adapters.accesses.access import GitAccess
+from hscaffold.models.git_adapters.accounts.account import GitAccount
+from hscaffold.models.git_adapters.approvals.approval import Approval
+from hscaffold.models.git_adapters.branches.branch import GitBranch
+from hscaffold.models.git_adapters.check_runs.check_run import CheckRun
+from hscaffold.models.git_adapters.degradations.degradation import Degradation
+from hscaffold.models.git_adapters.descriptions.description import GitHostDescription
+from hscaffold.models.git_adapters.enums import GitCaller, GitHostCapability, PullRequestState
+from hscaffold.models.git_adapters.exceptions import SEGitHostReservedError
+from hscaffold.models.git_adapters.issues.issue import GitIssue
+from hscaffold.models.git_adapters.pipeline_files.pipeline_file import PipelineFile
+from hscaffold.models.git_adapters.protections.protection import BranchProtection
+from hscaffold.models.git_adapters.pull_requests.pull_request import PullRequest
+from hscaffold.models.git_adapters.workflow_runs.workflow_run import WorkflowRun
+from hscaffold.models.registry.contracts.contract import RegistryContract
+from hscaffold.models.registry.enums import RegistryKind
+
+
+class GitHostAdapter(ABC):
+    """Interface of a Git host adapter (I-T03-01), with the logic every adapter shares.
+
+    Attributes:
+        INTERFACE_VERSION (ClassVar[str]): The interface version the adapter speaks.
+        ID (ClassVar[str]): The ``git.host`` value of the adapter, set by each adapter.
+        CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): The capabilities the adapter implements, set by each
+            adapter.
+        OPERATIONS (ClassVar[Tuple[str, ...]]): The operations every adapter implements.
+        RESERVED_OPERATIONS (ClassVar[Tuple[str, ...]]): The operations only a person may call.
+        LONG_LIVED_OPERATIONS (ClassVar[Tuple[str, ...]]): The operations that never touch a long-lived branch.
+        CAPABILITY_OPERATIONS (ClassVar[Dict[GitHostCapability, Tuple[str, ...]]]): The operations each capability
+            stands for.
+        CONTRACT (ClassVar[RegistryContract]): The contract the registry checks a Git host adapter against.
+        config (GitConfig): The Git configuration.
+        caller (GitCaller): Who calls the adapter.
+        logger (Logger): Logger of the adapter.
+
+    Notes:
+        - **An agent is refused a reserved operation, and nobody may push to or delete a long-lived branch.**
+        - An operation the host cannot do returns a ``Degradation`` and never raises for that.
+        - An adapter imports the engine's interfaces, never another adapter.
+    """
+
+    INTERFACE_VERSION: ClassVar[str] = "1"
+    ID: ClassVar[str]
+    CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]]
+    OPERATIONS: ClassVar[Tuple[str, ...]] = (
+        "describe",
+        "check_access",
+        "current_account",
+        "find_account",
+        "push_branch",
+        "list_branches",
+        "delete_branch",
+        "find_pull_request",
+        "open_pull_request",
+        "get_pull_request",
+        "list_pull_requests",
+        "ensure_label",
+        "label_pull_request",
+        "enable_automerge",
+        "merge_pull_request",
+        "check_status",
+        "read_branch_protection",
+        "set_branch_protection",
+        "approvals",
+        "milestones",
+        "close_milestone",
+        "create_issue",
+        "issue_form_files",
+        "pipeline_files",
+        "start_workflow",
+        "follow_run",
+        "create_release",
+    )
+    RESERVED_OPERATIONS: ClassVar[Tuple[str, ...]] = (
+        "merge_pull_request",
+        "set_branch_protection",
+        "start_workflow",
+        "create_release",
+    )
+    LONG_LIVED_OPERATIONS: ClassVar[Tuple[str, ...]] = ("push_branch", "delete_branch")
+    CAPABILITY_OPERATIONS: ClassVar[Dict[GitHostCapability, Tuple[str, ...]]] = {
+        GitHostCapability.ACCOUNTS: ("current_account", "find_account", "approvals"),
+        GitHostCapability.AUTOMERGE: ("enable_automerge",),
+        GitHostCapability.BRANCH_PROTECTION: ("read_branch_protection", "set_branch_protection"),
+        GitHostCapability.CHECK_STATUS: ("check_status",),
+        GitHostCapability.ISSUE_FORMS: ("issue_form_files", "create_issue"),
+        GitHostCapability.LABELS: ("ensure_label", "label_pull_request"),
+        GitHostCapability.PIPELINE: ("pipeline_files",),
+        GitHostCapability.PULL_REQUESTS: (
+            "find_pull_request",
+            "open_pull_request",
+            "get_pull_request",
+            "list_pull_requests",
+        ),
+        GitHostCapability.WORKFLOWS: ("start_workflow", "follow_run"),
+    }
+    CONTRACT: ClassVar[RegistryContract] = RegistryContract(
+        kind=RegistryKind.GIT_HOST,
+        interface_versions=["1"],
+        operations=list(OPERATIONS),
+    )
+
+    def __init__(
+        self,
+        config: GitConfig,
+        caller: GitCaller = GitCaller.AGENT,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the adapter.
+
+        Args:
+            config (GitConfig): The Git configuration.
+            caller (GitCaller): Who calls the adapter.
+            logger (Optional[Logger]): Logger to use, a default one when ``None``.
+        """
+        self.config = config
+        self.caller = caller
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    @abstractmethod
+    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+        """Push one branch. Called once the guard passes.
+
+        Args:
+            branch (str): The branch to push.
+
+        Returns:
+            Union[GitBranch, Degradation]: The pushed branch, or the degradation.
+        """
+
+    @abstractmethod
+    def _delete_branch(self, name: str) -> Optional[Degradation]:
+        """Delete one branch. Called once the guard passes.
+
+        Args:
+            name (str): The branch to delete.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation.
+        """
+
+    @abstractmethod
+    def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        """Merge one pull request. Called once the guard passes.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[PullRequest, Degradation]: The merged pull request, or the degradation.
+        """
+
+    @abstractmethod
+    def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+        """Set the protection of one branch. Called once the guard passes.
+
+        Args:
+            branch (str): The branch.
+            rules (BranchProtection): The rules to set.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation.
+        """
+
+    @abstractmethod
+    def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+        """Start one workflow. Called once the guard passes.
+
+        Args:
+            name (str): The workflow name.
+            ref (str): The reference to run it on.
+            inputs (Dict[str, str]): The workflow inputs.
+
+        Returns:
+            Union[WorkflowRun, Degradation]: The run, or the degradation.
+        """
+
+    @abstractmethod
+    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+        """Create one release. Called once the guard passes.
+
+        Args:
+            tag (str): The tag of the release.
+            notes (str): The release notes.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation.
+        """
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def describe(self) -> GitHostDescription:
+        """Describe the adapter.
+
+        Returns:
+            GitHostDescription: Its id, interface version and capabilities, sorted by value.
+        """
+        return GitHostDescription(
+            id=self.ID,
+            interface_version=self.INTERFACE_VERSION,
+            capabilities=sorted(self.CAPABILITIES, key=lambda capability: capability.value),
+        )
+
+    def reserved_operations(self) -> List[str]:
+        """Give the operations only a person may call.
+
+        Returns:
+            List[str]: A new list of the reserved operations.
+        """
+        return list(self.RESERVED_OPERATIONS)
+
+    def agent_operations(self) -> List[str]:
+        """Give the operations an agent may call.
+
+        Returns:
+            List[str]: The operations that are not reserved, in the order of ``OPERATIONS``.
+        """
+        return [operation for operation in self.OPERATIONS if operation not in self.RESERVED_OPERATIONS]
+
+    def long_lived_branches(self) -> List[str]:
+        """Give the branches that live as long as the project.
+
+        Returns:
+            List[str]: The main and the development branches.
+        """
+        return [self.config.main_branch, self.config.development_branch]
+
+    def check_caller(self, operation: str) -> None:
+        """Refuse an agent a reserved operation.
+
+        Args:
+            operation (str): The operation called.
+
+        Raises:
+            SEGitHostReservedError: When the operation is reserved and the caller is an agent.
+        """
+        if operation in self.RESERVED_OPERATIONS and self.caller == GitCaller.AGENT:
+            self.logger.error("Adapter %s refuses the reserved operation %s to an agent.", self.ID, operation)
+            raise SEGitHostReservedError(
+                self.ID,
+                operation,
+                f"The operation {operation!r} is reserved to a person.",
+                "Ask a person to run it.",
+            )
+        self.logger.debug("Adapter %s allows %s to %s.", self.ID, operation, self.caller.value)
+
+    def check_branch(self, operation: str, branch: str) -> None:
+        """Refuse any caller an operation on a long-lived branch.
+
+        Args:
+            operation (str): The operation called.
+            branch (str): The branch it targets.
+
+        Raises:
+            SEGitHostReservedError: When the branch is a long-lived one.
+        """
+        if branch.strip() in self.long_lived_branches():
+            self.logger.error("Adapter %s refuses %s on the long-lived branch %s.", self.ID, operation, branch)
+            raise SEGitHostReservedError(
+                self.ID,
+                operation,
+                f"The branch {branch!r} is a long-lived branch.",
+                "Use a short-lived branch.",
+            )
+        self.logger.debug("Adapter %s allows %s on branch %s.", self.ID, operation, branch)
+
+    def degrade(self, operation: str, reason: str, instead: str, off: bool = False) -> Degradation:
+        """Report an operation the host cannot do.
+
+        Args:
+            operation (str): The operation that degrades.
+            reason (str): Why the host cannot do it.
+            instead (str): What is done instead.
+            off (bool): Whether the feature is off.
+
+        Returns:
+            Degradation: The degradation to return.
+        """
+        self.logger.warning("Adapter %s degrades %s: %s", self.ID, operation, reason)
+        return Degradation(operation=operation, reason=reason, instead=instead, off=off)
+
+    def push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+        """Push one branch.
+
+        Args:
+            branch (str): The branch to push.
+
+        Returns:
+            Union[GitBranch, Degradation]: The pushed branch, or the degradation.
+
+        Raises:
+            SEGitHostReservedError: When the branch is a long-lived one.
+        """
+        self.check_branch("push_branch", branch)
+        self.logger.debug("Adapter %s runs %s.", self.ID, "push_branch")
+        return self._push_branch(branch)
+
+    def delete_branch(self, name: str) -> Optional[Degradation]:
+        """Delete one branch.
+
+        Args:
+            name (str): The branch to delete.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation.
+
+        Raises:
+            SEGitHostReservedError: When the branch is a long-lived one.
+        """
+        self.check_branch("delete_branch", name)
+        self.logger.debug("Adapter %s runs %s.", self.ID, "delete_branch")
+        return self._delete_branch(name)
+
+    def merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        """Merge one pull request.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[PullRequest, Degradation]: The merged pull request, or the degradation.
+
+        Raises:
+            SEGitHostReservedError: When an agent calls a reserved operation.
+        """
+        self.check_caller("merge_pull_request")
+        self.logger.debug("Adapter %s runs %s.", self.ID, "merge_pull_request")
+        return self._merge_pull_request(number)
+
+    def set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+        """Set the protection of one branch.
+
+        Args:
+            branch (str): The branch.
+            rules (BranchProtection): The rules to set.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation.
+
+        Raises:
+            SEGitHostReservedError: When an agent calls a reserved operation.
+        """
+        self.check_caller("set_branch_protection")
+        self.logger.debug("Adapter %s runs %s.", self.ID, "set_branch_protection")
+        return self._set_branch_protection(branch, rules)
+
+    def start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+        """Start one workflow.
+
+        Args:
+            name (str): The workflow name.
+            ref (str): The reference to run it on.
+            inputs (Dict[str, str]): The workflow inputs.
+
+        Returns:
+            Union[WorkflowRun, Degradation]: The run, or the degradation.
+
+        Raises:
+            SEGitHostReservedError: When an agent calls a reserved operation.
+        """
+        self.check_caller("start_workflow")
+        self.logger.debug("Adapter %s runs %s.", self.ID, "start_workflow")
+        return self._start_workflow(name, ref, inputs)
+
+    def create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+        """Create one release.
+
+        Args:
+            tag (str): The tag of the release.
+            notes (str): The release notes.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation.
+
+        Raises:
+            SEGitHostReservedError: When an agent calls a reserved operation.
+        """
+        self.check_caller("create_release")
+        self.logger.debug("Adapter %s runs %s.", self.ID, "create_release")
+        return self._create_release(tag, notes)
+
+    @abstractmethod
+    def check_access(self) -> Union[GitAccess, Degradation]:
+        """Check the access the credentials give.
+
+        Returns:
+            Union[GitAccess, Degradation]: The access, or the degradation.
+
+        Raises:
+            SEGitHostUnauthorizedError: When the credentials are refused.
+        """
+
+    @abstractmethod
+    def current_account(self) -> Union[GitAccount, Degradation]:
+        """Give the account the credentials belong to.
+
+        Returns:
+            Union[GitAccount, Degradation]: The account, or the degradation.
+
+        Raises:
+            SEGitHostUnauthorizedError: When the credentials are refused.
+        """
+
+    @abstractmethod
+    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+        """Find an account by its handle.
+
+        Args:
+            handle (str): The handle to look for.
+
+        Returns:
+            Optional[Union[GitAccount, Degradation]]: The account, ``None`` when none matches, or the degradation.
+
+        Raises:
+            SEGitHostUnreachableError: When the host cannot be reached.
+        """
+
+    @abstractmethod
+    def list_branches(self) -> Union[List[GitBranch], Degradation]:
+        """List the branches of the repository.
+
+        Returns:
+            Union[List[GitBranch], Degradation]: The branches, or the degradation.
+        """
+
+    @abstractmethod
+    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+        """Find the pull request of a branch.
+
+        Args:
+            branch (str): The head branch.
+
+        Returns:
+            Optional[Union[PullRequest, Degradation]]: The pull request, ``None`` when none exists, or the degradation.
+        """
+
+    @abstractmethod
+    def open_pull_request(
+        self, branch: str, base: str, title: str, body: str, draft: bool = False
+    ) -> Union[PullRequest, Degradation]:
+        """Open a pull request, or give the first one of the branch.
+
+        Args:
+            branch (str): The head branch.
+            base (str): The base branch.
+            title (str): The title.
+            body (str): The description.
+            draft (bool): Whether it opens as a draft.
+
+        Returns:
+            Union[PullRequest, Degradation]: The pull request, or the degradation.
+
+        Raises:
+            SEGitHostRefusedError: When the host refuses the pull request.
+        """
+
+    @abstractmethod
+    def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        """Read one pull request.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[PullRequest, Degradation]: The pull request, or the degradation.
+
+        Raises:
+            SEGitHostNotFoundError: When no such pull request exists.
+        """
+
+    @abstractmethod
+    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+        """List the pull requests in one state.
+
+        Args:
+            state (PullRequestState): The state to list.
+
+        Returns:
+            Union[List[PullRequest], Degradation]: The pull requests, or the degradation.
+
+        Raises:
+            SEGitHostUnreachableError: When the host cannot be reached.
+        """
+
+    @abstractmethod
+    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+        """Create a label when it is missing.
+
+        Args:
+            name (str): The label name.
+            colour (str): The label colour.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation.
+
+        Raises:
+            SEGitHostRefusedError: When the host refuses the label.
+        """
+
+    @abstractmethod
+    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+        """Put a label on a pull request.
+
+        Args:
+            number (int): The number of the pull request.
+            label (str): The label name.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation.
+
+        Raises:
+            SEGitHostRefusedError: When the host refuses the label.
+        """
+
+    @abstractmethod
+    def enable_automerge(self, number: int) -> Optional[Degradation]:
+        """Turn automerge on for a pull request.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation.
+        """
+
+    @abstractmethod
+    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+        """Read the checks of a reference.
+
+        Args:
+            ref (str): The branch, tag or commit.
+
+        Returns:
+            Union[List[CheckRun], Degradation]: The checks, or the degradation.
+        """
+
+    @abstractmethod
+    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+        """Read the protection of a branch.
+
+        Args:
+            branch (str): The branch.
+
+        Returns:
+            Union[BranchProtection, Degradation]: The protection, or the degradation.
+        """
+
+    @abstractmethod
+    def approvals(self, number: int) -> Union[List[Approval], Degradation]:
+        """List the approvals of a pull request.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[List[Approval], Degradation]: The approvals, or the degradation.
+        """
+
+    @abstractmethod
+    def milestones(self) -> Union[List[str], Degradation]:
+        """List the open milestones.
+
+        Returns:
+            Union[List[str], Degradation]: The milestone names, or the degradation.
+        """
+
+    @abstractmethod
+    def close_milestone(self, name: str) -> Optional[Degradation]:
+        """Close a milestone.
+
+        Args:
+            name (str): The milestone name.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation.
+        """
+
+    @abstractmethod
+    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+        """Create an issue.
+
+        Args:
+            title (str): The title.
+            body (str): The description.
+            labels (List[str]): The labels to put on it.
+
+        Returns:
+            Union[GitIssue, Degradation]: The issue, or the degradation.
+        """
+
+    @abstractmethod
+    def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
+        """Give the issue form files the host reads.
+
+        Returns:
+            Union[List[PipelineFile], Degradation]: The files, or the degradation.
+        """
+
+    @abstractmethod
+    def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
+        """Give the pipeline files the host runs.
+
+        Args:
+            config (HarnessConfig): The harness configuration.
+
+        Returns:
+            Union[List[PipelineFile], Degradation]: The files, or the degradation.
+        """
+
+    @abstractmethod
+    def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
+        """Read the current state of a workflow run.
+
+        Args:
+            run (WorkflowRun): The run to follow.
+
+        Returns:
+            Union[WorkflowRun, Degradation]: The run, or the degradation.
+
+        Raises:
+            SEGitHostNotFoundError: When the run does not exist.
+        """

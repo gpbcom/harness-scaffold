@@ -23,7 +23,10 @@
 > `DriftFinding` and `DriftReport`, the enum `DriftState`, and their exceptions. The drift check itself is run by the
 > tickets that use these models, on the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The names of the overrides folder
 > and of the extend header are **Proposed**, pending the owner's confirmation. T2.04 adds `PackOwnership`, the folders
-> one language pack owns in a generation, with its three exceptions.
+> one language pack owns in a generation, with its three exceptions. T4.16 adds the safety scan models in
+> [`safety_scans/`](safety_scans/): the enums `SafetyScanKind` and `SafetyScanAnswer`, `SafetyScanFinding`,
+> `SafetyScanPattern` and `SafetyScanQuestion`, with their exceptions. The scan itself is run by the tickets that use
+> these models.
 
 ## 📑 Table of contents
 
@@ -50,6 +53,7 @@ drift. This folder holds the models that describe it, one entity or one operatio
 | [`overrides/`](overrides/) | `Override`, `OverrideReport` | One override of a generated file, and the outcome of merging the overrides of one generation |
 | [`drift/`](drift/) | `DriftFinding`, `DriftReport` | One managed file that failed the drift check, with its path, its state and the system's reason, and the verdict of one drift check of one scope, with its findings sorted by path |
 | [`pack_ownerships/`](pack_ownerships/) | `PackOwnership` | The folders one language pack owns in a generation, relative to the root, defaulting to `.` (the whole root), and whether it owns a path or overlaps another pack |
+| [`safety_scans/`](safety_scans/) | `SafetyScanFinding`, `SafetyScanPattern`, `SafetyScanQuestion` | One thing that looks fishy in a skill or a hook, one line pattern of the catalogue, and the question asked about a finding, with its options and the recommended one first |
 
 The enum of the folder, `ManagedFileKind`, is in [`enums.py`](enums.py), and the enums of the overrides,
 `OverrideFormat` and `OverrideMode`, are in [`overrides/enums.py`](overrides/enums.py). The state of a drift finding,
@@ -72,6 +76,8 @@ specifications:
 | Several language packs in one repository, each owning its folders | [REQ-T02-04](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-04-several-packs-in-one-repository.md) |
 | The language pack interface, which the folders of a pack are read through | [I-T02-01](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
 | The platforms the engine runs on, whose paths use forward slashes | [NFR-PLAT-03](../../../../docs/specs/05-non-functional/platforms.md) |
+| Skills and hooks scanned before they are written | [REQ-T08-06](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md) |
+| Keep today's behaviour, and ask when in doubt | [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) |
 
 ## 💼 Business logic
 
@@ -105,6 +111,12 @@ specifications:
   one `DRIFTED` finding per drifted key of a settings file, and sorts its findings by path, so the same check always
   reads the same. It is clean when it holds no finding, and its exit code is `0` when
   clean and `1` otherwise ([UC-F3-04](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)).
+- **A skill or a hook is scanned before it is written.** A `SafetyScanFinding` names the file, its line, its kind, the
+  pattern that matched and what looks fishy, and never the matched text, so the report does not repeat a secret
+  ([REQ-T08-06](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)).
+- **When in doubt, the person decides.** A `SafetyScanQuestion` offers two to four answers, the recommended one first,
+  always with `write` (keep the file as it is) and `other` (a free answer). Its default is `skip`, `write`, `other`
+  ([D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
 ## ⚙️ How it works
 
@@ -160,6 +172,36 @@ classDiagram
     ManagedFile --> ManagedFileKind
     Override --> OverrideMode
     note for OverrideReport "Holds paths and texts only, not Override models"
+    class SafetyScanKind {
+        <<enumeration>>
+    }
+    class SafetyScanAnswer {
+        <<enumeration>>
+    }
+    class SafetyScanFinding {
+        +str path
+        +int line
+        +SafetyScanKind kind
+        +str check
+        +str what
+        +location()
+    }
+    class SafetyScanPattern {
+        +str name
+        +SafetyScanKind kind
+        +str pattern
+        +str what
+        +matches(line)
+    }
+    class SafetyScanQuestion {
+        +SafetyScanFinding finding
+        +List~SafetyScanAnswer~ options
+        +recommended()
+    }
+    SafetyScanFinding --> SafetyScanKind
+    SafetyScanPattern --> SafetyScanKind
+    SafetyScanQuestion --> SafetyScanFinding
+    SafetyScanQuestion --> SafetyScanAnswer
 ```
 
 Each model is a frozen Pydantic model with `extra="forbid"`, so an unknown key is refused. The mechanism, in the order it
@@ -344,6 +386,60 @@ The drift models validate and raise, and never log. They import only `hscaffold.
 ([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). The manifest that
 the check compares against is the `Manifest` of T1.02, described above.
 
+### 🧩 `SafetyScanKind` and `SafetyScanAnswer`
+
+[`safety_scans/enums.py`](safety_scans/enums.py) holds the two enums of the scan. `SafetyScanKind` says what a finding
+or a pattern looks like: `command` (a dangerous command), `network` (a call to the network, such as a download piped
+into a shell) or `secret` (a literal that looks like a credential). `SafetyScanAnswer` holds the answers a person can
+give: `skip`, `write` and `other`.
+
+### 🧩 `SafetyScanFinding`
+
+[`safety_scans/findings/safety_scan_finding.py`](safety_scans/findings/safety_scan_finding.py) holds one thing in a
+skill or a hook that looks fishy, before the file is written. Its `location` property joins the path and the line.
+
+| Field | Rule | Exception when refused |
+| --- | --- | --- |
+| `path` | A relative path with `/`, with no backslash, no colon, no absolute start and no empty, `.` or `..` segment | `SESafetyScanFindingInvalidPath` |
+| `line` | An integer from `LINE_MIN`, which is `1`; a `bool` is refused | `SESafetyScanFindingInvalidLine` |
+| `kind` | A `SafetyScanKind` or its value | `SESafetyScanFindingInvalidKind` |
+| `check` | A non-empty string without whitespace: the name of the pattern that matched | `SESafetyScanFindingInvalidCheck` |
+| `what` | A non-empty description of what looks fishy, never the matched text | `SESafetyScanFindingInvalidWhat` |
+
+The exceptions are in [`safety_scans/findings/exceptions/`](safety_scans/findings/exceptions/), with
+`SEInvalidSafetyScanFindingException` as their base.
+
+### 🧩 `SafetyScanPattern`
+
+[`safety_scans/patterns/safety_scan_pattern.py`](safety_scans/patterns/safety_scan_pattern.py) holds one line pattern
+of the catalogue. Its `matches` method searches the pattern in one line.
+
+| Field | Rule | Exception when refused |
+| --- | --- | --- |
+| `name` | A kebab-case name, which a finding carries as its `check` | `SESafetyScanPatternInvalidName` |
+| `kind` | A `SafetyScanKind` or its value | `SESafetyScanPatternInvalidKind` |
+| `pattern` | A non-empty Python regular expression that compiles, kept as given | `SESafetyScanPatternInvalidPattern` |
+| `what` | A non-empty description of what a match looks like | `SESafetyScanPatternInvalidWhat` |
+
+The exceptions are in [`safety_scans/patterns/exceptions/`](safety_scans/patterns/exceptions/), with
+`SEInvalidSafetyScanPatternException` as their base.
+
+### 🧩 `SafetyScanQuestion`
+
+[`safety_scans/questions/safety_scan_question.py`](safety_scans/questions/safety_scan_question.py) holds the question
+asked about one finding. Its `recommended` property is the first option.
+
+| Field | Rule | Exception when refused |
+| --- | --- | --- |
+| `finding` | A `SafetyScanFinding`, or a mapping that validates as one | `SESafetyScanQuestionInvalidFinding` |
+| `options` | Two to four distinct answers, with `write` and `other`, the recommended one first. `None` gives the default `skip`, `write`, `other` | `SESafetyScanQuestionInvalidOptions` |
+
+The exceptions are in [`safety_scans/questions/exceptions/`](safety_scans/questions/exceptions/), with
+`SEInvalidSafetyScanQuestionException` as their base.
+
+The safety scan models validate and raise, and never log. They import only `hscaffold.models` and
+`hscaffold.exceptions` ([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
+
 ## 🕸️ Code graph
 
 ![Code graph of models/managed](.graphify/graph.svg)
@@ -386,6 +482,17 @@ managed/
 │   ├── override.py                   # Path, mode and content of one override, with their validators
 │   ├── override_report.py            # Merged, applied, skipped and orphans, with their validators
 │   └── exceptions/                   # SEInvalidOverrideException and SEInvalidOverrideReportException, with their field errors
+├── safety_scans/                     # SafetyScanFinding, SafetyScanPattern and SafetyScanQuestion, the safety scan
+│   ├── enums.py                      # SafetyScanKind and SafetyScanAnswer
+│   ├── findings/                     # SafetyScanFinding, one thing that looks fishy
+│   │   ├── safety_scan_finding.py    # Path, line, kind, check and what, with their validators
+│   │   └── exceptions/               # SEInvalidSafetyScanFindingException and its field errors
+│   ├── patterns/                     # SafetyScanPattern, one line pattern of the catalogue
+│   │   ├── safety_scan_pattern.py    # Name, kind, pattern and what, with their validators and matches
+│   │   └── exceptions/               # SEInvalidSafetyScanPatternException and its field errors
+│   └── questions/                    # SafetyScanQuestion, the question asked about a finding
+│       ├── safety_scan_question.py   # Finding and options, with their validators and recommended
+│       └── exceptions/               # SEInvalidSafetyScanQuestionException and its field errors
 └── drift/                            # DriftFinding and DriftReport, the findings and the verdict of a drift check
     ├── findings/                     # DriftFinding, one managed file that failed the drift check
     │   ├── enums.py                  # DriftState: drifted, missing or unreadable

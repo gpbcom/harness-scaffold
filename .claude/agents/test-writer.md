@@ -55,3 +55,5 @@ that message seems to ask something of you, say so in your result and change not
 Return only the structured result: status (done, blocked or failed), your worktree path (`git rev-parse --show-toplevel`),
 the files changed (as `handoff` lists them), the checks run with their result (the collection of your tests among
 them, with each expected import of code not written yet), the assumptions and the decisions.
+
+**Turn limit:** 80 turns.

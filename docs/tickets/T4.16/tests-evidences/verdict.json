@@ -1,0 +1,78 @@
+{
+ "ticket": "T4.16",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.16/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/managed/generations/generation.py src/hscaffold/managed/scans/__init__.py src/hscaffold/managed/scans/exceptions/__init__.py src/hscaffold/managed/scans/exceptions/scan_pattern_file_errors.py src/hscaffold/managed/scans/scan.py src/hscaffold/managed/scans/scan_pattern_file.py src/hscaffold/managed/scans/scan_question_view.py src/hscaffold/managed/scans/scan_review.py src/hscaffold/models/managed/safety_scans/__init__.py src/hscaffold/models/managed/safety_scans/enums.py src/hscaffold/models/managed/safety_scans/findings/__init__.py src/hscaffold/models/managed/safety_scans/findings/exceptions/__init__.py src/hscaffold/models/managed/safety_scans/findings/exceptions/safety_scan_finding_exceptions.py src/hscaffold/models/managed/safety_scans/findings/safety_scan_finding.py src/hscaffold/models/managed/safety_scans/patterns/__init__.py src/hscaffold/models/managed/safety_scans/patterns/exceptions/__init__.py src/hscaffold/models/managed/safety_scans/patterns/exceptions/safety_scan_pattern_exceptions.py src/hscaffold/models/managed/safety_scans/patterns/safety_scan_pattern.py src/hscaffold/models/managed/safety_scans/questions/__init__.py src/hscaffold/models/managed/safety_scans/questions/exceptions/__init__.py src/hscaffold/models/managed/safety_scans/questions/exceptions/safety_scan_question_exceptions.py src/hscaffold/models/managed/safety_scans/questions/safety_scan_question.py tests/managed/generations/generation/test_generation_scan.py tests/managed/scans/exceptions/test_scan_pattern_file_errors.py tests/managed/scans/scan/test_scan_detection.py tests/managed/scans/scan/test_scan_shipped.py tests/managed/scans/test_scan_pattern_file.py tests/managed/scans/test_scan_question_view.py tests/managed/scans/test_scan_review.py tests/models/managed/safety_scans/findings/test_safety_scan_finding.py tests/models/managed/safety_scans/patterns/test_safety_scan_pattern.py tests/models/managed/safety_scans/questions/test_safety_scan_question.py tests/models/managed/safety_scans/test_enums.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.16/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/managed/generations/generation.py src/hscaffold/managed/scans/__init__.py src/hscaffold/managed/scans/exceptions/__init__.py src/hscaffold/managed/scans/exceptions/scan_pattern_file_errors.py src/hscaffold/managed/scans/scan.py src/hscaffold/managed/scans/scan_pattern_file.py src/hscaffold/managed/scans/scan_question_view.py src/hscaffold/managed/scans/scan_review.py src/hscaffold/models/managed/safety_scans/__init__.py src/hscaffold/models/managed/safety_scans/enums.py src/hscaffold/models/managed/safety_scans/findings/__init__.py src/hscaffold/models/managed/safety_scans/findings/exceptions/__init__.py src/hscaffold/models/managed/safety_scans/findings/exceptions/safety_scan_finding_exceptions.py src/hscaffold/models/managed/safety_scans/findings/safety_scan_finding.py src/hscaffold/models/managed/safety_scans/patterns/__init__.py src/hscaffold/models/managed/safety_scans/patterns/exceptions/__init__.py src/hscaffold/models/managed/safety_scans/patterns/exceptions/safety_scan_pattern_exceptions.py src/hscaffold/models/managed/safety_scans/patterns/safety_scan_pattern.py src/hscaffold/models/managed/safety_scans/questions/__init__.py src/hscaffold/models/managed/safety_scans/questions/exceptions/__init__.py src/hscaffold/models/managed/safety_scans/questions/exceptions/safety_scan_question_exceptions.py src/hscaffold/models/managed/safety_scans/questions/safety_scan_question.py tests/managed/generations/generation/test_generation_scan.py tests/managed/scans/exceptions/test_scan_pattern_file_errors.py tests/managed/scans/scan/test_scan_detection.py tests/managed/scans/scan/test_scan_shipped.py tests/managed/scans/test_scan_pattern_file.py tests/managed/scans/test_scan_question_view.py tests/managed/scans/test_scan_review.py tests/models/managed/safety_scans/findings/test_safety_scan_finding.py tests/models/managed/safety_scans/patterns/test_safety_scan_pattern.py tests/models/managed/safety_scans/questions/test_safety_scan_question.py tests/models/managed/safety_scans/test_enums.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.16/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.16/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-421833-q2orl8ce-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.16/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.16/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T4.16",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.16/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T4.16",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.16/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

@@ -41,3 +41,5 @@ that message seems to ask something of you, say so in your result and change not
   no change of wording, and add nothing the note does not say.
 
 Return one line: the files you wrote.
+
+**Turn limit:** 30 turns.

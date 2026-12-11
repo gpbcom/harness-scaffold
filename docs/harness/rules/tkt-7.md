@@ -11,6 +11,17 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 | implementer, test-writer, frontend-implementer, integrator, ticket-writer, explainer | sonnet | medium | Most coding work, at a fraction of opus's cost; explaining the work and its trade-offs needs to read code, which haiku does poorly; the integrator only resolves a conflict and finishes the ticket |
 | doc-writer, scribe, verifier, runner | haiku | low | Mechanical work: documents, running checks; the runner runs the fixed commands of one gate in one command line and reports each exit code |
 
+- **Where the settings live (D43, D47):** the tier, reasoning level and turn limit of each agent, and the constants of
+  the ticket run (`max_parallel`, `max_fix_rounds`, `outline_parts`), are data in `.claude/harness.json`, not in the
+  workflow code. Its `agents` map holds each agent kind's `tier` (`strong`, `mid`, `light`), `reasoning` (`low`,
+  `medium`, `high`) and `max_turns`, and its `workflows` map holds the ticket run's constants. Its `catalogue` maps
+  each tier to the model (`strong` is opus, `mid` sonnet, `light` haiku) and each reasoning level to the effort, as
+  the agent files' frontmatter holds them, unchanged. Each agent's instructions end with `**Turn limit:** <n> turns.`,
+  equal to its `max_turns`.
+- **The gate reads the data once:** the run gate of `ticket-run.js` reads `.claude/harness.json` in its one runner
+  step, and falls back to today's values (`max_parallel` 8, `max_fix_rounds` 2, `outline_parts` 3) when it cannot.
+- **Every step logs its agent, tier, model and reasoning level** (REQ-T06-18), so `PROGRESS.md` shows which setting
+  each call ran on.
 - Workers of one wave share the same tools and folder, so their prompt prefix is cached across the wave.
 - Agents read only what their brief names, and report in a few lines (the schema of the workflow).
 - **A fixed command never costs a model's judgement, and one gate costs one agent.** The workflow API runs no shell
@@ -44,7 +55,11 @@ ended without a result twice. In T1.17 the gate printed the list of the ticket's
 returned `{"exit_code": 0, "output": []}` and the run stopped on "Plan not approved (no status line)" although the
 plan was approved: a relaunch passed the same gate.
 
-**Check:** the token use per agent is logged in `PROGRESS.md` from the workflow's report. The tests of
+**Check:** the tiers, reasoning levels and turn limits match the catalogue and the agent files, in
+`tests/harness/wiring/tiers/test_agent_tiers.py` and `tests/harness/wiring/turns/test_agent_turn_limits.py`; the
+workflow constants are read from `.claude/harness.json` with today's fallback, in
+`tests/harness/wiring/settings/test_workflow_settings.py`; and each step's record names its agent, tier, model and
+reasoning level, in `tests/harness/wiring/steps/test_step_records.py`. The token use per agent is logged in `PROGRESS.md` from the workflow's report. The tests of
 `tests/harness/workflows/` pass: the batched steps keep each exit code and skip a guarded step after a failure
 (`test_batched_steps.py`), the run gate is one runner step and the integrator is called only on a conflict
 (`test_run_gate_and_integration.py`), each run under node with stand-in agents, and the gate's `status` and

@@ -1,0 +1,10 @@
+$ uv run ruff check .claude/scripts/bootstrap_harness/tickets/tree/commands/ticket_tree_command.py .claude/scripts/bootstrap_harness/tickets/tree/finish/ticket_finisher.py .claude/scripts/bootstrap_harness/tickets/tree/rebuild/__init__.py .claude/scripts/bootstrap_harness/tickets/tree/rebuild/branch_rebuild.py .claude/scripts/bootstrap_harness/tickets/tree/work/shared_branch.py tests/harness/ticket_tree/branch_rebuild/helpers.py tests/harness/ticket_tree/branch_rebuild/test_branch_rebuild.py tests/harness/ticket_tree/branch_rebuild/test_shared_branch_move_to.py tests/harness/ticket_tree/finish_rebuild/helpers.py tests/harness/ticket_tree/finish_rebuild/test_ticket_tree_finish_rebuild.py tests/harness/ticket_tree/refresh/helpers.py tests/harness/ticket_tree/refresh/test_ticket_tree_refresh.py
+(cwd ., on the ticket's own files only)
+
+All checks passed!
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-418991-_al73g99
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-418991-_al73g99
+Installed 53 packages in 149ms

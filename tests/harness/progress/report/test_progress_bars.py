@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
+from pathlib import Path
 from typing import List, Tuple
 
 # Third-party imports
@@ -47,3 +49,11 @@ class TestProgressBars:
     def test_a_fix_task_is_no_task_of_the_plan(self) -> None:
         line = ProgressBars().tasks_line(["K01", "K02"], ["K01", "FIX-tests/test_a.py", "FIX-backend/a.py"])
         assert line == "🧩 Tasks 🟦🟦🟦🟦🟦▫️▫️▫️▫️▫️ 50% · 1/2 plan tasks integrated"
+
+    def test_each_file_of_the_plan_belongs_to_the_first_task_that_lists_it(self, tmp_path: Path) -> None:
+        tasks = [{"id": "K01", "files": ["src/a.py"]}, {"id": "K02", "files": ["src/b.py", "src/a.py"]}]
+        plan = tmp_path / "PLAN.md"
+        plan.write_text(f"# Plan\n\n```json\n{json.dumps(tasks)}\n```\n", encoding="utf-8")
+        bars = ProgressBars()
+        assert bars.plan_file_owners(plan) == {"src/a.py": "K01", "src/b.py": "K02"}
+        assert bars.plan_file_owners(tmp_path / "MISSING.md") == {}

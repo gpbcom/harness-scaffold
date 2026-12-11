@@ -1,0 +1,4 @@
+# structure with open tickets
+(checked by checks.py itself, on the ticket's own files only)
+
+No folder goes over the limit with T3.01, T3.20, T4.02, T4.16, T5.03.

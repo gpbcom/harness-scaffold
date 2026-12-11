@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.20",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.20/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check tests/harness/wiring/settings/test_workflow_settings.py tests/harness/wiring/steps/test_step_records.py tests/harness/wiring/tiers/test_agent_tiers.py tests/harness/wiring/turns/test_agent_turn_limits.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.20/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check tests/harness/wiring/settings/test_workflow_settings.py tests/harness/wiring/steps/test_step_records.py tests/harness/wiring/tiers/test_agent_tiers.py tests/harness/wiring/turns/test_agent_turn_limits.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.20/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-404575-s6vgszxe-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.20/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest conventions",
+   "command": "$ uv run pytest tests/conventions -q -n 2 -o verbosity_assertions=2 --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-404575-s6vgszxe-pytest/tests-conventions",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.20/tests-evidences/pytest-conventions.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.20/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.20",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.20/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.20",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.20/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

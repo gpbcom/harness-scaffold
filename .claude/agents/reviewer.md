@@ -79,3 +79,5 @@ only.
 Return only the structured result: verdict (approve when no finding is blocking, otherwise changes), findings (file,
 line, rule, what to change, the owning task id such as K13, severity), resolved (previous findings now fixed), the
 assumptions accepted, and note (the review note).
+
+**Turn limit:** 60 turns.

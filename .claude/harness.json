@@ -14,5 +14,91 @@
         "wait_limit_s": 1500,
         "max_hold_s": 7200,
         "poll_s": 2
+    },
+    "workflows": {
+        "ticket-run": {
+            "max_parallel": 8,
+            "max_fix_rounds": 2,
+            "outline_parts": 3
+        }
+    },
+    "agents": {
+        "planner": {
+            "tier": "strong",
+            "reasoning": "high",
+            "max_turns": 40
+        },
+        "reviewer": {
+            "tier": "strong",
+            "reasoning": "high",
+            "max_turns": 60
+        },
+        "efficiency-analyst": {
+            "tier": "strong",
+            "reasoning": "high",
+            "max_turns": 60
+        },
+        "implementer": {
+            "tier": "mid",
+            "reasoning": "medium",
+            "max_turns": 80
+        },
+        "test-writer": {
+            "tier": "mid",
+            "reasoning": "medium",
+            "max_turns": 80
+        },
+        "frontend-implementer": {
+            "tier": "mid",
+            "reasoning": "medium",
+            "max_turns": 80
+        },
+        "integrator": {
+            "tier": "mid",
+            "reasoning": "medium",
+            "max_turns": 60
+        },
+        "ticket-writer": {
+            "tier": "mid",
+            "reasoning": "medium",
+            "max_turns": 40
+        },
+        "explainer": {
+            "tier": "mid",
+            "reasoning": "medium",
+            "max_turns": 60
+        },
+        "doc-writer": {
+            "tier": "light",
+            "reasoning": "low",
+            "max_turns": 80
+        },
+        "scribe": {
+            "tier": "light",
+            "reasoning": "low",
+            "max_turns": 30
+        },
+        "verifier": {
+            "tier": "light",
+            "reasoning": "low",
+            "max_turns": 40
+        },
+        "runner": {
+            "tier": "light",
+            "reasoning": "low",
+            "max_turns": 4
+        }
+    },
+    "catalogue": {
+        "tiers": {
+            "strong": "opus",
+            "mid": "sonnet",
+            "light": "haiku"
+        },
+        "reasoning": {
+            "high": "high",
+            "medium": "medium",
+            "low": "low"
+        }
     }
 }

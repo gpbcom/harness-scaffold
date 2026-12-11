@@ -16,8 +16,63 @@ const ID = RAW.split(/\s+/)[0]
 // TKT-16: --force starts the ticket although the start rule finds a problem (the person decides, and it is logged).
 const FORCE = /(^|\s)--force(\s|$)/.test(RAW) || Boolean(args && typeof args === 'object' && args.force)
 if (!/^T\d{1,2}\.\d{2}$/.test(ID)) throw new Error('Usage: /ticket-run T1.07 [--force] (a ticket ID of the roadmap)')
-const MAX_PARALLEL = 8
-const MAX_FIX_ROUNDS = 2
+// D43, D47: the constants are read from .claude/harness.json at the gate; these are today's values, used only when it gives none.
+const DEFAULT_WORKFLOW = { max_parallel: 8, max_fix_rounds: 2, outline_parts: 3 }
+let MAX_PARALLEL = DEFAULT_WORKFLOW.max_parallel
+let MAX_FIX_ROUNDS = DEFAULT_WORKFLOW.max_fix_rounds
+let OUTLINE_PARTS = DEFAULT_WORKFLOW.outline_parts
+// REQ-T06-18: every agent call is logged once, when it ends. The calls made before the settings are read (the gate's
+// runner) wait in pendingSteps and are logged right after the gate returns.
+let stepSettings = null
+const pendingSteps = []
+const NOT_KNOWN = 'not known'
+function stepRecordOf(agentType, label) {
+  const known = stepSettings || { agents: {}, catalogue: {} }
+  const agents = known.agents && typeof known.agents === 'object' ? known.agents : {}
+  const catalogue = known.catalogue && typeof known.catalogue === 'object' ? known.catalogue : {}
+  const entry = agents[agentType] && typeof agents[agentType] === 'object' ? agents[agentType] : {}
+  const tiers = catalogue.tiers && typeof catalogue.tiers === 'object' ? catalogue.tiers : {}
+  const tier = typeof entry.tier === 'string' && entry.tier ? entry.tier : NOT_KNOWN
+  const reasoning = typeof entry.reasoning === 'string' && entry.reasoning ? entry.reasoning : NOT_KNOWN
+  const model = tier !== NOT_KNOWN && typeof tiers[tier] === 'string' && tiers[tier] ? tiers[tier] : NOT_KNOWN
+  return { label: label || agentType, agent: agentType, tier, model, reasoning }
+}
+function logStep(agentType, label) {
+  const r = stepRecordOf(agentType, label)
+  log(`Step ${r.label}: agent ${r.agent}, tier ${r.tier}, model ${r.model}, reasoning ${r.reasoning}`)
+}
+// Every agent(...) call of the run goes through this one recording function: it replaces the agent the Workflow tool
+// gives, so that no call site, prompt, label, schema or result changes. Where the tool does not allow it, the steps are
+// run unrecorded rather than the run stopped.
+const runAgent = agent
+async function recordedAgent(prompt, opts) {
+  const result = await runAgent(prompt, opts)
+  const kind = (opts && opts.agentType) || 'agent'
+  if (stepSettings) logStep(kind, opts && opts.label)
+  else pendingSteps.push([kind, opts && opts.label])
+  return result
+}
+try { agent = recordedAgent } catch (error) { log('Steps are not recorded: the agent function cannot be replaced.') }
+function settingsOf(lines) {
+  const read = jsonOf(lines)
+  const named = read && typeof read === 'object' && read.workflows && typeof read.workflows === 'object' ? read.workflows['ticket-run'] : null
+  const found = named && typeof named === 'object'
+  if (!found) log(`Workflow settings not read from .claude/harness.json: today's values are used (D47)`)
+  const bounds = { max_parallel: 1, max_fix_rounds: 0, outline_parts: 1 }
+  const workflow = {}
+  for (const key of Object.keys(bounds)) {
+    workflow[key] = found && Number.isInteger(named[key]) && named[key] >= bounds[key] ? named[key] : DEFAULT_WORKFLOW[key]
+  }
+  const object = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
+  return { workflow, agents: found ? object(read.agents) : {}, catalogue: found ? object(read.catalogue) : {} }
+}
+function applySettings(lines) {
+  stepSettings = settingsOf(lines)
+  MAX_PARALLEL = stepSettings.workflow.max_parallel
+  MAX_FIX_ROUNDS = stepSettings.workflow.max_fix_rounds
+  OUTLINE_PARTS = stepSettings.workflow.outline_parts
+  for (const [kind, label] of pendingSteps.splice(0)) logStep(kind, label)
+}
 
 // TKT-18: the person reviews the code before anything is committed or pushed. The run that finishes the work stops with
 // this line in PLAN.md, under the plan's status line; the person changes it to PUSH_APPROVED and runs /ticket-run again.
@@ -845,8 +900,10 @@ const GATE_STEPS = [
   { name: 'paths', command: `python3 .claude/skills/ticket/scripts/check_plan_paths.py ${ID}`, when: ['plan'] },
   { name: 'prepare', command: `python3 .claude/scripts/tickets/ticket_tree.py prepare --ticket ${ID} --brief`, when: ['status', 'integrated', 'plan', 'start', ...(FORCE ? [] : ['paths'])] },
   { name: 'board', command: `python3 .claude/scripts/github/board.py move --ticket ${ID} --status running`, when: ['prepare'] },
+  { name: 'settings', command: 'cat .claude/harness.json' },
 ]
 const gate = await runSteps('', GATE_STEPS, { label: `gate ${ID}` })
+applySettings(gate && gate.settings && gate.settings.exit_code === 0 && Array.isArray(gate.settings.output) ? gate.settings.output : [])
 // TKT-7: runSteps returns a gate only once every step that ran reported its marks, so "Plan not approved" below is read
 // only from a status step that ran and printed no approved line; a runner silent twice is reported as such.
 if (!gate) return { ticket: ID, stopped: `The gate's runner returned no output twice: nothing was started. Run /ticket-run ${ID} again.` }
@@ -884,7 +941,6 @@ if (!pathsCheck.passed && !FORCE) {
       `then run /ticket-run ${ID} again (TKT-11).` }
 }
 if (!pathsCheck.passed) note(`Started with --force despite stale plan paths: ${pathsCheck.problems.join(' / ') || 'check_plan_paths.py did not report'}`, '👤 person', '⚠️')
-const OUTLINE_PARTS = 3
 const outlineParts = await Promise.all(Array.from({ length: OUTLINE_PARTS }, (_, i) => runSteps('', [
   { name: 'outline', command: `python3 .claude/scripts/tickets/plan.py outline --ticket ${ID} --part ${i + 1}/${OUTLINE_PARTS}` },
 ], { label: `outline ${i + 1}/${OUTLINE_PARTS} ${ID}` })))

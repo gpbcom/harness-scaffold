@@ -91,12 +91,86 @@ run ended without it. Models: 🟢 haiku, 🔵 sonnet, 🟣 opus, 🟠 fable, �
   tasks bar counts only the tasks of `PLAN.md`, so it never passes its total.
 - **A run is live** while it has no end event, a file of it changed in the last 20 minutes (after which
   `LiveWorkflows` counts it killed) and an agent still works or its journal changed in the last 90 seconds. A run
-  stopped on purpose (an end event that says it failed, was stopped, killed, aborted or cancelled) is not listed; one
-  that ended normally is listed five more minutes, to show its last state. The run `progress.py watch --run` follows
-  is always listed first.
+  waiting on a tool call within that call's timeout stays live until the call's deadline (see
+  [the states](#the-agent-and-run-states)). A run stopped on purpose (an end event that says it failed, was stopped,
+  killed, aborted or cancelled) is not listed; one that ended normally is listed five more minutes, to show its last
+  state. The run `progress.py watch --run` follows is always listed first.
 - **A cache is no edit.** The last edit of a worktree is the newest of the files git lists as changed, without
   walking the tree; `__pycache__`, `.ruff_cache`, `.pytest_cache`, `.mypy_cache`, `.venv` and `node_modules` are
   counted nowhere.
+
+## The agent and run states
+
+Each agent of a live run is given one state, decided by `AgentState`
+([`agent_state.py`](../../.claude/scripts/bootstrap_harness/reports/progress/live/agent_state.py)) from its own evidence
+only: the rows of its transcript, its pending tool call, its turns, the `PLAN.md` files of the tasks, and the journal
+of its run. The first row that holds wins, and each state is written in the table of the run's agents (REQ-T06-13,
+[UC-F5-10](../specs/02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)).
+
+| State | Icon | Evidence |
+| --- | --- | --- |
+| Failed | ❌ | A journal event keyed to the agent, a `result` event whose result has `"status": "failed"` (its `note` is shown), or its run ended without it. A failed agent never fails its run. |
+| Stopped by hand | ⏹️ | The run's journal holds a `stopped-by-hand` event, written by `/progress-stop`. Only an agent not done in that run. |
+| Capped | 🧢 | Its turns reach the `maxTurns` of `.claude/agents/<type>.md`, done or not. |
+| Blocked | ⛔ | It finished blocked by another task's file (TKT-19, its `blocked_by` reasons first in its result). |
+| Deadlocked | 🪢 | Its blocking files belong to tasks that block each other, read from the `PLAN.md` files. |
+| Done | ✅ | It returned its result. |
+| Working | 🔄 | It has rows and no state above. Its time runs from its first row. A pending tool call keeps it working until the call's timeout. |
+| Silent | 🔇 | No row for 20 minutes and no call within its timeout. |
+
+A run is **live** while it has no end event and either an agent works within its timeout or its journal changed
+recently, as in [the rules of the runs](#the-rules-of-the-bars-and-the-runs). The states of a live run are:
+
+- **Live, waiting on a tool call:** an agent with a pending call is working until the call's deadline, so a long
+  `Bash` or test does not make the run look stalled.
+- **Timeouts:** a call that gives no timeout is waited on for **600 s** (Bash's longest default). A call's own timeout
+  is honoured, but never more than **one hour** (`CALL_TIMEOUT_MAX_S`).
+- **Silence threshold:** an agent with no row for **20 minutes** (`SILENT_AFTER_S`, the same 20 minutes after which a
+  run counts as killed) and no call within its timeout is 🔇 silent. A row younger than that keeps it 🔄.
+
+These values are assumptions of the ticket T3.16: the specifications name the Proposed `orchestrator.silent-after-s`
+and no timeout value, so the harness takes the longest quiet it already allows a run (`LiveWorkflows.RUN_STALLED_S`)
+and Bash's longest default. Changing them changes the report only.
+
+### Run headings and the count line
+
+- A run heading shows ⏹️ when the person stopped the run by hand, ❌ when it failed, 🏁 when it ended, and ⏳ while it
+  runs.
+- The count line of the Live runs section adds `❌ n failed`, `⏹️ n stopped`, `🧢 n capped`, `🔇 n silent` and
+  `🪢 n deadlocked` **only when the count is above 0**. The done, working and blocked counts always show.
+
+### Hand stop
+
+A person stops a run with the `/progress-stop` skill
+([`progress-stop`](../../.claude/skills/progress-stop/SKILL.md)), which runs
+`python3 .claude/scripts/reports/progress.py stop --run <run id> [--reason <text>]`. The skill records a
+`stopped-by-hand` line in the run's journal, with its time and reason, and a second call prints `already recorded` and
+adds nothing (TKT-23). Use the skill, never the command, as TKT-34 requires
+([rule](rules/tkt-34.md)).
+
+### The milestone
+
+- An **open ticket with no live run** is written ⏹️ `stopped: open, but no run of it is live` in the Milestone (REQ-T06-13).
+  An open ticket with a live run is shown as running, as before.
+- A **pull request** appears on a ticket's line only with its number, as `#<n>`. A branch without a pull request shows no
+  pull request text, never `#null` (REQ-T06-10 and the pull request rule of [TKT-28](rules/tkt-28.md)).
+
+### Unchanged runs (D47)
+
+A run with none of these states, with no hand stop, and with tickets that have a live run or a pull request number,
+prints **exactly the report of before**. Nothing is added to its lines or its count line, so an old run stays as the
+person knew it ([D47](../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+
+### Legend
+
+The legend of the report adds to the icons of the template: ⏹️ stopped by hand · 🧢 capped at its turn limit ·
+🔇 silent · 🪢 deadlocked. The example below is the fixture of the tests of the report, which holds none of the new
+states, so it prints as before (D47).
+
+The requirements are [REQ-T06-13](../specs/03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md),
+[REQ-T06-06](../specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) (the
+2-minute report) and [REQ-T06-18](../specs/03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)
+(the tokens and turns the states read).
 
 ## When a source fails
 

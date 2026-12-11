@@ -20,6 +20,7 @@ from bootstrap_harness.tickets.tree.finish.ticket_publisher import TicketPublish
 from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
+from bootstrap_harness.tickets.tree.rebuild.branch_rebuild import BranchRebuild
 from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
 from bootstrap_harness.tickets.tree.work.ticket_integrator import TicketIntegrator
@@ -44,11 +45,15 @@ class TicketFinisher:
         merge (LocalMerge): Merges the branch into ``develop`` when there is no remote.
         integrator (TicketIntegrator): Removes the worktrees of the hand-offs left.
         signature (CommitTrailers): Writes the sign-off and the co-author lines that end the commit.
+        rebuild (BranchRebuild): Rebuilds the branch's commits on ``origin/develop`` when develop moved.
         logger (Logger): Logger instance.
 
     Notes:
         - The commit holds only the ticket's own files: it is built on a temporary index from ``HEAD`` and those
           files, so the other running tickets' work is never staged (TKT-16).
+        - **Finish rebuilds the branch on ``origin/develop`` first when develop moved** (UC-F5-08 step 3): the branch's
+          commits and the ticket's work are replayed on it, the generated files regenerated, and the result reports
+          ``rebuilt``. A ticket already on ``origin/develop`` finishes as before (D47).
         - Once the commit is pushed or merged, the state is removed whatever the pull request step did: a failed pull
           request step is reported under ``pull_request_error`` for the person to finish by hand.
         - **A commit whose push failed is published by the next finish** (TKT-23): on 2026-11-28 GitHub refused a push
@@ -78,6 +83,7 @@ class TicketFinisher:
         merge: Optional[LocalMerge] = None,
         integrator: Optional[TicketIntegrator] = None,
         signature: Optional[CommitTrailers] = None,
+        rebuild: Optional[BranchRebuild] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the finish.
@@ -95,6 +101,7 @@ class TicketFinisher:
             merge (Optional[LocalMerge]): Merges the branch locally. Defaults to a new one.
             integrator (Optional[TicketIntegrator]): Removes the worktrees. Defaults to a new one.
             signature (Optional[CommitTrailers]): Writes the last lines of the commit. Defaults to new ones on ``git``.
+            rebuild (Optional[BranchRebuild]): Rebuilds the branch on develop. Defaults to a new one on ``locks``.
             logger (Optional[Logger]): Logger instance.
         """
         self.notes = notes
@@ -111,6 +118,11 @@ class TicketFinisher:
         )
         self.signature = signature if signature else CommitTrailers(self.git)
         self.merge = merge if merge else LocalMerge(notes, self.git, self.signature)
+        self.rebuild = (
+            rebuild
+            if rebuild
+            else BranchRebuild(notes, self.git, self.trees, self.states, self.homes, locks=self.locks)
+        )
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -285,6 +297,7 @@ class TicketFinisher:
         if left:
             self.logger.error("Refused finish: %d .rej files are left.", len(left))
             raise SETicketTreeError(f"Resolve and delete these .rej files first: {', '.join(left)}.")
+        rebuilt = self.rebuild.rebuild(home) if self.git.has_remote(home) and self.rebuild.behind(home) else None
         state = self.states.load_state(home, ticket)
         paths = self.states.ticket_paths(state, ticket)
         if not self.git.command(home, "diff", "--name-only", "HEAD", self.trees.snapshot(home), "--", *paths)[1]:
@@ -299,6 +312,8 @@ class TicketFinisher:
             }
             resumed.update(self.publisher.publish(home, ticket, open_pull_request))
             resumed["resumed"] = True
+            if rebuilt is not None:
+                resumed["rebuilt"] = rebuilt
             self._cleanup_ticket(home, ticket)
             self.logger.info("Published the commit %s that an earlier finish made.", pending)
             return resumed
@@ -314,6 +329,8 @@ class TicketFinisher:
         commit = self._commit_paths(home, paths, title, f"Tasks: {', '.join(tasks) or 'none recorded'}.", locks)
         result: JsonTypes.Object = {"commit": commit, "home": str(home), "tasks": list(tasks)}
         result["locks"] = {name: "rebuilt from the ticket's own files" for name in sorted(locks)}
+        if rebuilt is not None:
+            result["rebuilt"] = rebuilt
         if self.git.has_remote(home):
             result.update(self.publisher.publish(home, ticket, open_pull_request))
         else:

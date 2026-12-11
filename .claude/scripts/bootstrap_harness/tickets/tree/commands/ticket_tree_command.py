@@ -20,6 +20,7 @@ from bootstrap_harness.tickets.tree.finish.ticket_publisher import TicketPublish
 from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
+from bootstrap_harness.tickets.tree.rebuild.branch_rebuild import BranchRebuild
 from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
 from bootstrap_harness.tickets.tree.work.shared_branch import SharedBranch
@@ -41,6 +42,7 @@ class TicketTreeCommand(HarnessCommand):
         states (TicketStates): Reads and writes the tickets' states.
         homes (TicketHomes): Finds the tickets' homes.
         shared (SharedBranch): Prepares the ticket and follows ``develop``.
+        rebuild (BranchRebuild): Replays the shared branch's own commits on ``origin/develop``.
         reads (TicketReads): Reads the status and the diff.
         worker (WorkerTree): Starts a worker and hands its work off.
         integrator (TicketIntegrator): Integrates the hand-offs.
@@ -54,11 +56,10 @@ class TicketTreeCommand(HarnessCommand):
     Notes:
         Carry the uncommitted work of a ticket between worktrees, and commit it once, when the ticket is done (TKT-5,
         TKT-16). Its usage, which ``--help`` prints, is ``USAGE``: ``prepare``, ``home``, ``status``, ``start``,
-        ``handoff``, ``integrate``, ``integrate-team``, ``track``, ``diff``, ``changes``, ``docs``, ``finish`` and
-        ``follow-develop``, each with ``--ticket <ID>``. Each prints JSON (or the diff or table asked for) on stdout,
-        and a
-        failure on stderr with exit code 1; a ticket ID of the wrong shape exits 2. The work is done by the classes of
-        ``bootstrap_harness.tickets.tree``.
+        ``handoff``, ``integrate``, ``integrate-team``, ``track``, ``diff``, ``changes``, ``docs``, ``finish``,
+        ``follow-develop`` and ``refresh``, each with ``--ticket <ID>``. Each prints JSON (or the diff or
+        table asked for) on stdout, and a failure on stderr with exit code 1; a ticket ID of the wrong shape exits 2.
+        The work is done by the classes of ``bootstrap_harness.tickets.tree``.
 
         - The notes the classes report (a worktree that could not be removed, a pull request step that failed after
           the push, a lock not rebuilt) are printed on stderr once the work stops, in the order they arose, before
@@ -88,6 +89,7 @@ Usage (any command but start and handoff may run from the main checkout or from 
     python3 .claude/scripts/tickets/ticket_tree.py changes   --ticket T0.07 [--write | --check]
     python3 .claude/scripts/tickets/ticket_tree.py docs      --ticket T0.07                 (prints nothing when all is well)
     python3 .claude/scripts/tickets/ticket_tree.py follow-develop --ticket T0.07 [--resolved <file> ...]
+    python3 .claude/scripts/tickets/ticket_tree.py refresh   --ticket T0.07 [--resolved <file> ...]
     python3 .claude/scripts/tickets/ticket_tree.py finish    --ticket T0.07 [--no-pull-request]
     python3 .claude/scripts/tickets/ticket_tree.py fixup     --ticket T0.07 --subject <what it fixes> --path <file> [--path ...]
 
@@ -147,8 +149,14 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   gets a three-way merge, and nothing changes at all when one of them conflicts (TKT-5, TKT-16). A file already
   merged with ``develop`` by hand is named with ``--resolved <file>`` (repeatable): it keeps its working copy instead
   of conflicting, unless it still holds a conflict marker.
-- ``finish`` makes the one commit on ``feature/<ID>``. With a remote ``origin``, it rebases that commit on
-  ``origin/develop`` when ``develop`` moved, pushes the branch and opens its pull request to ``develop`` (``Closes #n``,
+- ``refresh`` moves the shared branch to ``origin/develop`` even when it holds commits of its own (a finished ticket
+  awaiting its merge): those commits are replayed on ``origin/develop``, with their message and author, in a temporary
+  worktree, a generated file that conflicts is regenerated, and any other conflict changes nothing. The uncommitted
+  work of the running tickets stays, as for ``follow-develop``, and ``--resolved <file>`` keeps a file's working copy.
+  It pushes nothing. It prints ``moved``, ``rebuilt`` and ``dropped``, and changes nothing when the branch is up to date.
+- ``finish`` makes the one commit on ``feature/<ID>``. With a remote ``origin``, it rebuilds the branch on
+  ``origin/develop`` when ``develop`` moved (its own commits replayed, as ``refresh`` does), then
+  pushes the branch and opens its pull request to ``develop`` (``Closes #n``,
   label ``automerge``): GitHub merges it once CI passes (TKT-15). An open pull request is updated through the REST
   API, never ``gh pr edit``, whose GraphQL query fails on the deprecated Projects (classic) (L-30, L-36). Without a
   remote, it merges the branch into ``develop`` in the main checkout with ``--no-ff``. Once the commit is pushed or
@@ -180,6 +188,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
         "docs",
         "finish",
         "follow-develop",
+        "refresh",
         "fixup",
         "adopt",
     )
@@ -197,6 +206,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
         self.states = TicketStates(self.git)
         self.homes = TicketHomes(self.git)
         self.shared = SharedBranch(self.git, self.trees, self.states, self.homes)
+        self.rebuild = BranchRebuild(self.notes, self.git, self.trees, self.states, self.homes, shared=self.shared)
         self.reads = TicketReads(self.git, self.trees, self.states, self.homes)
         self.worker = WorkerTree(self.git, self.trees, self.states, self.homes)
         self.integrator = TicketIntegrator(self.notes, self.git, self.trees, self.states, self.homes)
@@ -212,6 +222,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
             table=self.table,
             documents=self.documents,
             integrator=self.integrator,
+            rebuild=self.rebuild,
         )
         self.team = TeamIntegrator()
 
@@ -235,7 +246,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 command.add_argument("--task", action="append", required=True)
             if name == "integrate":
                 command.add_argument("--resolved", action="store_true")
-            if name == "follow-develop":
+            if name in ("follow-develop", "refresh"):
                 command.add_argument("--resolved", action="append", default=[])
             if name in ("status", "prepare"):
                 command.add_argument("--brief", action="store_true")
@@ -322,6 +333,8 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 return self._shown(self.shared.prepare(top, ticket), args.brief), 0
             case "follow-develop":
                 return self.shared.follow_develop(top, args.resolved), 0
+            case "refresh":
+                return self.rebuild.refresh(top, args.resolved), 0
             case "home":
                 return {"home": str(self.homes.home_of(top, ticket))}, 0
             case "status":

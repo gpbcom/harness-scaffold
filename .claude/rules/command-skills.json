@@ -56,6 +56,12 @@
       "confirmed": false
     },
     {
+      "skill": "progress-stop",
+      "command": "python3 .claude/scripts/reports/progress.py stop",
+      "arguments": "--run <run id> [--reason <text>]",
+      "confirmed": false
+    },
+    {
       "skill": "board-bootstrap",
       "command": "python3 .claude/scripts/github/board.py bootstrap",
       "arguments": "[--dry-run]",

@@ -5,7 +5,7 @@ import os
 import re
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
@@ -29,6 +29,9 @@ class MilestoneSection:
         LISTED (re.Pattern[str]): A start-rule reason that names the ticket holding another, what both change and the
             lock.
         BOARD (str): The command that puts the roadmap's tickets on the board.
+        STOPPED_ICON (str): The icon of an open ticket whose run is not live.
+        STOPPED_LABEL (str): The label of an open ticket whose run is not live.
+        PULL_REQUEST_NUMBER (re.Pattern[str]): The start of a pull request text that carries a number.
         groups (TicketGroups): The groups and the state of their tickets.
         group_report (GroupReport): The icons and labels of the states, and the pull request of a finished ticket.
         bars (ProgressBars): The bars and the plan tasks.
@@ -44,6 +47,10 @@ class MilestoneSection:
           file, but the report gives one line per holding ticket, the first ``SHOWN`` files of each lock and how many
           more, and leaves the main checkout out. T1.42 changes 485 files, and one Waiting tickets line of T1.44 grew
           to 35 KB, more than a Monitor event shows.
+        - **An open ticket is shown as running only while a run of it is live**: ``LiveWorkflows.live_tickets`` is read
+          once per milestone, and a ``running`` ticket outside it is written ``⏹️ stopped`` (REQ-T06-13).
+        - **A pull request is shown only with its number**: ``gh`` answers ``null null`` for a branch without one,
+          which would read ``#null``.
     """
 
     USAGE_ENV: ClassVar[str] = "HS_USAGE_CACHE"
@@ -64,6 +71,9 @@ class MilestoneSection:
         r": wait for it \((?P<lock>area|file) lock\)\.$"
     )
     BOARD: ClassVar[str] = "python3 .claude/scripts/github/board.py bootstrap"
+    STOPPED_ICON: ClassVar[str] = "⏹️"
+    STOPPED_LABEL: ClassVar[str] = "stopped: open, but no run of it is live"
+    PULL_REQUEST_NUMBER: ClassVar[re.Pattern[str]] = re.compile(r"^ · #\d+ ")
 
     def __init__(
         self,
@@ -127,13 +137,20 @@ class MilestoneSection:
             held.setdefault(head, []).append(f"{found.group('lock')} lock on {items}")
         return [f"✋ {' · '.join([head, *locks])}" for head, locks in held.items()]
 
-    def _detail(self, main: Path, row: GroupRow, areas: Dict[str, JsonTypes.Object]) -> List[str]:
+    def _detail(
+        self,
+        main: Path,
+        row: GroupRow,
+        areas: Dict[str, JsonTypes.Object],
+        live: Optional[Set[str]] = None,
+    ) -> List[str]:
         """Return the lines of one ticket.
 
         Args:
             main (Path): The main checkout.
             row (GroupRow): The ticket and its state.
             areas (Dict[str, JsonTypes.Object]): The ticket graph.
+            live (Optional[Set[str]]): The tickets of a live run. Defaults to none, which no approved row needs.
 
         Returns:
             List[str]: Its line (its state, its tasks and files, its pull request, what it waits for, its areas), then
@@ -142,6 +159,10 @@ class MilestoneSection:
         self.logger.debug("Returning the lines of one ticket.")
         rule = self.groups.rule
         detail = GroupReport.LABEL[row.state]
+        icon = GroupReport.ICON[row.state]
+        if row.state == "running" and live is not None and row.ticket not in live:
+            self.logger.debug("%s is open but no run of it is live.", row.ticket)
+            icon, detail = self.STOPPED_ICON, self.STOPPED_LABEL
         if row.state in ("running", "code_review"):
             states = rule.ledger.states
             loaded = states.load_state(main, row.ticket)
@@ -150,15 +171,15 @@ class MilestoneSection:
             owned = len(states.ticket_paths(loaded, row.ticket))
             detail += f" · 🧩 {done}/{len(plan_ids) or '?'} tasks · 📄 {owned} files"
         if row.state == "review":
-            detail += self.group_report.pull_request_line(main, row.ticket)
+            request = self.group_report.pull_request_line(main, row.ticket)
+            if self.PULL_REQUEST_NUMBER.match(request):
+                detail += request
         if row.waits_for:
             detail += f" · ⛓️ waits for {', '.join(row.waits_for)}"
         if row.can_start:
             detail += " · ▶️ may start"
         area = ", ".join(sorted(rule.graph_file.area_of(areas, row.ticket)))  # type: ignore
-        line = f"- {GroupReport.ICON[row.state]} {row.ticket}  {row.title[:60]} · {detail}" + (
-            f" · 🗂️ {area}" if area else ""
-        )
+        line = f"- {icon} {row.ticket}  {row.title[:60]} · {detail}" + (f" · 🗂️ {area}" if area else "")
         named = f"{', '.join(row.waits_for)} not done yet " if row.waits_for else None
         reasons = [problem for problem in row.problems if not (named and problem.startswith(named))]
         return [line, *[f"  - {reason}" for reason in self._reasons(main, reasons)]]
@@ -225,6 +246,7 @@ class MilestoneSection:
         )
         rows = list(facts.rows)
         areas = self.groups.rule.graph_file.graph(main)
+        live = self.groups.workflows.live_tickets(main, "ticket-run")
         counts = " · ".join(
             f"{GroupReport.ICON[name]} {GroupReport.LABEL[name]} {sum(1 for row in rows if row.state == name)}"
             for name in self.COUNTED
@@ -246,7 +268,7 @@ class MilestoneSection:
             for state in self.ACTIVE
             for row in rows
             if row.state == state
-            for line in self._detail(main, row, areas)  # type: ignore
+            for line in self._detail(main, row, areas, live)  # type: ignore
         ]
         lines += [f"▶️ CAN START {ticket}" for ticket in facts.startable] or ["▶️ nothing may start now"]
         usage = self.usage_line()

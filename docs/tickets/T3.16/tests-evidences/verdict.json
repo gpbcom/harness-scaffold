@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.16",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.16/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check .claude/scripts/bootstrap_harness/reports/progress/commands/progress_command.py .claude/scripts/bootstrap_harness/reports/progress/live/agent_state.py .claude/scripts/bootstrap_harness/reports/progress/live/run_journal.py .claude/scripts/bootstrap_harness/reports/progress/live/run_reader.py .claude/scripts/bootstrap_harness/reports/progress/live/turn_limits.py .claude/scripts/bootstrap_harness/reports/progress/models/report/live_run.py .claude/scripts/bootstrap_harness/reports/progress/models/report/run_agent.py .claude/scripts/bootstrap_harness/reports/progress/models/transcripts/agent_activity.py .claude/scripts/bootstrap_harness/reports/progress/report/progress_bars.py .claude/scripts/bootstrap_harness/reports/progress/report/sections/milestone_section.py .claude/scripts/bootstrap_harness/reports/progress/report/sections/runs_section.py .claude/scripts/bootstrap_harness/reports/progress/transcripts/transcript_reader.py tests/harness/progress/live/helpers.py tests/harness/progress/live/test_agent_state.py tests/harness/progress/live/test_run_reader.py tests/harness/progress/live/test_turn_limits.py tests/harness/progress/records/test_run_journal.py tests/harness/progress/report/sections/fixed_pull_request.py tests/harness/progress/report/sections/test_milestone_section.py tests/harness/progress/report/sections/test_runs_section_states.py tests/harness/progress/report/test_progress_bars.py tests/harness/progress/test_progress_stop.py tests/harness/progress/transcripts/test_agent_activity.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.16/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check .claude/scripts/bootstrap_harness/reports/progress/commands/progress_command.py .claude/scripts/bootstrap_harness/reports/progress/live/agent_state.py .claude/scripts/bootstrap_harness/reports/progress/live/run_journal.py .claude/scripts/bootstrap_harness/reports/progress/live/run_reader.py .claude/scripts/bootstrap_harness/reports/progress/live/turn_limits.py .claude/scripts/bootstrap_harness/reports/progress/models/report/live_run.py .claude/scripts/bootstrap_harness/reports/progress/models/report/run_agent.py .claude/scripts/bootstrap_harness/reports/progress/models/transcripts/agent_activity.py .claude/scripts/bootstrap_harness/reports/progress/report/progress_bars.py .claude/scripts/bootstrap_harness/reports/progress/report/sections/milestone_section.py .claude/scripts/bootstrap_harness/reports/progress/report/sections/runs_section.py .claude/scripts/bootstrap_harness/reports/progress/transcripts/transcript_reader.py tests/harness/progress/live/helpers.py tests/harness/progress/live/test_agent_state.py tests/harness/progress/live/test_run_reader.py tests/harness/progress/live/test_turn_limits.py tests/harness/progress/records/test_run_journal.py tests/harness/progress/report/sections/fixed_pull_request.py tests/harness/progress/report/sections/test_milestone_section.py tests/harness/progress/report/sections/test_runs_section_states.py tests/harness/progress/report/test_progress_bars.py tests/harness/progress/test_progress_stop.py tests/harness/progress/transcripts/test_agent_activity.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.16/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-399365-o4p9j7is-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.16/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest conventions",
+   "command": "$ uv run pytest tests/conventions -q -n 2 -o verbosity_assertions=2 --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-399365-o4p9j7is-pytest/tests-conventions",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.16/tests-evidences/pytest-conventions.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.16/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.16",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.16/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.16",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.16/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

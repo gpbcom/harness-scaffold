@@ -15,6 +15,7 @@ from bootstrap_harness.commands.harness_command import HarnessCommand
 from bootstrap_harness.reports.progress.coordinator.coordinator_page import CoordinatorPage
 from bootstrap_harness.reports.progress.coordinator.coordinator_work import CoordinatorWork
 from bootstrap_harness.reports.progress.events.events_log import EventsLog
+from bootstrap_harness.reports.progress.live.run_journal import RunJournal
 from bootstrap_harness.reports.progress.models.events.event_row import EventRow
 from bootstrap_harness.reports.progress.models.exceptions import SEProgressRowInvalid
 from bootstrap_harness.reports.progress.progress_paths import ProgressPaths
@@ -29,6 +30,7 @@ class ProgressCommand(HarnessCommand):
 
     Attributes:
         USAGE (str): What the command prints to stderr when its arguments are wrong.
+        STOP_USAGE (str): The usage of ``stop``.
         STALL_S (int): The seconds without change after which ``watch`` reports a stall and stops.
         DEFAULT_EVERY_S (int): The seconds between two reports of ``watch``.
         TICKET_PATTERN (re.Pattern[str]): A ticket ID, such as ``T1.07``.
@@ -50,11 +52,12 @@ class ProgressCommand(HarnessCommand):
                 [--row ...]
             python3 .claude/scripts/reports/progress.py review --ticket <ID> --start | --end
             python3 .claude/scripts/reports/progress.py coordinator --phase P1 [--since <time>] [--until <time>] [--write]
+            python3 .claude/scripts/reports/progress.py stop --run <run id> [--reason <text>]
 
         ``watch`` and ``once`` report the progress of a workflow (TKT-9), ``timings`` measures a ticket from the transcripts
         of its runs (TKT-10), ``event`` and ``review`` add timed rows to the 📝 Events table of ``PROGRESS.md`` (TKT-10,
-        TKT-18), and ``coordinator`` measures the work of the main session outside the ticket workflows (TKT-30). Running
-        without arguments prints the full usage.
+        TKT-18), and ``coordinator`` measures the work of the main session outside the ticket workflows (TKT-30), and ``stop`` records in a run's journal that
+        the person stopped it by hand (REQ-T06-13). Running without arguments prints the full usage.
         - ``watch`` and ``once`` print the report relayed to the person every two minutes during a ticket run (TKT-9):
           ``ProgressReport``, the one template ``tickets.py watch`` prints too, for the milestone of the run's ticket.
         - ``timings``, ``event``, ``review`` and ``coordinator`` write the figures and the rows of TKT-10, TKT-18 and
@@ -106,12 +109,19 @@ on (harness and fix branches, the tickets' branch, the rest). The window starts 
 (its timings) unless ``--since`` says otherwise, and ends now unless ``--until`` does. ``--write`` puts it into
 ``docs/tickets/HARNESS-WORK-P<n>.md``, which ``efficiency.py collect`` reads (TKT-30).
 
+    python3 .claude/scripts/reports/progress.py stop --run <run id> [--reason <text>]
+
+``stop`` records in the journal of the run that the person stopped it by hand (a ``stopped-by-hand`` line with
+its time and ``--reason``), so that the report shows ⏹️ stopped by hand. Run twice, it prints ``already recorded``
+and adds nothing (TKT-23). It exits 2 without ``--run`` and 1 when the run is not found.
+
 Tokens count each API call once: a transcript writes one row per content block of a reply, each with the reply's
 whole usage, so the rows of one message id are counted once.
 
 Legend: 🏁 ended · ⏳ running · ❌ failed · ⚠️ stalled | steps ✅ done 🔄 running ⬜ waiting | agents ⛔ blocked |
 models 🟣 opus 🔵 sonnet 🟢 haiku 🟠 fable ⚪ other | 🪙 tokens (input + output, cache reads excluded) |
-bars 🟦 in progress 🟩 complete ▫️ left.
+bars 🟦 in progress 🟩 complete ▫️ left |
+⏹️ stopped by hand · 🧢 capped at its turn limit · 🔇 silent · 🪢 deadlocked.
 """  # noqa: E501
     STALL_S: ClassVar[int] = 20 * 60
     DEFAULT_EVERY_S: ClassVar[int] = 120
@@ -122,6 +132,7 @@ bars 🟦 in progress 🟩 complete ▫️ left.
         "usage: progress.py coordinator --phase P1 [--since <time>] [--until <time>] [--write]"
     )
     REVIEW_USAGE: ClassVar[str] = "usage: progress.py review --ticket T0.01 --start | --end"
+    STOP_USAGE: ClassVar[str] = "usage: progress.py stop --run <run id> [--reason <text>]"
     EVENT_USAGE: ClassVar[str] = (
         "usage: progress.py event --ticket T0.01 --step <event> --result <result> [--by <who>] [--at <time>]"
     )
@@ -263,6 +274,29 @@ bars 🟦 in progress 🟩 complete ▫️ left.
         print("\n".join(added) if added else "already recorded")
         return 0
 
+    def _stop(self, args: List[str]) -> int:
+        """Record that the person stopped a run by hand.
+
+        Args:
+            args (List[str]): The command line arguments, ``stop`` first.
+
+        Returns:
+            int: 2 on wrong arguments, 1 when the run is not found, 0 otherwise.
+        """
+        run_id = self._option(args, "--run")
+        if not run_id:
+            return self._refuse(self.STOP_USAGE)
+        run = self.paths.find_run(run_id)
+        if run is None:
+            self.logger.info("No workflow run %s found for this project.", run_id)
+            print(f"⚠️ No workflow run {run_id} found for this project.")
+            return 1
+        if RunJournal(self.logger).record_stop(run, self._option(args, "--reason")):
+            print(f"recorded the stop of run {run_id}")
+        else:
+            print("already recorded")
+        return 0
+
     def _follow(self, run: Path, every: int, once: bool) -> int:
         """Print the progress report of a run every ``every`` seconds until the run ends or stalls.
 
@@ -305,7 +339,7 @@ bars 🟦 in progress 🟩 complete ▫️ left.
 
         Args:
             argv (List[str]): The action (``watch``, ``once``, ``timings``, ``event``, ``review``,
-                ``coordinator``), then its options.
+                ``coordinator``, ``stop``), then its options.
 
         Returns:
             int: 0 when done, 1 when no workflow is found, a run stalls or a phase has no timings, 2 on wrong arguments.
@@ -313,6 +347,8 @@ bars 🟦 in progress 🟩 complete ▫️ left.
         args = list(argv)
         if args and args[0] in ("event", "review", "coordinator"):
             return self._record(args)
+        if args and args[0] == "stop":
+            return self._stop(args)
         if args and args[0] == "timings":
             return self._timings(args)
         if not args or args[0] not in ("watch", "once"):

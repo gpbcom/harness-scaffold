@@ -86,6 +86,35 @@ class ProgressBars:
         tasks = data.get("tasks", []) if isinstance(data, dict) else data
         return [str(task["id"]) for task in tasks if isinstance(task, dict) and "id" in task]
 
+    def plan_file_owners(self, plan: Path) -> Dict[str, str]:
+        """Return the task that owns each file of a ``PLAN.md``.
+
+        Args:
+            plan (Path): The ``PLAN.md``.
+
+        Returns:
+            Dict[str, str]: Each file of a task's ``files`` with that task's ``id``, the first task listing a file
+                winning, none when the plan is missing or its block does not parse.
+        """
+        self.logger.debug("Returning the task that owns each file of a ``PLAN.md``.")
+        if not plan.is_file():
+            return {}
+        found = self.JSON_BLOCK.search(plan.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(found.group(1)) if found else []
+        except json.JSONDecodeError:
+            return {}
+        tasks = data.get("tasks", []) if isinstance(data, dict) else data
+        owners: Dict[str, str] = {}
+        if not isinstance(tasks, list):
+            return owners
+        for task in tasks:
+            if not isinstance(task, dict) or "id" not in task or not isinstance(task.get("files"), list):
+                continue
+            for path in task["files"]:
+                owners.setdefault(str(path), str(task["id"]))
+        return owners
+
     def step_states(self, phases: Sequence[Tuple[str, str]], tasks_done: bool) -> List[Tuple[str, str]]:
         """Return each step of a run with its icon, the Waves done once every task of its plan is integrated.
 

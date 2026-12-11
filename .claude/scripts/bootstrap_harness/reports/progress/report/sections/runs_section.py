@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 # Standard library imports
-import time
+from dataclasses import replace
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
+from bootstrap_harness.reports.progress.live.agent_state import AgentState
 from bootstrap_harness.reports.progress.live.run_reader import RunReader
 from bootstrap_harness.reports.progress.models.report.live_run import LiveRun
+from bootstrap_harness.reports.progress.models.report.run_agent import RunAgent
 from bootstrap_harness.reports.progress.progress_format import ProgressFormat
 from bootstrap_harness.reports.progress.report.progress_bars import ProgressBars
 from bootstrap_harness.tickets.start.live_workflows import LiveWorkflows
@@ -31,8 +33,13 @@ class RunsSection:
     Notes:
         - A run is live while it has no end event, a file of it changed in the last 20 minutes (``LiveWorkflows``'
           limit, after which a run counts as killed) and an agent still works or its journal changed in the last 90
-          seconds. **A run stopped on purpose** (an end event that says it failed, was stopped or killed) **is not
-          listed**, and one that ended normally only for ``RECENT_END_S``.
+          seconds. **A run waiting on a tool call within its timeout stays live** until the call's deadline, at most
+          one hour, so its journal is read when it changed within that hour.
+        - **A run that failed is not listed**, and one that ended normally, a hand stop included, only for
+          ``RECENT_END_S``. A hand-stopped run shows ⏹️ in its heading.
+        - **Deadlocked agents show 🪢**: blocked tasks whose blocking files belong to each other, the owners read from
+          the ``PLAN.md`` through ``ProgressBars.plan_file_owners``. The count line adds the failed, stopped, capped,
+          silent and deadlocked counts only when they are above 0.
         - The run a ``progress.py watch --run`` follows is always listed, so its last report shows how it ended.
     """
 
@@ -86,8 +93,53 @@ class RunsSection:
             "Returning whether a run read from its journal is listed: live, or ended normally a moment ago."
         )
         if not run.ended:
+            if run.waiting_until is not None and now <= run.waiting_until:
+                return True
             return now - run.last_change <= self.workflows.RUN_STALLED_S
         return not run.failed and now - run.last_change <= self.RECENT_END_S
+
+    def _count(self, agents: List[RunAgent], icon: str) -> int:
+        """Return how many agents show an icon.
+
+        Args:
+            agents (List[RunAgent]): The agents.
+            icon (str): The state icon.
+
+        Returns:
+            int: The count.
+        """
+        return sum(1 for agent in agents if agent.state == icon)
+
+    def _deadlocked(self, main: Path, run: LiveRun) -> List[RunAgent]:
+        """Return the agents of a run, those deadlocked with each other shown as 🪢.
+
+        Args:
+            main (Path): The main checkout.
+            run (LiveRun): The run to describe.
+
+        Returns:
+            List[RunAgent]: Its agents, the deadlocked ones with their state and result changed.
+        """
+        self.logger.debug("Returning the agents of a run, those deadlocked with each other shown as 🪢.")
+        if len(run.tickets) != 1:
+            return list(run.agents)
+        owners = self.bars.plan_file_owners(self.ledger.folder_of(main, run.tickets[0]) / "PLAN.md")
+        blocked: Dict[str, Tuple[str, ...]] = {
+            agent.task: agent.blocked_files for agent in run.agents if agent.state == AgentState.BLOCKED and agent.task
+        }
+        dead = self.runs.states.deadlocked(blocked, owners)
+        agents: List[RunAgent] = []
+        for agent in run.agents:
+            if agent.task and agent.task in dead:
+                others = ", ".join(sorted(dead - {agent.task}))
+                self.logger.debug("Task %s is deadlocked with %s.", agent.task, others)
+                agent = replace(
+                    agent,
+                    state=AgentState.DEADLOCKED,
+                    result=f"{AgentState.DEADLOCKED} deadlocked with {others} · {agent.result}",
+                )
+            agents.append(agent)
+        return agents
 
     def _run_lines(self, main: Path, run: LiveRun) -> List[str]:
         """Return the part of one run: its heading, its bars, its agents and its tokens by model.
@@ -101,7 +153,7 @@ class RunsSection:
         """
         self.logger.debug("Returning the part of one run: its heading, its bars, its agents and its tokens by model.")
         fmt = self.formatter
-        head = ("❌" if run.failed else "🏁") if run.ended else "⏳"
+        head = "⏹️" if run.stopped else ("❌" if run.failed else "🏁") if run.ended else "⏳"
         name = " ".join(run.tickets) or run.workflow
         ended = f" · ended: {run.ended}" if run.ended else ""
         lines = [
@@ -118,11 +170,22 @@ class RunsSection:
         tasks_done = bool(plan_ids) and all(task in integrated for task in plan_ids)
         lines.append(f"- {self.bars.steps_line(self.bars.step_states(run.phases, tasks_done))}")
         lines.append(f"- {self.bars.tasks_line(plan_ids, integrated)}")
-        done = sum(1 for agent in run.agents if agent.state == "✅")
-        working = sum(1 for agent in run.agents if agent.state == "🔄")
-        blocked = sum(1 for agent in run.agents if agent.state == "⛔")
-        lines += [f"- 👥 Agents: ✅ {done} done · 🔄 {working} working · ⛔ {blocked} blocked", "", *self.TABLE_HEAD]
-        for agent in run.agents:
+        agents = self._deadlocked(main, run)
+        count = f"- 👥 Agents: ✅ {self._count(agents, AgentState.DONE)} done"
+        count += f" · 🔄 {self._count(agents, AgentState.WORKING)} working"
+        count += f" · ⛔ {self._count(agents, AgentState.BLOCKED)} blocked"
+        for icon, word in (
+            (AgentState.FAILED, "failed"),
+            (AgentState.STOPPED, "stopped"),
+            (AgentState.CAPPED, "capped"),
+            (AgentState.SILENT, "silent"),
+            (AgentState.DEADLOCKED, "deadlocked"),
+        ):
+            number = self._count(agents, icon)
+            if number > 0:
+                count += f" · {icon} {number} {word}"
+        lines += [count, "", *self.TABLE_HEAD]
+        for agent in agents:
             lines.append(
                 f"| {agent.state} | {fmt.cell(agent.label)} | {agent.model} | {fmt.short(agent.duration_s)} | "
                 f"{fmt.figure(agent.tokens)} | {fmt.cell(agent.result)} |"
@@ -145,7 +208,7 @@ class RunsSection:
         Returns:
             List[LiveRun]: The runs, the followed one first, then the others, the most recently changed first.
         """
-        now = time.time()
+        now = self.runs.now()
         found: List[LiveRun] = [self.runs.read(target)] if target else []
         folders = {
             journal.parent
@@ -156,7 +219,7 @@ class RunsSection:
         for folder in folders:
             if target and folder.resolve() == target.resolve():
                 continue
-            if now - self.runs.last_change(folder) > self.workflows.RUN_STALLED_S:
+            if now - self.runs.last_change(folder) > max(self.workflows.RUN_STALLED_S, AgentState.CALL_TIMEOUT_MAX_S):
                 continue
             run = self.runs.read(folder)
             if self._shown(run, now):

@@ -99,12 +99,12 @@ class TestWorkerRecord:
         }
         assert load_module().owner_of(path, ownership) == owner
 
-    def test_a_file_entry_owns_only_that_exact_path(self) -> None:
+    def test_a_file_entry_owns_that_path_and_what_is_below_it_like_the_gate_reads_it(self) -> None:
         module = load_module()
         ownership = {"docs": ["docs/spec.md"]}
         assert module.owner_of("docs/spec.md", ownership) == "docs"
         assert module.owner_of("docs/spec.md.bak", ownership) is None
-        assert module.owner_of("docs/spec.md/inner.md", ownership) is None
+        assert module.owner_of("docs/spec.md/inner.md", ownership) == "docs"
 
     def test_the_marker_is_written_in_the_worktree_own_git_directory(self, tmp_path: Path) -> None:
         main = make_repo(tmp_path)

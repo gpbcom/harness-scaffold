@@ -1,0 +1,202 @@
+{
+  "expansions": [
+    {
+      "entry": "t/a.py",
+      "expanded": [
+        "t/a.py"
+      ]
+    },
+    {
+      "entry": "t/{a,b}.py",
+      "expanded": [
+        "t/a.py",
+        "t/b.py"
+      ]
+    },
+    {
+      "entry": "{a,b}/{c,d}",
+      "expanded": [
+        "a/c",
+        "a/d",
+        "b/c",
+        "b/d"
+      ]
+    },
+    {
+      "entry": "a/{b,c{1,2}}/d",
+      "expanded": [
+        "a/b/d",
+        "a/c1/d",
+        "a/c2/d"
+      ]
+    },
+    {
+      "entry": "a{,.py}",
+      "expanded": [
+        "a",
+        "a.py"
+      ]
+    },
+    {
+      "entry": "a/{b",
+      "expanded": [
+        "a/{b"
+      ]
+    },
+    {
+      "entry": "a/{b}",
+      "expanded": [
+        "a/{b}"
+      ]
+    },
+    {
+      "entry": "./t/a.py",
+      "expanded": [
+        "t/a.py"
+      ]
+    },
+    {
+      "entry": "",
+      "expanded": [
+        ""
+      ]
+    }
+  ],
+  "coverings": [
+    {
+      "entry": "t/a.py",
+      "path": "t/a.py",
+      "covers": true
+    },
+    {
+      "entry": "t/a.py",
+      "path": "t/b.py",
+      "covers": false
+    },
+    {
+      "entry": "t",
+      "path": "t/a.py",
+      "covers": true
+    },
+    {
+      "entry": "t/",
+      "path": "t/a.py",
+      "covers": true
+    },
+    {
+      "entry": "t/x",
+      "path": "t/xy/a.py",
+      "covers": false
+    },
+    {
+      "entry": "t/x",
+      "path": "t/x/a.py",
+      "covers": true
+    },
+    {
+      "entry": "t/*.py",
+      "path": "t/a.py",
+      "covers": true
+    },
+    {
+      "entry": "t/*.py",
+      "path": "t/b/a.py",
+      "covers": false
+    },
+    {
+      "entry": "t/**/b.py",
+      "path": "t/b.py",
+      "covers": true
+    },
+    {
+      "entry": "t/**/b.py",
+      "path": "t/x/y/b.py",
+      "covers": true
+    },
+    {
+      "entry": "t/**/b.py",
+      "path": "t/x/c.py",
+      "covers": false
+    },
+    {
+      "entry": "t/?.py",
+      "path": "t/a.py",
+      "covers": true
+    },
+    {
+      "entry": "t/?.py",
+      "path": "t/ab.py",
+      "covers": false
+    },
+    {
+      "entry": "t/{a,b}*.py",
+      "path": "t/bx.py",
+      "covers": true
+    },
+    {
+      "entry": "t/{a,b}*.py",
+      "path": "t/cx.py",
+      "covers": false
+    },
+    {
+      "entry": "t/*/",
+      "path": "t/a/b.py",
+      "covers": true
+    },
+    {
+      "entry": "t/*",
+      "path": "t/b/c.py",
+      "covers": true
+    },
+    {
+      "entry": "t/[a].py",
+      "path": "t/[a].py",
+      "covers": true
+    },
+    {
+      "entry": "t/[a].py",
+      "path": "t/a.py",
+      "covers": false
+    },
+    {
+      "entry": "t/[a]?.py",
+      "path": "t/[a]x.py",
+      "covers": true
+    },
+    {
+      "entry": "t/[a]?.py",
+      "path": "t/ax.py",
+      "covers": false
+    },
+    {
+      "entry": "",
+      "path": "t/a.py",
+      "covers": false
+    },
+    {
+      "entry": "",
+      "path": "",
+      "covers": false
+    },
+    {
+      "entry": "t/a.py",
+      "path": "./t/a.py",
+      "covers": true
+    },
+    {
+      "entry": "t/a",
+      "path": "t/a/",
+      "covers": true
+    },
+    {
+      "entry": "pyproject.toml",
+      "path": "pyproject.toml",
+      "covers": true
+    },
+    {
+      "entry": "pyproject.toml",
+      "path": "x/pyproject.toml",
+      "covers": false
+    }
+  ]
+}

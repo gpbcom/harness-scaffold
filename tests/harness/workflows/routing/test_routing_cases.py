@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Dict, List, Optional
+
+import pytest
+from pydantic import JsonValue
+
+from tests.harness.workflows.routing.helpers import ROUTING_CONSTANTS, ROUTING_FUNCTIONS, ROUTING_TASKS, run_js
+
+A = "tests/harness/x/test_a.py"
+C = "tests/harness/x/test_c.py"
+Y = ".claude/scripts/bootstrap_harness/y"
+PROBLEM = "It breaks."
+TWO = f"{C} and {Y}/z.py break one-class-per-file"
+
+
+def item(file: str, owner: str, problem: str = PROBLEM) -> Dict[str, str]:
+    return {"file": file, "owner": owner, "problem": problem}
+
+
+def outcome(
+    sent: Optional[List[Dict[str, str]]] = None,
+    kept: Optional[List[Dict[str, str]]] = None,
+    own: Optional[List[str]] = None,
+    unowned: Optional[List[str]] = None,
+) -> Dict[str, JsonValue]:
+    return {"sent": sent or [], "kept": kept or [], "own": own or [], "unowned": unowned or []}
+
+
+def route(tmp_path: Path, blocker: Dict[str, str], by: str, wave: int) -> JsonValue:
+    blocked = next(task for task in ROUTING_TASKS if task["id"] == by)
+    expression = f"routeBlocker({json.dumps(blocker)}, {json.dumps(blocked)}, {wave})"
+    return run_js(tmp_path, ROUTING_FUNCTIONS, ROUTING_CONSTANTS, ROUTING_TASKS, expression)
+
+
+CASES = [
+    pytest.param(A, PROBLEM, "K02", 1, outcome(sent=[item(A, "K01")]), id="a plain file"),
+    pytest.param(
+        "tests/harness/x/test_b.py",
+        PROBLEM,
+        "K02",
+        1,
+        outcome(sent=[item("tests/harness/x/test_b.py", "K01")]),
+        id="a brace group",
+    ),
+    pytest.param(
+        f"{Y}/deep/z.py",
+        PROBLEM,
+        "K04",
+        2,
+        outcome(sent=[item(f"{Y}/deep/z.py", "K03")]),
+        id="a double star glob",
+    ),
+    pytest.param("pyproject.toml", PROBLEM, "K04", 2, outcome(sent=[item("pyproject.toml", "K02")]), id="a root file"),
+    pytest.param(
+        ".claude/scripts/bootstrap_harness/x/z.py",
+        PROBLEM,
+        "K01",
+        0,
+        outcome(kept=[item(".claude/scripts/bootstrap_harness/x/z.py", "K02")]),
+        id="a folder entry whose owner has not run",
+    ),
+    pytest.param(
+        "ruff check",
+        f"{A}:3:1: F401 imported but unused",
+        "K02",
+        1,
+        outcome(sent=[item(A, "K01", f"{A}:3:1: F401 imported but unused")]),
+        id="a check naming one file",
+    ),
+    pytest.param(
+        "tests/conventions",
+        TWO,
+        "K04",
+        2,
+        outcome(sent=[item(C, "K01", TWO), item(f"{Y}/z.py", "K03", TWO)]),
+        id="a check naming two files",
+    ),
+    pytest.param(A, PROBLEM, "K01", 1, outcome(own=[A]), id="a file of the blocked task"),
+    pytest.param(
+        ".github/workflows/x.yml",
+        PROBLEM,
+        "K02",
+        1,
+        outcome(unowned=[".github/workflows/x.yml"]),
+        id="a file no task owns",
+    ),
+    pytest.param(
+        f"['/tmp/clean/{A}:49", PROBLEM, "K02", 1, outcome(sent=[item(A, "K01")]), id="a quoted absolute path"
+    ),
+    pytest.param(
+        "tests/harness/x/test_a",
+        "fails",
+        "K02",
+        1,
+        outcome(sent=[item("tests/harness/x/test_a", "K01", "fails")]),
+        id="a Python file without its extension",
+    ),
+    pytest.param("uv.lock", PROBLEM, "K01", 0, outcome(kept=[item("uv.lock", "K02")]), id="a lock file not yet run"),
+]
+
+
+class TestRoutingCases:
+    @pytest.mark.parametrize(("file", "problem", "by", "wave", "expected"), CASES)
+    def test_a_blocker_goes_to_the_owner_of_its_file(
+        self, tmp_path: Path, file: str, problem: str, by: str, wave: int, expected: Dict[str, JsonValue]
+    ) -> None:
+        assert route(tmp_path, {"file": file, "problem": problem}, by, wave) == expected
+
+    def test_a_blocker_naming_no_path_is_unowned_under_its_normalised_name(self, tmp_path: Path) -> None:
+        found = route(tmp_path, {"file": "./nothing", "problem": "It fails."}, "K02", 1)
+        assert found == outcome(unowned=["nothing"])

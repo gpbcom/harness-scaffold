@@ -10,6 +10,7 @@ from typing import ClassVar, List, Optional, Set, Tuple
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.plans.models.exceptions import SEPlanError
 from bootstrap_harness.plans.models.path_reference import PathReference
+from bootstrap_harness.plans.paths.plan_file_globs import PlanFileGlobs
 from bootstrap_harness.plans.paths.plan_path_references import PlanPathReferences
 from bootstrap_harness.plans.paths.repository_paths import RepositoryPaths
 from bootstrap_harness.plans.rendering.plan_reader import PlanReader
@@ -35,6 +36,7 @@ class StalePlanPaths:
         reader (PlanReader): Reads the task graph.
         references (PlanPathReferences): Reads the paths a task cites.
         states (TicketStates): Reads the tasks already integrated.
+        globs (PlanFileGlobs): Expands the brace groups of a task's files and tells what a glob covers.
         logger (Logger): Logger instance.
 
     Notes:
@@ -49,6 +51,9 @@ class StalePlanPaths:
         4. A ``README.md`` or a ``.graphify/`` graph a task owns for a folder that is not in the tree and in which no
            task builds anything: the description of code nobody writes.
 
+        - A task's ``files`` are read through ``PlanFileGlobs``: a brace group is expanded, and a path that a glob of
+          the files covers is planned, so it is no stale path (REQ-T06-10). A plan with no glob and no brace is read
+          as before (D47).
         - **It runs at the gate only, never when the plan is approved**: at approval the prerequisites' paths
           legitimately do not exist yet.
         - The tasks already integrated (TKT-11) are not read again: their work is in the tree, and a path they
@@ -81,6 +86,7 @@ class StalePlanPaths:
         reader: Optional[PlanReader] = None,
         references: Optional[PlanPathReferences] = None,
         states: Optional[TicketStates] = None,
+        globs: Optional[PlanFileGlobs] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the check.
@@ -89,11 +95,13 @@ class StalePlanPaths:
             reader (Optional[PlanReader]): Reads the task graph. Defaults to a new one.
             references (Optional[PlanPathReferences]): Reads the paths a task cites. Defaults to a new one.
             states (Optional[TicketStates]): Reads the tasks already integrated. Defaults to a new one.
+            globs (Optional[PlanFileGlobs]): Reads the globs of a task's files. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         self.reader = reader if reader else PlanReader()
         self.references = references if references else PlanPathReferences()
         self.states = states if states else TicketStates()
+        self.globs = globs if globs else PlanFileGlobs()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -113,7 +121,13 @@ class StalePlanPaths:
         if not isinstance(files, list):
             self.logger.debug("Task %s lists no files.", task.get("id", "?"))
             return []
-        entries = [name.strip().rstrip("/") for name in files if isinstance(name, str) and name.strip().rstrip("/")]
+        entries = [
+            expanded.strip().rstrip("/")
+            for name in files
+            if isinstance(name, str)
+            for expanded in self.globs.expand(name.strip())
+            if expanded.strip().rstrip("/")
+        ]
         self.logger.debug("Task %s owns %d paths.", task.get("id", "?"), len(entries))
         return entries
 
@@ -175,6 +189,9 @@ class StalePlanPaths:
             bool: ``True`` when a task of the plan creates it.
         """
         for entry in entries:
+            if self.globs.covers(entry, path):
+                self.logger.debug("%s is planned: a glob of a task covers it.", path)
+                return True
             for tail in self._tails(entry):
                 if tail == path or path.startswith(tail + "/"):
                     self.logger.debug("%s is planned: a task owns it.", path)

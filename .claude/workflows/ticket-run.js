@@ -294,11 +294,63 @@ function workerPrompt(t, extra) {
     `(again after any later change), and report your decisions (choice, alternatives, trade-off, file:line) for IMPLEMENTATION.md.`
 }
 
+// REQ-T06-10 (criterion 8): a problem kept for an owner that has not run yet waits here, and is added to that task's
+// worker prompt when it runs, so that it fixes the problem as part of its own work instead of being asked twice.
+const waiting = []
+function keepWaiting(kept) {
+  for (const k of kept) {
+    if (!waiting.some(x => x.file === k.file && x.owner === k.owner && x.problem === k.problem)) waiting.push(k)
+  }
+}
+function waitingFor(task) {
+  const mine = waiting.filter(x => x.owner === task.id)
+  if (!mine.length) return ''
+  for (const x of mine) waiting.splice(waiting.indexOf(x), 1)
+  return `Earlier tasks reported these problems in your files, fix them as part of your work: ` +
+    mine.map(x => `${x.file}${x.problem ? ` (${x.problem})` : ''}`).join(' | ')
+}
+// REQ-T06-11 (bootstrap harness only, D34): an agent that ends without its result (its turns or its context ran out, and
+// agent() returned an error text or nothing) is retried once, with its earlier work and the cause named; a second empty
+// reply makes the task failed, never read as a pass. D47: an agent that returns its result is never retried.
+const END_CAUSES = { turns: 'turn limit', context: 'out of context', unknown: 'turn limit or out of context, not told apart' }
+function endCauseOf(reply) {
+  if (reply && typeof reply === 'object' && typeof reply.status === 'string') return ''
+  const text = typeof reply === 'string' ? reply : reply instanceof Error ? String(reply.message) : (JSON.stringify(reply) || '')
+  if (/max[_ ]?turns|turn/i.test(text)) return END_CAUSES.turns
+  if (/context|too long|token/i.test(text)) return END_CAUSES.context
+  return END_CAUSES.unknown
+}
+function earlierWorkOf(reply, cause) {
+  const notes = typeof reply === 'string' && reply ? ` Its notes: ${reply.slice(0, 2000)}` : ''
+  return `Your first attempt ended without its result (${cause}). Its hand-off, if it made one, is pending under ` +
+    `"$(git rev-parse --git-common-dir)/erp/${ID}/pending/", named after the task: apply it with git apply before going on, ` +
+    `then hand off again with ticket_tree.py handoff.${notes}`
+}
+function failedResult(cause) {
+  return { status: 'failed', worktree: '', files_changed: [], checks: [], assumptions: [], decisions: [], blocked_by: [], note: `ended without its result twice (${cause})` }
+}
+// Runs one worker or worktree fixer; at most one retry for having no result. Returns { result, cause }.
+async function askOnce(t, prompt, options, retryLabel) {
+  const first = await agent(prompt(''), options)
+  const cause = endCauseOf(first)
+  if (!cause) return { result: first, cause }
+  log(`${t.id} ended without its result (${cause}): retried once with its earlier work (REQ-T06-11)`)
+  note(`${t.id} ended without its result (${cause}): retried once with its earlier work`, 'workflow', '🔄')
+  const second = await agent(prompt(earlierWorkOf(first, cause)), { ...options, label: retryLabel })
+  if (!endCauseOf(second)) return { result: second, cause }
+  log(`${t.id} ended without its result twice (${cause}): failed, never read as a pass (REQ-T06-11)`)
+  note(`${t.id} ended without its result twice (${cause}): failed`, 'workflow', '❌')
+  return { result: failedResult(cause), cause }
+}
 async function runTasks(tasks, phaseName, extra) {
-  return limited(tasks, MAX_PARALLEL, t =>
-    agent(workerPrompt(t, extra), {
+  return limited(tasks, MAX_PARALLEL, async t => {
+    const more = waitingFor(t)
+    const base = more ? (extra ? `${extra}\n${more}` : more) : extra
+    const ran = await askOnce(t, earlier => workerPrompt(t, [base, earlier].filter(Boolean).join('\n')), {
       agentType: t.agent, isolation: 'worktree', schema: RESULT, phase: phaseName, label: `${t.id} ${t.agent}`,
-    }).then(r => ({ task: t, result: r })))
+    }, `${t.id} ${t.agent} (retry)`)
+    return { task: t, result: ran.result, cause: ran.cause }
+  })
 }
 
 // LV-P0-05: ticket_tree.py integrate applies the hand-offs deterministically, and in P0 the sonnet integrator only ran
@@ -471,7 +523,8 @@ function agentFor(f) {
 // The paths named in a finding's file field, which may list several: "a/b.yaml:4 (also :9) and c/d.tpl:3, e/f".
 // Bare file names ("service.yaml") are left out: they belong to the path before them, whose owner is already found.
 function pathsOf(item) {
-  return String(item.file || '').split(/[\s,;()]+/).map(normalise).filter(f => f.includes('/'))
+  // REQ-T06-10 (criterion 3): a root file ("pyproject.toml") a task lists exactly is a path too.
+  return String(item.file || '').split(/[\s,;()]+/).map(normalise).filter(f => f.includes('/') || tasks.some(t => t.files.includes(f)))
 }
 // Every task that owns the finding: the owners of each path it names, plus the tasks the reviewer names in its rule
 // ("Owners: K21 and K22"). A finding that spans two tasks goes to both, each fixing its own files; sending it to the
@@ -505,7 +558,7 @@ function ownersOf(item) {
   const files = pathsOf(item)
   for (const f of files) {
     const dir = f.replace(/\/$/, '') + '/'
-    tasks.filter(t => t.files.some(x => x === f || x.endsWith('/' + f) || f.endsWith('/' + x) || x.startsWith(dir) || pythonFileOf(f, x))).forEach(add)
+    tasks.filter(t => t.files.some(x => x === f || x.endsWith('/' + f) || f.endsWith('/' + x) || x.startsWith(dir) || pythonFileOf(f, x) || globCovers(x, f))).forEach(add)
   }
   byId(String(item.check || '').match(/\bK\d{2}\b/g) || []).forEach(add)
   if (!owners.length) byId(String(item.detail || '').match(/\bK\d{2}\b/g) || []).forEach(add)
@@ -513,6 +566,92 @@ function ownersOf(item) {
   const f = files[0] || normalise(item.file) || 'unknown'
   if (!namesAFile(f)) return []
   return [{ id: `FIX-${f}`, title: `Fix ${f}`, agent: agentFor(f), files: files.length ? files : [f], brief: '', done_when: 'the verifier passes' }]
+}
+// REQ-T06-10 (criteria 1 and 2): the files of a task are globs ("a/{b,c}.py", "a/**/*.py"), read as PlanFileGlobs reads them
+// (tests/harness/plan_paths/globs/glob-readings.json holds both to the same cases). Groups are expanded left to right,
+// nested ones too; a group with no comma or no closing brace is kept as written.
+function expandBraces(entry) {
+  const text = String(entry || '').trim().replace(/^\.\//, '')
+  const open = text.indexOf('{')
+  if (open < 0) return [text]
+  let depth = 0
+  let close = -1
+  const cuts = []
+  for (let i = open; i < text.length && close < 0; i++) {
+    if (text[i] === '{') depth++
+    else if (text[i] === '}') { depth--; if (depth === 0) close = i }
+    else if (text[i] === ',' && depth === 1) cuts.push(i)
+  }
+  if (close < 0) return [text]
+  const tails = expandBraces(text.slice(close + 1))
+  const head = text.slice(0, open)
+  if (!cuts.length) return [...new Set(tails.map(t => text.slice(0, close + 1) + t))]
+  const bounds = [open, ...cuts, close]
+  const out = []
+  for (let k = 0; k + 1 < bounds.length; k++) {
+    for (const alt of expandBraces(text.slice(bounds[k] + 1, bounds[k + 1]))) {
+      for (const t of tails) out.push(head + alt + t)
+    }
+  }
+  return [...new Set(out)]
+}
+function globCovers(entry, path) {
+  const target = String(path || '').trim().replace(/^\.\//, '').replace(/\/$/, '')
+  const parts = target.split('/')
+  const matches = (pattern, pi, si) => {
+    if (pi === pattern.length) return true
+    if (pattern[pi] === '**') {
+      for (let k = si; k <= parts.length; k++) if (matches(pattern, pi + 1, k)) return true
+      return false
+    }
+    if (si >= parts.length) return false
+    const re = new RegExp('^' + pattern[pi].replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]') + '$')
+    return re.test(parts[si]) && matches(pattern, pi + 1, si + 1)
+  }
+  return expandBraces(entry).some(form => {
+    const p = form.replace(/\/$/, '')
+    if (!/[*?]/.test(p)) return p !== '' && (p === target || target.startsWith(p + '/'))
+    return p !== '' && target !== '' && matches(p.split('/'), 0, 0)
+  })
+}
+// REQ-T06-10 (criterion 7): the paths a check's problem text names ("a/b.py:3:1: F401 ...") when the blocker's file names
+// a check ("ruff check"), and a root file a task lists exactly. Only paths a task of the plan owns are kept.
+function planFilesIn(text) {
+  const found = []
+  for (const word of String(text || '').match(/[\w.\/-]+/g) || []) {
+    const p = word.includes('/') ? normalise(word) : word
+    if (!p.includes('/') && !tasks.some(t => t.files.includes(p))) continue
+    if (!found.includes(p) && ownersOf({ file: p }).some(o => Number.isInteger(o.wave))) found.push(p)
+  }
+  return found
+}
+// REQ-T06-10 (criteria 1, 2, 3, 7, 9): one blocker, routed path by path. A path a file of the blocked task covers is its
+// own (nothing to send); otherwise it goes to each task of the plan that owns it, now when that task has run (wave <=
+// the last wave run) and kept for it when it has not; a path no task owns is unowned (today's adopt or plan change).
+function routeBlocker(blocker, by, wave) {
+  const named = pathsOf({ file: blocker.file }).filter(p => namesAFile(p) || tasks.some(t => t.files.includes(p)))
+  const paths = named.length ? named : planFilesIn(blocker.problem)
+  if (!paths.length) paths.push(normalise(blocker.file).replace(/^(\.\/)+/, '') || String(blocker.file))
+  const routed = { sent: [], kept: [], own: [], unowned: [] }
+  const problem = String(blocker.problem || '')
+  for (const path of paths) {
+    if ((by.files || []).some(x => globCovers(x, path))) { routed.own.push(path); continue }
+    const owners = ownersOf({ file: path }).filter(o => o.id !== by.id && Number.isInteger(o.wave))
+    if (!owners.length) { routed.unowned.push(path); continue }
+    for (const o of owners) (o.wave <= wave ? routed.sent : routed.kept).push({ file: path, owner: o.id, problem })
+  }
+  return routed
+}
+// REQ-T06-10 (criterion 9): a fixer blocked only by its own files did its work: the file it names is its to change.
+function ownOnly(r) {
+  const b = (r.result && r.result.status === 'blocked' && r.result.blocked_by) || []
+  if (!b.length) return r
+  const routed = b.map(x => routeBlocker(x, r.task, r.task.wave))
+  if (!routed.every(x => x.own.length && !x.sent.length && !x.kept.length && !x.unowned.length)) return r
+  const files = routed.flatMap(x => x.own).join(', ')
+  log(`${r.task.id}: blocked only by its own files (${files}), counted as done (REQ-T06-10)`)
+  note(`${r.task.id}: blocked only by its own files, counted as done`, 'workers', '✅')
+  return { ...r, result: { ...r.result, status: 'done' } }
 }
 // L-45: a failure of the checks names every offending file it can (a convention test lists them all: "assert not
 // ['a/b.py:49 ...', 'c/d.py:93 ...']"), and the verifier once returned five offenders as one failure, its file the first
@@ -582,14 +721,19 @@ function groupFixes(items) {
 // K05 blocked three rounds in a row by K01's stale test). Each such file goes, in the same round, to its owner, and the
 // blocked fixer is retried once with its original items. A file no task of the plan owns is not sent (L-44).
 function blockersOf(fixed) {
-  return fixed.filter(r => r.result && r.result.status === 'blocked').flatMap(r => (r.result.blocked_by || [])
-    .map(b => ({ file: b.file, check: 'blocked', detail: `${b.problem} (reported by ${r.task.id}, which it blocks)`, by: r.task }))
-    .filter(b => ownersOf(b).every(o => Number.isInteger(o.wave) && !o.files.some(f => r.task.files.includes(f)))))
+  // REQ-T06-10 (criteria 1, 2, 3, 8): each blocked_by entry is routed path by path (every task has run by now): a path an
+  // owner has run goes to it, one it has not run is kept for it, and the blocked task's own files and unowned ones are not sent.
+  return fixed.filter(r => r.result && r.result.status === 'blocked').flatMap(r => (r.result.blocked_by || []).flatMap(b => {
+    const routed = routeBlocker(b, r.task, waveCount)
+    keepWaiting(routed.kept)
+    return routed.sent.map(s => ({ file: s.file, check: 'blocked', detail: `${s.problem} (reported by ${r.task.id}, which it blocks)`, by: r.task }))
+  }))
 }
 async function fixRound(items, label) {
   const groups = groupFixes(items)
   log(`${label}: ${items.length} problem(s) sent to ${groups.length} fixer(s): ${groups.map(g => g.task.id).join(', ')}`)
-  const results = await runFixers(groups, label)
+  // REQ-T06-10 (criterion 9): a fixer blocked only by its own files is counted as done before it is integrated.
+  const results = (await runFixers(groups, label)).map(ownOnly)
   const handed = results.filter(r => !r.direct)
   collect(handed)
   await integrate(handed, label)
@@ -630,9 +774,11 @@ async function runFixers(groups, label) {
         agentType: g.task.agent, phase: label, label: `${g.task.id} ${g.task.agent} (fix)`,
       }).then(r => ({ task: g.task, result: r ? { status: 'done', blocked_by: [], assumptions: [], decisions: [] } : null, direct: true }))
     }
-    return agent(workerPrompt(g.task, `Fix only these problems, within your files: ${JSON.stringify(g.items)}\n${FIX_NEW_FILES}`), {
+    // REQ-T06-11: a worktree fixer that ends without its result is retried once, as a worker is.
+    const fix = `Fix only these problems, within your files: ${JSON.stringify(g.items)}\n${FIX_NEW_FILES}`
+    return askOnce(g.task, earlier => workerPrompt(g.task, [fix, earlier].filter(Boolean).join('\n')), {
       agentType: g.task.agent, isolation: 'worktree', schema: RESULT, phase: label, label: `${g.task.id} ${g.task.agent} (fix)`,
-    }).then(r => ({ task: g.task, result: r }))
+    }, `${g.task.id} ${g.task.agent} (fix retry)`).then(ran => ({ task: g.task, result: ran.result }))
   })
 }
 
@@ -764,11 +910,12 @@ function collect(results) {
 // not wrong (TKT-19). It counts as done instead of stopping the ticket.
 function laterOnly(r, w) {
   const b = (r.result && r.result.status === 'blocked' && r.result.blocked_by) || []
-  const later = b.length > 0 && b.every(x => {
-    const o = ownersOf({ file: x.file })
-    return o.length > 0 && o.every(t => Number.isInteger(t.wave) && t.wave > w)
-  })
+  // REQ-T06-10 (criteria 1, 8): each entry is routed path by path; the task counts as done when nothing is sent or unowned
+  // and its problems are kept for owners of later waves, which fix them when they run.
+  const routed = b.map(x => routeBlocker(x, r.task, w))
+  const later = b.length > 0 && routed.every(x => x.kept.length > 0 && !x.sent.length && !x.unowned.length)
   if (!later) return r
+  routed.forEach(x => keepWaiting(x.kept))
   log(`${r.task.id}: blocked only by files of later waves (${b.map(x => x.file).join(', ')}), counted as done (L-37)`)
   note(`${r.task.id}: blocked only by files later waves write, counted as done`, 'workers', '✅')
   return { task: r.task, result: { ...r.result, status: 'done' } }
@@ -778,8 +925,9 @@ function laterOnly(r, w) {
 // nothing). Each such file, with the task it blocks and the worker's problem, stops the run for a plan change (TKT-11).
 function unownedBlockers(r) {
   const b = (r.result && r.result.status === 'blocked' && r.result.blocked_by) || []
-  return b.filter(x => !ownersOf({ file: x.file }).some(t => Number.isInteger(t.wave)))
-    .map(x => ({ task: r.task.id, file: normalise(x.file) || String(x.file), problem: String(x.problem || '').trim() }))
+  // REQ-T06-10 (criterion 7): a path of the blocker that no task owns, found as routeBlocker reads the blocker.
+  return b.flatMap(x => routeBlocker(x, r.task, r.task.wave).unowned
+    .map(file => ({ task: r.task.id, file, problem: String(x.problem || '').trim() })))
 }
 for (let w = 1; w <= waveCount; w++) {
   const waveTasks = tasks.filter(t => t.wave === w && !alreadyDone.has(t.id))
@@ -792,18 +940,23 @@ for (let w = 1; w <= waveCount; w++) {
     log(`Wave ${w}: ${unowned.length} blocking file(s) no task of the plan owns, ${[...held].join(', ')} not retried (L-44): ${unowned.map(u => u.file).join(', ')}`)
     unowned.forEach(u => note(`Wave ${w}: ${u.file} blocks ${u.task} and no task of the plan owns it, plan change needed`, 'workflow', '⛔'))
   }
-  const retry = results.filter(r => (!r.result || r.result.status !== 'done') && !held.has(r.task.id))
+  // REQ-T06-11: an entry that ended twice without its result (cause set, status failed) is never retried again.
+  const retry = results.filter(r => (!r.result || r.result.status !== 'done') && !held.has(r.task.id) && !(r.cause && r.result && r.result.status === 'failed'))
   if (retry.length) {
     // TKT-19: a task blocked by another task's file (most often a wrong test of wave 1) cannot fix it itself. Its owner
     // fixes it first and the fix is integrated, so that the retry starts from the corrected file instead of failing
     // the same way. The blocked task is never named in check, so that ownersOf does not send the problem back to it.
     // Only files of tasks of earlier waves are sent: a file a later wave writes is not wrong yet, only missing.
-    const reported = retry.flatMap(r => ((r.result && r.result.blocked_by) || []).map(b => ({
-      file: b.file, check: 'a file that stops another task', detail: `${b.problem} (reported by the task that it blocks)`,
+    // REQ-T06-10 (criteria 1, 2, 8): each reported blocker is routed path by path with wave w - 1; a problem kept for an
+    // owner that has not run waits for it.
+    const reported = retry.flatMap(r => ((r.result && r.result.blocked_by) || []).map(b => ({ b, routed: routeBlocker(b, r.task, w - 1) })))
+    const blockers = reported.flatMap(x => x.routed.sent.map(s => ({
+      file: s.file, check: 'a file that stops another task', detail: `${s.problem} (reported by the task that it blocks)`,
     })))
-    const blockers = reported.filter(b => ownersOf(b).every(o => Number.isInteger(o.wave) && o.wave < w))
-    if (reported.length > blockers.length) {
-      log(`Wave ${w}: ${reported.length - blockers.length} reported blocker(s) not sent, because no earlier task owns them: ${reported.filter(b => !blockers.includes(b)).map(b => b.file).join(', ')}`)
+    reported.forEach(x => keepWaiting(x.routed.kept))
+    const notSent = reported.filter(x => !x.routed.sent.length)
+    if (notSent.length) {
+      log(`Wave ${w}: ${notSent.length} reported blocker(s) not sent, because no earlier task owns them: ${notSent.map(x => x.b.file).join(', ')}`)
     }
     if (blockers.length) {
       log(`Wave ${w}: ${blockers.length} file(s) of other tasks block ${retry.length} task(s); their owners fix them before the retry (TKT-19)`)
@@ -814,16 +967,19 @@ for (let w = 1; w <= waveCount; w++) {
     const again = await runTasks(retry.map(r => r.task), 'Waves',
       `A first attempt did not finish: ${retry.map(r => (r.result && r.result.note) || 'no result').join(' | ')}. ` +
       `A failure that comes from a file a later wave of the plan writes does not block you: that file is missing, not wrong. Finish your own work and report done (L-37).`)
-    results = results.filter(r => (r.result && r.result.status === 'done') || held.has(r.task.id)).concat(again.map(r => laterOnly(r, w)))
+    results = results.filter(r => !retry.includes(r)).concat(again.map(r => laterOnly(r, w)))
   }
   collect(results)
   const merged = await integrate(results, 'Waves')
   // L-69: an existing file of another task that a hand-off changed was left out of it and the rest applied (T0.09:
   // K16's fix lost twice with 42 snapshots of K17). Its owner, of this wave or an earlier one, makes the change if its
   // own work needs it; a later wave's task writes that file anyway.
-  const sentBack = ((merged && merged.sent) || []).map(s => ({
+  // REQ-T06-10 (criteria 1, 8): each file left out is routed like a blocker, to the owners that have run (wave <= w).
+  const leftOut = ((merged && merged.sent) || []).map(s => routeBlocker({ file: s.file, problem: s.problem }, { id: '', files: [], wave: w }, w))
+  leftOut.forEach(x => keepWaiting(x.kept))
+  const sentBack = leftOut.flatMap(x => x.sent).map(s => ({
     file: s.file, check: 'a change another task made to this file', detail: s.problem,
-  })).filter(b => ownersOf({ file: b.file }).every(o => Number.isInteger(o.wave) && o.wave <= w))
+  }))
   if (sentBack.length) {
     log(`Wave ${w}: ${sentBack.length} file(s) left out of hand-offs go to their owners (L-69)`)
     await fixRound(sentBack, 'Waves')
@@ -838,11 +994,16 @@ for (let w = 1; w <= waveCount; w++) {
   }
   const refusedAgain = results.filter(r => r.handOffRefused && !held.has(r.task.id))
   if (refusedAgain.length) {
+    // REQ-T06-10 (criteria 1, 8): each refused path is routed with wave w; the owners that have not run keep it.
     const sent = refusedAgain.flatMap(r => r.result.blocked_by
       .filter(b => !given.has(`${r.task.id}\n${normalise(b.file) || String(b.file)}`))
-      .map(b => ({
-        file: b.file, check: 'a file that stops another task', detail: `${b.problem} (needed by the hand-off of ${r.task.id})`,
-      }))).filter(b => ownersOf({ file: b.file }).every(o => Number.isInteger(o.wave) && o.wave <= w))
+      .flatMap(b => {
+        const routed = routeBlocker(b, r.task, w)
+        keepWaiting(routed.kept)
+        return routed.sent.map(s => ({
+          file: s.file, check: 'a file that stops another task', detail: `${s.problem} (needed by the hand-off of ${r.task.id})`,
+        }))
+      }))
     if (sent.length) {
       log(`Wave ${w}: ${sent.length} file(s) of other tasks in refused hand-offs go to their owners before the retry (TKT-19)`)
       await fixRound(sent, 'Waves')

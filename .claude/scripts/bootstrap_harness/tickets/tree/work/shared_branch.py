@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Set, Tuple
 # First-party imports
 from bootstrap_harness.layout.derived_files import DerivedFiles
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.tickets.tree.finish.lock_rebuilder import LockRebuilder
 from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
@@ -38,6 +39,8 @@ class SharedBranch:
           changed it (then it conflicts), with the bytecode of a removed Python file and the folders left empty: the
           old paths of the files #942 moved, and the ``__pycache__`` folders of deleted sources, stayed behind and
           confused the hooks, the scanners and later runs.
+        - **A lock file never conflicts** (``uv.lock``, ``pnpm-lock.yaml``): it is generated, so the target's version
+          wins and ``LockRebuilder`` regenerates it later.
         - **A derived file never conflicts** (D576): ``importers.yaml`` and a container's graph that both ``develop``
           and the checkout changed take ``develop``'s version, then are written again from the checkout once the
           branch has moved (``derived``), since they belong to no ticket.
@@ -250,14 +253,44 @@ class SharedBranch:
             raise SETicketTreeError(f"The main checkout is not on {shared}: there is no shared branch to move.")
         target = self.git.command(home, "rev-parse", self.shared_start(home))[1]
         current = self.git.head(home)
-        if current == target:
-            self.logger.debug("%s is already at %s.", shared, target)
-            return {"moved": False, "head": current}
-        if self.git.command(home, "merge-base", "--is-ancestor", current, target, check=False)[0] != 0:
+        if (
+            current != target
+            and self.git.command(home, "merge-base", "--is-ancestor", current, target, check=False)[0] != 0
+        ):
             self.logger.error("Refused follow-develop: %s holds commits of its own.", shared)
             raise SETicketTreeError(
                 f"{shared} holds commits {develop} does not have yet: let their pull request merge, then run again."
             )
+        return self.move_to(home, target, resolved)
+
+    def move_to(self, home: Path, target: str, resolved: Optional[List[str]] = None) -> JsonTypes.Object:
+        """Move the main checkout to a commit, keeping every running ticket's uncommitted work (TKT-16).
+
+        Args:
+            home (Path): The main checkout, on the shared branch.
+            target (str): The commit sha to move to.
+            resolved (Optional[List[str]]): The files, relative to the checkout, already merged by hand, whose
+                working copy is kept when they conflict.
+
+        Returns:
+            JsonTypes.Object: Whether the branch moved, its head, and, once moved, the files written (``updated``),
+            the files removed (``removed``), the stale bytecode and empty folders removed after them (``cleaned``),
+            the derived files written again (``derived``), the files named resolved whose working copy was kept
+            (``kept``), and the open tickets.
+
+        Raises:
+            SETicketTreeError: When the target and the running tickets changed a file in ways that conflict, or when
+                a file named resolved still holds a conflict marker.
+
+        Notes:
+            - It does no ancestry check: the caller says the target is the right one.
+        """
+        shared = self.homes.SHARED_BRANCH
+        develop = self.git.DEVELOP
+        current = self.git.head(home)
+        if current == target:
+            self.logger.debug("%s is already at %s.", shared, target)
+            return {"moved": False, "head": current}
         upstream = self.trees.changed_names(home, current, target)
         local = set(self.trees.changed_names(home, current, self.trees.snapshot(home)))
         merged: Dict[str, Optional[bytes]] = {}
@@ -265,9 +298,10 @@ class SharedBranch:
         kept: List[str] = []
         named = set(resolved or [])
         containers = self.derived.container_folders(home)
+        locks = {lock for lock, _, _ in LockRebuilder.LOCK_FILES}
         for name in upstream:
             theirs = self.trees.blob(home, target, name)
-            if name not in local or self.derived.is_derived(name, containers):
+            if name not in local or name in locks or self.derived.is_derived(name, containers):
                 merged[name] = theirs
                 continue
             base = self.trees.blob(home, current, name)

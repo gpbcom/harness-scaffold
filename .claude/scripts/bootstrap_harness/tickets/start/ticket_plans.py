@@ -21,6 +21,8 @@ class TicketPlans:
     """What a ticket's documents say: its title, the state of its plan and the files its plan and its tasks change.
 
     Attributes:
+        PLAN_LINE (str): The start of a plan's status line.
+        PUSH_LINE (str): The start of a plan's push line.
         PLAN_APPROVED (str): The line of an approved plan.
         PUSH_AWAITING (str): The start of the line of a push that awaits the person's code review (TKT-18).
         LOCKED_PACKAGES (Dict[str, Tuple[str, ...]]): The package folders of the layout (D438) whose manifest each lock
@@ -39,6 +41,8 @@ class TicketPlans:
         container folder are written again by ``integrate`` and ``finish``, so a plan that names them locks nothing.
     """
 
+    PLAN_LINE: ClassVar[str] = "**Plan:**"
+    PUSH_LINE: ClassVar[str] = "**Push:**"
     PLAN_APPROVED: ClassVar[str] = "**Plan:** 🟢 Approved"
     PUSH_AWAITING: ClassVar[str] = "**Push:** 🟡"
     LOCKED_PACKAGES: ClassVar[Dict[str, Tuple[str, ...]]] = {
@@ -192,12 +196,19 @@ class TicketPlans:
 
         Returns:
             str: ``no_plan``, ``planned``, ``approved``, or ``code_review`` while its push awaits the person's review.
+
+        Notes:
+            **Only the status lines count**: the first line that starts with ``**Plan:**`` and the first that starts
+            with ``**Push:**``. A plan whose tasks quote ``**Plan:** 🟢 Approved``, as one about approvals does, is
+            not approved by that quote.
         """
         self.logger.debug("Plan state: main %s, ticket %s.", main, ticket)
         plan = self.ledger.folder_of(main, ticket) / "PLAN.md"
         if not plan.is_file():
             return "no_plan"
-        text = plan.read_text(encoding="utf-8")
-        if self.PUSH_AWAITING in text:
+        lines = [line.strip() for line in plan.read_text(encoding="utf-8").splitlines()]
+        plan_line = next((line for line in lines if line.startswith(self.PLAN_LINE)), "")
+        push_line = next((line for line in lines if line.startswith(self.PUSH_LINE)), "")
+        if push_line.startswith(self.PUSH_AWAITING):
             return "code_review"
-        return "approved" if self.PLAN_APPROVED in text else "planned"
+        return "approved" if plan_line == self.PLAN_APPROVED else "planned"

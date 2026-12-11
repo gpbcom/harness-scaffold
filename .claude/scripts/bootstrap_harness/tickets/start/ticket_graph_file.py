@@ -62,8 +62,11 @@ class TicketGraphFile:
 
         Returns:
             Set[str]: Its areas, ``*`` for every area.
+
+        Notes:
+            An area written as a list of paths is locked as written, no wider (D48, ``AreaResolver.precise_areas``).
         """
-        return self.areas.areas(str(tickets.get(ticket, {}).get("area", "")), self.areas.known_folders(tickets))
+        return self.areas.precise_areas(str(tickets.get(ticket, {}).get("area", "")), self.areas.known_folders(tickets))
 
     def deps_of(self, tickets: Dict[str, JsonTypes.Object], ticket: str) -> List[str]:
         """Return the prerequisites of a ticket of the graph.

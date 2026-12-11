@@ -17,6 +17,7 @@ class AreaResolver:
 
     Attributes:
         AREA (re.Pattern[str]): A folder of the layout, in a text.
+        PATH (re.Pattern[str]): One path of the repository, a file or a folder, as an item of a list of areas.
         paths (RoadmapPaths): Where the roadmap and the repository are.
         default_names (Optional[Dict[str, str]]): The bare names the roadmap's own graph gives, read once.
         logger (Logger): Logger instance.
@@ -42,6 +43,7 @@ class AreaResolver:
         r"|src/hscaffold/[\w-]+|src/hscaffold|packaging|assets"
         r")(?![\w-])"
     )
+    PATH: ClassVar[re.Pattern[str]] = re.compile(r"\.?[\w-][\w.-]*(?:/[\w.-]+)*")
 
     def __init__(self, paths: Optional[RoadmapPaths] = None, logger: Optional[Logger] = None) -> None:
         """Create the resolver.
@@ -125,3 +127,28 @@ class AreaResolver:
         if not found or "any " in text or "every service" in text:
             return {"*"}
         return found
+
+    def precise_areas(self, text: str, known: Optional[Dict[str, str]] = None) -> Set[str]:
+        """Return the paths a ticket changes as the text writes them, or its areas when the text is not a list of paths.
+
+        Args:
+            text (str): The areas as the graph writes them: paths separated by commas, or words.
+            known (Optional[Dict[str, str]]): The bare names to look for in words. Defaults to the roadmap's own.
+
+        Returns:
+            Set[str]: Each path, a file or a folder, without its trailing ``/``; else what ``areas`` gives.
+
+        Notes:
+            - **The start rule locks what a ticket names, no wider** (D48): two tickets that change
+              ``.claude/scripts/bootstrap_harness/throttle/`` and ``.claude/scripts/bootstrap_harness/github/board/``
+              share no area, where ``areas`` gives both ``.claude``. A folder still overlaps the paths below it.
+            - A text holding a word, or a path outside the layout (one ``areas`` locks every area for), is read by
+              ``areas``, so prose and old areas keep their meaning.
+        """
+        items = [item.strip().strip("`").strip().removeprefix("./") for item in text.split(",")]
+        paths = [item.rstrip("/") for item in items if item]
+        precise = bool(paths) and all(
+            self.PATH.fullmatch(path) is not None and self.areas(path, {}) != {"*"} for path in paths
+        )
+        self.logger.debug("Areas of %r read %s.", text, "as its paths" if precise else "as layout folders")
+        return set(paths) if precise else self.areas(text, known)

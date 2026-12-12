@@ -15,15 +15,17 @@
   Codex, Cursor, Gemini or any other tool must pass before the harness trusts it, the <b>language packs</b>, one set
   of checks that a pack for Python, TypeScript or any other language must pass before the engine uses it, and the
   <b>Git host adapters</b>, one set of checks that an adapter for GitHub, GitLab, Bitbucket or any other host must pass
-  before the harness uses it. The <b>key words</b> are in bold.
+  before the harness uses it, and the <b>project-management adapters</b>, one set of checks that an adapter for GitHub
+  Projects, GitLab, Jira or any other board must pass before the harness uses it. The <b>key words</b> are in bold.
 </p>
 
 > [!NOTE]
 > **Status:** the AI coding tool contract suite exists, built by ticket `T1.05` (`ai_adapters/`). The language pack
 > contract suite exists too, built by ticket `T2.01` (`language_packs/`). The interview skill contract, built by
 > ticket `T2.11` (`interview_skills/`), checks the `interview` skill that each AI coding tool receives. The Git host
-> contract suite, built by ticket `T4.02` (`git_hosts/`), checks every Git host adapter. The other kinds of adapter come
-> with their phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
+> contract suite, built by ticket `T4.02` (`git_hosts/`), checks every Git host adapter. The project-management
+> contract suite, built by ticket `T4.08` (`pm_adapters/`), checks every project-management adapter. The other kinds of
+> adapter come with their phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -42,9 +44,11 @@
 that lets the harness drive one AI coding tool or one Git host, and a language pack is the piece that teaches the engine
 one language. Every AI coding tool adapter subclasses `AiToolAdapter`
 ([`ai_tool.py`](../../src/hscaffold/adapters/ai/ai_tool.py)), every Git host adapter subclasses `GitHostAdapter`
-([`git_host.py`](../../src/hscaffold/adapters/git/git_host.py)), and every pack subclasses `LanguagePack`
+([`git_host.py`](../../src/hscaffold/adapters/git/git_host.py)), every project-management adapter subclasses
+`ProjectToolAdapter` ([`project_tool.py`](../../src/hscaffold/adapters/pm/project_tool.py)), and every pack subclasses
+`LanguagePack`
 ([`language_pack.py`](../../src/hscaffold/packs/language_pack.py)). The contract suite runs the same checks on each of
-them, so a new tool, host or language is accepted by the same rules as the others. The suite is run by the test runner
+them, so a new tool, host, board or language is accepted by the same rules as the others. The suite is run by the test runner
 only: it is not shipped in the engine. It sits beside the tests of the packages it checks, and it imports the engine but
 never the other way round.
 
@@ -68,6 +72,12 @@ never the other way round.
 | The interview is a skill of the AI coding tool, not a program | [D30](../../docs/specs/06-decisions/product/d30-requirements-interview-skill.md) |
 | One question at a time, with the recommended option first | [BR-F11-04](../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md) |
 | Only the person answers: a proposal stays a proposal until chosen | [BR-F11-03](../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md) |
+| One interface for every project-management tool | [REQ-T04-01](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md) |
+| The project-management adapter interface | [I-T04-01](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md) |
+| No tool is the roadmap: the roadmap stays in files | [REQ-T04-06](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md) |
+| The assignees of the board items | [REQ-T04-07](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) |
+| The project-management tools of the first release | [D6](../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md) |
+| A verified assignee before a ticket is planned or run | [D44](../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md) |
 
 ## 💼 Business logic
 
@@ -123,6 +133,25 @@ checked for every adapter or pack, the fakes included.
   `SELanguagePackToolchainUnknownError`.
 - **A language pack stays in its folders.** Its skeleton and its commands write nothing into the root folder, and every
   target of its skeleton stays inside the folders it was given.
+- **Every project-management operation is present, and a missing one is named.** Each operation of
+  `ProjectToolAdapter.OPERATIONS` is present, callable and not abstract, and a missing one fails naming the adapter.
+- **The interface version is one the contract accepts.** `describe()` gives the adapter's ID and an interface version
+  of the contract (REQ-T04-01, I-T04-01).
+- **Creating one roadmap ID twice gives one item.** The second `create_item` returns the same item, or both calls
+  degrade, and the adapter lists one item for that roadmap ID.
+- **A link is kept, its closest equivalent used, or degraded.** Each kind of link gives an item link of its kind with a
+  tool link, or a degradation.
+- **A move uses the column mapping only.** The item sits in the column of each state in turn, and a transition the tool
+  refuses with `SEProjectToolTransitionError` is accepted, naming the adapter.
+- **A forbidden transition is no crash.** Any other error raised by a move fails the check, naming the state.
+- **The assignee survives a move and a close.** The account assigned is read back, and it is still the same after
+  `move_item` and after `close_item`. An adapter that degrades `assign` must not declare `ASSIGNEES`.
+- **A second claim is refused, naming the claimant.** A second account that takes a claimed item gets
+  `SEProjectToolClaimedError`, naming the adapter, the operation `assign`, and the first account.
+- **One fingerprint gives one issue.** Filing the same fingerprint twice gives one issue, or two degradations.
+- **Every degradation is named, and none hides a declared capability.** A degradation names the adapter and the
+  operation, with a reason and an alternative, and a capability the adapter declares is never reported as degraded
+  (REQ-T05-07 applied to boards, I-T04-01).
 - **A pack that is registered is found by its name.** A pack declared in the `hscaffold.language_packs` group is listed
   and loaded, and a pack missing an operation is refused by the registry, naming that operation (REQ-T01-05, I-T01-03).
 
@@ -164,6 +193,18 @@ flowchart LR
     skill_suite -->|ScopeRender renders| skill_render[interview/SKILL.md per tool and scope]
     skill_render -->|Generation lists| skill_manifest[(Manifest)]
     skill_render -->|Doctor checks| skill_doctor[Doctor: ok, no fault]
+
+    pm_suite[Test classes] --> pm_contract[PmAdapterContract]
+    pm_conftest[conftest.py] -->|parametrises adapter_class| pm_suite
+    pm_registry[(Registry, group hscaffold.pm_tools, ProjectToolAdapter.CONTRACT)] --> pm_conftest
+    pm_fake[FakePmToolAdapter] --> pm_conftest
+    pm_none[NoToolAdapter, entry point none] --> pm_registry
+    pm_forgetful[ForgetfulPmToolAdapter] -.->|refused by the failure tests| pm_contract
+    pm_incomplete[IncompletePmTool] -.->|builds a fake missing one operation| pm_contract
+    pm_registration[test_pm_adapter_registration.py] -->|installs a throw-away package| pm_registry
+    pm_contract -->|checks| pm_adapter[ProjectToolAdapter]
+    pm_fake -->|subclasses| pm_adapter
+    pm_forgetful -->|subclasses| pm_fake
 ```
 
 1. **The adapters under test are collected.** `pytest_generate_tests` in
@@ -212,6 +253,22 @@ flowchart LR
    (`TestInterviewSkill`) renders each scope with `ScopeRender`, keeps the `interview/SKILL.md` files, and checks their
    paths, the manifest written by `Generation`, the `Doctor` diagnosis and the text of the skill. It runs on the real
    templates, with no fake.
+16. **The project-management adapters under test are collected.** `pytest_generate_tests` in
+    [`pm_adapters/conftest.py`](pm_adapters/conftest.py) runs every test that takes `adapter_class` once for
+    `FakePmToolAdapter`, then once for each adapter the `Registry` lists under the `hscaffold.pm_tools` group. The
+    `none` entry point, `NoToolAdapter`, is one of them. Each adapter is built with the column mapping of the fixtures.
+17. **Each project-management check is one method.** [`pm_adapter_contract.py`](pm_adapters/pm_adapter_contract.py)
+    (`PmAdapterContract`) has a `check_*` method per rule, and `check_all` runs them all on a fresh adapter.
+    [`test_pm_adapter_contract.py`](pm_adapters/test_pm_adapter_contract.py) calls each of them on the adapter class.
+    The stand-ins of the failure tests are [`forgetful_pm_tool.py`](pm_adapters/fakes/forgetful_pm_tool.py)
+    (`ForgetfulPmToolAdapter`), a subclass of the fake that breaks each check, and
+    [`incomplete_pm_tool.py`](pm_adapters/fakes/incomplete_pm_tool.py) (`IncompletePmTool`), a builder that lacks one
+    operation given by name. [`test_pm_adapter_contract_failures.py`](pm_adapters/test_pm_adapter_contract_failures.py)
+    checks that each of them fails, naming the operation or the adapter.
+18. **The entry point of a project-management adapter is tested.**
+    [`test_pm_adapter_registration.py`](pm_adapters/test_pm_adapter_registration.py) installs a throw-away package that
+    declares an adapter in the `hscaffold.pm_tools` group, and checks that the registry lists and loads it and that the
+    contract passes. It refuses an adapter missing `assign`, naming it.
 
 ### The fakes
 
@@ -229,6 +286,9 @@ for a test:
 | [`fake_git_host.py`](git_hosts/fakes/fake_git_host.py) (`FakeGitHost`) | The reference Git host. It is complete and in memory, with no network, and it has every capability. Every host is checked against it too. |
 | [`limited_git_host.py`](git_hosts/fakes/limited_git_host.py) (`LimitedGitHost`) | A host that lacks five capabilities (automerge, accounts, workflows, issue forms and branch protection) and degrades each of their operations, so the degradation rule is checked. |
 | [`incomplete_git_host.py`](git_hosts/fakes/incomplete_git_host.py) (`IncompleteGitHost`) | A builder of Git host classes that miss one operation or hook each, so the contract must name the missing one. |
+| [`fake_pm_tool.py`](pm_adapters/fakes/fake_pm_tool.py) (`FakePmToolAdapter`) | The reference project-management adapter. It is in memory, with no network, and it is complete. Every adapter is checked against it too. |
+| [`forgetful_pm_tool.py`](pm_adapters/fakes/forgetful_pm_tool.py) (`ForgetfulPmToolAdapter`) | A broken adapter that the contract must fail on each check, naming the operation. |
+| [`incomplete_pm_tool.py`](pm_adapters/fakes/incomplete_pm_tool.py) (`IncompletePmTool`) | A builder of project-management classes that miss one operation each, so the contract must name the missing one. |
 
 ### Adding an adapter or a pack to the suite
 
@@ -244,14 +304,18 @@ A new adapter or pack joins the suite with no change to the tests:
 3. Run the suite. `conftest.py` parametrises every test over it, so its scopes, paths, capabilities, commands, operations
    and reserved operations are checked the first time.
 
+A project-management adapter follows the same steps: it is written in `src/hscaffold/adapters/pm/<tool>/`, subclassing
+`ProjectToolAdapter` of [`project_tool.py`](../../src/hscaffold/adapters/pm/project_tool.py) with its `ID`, and it is
+registered under the `hscaffold.pm_tools` group of its package's entry points. The suite then checks it with the others.
+
 ## 🕸️ Code graph
 
 ![graphify graph of tests/contracts](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `FakeGitHost` (35 edges), `AiAdapterContract` (18), `GitHostContract` (18),
-`FakeLanguagePack` (18), `FakeAiToolAdapter` (17) and `LanguagePackContract` (17); the
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `FakeGitHost` (35 edges), `FakePmToolAdapter` (32), `PmAdapterContract` (22),
+`AiAdapterContract` (18), `GitHostContract` (18) and `FakeLanguagePack` (18); the
 [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -285,6 +349,16 @@ tests/contracts/
 │       ├── fake_git_host.py
 │       ├── limited_git_host.py
 │       └── incomplete_git_host.py
+├── pm_adapters/
+│   ├── pm_adapter_contract.py                  # PmAdapterContract: the checks, one check_* per rule
+│   ├── conftest.py                             # Parametrises adapter_class over the fake and the hscaffold.pm_tools group
+│   ├── test_pm_adapter_contract.py             # TestPmAdapterContract: runs every check on every adapter
+│   ├── test_pm_adapter_contract_failures.py    # TestPmAdapterContractFailures: the broken stand-ins must fail
+│   ├── test_pm_adapter_registration.py         # TestPmAdapterRegistration: the entry-point registration
+│   └── fakes/                                  # The reference and forgetful adapters, and the builder of incomplete ones
+│       ├── fake_pm_tool.py
+│       ├── forgetful_pm_tool.py
+│       └── incomplete_pm_tool.py
 └── language_packs/
     ├── language_pack_contract.py               # LanguagePackContract: the checks, one check_* per rule
     ├── conftest.py                             # Parametrises pack_class over the fake and the registered packs
@@ -320,6 +394,12 @@ suite, not in the adapter.
 
 ## 📖 Related documentation
 
+- [I-T04-01, the project-management adapter interface](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
+- [REQ-T04-01, one interface for every project-management tool](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
+- [REQ-T04-06, no tool: the roadmap stays in files](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)
+- [REQ-T04-07, assignees of the board items](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
+- [D6, the project-management tools of the first release](../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md)
+- [D44, a verified assignee before a ticket is planned or run](../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
 - [I-T05-01, the adapter interface](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
 - [REQ-T05-01, one interface for every AI coding tool](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)
 - [REQ-T05-06, project and global scopes](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)

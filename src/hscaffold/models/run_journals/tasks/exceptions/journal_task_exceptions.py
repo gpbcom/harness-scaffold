@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.exceptions import SEInvalidModelException
+
+
+class SEInvalidJournalTaskException(SEInvalidModelException):
+    """Exception raised when an invalid JournalTask is provided."""
+
+
+class SEJournalTaskEndedBeforeStarted(SEInvalidJournalTaskException):
+    """Exception raised when ``ended`` is earlier than ``started``."""
+
+
+class SEJournalTaskInvalidDigest(SEInvalidJournalTaskException):
+    """Exception raised when an invalid ``digest`` is provided."""
+
+
+class SEJournalTaskInvalidEnded(SEInvalidJournalTaskException):
+    """Exception raised when an invalid ``ended`` is provided."""
+
+
+class SEJournalTaskInvalidHandoff(SEInvalidJournalTaskException):
+    """Exception raised when an invalid ``handoff`` is provided."""
+
+
+class SEJournalTaskInvalidId(SEInvalidJournalTaskException):
+    """Exception raised when an invalid ``id`` is provided."""
+
+
+class SEJournalTaskInvalidStarted(SEInvalidJournalTaskException):
+    """Exception raised when an invalid ``started`` is provided."""
+
+
+class SEJournalTaskInvalidState(SEInvalidJournalTaskException):
+    """Exception raised when an invalid ``state`` is provided."""
+
+
+class SEJournalTaskMissingHandoff(SEInvalidJournalTaskException):
+    """Exception raised when a handed-off or integrated task has no ``handoff``."""
+
+
+class SEJournalTaskMissingStarted(SEInvalidJournalTaskException):
+    """Exception raised when a running task has no ``started``."""

@@ -17,10 +17,10 @@
 </p>
 
 > [!NOTE]
-> **Status:** the task graph (`graphs/`), the fixed commands (`fixed_commands/`), their error families
-> (`exceptions/`), the worktrees of a run (`worktrees/`), the Git guard that refuses the actions reserved to a person,
-> the hand-offs (`handoffs/`) and the integration of a wave exist. The agent runs, the journal, the limits and the
-> progress come next, in T5.02 to T5.05.
+> **Status:** the task graph of a ticket (`graphs/`), the run journal and its resume (`journals/`), the fixed commands
+> (`fixed_commands/`), their error families (`exceptions/`), the worktrees of a run (`worktrees/`), the Git guard that
+> refuses the actions reserved to a person, the hand-offs (`handoffs/`) and the integration of a wave exist. The agent
+> runs, the limits and the progress come next, in T5.02 and T5.05.
 
 ## 📑 Table of contents
 
@@ -50,6 +50,8 @@ nothing above it imports it except the commands. The layout is set in
 | Agents never take the actions reserved to a person | [REQ-T08-04](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 | Planning a ticket as a task graph | [UC-F5-02](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) |
 | Running a ticket in waves | [UC-F5-04](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
+| A run journal written as the run goes, and a stopped run resumed | [E-F5-03](../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md), [REQ-T06-05](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md) |
+| Resuming a stopped run from its journal | [UC-F5-11](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md) |
 
 The folder name of the worktrees and the place of the pending hand-offs are **Proposed** in the specifications, waiting
 for the owner's confirmation: the worktrees sit in `<parent>/.<repository>-hscaffold/`, and the hand-offs in
@@ -71,6 +73,8 @@ person sees what to fix before any agent starts.
 | A fixed command decides by its exit code only | A check passes or fails on evidence the engine keeps, never on an agent's word | [REQ-T06-03](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md) |
 | The waves depend on the dependencies only | The same plan always runs in the same waves, on every machine and every run | [REQ-T06-01](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-01-task-graph-run-in-waves-with-file-ownership.md) |
 | A wave stops at the first patch that does not apply | No later hand-off is applied on top of a conflict, and the conflict names the task that owns each file | [UC-F5-04](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
+| Nothing is built before a person approves the plan, and a changed plan is never resumed | A resumed run follows the plan the person approved, so a plan edited after approval waits for a new approval | [BR-F5-01](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md) |
+| A stopped run resumes where it stopped | A kill costs at most the task being integrated, and the integrated work is never done twice | [UC-F5-11](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md) |
 
 ## ⚙️ How it works
 
@@ -92,6 +96,58 @@ flowchart LR
     factory[FixedCommandFactory] -->|create| command
     command -->|unstartable| fixed_errors[SEFixedCommandError]
 ```
+
+**Run journal.** The journal is the record of a run on disk, so that a stopped run resumes (E-F5-03, REQ-T06-05). It
+lives in `.git/hscaffold/<ID>/state.json`, in the common Git directory, outside every worktree. Three parts write and
+read it:
+
+1. [`JournalStateFile`](journals/journal_state_file.py) reads and writes the file. A save writes the JSON to a temporary
+   file beside it, flushes it to disk with `fsync`, then renames it over `state.json` with `os.replace`. A kill
+   therefore never leaves a half-written journal: the reader sees the old file or the new one. A save that fails raises
+   `SEJournalUnwritable`, and the temporary files a killed write left are removed at the next save.
+2. [`JournalPlanDigest`](journals/journal_plan_digest.py) computes `sha256:` digests. The plan's digest covers its
+   json block, and each task has its own digest. The canonical json sorts the keys and drops the whitespace, so only
+   the content and the task order count. A plan whose tasks lack a distinct non-empty string id is refused with
+   `SEJournalPlanInvalid`.
+3. [`JournalRecorder`](journals/journal_recorder.py) writes the run as it goes. Each transition reads the journal,
+   changes one task, saves the journal and returns:
+   - `begin()` creates the journal of a run, or checks the plan against the one that exists;
+   - `task_started()` and `task_ended()` set a task's state, its UTC timestamps and its hand-off path, so that a
+     task that ends `handed-off` records where its patch is;
+   - `task_integrated()` marks a handed-off task as integrated;
+   - `adopt_plan()` replaces the plan after the person approves it again, keeping the tasks whose digest is unchanged.
+
+   A transition on an integrated task is refused with `SEJournalTaskIntegrated`, so a finished task is never done
+   twice, and a transition on an unknown task raises `SEJournalUnknownTask`. Every refusal is logged at `ERROR` first.
+
+**Resume.** [`JournalResumePlanner`](journals/journal_resume_planner.py) decides where a stopped run carries on. It is
+pure logic on the journal and the plan's tasks, and writes no file:
+
+1. **Check the plan.** `check_plan()` compares each task's digest with the journal's. A changed or added task raises
+   `SEJournalPlanChanged`, which names the changed tasks and asks for a new approval (BR-F5-01). Nothing is resumed.
+2. **Skip the integrated tasks.** `remaining_waves()` removes the integrated tasks from the waves of the task graph.
+3. **Find the first wave with work left.** `first_wave_with_work()` returns the index of the first wave that holds a
+   task not yet integrated. The waves before it are finished.
+4. **Keep the hand-offs.** `pending_handoffs()` lists each handed-off task with its saved patch. The planner only
+   lists them: integrating them before the wave runs again is left to the run command (T5.07). A task that was handed
+   off but not integrated restarts when its wave runs again, and its hand-off path is dropped by
+   `JournalRecorder.task_started()`.
+
+```mermaid
+flowchart TD
+    read[Read state.json] --> journal{Journal exists?}
+    journal -->|no| begin[Begin a new run]
+    journal -->|yes| check[Check the plan digests]
+    check -->|a task changed| refuse[SEJournalPlanChanged: approve the plan again]
+    check -->|unchanged| skip[Skip the integrated tasks]
+    skip --> wave[First wave with work left]
+    wave --> pending[Keep the hand-offs saved but not integrated]
+    pending --> resume[Carry on from that wave]
+```
+
+The task graph and its waves are the work of T5.01, and the worktrees and hand-offs of the workers the work of T5.03.
+`journals/` does not import `graphs/` or `handoffs/`: it takes plain task objects and lists of wave ids, and the journal
+records what those tickets did.
 
 **Task graph.** [`TaskGraph`](graphs/graph.py) takes the plan's tasks in plan order and the agent kinds with their
 roles. Its `validate()` runs the checks in this order, and raises the first one that fails:
@@ -206,6 +262,12 @@ orchestrator/
 │       └── fixed_command_factory.py   # FixedCommandFactory, a RunnableFactory
 ├── graphs/                            # One entity: a task graph
 │   └── graph.py                       # TaskGraph: checks and waves
+├── journals/                          # The run journal, and the resume of a stopped run
+│   ├── journal_state_file.py          # JournalStateFile: reads and atomically writes state.json
+│   ├── journal_plan_digest.py         # JournalPlanDigest: sha256 digests of the plan and its tasks
+│   ├── journal_recorder.py            # JournalRecorder: records each task's state as the run goes
+│   ├── journal_resume_planner.py      # JournalResumePlanner: checks the plan and finds where to resume
+│   └── exceptions/                    # The errors of the journal
 ├── worktrees/                         # The worktrees of a run, and the Git checks
 │   ├── worktree.py                    # WorktreeFolder: create, list and remove the worktrees
 │   ├── exceptions/                    # The errors of the worktrees and the Git guard
@@ -256,6 +318,10 @@ mocks.
 - [REQ-T06-04, worktrees and hand-offs](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md).
 - [REQ-T08-04, agents never take the actions reserved to a person](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md).
 - [E-F5-02, a plan and its task](../../../docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md).
+- [E-F5-03, the run journal](../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md).
+- [REQ-T06-05, the journal and the resume](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md).
+- [UC-F5-11, resume a stopped run](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md).
+- [BR-F5-01, nothing is built before a person approves the plan](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md).
 - [E-F5-04, a hand-off](../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md).
 - [BR-F5-02, the tests come first](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md).
 - [BR-F5-03, a file is owned by one task per wave](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md).

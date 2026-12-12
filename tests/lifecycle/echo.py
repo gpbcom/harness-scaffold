@@ -5,18 +5,18 @@ from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Sequence
 
 # First-party imports
-from hscaffold.adapters.ai.tool import AiToolAdapter
-from hscaffold.models.agent_runs.enums import AgentTier
-from hscaffold.models.agent_runs.outputs.output import AgentOutput
-from hscaffold.models.agent_runs.requests.request import AgentRequest
-from hscaffold.models.ai_adapters.availabilities.availability import ToolAvailability
-from hscaffold.models.ai_adapters.enums import AdapterCapability, FileKind
-from hscaffold.models.ai_adapters.file_specs.file_spec import FileSpec
-from hscaffold.models.ai_adapters.headless_commands.headless_command import HeadlessCommand
-from hscaffold.models.ai_adapters.lacks.lack import Lack
-from hscaffold.models.ai_adapters.scope_specs.scope_spec import ScopeSpec
-from hscaffold.models.config.ai_tools.enums import AiToolScope
-from hscaffold.models.config.harness_config.harness_config import HarnessConfig
+from hscaffold.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.ai.availability.availability import ToolAvailability
+from hscaffold.model.ai.enums import AdapterCapability, FileKind
+from hscaffold.model.ai.file.spec.spec import FileSpec
+from hscaffold.model.ai.headless.command.command import HeadlessCommand
+from hscaffold.model.ai.lack.lack import Lack
+from hscaffold.model.ai.scope.spec.spec import ScopeSpec
+from hscaffold.model.config.ai.tool.enums import AiToolScope
+from hscaffold.model.config.harness.config.config import HarnessConfig
+from hscaffold.model.run.agent.enums import AgentTier
+from hscaffold.model.run.agent.output.output import AgentOutput
+from hscaffold.model.run.agent.request.request import AgentRequest
 
 
 class EchoAdapter(AiToolAdapter):

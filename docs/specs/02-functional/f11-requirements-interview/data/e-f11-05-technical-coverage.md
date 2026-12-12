@@ -48,7 +48,7 @@ rules and harness of that day, before SimpleERP moves onto the tool (Proposed).
 
 ## Where it is stored
 
-`src/hscaffold/modules/interview/coverage/simpleerp.yaml`, data shipped with the tool, beside the catalogue (Proposed).
+`src/hscaffold/module/interview/coverage/simpleerp.yaml`, data shipped with the tool, beside the catalogue (Proposed).
 It is never copied into a project: a project's interview uses the catalogue, and the coverage only constrains how the
 catalogue changes.
 

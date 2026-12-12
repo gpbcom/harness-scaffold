@@ -107,7 +107,7 @@ change; `.claude/rules/enforcement.json` names each rule's enforcers (TKT-22).
   handoff `worker_handoff.py check` accepts is integrated, and a team branch is never pushed.
 - <a id="tkt-33"></a>[**TKT-33**](../../docs/harness/rules/tkt-33.md) **Harness code follows AGENT.md.** The
   harness's Python follows every rule of `AGENT.md`: classes in `bootstrap_harness` and `erp_ci`, command files that only
-  run a `HarnessCommand`, no module docstring and a docstring on every definition; `tests/conventions/` judges every
+  run a `HarnessCommand`, no module docstring and a docstring on every definition; `tests/convention/` judges every
   file but the backlog of `pyproject.toml`, and the backlog too for the docstrings.
 - <a id="tkt-34"></a>[**TKT-34**](../../docs/harness/rules/tkt-34.md) **Every command the person runs is a skill.**
   Each has its skill `.claude/skills/<command>-<action>/` (D40), listed in `.claude/rules/command-skills.json`; the

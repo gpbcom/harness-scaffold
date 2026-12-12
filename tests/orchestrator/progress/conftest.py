@@ -5,12 +5,12 @@ from typing import Callable, List, NamedTuple, Tuple
 
 import pytest
 
-from hscaffold.models.progress.agent_lines.agent_line import ProgressAgentLine
-from hscaffold.models.progress.agent_lines.enums import AgentLineState
-from hscaffold.models.progress.run_snapshots.run_snapshot import RunSnapshot
-from hscaffold.orchestrator.machines.meter import MachineMeter
-from hscaffold.terminal.consoles.console import TerminalConsole
-from hscaffold.terminal.modes.mode import ModeProbe
+from hscaffold.model.progress.agent.line.enums import AgentLineState
+from hscaffold.model.progress.agent.line.line import ProgressAgentLine
+from hscaffold.model.progress.run.snapshot.snapshot import RunSnapshot
+from hscaffold.orchestrator.machine.meter import MachineMeter
+from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.terminal.mode.mode import ModeProbe
 
 
 class ConsoleKit(NamedTuple):

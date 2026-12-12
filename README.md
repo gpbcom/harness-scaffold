@@ -148,7 +148,7 @@ and its review. The rules are in [docs/harness/rules/](docs/harness/rules/README
 ```text
 harness-scaffold/
 ├── pyproject.toml, uv.lock     the uv project and the console script
-├── src/hscaffold/             the engine: commands, models, modules, packs, adapters
+├── src/hscaffold/             the engine: command, model, module, pack, adapter
 ├── tests/                      the tests, mirroring src/hscaffold/
 ├── packaging/                  the frozen binaries and the install scripts (P9)
 ├── docs/                       the manual, the technical documentation, the specifications and the tickets
@@ -169,11 +169,11 @@ uv run mypy src tests --exclude "^tests/(harness|ci)/"
 uv run pytest -n 2 --ignore=tests/harness --ignore=tests/ci
 ```
 
-The convention tests of `tests/conventions/` enforce the code shape of [AGENT.md](AGENT.md). Run one folder at a time,
+The convention tests of `tests/convention/` enforce the code shape of [AGENT.md](AGENT.md). Run one folder at a time,
 for instance:
 
 ```bash
-uv run pytest tests/conventions -n 2
+uv run pytest tests/convention -n 2
 ```
 
 The bootstrap harness has its own tests, run in a job of their own on Python 3.13:

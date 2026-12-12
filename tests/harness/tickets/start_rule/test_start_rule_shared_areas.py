@@ -11,12 +11,12 @@ class TestStartRuleSharedAreas:
     @pytest.mark.parametrize(
         ("mine", "theirs", "expected"),
         [
-            ({"tests/adapters/ai/gemini"}, {"tests/adapters/ai/cursor"}, []),
-            ({"src/hscaffold/adapters/ai/gemini"}, {"src/hscaffold/adapters/ai/antigravity"}, []),
-            ({"tests/adapters/ai"}, {"tests/adapters/ai/gemini"}, ["tests/adapters/ai/gemini"]),
-            ({"tests/adapters/ai/gemini"}, {"tests/adapters/ai"}, ["tests/adapters/ai/gemini"]),
+            ({"tests/adapter/ai/gemini"}, {"tests/adapter/ai/cursor"}, []),
+            ({"src/hscaffold/adapter/ai/gemini"}, {"src/hscaffold/adapter/ai/antigravity"}, []),
+            ({"tests/adapter/ai"}, {"tests/adapter/ai/gemini"}, ["tests/adapter/ai/gemini"]),
+            ({"tests/adapter/ai/gemini"}, {"tests/adapter/ai"}, ["tests/adapter/ai/gemini"]),
             ({"backend/shared"}, {"backend/shared/erp-logging"}, ["backend/shared/erp-logging"]),
-            ({"tests/adapters/ai"}, {"tests/adapters/aim"}, []),
+            ({"tests/adapter/ai"}, {"tests/adapter/aim"}, []),
             ({"docs"}, {"docs"}, ["docs"]),
             ({"*"}, {"docs"}, ["*", "docs"]),
         ],

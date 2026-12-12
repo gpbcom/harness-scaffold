@@ -21,7 +21,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     `.claude/`, `.github/`); `mypy` on each changed package, with the source folder as its own module root
     (`MYPYPATH`), as CI does;
   - **the tests of the change's own parts, never the whole `tests/`**: each changed package's own `tests/`, the folder
-    of each changed repository test, and `tests/conventions` when package or harness code changed; never every
+    of each changed repository test, and `tests/convention` when package or harness code changed; never every
     package's tests for a shared change, never the repository suite for a file under `.claude/`, `tests/` or
     `.github/` (`CheckSelectors._python_tests`). A failure only in the tests of the ticket's other tasks (written first,
     in the tree the worker started from) is theirs, not the worker's;

@@ -1,3 +1,0 @@
-from __future__ import annotations
-
-from hscaffold.packs.typescript.rules import Rules

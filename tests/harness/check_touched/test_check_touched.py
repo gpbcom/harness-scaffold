@@ -139,7 +139,7 @@ class TestCheckTouched:
         script.parent.mkdir(parents=True, exist_ok=True)
         script.write_text("x = 1\n", encoding="utf-8")
         assert "pytest" not in run_hook(worker, "--dry-run").stdout
-        (worker / "tests" / "conventions").mkdir(parents=True)
+        (worker / "tests" / "convention").mkdir(parents=True)
         listed = run_hook(worker, "--dry-run").stdout
-        assert "pytest tests/conventions: uv run pytest tests/conventions -q -n 2 -o verbosity_assertions=2" in listed
+        assert "pytest tests/convention: uv run pytest tests/convention -q -n 2 -o verbosity_assertions=2" in listed
         assert "pytest tests:" not in listed

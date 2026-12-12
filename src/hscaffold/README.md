@@ -16,16 +16,16 @@
 
 > [!NOTE]
 > **Status:** T0.05 builds the package's one command, `hscaffold --version` and `hscaffold --help`, in
-> [`commands/`](commands/README.md), and the `--version` flag in [`terminal/`](terminal/README.md). T0.08 adds the
-> three roots of the exceptions, [`exceptions/`](exceptions/README.md), and the log set-up, the secret mask and the
+> [`command/`](command/README.md), and the `--version` flag in [`terminal/`](terminal/README.md). T0.08 adds the
+> three roots of the exceptions, [`exception/`](exception/README.md), and the log set-up, the secret mask and the
 > error report of [`terminal/`](terminal/README.md). T0.06 adds [`config/`](config/README.md) and
-> [`models/config/`](models/config/README.md), the reader and the writer of `harness.yaml`, and T0.07 adds
-> [`registry/`](registry/README.md) and [`models/registry/`](models/registry/), the discovery of packs and adapters
+> [`model/config/README.md`](model/config/README.md), the reader and the writer of `harness.yaml`, and T0.07 adds
+> [`registry/`](registry/README.md) and [`model/registry/`](model/registry/), the discovery of packs and adapters
 > through entry points. T0.09 delivers the terminal kit of [`terminal/`](terminal/README.md): one theme and one icon
 > set, the console, the prompts, the summaries and the progress tracker, with the rich or plain output and the
 > non-interactive mode. Every other folder holds an empty package, filled by the technical capability named in its row
 > below. T1.01 adds [`managed/`](managed/README.md), the renderer of the templates and the text files, with its models in
-> [`models/managed/`](models/managed/README.md).
+> [`model/managed/README.md`](model/managed/README.md).
 
 ## 📑 Table of contents
 
@@ -67,48 +67,48 @@ It is built by [`pyproject.toml`](../../pyproject.toml), which declares the cons
 
 ```mermaid
 flowchart LR
-    script[hscaffold console script] --> commands[commands/ HscaffoldCommand]
-    commands -.->|later tickets| managed[managed/ TemplateRenderer, TextFile]
-    commands -->|version flag| terminal[terminal/ VersionFlag]
-    commands -->|log set-up and error guard| errors[terminal/ LogSetup, ErrorReport]
-    errors -->|raises and maps| exceptions[exceptions/ SEException roots]
-    commands --> version[commands/ PackageVersion]
-    commands --> config[config/ HarnessConfigFile]
-    config -->|validates against| models[models/config/ HarnessConfig]
-    config -->|raises| exceptions
-    commands -.->|later tickets| modules[modules/]
-    modules -.-> packs[packs/]
-    modules -.-> adapters[adapters/]
+    script[hscaffold console script] --> command[command/ HscaffoldCommand]
+    command -.->|later tickets| managed[managed/ TemplateRenderer, TextFile]
+    command -->|version flag| terminal[terminal/ VersionFlag]
+    command -->|log set-up and error guard| errors[terminal/ LogSetup, ErrorReport]
+    errors -->|raises and maps| exception[exception/ SEException roots]
+    command --> version[command/ PackageVersion]
+    command --> config[config/ HarnessConfigFile]
+    config -->|validates against| model[model/config/ HarnessConfig]
+    config -->|raises| exception
+    command -.->|later tickets| module[module/]
+    module -.-> pack[pack/]
+    module -.-> adapter[adapter/]
 ```
 
 1. **The console script.** `pyproject.toml` points `hscaffold` at `HscaffoldCommand.main` in
-   [`commands/hscaffold.py`](commands/hscaffold.py), so nothing needs a module-level entry.
-2. **The command.** [`commands/`](commands/README.md) builds the Typer application and its root callback, which hands
+   [`command/hscaffold.py`](command/hscaffold.py), so nothing needs a module-level entry.
+2. **The command.** [`command/`](command/README.md) builds the Typer application and its root callback, which hands
    `--version` to [`terminal/`](terminal/README.md). The command's `main` also sets up the logs and runs the application
    under the error guard of [`terminal/`](terminal/README.md), which turns an `SEException` into its exit code.
 3. **The version.** [`terminal/package_version.py`](terminal/package_version.py) reads the installed metadata of the
    distribution.
-4. **The errors.** [`exceptions/`](exceptions/README.md) holds the three roots, `SEException`, `SEError` (exit code `1`)
+4. **The errors.** [`exception/`](exception/README.md) holds the three roots, `SEException`, `SEError` (exit code `1`)
    and `SEInvalidModelException` (exit code `2`). The families of errors come with the tickets that raise them.
 5. **The configuration.** [`config/`](config/README.md) reads `harness.yaml` with `HarnessConfigFile`, validates it
-   through the root model `HarnessConfig` of [`models/config/`](models/config/README.md), and writes it back with
+   through the root model `HarnessConfig` of [`model/config/README.md`](model/config/README.md), and writes it back with
    the same class, which refuses a credential before anything is written. Its refusals derive from `SEError`.
 6. **The registry.** [`registry/`](registry/README.md) scans the entry points of the groups `hscaffold.language_packs`,
    `hscaffold.git_hosts`, `hscaffold.pm_tools` and `hscaffold.ai_tools` with `EntryPointScanner`, checks that a class
    speaks the interface its kind requires with `ContractVerifier`, and hands the class to the command that asked for it
-   through `Registry`. Its models are in [`models/registry/`](models/registry/).
+   through `Registry`. Its models are in [`model/registry/`](model/registry/).
 7. **The managed files.** [`managed/`](managed/README.md) fills a template with the validated `harness.yaml`:
    `TemplateRenderer` finds the template by its id, renders every placeholder and writes the result, and `TextFile` is
    the only code that reads and writes text, as UTF-8 with LF line ends and no byte order mark. The refusals derive from
    `SEError` (`SETemplateError` and `SETextFileError`), and the models `Template` and `RenderedFile` are in
-   [`models/managed/`](models/managed/README.md). The manifest and the overrides come with later tickets.
+   [`model/managed/README.md`](model/managed/README.md). The manifest and the overrides come with later tickets.
 8. **The orchestrator.** [`orchestrator/`](orchestrator/README.md) holds the task graph of a ticket's plan.
-   [`TaskGraph`](orchestrator/graphs/graph.py) validates the plan's `PlanTask`s, of [`models/plans/`](models/plans/),
-   against the project's agent roles and splits them into waves. [`FixedCommand`](orchestrator/fixed_commands/fixed_command.py),
-   built by [`FixedCommandFactory`](orchestrator/fixed_commands/factories/factory.py), runs an argument list
-   with no shell and keeps a `FixedCommandResult`, of [`models/fixed_commands/`](models/fixed_commands/). The refusals
-   derive from `SEGraphError` and `SEFixedCommandError`, in [`orchestrator/exceptions/`](orchestrator/exceptions/).
-9. **The folders still empty.** `credentials/`, `modules/`, `packs/` and `adapters/` hold only their package files. The
+   [`TaskGraph`](orchestrator/graph/graph.py) validates the plan's `PlanTask`s, of [`model/plan/`](model/plan/),
+   against the project's agent roles and splits them into waves. [`FixedCommand`](orchestrator/fixed/command/command.py),
+   built by [`FixedCommandFactory`](orchestrator/fixed/command/factory/factory.py), runs an argument list
+   with no shell and keeps a `FixedCommandResult`, of [`model/fixed/command/`](model/fixed/command/). The refusals
+   derive from `SEGraphError` and `SEFixedCommandError`, in [`orchestrator/exception/`](orchestrator/exception/).
+9. **The folders still empty.** `credential/`, `module/`, `pack/` and `adapter/` hold only their package files. The
    dashed arrows above show where later tickets connect them, and are not built yet.
 
 ## 🕸️ Code graph
@@ -119,29 +119,29 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 out, and is redrawn with the package's folders at each ticket's integration (TKT-29). Its most connected nodes are
 listed in the [graph report](.graphify/GRAPH_REPORT.md), which lists its communities. Its hubs are `RegistryEntry`,
 `ExitCode`, `HarnessConfig`, `SEInvalidHarnessConfigException` and `SecretMask`. `ExitCode` and the exception roots are
-the hubs of [`exceptions/`](exceptions/README.md), `HarnessConfig` is the root model of
-[`models/config/`](models/config/README.md), read and written by [`config/`](config/README.md), and `SecretMask` is the
-hub of [`terminal/`](terminal/README.md). The graphs of the folders are in their own READMEs: [`commands/`](commands/README.md),
-[`config/`](config/README.md), [`exceptions/`](exceptions/README.md), [`managed/`](managed/README.md) and [`terminal/`](terminal/README.md).
+the hubs of [`exception/`](exception/README.md), `HarnessConfig` is the root model of
+[`model/config/README.md`](model/config/README.md), read and written by [`config/`](config/README.md), and `SecretMask` is the
+hub of [`terminal/`](terminal/README.md). The graphs of the folders are in their own READMEs: [`command/`](command/README.md),
+[`config/`](config/README.md), [`exception/`](exception/README.md), [`managed/`](managed/README.md) and [`terminal/`](terminal/README.md).
 
 ## 📁 Structure
 
 ```text
 src/hscaffold/
-├── __init__.py               # Makes the package importable
-├── commands/                 # One Typer command class per command: HscaffoldCommand, PackageVersion (T0.05)
-├── exceptions/               # The three roots of the errors and their exit codes (T0.08)
-├── terminal/                 # Version flag, log set-up, secret mask, error report (T0.05, T0.08); theme, console, prompts, summaries, progress (T0.09)
-├── models/                   # The Pydantic models by domain and entity, with their enums and exceptions (D37)
-├── config/                   # Reading, validating and writing harness.yaml (technical capability T1)
-├── registry/                 # Discovery of packs and adapters through entry points (T1)
-├── runnables/                # Runnable, AsyncRunnable and the generic RunnableFactory, as SimpleERP's (D36)
-├── managed/                  # Template rendering and text files (T1.01); manifest, overrides and drift later (T7)
-├── credentials/              # Keyring and environment variables (T8)
-├── orchestrator/             # Task graph, agent runs, worktrees, hand-offs and progress (T6)
-├── modules/                  # The features: setup, adoption, lifecycle, specs, tickets, board, rules, qa (F1 to F8)
-├── packs/                    # Language packs: python and typescript (T2)
-└── adapters/                 # git, pm and ai adapters, each with its templates (T3, T4, T5)
+├── __init__.py                 # Makes the package importable
+├── command/                    # One Typer command class per command: HscaffoldCommand, PackageVersion (T0.05)
+├── exception/                  # The three roots of the errors and their exit codes (T0.08)
+├── terminal/                   # Version flag, log set-up, secret mask, error report (T0.05, T0.08); theme, console, prompts, summaries, progress (T0.09)
+├── model/                      # The Pydantic models by domain and entity, with their enums and exceptions (D37)
+├── config/                     # Reading, validating and writing harness.yaml (technical capability T1)
+├── registry/                   # Discovery of packs and adapters through entry points (T1)
+├── runnable/                   # Runnable, AsyncRunnable and the generic RunnableFactory, as SimpleERP's (D36)
+├── managed/                    # Template rendering and text files (T1.01); manifest, overrides and drift later (T7)
+├── credential/                 # Keyring and environment variables (T8)
+├── orchestrator/               # Task graph, agent runs, worktrees, hand-offs and progress (T6)
+├── module/                     # The features: setup, adoption, lifecycle, specs, tickets, board, rules, qa (F1 to F8)
+├── pack/                       # Language packs: python and typescript (T2)
+└── adapter/                    # git, pm and ai adapters, each with its templates (T3, T4, T5)
 ```
 
 ## 🚀 Usage
@@ -156,7 +156,7 @@ uv run hscaffold --help
 ## ✅ Testing
 
 ```bash
-uv run pytest tests/commands tests/terminal -n 2
+uv run pytest tests/command tests/terminal -n 2
 ```
 
 The tests of the package mirror its folders under [`tests/`](../../tests).

@@ -11,10 +11,10 @@ class TestNameList:
 
     def first_party_names(self) -> Set[str]:
         names: Set[str] = set()
-        for folder in (self.SOURCE / "packs").iterdir():
+        for folder in (self.SOURCE / "pack").iterdir():
             if (folder / "__init__.py").is_file():
                 names.add(folder.name)
-        for kind in (self.SOURCE / "adapters").iterdir():
+        for kind in (self.SOURCE / "adapter").iterdir():
             if not kind.is_dir():
                 continue
             for folder in kind.iterdir():
@@ -24,7 +24,7 @@ class TestNameList:
 
     def registry_files(self) -> List[Path]:
         files: List[Path] = []
-        for folder in (self.SOURCE / "registry", self.SOURCE / "models" / "registry"):
+        for folder in (self.SOURCE / "registry", self.SOURCE / "model" / "registry"):
             files.extend(sorted(folder.rglob("*.py")))
         return files
 

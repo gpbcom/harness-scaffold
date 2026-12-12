@@ -36,7 +36,7 @@ Must ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-w
 
 ## Tests
 
-`tests/contracts/` runs the suite on a fake pack with two toolchains and on a pack with one. The tests of each pack generate a project with each of its toolchains and run its commands; the wizard's tests answer the toolchain question with a scripted answer. Run on the three systems, in [P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md) (T2.02, T2.03 and T2.05).
+`tests/contract/` runs the suite on a fake pack with two toolchains and on a pack with one. The tests of each pack generate a project with each of its toolchains and run its commands; the wizard's tests answer the toolchain question with a scripted answer. Run on the three systems, in [P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md) (T2.02, T2.03 and T2.05).
 
 ## Open questions
 

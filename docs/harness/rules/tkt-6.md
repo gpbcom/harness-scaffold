@@ -130,7 +130,7 @@ and the last, the verifier reported one failure under the wrong file, and the wo
 Each 7½-minute round fixed one file, and five offenders of two tasks were never fixed before the run ran out of
 rounds. On 2026-11-28 rule TKT-33's
 harness scanners (#935) merged on `develop` while T1.15 and T1.17 ran on a shared branch that could not follow it:
-both passed `checks.py` on the old base, then T1.15's pull request failed `tests/conventions/harness` in CI and was
+both passed `checks.py` on the old base, then T1.15's pull request failed `tests/convention/harness` in CI and was
 repaired by hand in a bridge pull request, and T1.17 took three verifier rounds and two coordinator fixes. On
 2026-12-01 two end-to-end steps of T1.40 overlapped: the load reached about 90 on 22 cores with under 3 GiB of memory
 free, 33 of 282 Playwright tests failed on timeouts only (they passed in 2 to 6 s in the other theme), and the fixers

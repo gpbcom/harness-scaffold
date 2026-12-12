@@ -77,6 +77,22 @@ happened, so that each problem is closed once and never met twice
 | [L-75](#l-75) | 2026-12-06 | The start rule cut every tests area to its first folder, so two adapters could never run at once | 🟢 Closed |
 | [L-76](#l-76) | 2026-12-08 | The harness told the person to type its commands in a terminal instead of calling them from the chat | 🟢 Closed |
 | [L-77](#l-77) | 2026-12-08 | Several sessions started agents with no shared limit, so together they could pass the provider's rate limit | 🟢 Closed |
+| [L-78](#l-78) | 2026-12-08 | A fix round cannot fix a missing tool | 🔴 Open |
+| [L-79](#l-79) | 2026-12-08 | checks.py emulates CI against tools CI installs but the laptop lacks | 🔴 Open |
+| [L-80](#l-80) | 2026-12-08 | A coordinator edit outside the plan needs ticket_tree.py track | 🟡 Worked around |
+| [L-81](#l-81) | 2026-12-08 | A run does not follow develop when develop moves under it | 🔴 Open |
+| [L-82](#l-82) | 2026-12-08 | Plans of one sprint written at once cannot see each other's interfaces | 🔴 Open |
+| [L-83](#l-83) | 2026-12-08 | tickets.py approve skips a plan in silence for 90 seconds after its ticket-plan run ends | 🟡 Worked around |
+| [L-84](#l-84) | 2026-12-08 | A plan change of a running ticket has no approval command, and the plan check misses entity-folder names | 🟡 Worked around |
+| [L-85](#l-85) | 2026-12-08 | A run stops on a block that adopt already resolved | 🔴 Open |
+| [L-86](#l-86) | 2026-12-08 | The stale-path gate reads a product test's tmp_path fixture paths as repository paths | 🟡 Worked around |
+| [L-87](#l-87) | 2026-12-08 | The TypeScript pack's generated projects do not install with pnpm 11 and later | 🟡 Worked around |
+| [L-88](#l-88) | 2026-12-08 | adopt writes a blocked_by sentence into a task's files as if it were a path | 🔴 Open |
+| [L-89](#l-89) | 2026-12-08 | A plan written before its prerequisite merged pins an interface the prerequisite delivered differently | 🔴 Open |
+| [L-90](#l-90) | 2026-12-08 | A test-writer hands off tests that break the convention rules, and the implementers pay for it | 🔴 Open |
+| [L-91](#l-91) | 2026-12-09 | The entity-folder scanner makes a wrong singular for "-es" plurals | 🔴 Open |
+| [L-92](#l-92) | 2026-12-09 | A review fix that gives a task a README leaves out its graph folder | 🔴 Open |
+| [L-93](#l-93) | 2026-12-09 | A merged ticket's card stays In review on the board | 🔴 Open |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -586,7 +602,7 @@ happened, so that each problem is closed once and never met twice
   commands/ that logs could pass both rules.
 - **Fix:** command-logic accepts the one assignment logger-argument requires, in __init__ only; the clean fixture's
   command class now logs.
-- **Test:** `tests/conventions/test_broken_fixtures.py`
+- **Test:** `tests/convention/test_broken_fixtures.py`
 - **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)
 
 ### <a id="l-61"></a>L-61: Agents wrote dashed banners and passed loggers down
@@ -600,7 +616,7 @@ happened, so that each problem is closed once and never met twice
   found a banner by its name, and logger-argument checked how a class takes its logger, not how code creates it.
 - **Fix:** Two convention rules, banner-shape and logger-not-passed, with their broken fixtures; AGENT.md states both
   (D36).
-- **Test:** `tests/conventions/test_broken_fixtures.py`
+- **Test:** `tests/convention/test_broken_fixtures.py`
 - **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)
 
 ### <a id="l-62"></a>L-62: Two test_enums.py files could not both be collected
@@ -636,7 +652,7 @@ happened, so that each problem is closed once and never met twice
   so the clean fixture itself broke the rule unnoticed
 - **Fix:** Convention rule banner-names refuses any boxed banner but Internal Helpers Methods and Publicly Exposed
   Methods; the clean fixture loses its Validators banner
-- **Test:** `tests/conventions/test_broken_fixtures.py`
+- **Test:** `tests/convention/test_broken_fixtures.py`
 - **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)
 
 ### <a id="l-65"></a>L-65: roadmap_gantt.py pilots lists pilots that are already merged
@@ -773,7 +789,7 @@ happened, so that each problem is closed once and never met twice
   listed with a reason in UNRELATED_SIBLINGS of tests/conventions/helpers.py; AGENT.md says every file about one entity
   or one operation sits in one parent folder, its parts in sub-folders. T1.04 was regrouped into drift/ (findings/,
   reports/) before its push, and manifests/ now holds entries/.
-- **Test:** `tests/conventions/test_repository_conventions.py`
+- **Test:** `tests/convention/test_repository_conventions.py`
 - **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)
 
 ### <a id="l-74"></a>L-74: The run gate read the harness files an adapter generates as stale paths of this repository
@@ -840,3 +856,215 @@ happened, so that each problem is closed once and never met twice
   back-off. Caps in .claude/harness.json; the report shows each waiting agent and why.
 - **Test:** `tests/harness/throttle/test_api_throttle.py`
 - **Rule:** [TKT-35](../../.claude/rules/tickets.md#tkt-35)
+
+### <a id="l-78"></a>L-78: A fix round cannot fix a missing tool
+
+- **Status:** 🔴 Open
+- **Seen:** T2.02 ticket-run wf_b2cb0676-e80, Verify rounds 1 to 3
+- **What happened:** The generated-project test of the poetry toolchain fails under checks.py, which sets CI=true, on a
+  machine without Poetry. Each fix round sent K04's test-writer, who rightly changed nothing, so three verifier rounds
+  ran on the same failure (about 11 minutes).
+- **Cause:** The Verify loop treats every failure as a code fault of its owning task. It has no verdict for an
+  environmental failure (a tool missing on the checking machine), so it neither stops early nor tells the person what to
+  install.
+- **Fix:** None yet.
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-79"></a>L-79: checks.py emulates CI against tools CI installs but the laptop lacks
+
+- **Status:** 🔴 Open
+- **Seen:** T2.02 verification, test_the_generated_project_passes_its_five_commands[poetry]
+- **What happened:** The pack tests fail when CI is set and a toolchain program is missing, so CI cannot skip them.
+  checks.py sets CI=true on the laptop, where Poetry is not installed, so the local check fails where CI would pass.
+- **Cause:** One variable, CI, means both 'this is the CI machine' and 'every tool CI installs is here'. The TypeScript
+  pack's plan already uses a variable of its own (HSCAFFOLD_NODE_PROJECTS=1), set only in ci.yml.
+- **Fix:** None yet.
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-80"></a>L-80: A coordinator edit outside the plan needs ticket_tree.py track
+
+- **Status:** 🟡 Worked around
+- **Seen:** P2 run, a coordinator fix to a ticket file outside its plan's tasks
+- **What happened:** A file the coordinator edited for a ticket, outside every task of its plan, was not counted among
+  the ticket's own files until it was tracked.
+- **Cause:** The ticket's files are those of its plan's tasks and their hand-offs. A coordinator's direct edit is
+  neither, so finish would leave it out unless ticket_tree.py track records it.
+- **Fix:** Run ticket_tree.py track for the file after a coordinator's edit.
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
+
+### <a id="l-81"></a>L-81: A run does not follow develop when develop moves under it
+
+- **Status:** 🔴 Open
+- **Seen:** T2.02 ticket-run wf_ecb7cee4-cde, after #216 merged
+- **What happened:** #216 changed ci.yml on develop while T2.02 ran. The fix agent put develop's version plus the Poetry
+  step into the file, but feature/tickets stayed on the old base, so the 'onto develop' check saw develop's changes as
+  the ticket's and failed three rounds on a file that was already right.
+- **Cause:** The Verify loop sends an 'onto develop' conflict to the file's owner, who can only edit the file. Moving
+  the shared branch (ticket_tree.py follow-develop, with the file named resolved) is the coordinator's step, and the run
+  neither does it nor names it as the next step.
+- **Fix:** None yet.
+- **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25)
+
+### <a id="l-82"></a>L-82: Plans of one sprint written at once cannot see each other's interfaces
+
+- **Status:** 🔴 Open
+- **Seen:** P2 re-plan of T2.06, T2.07 and T2.08 for D39
+- **What happened:** T2.08's planner found no plan for T2.06 or T2.07 and pinned two abstract seams for them to
+  implement. Their planners, running at the same time, never saw those seams, so no ticket bound them and the replay
+  would always end 'unavailable'. T2.07 also assumes T2.06 and T2.09 merge before it, which nothing enforces.
+- **Cause:** Tickets of one sprint have no prerequisite on each other (D33), so the start rule neither orders them nor
+  makes a planner wait for a sibling's plan, and check_plan.py does not compare the interfaces one plan expects with
+  those its siblings pin.
+- **Fix:** None yet.
+- **Rule:** [TKT-20](../../.claude/rules/tickets.md#tkt-20)
+
+### <a id="l-83"></a>L-83: tickets.py approve skips a plan in silence for 90 seconds after its ticket-plan run ends
+
+- **Status:** 🟡 Worked around
+- **Seen:** T2.13, /issue-run P2
+- **What happened:** The person approved T2.13's plan right after its ticket-plan workflow returned. tickets.py approve
+  T2.13 printed nothing, exited 0 and left PLAN.md on 🟡 Awaiting approval, twice.
+- **Cause:** LiveWorkflows counts a run as live until its journal has been quiet for JOURNAL_QUIET_S (90 s) after the
+  last agent returned, so the ticket stays 🛠️ plan being written and approve leaves it out without saying why.
+- **Fix:** Approved again once the journal was 95 s quiet. To close: approve names each ticket it skips with its reason,
+  or a ticket-plan run counts as ended once every agent has returned and its last step (check PLAN.md) is recorded.
+- **Rule:** [TKT-20](../../.claude/rules/tickets.md#tkt-20)
+
+### <a id="l-84"></a>L-84: A plan change of a running ticket has no approval command, and the plan check misses entity-folder names
+
+- **Status:** 🟡 Worked around
+- **Seen:** T2.11, /issue-run P2
+- **What happened:** T2.11 stopped at wave 3: seven files its plan put in part folders of an entity
+  (interviews/proposals/proposal_scan.py...) broke entity-folders, and K16 got past it by adding a NO_ENTITY_FOLDERS
+  exemption, since the planner gave it tests/conventions/helpers.py. After the person approved the change, tickets.py
+  approve T2.11 printed nothing: it only approves tickets whose plan awaits approval, not an open one.
+- **Cause:** check_plan.py does not judge the planned Python paths against the entity-folder rule of tests/conventions,
+  and a plan may hand a worker tests/conventions/helpers.py. PlanApprovals.approve is reached only for the
+  plan-awaits-approval state.
+- **Fix:** Plan edited by the coordinator (K25 renames, K17 to K22 renamed, K24 takes the lifecycle README), the Plan
+  line set to Approved on the person's explicit approval, and the change recorded in Events. To close: check_plan
+  applies the entity-folder rule to planned paths and refuses a task owning tests/conventions/helpers.py, and approve
+  accepts an open ticket whose plan was set back to awaiting approval.
+- **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)
+
+### <a id="l-85"></a>L-85: A run stops on a block that adopt already resolved
+
+- **Status:** 🔴 Open
+- **Seen:** T2.11 ticket-run wf_2163ceb4-b0b, Verify round 1, 2026-12-08 14:07
+- **What happened:** K13 and K15 fix tasks were both blocked by
+  tests/adapters/ai/gemini/templates/test_template_generation.py, owned by no task. adopt Verify gave the file to K15,
+  whose retry fixed it and was integrated (850 adapter tests pass), yet the run stopped with 'blocked by file(s) no task
+  of the approved plan owns' for K13's stale report.
+- **Cause:** ticket-run.js decides the stop from every blockedBy of the round, including the reports of tasks whose
+  blocking file was adopted by, and fixed in, another task's retry.
+- **Fix:** Drop a blockedBy entry when its file has since been adopted into a task that integrated, or re-run the
+  verifier before stopping.
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-86"></a>L-86: The stale-path gate reads a product test's tmp_path fixture paths as repository paths
+
+- **Status:** 🟡 Worked around
+- **Seen:** T2.04, 2026-12-08
+- **What happened:** ticket-run T2.04 stopped at the gate: K06's brief cites src/hscaffold/packs/beta/beta_pack.py,
+  which the test only writes under tmp_path.
+- **Cause:** StalePlanPaths skips fixture paths only for harness tasks (HARNESS_AREAS); a product test task that builds
+  a tree under tmp_path is read as citing the real tree.
+- **Fix:** Worked around twice by person-approved plan changes: T2.04 (K06's tmp_path fixture paths given relative to
+  tmp_path) and T2.10 (a SimpleERP path quoted as coverage data replaced by a placeholder). A lasting fix: the gate
+  leaves unread a path the brief places under tmp_path or quotes as data of another repository (a YAML value such as
+  source:).
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-87"></a>L-87: The TypeScript pack's generated projects do not install with pnpm 11 and later
+
+- **Status:** 🟡 Worked around
+- **Seen:** T2.04, 2026-12-08
+- **What happened:** test_mixed_project[typescript] failed: pnpm install (12.21) exits 1, since esbuild's build is
+  approved only by pnpm.onlyBuiltDependencies in package.json.
+- **Cause:** T2.03's skeleton targets pnpm 10, which CI pins (pnpm/action-setup version 10), so CI never ran a newer
+  pnpm, and the generated-project test is gated behind HSCAFFOLD_NODE_PROJECTS=1 locally.
+- **Fix:** T2.04 task K12 writes pnpm-workspace.yaml for the pnpm toolchains (approved by the person). CI still pins
+  pnpm 10: running the generated projects on the latest pnpm too would catch the next drift.
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-88"></a>L-88: adopt writes a blocked_by sentence into a task's files as if it were a path
+
+- **Status:** 🔴 Open
+- **Seen:** T2.04, 2026-12-08
+- **What happened:** K05's files gained the entry "packs/typescript/templates/vitest/package.json.tpl and the TypeScript
+  pack's skeleton in src/hscaffold/packs/typescript/typescript_pack.py (owner: ...", and the retry was refused as out of
+  scope.
+- **Cause:** ticket_tree.py adopt takes a worker's blocked_by text as the file to adopt without checking that it is one
+  path of the tree.
+- **Fix:** Removed by hand with the person's plan change. A lasting fix: adopt refuses a blocked_by that is not one
+  existing or creatable path, and asks the worker for the path.
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-89"></a>L-89: A plan written before its prerequisite merged pins an interface the prerequisite delivered differently
+
+- **Status:** 🔴 Open
+- **Seen:** T2.12 run wf_302826b0-013, wave 2 (K09 blocked twice)
+- **What happened:** T2.12 was planned with the rest of P2 by /issue-plan, before T2.11 merged. Its plan pinned new
+  interview models and a record_file.py, while T2.11 delivered other models and interview_record_file.py, imported by
+  its setup code. K01 rewrote T2.11's model tests, K09 might not overwrite the models, and the run stopped.
+- **Cause:** Plans of a group are written at once, from the tree before the prerequisites merge, and nothing re-checks
+  an approved plan against the code its prerequisites later merged on develop.
+- **Fix:** Wave-1 work discarded (backup in .git/erp-backups/) and T2.12 replanned on the merged T2.11. To close: the
+  start rule or the gate of ticket-run checks that a plan written before a prerequisite merged still matches the files
+  that prerequisite delivered, and asks for a replan when it does not.
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-90"></a>L-90: A test-writer hands off tests that break the convention rules, and the implementers pay for it
+
+- **Status:** 🔴 Open
+- **Seen:** T2.12 run wf_a90a5e70-2dc, waves 4 and 5 (K16 and K17 blocked twice, run stopped)
+- **What happened:** Three test files written in wave 1 (test_interview_revisit.py with two classes,
+  test_interview_report_screen.py and test_interview_report.py with Dict[str, object]) broke one-class-per-file,
+  pytest-files and any-object. Each one blocked the implementers of a later wave, one file per attempt, so K16 and K17
+  used up their retry and the run stopped.
+- **Cause:** When a change holds only tests, check_touched.py loads them (collection, type check) but runs no rule of
+  tests/conventions, so a test-writer hands off a test file that the convention tests refuse, and only an implementer,
+  who may not edit it, finds out.
+- **Fix:** check_touched.py runs tests/conventions and strict mypy on the test files a test-writer changed, before
+  hand-off. Seen again in T2.08: three convention breaks blocked K10, and five mypy errors in wave-1 tests failed verify
+  round 1.
+- **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)
+
+### <a id="l-91"></a>L-91: The entity-folder scanner makes a wrong singular for "-es" plurals
+
+- **Status:** 🔴 Open
+- **Seen:** T2.08
+- **What happened:** tests/conventions/scanners/shape/entity_folder.py reads launches/ as the entity "launche" and
+  refused launch.py; K14 was blocked. K14 added "ches", which turns "caches" into "cach", with no test.
+- **Cause:** _singular strips only a final "s" (and "sses", "statuses"), and the rule has no test for other plurals.
+- **Fix:** Give _singular a tested rule for -ches, -shes, -xes, -zes (with "caches" kept as "cache"), with cases in the
+  entity-folders scanner tests, on a feature/harness-* branch.
+- **Rule:** [TKT-22](../../.claude/rules/tickets.md#tkt-22)
+
+### <a id="l-92"></a>L-92: A review fix that gives a task a README leaves out its graph folder
+
+- **Status:** 🔴 Open
+- **Seen:** T2.13
+- **What happened:** In review round 1 the workflow added src/hscaffold/commands/README.md to K12's files so that K12
+  could fix it, but did not add src/hscaffold/commands/.graphify/. The push run then stopped at its gate, because
+  check_plan.py refuses a task that owns a README but not its graph.
+- **Cause:** The step that adopts a blocking file into a task's files during a review fix adds only the file named in
+  blocked_by, not the files check_plan.py ties to it.
+- **Fix:** When a README is adopted into a task, also adopt its folder's .graphify/, and run check_plan.py right after
+  the adoption, not only at the push gate.
+- **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
+
+### <a id="l-93"></a>L-93: A merged ticket's card stays In review on the board
+
+- **Status:** 🔴 Open
+- **Seen:** P2
+- **What happened:** After P2's merges, 10 ticket cards (T2.03 to T2.12) stayed in 👀 In review on GitHub, with their
+  issues closed, and E2.1 and E2.3 stayed in 🔄 Running. board.py show still printed all 13 as done, because it reads the
+  local cache that board.py move writes with every computed status, while move only changes one card on GitHub.
+- **Cause:** Only planned, running and review are moved by the workflows (plan approval, ticket-run prepare,
+  ticket_tree.py finish). Nothing runs board.py sync after automerge merges a pull request, although ticket-run's next
+  step says the card moves to Done.
+- **Fix:** Run board.py sync after each merge (in tickets.py watch when a ticket turns done, or in automerge.yml), and
+  have move write to the cache only the cards it really moved, so show never shows a column GitHub does not hold. For
+  now, board.py sync realigned the board on 2026-12-09.
+- **Rule:** [TKT-17](../../.claude/rules/tickets.md#tkt-17)

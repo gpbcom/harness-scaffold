@@ -55,7 +55,7 @@ Must for every requirement of this page but NFR-REL-08, which is Should.
 
 ## Tests
 
-`tests/commands/` runs each command twice in a temporary folder and compares the folder, the output and the exit code, on Windows, macOS and Linux ([REQ-T01-03](../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)). A fault test kills a write between the temporary file and the rename, and a run between two tasks. Adapter tests use a stand-in server that times out, rate-limits and fails, with no network, so the three systems run the same suite.
+`tests/command/` runs each command twice in a temporary folder and compares the folder, the output and the exit code, on Windows, macOS and Linux ([REQ-T01-03](../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)). A fault test kills a write between the temporary file and the rename, and a run between two tasks. Adapter tests use a stand-in server that times out, rate-limits and fails, with no network, so the three systems run the same suite.
 
 ## Open questions
 

@@ -37,7 +37,7 @@ The hook contract lies between an AI coding tool and `hscaffold hook <name>`. Th
 ## Implementations
 
 - **One mapping per adapter:** Claude Code, Codex, Gemini CLI, Antigravity CLI and Cursor, each in its adapter's folder, found through the registry ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)).
-- **The hooks:** one class per hook in the rules module (Proposed folder: `src/hscaffold/modules/rules/hooks/`), each reading a `HookEvent` and returning a `HookDecision`, with no knowledge of the tool.
+- **The hooks:** one class per hook in the rules module (Proposed folder: `src/hscaffold/module/rule/hook/`), each reading a `HookEvent` and returning a `HookDecision`, with no knowledge of the tool.
 - **The settings:** written by the adapter as managed keys ([REQ-T13-03](../requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md)), with each hook's time limit.
 
 ## Versioning
@@ -48,7 +48,7 @@ The hook contract lies between an AI coding tool and `hscaffold hook <name>`. Th
 
 ## Tests
 
-Every adapter passes the same contract tests, in `tests/contracts/` (Proposed), on Windows, macOS and Linux:
+Every adapter passes the same contract tests, in `tests/contract/` (Proposed), on Windows, macOS and Linux:
 
 1. A recorded event of each kind is read into the same `HookEvent` whatever the tool.
 2. A refusal gives the tool's blocking answer, with the rule and the allowed way in the message.

@@ -17,7 +17,7 @@
 > **Status:** T0.06 writes the loader, the writer and the three refusals of the file, `SEHarnessFileMissing`,
 > `SEHarnessFileUnparsable` and `SEHarnessFileUnreadable`, with `SEHarnessFileUnwritable` for the writer. T2.05 adds
 > `HarnessConfigFile.read_data`, which reads the file without validating it. The models the loader validates against are
-> in [`models/config/`](../models/config/README.md). T2.12 adds `HarnessConfigFile.write_keys`, which sets dotted keys
+> in [`model/config/`](../model/config/README.md). T2.12 adds `HarnessConfigFile.write_keys`, which sets dotted keys
 > such as `git.host` from the technical answers of the interview, and `SEHarnessFileKeyInvalid`, refused with exit code
 > `2`. The commands that call them come with the tickets that use them.
 
@@ -34,11 +34,11 @@
 
 `harness.yaml` is the file in which a project declares how the harness works on it. This folder is the only code that
 reads it and the only code that writes it: the commands of the engine call the loader to check a project's file, and the
-writer to create or change it. The models that describe its sections are in [`models/config/`](../models/config/README.md),
-and the errors of the folder are in [`exceptions/`](exceptions/README.md) under the `SEHarnessFileError` family.
+writer to create or change it. The models that describe its sections are in [`model/config/`](../model/config/README.md),
+and the errors of the folder are in [`exception/`](exception/) under the `SEHarnessFileError` family.
 
 The folder sits in the `hscaffold` package of the [repository layout](../../../docs/specs/03-technical/repository-layout.md),
-beside [`models/`](../models/README.md), and delivers the following specifications:
+beside [`model/`](../model/README.md), and delivers the following specifications:
 
 | Delivers | Specification |
 | --- | --- |
@@ -99,7 +99,7 @@ flowchart LR
    a mapping file and `None` for an empty one, and never validates it. The setup wizard uses it to keep the answers that
    are already valid in the file, key by key. The file is not changed and no value of it is logged.
 4. **Validate.** `HarnessConfigFile.validate` gives the data to `HarnessConfig.model_validate`, the root model of
-   [`models/config/`](../models/config/README.md). The first error of Pydantic becomes an
+   [`model/config/`](../model/config/README.md). The first error of Pydantic becomes an
    `SEInvalidHarnessConfigException` that names the field, and `load` puts the path of the file in front of the cause, so
    that the person knows which file to fix.
 5. **Dump.** `HarnessConfigFile.dump` turns a model into YAML: `model_dump` in JSON mode,
@@ -141,7 +141,7 @@ flowchart TD
 
 10. **Errors.** Every error of the folder derives from `SEHarnessFileError`, which derives from `SEError`, so the command
     line ends it with exit code `1`, except `SEHarnessFileKeyInvalid`, which ends it with exit code `2`. The family is in
-    [`exceptions/`](exceptions/README.md).
+    [`exception/`](exception/).
 
 | Error | Raised when | Nothing left behind |
 | --- | --- | --- |
@@ -170,13 +170,13 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/config
 
 ```text
 src/hscaffold/config/
-├── .graphify/                        # The code graph of this folder, drawn by readmes.py
-├── README.md                         # This page
-├── __init__.py                       # Makes the package importable
-├── exceptions/                       # The family SEHarnessFileError and its four refusals
-│   ├── __init__.py                   # Re-exports the family through a sorted __all__
-│   └── harness_file_errors.py        # SEHarnessFileError and its subclasses
-└── harness_config_file.py            # HarnessConfigFile: read, parse, validate, credential guard and write
+├── .graphify/                  # The code graph of this folder, drawn by readmes.py
+├── README.md                   # This page
+├── __init__.py                 # Makes the package importable
+├── exception/                  # The family SEHarnessFileError and its four refusals
+│   ├── __init__.py             # Re-exports the family through a sorted __all__
+│   └── harness_file_errors.py  # SEHarnessFileError and its subclasses
+└── harness_config_file.py      # HarnessConfigFile: read, parse, validate, credential guard and write
 ```
 
 ## 🚀 Usage
@@ -201,8 +201,8 @@ uv run pytest tests/config -n 2
 
 ## 📖 Related documentation
 
-- [Models of harness.yaml](../models/config/README.md), the Pydantic models `HarnessConfigFile` validates against.
-- [Exceptions of the engine](../exceptions/README.md), the roots of the errors.
+- [Models of harness.yaml](../model/config/README.md), the Pydantic models `HarnessConfigFile` validates against.
+- [Exceptions of the engine](../exception/README.md), the roots of the errors.
 - [E-F1-01, the configuration of harness.yaml](../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
 - [I-T01-02, the schema of harness.yaml](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
 - [D37, Pydantic models, layers and no class methods](../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md).

@@ -624,7 +624,7 @@
    {
     "kind": "test",
     "path": "tests/harness/check_touched/test_check_touched_layout.py",
-    "what": "each layer's checks, the changed packages' own test folders, tests/conventions for harness code, and mypy with its source folder on MYPYPATH"
+    "what": "each layer's checks, the changed packages' own test folders, tests/convention for harness code, and mypy with its source folder on MYPYPATH"
    },
    {
     "kind": "test",
@@ -634,7 +634,7 @@
    {
     "kind": "test",
     "path": "tests/harness/check_touched/runs/test_check_touched_scope.py",
-    "what": "a documentation-only change (a .claude/**/*.md page among them) runs nothing; a package or harness change runs its own tests and tests/conventions, never the whole tests suite nor another package's; pnpm install only where node_modules is missing"
+    "what": "a documentation-only change (a .claude/**/*.md page among them) runs nothing; a package or harness change runs its own tests and tests/convention, never the whole tests suite nor another package's; pnpm install only where node_modules is missing"
    },
    {
     "kind": "test",
@@ -1638,12 +1638,12 @@
    },
    {
     "kind": "test",
-    "path": "tests/conventions/test_repository_conventions.py",
+    "path": "tests/convention/test_repository_conventions.py",
     "what": "the rules of AGENT.md on the bootstrap harness's tests (tests/harness, tests/ci), as on the engine's; .claude/ itself was judged by SimpleERP's convention tests before it was copied (D34)"
    },
    {
     "kind": "test",
-    "path": "tests/conventions/test_broken_fixtures.py",
+    "path": "tests/convention/test_broken_fixtures.py",
     "what": "each convention rule fails its broken fixture once and passes the clean one, where a command class logs as AGENT.md says"
    }
   ],

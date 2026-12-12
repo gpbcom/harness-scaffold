@@ -31,7 +31,7 @@ class PythonPackages:
     ENGINE_SOURCE: ClassVar[str] = "src"
     ENGINE_TESTS: ClassVar[str] = "tests"
     HARNESS_TESTS: ClassVar[Tuple[str, ...]] = ("tests/harness", "tests/ci")
-    CONVENTIONS: ClassVar[str] = "tests/conventions"
+    CONVENTIONS: ClassVar[str] = "tests/convention"
     ASSERTIONS_IN_FULL: ClassVar[Tuple[str, ...]] = ("-o", "verbosity_assertions=2")
 
     def __init__(self, trees: Optional[CleanTrees] = None, logger: Optional[Logger] = None) -> None:

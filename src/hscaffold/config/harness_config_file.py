@@ -13,21 +13,21 @@ import yaml
 from pydantic import JsonValue, ValidationError, create_model
 
 # First-party imports
-from hscaffold.config.exceptions import (
+from hscaffold.config.exception import (
     SEHarnessFileKeyInvalid,
     SEHarnessFileMissing,
     SEHarnessFileUnparsable,
     SEHarnessFileUnreadable,
     SEHarnessFileUnwritable,
 )
-from hscaffold.exceptions import SEException
-from hscaffold.models.config.harness_config.exceptions import (
+from hscaffold.exception import SEException
+from hscaffold.model.config.harness.config.config import HarnessConfig
+from hscaffold.model.config.harness.config.exception import (
     SEHarnessConfigCredential,
     SEHarnessConfigMissingKey,
     SEInvalidHarnessConfigException,
 )
-from hscaffold.models.config.harness_config.harness_config import HarnessConfig
-from hscaffold.models.config.harness_section import HarnessSection
+from hscaffold.model.config.harness_section import HarnessSection
 
 
 class HarnessConfigFile:

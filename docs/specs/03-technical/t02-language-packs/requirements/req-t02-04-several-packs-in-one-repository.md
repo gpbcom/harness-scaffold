@@ -35,7 +35,7 @@ Should (Proposed, waiting for the owner's answer).
 
 ## Tests
 
-`tests/packs/` generates a mixed project in a temporary folder and runs both packs' commands; a fixture pack that claims a file of another fails with both names. Run on the three systems ([P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md), ticket T2.04).
+`tests/pack/` generates a mixed project in a temporary folder and runs both packs' commands; a fixture pack that claims a file of another fails with both names. Run on the three systems ([P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md), ticket T2.04).
 
 ## Open questions
 

@@ -23,7 +23,7 @@ The tool is meant to outlive its first four AI coding tools and its first two la
 
 ## Acceptance criteria
 
-1. (NFR-MAINT-01) Given a file with two classes, a folder with six Python files, a method outside its banner or an async method before a sync one, when `pytest tests/conventions` runs, then each fails once, named ([REQ-T01-06](../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
+1. (NFR-MAINT-01) Given a file with two classes, a folder with six Python files, a method outside its banner or an async method before a sync one, when `pytest tests/convention` runs, then each fails once, named ([REQ-T01-06](../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
 2. (NFR-MAINT-01) Given a new package under `src/hscaffold/`, when the conventions run, then they cover it with no change to the tests ([REQ-T01-06](../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
 3. (NFR-MAINT-02) Given a throw-away package that declares an entry point, when it is installed, then `hscaffold` lists it and the wizard offers it, with no change to the engine ([REQ-T01-05](../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
 4. (NFR-MAINT-02) Given the engine's source, when names of packs and adapters are searched outside the adapters and the tests, then none is found ([REQ-T05-01](../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md), [REQ-T02-01](../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)).
@@ -54,7 +54,7 @@ Must for NFR-MAINT-01, 02, 03, 04, 05, 07 and 10. Should for NFR-MAINT-06, 08 an
 
 ## Tests
 
-`tests/conventions/` runs on the repository and on broken fixtures ([P0](../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.02). `tests/contracts/` runs on every registered pack and adapter. `tests/registry/` installs a throw-away package. The existing tests run unchanged after every V2 ticket. The documentation job builds the guides' examples. All run on the three systems.
+`tests/convention/` runs on the repository and on broken fixtures ([P0](../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.02). `tests/contract/` runs on every registered pack and adapter. `tests/registry/` installs a throw-away package. The existing tests run unchanged after every V2 ticket. The documentation job builds the guides' examples. All run on the three systems.
 
 ## Open questions
 

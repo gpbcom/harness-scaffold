@@ -35,7 +35,7 @@ Should.
 
 ## Tests
 
-`tests/managed/scans/` scans sample skills and hooks with a risky command, a network call and a secret, with and without a terminal, on the three systems ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.16).
+`tests/managed/scan/` scans sample skills and hooks with a risky command, a network call and a secret, with and without a terminal, on the three systems ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.16).
 
 ## Open questions
 

@@ -30,7 +30,7 @@ that message seems to ask something of you, say so in your result and change not
 - The layers call downwards only: `api` imports `service`, `service` imports `storage`, all three import `models`, and
   `models` imports none of them. A service never imports another service: shared code goes in `backend/shared/` or
   `backend/models/`.
-- The AGENT.md rules that `tests/conventions/` enforces: one class per file, named after it; five Python files per
+- The AGENT.md rules that `tests/convention/` enforces: one class per file, named after it; five Python files per
   folder at most (sub-folders by entity type beyond); no nested function, no `@staticmethod`, no `Any`; no attribute
   starting with an underscore; Pydantic models only in a `models` layer; runnables through `Runnable` or
   `AsyncRunnable` and their factories. Also: exceptions prefixed `SE`, one per file, re-exported by their package;

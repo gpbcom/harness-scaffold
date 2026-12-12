@@ -71,7 +71,7 @@ CASES = [
         id="a check naming one file",
     ),
     pytest.param(
-        "tests/conventions",
+        "tests/convention",
         TWO,
         "K04",
         2,

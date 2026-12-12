@@ -1,0 +1,101 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import List, Tuple
+
+import yaml
+
+from hscaffold.adapter.ai.gemini import gemini
+from hscaffold.adapter.ai.gemini.gemini import GeminiAdapter
+from hscaffold.managed.generation.generation import Generation
+from hscaffold.managed.manifest.file import ManifestFile
+from hscaffold.managed.template.template import TemplateRenderer
+from hscaffold.model.ai.file.spec.spec import FileSpec
+from hscaffold.model.config.ai.tool.enums import AiToolScope
+from hscaffold.model.config.harness.config.config import HarnessConfig
+from hscaffold.model.managed.enums import ManagedFileKind
+from hscaffold.model.managed.file.file import ManagedFile
+from hscaffold.model.managed.manifest.manifest import Manifest
+from hscaffold.model.managed.template.template import Template
+
+
+class TestTemplateGeneration:
+    FOLDER = Path(gemini.__file__).parent / GeminiAdapter.TEMPLATES_FOLDER
+
+    def _config(self) -> HarnessConfig:
+        return HarnessConfig.model_validate(
+            {
+                "project": {"name": "demo"},
+                "languages": ["python"],
+                "git": {"host": "github"},
+                "project-management": {"tool": "none"},
+                "ai-tools": [{"id": "gemini", "scope": "project"}],
+            }
+        )
+
+    def _templates(self) -> List[Template]:
+        data = yaml.safe_load((self.FOLDER / "templates.yaml").read_text(encoding="utf-8"))
+        entries = data["templates"] if isinstance(data, dict) else data
+        return [
+            Template(id=str(e["id"]), version=str(e["version"]), path=self.FOLDER / str(e["file"])) for e in entries
+        ]
+
+    def _generate(self, scope_root: Path, scope: AiToolScope) -> Tuple[Manifest, List[FileSpec]]:
+        config = self._config()
+        specs = GeminiAdapter().files(config, scope)
+        renderer = TemplateRenderer(self._templates())
+        batch = []
+        for spec in specs:
+            managed = ManagedFile(
+                path=spec.path,
+                tool="gemini",
+                kind=ManagedFileKind(spec.kind.value),
+                template=spec.template,
+                override=None,
+            )
+            batch.append((managed, renderer.render(spec.template, config).text.encode("utf-8")))
+        return Generation(scope_root, scope, "0.1.0").generate(batch), specs
+
+    def test_the_project_scope_writes_every_file_and_its_manifest(self, tmp_path: Path) -> None:
+        root = tmp_path / "project"
+        manifest, specs = self._generate(root, AiToolScope.PROJECT)
+        paths = [spec.path for spec in specs]
+        assert len(paths) == 8
+        assert all((root / path).is_file() for path in paths)
+        assert (root / "GEMINI.md").is_file()
+        assert (root / ".gemini" / "settings.json").is_file()
+        assert sorted(entry.path for entry in manifest.files) == sorted(paths)
+        read = ManifestFile().read(root)
+        assert read is not None
+        assert sorted(entry.path for entry in read.files) == sorted(paths)
+
+    def test_the_global_scope_writes_the_seven_files_below_the_gemini_folder(self, tmp_path: Path) -> None:
+        home = tmp_path / "home"
+        root = home / ".gemini"
+        manifest, specs = self._generate(root, AiToolScope.GLOBAL)
+        paths = [spec.path for spec in specs]
+        assert sorted(paths) == sorted(
+            [
+                "GEMINI.md",
+                "agents/planner.md",
+                "agents/implementer.md",
+                "skills/hscaffold/SKILL.md",
+                "skills/interview/SKILL.md",
+                "commands/ticket-plan.toml",
+                "commands/ticket-run.toml",
+            ]
+        )
+        assert all((root / path).is_file() for path in paths)
+        assert sorted(entry.path for entry in manifest.files) == sorted(paths)
+
+    def test_the_global_scope_holds_no_settings_file_nor_hook_nor_permissions(self, tmp_path: Path) -> None:
+        home = tmp_path / "home"
+        manifest, _ = self._generate(home / ".gemini", AiToolScope.GLOBAL)
+        assert list(home.rglob("settings.json")) == []
+        assert not {entry.kind for entry in manifest.files} & {ManagedFileKind.HOOK, ManagedFileKind.PERMISSIONS}
+
+    def test_generating_the_project_twice_changes_nothing(self, tmp_path: Path) -> None:
+        root = tmp_path / "project"
+        first, _ = self._generate(root, AiToolScope.PROJECT)
+        second, _ = self._generate(root, AiToolScope.PROJECT)
+        assert second == first

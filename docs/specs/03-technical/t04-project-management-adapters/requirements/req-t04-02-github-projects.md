@@ -36,7 +36,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/` and `tests/adapters/pm/github_projects/` against a recorded GraphQL API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.09). A live smoke test on a throw-away project is run by hand (Proposed).
+`tests/contract/` and `tests/adapter/pm/github/project/` against a recorded GraphQL API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.09). A live smoke test on a throw-away project is run by hand (Proposed).
 
 ## Open questions
 

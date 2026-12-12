@@ -22,8 +22,8 @@ TICKETS: Dict[str, JsonTypes.Object] = {
     "T9.01": {"area": ".claude/workflows/ticket-run.js, .claude/scripts/bootstrap_harness/team/, tests/harness/team/"},
     "T9.02": {"area": ".claude/scripts/bootstrap_harness/throttle/, tests/harness/throttle/"},
     "T9.03": {"area": ".claude/workflows/, tests/harness/workflows/"},
-    "T9.04": {"area": "src/hscaffold/orchestrator/graphs/, src/hscaffold/commands/rule.py, tests/orchestrator/graphs/"},
-    "T9.05": {"area": "src/hscaffold/orchestrator/worktrees/, src/hscaffold/commands/, tests/orchestrator/worktrees/"},
+    "T9.04": {"area": "src/hscaffold/orchestrator/graphs/, src/hscaffold/command/rule.py, tests/orchestrator/graphs/"},
+    "T9.05": {"area": "src/hscaffold/orchestrator/worktrees/, src/hscaffold/command/, tests/orchestrator/worktrees/"},
     "T9.06": {"area": "the Backoffice and the customers service"},
 }
 
@@ -36,8 +36,8 @@ class TestStartRulePreciseAreas:
                 ".claude/scripts/bootstrap_harness/throttle/, tests/harness/throttle/",
                 {".claude/scripts/bootstrap_harness/throttle", "tests/harness/throttle"},
             ),
-            ("`docs/specs/_templates/`, ./tests/modules/specs/", {"docs/specs/_templates", "tests/modules/specs"}),
-            ("src/hscaffold/commands/rule.py", {"src/hscaffold/commands/rule.py"}),
+            ("`docs/specs/_templates/`, ./tests/module/specs/", {"docs/specs/_templates", "tests/module/specs"}),
+            ("src/hscaffold/command/rule.py", {"src/hscaffold/command/rule.py"}),
             (".claude, tests/harness", {".claude", "tests/harness"}),
             ("backend/README.md", {"*"}),
             ("the harness, tests/harness", {"tests/harness"}),
@@ -51,7 +51,7 @@ class TestStartRulePreciseAreas:
         [
             ("T9.01", "T9.02", []),
             ("T9.01", "T9.03", [".claude/workflows/ticket-run.js"]),
-            ("T9.04", "T9.05", ["src/hscaffold/commands/rule.py"]),
+            ("T9.04", "T9.05", ["src/hscaffold/command/rule.py"]),
         ],
     )
     def test_two_tickets_share_an_area_only_where_their_paths_meet(

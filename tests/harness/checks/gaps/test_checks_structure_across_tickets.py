@@ -34,8 +34,8 @@ def a_repo_with_open_tickets(tmp_path: Path, committed: List[str], tickets: Dict
     A path of a ticket is written in the working tree, unless it is committed (the ticket deletes it) or a folder.
     """
     repo = tmp_path / "repo"
-    (repo / "tests" / "conventions").mkdir(parents=True)
-    shutil.copy(ROOT / "tests" / "conventions" / "helpers.py", repo / "tests" / "conventions" / "helpers.py")
+    (repo / "tests" / "convention").mkdir(parents=True)
+    shutil.copy(ROOT / "tests" / "convention" / "helpers.py", repo / "tests" / "convention" / "helpers.py")
     (repo / FOLDER).mkdir(parents=True)
     for name in committed:
         (repo / FOLDER / name).write_text("x = 1\n", encoding="utf-8")

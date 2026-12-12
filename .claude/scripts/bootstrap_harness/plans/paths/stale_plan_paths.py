@@ -76,7 +76,7 @@ class StalePlanPaths:
     DESCRIBING_FOLDER: ClassVar[str] = ".graphify"
     TICKETS_FOLDER: ClassVar[str] = "docs/tickets"
     STATE_INTEGRATED: ClassVar[str] = "integrated"
-    HARNESS_AREAS: ClassVar[Tuple[str, ...]] = (".claude", ".github", "tests/harness", "tests/ci", "tests/conventions")
+    HARNESS_AREAS: ClassVar[Tuple[str, ...]] = (".claude", ".github", "tests/harness", "tests/ci", "tests/convention")
     GENERATED_AREAS: ClassVar[Tuple[str, ...]] = (".claude", ".github")
     DESCRIBING_FIELDS: ClassVar[Tuple[str, ...]] = ("brief", "interface")
     PACKAGE_FOLDERS: ClassVar[Tuple[str, ...]] = ("conf", "src", "tests", "e2e")

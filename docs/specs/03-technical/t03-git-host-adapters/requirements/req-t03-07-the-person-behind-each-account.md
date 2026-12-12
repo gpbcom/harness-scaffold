@@ -36,7 +36,7 @@ Should.
 
 ## Tests
 
-`tests/contracts/` calls `current_account` and `find_account` on each adapter's recorded API, and on plain Git with a configured user, which must not be read, and with `whoami --set`. Run on the three systems ([P6](../../../00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md), ticket T6.08).
+`tests/contract/` calls `current_account` and `find_account` on each adapter's recorded API, and on plain Git with a configured user, which must not be read, and with `whoami --set`. Run on the three systems ([P6](../../../00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md), ticket T6.08).
 
 ## Open questions
 

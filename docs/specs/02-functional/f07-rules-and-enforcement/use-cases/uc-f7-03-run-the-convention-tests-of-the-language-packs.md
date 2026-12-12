@@ -18,7 +18,7 @@ The coding rules of the project's languages fail a test, with the file and the r
 
 ## Trigger
 
-The pack's test command runs the convention tests: by hand (`uv run pytest tests/conventions` in the Python pack), in a hook ([UC-F7-04](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md)), in the done check of a ticket ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)) and in CI.
+The pack's test command runs the convention tests: by hand (`uv run pytest tests/convention` in the Python pack), in a hook ([UC-F7-04](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md)), in the done check of a ticket ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)) and in CI.
 
 ## Frequency
 
@@ -27,7 +27,7 @@ On every change to the source for the hook and the done check, and on every push
 ## Preconditions
 
 - A language pack is chosen in `harness.yaml` (`languages`) and its rules are installed ([BR-F7-05](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)).
-- The convention tests are generated in the project, in `tests/conventions/`, as managed files ([REQ-T07-02](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)).
+- The convention tests are generated in the project, in `tests/convention/`, as managed files ([REQ-T07-02](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)).
 
 ## Postconditions
 
@@ -65,7 +65,7 @@ On every change to the source for the hook and the done check, and on every push
 
 ## Commands and configuration
 
-- The pack's own test command: `uv run pytest tests/conventions` for Python, the pack's Vitest or ESLint command for TypeScript (a pack's choice, [REQ-T02-02](../../../03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md), [REQ-T02-03](../../../03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)).
+- The pack's own test command: `uv run pytest tests/convention` for Python, the pack's Vitest or ESLint command for TypeScript (a pack's choice, [REQ-T02-02](../../../03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md), [REQ-T02-03](../../../03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)).
 - `hscaffold rule check`, which verifies that each pack rule still has its test.
 - `harness.yaml`: `languages` and `rules.packs` (the pack rules switched on or off, Proposed).
 
@@ -113,7 +113,7 @@ sequenceDiagram
     participant Runner as pytest
     Developer->>CLI: init or upgrade
     CLI->>Pack: write the convention tests and register their enforcers
-    Developer->>Runner: uv run pytest tests/conventions
+    Developer->>Runner: uv run pytest tests/convention
     Runner->>Pack: scan the source, apply each rule of the project
     Pack-->>Runner: findings with rule, file and line
     Runner-->>Developer: tests pass or fail

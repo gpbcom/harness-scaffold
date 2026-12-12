@@ -14,7 +14,7 @@ The engine's own code must follow SimpleERP's `AGENT.md`, enforced by convention
 
 ## Acceptance criteria
 
-1. Given a file with two classes, when `pytest tests/conventions` runs, then it fails and names the file.
+1. Given a file with two classes, when `pytest tests/convention` runs, then it fails and names the file.
 2. Given a folder with six Python files, a method outside its banner, an async method before a sync one, a missing docstring section or a union written with `|`, when the conventions run, then each fails once, shown by a broken fixture.
 3. Given a new package under `src/hscaffold/`, when the conventions run, then they cover it with no change to the tests.
 4. Given a pull request, when CI runs, then `ruff check`, `ruff format --check`, `mypy` and `pytest` pass on Windows, macOS and Linux, and a red job blocks the merge ([T9](../../../03-technical/t09-terminal-experience/README.md): REQ-T09-04).
@@ -35,7 +35,7 @@ All capabilities (every ticket's done check), [T2](../../../03-technical/t02-lan
 
 ## Tests
 
-`tests/conventions/` runs on the repository and on fixtures, in CI on the three systems ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.02). A new empty package passes with no change.
+`tests/convention/` runs on the repository and on fixtures, in CI on the three systems ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.02). A new empty package passes with no change.
 
 ## Open questions
 

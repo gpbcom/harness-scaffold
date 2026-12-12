@@ -9,12 +9,12 @@ from rich.cells import cell_len
 from rich.text import Text
 
 # First-party imports
-from hscaffold.models.progress.agent_lines.agent_line import ProgressAgentLine
-from hscaffold.models.progress.agent_lines.enums import AgentLineState
-from hscaffold.models.progress.reports.report import ProgressReport
-from hscaffold.terminal.consoles.console import TerminalConsole
-from hscaffold.terminal.modes.mode import ModeProbe
-from hscaffold.terminal.themes.enums import LineKind, ThemeRole
+from hscaffold.model.progress.agent.line.enums import AgentLineState
+from hscaffold.model.progress.agent.line.line import ProgressAgentLine
+from hscaffold.model.progress.report.report import ProgressReport
+from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.terminal.mode.mode import ModeProbe
+from hscaffold.terminal.theme.enums import LineKind, ThemeRole
 
 
 class ProgressReportPrinter:

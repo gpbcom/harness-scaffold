@@ -35,7 +35,7 @@ Should.
 
 ## Tests
 
-`tests/orchestrator/packs/shipped/` runs each pack through a stand-in runner on a small and on a risky sample ticket, on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.18).
+`tests/orchestrator/pack/shipped/` runs each pack through a stand-in runner on a small and on a risky sample ticket, on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.18).
 
 ## Open questions
 

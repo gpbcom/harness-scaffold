@@ -7,11 +7,11 @@ from typing import Callable, Dict, List, Union
 import pytest
 
 # First-party imports
-from hscaffold.models.registry.contracts.contract import RegistryContract
-from hscaffold.models.registry.entries.entry import RegistryEntry
-from hscaffold.models.registry.enums import RegistryKind
+from hscaffold.model.registry.contract.contract import RegistryContract
+from hscaffold.model.registry.entry.entry import RegistryEntry
+from hscaffold.model.registry.enums import RegistryKind
 from hscaffold.registry.contract import ContractVerifier
-from hscaffold.registry.exceptions import SERegistryContractError
+from hscaffold.registry.exception import SERegistryContractError
 
 
 class TestContractVerifier:

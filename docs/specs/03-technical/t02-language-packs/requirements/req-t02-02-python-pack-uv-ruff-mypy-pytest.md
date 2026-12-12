@@ -36,7 +36,7 @@ Must.
 
 ## Tests
 
-`tests/packs/python/` generates the project in a temporary folder and runs its commands in CI on the three systems ([P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md), ticket T2.02). The convention tests run on broken fixtures.
+`tests/pack/python/` generates the project in a temporary folder and runs its commands in CI on the three systems ([P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md), ticket T2.02). The convention tests run on broken fixtures.
 
 ## Open questions
 

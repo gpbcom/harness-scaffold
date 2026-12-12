@@ -37,7 +37,7 @@ OFFENCES = [
     f"{K06[1]}:55 TestUserFeatureService.test_g after async test_h",
     f"{K06[2]}:55 TestLists.test_i after async test_j",
 ]
-CONVENTION = "tests/conventions/test_structure.py"
+CONVENTION = "tests/convention/test_structure.py"
 DETAIL = (
     f"FAILED {CONVENTION}::TestStructure::test_async_methods_come_after_the_sync_methods_of_their_section\n"
     f"E       AssertionError: assert not {OFFENCES!r}"

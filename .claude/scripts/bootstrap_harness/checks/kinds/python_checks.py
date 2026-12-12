@@ -28,7 +28,7 @@ class PythonChecks(CodeCheck):
         - A change under ``src/`` or ``tests/`` (the harness's tests aside) gets what CI's engine job runs: ``mypy src
           tests`` and ``pytest tests`` without ``tests/harness`` and ``tests/ci``.
         - A change under ``.claude/``, ``.github/``, ``tests/harness`` or ``tests/ci`` gets what CI's harness job runs:
-          ruff and ``pytest tests/harness tests/ci``, with ``tests/conventions``, which judges that code too. The
+          ruff and ``pytest tests/harness tests/ci``, with ``tests/convention``, which judges that code too. The
           harness job runs no mypy.
         - A change to ``pyproject.toml`` or ``uv.lock`` reaches every job, so it gets both.
         - **Every pytest runs with ``CI_ENVIRONMENT``, as on GitHub's runners**: Typer and Rich force a terminal's

@@ -24,7 +24,7 @@ The engine must reach a Git host only through one interface, [I-T03-01](../../..
 
 ## Measure
 
-Operations of the interface covered by the contract suite: 100 %. Host names in the code of the callers (`modules/`): 0.
+Operations of the interface covered by the contract suite: 100 %. Host names in the code of the callers (`module/`): 0.
 
 ## Priority
 
@@ -36,7 +36,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/` holds the suite and runs it against a stand-in, a recorded API per host and a local bare repository for plain Git. Run on Windows, macOS and Linux ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.02). The suite lives beside the one of [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md).
+`tests/contract/` holds the suite and runs it against a stand-in, a recorded API per host and a local bare repository for plain Git. Run on Windows, macOS and Linux ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.02). The suite lives beside the one of [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md).
 
 ## Open questions
 

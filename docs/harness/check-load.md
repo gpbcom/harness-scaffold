@@ -87,8 +87,8 @@ worktree, which keeps its `.venv` and `node_modules` from one stop to the next:
 | Change | The hook runs | The verifier's `checks.py` runs |
 | --- | --- | --- |
 | Only documentation: `.md` (`.claude/**/*.md` too), `docs/`, a `README`, `.graphify/` | nothing | the documents' checks |
-| Python of a package | ruff on the files, mypy on the package, its own `tests/`, `tests/conventions` | ruff, mypy, `tests/` and every package CI selects (all of them for a shared change) |
-| Harness Python (`.claude/`, `.github/scripts/`) | ruff, `tests/conventions`, the changed test folders of `tests/` | ruff and the whole `tests/` suite |
+| Python of a package | ruff on the files, mypy on the package, its own `tests/`, `tests/convention` | ruff, mypy, `tests/` and every package CI selects (all of them for a shared change) |
+| Harness Python (`.claude/`, `.github/scripts/`) | ruff, `tests/convention`, the changed test folders of `tests/` | ruff and the whole `tests/` suite |
 | A front end | lint, type check and tests of the front ends CI selects; `pnpm install` only where `node_modules` is missing | the same in its clean tree, after `pnpm install` |
 | Tests only (written first) | their load: collection, type check, Playwright listing | everything above |
 

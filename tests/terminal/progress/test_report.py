@@ -4,15 +4,15 @@ from typing import Callable, List, Optional
 
 import pytest
 
-from hscaffold.models.config.orchestrator.config import OrchestratorConfig
-from hscaffold.models.progress.agent_lines.agent_line import ProgressAgentLine
-from hscaffold.models.progress.agent_lines.enums import AgentLineState
-from hscaffold.models.progress.machine_readings.machine_reading import MachineReading
-from hscaffold.models.progress.reports.report import ProgressReport
-from hscaffold.models.progress.run_snapshots.run_snapshot import RunSnapshot
-from hscaffold.terminal.consoles.console import TerminalConsole
+from hscaffold.model.config.orchestrator.config import OrchestratorConfig
+from hscaffold.model.progress.agent.line.enums import AgentLineState
+from hscaffold.model.progress.agent.line.line import ProgressAgentLine
+from hscaffold.model.progress.machine.reading.reading import MachineReading
+from hscaffold.model.progress.report.report import ProgressReport
+from hscaffold.model.progress.run.snapshot.snapshot import RunSnapshot
+from hscaffold.terminal.console.console import TerminalConsole
 from hscaffold.terminal.progress.report import ProgressReportPrinter
-from hscaffold.terminal.themes.enums import LineKind
+from hscaffold.terminal.theme.enums import LineKind
 from tests.terminal.progress.conftest import ConsoleKit
 
 KitBuilder = Callable[..., ConsoleKit]

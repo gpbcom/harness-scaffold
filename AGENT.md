@@ -13,19 +13,19 @@ graphify graphs of "READMEs". The engine is one package, `src/hscaffold/`, laid 
 
 **The rule that is reversed:** SimpleERP has no command line. The engine IS a command line:
 
-- Typer is imported only in `src/hscaffold/commands/`, and `argparse`, `optparse` and `getopt` never.
+- Typer is imported only in `src/hscaffold/command/`, and `argparse`, `optparse` and `getopt` never.
 - A command class holds no logic (no branch, loop, `try`, `with` or comprehension): it calls a module.
 - Nothing reads `sys.argv`: Typer's entry does. The console script of `pyproject.toml` points to a static method of
-  `commands/`, because nothing sits at module level.
+  `command/`, because nothing sits at module level.
 
-**Models (D37):** Pydantic models, never dataclasses, in `src/hscaffold/models/<domain>/<entity>/` with their enums
-and exceptions. Layers: `commands` → domains and modules → `models`, which imports only `hscaffold.models` and
-`hscaffold.exceptions` and never logs. No `@classmethod` in `src/`.
+**Models (D37):** Pydantic models, never dataclasses, in `src/hscaffold/model/<domain>/<entity>/` with their enums
+and exceptions. Layers: `command` → domains and `module` → `model`, which imports only `hscaffold.model` and
+`hscaffold.exception` and never logs. No `@classmethod` in `src/`.
 
 **Data names (D38):** enum values, the keys of the files the engine reads or writes, other data and the names of
 files that are not Python are kebab-case (`ai-tool`). Python names keep snake_case.
 
-**Layout rule:** a pack (`hscaffold/packs/<name>/`) or an adapter (`hscaffold/adapters/<kind>/<name>/`) imports the
+**Layout rule:** a pack (`hscaffold/pack/<name>/`) or an adapter (`hscaffold/adapter/<kind>/<name>/`) imports the
 engine's interfaces, and never another pack or adapter.
 
 **One class and one file per entity:** every operation on one entity (read, validate, write...) is a method of one
@@ -33,83 +33,86 @@ class in one file, never a loader beside a writer or a reader beside a saver: `H
 `harness.yaml`, and `Theme` holds the icons and the colours. A source file's several test classes still share a folder
 of its name (see "Tests" below).
 
-**Entity folders:** the feature folder is the first folder below `src/hscaffold/`, the second below `models/`,
-`modules/` and `packs/`, the third below `adapters/`. Its own files are about no entity; a folder below it is one,
-its parts in sub-folders (`manifests/entries/`).
+**Entity folders:** the feature folder is the first folder below `src/hscaffold/`, the second below `model/`,
+`module/` and `pack/`, the third below `adapter/`. Its own files are about no entity; a folder below it is one,
+its parts in sub-folders (`manifest/entry/`).
+
+**Folder names:** every folder is one singular word; several words nest (`git/host`), runs go under `run/`.
 
 **File names:** a Python file's name never starts with the name of a folder it sits in, nor with its singular:
-`specs/init.py`, never `spec_init.py`, and `doctors/diagnostic.py`, never `doctor_diagnostic.py`. A file named exactly
-like its entity (`folders/folder.py`) is fine. This reverses D580's file names below. Exempt: `<model>_exceptions.py`,
+`spec/init.py`, never `spec_init.py`, and `doctor/diagnostic.py`, never `doctor_diagnostic.py`. A file named exactly
+like its entity (`folder/folder.py`) is fine. This reverses D580's file names below. Exempt: `<model>_exceptions.py`,
 `<domain>_errors.py`, `__init__.py`, `conftest.py`, `helpers.py`, `enums.py`, `tests/harness/` and `tests/ci/`.
 
 **Loggers:** a class that logs stores its own logger, `self.logger = logger if logger else getLogger(__name__)`,
 and never hands it to `super().__init__`: its base makes its own, so each class logs under its own module's name.
 
 **Exceptions:** the roots of the hierarchy, `SEException`, `SEError` and `SEInvalidModelException`, are the only
-exceptions that fit no grouped file, in `src/hscaffold/exceptions/base_exceptions.py` only.
+exceptions that fit no grouped file, in `src/hscaffold/exception/base_exceptions.py` only.
 
-**The convention tests and their broken fixtures** are in `tests/conventions/`, and run with
-`uv run pytest tests/conventions -n 2`. Each rule's scanner in `tests/conventions/scanners/` reads every Python file of
+**The convention tests and their broken fixtures** are in `tests/convention/`, and run with
+`uv run pytest tests/convention -n 2`. Each rule's scanner in `tests/convention/scanner/` reads every Python file of
 `src/hscaffold/` and `tests/`, so a new package is covered unchanged. Its broken fixture, `*.py.txt` files copied into a
 temporary tree as `.py` so that no tool reads them as code, fails it exactly once and names the file.
-`tests/conventions/fixtures/clean/` and a new empty package pass every rule.
+`tests/convention/fixtures/clean/` and a new empty package pass every rule.
 
-| Rule | What it enforces | Scanner, in `tests/conventions/` | Broken fixture, in `tests/conventions/` |
+| Rule | What it enforces | Scanner, in `tests/convention/` | Broken fixture, in `tests/convention/` |
 | --- | --- | --- | --- |
-| `one-class-per-file` | File shape: one class per file, but `enums.py` and grouped exceptions | `scanners/shape/class_per_file.py` | `fixtures/one-class-per-file/` |
-| `one-class-per-entity` | File shape: no two classes of a folder differing only in their last word, but `SE`, enum and `Test` classes | `scanners/entities/class_per_entity.py` | `fixtures/one-class-per-entity/` |
-| `files-per-folder` | File shape: at most five Python files per folder, but `__init__.py` and `conftest.py` | `scanners/shape/folder_limit.py` | `fixtures/files-per-folder/` |
-| `entity-folders` | File shape: a file's name never starts with the name of a folder it sits in, but grouped exception files | `scanners/shape/entity_folder.py` | `fixtures/entity-folders/` |
-| `sibling-folders` | File shape: no sibling folders sharing a first word, but `UNRELATED_SIBLINGS` | `scanners/entities/sibling_folder.py` | `fixtures/sibling-folders/` |
-| `module-level-code` | File shape: nothing at module level but the docstring, imports, classes, `__all__` and type variables | `scanners/shape/module_level.py` | `fixtures/module-level-code/` |
-| `no-classmethod` | No `@classmethod` in `src/` (D37) | `scanners/shape/classmethod.py` | `fixtures/no-classmethod/` |
-| `enum-placement` | Data and enums: an enum is in its folder's `enums.py` | `scanners/enumerations/enum_placement.py` | `fixtures/enum-placement/` |
-| `enum-order` | File shape: the enums of an `enums.py` are sorted by name | `scanners/enumerations/enum_order.py` | `fixtures/enum-order/` |
-| `enum-unique` | Data and enums: every enum has `@unique` | `scanners/enumerations/enum_unique.py` | `fixtures/enum-unique/` |
-| `enum-tests` | Tests: each `enums.py` is mirrored by a `test_enums.py` | `scanners/enumerations/enum_tests.py` | `fixtures/enum-tests/` |
-| `kebab-case-values` | Names (D38): an enum value holds no underscore | `scanners/names/kebab_value.py` | `fixtures/kebab-case-values/` |
-| `kebab-case-files` | Names (D38): a file that is not Python holds no underscore in its name | `scanners/names/kebab_file.py` | `fixtures/kebab-case-files/` |
-| `unit-names` | Naming: sizes and durations carry their unit, bounds are `<FIELD>_MIN`/`_MAX` | `scanners/names/unit_name.py` | `fixtures/unit-names/` |
-| `enum-folder` | File shape: no folder is named `enums` | `scanners/enumerations/enum_folder.py` | `fixtures/enum-folder/` |
-| `exception-names` | Exceptions: every exception starts with `SE` | `scanners/exceptions/name.py` | `fixtures/exception-names/` |
-| `exception-shape` | Exceptions: grouped in `<model>_exceptions.py` and `<domain>_errors.py`, base class first | `scanners/exceptions/shape.py` | `fixtures/exception-shape/` |
-| `exception-exports` | Exceptions: `exceptions/__init__.py` re-exports every exception in a sorted `__all__` | `scanners/exceptions/export.py` | `fixtures/exception-exports/` |
-| `internal-helper-names` | File shape: every method under "Internal Helpers Methods" starts with an underscore | `scanners/banners/internal_helper.py` | `fixtures/internal-helper-names/` |
-| `banner-order` | File shape: the Internal banner comes before the Public banner | `scanners/banners/order.py` | `fixtures/banner-order/` |
-| `banner-shape` | File shape: each method banner is a box of 28 `#` | `scanners/banners/shape.py` | `fixtures/banner-shape/` |
-| `banner-names` | File shape: only the two method banners | `scanners/banners/name.py` | `fixtures/banner-names/` |
-| `async-after-sync` | File shape: async methods after the sync ones within each banner section | `scanners/banners/async_order.py` | `fixtures/async-after-sync/` |
-| `future-import` | Imports: `from __future__ import annotations` first in every non-empty file | `scanners/imports/future_import.py` | `fixtures/future-import/` |
-| `import-groups` | Imports: every import under the comment of its own group | `scanners/imports/group.py` | `fixtures/import-groups/` |
-| `import-placement` | Imports: absolute and at the top of the file, never inside a function | `scanners/imports/placement.py` | `fixtures/import-placement/` |
-| `union-pipe` | Typing: never a union written with `|` | `scanners/annotations/union.py` | `fixtures/union-pipe/` |
-| `any-object` | Typing: never `Any` or `object` in an annotation (D577), but `FORCED_ANNOTATIONS` | `scanners/annotations/any_object.py` | `fixtures/any-object/` |
-| `builtin-generics` | Typing: `List`, `Dict`... from `typing`, never `list[str]` | `scanners/annotations/builtin_generic.py` | `fixtures/builtin-generics/` |
-| `unannotated` | Typing: annotate every signature, `-> None` included | `scanners/annotations/unannotated.py` | `fixtures/unannotated/` |
-| `missing-docstring` | Docstrings: every class and method of `src/` has one, private ones included | `scanners/docstrings/missing_docstring.py` | `fixtures/missing-docstring/` |
-| `docstring-sections` | Docstrings: after the summary line, only Google sections | `scanners/docstrings/section.py` | `fixtures/docstring-sections/` |
-| `docstring-completeness` | Docstrings: every parameter in `Args:`, `Returns:` and `Raises:` where they apply | `scanners/docstrings/completeness.py` | `fixtures/docstring-completeness/` |
-| `attribute-docs` | Docstrings: `Attributes:` lists every attribute, constants included | `scanners/docstrings/attribute_docstring.py` | `fixtures/attribute-docs/` |
-| `logger-argument` | Logging: a class that logs takes its logger as its last argument and stores it itself | `scanners/logs/logger_argument.py` | `fixtures/logger-argument/` |
-| `logger-not-passed` | Logging: `src/` never passes a logger when it creates a class, nor to `super().__init__` | `scanners/loggers/passed.py` | `fixtures/logger-not-passed/` |
-| `lazy-log` | Logging: lazy arguments, never an f-string | `scanners/logs/lazy_log.py` | `fixtures/lazy-log/` |
-| `raise-log` | Logging: log at `ERROR` just before each `raise` | `scanners/logs/raise_log.py` | `fixtures/raise-log/` |
-| `message-lines` | Messages: one sentence per line, the first ending with `# noqa: E501` | `scanners/messages/line.py` | `fixtures/message-lines/` |
-| `silent-function` | Logging: every function of several statements logs, but the exempt kinds | `scanners/logs/silent_function.py` | `fixtures/silent-function/` |
-| `runnable-lifecycle` | Lifecycle: a class that runs subclasses `Runnable` or `AsyncRunnable`, no `start` or `stop` | `scanners/lifecycle/runnable.py` | `fixtures/runnable-lifecycle/` |
-| `task-node` | File shape: a task graph node works in `async def __call__`, never `run` | `scanners/lifecycle/task_node.py` | `fixtures/task-node/` |
-| `runnable-factory` | Lifecycle: a runnable is built only in `factories/` | `scanners/lifecycle/runnable_factory.py` | `fixtures/runnable-factory/` |
-| `command-line-library` | Harness-Scaffold: Typer only in `src/hscaffold/commands/`, never `argparse` | `scanners/commands/line_library.py` | `fixtures/command-line-library/` |
-| `sys-argv` | Harness-Scaffold: nothing reads `sys.argv`, Typer's entry does | `scanners/commands/argv.py` | `fixtures/sys-argv/` |
-| `command-logic` | Harness-Scaffold: a command class holds no logic and calls a module; its one `if` is the logger default | `scanners/commands/logic.py` | `fixtures/command-logic/` |
-| `pack-adapter-imports` | Harness-Scaffold: a pack or an adapter never imports another pack or adapter | `scanners/layout/pack_adapter_import.py` | `fixtures/pack-adapter-imports/` |
-| `layer-imports` | Layers (D37): `models/` imports only `models`, `exceptions`, never `logging`; only `commands/` imports `commands` | `scanners/layout/layer_import.py` | `fixtures/layer-imports/` |
-| `file-encoding` | Data and enums: open files with `encoding="utf-8"` | `scanners/style/encoding.py` | `fixtures/file-encoding/` |
-| `except-name` | Naming: `error` for a caught exception | `scanners/style/except_name.py` | `fixtures/except-name/` |
-| `em-dash` | Formatting and prose: no em dash | `scanners/style/em_dash.py` | `fixtures/em-dash/` |
-| `british-english` | Prose: docstrings and comments in British English | `scanners/prose/british_spelling.py` | `fixtures/british-english/` |
-| `print-call` | Logging: nothing in `src/` uses `print` | `scanners/style/print.py` | `fixtures/print-call/` |
-| `pytest-files` | Tests: one `Test<Subject>` class per `test_*.py`, no `__init__.py` in `tests/` | `scanners/style/pytest_file.py` | `fixtures/pytest-files/` |
+| `one-class-per-file` | File shape: one class per file, but `enums.py` and grouped exceptions | `scanner/shape/class_per_file.py` | `fixtures/one-class-per-file/` |
+| `one-class-per-entity` | File shape: no two classes of a folder differing only in their last word, but `SE`, enum and `Test` classes | `scanner/entity/class_per_entity.py` | `fixtures/one-class-per-entity/` |
+| `files-per-folder` | File shape: at most five Python files per folder, but `__init__.py` and `conftest.py` | `scanner/shape/folder_limit.py` | `fixtures/files-per-folder/` |
+| `entity-folders` | File shape: a file's name never starts with the name of a folder it sits in, but grouped exception files | `scanner/shape/entity_folder.py` | `fixtures/entity-folders/` |
+| `sibling-folders` | File shape: no sibling folders sharing a first word, but `UNRELATED_SIBLINGS` | `scanner/entity/sibling_folder.py` | `fixtures/sibling-folders/` |
+| `module-level-code` | File shape: nothing at module level but the docstring, imports, classes, `__all__` and type variables | `scanner/shape/module_level.py` | `fixtures/module-level-code/` |
+| `no-classmethod` | No `@classmethod` in `src/` (D37) | `scanner/shape/classmethod.py` | `fixtures/no-classmethod/` |
+| `enum-placement` | Data and enums: an enum is in its folder's `enums.py` | `scanner/enumeration/enum_placement.py` | `fixtures/enum-placement/` |
+| `enum-order` | File shape: the enums of an `enums.py` are sorted by name | `scanner/enumeration/enum_order.py` | `fixtures/enum-order/` |
+| `enum-unique` | Data and enums: every enum has `@unique` | `scanner/enumeration/enum_unique.py` | `fixtures/enum-unique/` |
+| `enum-tests` | Tests: each `enums.py` is mirrored by a `test_enums.py` | `scanner/enumeration/enum_tests.py` | `fixtures/enum-tests/` |
+| `kebab-case-values` | Names (D38): an enum value holds no underscore | `scanner/name/kebab_value.py` | `fixtures/kebab-case-values/` |
+| `folder-names` | Names: every folder is one singular word | `scanner/name/folder.py` | `fixtures/folder-names/` |
+| `kebab-case-files` | Names (D38): a file that is not Python holds no underscore in its name | `scanner/name/kebab_file.py` | `fixtures/kebab-case-files/` |
+| `unit-names` | Naming: sizes and durations carry their unit, bounds are `<FIELD>_MIN`/`_MAX` | `scanner/name/unit_name.py` | `fixtures/unit-names/` |
+| `enum-folder` | File shape: no folder is named `enums` | `scanner/enumeration/enum_folder.py` | `fixtures/enum-folder/` |
+| `exception-names` | Exceptions: every exception starts with `SE` | `scanner/exception/name.py` | `fixtures/exception-names/` |
+| `exception-shape` | Exceptions: grouped in `<model>_exceptions.py` and `<domain>_errors.py`, base class first | `scanner/exception/shape.py` | `fixtures/exception-shape/` |
+| `exception-exports` | Exceptions: `exceptions/__init__.py` re-exports every exception in a sorted `__all__` | `scanner/exception/export.py` | `fixtures/exception-exports/` |
+| `internal-helper-names` | File shape: every method under "Internal Helpers Methods" starts with an underscore | `scanner/banner/internal_helper.py` | `fixtures/internal-helper-names/` |
+| `banner-order` | File shape: the Internal banner comes before the Public banner | `scanner/banner/order.py` | `fixtures/banner-order/` |
+| `banner-shape` | File shape: each method banner is a box of 28 `#` | `scanner/banner/shape.py` | `fixtures/banner-shape/` |
+| `banner-names` | File shape: only the two method banners | `scanner/banner/name.py` | `fixtures/banner-names/` |
+| `async-after-sync` | File shape: async methods after the sync ones within each banner section | `scanner/banner/async_order.py` | `fixtures/async-after-sync/` |
+| `future-import` | Imports: `from __future__ import annotations` first in every non-empty file | `scanner/importing/future_import.py` | `fixtures/future-import/` |
+| `import-groups` | Imports: every import under the comment of its own group | `scanner/importing/group.py` | `fixtures/import-groups/` |
+| `import-placement` | Imports: absolute and at the top of the file, never inside a function | `scanner/importing/placement.py` | `fixtures/import-placement/` |
+| `union-pipe` | Typing: never a union written with `|` | `scanner/annotation/union.py` | `fixtures/union-pipe/` |
+| `any-object` | Typing: never `Any` or `object` in an annotation (D577), but `FORCED_ANNOTATIONS` | `scanner/annotation/any_object.py` | `fixtures/any-object/` |
+| `builtin-generics` | Typing: `List`, `Dict`... from `typing`, never `list[str]` | `scanner/annotation/builtin_generic.py` | `fixtures/builtin-generics/` |
+| `unannotated` | Typing: annotate every signature, `-> None` included | `scanner/annotation/unannotated.py` | `fixtures/unannotated/` |
+| `missing-docstring` | Docstrings: every class and method of `src/` has one, private ones included | `scanner/docstring/missing_docstring.py` | `fixtures/missing-docstring/` |
+| `docstring-sections` | Docstrings: after the summary line, only Google sections | `scanner/docstring/section.py` | `fixtures/docstring-sections/` |
+| `docstring-completeness` | Docstrings: every parameter in `Args:`, `Returns:` and `Raises:` where they apply | `scanner/docstring/completeness.py` | `fixtures/docstring-completeness/` |
+| `attribute-docs` | Docstrings: `Attributes:` lists every attribute, constants included | `scanner/docstring/attribute_docstring.py` | `fixtures/attribute-docs/` |
+| `logger-argument` | Logging: a class that logs takes its logger as its last argument and stores it itself | `scanner/log/logger_argument.py` | `fixtures/logger-argument/` |
+| `logger-not-passed` | Logging: `src/` never passes a logger when it creates a class, nor to `super().__init__` | `scanner/logger/passed.py` | `fixtures/logger-not-passed/` |
+| `lazy-log` | Logging: lazy arguments, never an f-string | `scanner/log/lazy_log.py` | `fixtures/lazy-log/` |
+| `raise-log` | Logging: log at `ERROR` just before each `raise` | `scanner/log/raise_log.py` | `fixtures/raise-log/` |
+| `message-lines` | Messages: one sentence per line, the first ending with `# noqa: E501` | `scanner/message/line.py` | `fixtures/message-lines/` |
+| `silent-function` | Logging: every function of several statements logs, but the exempt kinds | `scanner/log/silent_function.py` | `fixtures/silent-function/` |
+| `runnable-lifecycle` | Lifecycle: a class that runs subclasses `Runnable` or `AsyncRunnable`, no `start` or `stop` | `scanner/lifecycle/runnable.py` | `fixtures/runnable-lifecycle/` |
+| `task-node` | File shape: a task graph node works in `async def __call__`, never `run` | `scanner/lifecycle/task_node.py` | `fixtures/task-node/` |
+| `runnable-factory` | Lifecycle: a runnable is built only in `factories/` | `scanner/lifecycle/runnable_factory.py` | `fixtures/runnable-factory/` |
+| `command-line-library` | Typer only in `src/hscaffold/command/`, never `argparse` | `scanner/command/line_library.py` | `fixtures/command-line-library/` |
+| `sys-argv` | nothing reads `sys.argv`, Typer's entry does | `scanner/command/argv.py` | `fixtures/sys-argv/` |
+| `command-logic` | a command class holds no logic and calls a module | `scanner/command/logic.py` | `fixtures/command-logic/` |
+| `pack-adapter-imports` | a pack or an adapter never imports another pack or adapter | `scanner/layout/pack_adapter_import.py` | `fixtures/pack-adapter-imports/` |
+| `layer-imports` | Layers (D37): `models/` imports only `models`, `exceptions`, never `logging`; only `commands/` imports `commands` | `scanner/layout/layer_import.py` | `fixtures/layer-imports/` |
+| `file-encoding` | Data and enums: open files with `encoding="utf-8"` | `scanner/style/encoding.py` | `fixtures/file-encoding/` |
+| `except-name` | Naming: `error` for a caught exception | `scanner/style/except_name.py` | `fixtures/except-name/` |
+| `em-dash` | Formatting and prose: no em dash | `scanner/style/em_dash.py` | `fixtures/em-dash/` |
+| `british-english` | Prose: docstrings and comments in British English | `scanner/prose/british_spelling.py` | `fixtures/british-english/` |
+| `print-call` | Logging: nothing in `src/` uses `print` | `scanner/style/print.py` | `fixtures/print-call/` |
+| `pytest-files` | Tests: one `Test<Subject>` class per `test_*.py`, no `__init__.py` in `tests/` | `scanner/style/pytest_file.py` | `fixtures/pytest-files/` |
 
 **Kept by review**, as no test can judge them (LV-P0-01): `_key` fields hold no secret (a value is not in the code),
 data goes in YAML catalogues and `match`/`case` branches on enums (judgements), and classes that share a public method

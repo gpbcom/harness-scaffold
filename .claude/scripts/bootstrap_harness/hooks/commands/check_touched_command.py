@@ -46,7 +46,7 @@ class CheckTouchedCommand(HarnessCommand):
 
         The checks run in the worker's own worktree, never in a clean tree: ruff on the changed files, mypy as CI runs
         it for the engine and for the harness, the tests of the changed parts only (the ``tests/`` folder that
-        mirrors a changed engine folder, the changed repository test folders, ``tests/conventions`` for engine or
+        mirrors a changed engine folder, the changed repository test folders, ``tests/convention`` for engine or
         harness code, never the whole ``tests/``). The verifier's ``checks.py`` stays the full
         gate (TKT-6). A change made only of documentation (Markdown, ``docs/``, a ``README``, ``.graphify/``) runs
         nothing at all. The commands hold one of the machine's heavy-work slots (``HS_HEAVY_SLOTS``, shared with

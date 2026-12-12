@@ -10,8 +10,8 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.managed.digests.digest import ContentDigest
-from hscaffold.managed.exceptions import (
+from hscaffold.managed.digest.digest import ContentDigest
+from hscaffold.managed.exception import (
     SESettingsFileError,
     SESettingsFileUnparsable,
     SESettingsFileUnreadable,
@@ -19,11 +19,11 @@ from hscaffold.managed.exceptions import (
     SETextFileUnreadable,
     SETextFileUnwritable,
 )
-from hscaffold.managed.settings.merges.merge import SettingsMerge
-from hscaffold.managed.texts.file import TextFile
-from hscaffold.models.managed.drift.findings.enums import DriftState
-from hscaffold.models.managed.drift.findings.finding import DriftFinding
-from hscaffold.models.managed.drift.reports.report import DriftReport
+from hscaffold.managed.settings.merge.merge import SettingsMerge
+from hscaffold.managed.text.file import TextFile
+from hscaffold.model.managed.drift.finding.enums import DriftState
+from hscaffold.model.managed.drift.finding.finding import DriftFinding
+from hscaffold.model.managed.drift.report.report import DriftReport
 
 
 class SettingsFile:

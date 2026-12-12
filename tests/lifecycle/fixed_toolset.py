@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Mapping
 
 # First-party imports
-from hscaffold.adapters.ai.tool import AiToolAdapter
-from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
+from hscaffold.adapter.ai.tool import AiToolAdapter
+from hscaffold.module.lifecycle.toolset.toolset import Toolset
 
 
 class FixedToolset(Toolset):

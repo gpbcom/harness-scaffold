@@ -4,7 +4,7 @@ from __future__ import annotations
 import io
 
 # First-party imports
-from hscaffold.terminal.modes.mode import ModeProbe
+from hscaffold.terminal.mode.mode import ModeProbe
 
 
 class TtyProbe(ModeProbe):

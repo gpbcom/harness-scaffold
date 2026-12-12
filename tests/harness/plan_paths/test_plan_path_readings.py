@@ -29,7 +29,7 @@ class TestPlanPathReadings:
             "Read docs/tickets/T9.99/EXPLAIN.md once the explainer has written it.",
             "Build the app into frontend/backoffice/dist/ and write logs/devops.log.",
             "Run tests/api/test_openapi.py of the service, then tests/locales of the front end.",
-            "Run tests/conventions/test_structure.py::TestStructure::test_five.",
+            "Run tests/convention/test_structure.py::TestStructure::test_five.",
             "The routes go beside T1.06's own routes, in backend/devops/src/erp_devops/api/app_factory.py.",
             "Line backend/devops/src/erp_devops/api/app_factory.py:12 and docs/specs/02-functional/"
             "f25-devops-agents/business-rules/br-f25-11-agents-metered-and-audited.md#rule.",

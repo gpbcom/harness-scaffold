@@ -5,9 +5,9 @@ from logging import Logger, getLogger
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.models.registry.contracts.contract import RegistryContract
-from hscaffold.models.registry.entries.entry import RegistryEntry
-from hscaffold.registry.exceptions import SERegistryContractError
+from hscaffold.model.registry.contract.contract import RegistryContract
+from hscaffold.model.registry.entry.entry import RegistryEntry
+from hscaffold.registry.exception import SERegistryContractError
 
 
 class ContractVerifier:

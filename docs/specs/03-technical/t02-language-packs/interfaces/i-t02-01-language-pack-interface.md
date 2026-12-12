@@ -46,7 +46,7 @@ A pack raises `SELanguagePackError` or a subclass (Proposed): an unreadable sett
 
 ## Implementations
 
-The first release ships `python` ([REQ-T02-02](../../../03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md)) and `typescript` ([REQ-T02-03](../../../03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)). A third-party pack, such as Go or Rust, implements this interface in its own package, declares an entry point in the group `hscaffold.language_packs` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)), and passes the contract suite of `tests/contracts/` before it is published. The guide to write one is [REQ-T11-05](../../../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md). A pack keeps its templates in its own `templates/` folder. The generic pack, which takes its five commands from `harness.yaml` and knows no language, implements the same interface ([REQ-T02-06](../../../03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md)).
+The first release ships `python` ([REQ-T02-02](../../../03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md)) and `typescript` ([REQ-T02-03](../../../03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)). A third-party pack, such as Go or Rust, implements this interface in its own package, declares an entry point in the group `hscaffold.language_packs` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)), and passes the contract suite of `tests/contract/` before it is published. The guide to write one is [REQ-T11-05](../../../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md). A pack keeps its templates in its own `templates/` folder. The generic pack, which takes its five commands from `harness.yaml` and knows no language, implements the same interface ([REQ-T02-06](../../../03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md)).
 
 ## Versioning
 
@@ -54,7 +54,7 @@ The interface carries a version, which a pack declares in `describe()`. A new op
 
 ## Tests
 
-`tests/contracts/` runs one suite on every registered pack: each operation exists and returns its model; `skeleton` writes only inside the pack's folders; `commands` names the five commands; two calls give the same answer; a fake pack that misses an operation fails by name. Pack-specific tests generate the skeleton in a temporary folder and run the commands. All run on Windows, macOS and Linux.
+`tests/contract/` runs one suite on every registered pack: each operation exists and returns its model; `skeleton` writes only inside the pack's folders; `commands` names the five commands; two calls give the same answer; a fake pack that misses an operation fails by name. Pack-specific tests generate the skeleton in a temporary folder and run the commands. All run on Windows, macOS and Linux.
 
 ## Open questions
 

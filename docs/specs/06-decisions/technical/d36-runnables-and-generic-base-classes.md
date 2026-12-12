@@ -10,12 +10,12 @@ The engine's `AGENT.md` asks every class that runs to subclass `Runnable` or `As
 
 ## Options
 
-- Where the bases go: a package `src/hscaffold/runnables/`, a package named `lifecycle/` after SimpleERP's `erp_lifecycle` (easily confused with `modules/lifecycle/`), or inside `orchestrator/`.
+- Where the bases go: a package `src/hscaffold/runnable/`, a package named `lifecycle/` after SimpleERP's `erp_lifecycle` (easily confused with `module/lifecycle/`), or inside `orchestrator/`.
 - How a generic class is written: the `class Name[T]` syntax of Python 3.12, which raises the engine's floor from Python 3.11, or a module-level `TypeVar`, which the rule "nothing at module level" must then allow.
 
 ## Choice
 
-The bases are SimpleERP's runnable system in `src/hscaffold/runnables/`, with a generic `RunnableFactory[RunnableT]` in `runnables/factories/`; similar logic is written once in a generic base class, with module-level type variables so that Python 3.11 stays supported; banners are boxed, and no logger is passed when a class is created.
+The bases are SimpleERP's runnable system in `src/hscaffold/runnable/`, with a generic `RunnableFactory[RunnableT]` in `runnable/factory/`; similar logic is written once in a generic base class, with module-level type variables so that Python 3.11 stays supported; banners are boxed, and no logger is passed when a class is created.
 
 ## Decided by
 

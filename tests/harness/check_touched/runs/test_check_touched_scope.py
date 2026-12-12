@@ -27,7 +27,7 @@ from tests.harness.check_touched.helpers import (
 )
 
 WHOLE_SUITE = "pytest tests -q -n 2 -o verbosity_assertions=2"
-PRESENT = ["tests/harness/checks", "tests/conventions", "tests/config", "tests/layout"]
+PRESENT = ["tests/harness/checks", "tests/convention", "tests/config", "tests/layout"]
 DOCUMENTATION = [
     ".claude/agents/doc-writer.md",
     "docs/technical/architecture/x.md",
@@ -64,7 +64,7 @@ class TestCheckTouchedScope:
         lines = self.dry_run(tmp_path, ["src/hscaffold/config/loader.py"])
         runs = [line for line in lines if line.startswith("pytest ")]
         assert any(line.endswith("pytest tests/config -q -n 2 -o verbosity_assertions=2") for line in runs)
-        assert any(line.endswith("pytest tests/conventions -q -n 2 -o verbosity_assertions=2") for line in runs)
+        assert any(line.endswith("pytest tests/convention -q -n 2 -o verbosity_assertions=2") for line in runs)
         assert not any(line.endswith(WHOLE_SUITE) for line in runs), runs
         assert not any("tests/layout" in line for line in runs), runs
 
@@ -73,7 +73,7 @@ class TestCheckTouchedScope:
     ) -> None:
         changed = [".claude/scripts/bootstrap_harness/checks/x.py", "tests/harness/checks/test_x.py"]
         runs = [line for line in self.dry_run(tmp_path, changed) if line.startswith("pytest ")]
-        assert any(line.endswith("pytest tests/conventions -q -n 2 -o verbosity_assertions=2") for line in runs)
+        assert any(line.endswith("pytest tests/convention -q -n 2 -o verbosity_assertions=2") for line in runs)
         assert any(line.endswith("pytest tests/harness/checks -q -n 2 -o verbosity_assertions=2") for line in runs)
         assert not any(line.endswith(WHOLE_SUITE) for line in runs), runs
 

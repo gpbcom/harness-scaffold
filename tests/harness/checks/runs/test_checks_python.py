@@ -77,7 +77,7 @@ class TestChecksPython:
     def test_every_pytest_runs_with_the_variables_of_github_actions(
         self, tmp_path: Path, changed: List[str], expected: Set[str]
     ) -> None:
-        for folder in ("src", "tests/harness", "tests/ci", "tests/conventions"):
+        for folder in ("src", "tests/harness", "tests/ci", "tests/convention"):
             (tmp_path / folder).mkdir(parents=True, exist_ok=True)
         for name in changed:
             (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)

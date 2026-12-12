@@ -36,7 +36,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/` on a local bare repository, offline ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.06). Run on the three systems.
+`tests/contract/` on a local bare repository, offline ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.06). Run on the three systems.
 
 ## Open questions
 

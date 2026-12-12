@@ -4,9 +4,9 @@ from __future__ import annotations
 from typing import Optional
 
 # First-party imports
-from hscaffold.models.progress.run_snapshots.run_snapshot import RunSnapshot
-from hscaffold.orchestrator.progress.exceptions import SEProgressSourceError
-from hscaffold.orchestrator.progress.sources.source import ProgressSource
+from hscaffold.model.progress.run.snapshot.snapshot import RunSnapshot
+from hscaffold.orchestrator.progress.exception import SEProgressSourceError
+from hscaffold.orchestrator.progress.source.source import ProgressSource
 
 
 class ProgressSourceStandIn(ProgressSource):

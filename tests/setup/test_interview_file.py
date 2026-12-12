@@ -8,14 +8,14 @@ from pathlib import Path
 import pytest
 
 # First-party imports
-from hscaffold.models.interview.topics.options.option import TopicOption
-from hscaffold.modules.setup.exceptions import (
+from hscaffold.model.interview.topic.option.option import TopicOption
+from hscaffold.module.setup.exception import (
     SEInterviewFileInvalid,
     SEInterviewFileMissing,
     SEInterviewFileUnparsable,
     SEInterviewFileUnreadable,
 )
-from hscaffold.modules.setup.interview_file import InterviewFile
+from hscaffold.module.setup.interview.file import InterviewFile
 
 SECRET: str = "topsecretvalue"
 

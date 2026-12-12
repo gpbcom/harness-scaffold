@@ -5,11 +5,11 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, Optional
 
 # First-party imports
-from hscaffold.models.managed.drift.findings.enums import DriftState
-from hscaffold.models.managed.drift.reports.report import DriftReport
-from hscaffold.terminal.consoles.console import TerminalConsole
-from hscaffold.terminal.themes.enums import LineKind
-from hscaffold.terminal.views.view import TerminalView
+from hscaffold.model.managed.drift.finding.enums import DriftState
+from hscaffold.model.managed.drift.report.report import DriftReport
+from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.terminal.theme.enums import LineKind
+from hscaffold.terminal.view.view import TerminalView
 
 
 class DriftReportPrinter(TerminalView[DriftReport]):

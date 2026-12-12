@@ -892,13 +892,15 @@ phase('Gate')
 const PLAN_FILE = `docs/tickets/${ID}/PLAN.md`
 const REVIEW_STATE = `docs/tickets/${ID}/tests-evidences/review-findings.json`
 const GATE_STEPS = [
+  // TKT-36, BR-F5-11: the claim step never carries --force.
+  { name: 'claim', command: `python3 .claude/scripts/tickets/tickets.py claim --ticket ${ID}` },
   { name: 'status', command: `grep -m1 '^\\*\\*Plan:\\*\\*' ${PLAN_FILE}; grep -m1 '^\\*\\*Push:\\*\\*' ${PLAN_FILE}; grep -qx '\\*\\*Plan:\\*\\* 🟢 Approved[[:space:]]*' ${PLAN_FILE}` },
   { name: 'integrated', command: `python3 .claude/scripts/tickets/ticket_tree.py status --ticket ${ID} --brief` },
   { name: 'review', command: `cat ${REVIEW_STATE}` },
   { name: 'plan', command: `python3 .claude/skills/ticket/scripts/check_plan.py ${ID}` },
   { name: 'start', command: `python3 .claude/scripts/tickets/tickets.py check --ticket ${ID}${FORCE ? ' --force' : ''}` },
   { name: 'paths', command: `python3 .claude/skills/ticket/scripts/check_plan_paths.py ${ID}`, when: ['plan'] },
-  { name: 'prepare', command: `python3 .claude/scripts/tickets/ticket_tree.py prepare --ticket ${ID} --brief`, when: ['status', 'integrated', 'plan', 'start', ...(FORCE ? [] : ['paths'])] },
+  { name: 'prepare', command: `python3 .claude/scripts/tickets/ticket_tree.py prepare --ticket ${ID} --brief`, when: ['status', 'integrated', 'plan', 'claim', 'start', ...(FORCE ? [] : ['paths'])] },
   { name: 'board', command: `python3 .claude/scripts/github/board.py move --ticket ${ID} --status running`, when: ['prepare'] },
   { name: 'settings', command: 'cat .claude/harness.json' },
 ]
@@ -915,6 +917,13 @@ if (verdictOf(gate.status, { exit: 0, quiet: false }).passed !== true) {
 const planCheck = verdictOf(gate.plan, { exit: 0, quiet: true })
 if (!planCheck.passed) {
   return { ticket: ID, stopped: 'PLAN.md fails check_plan.py', problems: planCheck.problems.length ? planCheck.problems : ['check_plan.py did not report'] }
+}
+// TKT-36, BR-F5-11: no verified assignee stops the run, whatever FORCE is.
+const claimCheck = verdictOf(gate.claim, { exit: 0, quiet: false })
+if (!claimCheck.passed) {
+  return { ticket: ID, stopped: 'No verified assignee: nothing was started (TKT-36)',
+    problems: claimCheck.problems.length ? claimCheck.problems : ['tickets.py claim did not report'],
+    next: `Show the person these lines. When they confirm, call the tickets-claim skill with --ticket ${ID} --yes, then run /ticket-run ${ID} again.` }
 }
 const startRule = verdictOf(gate.start, { exit: 0, quiet: false })
 // L-70: a finished ticket whose pull request goes red has no run left (finish removed its state), and nothing could

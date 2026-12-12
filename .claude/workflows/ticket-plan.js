@@ -203,6 +203,15 @@ const notDone = await runExactly('', `python3 .claude/scripts/tickets/tickets.py
 if (!notDone || !notDone.passed) {
   return { ticket: ID, stopped: (notDone && notDone.problems.join(' ')) || 'tickets.py done did not report', next: 'Nothing to plan.' }
 }
+// TKT-36, BR-F5-11: no agent and no worktree starts before the ticket is assigned to the person's verified account.
+const claimed = await runExactly('', `python3 .claude/scripts/tickets/tickets.py claim --ticket ${ID}`, { exit: 0, quiet: false },
+  { label: `claim ${ID}` },
+)
+if (!claimed || !claimed.passed) {
+  return { ticket: ID, stopped: 'No verified assignee: nothing was started (TKT-36)',
+    problems: claimed && claimed.problems.length ? claimed.problems : ['tickets.py claim did not report'],
+    next: `Show the person these lines. When they confirm, call the tickets-claim skill with --ticket ${ID} --yes, then run /ticket-plan ${ID} again.` }
+}
 const ticket = await agent(
   `Open ticket ${ID} of the Harness-Scaffold roadmap: write docs/tickets/${ID}/TICKET.md and PROGRESS.md, keeping them if they already exist and are complete. ` +
   `TICKET.md must link at least one specification page of docs/specs/ (a use case UC-F6-01, screen S-F6-01, business rule BR-F6-01, ` +

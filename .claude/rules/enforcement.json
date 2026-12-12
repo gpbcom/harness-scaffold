@@ -1680,6 +1680,38 @@
     "path": ".claude/hooks/throttle.py",
     "what": "the SubagentStart, SubagentStop and StopFailure hooks: hold an agent until it may start, release its slot, hold every session after a rate-limit answer"
    }
+  ],
+  "TKT-36": [
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/claims/test_claim_rule.py",
+    "what": "the claim is verified from gh api user, never git config, names the ticket's assignee and refuses another person's ticket"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/claims/test_tickets_claim_command.py",
+    "what": "the tickets-claim skill asks for confirmation and assigns the ticket only with --yes"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/claims/test_claim_workflows.py",
+    "what": "ticket-plan.js checks the claim before its first agent, and ticket-run.js checks it before its first agent even with --force"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-plan.js",
+    "what": "the claim gate runs before the first agent of a plan"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "the claim gate runs before the first agent of a run, even with --force"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "the ticket's assignee is the verified account that started it"
+   }
   ]
  }
 }

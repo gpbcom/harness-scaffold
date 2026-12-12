@@ -14,6 +14,7 @@ from typing import ClassVar, Dict, List, Optional
 from bootstrap_harness.commands.harness_command import HarnessCommand
 from bootstrap_harness.github.branches.sync.branch_sync import BranchSync
 from bootstrap_harness.reports.progress.report.progress_report import ProgressReport
+from bootstrap_harness.tickets.claims.claim_rule import ClaimRule
 from bootstrap_harness.tickets.cleanup.branch_verdicts import BranchVerdicts
 from bootstrap_harness.tickets.cleanup.ticket_pruner import TicketPruner
 from bootstrap_harness.tickets.group.group_report import GroupReport
@@ -41,6 +42,7 @@ class TicketsCommand(HarnessCommand):
         pruner (TicketPruner): The cleanup of the worktrees and of ``develop``.
         branches (BranchVerdicts): The verdicts of the branches (TKT-25).
         syncer (BranchSync): The sync of the local branches with ``origin/develop`` (TKT-25).
+        claims (ClaimRule): The verified assignee of a ticket, read and written on the tracker (TKT-36).
         logger (Logger): Logger instance.
 
     Notes:
@@ -58,6 +60,7 @@ class TicketsCommand(HarnessCommand):
             python3 .claude/scripts/tickets/tickets.py branches
             python3 .claude/scripts/tickets/tickets.py prune [--dry-run]
             python3 .claude/scripts/tickets/tickets.py sync [--dry-run]
+            python3 .claude/scripts/tickets/tickets.py claim --ticket T0.10 [--yes]
             python3 .claude/scripts/tickets/tickets.py setup
 
         Every running ticket shares the main checkout and the branch ``feature/tickets``; its files live in
@@ -117,6 +120,10 @@ class TicketsCommand(HarnessCommand):
           pushes, and never touches ``develop``, ``master`` or ``feature/tickets``. The ``SessionStart`` hook
           ``.claude/hooks/session/sync_branches.py`` starts it in the background at every session start.
           ``--dry-run`` changes nothing. See ``BranchSync``.
+        - ``claim`` prints one line on the assignee of a ticket on the tracker (TKT-36): it exits 0 only when the
+          verified account (``gh api user``, never git config) is the ticket's assignee, and 1 otherwise. An
+          unassigned ticket is assigned to that account only with ``--yes``, which the person gives in the chat; a
+          ticket assigned to someone else is never taken over. See ``ClaimRule``.
         - ``setup`` turns on the GitFlow git hooks of ``.githooks/`` for this clone (TKT-15).
     """
 
@@ -147,6 +154,7 @@ class TicketsCommand(HarnessCommand):
         self.pruner = TicketPruner(self.rule.ledger)
         self.branches = BranchVerdicts(self.rule.done)
         self.syncer = BranchSync(self.branches)
+        self.claims = ClaimRule()
 
     ############################
     # Internal Helpers Methods #
@@ -174,6 +182,9 @@ class TicketsCommand(HarnessCommand):
         watch.add_argument("refs", nargs="+")
         watch.add_argument("--every", type=int, default=self.DEFAULT_EVERY_S)
         watch.add_argument("--once", action="store_true")
+        claim = sub.add_parser("claim")
+        claim.add_argument("--ticket", required=True)
+        claim.add_argument("--yes", action="store_true")
         for name in ("list", "branches", "setup"):
             sub.add_parser(name)
         for name in ("prune", "sync"):
@@ -207,6 +218,22 @@ class TicketsCommand(HarnessCommand):
         for problem in found:
             print(problem)
         return 1 if found and not force else 0
+
+    def _claim(self, main: Path, ticket: str, confirmed: bool) -> int:
+        """Claim one ticket for the verified account and print the outcome on one line (TKT-36).
+
+        Args:
+            main (Path): The main checkout.
+            ticket (str): The ticket.
+            confirmed (bool): Whether the person confirmed the assignment in the chat.
+
+        Returns:
+            int: 0 when the ticket is assigned to the verified account, else 1.
+        """
+        self.logger.debug("Claim: main %s, ticket %s.", main, ticket)
+        claim = self.claims.claim(main, ticket, confirmed)
+        print(self.claims.message(claim, confirmed))
+        return 0 if claim.may_start else 1
 
     def _resolve(self, main: Path, refs: List[str], as_json: bool) -> None:
         """Print each ticket of a group with its state.
@@ -355,6 +382,8 @@ class TicketsCommand(HarnessCommand):
                 return 0 if reason else 1
             case "check":
                 return self._check(main, args.ticket, args.force)
+            case "claim":
+                return self._claim(main, args.ticket, args.yes)
             case "resolve":
                 self._resolve(main, args.refs, args.json)
             case "next":

@@ -24,7 +24,9 @@
 > contract suite exists too, built by ticket `T2.01` (`language_packs/`). The interview skill contract, built by
 > ticket `T2.11` (`interview_skills/`), checks the `interview` skill that each AI coding tool receives. The Git host
 > contract suite, built by ticket `T4.02` (`git_hosts/`), checks every Git host adapter. The project-management
-> contract suite, built by ticket `T4.08` (`pm_adapters/`), checks every project-management adapter. The other kinds of
+> contract suite, built by ticket `T4.08` (`pm_adapters/`), checks every project-management adapter. The headless contract
+> suite, built by ticket `T5.02` (`ai_adapters/headless/`), runs each AI coding tool end to end against a stand-in
+> executable. The other kinds of
 > adapter come with their phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
@@ -155,6 +157,13 @@ checked for every adapter or pack, the fakes included.
 - **A pack that is registered is found by its name.** A pack declared in the `hscaffold.language_packs` group is listed
   and loaded, and a pack missing an operation is refused by the registry, naming that operation (REQ-T01-05, I-T01-03).
 
+**A headless run is checked end to end.** Before the agents of a ticket start, each AI coding tool is run the way the
+harness runs it: the command line of Claude Code (`claude -p`), Codex (`codex exec`), Gemini CLI (`gemini -p`) and
+Cursor (`grok -p`) is checked, as are the model of each tier and the read-only and editing tool limits. The answer is
+read back, and a malformed answer is refused. A tool that is not installed is refused before the start, with the tool
+and the fix named, while Cursor's configuration stays complete without its agent (REQ-T06-02, I-T06-01, BR-F5-10,
+UC-F5-04). The suite runs on Windows, macOS and Linux ([Platforms](../../docs/specs/05-non-functional/platforms.md)).
+
 ## ⚙️ How it works
 
 ```mermaid
@@ -270,6 +279,43 @@ flowchart LR
     declares an adapter in the `hscaffold.pm_tools` group, and checks that the registry lists and loads it and that the
     contract passes. It refuses an adapter missing `assign`, naming it.
 
+### The headless suite
+
+[`ai_adapters/headless/`](ai_adapters/headless/) runs each AI coding tool adapter through `AgentRunner.run_agent`, the
+call that the orchestrator makes for an agent (REQ-T06-02), against a stand-in executable instead of a real tool. No
+tool needs to be installed or signed in, and nothing leaves the machine.
+
+```mermaid
+flowchart LR
+    hsuite[TestHeadlessContract] -->|parametrised by tool_case| hconf[headless/conftest.py]
+    hconf -->|writes a launcher named after the tool| launcher[sh script, or .cmd on Windows]
+    launcher -->|execs Python on| stand[StandInTool]
+    stand -->|appends arguments and stdin| record[(record.jsonl)]
+    stand -->|prints a canned answer| runner[AgentRunner.run_agent]
+    hconf -->|builds| hadapter[Claude Code, Codex, Gemini or Cursor adapter]
+    hadapter -->|runs the launcher| launcher
+    runner -->|calls| hadapter
+    hunavail[TestHeadlessUnavailable] -->|points at a missing executable| hadapter
+```
+
+1. **The stand-in.** [`stand_in_tool.py`](ai_adapters/headless/stand_in_tool.py) holds `StandInTool`. Its `main` prints
+   its version for `--version`. Otherwise it reads the prompt from stdin, appends the arguments and the prompt to the
+   file named by `HSCAFFOLD_STAND_IN_RECORD`, and prints the answer of the tool named by `HSCAFFOLD_STAND_IN_TOOL`. The
+   mode `malformed` prints an answer that is not one, and any other mode prints nothing.
+2. **The launcher.** [`conftest.py`](ai_adapters/headless/conftest.py) writes, in a folder of the test, a launcher named
+   after the tool's executable (`claude`, `codex`, `gemini` or `grok`). On Linux and macOS it is a `sh` script that
+   runs the Python interpreter on the stand-in, and on Windows a `.cmd` file that does the same. The `PYTHONPATH` of
+   the test is the root of the repository, so the stand-in imports cleanly. The adapter is then built with that path
+   as its executable, and `missing_adapter` builds one with a path that does not exist.
+3. **TestHeadlessContract** ([`test_headless_contract.py`](ai_adapters/headless/test_headless_contract.py)) runs each
+   tool end to end and checks what the tool was given: the tool's own headless arguments first, the prompt on stdin
+   (as an argument for Gemini), the model of the tier when the tool takes one, the reading limit for a planner and the
+   editing limit for an implementer. It then checks that the answer is read back with status `done`, that the lacks of
+   the run are the tool's, and that an unreadable or empty answer raises `SEAgentOutputUnreadable`.
+4. **TestHeadlessUnavailable** ([`test_headless_unavailable.py`](ai_adapters/headless/test_headless_unavailable.py))
+   checks that a missing executable raises `SEAgentUnavailable` before anything is recorded, naming the tool and
+   `Install <tool> and sign in.`, and that Cursor's files are all listed without its agent.
+
 ### The fakes
 
 The fakes are in [`ai_adapters/fakes/`](ai_adapters/fakes/), [`language_packs/fakes/`](language_packs/fakes/) and
@@ -335,6 +381,11 @@ tests/contracts/
 │   ├── conftest.py                             # Parametrises adapter_class over the fakes and the registry
 │   ├── test_ai_adapter_contract.py             # TestAiAdapterContract: runs every check on every adapter
 │   ├── test_ai_adapter_contract_failures.py    # TestAiAdapterContractFailures: the broken fakes must fail
+│   ├── headless/                               # The headless suite: each tool run end to end against a stand-in
+│   │   ├── conftest.py                         # Parametrises tool_case over the four tools and writes the launchers
+│   │   ├── stand_in_tool.py                    # StandInTool: records the call and prints a canned answer
+│   │   ├── test_headless_contract.py           # TestHeadlessContract: the command line, the limits and the answer
+│   │   └── test_headless_unavailable.py        # TestHeadlessUnavailable: a missing tool is refused with its fix
 │   └── fakes/                                  # The reference, silent and project-only adapters
 │       ├── fake_ai_tool.py
 │       ├── silent_ai_tool.py
@@ -389,6 +440,10 @@ pack, never in the check.
 uv run pytest tests/contracts -n 2
 ```
 
+The headless suite alone runs with `uv run pytest tests/contracts/ai_adapters/headless -n 2`. It starts real
+subprocesses, so it is the one part of the suite that depends on the operating system: the launcher is a `sh`
+script on Linux and macOS and a `.cmd` file on Windows, and the suite runs on all three.
+
 The failure tests check the contract itself: a contract that passes a broken adapter, host or pack would be a gap in the
 suite, not in the adapter.
 
@@ -415,6 +470,15 @@ suite, not in the adapter.
 - [I-T01-03, the registry of packs and adapters](../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
 - [REQ-T01-05, packs and adapters found through a registry](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
 - [D3, language packs](../../docs/specs/06-decisions/product/d3-language-packs.md)
+- [Platforms](../../docs/specs/05-non-functional/platforms.md)
+- [I-T06-01, the agent run contract](../../docs/specs/03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)
+- [REQ-T06-02, agents started through the AI coding tool adapter](../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)
+- [REQ-T05-02, Claude Code](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-02-claude-code.md)
+- [REQ-T05-03, Codex](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-03-codex.md)
+- [REQ-T05-04, Gemini CLI](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md)
+- [REQ-T05-05, Cursor](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-05-cursor.md)
+- [BR-F5-10, each agent kind runs on its tier](../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
+- [UC-F5-04, run a ticket in waves](../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
 - [Platforms](../../docs/specs/05-non-functional/platforms.md)
 - [The adapters of the AI coding tools](../../src/hscaffold/adapters/ai/README.md)
 - [The adapters of the Git hosts](../../src/hscaffold/adapters/git/README.md)

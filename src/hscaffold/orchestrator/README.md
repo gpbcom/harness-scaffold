@@ -18,9 +18,9 @@
 
 > [!NOTE]
 > **Status:** the task graph of a ticket (`graphs/`), the run journal and its resume (`journals/`), the fixed commands
-> (`fixed_commands/`), their error families (`exceptions/`), the worktrees of a run (`worktrees/`), the Git guard that
-> refuses the actions reserved to a person, the hand-offs (`handoffs/`) and the integration of a wave exist. The agent
-> runs, the limits and the progress come next, in T5.02 and T5.05.
+> (`fixed_commands/`), the agent runs (`agent_runs/`), their error families (`exceptions/`), the worktrees of a run
+> (`worktrees/`), the Git guard that refuses the actions reserved to a person, the hand-offs (`handoffs/`) and the
+> integration of a wave exist. The retry of a failed agent run comes in T5.24, and the progress in T5.05.
 
 ## 📑 Table of contents
 
@@ -50,6 +50,8 @@ nothing above it imports it except the commands. The layout is set in
 | Agents never take the actions reserved to a person | [REQ-T08-04](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 | Planning a ticket as a task graph | [UC-F5-02](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) |
 | Running a ticket in waves | [UC-F5-04](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
+| Agents started through the adapter of an AI coding tool | [REQ-T06-02](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md), [I-T06-01](../../../docs/specs/03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md) |
+| The adapter contract that every AI coding tool implements | [I-T05-01](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) |
 | A run journal written as the run goes, and a stopped run resumed | [E-F5-03](../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md), [REQ-T06-05](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md) |
 | Resuming a stopped run from its journal | [UC-F5-11](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md) |
 
@@ -75,6 +77,9 @@ person sees what to fix before any agent starts.
 | A wave stops at the first patch that does not apply | No later hand-off is applied on top of a conflict, and the conflict names the task that owns each file | [UC-F5-04](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
 | Nothing is built before a person approves the plan, and a changed plan is never resumed | A resumed run follows the plan the person approved, so a plan edited after approval waits for a new approval | [BR-F5-01](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md) |
 | A stopped run resumes where it stopped | A kill costs at most the task being integrated, and the integrated work is never done twice | [UC-F5-11](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md) |
+| Each agent kind runs on its tier, planner and reviewer only read | A cheap agent never spends a strong model's budget, and a reviewer or planner never changes the code it judges | [BR-F5-10](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
+| What a tool lacks is degraded and reported, never silently dropped | A run that lacks a capability says so in its result, so the person knows what the agent could not do | [REQ-T05-07](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) |
+| An agent that cannot start, hangs or gives no readable answer stops its run with a named cause | The person sees which tool failed, why, and how to fix it, and no half-finished answer is taken for a result | [REQ-T06-02](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md) |
 
 ## ⚙️ How it works
 
@@ -95,6 +100,10 @@ flowchart LR
     command[FixedCommand] --> result[FixedCommandResult]
     factory[FixedCommandFactory] -->|create| command
     command -->|unstartable| fixed_errors[SEFixedCommandError]
+    request[AgentRunRequestBuilder] -->|tier and tools| runner[AgentRunner]
+    runner -->|check, then headless command| process[Agent process group]
+    process -->|timeout| agent_errors[SEAgentTimeout]
+    process -->|answer| agent_result[AgentResult]
 ```
 
 **Run journal.** The journal is the record of a run on disk, so that a stopped run resumes (E-F5-03, REQ-T06-05). It
@@ -232,14 +241,51 @@ The result is an `IntegrationResult` that lists the tasks integrated, refused an
 [`FixedCommandFactory`](fixed_commands/factories/fixed_command_factory.py) builds the commands, as every runnable is
 built by a factory of its layer (`RunnableFactory[FixedCommand]`).
 
+**Agent requests.** [`AgentRunRequestBuilder`](agent_runs/agent_run_request.py) turns a task into the request of one
+agent run. It maps each agent kind to its tier (BR-F5-10): the planner, the reviewer and the efficiency analyst run on
+the strong tier, the implementers, the test writers and the integrator on the mid tier, and the documentation writers,
+the scribe, the verifier and the runner on the light tier. Its tools follow the kind: the planner and the reviewer
+only read and search, and every other kind may also edit, write and run a shell command. The tools are a list the
+run receives, so the tool that runs the agent decides what it may do, and the engine never names one.
+
+**Agent runs.** [`AgentRunner`](agent_runs/agent_run.py) runs one agent through the adapter of an AI coding tool
+(REQ-T06-02, I-T06-01). The adapter is the only place that knows a tool, and the runner calls its contract
+(I-T05-01) in this order:
+
+1. **Availability.** `check_available()` tells whether the tool is installed and has a headless mode. A missing tool
+   or one without a headless mode raises `SEAgentUnavailable`, naming the tool, with the fix to install it or to use
+   another tool.
+2. **Lacks.** The adapter's lacks that matter to a run (tiers, tool limits and structured output) are logged at
+   `WARNING` and kept in the result, so a capability the tool does not have is reported, never silently dropped
+   (REQ-T05-07).
+3. **Command.** `headless_command()` returns the arguments, the environment, the working folder and the standard input
+   of the run. An adapter that cannot map the tier raises `SEAdapterTierUnknown`, which is reported as
+   `SEAgentUnavailable`.
+4. **Process group.** The command starts with no shell, in its own process group (a new session on Linux and
+   macOS, a new process group on Windows), so that a timeout kills the agent and everything it started: the group on
+   Linux and macOS, and on Windows the whole process tree with `taskkill /F /T`, since a process group alone cannot
+   kill the grandchildren of an npm `.cmd` shim. A process that cannot be
+   started raises `SEAgentUnavailable`.
+5. **Timeout.** The standard input is sent and the answer waited for within the request's `timeout_s`. Past it the
+   group (or tree) is killed, and `SEAgentTimeout` names the tool and the timeout, with the fix to raise it or to split the task.
+6. **Answer.** `read_output()` reads the standard output, the error output and the exit code back into an
+   `AgentOutput`. An answer that cannot be read raises `SEAgentOutputUnreadable`, which names the tool and the fix.
+7. **Status.** A structured answer's `status` key gives the run's status when it is a known one. An answer without a
+   status is done.
+
+The result is an `AgentResult` with the task, the status, the output, the start and end times and the lacks. The
+errors share the base `SEAgentRunError`, which keeps the task identifier and the tool's display name, so each names
+the tool that failed. No orchestrator code names a tool: the names come from the adapter's display name and its
+executable, and the adapters are the only modules that know the tools.
+
 ## 🕸️ Code graph
 
 ![graphify graph of orchestrator](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `WorktreeFolder` (17 edges),
-`GitProcess` (13 edges), `TaskGraph` (12 edges), `HandoffFile` (12 edges) and `GitGuard` (12 edges); the
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `JournalRecorder` (21 edges),
+`WorktreeFolder` (17 edges), `JournalStateFile` (16 edges), `AgentRunner` (13 edges) and `GitProcess` (13 edges); the
 [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -252,6 +298,11 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/orchestrato
 orchestrator/
 ├── README.md                          # This page
 ├── __init__.py                        # The orchestrator package
+├── agent_runs/                        # One entity: an agent run, through an AI coding tool
+│   ├── agent_run.py                   # AgentRunner: availability, command, timeout, answer
+│   ├── agent_run_request.py           # AgentRunRequestBuilder: tier and tools of each agent kind
+│   └── exceptions/
+│       └── agent_run_errors.py        # SEAgentRunError, SEAgentUnavailable, SEAgentTimeout, SEAgentOutputUnreadable
 ├── exceptions/                        # The error families of the fixed commands and the graph
 │   ├── fixed_command_errors.py        # SEFixedCommandError and SEFixedCommandUnstartable
 │   ├── graph_errors.py                # SEGraphError and its seven refusals
@@ -315,6 +366,11 @@ mocks.
 ## 📖 Related documentation
 
 - [t06-orchestrator](../../../docs/specs/03-technical/t06-orchestrator/README.md): the capability this folder builds.
+- [REQ-T06-02, agents started through the AI coding tool adapter](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md).
+- [I-T06-01, the agent run contract](../../../docs/specs/03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md).
+- [I-T05-01, the AI coding tool adapter interface](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
+- [REQ-T05-07, what a tool lacks is reported](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md).
+- [BR-F5-10, each agent kind runs on its tier](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md).
 - [REQ-T06-04, worktrees and hand-offs](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md).
 - [REQ-T08-04, agents never take the actions reserved to a person](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md).
 - [E-F5-02, a plan and its task](../../../docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md).

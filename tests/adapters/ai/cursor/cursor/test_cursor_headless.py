@@ -14,6 +14,7 @@ from hscaffold.adapters.ai.cursor.cursor import CursorAdapter
 from hscaffold.models.agent_runs.enums import AgentTier, AgentTool
 from hscaffold.models.agent_runs.requests.request import AgentRequest
 from hscaffold.models.ai_adapters.availabilities.availability import ToolAvailability
+from hscaffold.models.ai_adapters.enums import AdapterCapability
 from hscaffold.models.ai_adapters.exceptions import SEAdapterHeadlessUnavailable
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
@@ -33,7 +34,7 @@ class TestCursorAdapterHeadless:
 
     @pytest.mark.parametrize("tier", list(AgentTier))
     @pytest.mark.parametrize("tools", [[AgentTool.READ, AgentTool.SEARCH], list(AgentTool)])
-    def test_the_command_is_the_executable_alone_with_the_prompt_on_stdin(
+    def test_the_command_is_the_executable_with_the_p_option_and_the_prompt_on_stdin(
         self, stand_in_executable: str, tmp_path: Path, tier: AgentTier, tools: List[AgentTool]
     ) -> None:
         request = AgentRequest(
@@ -42,11 +43,11 @@ class TestCursorAdapterHeadless:
 
         command = CursorAdapter(executable=stand_in_executable).headless_command(request)
 
-        assert command.arguments == [shutil.which(stand_in_executable)]
+        assert command.arguments == [shutil.which(stand_in_executable), "-p"]
         assert command.environment == {}
         assert command.working_folder == request.worktree
         assert command.stdin_text == request.prompt
-        assert not any(argument.startswith("-") for argument in command.arguments)
+        assert [argument for argument in command.arguments if argument.startswith("-")] == ["-p"]
         assert "default" not in command.arguments
 
     def test_a_missing_executable_refuses_a_headless_command_and_logs_an_error(
@@ -85,3 +86,12 @@ class TestCursorAdapterHeadless:
                 CursorAdapter(executable=missing_executable).headless_command(agent_request)
 
         assert agent_request.prompt not in caplog.text
+
+    def test_cursor_still_lacks_structured_output_tiers_and_tool_limits(self) -> None:
+        lacking = {lack.capability for lack in CursorAdapter().lacks()}
+
+        assert lacking == {
+            AdapterCapability.STRUCTURED_OUTPUT,
+            AdapterCapability.TIERS,
+            AdapterCapability.TOOL_LIMITS,
+        }

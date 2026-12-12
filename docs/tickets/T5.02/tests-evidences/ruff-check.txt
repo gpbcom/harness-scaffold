@@ -1,0 +1,10 @@
+$ uv run ruff check src/hscaffold/adapters/ai/cursor/cursor.py src/hscaffold/models/agent_runs/enums.py src/hscaffold/models/agent_runs/results/__init__.py src/hscaffold/models/agent_runs/results/exceptions/__init__.py src/hscaffold/models/agent_runs/results/exceptions/agent_result_exceptions.py src/hscaffold/models/agent_runs/results/result.py src/hscaffold/orchestrator/agent_runs/__init__.py src/hscaffold/orchestrator/agent_runs/agent_run.py src/hscaffold/orchestrator/agent_runs/agent_run_request.py src/hscaffold/orchestrator/agent_runs/exceptions/__init__.py src/hscaffold/orchestrator/agent_runs/exceptions/agent_run_errors.py tests/adapters/ai/cursor/cursor/test_cursor_headless.py tests/contracts/ai_adapters/headless/conftest.py tests/contracts/ai_adapters/headless/stand_in_tool.py tests/contracts/ai_adapters/headless/test_headless_contract.py tests/contracts/ai_adapters/headless/test_headless_unavailable.py tests/exceptions/test_exception_catalog.py tests/models/agent_runs/results/test_result.py tests/models/agent_runs/test_enums.py tests/orchestrator/agent_runs/conftest.py tests/orchestrator/agent_runs/exceptions/test_agent_run_errors.py tests/orchestrator/agent_runs/stand_in_ai_tool.py tests/orchestrator/agent_runs/stand_in_output.py tests/orchestrator/agent_runs/test_agent_run.py tests/orchestrator/agent_runs/test_agent_run_request.py tests/orchestrator/test_tool_neutrality.py
+(cwd ., on the ticket's own files only)
+
+All checks passed!
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1962907-c749ei2v
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1962907-c749ei2v
+Installed 53 packages in 224ms

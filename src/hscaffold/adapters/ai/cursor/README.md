@@ -17,7 +17,7 @@
 
 > [!NOTE]
 > **Status:** the adapter is written by T1.09, on the interface of [`ai_tool.py`](../ai_tool.py). Its
-> files and its templates are in place, and the headless run is used when the `grok` executable is installed. It is
+> files and its templates are in place, and the orchestrator runs agents through `grok -p` when the `grok` executable is installed. It is
 > registered under `hscaffold.ai_tools` as `cursor` by T1.11, which also names it in the
 > [AI adapters](../README.md) folder. The question of its command line, [Q9](../../../../../docs/specs/07-questions/q9-cursor-headless-runs.md),
 > is open, and so is [Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md), on the
@@ -121,10 +121,13 @@ The adapter runs in four steps, each one a method of [`cursor.py`](cursor.py):
    `SEAdapterKindUnsupported` for a kind the adapter does not declare.
 3. **Find the instructions already present.** `instruction_files()` reads, without writing, `AGENTS.md`, the rules of
    `.cursor/` and `.grok/`, and the agents of `.cursor/`, in name order.
-4. **Run a headless task.** `headless_command()` builds the command. When `grok` is installed, the executable runs
-   alone, with the prompt on its standard input and no argument written, while Q9 is open. `_version()` gives no
-   version for the same reason. When the executable is missing, `check_available` reports it, and the headless command
-   refuses with `SEAdapterHeadlessUnavailable`, but every surface stays listed.
+4. **Run a headless task.** `headless_command()` builds the command `grok -p`, with the prompt on its standard input and
+   no model or tool option written, as [Q9](../../../../../docs/specs/07-questions/q9-cursor-headless-runs.md) is open
+   (Proposed, [REQ-T05-05](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-05-cursor.md)).
+   `_version()` gives no version for the same reason. When the executable is missing, `check_available` reports it,
+   and the headless command refuses with `SEAdapterHeadlessUnavailable`, saying why, so a ticket run that names Cursor
+   refuses to start ([REQ-T06-02](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)).
+   Every surface of the tool stays listed in that case.
 
 The output of the run is read by [`CursorOutputReader`](outputs/output.py). It reads the standard output as
 plain text, and never logs or quotes the standard output or the error output, as they may hold secrets. When the text
@@ -135,7 +138,7 @@ is one JSON object, it becomes the structured result; otherwise there is none.
 | Lack | What replaces it |
 | --- | --- |
 | Structured output: Cursor cannot hold its answer to a JSON schema while its command line is not settled ([Q9](../../../../../docs/specs/07-questions/q9-cursor-headless-runs.md)). | The orchestrator reads the answer text and parses it as the result when it is one JSON object. |
-| Tiers: Cursor has no model per tier in the harness while its model names are not settled. | Every tier runs on the model chosen in Cursor itself (`default`). |
+| Tiers: Cursor has no model per tier in the harness while its model names are not settled ([BR-F5-10](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)). | Every tier runs on the model chosen in Cursor itself (`default`). |
 | Tool limits: Cursor has no tool list per agent or per run. | The permissions of `.grok/config.toml` and the guard hooks refuse the forbidden actions, and the checks at hand-back catch the rest. |
 
 These lacks are declared in `LACKS` and returned by `lacks()`, so the engine reports them to the person.
@@ -186,6 +189,8 @@ src/hscaffold/adapters/ai/cursor/
 ## 📖 Related documentation
 
 - [AI coding tool adapters](../README.md): the folder holding every adapter and the base class `AiToolAdapter`.
+- [UC-F5-04](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md): running a ticket in waves,
+  which starts each agent through the adapter of the chosen tool.
 - [`claude_code/`](../claude_code/README.md) and [`codex/`](../codex/README.md): the adapters of the first release.
 - [T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
   the specification this adapter delivers.

@@ -1,0 +1,10 @@
+$ uv run ruff check src/hscaffold/models/run_journals/__init__.py src/hscaffold/models/run_journals/enums.py src/hscaffold/models/run_journals/journals/__init__.py src/hscaffold/models/run_journals/journals/exceptions/__init__.py src/hscaffold/models/run_journals/journals/exceptions/run_journal_exceptions.py src/hscaffold/models/run_journals/journals/journal.py src/hscaffold/models/run_journals/tasks/__init__.py src/hscaffold/models/run_journals/tasks/exceptions/__init__.py src/hscaffold/models/run_journals/tasks/exceptions/journal_task_exceptions.py src/hscaffold/models/run_journals/tasks/task.py src/hscaffold/orchestrator/journals/__init__.py src/hscaffold/orchestrator/journals/exceptions/__init__.py src/hscaffold/orchestrator/journals/exceptions/journal_errors.py src/hscaffold/orchestrator/journals/journal_plan_digest.py src/hscaffold/orchestrator/journals/journal_recorder.py src/hscaffold/orchestrator/journals/journal_resume_planner.py src/hscaffold/orchestrator/journals/journal_state_file.py tests/exceptions/test_exception_catalog.py tests/models/run_journals/journals/test_journal.py tests/models/run_journals/tasks/test_task.py tests/models/run_journals/test_enums.py tests/orchestrator/journals/journal_stand_in_run.py tests/orchestrator/journals/test_journal_plan_digest.py tests/orchestrator/journals/test_journal_recorder.py tests/orchestrator/journals/test_journal_resume_planner.py tests/orchestrator/journals/test_journal_state_file.py
+(cwd ., on the ticket's own files only)
+
+All checks passed!
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-587725-n3biu2ot
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-587725-n3biu2ot
+Installed 53 packages in 149ms

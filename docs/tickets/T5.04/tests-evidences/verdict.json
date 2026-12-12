@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.04",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.04/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/models/run_journals/__init__.py src/hscaffold/models/run_journals/enums.py src/hscaffold/models/run_journals/journals/__init__.py src/hscaffold/models/run_journals/journals/exceptions/__init__.py src/hscaffold/models/run_journals/journals/exceptions/run_journal_exceptions.py src/hscaffold/models/run_journals/journals/journal.py src/hscaffold/models/run_journals/tasks/__init__.py src/hscaffold/models/run_journals/tasks/exceptions/__init__.py src/hscaffold/models/run_journals/tasks/exceptions/journal_task_exceptions.py src/hscaffold/models/run_journals/tasks/task.py src/hscaffold/orchestrator/journals/__init__.py src/hscaffold/orchestrator/journals/exceptions/__init__.py src/hscaffold/orchestrator/journals/exceptions/journal_errors.py src/hscaffold/orchestrator/journals/journal_plan_digest.py src/hscaffold/orchestrator/journals/journal_recorder.py src/hscaffold/orchestrator/journals/journal_resume_planner.py src/hscaffold/orchestrator/journals/journal_state_file.py tests/exceptions/test_exception_catalog.py tests/models/run_journals/journals/test_journal.py tests/models/run_journals/tasks/test_task.py tests/models/run_journals/test_enums.py tests/orchestrator/journals/journal_stand_in_run.py tests/orchestrator/journals/test_journal_plan_digest.py tests/orchestrator/journals/test_journal_recorder.py tests/orchestrator/journals/test_journal_resume_planner.py tests/orchestrator/journals/test_journal_state_file.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.04/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/models/run_journals/__init__.py src/hscaffold/models/run_journals/enums.py src/hscaffold/models/run_journals/journals/__init__.py src/hscaffold/models/run_journals/journals/exceptions/__init__.py src/hscaffold/models/run_journals/journals/exceptions/run_journal_exceptions.py src/hscaffold/models/run_journals/journals/journal.py src/hscaffold/models/run_journals/tasks/__init__.py src/hscaffold/models/run_journals/tasks/exceptions/__init__.py src/hscaffold/models/run_journals/tasks/exceptions/journal_task_exceptions.py src/hscaffold/models/run_journals/tasks/task.py src/hscaffold/orchestrator/journals/__init__.py src/hscaffold/orchestrator/journals/exceptions/__init__.py src/hscaffold/orchestrator/journals/exceptions/journal_errors.py src/hscaffold/orchestrator/journals/journal_plan_digest.py src/hscaffold/orchestrator/journals/journal_recorder.py src/hscaffold/orchestrator/journals/journal_resume_planner.py src/hscaffold/orchestrator/journals/journal_state_file.py tests/exceptions/test_exception_catalog.py tests/models/run_journals/journals/test_journal.py tests/models/run_journals/tasks/test_task.py tests/models/run_journals/test_enums.py tests/orchestrator/journals/journal_stand_in_run.py tests/orchestrator/journals/test_journal_plan_digest.py tests/orchestrator/journals/test_journal_recorder.py tests/orchestrator/journals/test_journal_resume_planner.py tests/orchestrator/journals/test_journal_state_file.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.04/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.04/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-587725-n3biu2ot-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.04/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.04/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.04",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.04/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.04",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.04/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

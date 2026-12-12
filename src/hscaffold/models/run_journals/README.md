@@ -1,0 +1,201 @@
+<p align="center">
+  <h1 align="center">🗃️ <code>run_journals/</code></h1>
+</p>
+
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+</p>
+
+<p align="center">
+  <b>The run journal models</b> describe, in <b>validated Pydantic models</b>, the record of a ticket's run: the
+  <b>state</b> of each task, its <b>UTC timestamps</b>, its <b>hand-off</b> and the <b>digests</b> of the plan it
+  follows. They load and check the journal that the orchestrator writes to disk, and <b>refuse</b> anything that would
+  make a resumed run wrong, with no logging and no file access.
+</p>
+
+> [!NOTE]
+> **Status:** the three models (`JournalTaskState`, `JournalTask` and `RunJournal`), their kebab-case keys and their
+> exceptions exist. The files that read, write and resume the journal are in
+> [`orchestrator/journals/`](../../orchestrator/journals/).
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [🚀 Usage](#-usage)
+- [✅ Testing](#-testing)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+This folder is the model layer of the run journal. It sits in [`models/`](../README.md), so it imports only
+`hscaffold.models` and `hscaffold.exceptions`, and never logs: the orchestrator's
+[`journals/`](../../orchestrator/journals/) folder reads, writes and resumes the journal (D37). The journal is the
+record of a run on disk, in `.git/hscaffold/<ID>/state.json`, that lets a stopped run carry on. Its layout is set in
+[the repository layout](../../../../docs/specs/03-technical/repository-layout.md).
+
+| Delivers | Specification |
+| --- | --- |
+| The run journal, with each task's state, timings and hand-off | [E-F5-03](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
+| The journal and the resume of a stopped run | [REQ-T06-05](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md) |
+| Resuming a stopped run from its journal | [UC-F5-11](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md) |
+| A hand-off, the patch a worker leaves for integration | [E-F5-04](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md) |
+
+## 💼 Business logic
+
+The journal is what lets a person stop a run and carry on later without losing or repeating work. The models make
+sure a journal on disk says only what a run can act on.
+
+| Rule | Why it matters | Source |
+| --- | --- | --- |
+| A journal names one safe ticket and one plan digest | A ticket's journal sits in one folder of the repository, and a digest that is not a `sha256:` value cannot tie the run to a plan | [E-F5-03](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
+| Each task is listed once, in plan order | A resume must know each task's place in the waves, so two tasks of one id would be ambiguous | [REQ-T06-05](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md) |
+| A task with a hand-off names its patch | A handed-off or integrated task that lost its patch cannot be integrated, so the journal refuses it | [E-F5-04](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md) |
+| A running task has a start time, and no task ends before it starts | The timings a person reads in the progress report are true | [E-F5-03](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
+| Times are kept in UTC | A journal written on one machine reads the same on another | [E-F5-03](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
+
+## ⚙️ How it works
+
+```mermaid
+classDiagram
+    class RunJournal {
+        +str ticket
+        +str plan_digest
+        +List~str~ own_files
+        +List~JournalTask~ tasks
+        +task(task_id) JournalTask
+        +with_task(task) RunJournal
+        +integrated_ids() List~str~
+        +is_finished() bool
+    }
+    class JournalTask {
+        +str id
+        +str digest
+        +JournalTaskState state
+        +datetime started
+        +datetime ended
+        +str handoff
+    }
+    class JournalTaskState {
+        <<enumeration>>
+        PENDING
+        RUNNING
+        HANDED_OFF
+        INTEGRATED
+        FAILED
+        BLOCKED
+    }
+    RunJournal "1" *-- "many" JournalTask : tasks
+    JournalTask --> JournalTaskState : state
+```
+
+**Keys.** Every model reads and writes its keys in kebab-case (D38): `plan-digest`, `own-files`, `started`, `handoff`.
+Each model forbids unknown keys, freezes its values and validates its defaults. The enum values are kebab-case too,
+such as `handed-off`.
+
+**Journal.** [`RunJournal`](journals/journal.py) is the journal of a ticket:
+
+1. `ticket` is a non-empty name with no slash, no backslash, and not `.` or `..`, stripped.
+2. `plan_digest` is `sha256:` then 64 lowercase hexadecimal characters.
+3. `own_files` is a non-empty list of unique, non-empty, stripped paths.
+4. `tasks` is a non-empty list, and no two tasks share an id.
+
+`task()` finds one task, `with_task()` returns a journal with one task replaced, `integrated_ids()` lists the
+integrated tasks in plan order and `is_finished()` tells whether every task is integrated. The model never changes
+itself: each method returns a new journal.
+
+**Task.** [`JournalTask`](tasks/task.py) is one task of the plan:
+
+1. `id` is a non-empty, stripped string, and `digest` a `sha256:` value like the plan's.
+2. `state` is a [`JournalTaskState`](enums.py) or its value, and `None` becomes `pending`.
+3. `started` and `ended` must be timezone-aware. They are converted to UTC, so every time the journal holds is in UTC.
+4. `handoff` is a non-empty, stripped path, or `None`.
+5. The consistency check then makes the times and the hand-off agree with the state: `ended` is not earlier than
+   `started`, a `running` task has a `started`, and a `handed-off` or `integrated` task has a `handoff`.
+
+**Enum.** [`JournalTaskState`](enums.py) has six states, each a kebab-case value: `pending` (not started), `running`,
+`handed-off` (its patch waits to be integrated), `integrated`, `failed` and `blocked` (it needs something it cannot
+get).
+
+**Refusals.** Each refusal is a `SEInvalidModelException` subclass, which names the field and the value, and says what
+must hold. The task refusals are in [`tasks/exceptions/journal_task_exceptions.py`](tasks/exceptions/journal_task_exceptions.py),
+and the journal's in [`journals/exceptions/run_journal_exceptions.py`](journals/exceptions/run_journal_exceptions.py).
+
+## 🕸️ Code graph
+
+![graphify graph of run_journals](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are the validators of `RunJournal`
+and `JournalTask`; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/models/run_journals
+```
+
+## 📁 Structure
+
+```text
+run_journals/
+├── README.md                          # This page
+├── __init__.py                        # The run journal models package
+├── enums.py                           # JournalTaskState: the states of one task
+├── journals/                          # One entity: the run journal
+│   ├── journal.py                     # RunJournal: the ticket, its plan digest, its files and its tasks
+│   └── exceptions/
+│       ├── __init__.py                # Re-exports the journal's exceptions, sorted in __all__
+│       └── run_journal_exceptions.py  # SEInvalidRunJournalException and its refusals
+└── tasks/                             # One entity: one task of the journal
+    ├── task.py                        # JournalTask: one task, its state, times and hand-off
+    └── exceptions/
+        ├── __init__.py                # Re-exports the task's exceptions, sorted in __all__
+        └── journal_task_exceptions.py # SEInvalidJournalTaskException and its refusals
+```
+
+## 🚀 Usage
+
+The models are imported from their package, and built from the kebab-case keys of the file:
+
+```python
+from hscaffold.models.run_journals.enums import JournalTaskState
+from hscaffold.models.run_journals.journals.journal import RunJournal
+
+journal = RunJournal.model_validate(
+    {
+        "ticket": "T5.04",
+        "plan-digest": "sha256:" + "0" * 64,
+        "own-files": ["src/hscaffold/README.md"],
+        "tasks": [{"id": "K12", "digest": "sha256:" + "1" * 64, "state": JournalTaskState.PENDING.value}],
+    }
+)
+journal.task("K12")
+```
+
+The orchestrator's [`JournalStateFile`](../../orchestrator/journals/journal_state_file.py) reads and writes the same
+keys, so a file written by a run loads here unchanged.
+
+## ✅ Testing
+
+```bash
+uv run pytest tests/models/run_journals -n 2
+```
+
+The tests of this folder mirror its layout in `tests/models/run_journals/`: each model has its own test class, with its
+defaults, its valid construction, its refusals, its unknown keys and its round trip through the kebab-case keys.
+
+## 📖 Related documentation
+
+- [E-F5-03, the run journal](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md).
+- [E-F5-04, a hand-off](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md).
+- [REQ-T06-05, the journal and the resume](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md).
+- [UC-F5-11, resume a stopped run](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md).
+- [BR-F5-01, nothing is built before a person approves the plan](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md).
+- [The orchestrator](../../orchestrator/README.md), which writes and resumes the journal.
+
+<p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

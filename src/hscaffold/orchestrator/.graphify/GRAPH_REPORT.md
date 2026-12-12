@@ -1,37 +1,41 @@
 # Graph Report - orchestrator
 
 ## Corpus Check
-- 24 files · ~6,955 words
+- 31 files · ~11,392 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 273 nodes · 382 edges · 22 communities (3 shown, 19 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 5 edges (avg confidence: 0.95)
+- 421 nodes · 649 edges · 29 communities (3 shown, 26 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 9 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- handoff.py
+- JournalRecorder
 - WorktreeFolder
+- JournalStateFile
+- handoff_errors.py
 - TaskGraph
 - FixedCommand
 - GitGuard
 - HandoffFile
+- journal_errors.py
 - GitProcess
 - graph_errors.py
 - WaveIntegration
-- handoff_errors.py
+- JournalResumePlanner
+- JournalPlanDigest
 
 ## God Nodes (most connected - your core abstractions)
-1. `WorktreeFolder` - 17 edges
-2. `GitProcess` - 13 edges
-3. `TaskGraph` - 12 edges
-4. `HandoffFile` - 12 edges
-5. `GitGuard` - 12 edges
-6. `SEGraphError` - 11 edges
-7. `WaveIntegration` - 11 edges
-8. `FixedCommand` - 10 edges
-9. `FixedCommandFactory` - 6 edges
-10. `SEHandoffError` - 6 edges
+1. `JournalRecorder` - 21 edges
+2. `WorktreeFolder` - 17 edges
+3. `JournalStateFile` - 16 edges
+4. `GitProcess` - 13 edges
+5. `TaskGraph` - 12 edges
+6. `HandoffFile` - 12 edges
+7. `GitGuard` - 12 edges
+8. `SEGraphError` - 11 edges
+9. `WaveIntegration` - 11 edges
+10. `SEJournalError` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `HandoffFile` --uses--> `GitProcess`  [INFERRED]
@@ -40,45 +44,45 @@
   handoffs/integrations/handoff_integration.py → worktrees/processes/worktree_process.py
 - `WaveIntegration` --uses--> `HandoffFile`  [INFERRED]
   handoffs/integrations/handoff_integration.py → handoffs/handoff.py
-- `WorktreeFolder` --uses--> `GitProcess`  [INFERRED]
-  worktrees/worktree.py → worktrees/processes/worktree_process.py
-- `FixedCommandFactory` --uses--> `FixedCommand`  [INFERRED]
-  fixed_commands/factories/fixed_command_factory.py → fixed_commands/fixed_command.py
+- `JournalRecorder` --uses--> `JournalPlanDigest`  [INFERRED]
+  journals/journal_recorder.py → journals/journal_plan_digest.py
+- `JournalResumePlanner` --uses--> `JournalPlanDigest`  [INFERRED]
+  journals/journal_resume_planner.py → journals/journal_plan_digest.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (22 total, 19 thin omitted)
+## Communities (29 total, 26 thin omitted)
 
-### Community 0 - "handoff.py"
-Cohesion: 0.06
-Nodes (3): SEWorktreeActionRefusedError, SEWorktreeError, SEWorktreeGitFailedError
+### Community 4 - "handoff_errors.py"
+Cohesion: 0.10
+Nodes (9): SEFixedCommandError, SEFixedCommandUnstartable, SEHandoffCommittedError, SEHandoffError, SEHandoffMissingError, SEHandoffUnreadableError, SEWorktreeActionRefusedError, SEWorktreeError (+1 more)
 
-### Community 7 - "graph_errors.py"
+### Community 9 - "journal_errors.py"
+Cohesion: 0.13
+Nodes (9): SEJournalError, SEJournalMissing, SEJournalPlanChanged, SEJournalPlanInvalid, SEJournalTaskIntegrated, SEJournalTransitionRefused, SEJournalUnknownTask, SEJournalUnreadable (+1 more)
+
+### Community 11 - "graph_errors.py"
 Cohesion: 0.14
 Nodes (8): SEGraphAgentUnknown, SEGraphCycle, SEGraphDependencyUnknown, SEGraphEmpty, SEGraphError, SEGraphFileShared, SEGraphTaskDuplicated, SEGraphTestsMissing
 
-### Community 9 - "handoff_errors.py"
-Cohesion: 0.14
-Nodes (6): SEFixedCommandError, SEFixedCommandUnstartable, SEHandoffCommittedError, SEHandoffError, SEHandoffMissingError, SEHandoffUnreadableError
-
 ## Knowledge Gaps
-- **19 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **26 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `WorktreeFolder` connect `WorktreeFolder` to `handoff.py`, `GitProcess`?**
-  _High betweenness centrality (0.218) - this node is a cross-community bridge._
+- **Why does `JournalRecorder` connect `JournalRecorder` to `typing`, `JournalStateFile`, `JournalResumePlanner`, `JournalPlanDigest`?**
+  _High betweenness centrality (0.175) - this node is a cross-community bridge._
+- **Are the 3 inferred relationships involving `JournalRecorder` (e.g. with `JournalPlanDigest` and `JournalResumePlanner`) actually correct?**
+  _`JournalRecorder` has 3 INFERRED edges - model-reasoned connections that need verification._
+- **Should `typing` be split into smaller, more focused modules?**
+  _Cohesion score 0.06778476589797344 - nodes in this community are weakly interconnected._
+- **Why does `WorktreeFolder` connect `WorktreeFolder` to `typing`, `GitProcess`?**
+  _High betweenness centrality (0.147) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `GitProcess` (e.g. with `HandoffFile` and `WaveIntegration`) actually correct?**
   _`GitProcess` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **Should `handoff.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.06294326241134751 - nodes in this community are weakly interconnected._
-- **Why does `GitProcess` connect `GitProcess` to `WaveIntegration`, `handoff.py`, `HandoffFile`, `WorktreeFolder`?**
-  _High betweenness centrality (0.179) - this node is a cross-community bridge._
-- **Are the 2 inferred relationships involving `HandoffFile` (e.g. with `GitProcess` and `WaveIntegration`) actually correct?**
-  _`HandoffFile` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **Should `WorktreeFolder` be split into smaller, more focused modules?**
-  _Cohesion score 0.10084033613445378 - nodes in this community are weakly interconnected._
-- **Why does `TaskGraph` connect `TaskGraph` to `handoff.py`?**
-  _High betweenness centrality (0.155) - this node is a cross-community bridge._
+- **Should `JournalRecorder` be split into smaller, more focused modules?**
+  _Cohesion score 0.09291521486643438 - nodes in this community are weakly interconnected._
+- **Why does `JournalStateFile` connect `JournalStateFile` to `typing`, `JournalRecorder`?**
+  _High betweenness centrality (0.135) - this node is a cross-community bridge._

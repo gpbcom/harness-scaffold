@@ -70,7 +70,7 @@ An unsupported feature is not an error: it is a `Degradation` or `Off`. An error
 
 ## Implementations
 
-First release: `github` ([REQ-T03-02](../../../03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)), `gitlab` ([REQ-T03-03](../../../03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)), `bitbucket` ([REQ-T03-04](../../../03-technical/t03-git-host-adapters/requirements/req-t03-04-bitbucket.md)) and `plain` ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)), in `src/hscaffold/adapters/git/<host>/`, each with its `templates/` folder. A new host (Azure DevOps, Gitea) is its own package, with an entry point in the group `hscaffold.git_hosts` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)); its name is the value of `git.host`. It passes the contract suite and documents its token scopes ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)). The guide is [REQ-T11-05](../../../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
+First release: `github` ([REQ-T03-02](../../../03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)), `gitlab` ([REQ-T03-03](../../../03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)), `bitbucket` ([REQ-T03-04](../../../03-technical/t03-git-host-adapters/requirements/req-t03-04-bitbucket.md)) and `plain` ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)), in `src/hscaffold/adapter/git/<host>/`, each with its `templates/` folder. A new host (Azure DevOps, Gitea) is its own package, with an entry point in the group `hscaffold.git_hosts` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)); its name is the value of `git.host`. It passes the contract suite and documents its token scopes ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)). The guide is [REQ-T11-05](../../../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
 
 ## Versioning
 
@@ -78,7 +78,7 @@ The interface has a version that an adapter declares in `describe()`. A new opti
 
 ## Tests
 
-One contract suite in `tests/contracts/git/` runs on every registered adapter: each operation exists; an unsupported one returns a `Degradation`; a reserved one raises `SEGitHostReservedError` for an agent's role; a token never appears in an answer, a log line or an error; a second `open_pull_request` for the same branch returns the first. GitHub, GitLab and Bitbucket run it against a recorded API, plain Git against a local bare repository. All run on Windows, macOS and Linux.
+One contract suite in `tests/contract/git/` runs on every registered adapter: each operation exists; an unsupported one returns a `Degradation`; a reserved one raises `SEGitHostReservedError` for an agent's role; a token never appears in an answer, a log line or an error; a second `open_pull_request` for the same branch returns the first. GitHub, GitLab and Bitbucket run it against a recorded API, plain Git against a local bare repository. All run on Windows, macOS and Linux.
 
 ## Open questions
 

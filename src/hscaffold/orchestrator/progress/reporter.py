@@ -6,12 +6,12 @@ from time import monotonic
 from typing import Callable, Optional
 
 # First-party imports
-from hscaffold.models.config.orchestrator.config import OrchestratorConfig
-from hscaffold.models.progress.reports.report import ProgressReport
-from hscaffold.models.progress.run_snapshots.run_snapshot import RunSnapshot
-from hscaffold.orchestrator.machines.meter import MachineMeter
-from hscaffold.orchestrator.progress.exceptions import SEProgressError
-from hscaffold.orchestrator.progress.sources.source import ProgressSource
+from hscaffold.model.config.orchestrator.config import OrchestratorConfig
+from hscaffold.model.progress.report.report import ProgressReport
+from hscaffold.model.progress.run.snapshot.snapshot import RunSnapshot
+from hscaffold.orchestrator.machine.meter import MachineMeter
+from hscaffold.orchestrator.progress.exception import SEProgressError
+from hscaffold.orchestrator.progress.source.source import ProgressSource
 from hscaffold.terminal.progress.report import ProgressReportPrinter
 
 

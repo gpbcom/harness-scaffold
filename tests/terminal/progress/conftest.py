@@ -6,8 +6,8 @@ from typing import Callable, Dict, List, NamedTuple, Optional
 
 import pytest
 
-from hscaffold.terminal.consoles.console import TerminalConsole
-from hscaffold.terminal.modes.mode import ModeProbe
+from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.terminal.mode.mode import ModeProbe
 
 
 class ConsoleKit(NamedTuple):

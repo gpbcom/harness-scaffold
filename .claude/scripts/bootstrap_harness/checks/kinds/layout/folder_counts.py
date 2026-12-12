@@ -15,17 +15,17 @@ class FolderCounts:
     """The count of the Python files of each folder that the folder limit of ``AGENT.md`` covers.
 
     Attributes:
-        CONVENTION_RULES (str): The file of ``tests/conventions/`` that sets the folder limit and the folders it covers.
+        CONVENTION_RULES (str): The file of ``tests/convention/`` that sets the folder limit and the folders it covers.
         RULES_MODULE (str): The name that file is loaded under.
         logger (Logger): Logger instance.
 
     Notes:
-        The rule is read from ``tests/conventions/helpers.py`` of the tree counted, so that it is the one that tree's
+        The rule is read from ``tests/convention/helpers.py`` of the tree counted, so that it is the one that tree's
         tests enforce: the files under a package's source folder or under a test folder, ``__init__.py`` and
         ``conftest.py`` left out.
     """
 
-    CONVENTION_RULES: ClassVar[str] = "tests/conventions/helpers.py"
+    CONVENTION_RULES: ClassVar[str] = "tests/convention/helpers.py"
     RULES_MODULE: ClassVar[str] = "convention_rules"
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
@@ -41,7 +41,7 @@ class FolderCounts:
     ############################
 
     def load_convention_rules(self, root: Path) -> ModuleType:
-        """Load ``tests/conventions/helpers.py`` of a tree, where the folder limit and the folders it covers are set.
+        """Load ``tests/convention/helpers.py`` of a tree, where the folder limit and the folders it covers are set.
 
         Args:
             root (Path): The tree.
@@ -61,7 +61,7 @@ class FolderCounts:
         return module
 
     def python_file_counts(self, paths: List[str], root: Path) -> Dict[str, List[str]]:
-        """Return the Python files of each folder the folder limit covers, as ``tests/conventions/`` counts them.
+        """Return the Python files of each folder the folder limit covers, as ``tests/convention/`` counts them.
 
         Args:
             paths (List[str]): The files of the tree.

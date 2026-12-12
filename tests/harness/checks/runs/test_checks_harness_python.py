@@ -20,7 +20,7 @@ def python_run(root: Path, changed: List[str]) -> Tuple[List[List[str]], List[st
     for name in changed:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text("", encoding="utf-8")
-    for folder in ("src", "tests/harness", "tests/ci", "tests/conventions"):
+    for folder in ("src", "tests/harness", "tests/ci", "tests/convention"):
         (root / folder).mkdir(parents=True, exist_ok=True)
     runner = RecordingCommands()
     checks = TicketChecks("T9.03", root, runner=runner, repository=root)
@@ -46,7 +46,7 @@ class TestChecksHarnessPython:
         assert not any("mypy" in command for command in commands)
         options = ["-q", "-n", "2", *PythonPackages.ASSERTIONS_IN_FULL]
         assert ["uv", "run", "pytest", "tests/harness", *options, "tests/ci"] in commands
-        assert ["uv", "run", "pytest", "tests/conventions", *options] in commands
+        assert ["uv", "run", "pytest", "tests/convention", *options] in commands
 
     def test_a_harness_change_runs_no_engine_mypy_and_no_engine_tests(self, tmp_path: Path) -> None:
         commands, _ = python_run(tmp_path, [".claude/scripts/bootstrap_harness/x.py"])

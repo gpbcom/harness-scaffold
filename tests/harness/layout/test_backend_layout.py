@@ -91,7 +91,7 @@ class TestBackendLayout:
             ("backend/shared/context/src/a.py", "backend/shared/context"),
             ("backend/models/tests/test_a.py", "backend/models"),
             ("backend/README.md", None),
-            ("tests/conventions/test_a.py", None),
+            ("tests/convention/test_a.py", None),
         ],
     )
     def test_the_package_of_a_file_is_found_in_either_layout(self, path: str, package: Optional[str]) -> None:

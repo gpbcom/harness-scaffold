@@ -11,7 +11,7 @@ import yaml
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.config.exceptions import (
+from hscaffold.config.exception import (
     SEHarnessFileKeyInvalid,
     SEHarnessFileMissing,
     SEHarnessFileUnparsable,
@@ -19,15 +19,15 @@ from hscaffold.config.exceptions import (
     SEHarnessFileUnwritable,
 )
 from hscaffold.config.harness_config_file import HarnessConfigFile
-from hscaffold.exceptions.enums import ExitCode
-from hscaffold.models.config.git.exceptions import SEGitConfigInvalidHost
-from hscaffold.models.config.harness_config.exceptions import (
+from hscaffold.exception.enums import ExitCode
+from hscaffold.model.config.git.exception import SEGitConfigInvalidHost
+from hscaffold.model.config.harness.config.config import HarnessConfig
+from hscaffold.model.config.harness.config.exception import (
     SEHarnessConfigCredential,
     SEHarnessConfigInvalidLanguages,
     SEHarnessConfigInvalidSection,
     SEHarnessConfigUnknownKey,
 )
-from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from tests.config.sample_section import SampleSection
 from tests.config.token_section import TokenSection
 

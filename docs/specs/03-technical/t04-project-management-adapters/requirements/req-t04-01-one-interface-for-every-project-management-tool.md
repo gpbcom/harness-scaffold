@@ -37,7 +37,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/` holds the suite, and runs it against a stand-in, a recorded API per tool and the no-tool adapter. Run on Windows, macOS and Linux ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.08).
+`tests/contract/` holds the suite, and runs it against a stand-in, a recorded API per tool and the no-tool adapter. Run on Windows, macOS and Linux ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.08).
 
 ## Open questions
 

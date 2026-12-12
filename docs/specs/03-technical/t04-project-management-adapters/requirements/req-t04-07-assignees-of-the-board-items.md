@@ -36,7 +36,7 @@ Must ([D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticke
 
 ## Tests
 
-`tests/contracts/` calls `assign`, `assignee` and `unassign` on each adapter's recorded API and on the no-tool adapter (a no-op). Run on the three systems ([P6](../../../00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md), ticket T6.09).
+`tests/contract/` calls `assign`, `assignee` and `unassign` on each adapter's recorded API and on the no-tool adapter (a no-op). Run on the three systems ([P6](../../../00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md), ticket T6.09).
 
 ## Open questions
 

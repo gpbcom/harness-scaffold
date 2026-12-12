@@ -35,7 +35,7 @@ Every capability that a script or an agent runs, mainly [F5](../../../02-functio
 
 ## Tests
 
-`tests/commands/` runs each command at two levels and compares stdout. A test of the credentials ([T8](../../../03-technical/t08-credentials-and-safety/README.md)) fails on any DEBUG line that holds the token. Run on the three systems ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.08).
+`tests/command/` runs each command at two levels and compares stdout. A test of the credentials ([T8](../../../03-technical/t08-credentials-and-safety/README.md)) fails on any DEBUG line that holds the token. Run on the three systems ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.08).
 
 ## Open questions
 

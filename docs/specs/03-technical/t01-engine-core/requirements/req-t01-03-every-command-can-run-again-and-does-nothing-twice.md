@@ -35,7 +35,7 @@ Must.
 
 ## Tests
 
-`tests/commands/` runs each command twice in a temporary folder and compares the folder, the output and the exit code, on Windows, macOS and Linux. The first commands are tested in [P0](../../../00-vision/roadmap/phases/01-p0-foundations.md) (ticket T0.05) and each later ticket adds its own.
+`tests/command/` runs each command twice in a temporary folder and compares the folder, the output and the exit code, on Windows, macOS and Linux. The first commands are tested in [P0](../../../00-vision/roadmap/phases/01-p0-foundations.md) (ticket T0.05) and each later ticket adds its own.
 
 ## Open questions
 

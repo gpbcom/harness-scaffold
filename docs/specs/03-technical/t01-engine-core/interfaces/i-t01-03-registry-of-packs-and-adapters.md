@@ -41,7 +41,7 @@ Each kind's interface has a version, and an implementation declares the version 
 
 ## Tests
 
-`tests/registry/` installs a throw-away package that declares one entry point per kind and finds each, fetches a pack from a local Git repository and checks its pin, asks for an unknown name, installs two packages with the same name, and installs one that fails to import. `tests/contracts/` runs the contract suite of the kind on every registered implementation. Run on the three systems.
+`tests/registry/` installs a throw-away package that declares one entry point per kind and finds each, fetches a pack from a local Git repository and checks its pin, asks for an unknown name, installs two packages with the same name, and installs one that fails to import. `tests/contract/` runs the contract suite of the kind on every registered implementation. Run on the three systems.
 
 ## Open questions
 

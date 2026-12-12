@@ -15,7 +15,7 @@ class CheckSelectors:
     """The selectors of the catalogue's rules: the test folders a worker's change calls checks for (TKT-13).
 
     Attributes:
-        HARNESS_PREFIXES (Tuple[str, ...]): The folders of the harness's Python, judged by ``tests/conventions``.
+        HARNESS_PREFIXES (Tuple[str, ...]): The folders of the harness's Python, judged by ``tests/convention``.
         ENGINE_SOURCE (str): The source folder of the engine, whose tests mirror it under ``tests/``.
         REPOSITORY_TESTS (str): The repository's test folder, never run whole by the hook.
         CONVENTIONS (str): The tests of the rules of ``AGENT.md``, run when engine or harness code changed.
@@ -26,7 +26,7 @@ class CheckSelectors:
     Notes:
         - ``python-tests``: the tests of the change's own parts, never the whole ``tests/``: the folder of
           ``tests/`` that mirrors each changed ``src/<package>/<folder>/``, the folder of each changed repository
-          test, and ``tests/conventions`` when engine or harness code changed. The verifier's ``checks.py`` runs CI's
+          test, and ``tests/convention`` when engine or harness code changed. The verifier's ``checks.py`` runs CI's
           full selection, once, as the gate (TKT-6).
         - ``test-roots``: the test files the task wrote, grouped by the folder pytest runs them from.
     """
@@ -34,7 +34,7 @@ class CheckSelectors:
     HARNESS_PREFIXES: ClassVar[Tuple[str, ...]] = (".claude/", ".github/scripts/")
     ENGINE_SOURCE: ClassVar[str] = "src"
     REPOSITORY_TESTS: ClassVar[str] = "tests"
-    CONVENTIONS: ClassVar[str] = "tests/conventions"
+    CONVENTIONS: ClassVar[str] = "tests/convention"
     TEST_MODULE: ClassVar[re.Pattern[str]] = re.compile(r"(^|/)test_[^/]*\.py$|_test\.py$")
 
     def __init__(self, notes: List[str], logger: Optional[Logger] = None) -> None:

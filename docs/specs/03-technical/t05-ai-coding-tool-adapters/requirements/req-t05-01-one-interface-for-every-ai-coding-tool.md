@@ -16,7 +16,7 @@ The engine must reach every AI coding tool only through one adapter interface ([
 
 1. Given the adapters of Claude Code, Codex, Gemini CLI and Cursor, when the contract suite runs on Windows, macOS and Linux, then every adapter passes every test of [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
 2. Given a stand-in adapter that a test package registers through an entry point, when the engine installs files and builds the command line of a headless run through it, then both work with no change to the engine.
-3. Given the source tree, when a convention test searches `commands/`, `modules/`, `orchestrator/` and `managed/` for the names of the four tools and their command lines, then it finds none: they appear only under `adapters/ai/` and in tests.
+3. Given the source tree, when a convention test searches `command/`, `module/`, `orchestrator/` and `managed/` for the names of the four tools and their command lines, then it finds none: they appear only under `adapter/ai/` and in tests.
 4. Given an adapter that imports another adapter, when the convention tests run, then they fail and name the import.
 5. Given `ai-tools` in `harness.yaml` names an `id` that no adapter registers, when any command reads it, then the command refuses it, names the `id` and lists the registered ones.
 
@@ -34,7 +34,7 @@ Must.
 
 ## Tests
 
-The contract suite in `tests/contracts/` runs every registered adapter, built-in or stand-in, through the same cases, on Windows, macOS and Linux in CI. A convention test in `tests/conventions/` searches the engine for tool names and for adapter-to-adapter imports.
+The contract suite in `tests/contract/` runs every registered adapter, built-in or stand-in, through the same cases, on Windows, macOS and Linux in CI. A convention test in `tests/convention/` searches the engine for tool names and for adapter-to-adapter imports.
 
 ## Open questions
 

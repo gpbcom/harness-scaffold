@@ -10,7 +10,7 @@ import pytest
 
 ORCHESTRATOR = Path(__file__).resolve().parents[2] / "src" / "hscaffold" / "orchestrator"
 TOOL_WORDS = ["claude", "codex", "gemini", "cursor", "grok", "antigravity"]
-ALLOWED_AI_MODULE = "hscaffold.adapters.ai.tool"
+ALLOWED_AI_MODULE = "hscaffold.adapter.ai.tool"
 
 
 def _sources() -> List[Path]:
@@ -33,11 +33,11 @@ class TestToolNeutrality:
                 modules: List[str] = []
                 if isinstance(node, ast.ImportFrom) and node.module:
                     modules = [node.module]
-                    if node.module == "hscaffold.adapters.ai":
+                    if node.module == "hscaffold.adapter.ai":
                         modules = [f"{node.module}.{alias.name}" for alias in node.names]
                 elif isinstance(node, ast.Import):
                     modules = [alias.name for alias in node.names]
                 for module in modules:
-                    if module.startswith("hscaffold.adapters.ai") and module != ALLOWED_AI_MODULE:
+                    if module.startswith("hscaffold.adapter.ai") and module != ALLOWED_AI_MODULE:
                         offenders.append(f"{path}: {module}")
         assert not offenders, f"Forbidden imports: {offenders}"

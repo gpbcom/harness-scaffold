@@ -3,10 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from hscaffold.models.setup.steps.step import SetupStep
-from hscaffold.modules.setup.atomic_writes.atomic_write import AtomicWrite
-from hscaffold.modules.setup.atomic_writes.exceptions import SEAtomicWriteUnwritable
-from hscaffold.modules.setup.step_runners.step_runner import SetupStepRunner
+from hscaffold.model.setup.step.step import SetupStep
+from hscaffold.module.setup.generation.state.atomic.exception import SEAtomicWriteUnwritable
+from hscaffold.module.setup.generation.state.atomic.write import AtomicWrite
+from hscaffold.module.setup.generation.step.runner.runner import SetupStepRunner
 
 
 class ScriptedStepRunner(SetupStepRunner):

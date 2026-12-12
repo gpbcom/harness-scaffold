@@ -37,7 +37,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/` against a recorded GitLab API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.04). A live smoke test on a throw-away project is run by hand (Proposed).
+`tests/contract/` against a recorded GitLab API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.04). A live smoke test on a throw-away project is run by hand (Proposed).
 
 ## Open questions
 

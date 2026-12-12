@@ -32,7 +32,7 @@
 > T4.16 adds the scan of skills and hooks before they are written: `SafetyScan` looks for commands, network access and
 > secrets, `ScanPatternFile` reads its catalogue, `ScanReview` asks the person about each finding, and `ScanQuestionView`
 > prints it. `Generation` runs the review before it writes a batch. Their refusals are the `SEScanPatternFileError` family.
-> The models the folder reads are in [`models/managed/`](../models/managed/README.md).
+> The models the folder reads are in [`model/managed/`](../model/managed/README.md).
 
 ## 📑 Table of contents
 
@@ -53,19 +53,19 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 
 | Folder | Class | Holds |
 | --- | --- | --- |
-| [`templates/`](templates/) | `TemplateRenderer` | Finds a template by its id, fills its placeholders and writes the result |
-| [`texts/`](texts/) | `TextFile` | The only code that reads and writes text, so line ends and encoding are the same everywhere |
-| [`digests/`](digests/) | `ContentDigest` | The `sha256:` digest of a file's content, as written in the manifest |
-| [`manifests/`](manifests/) | `ManifestFile` | Reads, validates and writes `manifest.json` of a scope |
-| [`generations/`](generations/) | `Generation` | Scans the skills and hooks of one batch, writes it, then its manifest, and recovers from a failure |
-| [`scans/`](scans/) | `SafetyScan`, `ScanPatternFile`, `ScanQuestionView`, `ScanReview` | Scans the skills and hooks for commands, network access and secrets before they are written, and asks the person about each finding |
-| [`pack_claims/`](pack_claims/) | `PackClaim` | Checks a batch of several language packs before `Generation` writes it: overlapping folders, clashing paths and files outside their pack's folders |
-| [`overrides/`](overrides/) | `OverrideFolder`, `OverrideMerge` | Reads the project's overrides folder and merges each override into the text rendered for its target |
+| [`template/`](template/) | `TemplateRenderer` | Finds a template by its id, fills its placeholders and writes the result |
+| [`text/`](text/) | `TextFile` | The only code that reads and writes text, so line ends and encoding are the same everywhere |
+| [`digest/`](digest/) | `ContentDigest` | The `sha256:` digest of a file's content, as written in the manifest |
+| [`manifest/`](manifest/) | `ManifestFile` | Reads, validates and writes `manifest.json` of a scope |
+| [`generation/`](generation/) | `Generation` | Scans the skills and hooks of one batch, writes it, then its manifest, and recovers from a failure |
+| [`scan/`](scan/) | `SafetyScan`, `ScanPatternFile`, `ScanQuestionView`, `ScanReview` | Scans the skills and hooks for commands, network access and secrets before they are written, and asks the person about each finding |
+| [`pack/claim/`](pack/claim/) | `PackClaim` | Checks a batch of several language packs before `Generation` writes it: overlapping folders, clashing paths and files outside their pack's folders |
+| [`override/`](override/) | `OverrideFolder`, `OverrideMerge` | Reads the project's overrides folder and merges each override into the text rendered for its target |
 | [`drift/`](drift/) | `DriftCheck`, `DriftReportPrinter` | Compares each managed file with its hash in the manifest, and writes nothing, then prints `No drift.` or each drifted, missing or unreadable file with its reason and fix |
 | [`settings/`](settings/) | `SettingsFile` | Reads, upgrades key by key, uninstalls and checks a JSON settings file, with the harness's part hashed and the team's keys never touched |
-| [`settings/merges/`](settings/merges/) | `SettingsMerge` | Merges, removes and compares the harness's part of a settings document in memory, and writes nothing |
-| [`git_ignores/`](git_ignores/) | `GitIgnoreFile` | Lists the local files of a project in its `.gitignore`, appending only the missing lines |
-| [`tool_folders/`](tool_folders/) | `ToolFolder` | Names each file of an AI tool's folder that is neither managed nor an exception, as a drift finding |
+| [`settings/merge/`](settings/merge/) | `SettingsMerge` | Merges, removes and compares the harness's part of a settings document in memory, and writes nothing |
+| [`git/ignore/`](git/ignore/) | `GitIgnoreFile` | Lists the local files of a project in its `.gitignore`, appending only the missing lines |
+| [`tool/folder/`](tool/folder/) | `ToolFolder` | Names each file of an AI tool's folder that is neither managed nor an exception, as a drift finding |
 
 The folder sits in the `hscaffold` package of the [repository layout](../../../docs/specs/03-technical/repository-layout.md),
 beside [`config/`](../config/README.md), and delivers the following specifications of the
@@ -240,23 +240,23 @@ flowchart LR
 
 ### 🖋️ Rendering a template
 
-1. **Find.** [`TemplateRenderer._find`](templates/template.py) returns the template of the given id, from the
+1. **Find.** [`TemplateRenderer._find`](template/template.py) returns the template of the given id, from the
    templates it was built with. An unknown id raises `SETemplateNotFound`.
-2. **Read.** [`TextFile.read`](texts/file.py) reads the template bytes, decodes them as strict UTF-8 and normalises
+2. **Read.** [`TextFile.read`](text/file.py) reads the template bytes, decodes them as strict UTF-8 and normalises
    them. A missing file, a folder or a file that is not UTF-8 raises `SETextFileUnreadable`.
 3. **Dump.** The configuration is turned into JSON data with `model_dump(mode="json")`, so that every placeholder reads
    plain values.
 4. **Find the placeholders.** `VARIABLE_PATTERN` matches each `{{ dotted.kebab.path }}` of the text, see
    [the placeholder syntax](#the-placeholder-syntax).
-5. **Look up.** [`_lookup`](templates/template.py) follows the path one segment at a time, through the keys of a
+5. **Look up.** [`_lookup`](template/template.py) follows the path one segment at a time, through the keys of a
    mapping and the indexes of a list. An absent key, an index out of range or a `null` value raises
    `SETemplateVariableMissing`.
-6. **Turn into text.** [`_text_of`](templates/template.py) writes a boolean as `true` or `false`, a string as
+6. **Turn into text.** [`_text_of`](template/template.py) writes a boolean as `true` or `false`, a string as
    it is and any other scalar with `str`. A mapping or a list raises `SETemplateVariableInvalid`.
 7. **Join.** The text between the placeholders and the replaced values are joined, then normalised once more.
    The result is a `RenderedFile` with the template's id and version.
-8. **Write.** [`TemplateRenderer.write`](templates/template.py) renders first, so that a failure creates nothing,
-   then gives the text to [`TextFile.write`](texts/file.py), which normalises it, encodes it as UTF-8, creates the
+8. **Write.** [`TemplateRenderer.write`](template/template.py) renders first, so that a failure creates nothing,
+   then gives the text to [`TextFile.write`](text/file.py), which normalises it, encodes it as UTF-8, creates the
    missing parent folders and writes the bytes. A failure raises `SETextFileUnwritable`.
 
 ### The placeholder syntax
@@ -277,7 +277,7 @@ placeholder of a key that is not in the data, or whose value is `null`, is refus
 
 ### 🔐 Hashing a file
 
-1. **Normalise.** [`ContentDigest.of`](digests/digest.py) removes one leading UTF-8 byte order mark and turns every `\r\n`
+1. **Normalise.** [`ContentDigest.of`](digest/digest.py) removes one leading UTF-8 byte order mark and turns every `\r\n`
    into `\n`. A lone `\r` is kept.
 2. **Hash.** It returns `sha256:` followed by the lowercase hexadecimal SHA-256 of the normalised bytes. The same
    content gives the same digest on every system, so the manifest can be compared across machines.
@@ -285,23 +285,23 @@ placeholder of a key that is not in the data, or whose value is `null`, is refus
 ### 📜 Reading and writing the manifest
 
 The manifest of a scope is `manifest.json` in the `.hscaffold/` folder of the project, or in `~/.hscaffold/` at global
-scope. Its fields, and the rules they follow, are in [`models/managed/`](../models/managed/README.md).
+scope. Its fields, and the rules they follow, are in [`model/managed/`](../model/managed/README.md).
 
-1. **Locate.** [`ManifestFile.location`](manifests/file.py) gives the path of the manifest of a scope.
-2. **Read.** [`ManifestFile.read`](manifests/file.py) returns `None` when there is no manifest yet, and otherwise
-   [`ManifestFile.parse`](manifests/file.py) reads the file as UTF-8 and parses it as JSON. A missing file, a file
+1. **Locate.** [`ManifestFile.location`](manifest/file.py) gives the path of the manifest of a scope.
+2. **Read.** [`ManifestFile.read`](manifest/file.py) returns `None` when there is no manifest yet, and otherwise
+   [`ManifestFile.parse`](manifest/file.py) reads the file as UTF-8 and parses it as JSON. A missing file, a file
    that cannot be read and a file that is not JSON each raise their own error, `SEManifestFileMissing`,
    `SEManifestFileUnreadable` and `SEManifestFileUnparsable`, and the message names the path.
-3. **Validate.** [`ManifestFile.to_model`](manifests/file.py) validates the data as a `Manifest`. A refused field
+3. **Validate.** [`ManifestFile.to_model`](manifest/file.py) validates the data as a `Manifest`. A refused field
    raises its own exception, and `parse` re-raises it with the path in front of the message.
-4. **Write.** [`ManifestFile.to_json`](manifests/file.py) renders the manifest with sorted keys and its entries
-   sorted by path, as two-space indented JSON with `\n` line endings. [`ManifestFile.save`](manifests/file.py)
+4. **Write.** [`ManifestFile.to_json`](manifest/file.py) renders the manifest with sorted keys and its entries
+   sorted by path, as two-space indented JSON with `\n` line endings. [`ManifestFile.save`](manifest/file.py)
    writes it as UTF-8 without a byte order mark, and only when the bytes change. It returns whether it wrote the file. A
    failure raises `SEManifestFileUnwritable`.
 
 ### 🧩 Checking several packs
 
-[`PackClaim.generate`](pack_claims/pack_claim.py) checks a batch of several language packs, then hands it to
+[`PackClaim.generate`](pack/claim/claim.py) checks a batch of several language packs, then hands it to
 `Generation`. The check runs in this order, and the first refusal stops it:
 
 1. **Folders.** `_check_owners` refuses a pack listed twice and two packs whose folders overlap, with exit code `2`.
@@ -316,7 +316,7 @@ before. Nothing is written when a check fails.
 
 ### 🧱 Generating a batch
 
-[`Generation.generate`](generations/generation.py) writes one batch of files, given as pairs of a managed file and its
+[`Generation.generate`](generation/generation.py) writes one batch of files, given as pairs of a managed file and its
 bytes, then the manifest that lists them:
 
 1. **Entries.** `_entry` builds the manifest entry of each file, with the digest of its bytes from `ContentDigest`.
@@ -356,15 +356,15 @@ flowchart TD
     bytes --> report
 ```
 
-1. **Locate.** [`OverrideFolder._locate`](overrides/folder.py) joins the target path to the overrides folder,
+1. **Locate.** [`OverrideFolder._locate`](override/folder.py) joins the target path to the overrides folder,
    at the same relative path as the target. It reads a backslash as a slash, and refuses an absolute path, a `..`
    segment or any path that leaves the folder with `SEOverrideInvalid`.
-2. **Read.** [`OverrideFolder.read`](overrides/folder.py) returns `None` when no override exists for the
+2. **Read.** [`OverrideFolder.read`](override/folder.py) returns `None` when no override exists for the
    target. Otherwise it reads the raw bytes and decodes them as strict UTF-8, without going through `TextFile`, so
    that the override keeps its own line ends until the merge. A file that is not UTF-8, or that cannot be read, raises
    `SEOverrideInvalid` with the target's path and the problem. The merge then turns CRLF and CR line ends into LF, and
    removes a leading byte-order mark before it looks for the header.
-3. **Choose the format.** [`OverrideMerge.target_format`](overrides/merges/merge.py) reads the suffix of the
+3. **Choose the format.** [`OverrideMerge.target_format`](override/merge/merge.py) reads the suffix of the
    target: `.json` is merged as JSON, `.yaml` and `.yml` as YAML, and any other path as text.
 4. **Replace or extend.** The default mode is **replace**: the override's text is written in place of the generated
    text. An override starts with the header `hscaffold-override: extend`, written in the comment form of its type
@@ -372,7 +372,7 @@ flowchart TD
    - for a text, the override's text is appended after the generated text;
    - for JSON or YAML, the two documents are merged key by key, with the lists of the override appended to the lists
      of the generated file.
-5. **Report.** [`OverrideFolder.merge_all`](overrides/folder.py) collects the text of each target in
+5. **Report.** [`OverrideFolder.merge_all`](override/folder.py) collects the text of each target in
    `OverrideReport.merged`, the paths merged in `applied`, the skipped files in `skipped` with their problem, and the
    override paths that no target matches in `orphans`. A skipped target is absent from `merged`, so its render is not
    written for that generation, and the report names it with its problem.
@@ -438,7 +438,7 @@ flowchart LR
 1. **Read.** [`SettingsFile._load`](settings/file.py) returns an empty object when the file is absent. Otherwise it
    reads the text through `TextFile`, parses it as JSON and requires a top-level object. A file that cannot be read, is
    not JSON or is not an object raises `SESettingsFileUnreadable` or `SESettingsFileUnparsable`.
-2. **Merge.** [`SettingsMerge.merge`](settings/merges/merge.py) merges the harness's part into the team's keys
+2. **Merge.** [`SettingsMerge.merge`](settings/merge/merge.py) merges the harness's part into the team's keys
    without changing either argument. A mapping in both is merged key by key, a list in both gets the harness's items it
    lacks appended, and any other value of the harness replaces the team's.
 3. **Compare.** [`SettingsFile.upgrade`](settings/file.py) renders the merged object with two-space indentation
@@ -456,12 +456,12 @@ flowchart LR
 
 1. **Key report.** [`SettingsFile.key_report`](settings/file.py) returns a `MISSING` finding for an absent file,
    an `UNREADABLE` finding carrying the cause for a file that cannot be parsed, and otherwise one `DRIFTED` finding per
-   dotted key that the file lacks or holds with another value. [`SettingsMerge.differences`](settings/merges/merge.py)
+   dotted key that the file lacks or holds with another value. [`SettingsMerge.differences`](settings/merge/merge.py)
    names them, sorted; a list item is named with its canonical JSON. Nothing is written.
-2. **Unmanaged files.** [`ToolFolder.unmanaged`](tool_folders/tool_folder.py) walks each of the tool's folders without
+2. **Unmanaged files.** [`ToolFolder.unmanaged`](tool/folder/folder.py) walks each of the tool's folders without
    following symbolic links. Any regular file that is neither in the manifest nor covered by an exception is listed. An
    exception ending with `/` covers a whole folder, any other covers one file.
-3. **Report.** [`ToolFolder.report`](tool_folders/tool_folder.py) gives each of those files a `DRIFTED` finding with the
+3. **Report.** [`ToolFolder.report`](tool/folder/folder.py) gives each of those files a `DRIFTED` finding with the
    detail "neither managed nor an exception". A folder that cannot be listed is logged at `WARNING` and skipped.
 
 ### 🛡️ Scanning skills and hooks
@@ -482,12 +482,12 @@ flowchart TD
     confirm --> write
 ```
 
-[`SafetyScan`](scans/scan.py) reads each skill and hook of a batch line by line, against the patterns of
-[`ScanPatternFile`](scans/pattern_file.py). Its catalogue is [`scans/scan-patterns.yaml`](scans/scan-patterns.yaml),
+[`SafetyScan`](scan/scan.py) reads each skill and hook of a batch line by line, against the patterns of
+[`ScanPatternFile`](scan/pattern_file.py). Its catalogue is [`scan/scan-patterns.yaml`](scan/scan-patterns.yaml),
 and each pattern has one of three kinds: `command` (a shell command that removes, elevates, evaluates or changes
 permissions), `network` (a request to another machine) or `secret` (what looks like a private key or a token).
 
-[`ScanReview`](scans/review.py) turns each finding into a question. Without a terminal, [`ScanQuestionView`](scans/question_view.py)
+[`ScanReview`](scan/review.py) turns each finding into a question. Without a terminal, [`ScanQuestionView`](scan/question_view.py)
 prints each one as a warning and the batch is written unchanged. In a terminal, the question is asked and the person
 chooses which files to leave out, and a confirmation that defaults to No makes the choice final. A typed answer is
 never logged or kept.
@@ -497,24 +497,24 @@ never logged or kept.
 The refusals of the folder come in seven families, all derived from `SEError`, so the command line ends with exit code
 `1`:
 
-- [`SESettingsFileError`](exceptions/settings_file_errors.py) covers a settings file: `SESettingsFileUnparsable` (not
+- [`SESettingsFileError`](exception/settings_file_errors.py) covers a settings file: `SESettingsFileUnparsable` (not
   JSON, or not a JSON object), `SESettingsFileUnreadable` and `SESettingsFileUnwritable` (which also covers a removal).
   `SettingsFile.key_report` does not raise them: it reports them as an `UNREADABLE` finding.
 
-- [`SEOverrideError`](overrides/exceptions/override_errors.py) covers the overrides: `SEOverrideInvalid`, which names the
+- [`SEOverrideError`](override/exception/override_errors.py) covers the overrides: `SEOverrideInvalid`, which names the
   file and the problem of one override whose render is skipped.
 
-- [`SETemplateError`](exceptions/template_errors.py) covers the templates: `SETemplateNotFound`,
+- [`SETemplateError`](exception/template_errors.py) covers the templates: `SETemplateNotFound`,
   `SETemplateVariableMissing` and `SETemplateVariableInvalid`.
-- [`SETextFileError`](exceptions/text_file_errors.py) covers the text files: `SETextFileUnreadable` and
+- [`SETextFileError`](exception/text_file_errors.py) covers the text files: `SETextFileUnreadable` and
   `SETextFileUnwritable`.
-- [`SEManifestFileError`](exceptions/manifest_file_errors.py) covers `manifest.json`: `SEManifestFileMissing`,
+- [`SEManifestFileError`](exception/manifest_file_errors.py) covers `manifest.json`: `SEManifestFileMissing`,
   `SEManifestFileUnreadable`, `SEManifestFileUnparsable` and `SEManifestFileUnwritable`.
-- [`SEGenerationError`](exceptions/generation_errors.py) covers a batch: `SEGenerationFileUnwritable`, and the three
+- [`SEGenerationError`](exception/generation_errors.py) covers a batch: `SEGenerationFileUnwritable`, and the three
   refusals of several packs: `SEGenerationPackFolderClash` and `SEGenerationPackClash`, both exit code `2` (usage), and
   `SEGenerationPackOutsideFolders`, exit code `1`.
 
-- [`SEScanPatternFileError`](scans/exceptions/scan_pattern_file_errors.py) covers the scan catalogue:
+- [`SEScanPatternFileError`](scan/exception/scan_pattern_file_errors.py) covers the scan catalogue:
   `SEScanPatternFileUnparsable` (not a valid catalogue) and `SEScanPatternFileUnreadable` (missing, a folder, unreadable
   or not UTF-8).
 
@@ -542,70 +542,72 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/managed
 
 ```text
 src/hscaffold/managed/
-├── .graphify/                        # The code graph of this folder, drawn by readmes.py
-├── README.md                         # This page
-├── __init__.py                       # Makes the package importable
-├── digests/                          # The digest of a managed file's content
-│   ├── __init__.py                   # Makes the package importable
-│   └── digest.py                     # ContentDigest: sha256 of the normalised bytes
-├── drift/                            # The drift check of the managed files, and the printing of its report
-│   ├── __init__.py                   # Makes the package importable
-│   ├── drift.py                # DriftCheck: compare each managed file with its hash
-│   └── report.py             # DriftReportPrinter: No drift., or each finding with its fix
-├── exceptions/                       # The error families of the folder
-│   ├── __init__.py                   # Re-exports the errors through a sorted __all__
-│   ├── generation_errors.py          # SEGenerationError and its four refusals
-│   ├── manifest_file_errors.py       # SEManifestFileError and its four refusals
-│   ├── scan_pattern_file_errors.py   # SEScanPatternFileError and its two refusals
-│   ├── settings_file_errors.py       # SESettingsFileError and its three refusals
-│   ├── template_errors.py            # SETemplateError and its three refusals
-│   └── text_file_errors.py           # SETextFileError and its two refusals
-├── generations/                      # The writing of one batch and its manifest
-│   ├── __init__.py                   # Makes the package importable
-│   └── generation.py                 # Generation: write a batch, recover, save the manifest
-├── pack_claims/                      # The check of several language packs before a generation
-│   ├── __init__.py                   # Makes the package importable
-│   └── pack_claim.py                 # PackClaim: refuse shared folders, clashing paths and foreign files
-├── scans/                            # The safety scan of skills and hooks before they are written
-│   ├── __init__.py                   # Makes the package importable
-│   ├── exceptions/                   # The scan catalogue error family
-│   │   ├── __init__.py               # Re-exports the errors through a sorted __all__
-│   │   └── scan_pattern_file_errors.py # SEScanPatternFileError and its two refusals
-│   ├── scan.py                       # SafetyScan: find the patterns of each skill and hook line by line
-│   ├── scan-patterns.yaml            # The catalogue: command, network and secret patterns
-│   ├── pattern_file.py               # ScanPatternFile: read the catalogue
-│   ├── question_view.py              # ScanQuestionView: print a finding as a question or a warning
-│   └── review.py                     # ScanReview: ask about each finding and return the batch to write
-├── git_ignores/                      # The local entries of the project's .gitignore
-│   ├── __init__.py                   # Makes the package importable
-│   └── file.py                       # GitIgnoreFile: list an entry, append the missing ones
-├── manifests/                        # The reading and writing of manifest.json
-│   ├── __init__.py                   # Makes the package importable
-│   └── file.py                       # ManifestFile: read, validate, render and save
-├── overrides/                        # The overrides folder, read and merged, never written
-│   ├── __init__.py                   # Makes the package importable
-│   ├── folder.py                     # OverrideFolder: locate, read, list orphans and merge every target
-│   ├── exceptions/                   # The override error family
-│   │   ├── __init__.py               # Re-exports the errors through a sorted __all__
-│   │   └── override_errors.py        # SEOverrideError and SEOverrideInvalid
-│   └── merges/                       # The merge of one override into its target
-│       ├── __init__.py               # Makes the package importable
-│       └── merge.py                  # OverrideMerge: replace, extend, merge JSON and YAML by key
-├── settings/                         # The settings file managed key by key
-│   ├── __init__.py                   # Makes the package importable
-│   ├── merges/                       # The merge of the harness's keys with the team's
-│   │   ├── __init__.py               # Makes the package importable
-│   │   └── merge.py                  # SettingsMerge: merge, remove and compare, in memory
-│   └── file.py                       # SettingsFile: read, upgrade, uninstall, digest and key report
-├── templates/                        # The rendering of a template
-│   ├── __init__.py                   # Makes the package importable
-│   └── template.py          # TemplateRenderer: find, fill and write a template
-├── texts/                            # The reading and the writing of text files
-│   ├── __init__.py                   # Makes the package importable
-│   └── file.py                       # TextFile: read, normalise and write UTF-8 text
-└── tool_folders/                     # The files of an AI tool's folders that nothing manages
-    ├── __init__.py                   # Makes the package importable
-    └── tool_folder.py                # ToolFolder: name each unmanaged file as a drift finding
+├── .graphify/                           # The code graph of this folder, drawn by readmes.py
+├── README.md                            # This page
+├── __init__.py                          # Makes the package importable
+├── digest/                              # The digest of a managed file's content
+│   ├── __init__.py                      # Makes the package importable
+│   └── digest.py                        # ContentDigest: sha256 of the normalised bytes
+├── drift/                               # The drift check of the managed files, and the printing of its report
+│   ├── __init__.py                      # Makes the package importable
+│   ├── drift.py                         # DriftCheck: compare each managed file with its hash
+│   └── report.py                        # DriftReportPrinter: No drift., or each finding with its fix
+├── exception/                           # The error families of the folder
+│   ├── __init__.py                      # Re-exports the errors through a sorted __all__
+│   ├── generation_errors.py             # SEGenerationError and its four refusals
+│   ├── manifest_file_errors.py          # SEManifestFileError and its four refusals
+│   ├── settings_file_errors.py          # SESettingsFileError and its three refusals
+│   ├── template_errors.py               # SETemplateError and its three refusals
+│   └── text_file_errors.py              # SETextFileError and its two refusals
+├── generation/                          # The writing of one batch and its manifest
+│   ├── __init__.py                      # Makes the package importable
+│   └── generation.py                    # Generation: write a batch, recover, save the manifest
+├── pack/
+│   └── claim/                           # The check of several language packs before a generation
+│       ├── __init__.py                  # Makes the package importable
+│       └── claim.py                     # PackClaim: refuse shared folders, clashing paths and foreign files
+├── scan/                                # The safety scan of skills and hooks before they are written
+│   ├── __init__.py                      # Makes the package importable
+│   ├── exception/                       # The scan catalogue error family
+│   │   ├── __init__.py                  # Re-exports the errors through a sorted __all__
+│   │   └── scan_pattern_file_errors.py  # SEScanPatternFileError and its two refusals
+│   ├── scan.py                          # SafetyScan: find the patterns of each skill and hook line by line
+│   ├── scan-patterns.yaml               # The catalogue: command, network and secret patterns
+│   ├── pattern_file.py                  # ScanPatternFile: read the catalogue
+│   ├── question_view.py                 # ScanQuestionView: print a finding as a question or a warning
+│   └── review.py                        # ScanReview: ask about each finding and return the batch to write
+├── git/
+│   └── ignore/                          # The local entries of the project's .gitignore
+│       ├── __init__.py                  # Makes the package importable
+│       └── file.py                      # GitIgnoreFile: list an entry, append the missing ones
+├── manifest/                            # The reading and writing of manifest.json
+│   ├── __init__.py                      # Makes the package importable
+│   └── file.py                          # ManifestFile: read, validate, render and save
+├── override/                            # The overrides folder, read and merged, never written
+│   ├── __init__.py                      # Makes the package importable
+│   ├── folder.py                        # OverrideFolder: locate, read, list orphans and merge every target
+│   ├── exception/                       # The override error family
+│   │   ├── __init__.py                  # Re-exports the errors through a sorted __all__
+│   │   └── override_errors.py           # SEOverrideError and SEOverrideInvalid
+│   └── merge/                           # The merge of one override into its target
+│       ├── __init__.py                  # Makes the package importable
+│       └── merge.py                     # OverrideMerge: replace, extend, merge JSON and YAML by key
+├── settings/                            # The settings file managed key by key
+│   ├── __init__.py                      # Makes the package importable
+│   ├── merge/                           # The merge of the harness's keys with the team's
+│   │   ├── __init__.py                  # Makes the package importable
+│   │   └── merge.py                     # SettingsMerge: merge, remove and compare, in memory
+│   └── file.py                          # SettingsFile: read, upgrade, uninstall, digest and key report
+├── template/                             # The rendering of a template
+│   ├── __init__.py                      # Makes the package importable
+│   └── template.py                      # TemplateRenderer: find, fill and write a template
+├── text/                                # The reading and the writing of text files
+│   ├── __init__.py                      # Makes the package importable
+│   └── file.py                          # TextFile: read, normalise and write UTF-8 text
+└── tool/
+    └── folder/                          # The files of an AI tool's folders that nothing manages
+        ├── __init__.py                  # Makes the package importable
+        └── folder.py                    # ToolFolder: name each unmanaged file as a drift finding
 ```
 
 ## 🚀 Usage
@@ -613,9 +615,9 @@ src/hscaffold/managed/
 ```python
 from pathlib import Path
 
-from hscaffold.managed.generations.generation import Generation
-from hscaffold.managed.templates.template import TemplateRenderer
-from hscaffold.models.managed.templates.template import Template
+from hscaffold.managed.generation.generation import Generation
+from hscaffold.managed.template.template import TemplateRenderer
+from hscaffold.model.managed.template.template import Template
 
 renderer = TemplateRenderer(templates=[Template(id="...", path=Path("..."), version="...")])
 renderer.write("...", config, Path("target-file.txt"))
@@ -631,15 +633,15 @@ managed files with their bytes.
 uv run pytest tests/managed -n 2
 ```
 
-The tests of the safety scan sit in `tests/managed/scans/`, with the scan's fixtures in `tests/managed/scans/scan/`, and
-the scan of a generation in `tests/managed/generations/generation/`. The tests of the settings, the `.gitignore` entries
+The tests of the safety scan sit in `tests/managed/scan/`, with the scan's fixtures in `tests/managed/scan/`, and
+the scan of a generation in `tests/managed/generation/`. The tests of the settings, the `.gitignore` entries
 and the tool folder sit beside the code they test, in
-`tests/managed/settings/`, `tests/managed/settings/merges/`, `tests/managed/git_ignores/` and
-`tests/managed/tool_folders/`, with the error family in `tests/managed/exceptions/test_settings_file_errors.py`.
+`tests/managed/settings/`, `tests/managed/settings/merge/`, `tests/managed/git/ignore/` and
+`tests/managed/tool/folder/`, with the error family in `tests/managed/exception/test_settings_file_errors.py`.
 
 ## 📖 Related documentation
 
-- [Models of the managed files](../models/managed/README.md), the `Template`, `RenderedFile`, `ManagedFile`, `Manifest`,
+- [Models of the managed files](../model/managed/README.md), the `Template`, `RenderedFile`, `ManagedFile`, `Manifest`,
   `ManifestEntry`, `Override` and `OverrideReport` models the folder uses.
 - [I-T07-01, the template and override layout](../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md).
 - [Configuration of harness.yaml](../config/README.md), the reader of the values the placeholders take.

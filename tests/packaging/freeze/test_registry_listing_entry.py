@@ -13,9 +13,9 @@ from typing import Dict, List
 import pytest
 
 # First-party imports
-from hscaffold.models.registry.enums import RegistryKind
+from hscaffold.model.registry.enums import RegistryKind
 from hscaffold.registry.entry_point import EntryPointScanner
-from hscaffold.registry.exceptions import SERegistryDuplicateNameError
+from hscaffold.registry.exception import SERegistryDuplicateNameError
 from hscaffold.registry.registry import Registry
 from tests.registry.throw_away_package import ThrowAwayPackage
 

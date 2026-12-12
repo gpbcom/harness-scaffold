@@ -35,7 +35,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/ai_adapters/` renders the layer for a stand-in tool and compares it with the rules index and the commands, and the doctor report is checked for each lack. Run on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.31).
+`tests/contract/ai/` renders the layer for a stand-in tool and compares it with the rules index and the commands, and the doctor report is checked for each lack. Run on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.31).
 
 ## Open questions
 

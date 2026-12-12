@@ -12,7 +12,7 @@ from typing import Dict, List
 
 import pytest
 
-from hscaffold.models.registry.enums import RegistryKind
+from hscaffold.model.registry.enums import RegistryKind
 from hscaffold.registry.registry import Registry
 
 

@@ -2,7 +2,7 @@
 
 The shared branch cannot follow ``develop`` while it holds ticket commits whose pull request is open (TKT-16), so a
 rule merged on ``develop`` meanwhile used to reach only CI, after the push: T1.15 and T1.17 passed ``checks.py`` and
-failed ``tests/conventions/harness`` on GitHub (2026-11-28). Here ``origin/develop`` gains a scanner that refuses a
+failed ``tests/convention/harness`` on GitHub (2026-11-28). Here ``origin/develop`` gains a scanner that refuses a
 pattern after the shared branch left it, and ``uv`` is a stand-in that runs that scanner, when the tree has it, for
 the pytest check.
 """
@@ -23,7 +23,7 @@ from tests.harness.checks.pre_push.helpers import copy_checks, git, read_log
 
 TICKET = "T9.08"
 CODE = "tests/test_sample.py"
-SCANNER = "tests/conventions/scanner.py"
+SCANNER = "tests/convention/scanner.py"
 OTHER_TICKET = "docs/other-ticket.md"
 PROGRESS = f"docs/tickets/{TICKET}/PROGRESS.md"
 SCANNER_TEXT = (

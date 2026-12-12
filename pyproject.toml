@@ -9,21 +9,21 @@ requires-python = ">=3.11"
 dependencies = ["typer>=0.12", "pydantic>=2.14", "pyyaml>=6.0", "rich", "keyring>=25", "psutil>=5.9"]
 
 [project.scripts]
-hscaffold = "hscaffold.commands.hscaffold:HscaffoldCommand.main"
+hscaffold = "hscaffold.command.hscaffold:HscaffoldCommand.main"
 
 [project.entry-points."hscaffold.ai_tools"]
-claude-code = "hscaffold.adapters.ai.claude_code.claude_code:ClaudeCodeAdapter"
-codex = "hscaffold.adapters.ai.codex.codex:CodexAdapter"
-gemini = "hscaffold.adapters.ai.gemini.gemini:GeminiAdapter"
-cursor = "hscaffold.adapters.ai.cursor.cursor:CursorAdapter"
-antigravity = "hscaffold.adapters.ai.antigravity.antigravity:AntigravityAdapter"
+claude-code = "hscaffold.adapter.ai.claude.code:ClaudeCodeAdapter"
+codex = "hscaffold.adapter.ai.codex.codex:CodexAdapter"
+gemini = "hscaffold.adapter.ai.gemini.gemini:GeminiAdapter"
+cursor = "hscaffold.adapter.ai.cursor.cursor:CursorAdapter"
+antigravity = "hscaffold.adapter.ai.antigravity.antigravity:AntigravityAdapter"
 
 [project.entry-points."hscaffold.language_packs"]
-python = "hscaffold.packs.python.python:PythonPack"
-typescript = "hscaffold.packs.typescript.pack:TypeScriptPack"
+python = "hscaffold.pack.python.python:PythonPack"
+typescript = "hscaffold.pack.typescript.pack:TypeScriptPack"
 
 [project.entry-points."hscaffold.pm_tools"]
-none = "hscaffold.adapters.pm.none.no_tool:NoToolAdapter"
+none = "hscaffold.adapter.pm.none.no_tool:NoToolAdapter"
 
 [project.urls]
 Repository = "https://github.com/gpbcom/harness-scaffold"
@@ -93,7 +93,7 @@ python_version = "3.11"
 disallow_untyped_defs = true
 ignore_missing_imports = true
 # `tests/` has no `__init__.py` (AGENT.md, Tests), so modules are named from the repository root and from `src/`: without
-# this, mypy finds `tests/conventions/helpers.py` twice, as `helpers` and as `tests.conventions.helpers`.
+# this, mypy finds `tests/convention/helpers.py` twice, as `helpers` and as `tests.convention.helpers`.
 explicit_package_bases = true
 mypy_path = "$MYPY_CONFIG_FILE_DIR/src:$MYPY_CONFIG_FILE_DIR/.claude/scripts:$MYPY_CONFIG_FILE_DIR/.github/scripts"
 

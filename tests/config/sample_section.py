@@ -7,7 +7,7 @@ from typing import ClassVar, Dict, List, Optional
 from pydantic import Field
 
 # First-party imports
-from hscaffold.models.config.harness_section import HarnessSection
+from hscaffold.model.config.harness_section import HarnessSection
 
 
 class SampleSection(HarnessSection):

@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from hscaffold.models.config.ai_tools.enums import AiToolScope
-from hscaffold.models.lifecycle.roots.roots import ScopeRoots
-from hscaffold.modules.lifecycle.exceptions import SELifecycleConfigRefused, SELifecycleManifestUnreadable
-from hscaffold.modules.lifecycle.lifecycle import LifecycleFlow
-from hscaffold.terminal.consoles.console import TerminalConsole
+from hscaffold.model.config.ai.tool.enums import AiToolScope
+from hscaffold.model.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.lifecycle.exception import SELifecycleConfigRefused, SELifecycleManifestUnreadable
+from hscaffold.module.lifecycle.lifecycle import LifecycleFlow
+from hscaffold.terminal.console.console import TerminalConsole
 
 
 def a_flow(tmp_path: Path) -> LifecycleFlow:

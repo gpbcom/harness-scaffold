@@ -36,7 +36,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/ai_adapters/packs/` renders the agent pack for each adapter and runs the three shipped packs through each stand-in executable, and `workflow check` is given a pack with a model name. Run on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.17).
+`tests/contract/ai/pack/` renders the agent pack for each adapter and runs the three shipped packs through each stand-in executable, and `workflow check` is given a pack with a model name. Run on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.17).
 
 ## Open questions
 

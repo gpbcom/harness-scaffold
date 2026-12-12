@@ -35,7 +35,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/` holds the contract suite that every pack runs, with a fake pack that passes and fakes that each miss one operation ([P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md), ticket T2.01). A test installs a throw-away pack through an entry point. Run on Windows, macOS and Linux.
+`tests/contract/` holds the contract suite that every pack runs, with a fake pack that passes and fakes that each miss one operation ([P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md), ticket T2.01). A test installs a throw-away pack through an entry point. Run on Windows, macOS and Linux.
 
 ## Open questions
 

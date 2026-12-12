@@ -67,7 +67,7 @@ worker of K07 was blocked by `.github/workflows/agent.yml`, which no task owned:
 failed the same way, and the run stopped with "not done after one retry", naming neither the file nor the plan change
 the person had to approve. On 2026-12-01 two runs stopped for the person over a plan change nobody needed to judge:
 in T1.40 the reviewer asked that K09's `BaseService` and `BaseRepository` share a parent class, which needed a new
-`entities/entity_operations.py` beside them and its test; in T1.42 `tests/conventions` refused the six Python files of
+`entities/entity_operations.py` beside them and its test; in T1.42 `tests/convention` refused the six Python files of
 `tests/harness/layout/moves/`, and the fix moved K01's five test files into a new `modules/` sub-folder. Both paths
 sat under folders the task already owned, and both fixers, told to stay within their files, stopped as `blocked`.
 Later that day T1.12 broke twice because `integrate` applied a hand-off without its paths out of scope: K27's router

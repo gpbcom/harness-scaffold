@@ -39,7 +39,7 @@ Should.
 
 ## Tests
 
-`tests/contracts/pm_adapters/notion/` against a recorded Notion API, including a workflow that forbids a move ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.14). Run on the three systems.
+`tests/contract/pm/notion/` against a recorded Notion API, including a workflow that forbids a move ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.14). Run on the three systems.
 
 ## Open questions
 

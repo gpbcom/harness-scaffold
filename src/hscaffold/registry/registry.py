@@ -6,12 +6,12 @@ from logging import Logger, getLogger
 from typing import Dict, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.models.registry.contracts.contract import RegistryContract
-from hscaffold.models.registry.entries.entry import RegistryEntry
-from hscaffold.models.registry.enums import RegistryKind
+from hscaffold.model.registry.contract.contract import RegistryContract
+from hscaffold.model.registry.entry.entry import RegistryEntry
+from hscaffold.model.registry.enums import RegistryKind
 from hscaffold.registry.contract import ContractVerifier
 from hscaffold.registry.entry_point import EntryPointScanner
-from hscaffold.registry.exceptions import (
+from hscaffold.registry.exception import (
     SERegistryContractError,
     SERegistryImportError,
     SERegistryUnknownNameError,

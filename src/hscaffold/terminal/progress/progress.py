@@ -12,10 +12,10 @@ from rich.table import Table
 from rich.text import Text
 
 # First-party imports
-from hscaffold.terminal.consoles.console import TerminalConsole
-from hscaffold.terminal.exceptions import SETerminalProgressError
+from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.terminal.exception import SETerminalProgressError
 from hscaffold.terminal.progress.enums import StepState
-from hscaffold.terminal.themes.enums import LineKind, ThemeRole
+from hscaffold.terminal.theme.enums import LineKind, ThemeRole
 
 
 class ProgressTracker:

@@ -35,7 +35,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/` runs the suite on the no-tool adapter; `tests/modules/board/` runs the board commands with it. Run on the three systems ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.08).
+`tests/contract/` runs the suite on the no-tool adapter; `tests/module/board/` runs the board commands with it. Run on the three systems ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.08).
 
 ## Open questions
 

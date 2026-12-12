@@ -5,8 +5,8 @@ from typing import Callable, Dict, Type
 
 import pytest
 
-from hscaffold.exceptions import SEError, SEException, SEInvalidModelException
-from hscaffold.exceptions.enums import ExitCode
+from hscaffold.exception import SEError, SEException, SEInvalidModelException
+from hscaffold.exception.enums import ExitCode
 from hscaffold.terminal.error_report import ErrorReport
 from hscaffold.terminal.secret_mask import SecretMask
 

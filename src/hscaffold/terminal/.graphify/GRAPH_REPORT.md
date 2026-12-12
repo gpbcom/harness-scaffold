@@ -42,15 +42,15 @@
 
 ## Surprising Connections (you probably didn't know these)
 - `TerminalConsole` --uses--> `LineWrapper`  [INFERRED]
-  consoles/console.py → lines/line.py
+  console/console.py → line/line.py
 - `TerminalConsole` --uses--> `ModeProbe`  [INFERRED]
-  consoles/console.py → modes/mode.py
+  console/console.py → mode/mode.py
 - `TerminalConsole` --uses--> `Theme`  [INFERRED]
-  consoles/console.py → themes/theme.py
+  console/console.py → theme/theme.py
 - `ProgressTracker` --uses--> `TerminalConsole`  [INFERRED]
-  progress/progress.py → consoles/console.py
+  progress/progress.py → console/console.py
 - `ProgressReportPrinter` --uses--> `TerminalConsole`  [INFERRED]
-  progress/report.py → consoles/console.py
+  progress/report.py → console/console.py
 
 ## Import Cycles
 - None detected.

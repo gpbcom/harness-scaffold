@@ -37,7 +37,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/ai_adapters/` and the tests of `src/hscaffold/catalogues/` read each catalogue, build each command, and compare a project that sets nothing with today's models. Run on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.16).
+`tests/contract/ai/` and the tests of `src/hscaffold/catalogue/` read each catalogue, build each command, and compare a project that sets nothing with today's models. Run on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.16).
 
 ## Open questions
 

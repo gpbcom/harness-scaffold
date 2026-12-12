@@ -35,7 +35,7 @@ Must.
 
 ## Tests
 
-`tests/modules/lifecycle/approvals/` builds a change set for a new rule and for a new pack and compares the preview with the tree written, confirmed and declined, on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.30).
+`tests/module/lifecycle/approval/` builds a change set for a new rule and for a new pack and compares the preview with the tree written, confirmed and declined, on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.30).
 
 ## Open questions
 

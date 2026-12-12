@@ -37,7 +37,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/` and `tests/adapters/git/github/` against a recorded GitHub API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.03). A live smoke test against a throw-away repository is run by hand before a release (Proposed).
+`tests/contract/` and `tests/adapter/git/github/` against a recorded GitHub API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.03). A live smoke test against a throw-away repository is run by hand before a release (Proposed).
 
 ## Open questions
 

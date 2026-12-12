@@ -6,9 +6,9 @@ from typing import Callable, Dict, List, Tuple
 
 import pytest
 
-from hscaffold.exceptions.enums import ExitCode
+from hscaffold.exception.enums import ExitCode
 from hscaffold.managed.drift.drift import DriftCheck
-from hscaffold.models.managed.drift.findings.enums import DriftState
+from hscaffold.model.managed.drift.finding.enums import DriftState
 from tests.managed.drift.conftest import DriftScope
 
 

@@ -19,7 +19,7 @@ Every functional capability starts from a command ([F1](../../../02-functional/f
 3. Given the package, when it is installed, then it declares one console script, `hscaffold`, and no other ([I-T01-01](../../../03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)).
 4. When `hscaffold --help` runs, then it lists the commands built so far, each with one line of help, and exits 0.
 5. When a command that does not exist is typed, then `hscaffold` prints its usage with the nearest command name (Proposed) and exits 2.
-6. Given the source, when the layout is read, then each command is one class in `src/hscaffold/commands/` that holds no logic and calls a module ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
+6. Given the source, when the layout is read, then each command is one class in `src/hscaffold/command/` that holds no logic and calls a module ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
 
 ## Measure
 
@@ -35,7 +35,7 @@ Every capability: [F1](../../../02-functional/f01-project-setup/README.md), [F2]
 
 ## Tests
 
-`tests/commands/` runs the Typer application in-process and as a child process (`python -m hscaffold`) for `--version`, `--help` and an unknown command. CI runs it on Windows, macOS and Linux ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.05). The frozen binary is checked by the job of ticket T0.10.
+`tests/command/` runs the Typer application in-process and as a child process (`python -m hscaffold`) for `--version`, `--help` and an unknown command. CI runs it on Windows, macOS and Linux ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.05). The frozen binary is checked by the job of ticket T0.10.
 
 ## Open questions
 

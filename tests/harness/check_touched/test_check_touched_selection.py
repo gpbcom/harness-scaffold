@@ -32,13 +32,13 @@ class TestCheckTouchedSelection:
         assert not any("mypy" in line for line in lines)
 
     def test_a_changed_harness_test_file_runs_the_tests_of_its_own_folder(self, tmp_path: Path) -> None:
-        committed = {"tests/harness/checks/test_a.py": "x = 1\n", "tests/conventions/test_b.py": "x = 1\n"}
+        committed = {"tests/harness/checks/test_a.py": "x = 1\n", "tests/convention/test_b.py": "x = 1\n"}
         lines = self.dry_run(
             tmp_path, committed, [".claude/scripts/bootstrap_harness/x.py", "tests/harness/checks/test_x.py"]
         )
         runs = [line for line in lines if line.startswith("pytest ")]
         assert any(line.endswith("pytest tests/harness/checks -q -n 2 -o verbosity_assertions=2") for line in runs)
-        assert any(line.endswith("pytest tests/conventions -q -n 2 -o verbosity_assertions=2") for line in runs)
+        assert any(line.endswith("pytest tests/convention -q -n 2 -o verbosity_assertions=2") for line in runs)
 
     def test_a_specification_page_selects_nothing(self, tmp_path: Path) -> None:
         assert self.dry_run(tmp_path, {}, ["docs/specs/02-functional/f06-sales/README.md"]) == []

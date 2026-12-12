@@ -6,8 +6,8 @@ from logging import Logger, getLogger
 from typing import Callable, Optional
 
 # First-party imports
-from hscaffold.exceptions import SEException
-from hscaffold.exceptions.enums import ExitCode
+from hscaffold.exception import SEException
+from hscaffold.exception.enums import ExitCode
 from hscaffold.terminal.secret_mask import SecretMask
 
 

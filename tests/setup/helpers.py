@@ -3,8 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, List
 
-from hscaffold.models.setup.steps.enums import SetupStepState
-from hscaffold.models.setup.steps.step import SetupStep
+from hscaffold.model.setup.step.enums import SetupStepState
+from hscaffold.model.setup.step.step import SetupStep
 
 CONFIG_TEXT = "project:\n  name: demo\nlanguages:\n  - python\n"
 

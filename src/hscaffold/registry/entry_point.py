@@ -6,9 +6,9 @@ from logging import Logger, getLogger
 from typing import Dict, Iterable, List, Optional
 
 # First-party imports
-from hscaffold.models.registry.entries.entry import RegistryEntry
-from hscaffold.models.registry.enums import RegistryKind
-from hscaffold.registry.exceptions import SERegistryDuplicateNameError
+from hscaffold.model.registry.entry.entry import RegistryEntry
+from hscaffold.model.registry.enums import RegistryKind
+from hscaffold.registry.exception import SERegistryDuplicateNameError
 
 
 class EntryPointScanner:

@@ -8,11 +8,11 @@ from typing import Callable
 import pytest
 
 # First-party imports
-from hscaffold.exceptions.enums import ExitCode
-from hscaffold.models.registry.contracts.contract import RegistryContract
-from hscaffold.models.registry.enums import RegistryKind
+from hscaffold.exception.enums import ExitCode
+from hscaffold.model.registry.contract.contract import RegistryContract
+from hscaffold.model.registry.enums import RegistryKind
 from hscaffold.registry.entry_point import EntryPointScanner
-from hscaffold.registry.exceptions import (
+from hscaffold.registry.exception import (
     SERegistryContractError,
     SERegistryDuplicateNameError,
     SERegistryImportError,

@@ -26,7 +26,7 @@ class StructureChecks(CodeCheck):
           folder at five Python files break the limit together, seen only by CI on the shared pull request (T0.18 and
           T0.19).
         - This check takes the files of ``HEAD``, adds every open ticket's own files from the main checkout and counts
-          the Python files of each folder as ``tests/conventions/`` does. A folder over the limit fails when this
+          the Python files of each folder as ``tests/convention/`` does. A folder over the limit fails when this
           ticket and another open ticket both have files in it; the failure goes to this ticket's files there.
         - It reads no changed file: the open tickets' files are its input.
     """

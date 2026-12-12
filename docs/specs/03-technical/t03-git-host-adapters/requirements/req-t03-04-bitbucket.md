@@ -36,7 +36,7 @@ Must.
 
 ## Tests
 
-`tests/contracts/` against a recorded Bitbucket API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.05). The degradation tests read the returned value, on the three systems.
+`tests/contract/` against a recorded Bitbucket API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.05). The degradation tests read the returned value, on the three systems.
 
 ## Open questions
 

@@ -39,7 +39,7 @@ Should.
 
 ## Tests
 
-`tests/contracts/pm_adapters/trello/` against a recorded Trello API, including a workflow that forbids a move ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.13). Run on the three systems.
+`tests/contract/pm/trello/` against a recorded Trello API, including a workflow that forbids a move ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.13). Run on the three systems.
 
 ## Open questions
 

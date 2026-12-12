@@ -37,7 +37,7 @@ Should.
 
 ## Tests
 
-`tests/adapters/git/` renders the pipelines for a sample project with images, an API document and a front end, and for a bare project, and validates each with the host's schema or linter. Run on the three systems ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.17).
+`tests/adapter/git/` renders the pipelines for a sample project with images, an API document and a front end, and for a bare project, and validates each with the host's schema or linter. Run on the three systems ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.17).
 
 ## Open questions
 

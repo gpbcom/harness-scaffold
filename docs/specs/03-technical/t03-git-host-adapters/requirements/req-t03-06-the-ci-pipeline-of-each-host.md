@@ -38,7 +38,7 @@ Must.
 
 ## Tests
 
-`tests/adapters/git/` renders each pipeline and validates it with the host's schema or linter, then edits it and runs the drift check ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.07, and for the rebase [P6](../../../00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md), ticket T6.16). Run on the three systems.
+`tests/adapter/git/` renders each pipeline and validates it with the host's schema or linter, then edits it and runs the drift check ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.07, and for the rebase [P6](../../../00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md), ticket T6.16). Run on the three systems.
 
 ## Open questions
 

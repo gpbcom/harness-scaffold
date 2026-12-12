@@ -56,7 +56,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   child process. Tests follow `AGENT.md`, "Tests".
 - **The backlog.** The harness files not converted yet are their entries in `[tool.ruff.lint.per-file-ignores]` of
   `pyproject.toml`, and nothing else: `.claude/` entries carry the ruff ignores the harness had
-  (`D`, `N`, `PT`, `SIM`, `B`, `RUF`, `G`, `E501`), `.github/scripts/` entries none (`[]`). `tests/conventions/`
+  (`D`, `N`, `PT`, `SIM`, `B`, `RUF`, `G`, `E501`), `.github/scripts/` entries none (`[]`). `tests/convention/`
   skips exactly these files, and fails on an entry that names no command file of the repository (a removed file, a
   glob, a package file) and on an entry whose ignores differ from the others of its folder. Converting a file means
   removing its line, so that ruff's full rules and every convention test judge it; a new harness file is written to
@@ -77,11 +77,11 @@ the 46 command and backlog files still opened on a module docstring, which the c
 for, unlike every file of P0, and 85 definitions of the backlog had no docstring, because the docstring rule judged
 the converted package files only.
 
-**Check:** the tests of `tests/conventions/harness/` pass (each rule of `harness_scanner.py` catches its violation on a
+**Check:** the tests of `tests/convention/harness/` pass (each rule of `harness_scanner.py` catches its violation on a
 tree the test writes, a file of the backlog is not judged until its line goes but by `module_docstrings` and
 `missing_docstrings`, which find a module docstring or an undocumented definition in any harness file, a command file
 of the template without a docstring passes its shape and one with a docstring does not, a stale or uneven backlog
-entry is found, and the real repository passes), the other tests of `tests/conventions/` pass on the converted
+entry is found, and the real repository passes), the other tests of `tests/convention/` pass on the converted
 harness files, `tests/harness/commands/test_harness_command.py` passes (the logs go to stderr only), and CI runs
 `uv run ruff check .claude .github/scripts tests` with the full rules on every converted file;
 `grep -n 'tkt-33' .claude/rules/tickets.md docs/harness/rules/tkt-33.md` finds the index entry and the heading.

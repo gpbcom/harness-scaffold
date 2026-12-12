@@ -6,10 +6,10 @@ from pathlib import Path
 from typing import List, Mapping, Optional
 
 # First-party imports
-from hscaffold.managed.digests.digest import ContentDigest
-from hscaffold.models.managed.drift.findings.enums import DriftState
-from hscaffold.models.managed.drift.findings.finding import DriftFinding
-from hscaffold.models.managed.drift.reports.report import DriftReport
+from hscaffold.managed.digest.digest import ContentDigest
+from hscaffold.model.managed.drift.finding.enums import DriftState
+from hscaffold.model.managed.drift.finding.finding import DriftFinding
+from hscaffold.model.managed.drift.report.report import DriftReport
 
 
 class DriftCheck:

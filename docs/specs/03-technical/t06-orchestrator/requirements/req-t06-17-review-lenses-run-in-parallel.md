@@ -34,7 +34,7 @@ Should.
 
 ## Tests
 
-`tests/modules/tickets/reviews/` runs lenses through stand-in agents, with findings of each kind and a second round, on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.21).
+`tests/module/ticket/review/` runs lenses through stand-in agents, with findings of each kind and a second round, on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.21).
 
 ## Open questions
 

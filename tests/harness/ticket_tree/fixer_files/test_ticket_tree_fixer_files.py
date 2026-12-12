@@ -2,7 +2,7 @@
 
 On 2026-12-01 two runs stopped for the person over a plan change no one needed to judge: in T1.40 the reviewer asked
 that K09's base classes share a parent, which needed a new ``entities/entity_operations.py`` beside them; in T1.42
-``tests/conventions`` refused six Python files in one folder, and the fix moved K01's five test files into a new
+``tests/convention`` refused six Python files in one folder, and the fix moved K01's five test files into a new
 ``modules/`` sub-folder. Both new paths sat under folders the task already owned.
 """
 

@@ -41,7 +41,7 @@ A command that cannot continue exits non-zero with one message on stderr that ho
 
 ## Implementations
 
-One Typer application, `hscaffold.commands`, with a command class per command, registered as the console script `hscaffold` in `pyproject.toml`; the same entry point is frozen into the binaries ([D17](../../../06-decisions/distribution/d17-install-channels.md)). `python -m hscaffold` runs the same application (Proposed). A command class holds no logic and calls a module of `src/hscaffold/modules/` (the repository layout page). A third-party package adds no command in the first release (Proposed).
+One Typer application, `hscaffold.command`, with a command class per command, registered as the console script `hscaffold` in `pyproject.toml`; the same entry point is frozen into the binaries ([D17](../../../06-decisions/distribution/d17-install-channels.md)). `python -m hscaffold` runs the same application (Proposed). A command class holds no logic and calls a module of `src/hscaffold/module/` (the repository layout page). A third-party package adds no command in the first release (Proposed).
 
 ## Versioning
 
@@ -49,7 +49,7 @@ The command names, the options in this page and the exit codes are public from t
 
 ## Tests
 
-`tests/commands/` runs every command as a child process in a temporary folder and checks its stdout, its exit code and its second run. A contract test lists the commands of `--help` and fails when a command named here is missing or one is undocumented. A test compares stdout at two log levels. All run on Windows, macOS and Linux.
+`tests/command/` runs every command as a child process in a temporary folder and checks its stdout, its exit code and its second run. A contract test lists the commands of `--help` and fails when a command named here is missing or one is undocumented. A test compares stdout at two log levels. All run on Windows, macOS and Linux.
 
 ## Open questions
 

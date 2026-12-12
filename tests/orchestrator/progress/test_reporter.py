@@ -8,9 +8,9 @@ from typing import Callable, List, Optional
 import pytest
 
 # First-party imports
-from hscaffold.models.config.orchestrator.config import OrchestratorConfig
-from hscaffold.models.progress.run_snapshots.run_snapshot import RunSnapshot
-from hscaffold.orchestrator.machines.meter import MachineMeter
+from hscaffold.model.config.orchestrator.config import OrchestratorConfig
+from hscaffold.model.progress.run.snapshot.snapshot import RunSnapshot
+from hscaffold.orchestrator.machine.meter import MachineMeter
 from hscaffold.orchestrator.progress.reporter import ProgressReporter
 from hscaffold.terminal.progress.report import ProgressReportPrinter
 from tests.orchestrator.progress.conftest import ConsoleKit

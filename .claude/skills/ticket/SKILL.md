@@ -134,7 +134,7 @@ Hooks are registered in [`.claude/settings.json`](../../settings.json).
 | Hook | Event | What it does | Catalogue |
 | --- | --- | --- | --- |
 | `.claude/hooks/format_edited.py` | After each Edit, Write or MultiEdit | Formats the one file just changed | [`.claude/hooks/formatters.json`](../../hooks/formatters.json) |
-| `.claude/hooks/check_touched.py` | When a worker agent stops | Runs, in the worker's worktree, the light checks of the worker's own changes (since `ticket_tree.py start`): ruff, mypy, the changed packages' own tests and `tests/conventions`, never the whole `tests/`, nothing for documentation alone; under a heavy-work slot (TKT-16), and hands the task back on failure, at most twice | [`.claude/hooks/layer-checks.json`](../../hooks/layer-checks.json) |
+| `.claude/hooks/check_touched.py` | When a worker agent stops | Runs, in the worker's worktree, the light checks of the worker's own changes (since `ticket_tree.py start`): ruff, mypy, the changed packages' own tests and `tests/convention`, never the whole `tests/`, nothing for documentation alone; under a heavy-work slot (TKT-16), and hands the task back on failure, at most twice | [`.claude/hooks/layer-checks.json`](../../hooks/layer-checks.json) |
 | `.claude/hooks/session/sync_branches.py` | When a session starts | Starts the command of the `tickets-sync` skill in the background: prunes the 🧹 branches and the worktrees of finished runs after a backup, and rebases the 🌱 live branches onto `origin/develop` (TKT-25) | none |
 | `.claude/hooks/guard_ownership.py` | Before each Edit, Write or MultiEdit of a team worker | Refuses a write outside the role's files and records it as a blocker (TKT-32) | The role's files in the team record |
 

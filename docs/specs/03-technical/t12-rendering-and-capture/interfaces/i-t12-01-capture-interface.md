@@ -45,7 +45,7 @@ Each error is a subclass of `SECaptureError` of the engine's `SE` family (names 
 - **`ElectronCapture` and `TauriCapture` (first version):** desktop applications through their web engine ([REQ-T12-04](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-04-desktop-screenshots.md)).
 - **Native capture adapters (later):** one per platform, once [Q13](../../../07-questions/q13-capture-of-native-desktop-applications.md) is answered.
 - **Registration:** a package declares an entry point in the group `hscaffold.capture` (Proposed) that names its class, and the registry finds it with no change to the engine ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)). The engine picks the implementation whose `capabilities()` fit the interface, and reports an interface that none fits.
-- **Layout:** the capture classes sit in one folder of the specs module (Proposed: `src/hscaffold/modules/specs/capture/`), one class per file, as the coding rules say ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
+- **Layout:** the capture classes sit in one folder of the specs module (Proposed: `src/hscaffold/module/spec/capture/`), one class per file, as the coding rules say ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
 
 ## Versioning
 
@@ -56,7 +56,7 @@ Each error is a subclass of `SECaptureError` of the engine's `SE` family (names 
 
 ## Tests
 
-Every implementation passes the same contract tests, in `tests/contracts/` (Proposed), on Windows, macOS and Linux where it applies:
+Every implementation passes the same contract tests, in `tests/contract/` (Proposed), on Windows, macOS and Linux where it applies:
 
 1. `capabilities()` returns only values the engine knows, and an interface it does not list is refused with `SECaptureUnsupportedInterfaceError`.
 2. A capture of the sample page returns an image whose size equals the device's viewport times its scale factor.

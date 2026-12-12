@@ -16,7 +16,7 @@ A ticket is a roadmap item `T<phase>.<nn>` with one folder of documents. The ent
 | `title`, `phase`, `epic`, `sprint` | strings | yes | From the roadmap's ticket row | `Open and plan a ticket` |
 | `assignee` | account handle | yes, before the ticket is planned | The verified account of the person who starts it, confirmed by them ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)). Written to the tracker, or to `TICKET.md` as `**Assignee:** @login` when the tracker has no assignee | `@ana` |
 | `prerequisites` | list of ticket IDs | no | The tickets that build what this one uses, from the ticket graph ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)) | `["T5.01", "T5.02"]` |
-| `areas` | list of folders | yes | Derived from the plan's files, for the start rule | `["src/hscaffold/modules/tickets"]` |
+| `areas` | list of folders | yes | Derived from the plan's files, for the start rule | `["src/hscaffold/module/ticket"]` |
 | `specs` | list of item IDs | yes, at least one | Each resolves to a page ([BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)) | `["UC-F5-01"]` |
 | `state` | enum | yes | See Lifecycle | `approved` |
 | `pull-request` | URL | after finish | Set by the Git host adapter | `https://host/org/repo/pull/42` |

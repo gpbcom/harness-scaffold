@@ -6,10 +6,10 @@ from typing import Tuple
 import pytest
 
 from hscaffold.managed.drift.report import DriftReportPrinter
-from hscaffold.models.managed.drift.findings.enums import DriftState
-from hscaffold.models.managed.drift.findings.finding import DriftFinding
-from hscaffold.models.managed.drift.reports.report import DriftReport
-from hscaffold.terminal.consoles.console import TerminalConsole
+from hscaffold.model.managed.drift.finding.enums import DriftState
+from hscaffold.model.managed.drift.finding.finding import DriftFinding
+from hscaffold.model.managed.drift.report.report import DriftReport
+from hscaffold.terminal.console.console import TerminalConsole
 
 
 def _show(plain_console: Tuple[TerminalConsole, io.StringIO], report: DriftReport) -> str:

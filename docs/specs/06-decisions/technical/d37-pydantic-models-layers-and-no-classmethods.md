@@ -10,13 +10,13 @@
 
 ## Options
 
-- Where the models go: one package `src/hscaffold/models/` by domain then entity, as SimpleERP's `erp_models`; a `models/` package inside each domain, as SimpleERP's closed devops service; or SimpleERP's `service`, `storage` and `models` layers inside each domain.
+- Where the models go: one package `src/hscaffold/model/` by domain then entity, as SimpleERP's `erp_models`; a `models/` package inside each domain, as SimpleERP's closed devops service; or SimpleERP's `service`, `storage` and `models` layers inside each domain.
 - How far "no class methods" goes: all of `src/`, with a convention test, or only the new code.
 - What happens to the dataclass code already built: discarded and planned again, or kept and adapted.
 
 ## Choice
 
-The models are Pydantic models in one package, `src/hscaffold/models/<domain>/<entity>/`, with their enums and their model exceptions. The domain packages (`config/`, `registry/` and the others) keep only behaviour. The layers are `commands` → the domains and modules → `models`: `models` imports only `hscaffold.models` and `hscaffold.exceptions`, and never logs. No method of `src/` is a class method.
+The models are Pydantic models in one package, `src/hscaffold/model/<domain>/<entity>/`, with their enums and their model exceptions. The domain packages (`config/`, `registry/` and the others) keep only behaviour. The layers are `command` → the domains and modules → `model`: `model` imports only `hscaffold.model` and `hscaffold.exception`, and never logs. No method of `src/` is a class method.
 
 ## Decided by
 
@@ -25,9 +25,9 @@ The owner, on 2026-12-04, reviewing the first runs of T0.06 and T0.07: the model
 ## Consequences
 
 - Q8 is answered: Pydantic is a run-time dependency of the engine, and the rules of "Pydantic models" in `AGENT.md` apply as written. A validator is written without `@classmethod`, as in SimpleERP.
-- Two convention tests: `no-classmethod` and `layer-imports`. The entity-folder rule counts `models/<domain>/` as the feature folder, and the logging rules leave `models/` out.
+- Two convention tests: `no-classmethod` and `layer-imports`. The entity-folder rule counts `model/<domain>/` as the feature folder, and the logging rules leave `model/` out.
 - `HscaffoldCommand.main`, which the console script calls, becomes a static method, because nothing sits at module level.
-- T0.06 and T0.07 are planned again: their models go in `models/config/` and `models/registry/`, and `config/` and `registry/` keep reading, writing and discovery.
+- T0.06 and T0.07 are planned again: their models go in `model/config/` and `model/registry/`, and `config/` and `registry/` keep reading, writing and discovery.
 
 ## Related
 

@@ -39,7 +39,7 @@
 This folder holds what `hscaffold` writes to the terminal, apart from the commands' own help, and the logging that
 goes with it. Its users are the people who run the command line and the scripts that parse its output. It sits in the
 `hscaffold` package of the [repository layout](../../../docs/specs/03-technical/repository-layout.md), next to
-[`commands/`](../commands/README.md), which calls it.
+[`command/`](../command/README.md), which calls it.
 
 | Delivers | Specification |
 | --- | --- |
@@ -116,24 +116,24 @@ flowchart LR
     summary -->|answers and files to write| console
 ```
 
-1. **The mode.** `ModeProbe` ([`modes/mode.py`](modes/mode.py)) tells whether anyone can answer a prompt,
+1. **The mode.** `ModeProbe` ([`mode/mode.py`](mode/mode.py)) tells whether anyone can answer a prompt,
    whether the output is plain, and the current width of the terminal, which is read each time and is unknown below 40
    columns. The `COLUMNS` variable forces the width. `help_markup()` gives the command help its markup: none in plain
    mode, so that the help is plain text even where Typer would force Rich's styles, as under `GITHUB_ACTIONS`.
-2. **The theme.** `Theme` ([`themes/theme.py`](themes/theme.py)) builds the rich theme, one style per role of
+2. **The theme.** `Theme` ([`theme/theme.py`](theme/theme.py)) builds the rich theme, one style per role of
    `ThemeRole`, and gives each `LineKind` its emoji, word, ASCII marker and role, and each command its own emoji.
-3. **The console.** [`consoles/console.py`](consoles/console.py) `TerminalConsole` prints through rich when the output
+3. **The console.** [`console/console.py`](console/console.py) `TerminalConsole` prints through rich when the output
    is not plain, and as plain writes otherwise. It writes a header with a rule, lines behind their badge, wrapped text
    and two-column tables. It replaces what the output encoding cannot hold, and never crashes on it.
-4. **The wrapping.** [`lines/line.py`](lines/line.py) `LineWrapper` wraps a text greedily on spaces to
+4. **The wrapping.** [`line/line.py`](line/line.py) `LineWrapper` wraps a text greedily on spaces to
    the width, counting icons and wide letters as two columns.
-5. **The prompts.** [`prompts/prompt.py`](prompts/prompt.py) `Prompt` asks a question until it is answered, and
+5. **The prompts.** [`prompt/prompt.py`](prompt/prompt.py) `Prompt` asks a question until it is answered, and
    refuses with `SETerminalNonInteractiveError` when nobody can answer, and each prompt gives its `answer_from` option
    or key in that error. `TextPrompt` answers with text, and `ConfirmPrompt` with `ConfirmAnswer`, which answers
-   `UNATTENDED` when nobody can. [`prompts/choices/`](prompts/choices/) holds `ChoicePrompt`, which takes one choice
+   `UNATTENDED` when nobody can. [`prompt/choice/`](prompt/choice/) holds `ChoicePrompt`, which takes one choice
    typed by its value, ignoring case and shown as `(a/b/c)`, and `MultipleChoicePrompt`, which takes several choices
    numbered from one to the count of choices.
-6. **The summaries.** [`summaries/table.py`](summaries/table.py) `SummaryTable` collects the answers,
+6. **The summaries.** [`summary/table.py`](summary/table.py) `SummaryTable` collects the answers,
    each with its `harness.yaml` key, and the groups of files to write, then draws them under a title.
 7. **The progress.** [`progress/progress.py`](progress/progress.py) `ProgressTracker` runs steps one at a
    time: `begin_step` shows the running step, `advance` counts its units, and `end_step` ends it as `done`, `failed` or
@@ -145,11 +145,11 @@ flowchart LR
    integrated tasks. `print_report` writes them as one block. In rich mode the badge of each agent takes the colour of
    its state, and in plain mode, or with `NO_COLOR`, each line is written as it is, with ASCII markers and no escape
    or carriage return. A figure that cannot be read prints `not known`.
-9. **The views.** [`views/view.py`](views/view.py) `TerminalView` is the generic base of every screen that prints one
+9. **The views.** [`view/view.py`](view/view.py) `TerminalView` is the generic base of every screen that prints one
    model: it holds the console and the logger, and its subclass writes `display(model)`. `PreviewScreen`
    (`TerminalView[ChangePreview]`) and `DiagnosticPrinter` (`TerminalView[Diagnostic]`) of the lifecycle module, and
    `DriftReportPrinter` (`TerminalView[DriftReport]`) of the managed files, are its views.
-10. **The errors.** [`exceptions/terminal_errors.py`](exceptions/terminal_errors.py) holds the family `SETerminalError`
+10. **The errors.** [`exception/terminal_errors.py`](exception/terminal_errors.py) holds the family `SETerminalError`
    and its three errors: a prompt with nobody to answer it, which exits with `2`, a misused progress step, and an icon
    asked for a command the set does not hold.
 11. **The logs and the errors.** [`log_setup.py`](log_setup.py), [`secret_mask.py`](secret_mask.py) and
@@ -161,7 +161,7 @@ flowchart LR
     `VersionFlag.show` only logs a debug line and returns.
 
 > [!NOTE]
-> `HscaffoldCommand.main` in [`commands/`](../commands/hscaffold.py) builds the `SecretMask`, configures
+> `HscaffoldCommand.main` in [`command/`](../command/hscaffold.py) builds the `SecretMask`, configures
 > `LogSetup` with it, and runs the Typer application through `ErrorReport.guard`, so the command line uses all three.
 
 ## 🕸️ Code graph
@@ -183,25 +183,25 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/terminal
 
 ```text
 src/hscaffold/terminal/
-├── README.md                 # This page
-├── __init__.py               # Makes the folder a package
-├── error_report.py           # ErrorReport: writes an SE exception on stderr and returns its exit code
-├── log_setup.py              # LogSetup: one stderr handler on the hscaffold logger, at HSCAFFOLD_LOG_LEVEL
-├── secret_mask.py            # SecretMask: log filter that masks registered secrets as ***
-├── version_flag.py           # VersionFlag: writes the version for hscaffold --version
-├── package_version.py        # PackageVersion: reads the installed version of harness-scaffold
-├── exceptions/               # SETerminalError and its errors: non-interactive, progress, unknown icon (T0.09)
-├── modes/                    # ModeProbe: plain or rich, interactive or not, and the width (T0.09)
-├── themes/                   # Theme (the rich theme, emoji and markers), LineKind and ThemeRole
-├── lines/                    # LineWrapper: wraps text to the width, counting wide characters (T0.09)
-├── consoles/                 # TerminalConsole: the one place that writes headers, lines, tables and questions (T0.09)
-├── prompts/                  # Prompt and its answers: text, confirm (T0.09)
-│   ├── choices/              # ChoicePrompt and MultipleChoicePrompt (T0.09)
-│   └── enums.py              # ConfirmAnswer: yes, no or unattended
-├── summaries/                # SummaryTable: the answers and the files to write, before a write (T0.09)
-├── progress/                 # ProgressTracker and StepState: the steps and their live line (T0.09)
-│                             # ProgressReportPrinter: the progress report of a run, one block (T5.05)
-└── views/                    # TerminalView: the generic base of the screens that print one model
+├── README.md                   # This page
+├── __init__.py                 # Makes the folder a package
+├── error_report.py             # ErrorReport: writes an SE exception on stderr and returns its exit code
+├── log_setup.py                # LogSetup: one stderr handler on the hscaffold logger, at HSCAFFOLD_LOG_LEVEL
+├── secret_mask.py              # SecretMask: log filter that masks registered secrets as ***
+├── version_flag.py             # VersionFlag: writes the version for hscaffold --version
+├── package_version.py          # PackageVersion: reads the installed version of harness-scaffold
+├── exception/                  # SETerminalError and its errors: non-interactive, progress, unknown icon (T0.09)
+├── mode/                       # ModeProbe: plain or rich, interactive or not, and the width (T0.09)
+├── theme/                      # Theme (the rich theme, emoji and markers), LineKind and ThemeRole
+├── line/                       # LineWrapper: wraps text to the width, counting wide characters (T0.09)
+├── console/                    # TerminalConsole: the one place that writes headers, lines, tables and questions (T0.09)
+├── prompt/                     # Prompt and its answers: text, confirm (T0.09)
+│   ├── choice/                 # ChoicePrompt and MultipleChoicePrompt (T0.09)
+│   └── enums.py                # ConfirmAnswer: yes, no or unattended
+├── summary/                    # SummaryTable: the answers and the files to write, before a write (T0.09)
+├── progress/                   # ProgressTracker and StepState: the steps and their live line (T0.09)
+│                               # ProgressReportPrinter: the progress report of a run, one block (T5.05)
+└── view/                       # TerminalView: the generic base of the screens that print one model
 ```
 
 ## 🚀 Usage
@@ -217,10 +217,10 @@ debug logs on standard error, so `2>/dev/null` gives a script the same output at
 A command that uses the kit builds one console, asks its questions through it, and reports its steps:
 
 ```python
-from hscaffold.terminal.consoles.console import TerminalConsole
+from hscaffold.terminal.console.console import TerminalConsole
 from hscaffold.terminal.progress.progress import ProgressTracker
-from hscaffold.terminal.prompts.text import TextPrompt
-from hscaffold.terminal.summaries.table import SummaryTable
+from hscaffold.terminal.prompt.text import TextPrompt
+from hscaffold.terminal.summary.table import SummaryTable
 
 console = TerminalConsole()
 console.header("init", "Set up the harness")
@@ -246,7 +246,7 @@ uv run pytest tests/terminal -n 2
 ```
 
 The tests mirror this folder under [`tests/terminal/`](../../../tests/terminal), with one folder per sub-folder. The
-screen snapshots of `tests/terminal/screens/` pin the rich and the plain output of each screen. They are rewritten by
+screen snapshots of `tests/terminal/screen/` pin the rich and the plain output of each screen. They are rewritten by
 running the tests with `HSCAFFOLD_UPDATE_SNAPSHOTS=1`, and the new snapshots are then reviewed before they are committed.
 
 ## 📖 Related documentation

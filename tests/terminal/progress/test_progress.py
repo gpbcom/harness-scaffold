@@ -5,7 +5,7 @@ from typing import Callable, List
 
 import pytest
 
-from hscaffold.terminal.exceptions import SETerminalProgressError
+from hscaffold.terminal.exception import SETerminalProgressError
 from hscaffold.terminal.progress.enums import StepState
 from hscaffold.terminal.progress.progress import ProgressTracker
 

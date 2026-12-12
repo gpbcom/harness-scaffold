@@ -56,6 +56,13 @@ class TestHscaffoldCommand:
         names = {info.name: info.help for info in application.registered_commands}
         assert names.get("init")
 
+    def test_the_rule_group_is_registered_with_its_help_and_listed(self) -> None:
+        application = HscaffoldCommand().application()
+        groups = {group.name: group.help for group in application.registered_groups}
+        assert groups.get("rule")
+        result = CliRunner().invoke(application, ["--help"], prog_name="hscaffold", env=self.ENV)
+        assert "rule" in result.stdout
+
     def test_version_twice_on_one_runner_gives_the_same_result(self) -> None:
         runner = CliRunner()
         first = self._invoke(runner, ["--version"])

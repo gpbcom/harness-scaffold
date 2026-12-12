@@ -46,6 +46,7 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`languages/`](languages/) | `LanguageConfig`, one per language pack | `languages` (each entry) |
 | [`ai_tools/`](ai_tools/) | `AiToolConfig`, one per AI tool | `ai-tools` |
 | [`modules/`](modules/) | `ModulesConfig` | `modules` |
+| [`rules/`](rules/) | `RulesConfig` | `rules`, optional |
 
 [`harness_section.py`](harness_section.py) holds `HarnessSection`, the base class that every section shares. It is the
 only file of this folder about no entity.
@@ -85,6 +86,10 @@ The models deliver the following specifications:
   A toolchain the pack does not declare is refused, and the error names the toolchains the pack does declare.
   Each entry is written back as it was read: a default toolchain is written as the bare id, so the file stays short
   ([E-F1-01](../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
+- **A project's rules are found where it says.** The optional `rules` section names the index of the rules, the folder
+  of their pages and the enforcement registry, and the prefix of a rule id. Its defaults are the paths of a project that
+  does not write the section. Every key is Proposed until [UC-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md)
+  is built, and a path that leaves the repository is refused, so a rule file never sits outside the project.
 - **An unknown key is refused,** so that a typing mistake never passes unnoticed, and a missing required key is refused
   too ([REQ-T01-02](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 
@@ -111,6 +116,12 @@ The fields, their values and their defaults:
 | `ai-tools` item | `scope` | `project` (in the project) or `global` (in the user's home), as [E-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) sets them | none, required |
 | `modules` | `tickets`, `specs`, `board`, `rules` | A boolean | `true` |
 | `modules` | `qa` | A boolean | `false` |
+| root | `rules` | An optional `rules` section, absent unless the file writes it | none, absent |
+| `rules` | `index-path` | A relative path inside the repository, with no `..`, no backslash and no drive letter (Proposed key, [UC-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md)) | `.harness/rules/index.md` |
+| `rules` | `pages-dir` | A relative path inside the repository, as `index-path` (Proposed key) | `.harness/rules/pages` |
+| `rules` | `registry-path` | A relative path inside the repository, as `index-path` (Proposed key) | `.harness/rules/enforcement.json` |
+| `rules` | `id-prefix` | Upper-case letters and digits, starting with a letter, such as `RULE` (Proposed key) | `RULE` |
+| `rules` | `statement-lines-max` | A whole number from 1 to 20, the most lines of a rule's statement in the index (default 3, Proposed key) | `3` |
 
 A branch name is refused when it is empty, holds `..`, a space or one of `~^:?*[\`, starts with `-` or `/`, or ends with
 `/`, `.` or `.lock`. The order of the fields in the models is the order of the written file.
@@ -140,6 +151,7 @@ classDiagram
         +project_management ProjectManagementConfig
         +ai_tools list
         +modules ModulesConfig
+        +rules RulesConfig
     }
     class LanguageConfig {
         +id str
@@ -153,12 +165,14 @@ classDiagram
     class ProjectManagementConfig
     class AiToolConfig
     class ModulesConfig
+    class RulesConfig
     HarnessSection <|-- HarnessConfig
     HarnessSection <|-- ProjectConfig
     HarnessSection <|-- GitConfig
     HarnessSection <|-- ProjectManagementConfig
     HarnessSection <|-- AiToolConfig
     HarnessSection <|-- ModulesConfig
+    HarnessSection <|-- RulesConfig
     HarnessSection <|-- LanguageConfig
     HarnessConfig *-- ProjectConfig
     HarnessConfig *-- LanguageConfig
@@ -166,6 +180,7 @@ classDiagram
     HarnessConfig *-- ProjectManagementConfig
     HarnessConfig *-- AiToolConfig
     HarnessConfig *-- ModulesConfig
+    HarnessConfig *-- RulesConfig
 ```
 
 The mechanism, in the order it runs:
@@ -198,7 +213,6 @@ The mechanism, in the order it runs:
    checked here. `HarnessConfig.without_default_toolchains` returns a copy in which a toolchain that is its pack's first
    is dropped, so the default is written as the bare id ([D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
 6. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
-4. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
    ([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
    only `hscaffold.models` and `hscaffold.exceptions`, and no `@classmethod` is written: validators take `cls` as the
    first argument of `field_validator`, which the project's ruff configuration allows.
@@ -246,9 +260,12 @@ config/
 │   ├── enums.py                      # AiToolId and AiToolScope
 │   ├── ai_tool_config.py             # Id and scope
 │   └── exceptions/                   # The errors of an AI tool entry
-└── modules/                          # ModulesConfig, the modules switched on or off
-    ├── modules_config.py             # The five flags and their defaults
-    └── exceptions/                   # The errors of the modules section
+├── modules/                          # ModulesConfig, the modules switched on or off
+│   ├── modules_config.py             # The five flags and their defaults
+│   └── exceptions/                   # The errors of the modules section
+└── rules/                            # RulesConfig, the optional rules section
+    ├── rules_config.py               # The index, pages folder, registry, id prefix and line limit
+    └── exceptions/                   # The errors of the rules section
 ```
 
 ## 📖 Related documentation

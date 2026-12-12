@@ -7,7 +7,7 @@ from typing import ClassVar
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 # First-party imports
-from hscaffold.models.tickets.ticket_limit.exceptions import SETicketLimitInvalidCount
+from hscaffold.models.tickets.ticket_limit.exceptions import SETicketLimitInvalidCount, SETicketLimitInvalidWavesMax
 
 
 class TicketLimit(BaseModel):
@@ -16,15 +16,21 @@ class TicketLimit(BaseModel):
     Attributes:
         COUNT_MIN (ClassVar[int]): The smallest count.
         COUNT_MAX (ClassVar[int]): The largest count.
+        WAVES_MAX_MIN (ClassVar[int]): The smallest value of ``waves_max``.
+        WAVES_MAX_MAX (ClassVar[int]): The largest value of ``waves_max``.
         count (int): The most tickets that run at once.
+        waves_max (int): The most waves of one ticket.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     COUNT_MIN: ClassVar[int] = 1
     COUNT_MAX: ClassVar[int] = 8
+    WAVES_MAX_MIN: ClassVar[int] = 1
+    WAVES_MAX_MAX: ClassVar[int] = 10
 
     count: int = Field(default=2, description="The most tickets that run at once.")
+    waves_max: int = Field(default=4, description="The most waves of one ticket.")
 
     @field_validator("count", mode="before")
     def validate_count(cls, value: JsonValue) -> JsonValue:
@@ -45,5 +51,28 @@ class TicketLimit(BaseModel):
             raise SETicketLimitInvalidCount(
                 f"Invalid count: {value!r}.",
                 f"Give a whole number from {cls.COUNT_MIN} to {cls.COUNT_MAX}.",
+            )
+        return value
+
+    @field_validator("waves_max", mode="before")
+    def validate_waves_max(cls, value: JsonValue) -> JsonValue:
+        """Validate ``waves_max``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            JsonValue: The most waves, or the default when none is given.
+
+        Raises:
+            SETicketLimitInvalidWavesMax: When it is not a whole number between the bounds.
+        """
+        if value is None:
+            return 4
+        bounded = isinstance(value, int) and cls.WAVES_MAX_MIN <= value <= cls.WAVES_MAX_MAX
+        if isinstance(value, bool) or not bounded:
+            raise SETicketLimitInvalidWavesMax(
+                f"Invalid waves_max: {value!r}.",
+                f"Give a whole number from {cls.WAVES_MAX_MIN} to {cls.WAVES_MAX_MAX}.",
             )
         return value

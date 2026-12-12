@@ -3,6 +3,7 @@ from __future__ import annotations
 from hscaffold.models.tickets.ticket_limit.exceptions.ticket_limit_exceptions import (
     SEInvalidTicketLimitException,
     SETicketLimitInvalidCount,
+    SETicketLimitInvalidWavesMax,
 )
 
-__all__ = ["SEInvalidTicketLimitException", "SETicketLimitInvalidCount"]
+__all__ = ["SEInvalidTicketLimitException", "SETicketLimitInvalidCount", "SETicketLimitInvalidWavesMax"]

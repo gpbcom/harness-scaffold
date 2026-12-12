@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!-- graphify sources sha256:410e8ed66351fba6c6d1285a324bb510b0f203e1b37a51158030891976f495e5 nodes:646 -->
+<!-- graphify sources sha256:e231a9caf0321c7eb81a454e67ca0226b6e2ad67b2c0d286a21c210356aab615 nodes:646 -->
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1432.8pt" height="1000.8pt" viewBox="0 0 1432.8 1000.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -14699,7 +14699,7 @@ z
    </g>
    <g id="text_581">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="861.116723" y="313.669115" transform="rotate(-0 861.116723 313.669115)">Build the command of one headless run, the executable alone. Args: executable…</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="861.116723" y="313.809115" transform="rotate(-0 861.116723 313.809115)">Build the command of one headless run, ``grok -p`` with the prompt on stdin.…</text>
     </g>
    </g>
    <g id="text_582">

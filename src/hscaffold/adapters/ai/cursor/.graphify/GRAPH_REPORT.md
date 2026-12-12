@@ -1,7 +1,7 @@
 # Graph Report - cursor
 
 ## Corpus Check
-- 8 files · ~1,429 words
+- 8 files · ~1,491 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -22,7 +22,7 @@
 5. `Create the adapter. Args: executable (Optional[str]): The executable to run,…` - 1 edges
 6. `Give the path of one file below the root of its scope. Args: kind (FileKind):…` - 1 edges
 7. `Give no version, as no argument of the command line is written while Q9 is…` - 1 edges
-8. `Build the command of one headless run, the executable alone. Args: executable…` - 1 edges
+8. `Build the command of one headless run, ``grok -p`` with the prompt on stdin.…` - 1 edges
 9. `Read what Cursor's command-line agent printed into an agent output. Attributes:…` - 1 edges
 10. `Create the reader. Args: logger (Optional[Logger]): The logger to use, or None…` - 1 edges
 

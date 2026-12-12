@@ -22,6 +22,7 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         ID (ClassVar[str]): ``cursor``.
         DISPLAY_NAME (ClassVar[str]): ``Cursor``.
         EXECUTABLE (ClassVar[str]): The executable of Cursor's agent.
+        PROMPT_OPTION (ClassVar[str]): The option that runs one prompt headless, read from standard input.
         CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): The capabilities Cursor implements.
         INSTRUCTIONS_FILE (ClassVar[str]): The instructions file.
         EDITOR_FOLDER (ClassVar[str]): The folder of the editor's files.
@@ -45,11 +46,13 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
 
     Notes:
         - No folder exception and no file managed key by key.
+        - The headless command line, ``grok -p`` with the prompt on stdin, is Proposed until Q9 is answered.
     """
 
     ID: ClassVar[str] = "cursor"
     DISPLAY_NAME: ClassVar[str] = "Cursor"
     EXECUTABLE: ClassVar[str] = "grok"
+    PROMPT_OPTION: ClassVar[str] = "-p"
     CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(
         {
             AdapterCapability.INSTRUCTIONS,
@@ -212,7 +215,7 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         return None
 
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
-        """Build the command of one headless run, the executable alone.
+        """Build the command of one headless run, ``grok -p`` with the prompt on stdin.
 
         Args:
             executable (str): The resolved executable.
@@ -221,6 +224,10 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
 
         Returns:
             HeadlessCommand: The command, with the prompt on its standard input.
+
+        Notes:
+            - The command line is Proposed until Q9 is answered.
+            - The model and the tools are not written.
         """
-        self.logger.debug("Cursor command built with no argument.")
-        return self._headless([executable], request, request.prompt)
+        self.logger.debug("Cursor command built with the %s option.", self.PROMPT_OPTION)
+        return self._headless([executable, self.PROMPT_OPTION], request, request.prompt)

@@ -12,7 +12,8 @@
 <p align="center">
   <b>The workflows</b> run the <b>checks</b> of <b>Harness-Scaffold</b> on every pull request and every push to
   <code>develop</code> and <code>master</code>, on Windows, macOS and Linux, and freeze the <b>binaries</b> that the
-  install channels ship. Nothing here runs the engine for a user.
+  install channels ship, and run the real keyring round trip of the credentials on each system. Nothing here runs the
+  engine for a user.
 </p>
 
 > [!NOTE]
@@ -43,6 +44,8 @@ scripts, in the layout of [D438](../../docs/specs/06-decisions/technical/d438-re
 | Frozen binaries for every platform, built in CI | [REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md) |
 | The install channels the binaries are shipped through | [D17](../../docs/specs/06-decisions/distribution/d17-install-channels.md) |
 | The whole distribution technical capability | [T10](../../docs/specs/03-technical/t10-distribution/README.md) |
+| Credentials kept in the operating system's keyring | [REQ-T08-01](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md) |
+| The keyring, with environment variables as the override | [D19](../../docs/specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md) |
 
 ## 💼 Business logic
 
@@ -65,6 +68,12 @@ scripts, in the layout of [D438](../../docs/specs/06-decisions/technical/d438-re
   ([REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)).
 - **Each binary is kept as an artefact.** Every build is uploaded, so that a person can test or ship the exact build a
   check ran on ([D17](../../docs/specs/06-decisions/distribution/d17-install-channels.md)).
+- **The keyring is tested for real.** The `keyring` job runs the save, read and delete round trip through the store on
+  each system the scope gives, against the operating system's own keyring: Keychain on macOS, Credential Manager on
+  Windows and a Secret Service on Linux. Each system runs its own independent round trip, so that a token stored on each
+  system is read back and removed on that same system ([REQ-T08-01](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md),
+  [D19](../../docs/specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md),
+  [NFR-PLAT-09](../../docs/specs/05-non-functional/platforms.md)).
 - **A person merges a change to the workflows.** GitHub never lets the automatic token change `.github/workflows/`, so
   a change to CI is merged by a maintainer, not by `automerge.yml` (TKT-15).
 
@@ -77,6 +86,7 @@ flowchart LR
     ci --> harness[harness: tests of the bootstrap harness]
     ci --> freeze[freeze: cx_Freeze build]
     ci --> tspack[typescript-pack: pnpm, Vite, Vitest, Playwright]
+    ci --> keyring[keyring: round trip through the real keyring]
     freeze --> artefact[(Artefact hscaffold-os-arch)]
 ```
 
@@ -103,7 +113,13 @@ flowchart LR
 5. **The artefact.** The build folder `build/freeze` is uploaded as `hscaffold-<os>-<arch>`
    (`${{ runner.os }}` and `${{ runner.arch }}`). The upload runs even when the tests fail, but only once the freeze
    itself has succeeded, and it fails when no file is found ([`ci.yml`](ci.yml)).
-6. **Merging.** `automerge.yml` merges a pull request into `develop` once its checks pass, and never a change to
+6. **`keyring`.** The job waits for `scope`, runs only when the scope says the code changed, and takes its systems from
+   it, as the `typescript-pack` job does. It sets `HSCAFFOLD_REAL_KEYRING=1`, installs the locked environment with
+   `uv sync --locked`, and runs `pytest tests/credentials/real_keyrings -p no:xdist`. On Linux only, it installs
+   `gnome-keyring` and `dbus-x11`, then runs the tests inside `dbus-run-session`, where `gnome-keyring-daemon` is
+   unlocked to give an open Secret Service ([`ci.yml`](ci.yml)). The `checks` job skips that test, so the real keyring
+   is used only here.
+7. **Merging.** `automerge.yml` merges a pull request into `develop` once its checks pass, and never a change to
    `.github/workflows/`, which a person merges ([`automerge.yml`](automerge.yml)).
 
 **The `freeze` job at a glance:**
@@ -127,7 +143,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 ```text
 .github/workflows/
 ├── README.md        # This page
-├── ci.yml           # The checks on three systems, the harness tests, the freeze job and the TypeScript pack job
+├── ci.yml           # The checks on three systems, the harness tests, the freeze job, the TypeScript pack job and the keyring job
 ├── automerge.yml    # Merges a pull request once its checks pass, GitFlow (TKT-15)
 └── gitflow.yml      # Checks the GitFlow branches of a pull request
 ```

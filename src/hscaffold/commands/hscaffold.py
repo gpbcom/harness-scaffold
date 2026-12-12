@@ -9,6 +9,7 @@ from typing import Annotated, ClassVar, Optional
 import typer
 
 # First-party imports
+from hscaffold.commands.credentials.credentials import CredentialsCommand
 from hscaffold.commands.doctor import DoctorCommand
 from hscaffold.commands.init.init import InitCommand
 from hscaffold.commands.interviews.interview import InterviewCommand
@@ -84,7 +85,7 @@ class HscaffoldCommand:
 
         Returns:
             typer.Typer: The application, with the upgrade, uninstall, doctor, init and interview commands,
-            the rule group and the spec group.
+            the rule group, the credentials group and the spec group.
 
         Notes:
             - In plain mode the help and the usage errors are Click's plain text (``ModeProbe.help_markup``).
@@ -104,6 +105,7 @@ class HscaffoldCommand:
         InitCommand(version=self.version).register(app)
         InterviewCommand(version=self.version).register(app)
         RuleCommand().register(app)
+        CredentialsCommand().register(app)
         SpecCommand(version=self.version).add_to(app)
         self.logger.debug("Built the %s application.", self.NAME)
         return app

@@ -23,7 +23,10 @@
 > built by T2.05, starts the setup wizard of the same module, and its `--config` option, built by T2.08, replays a
 > saved `harness.yaml` with no question. The sub-group `rule`, built by T3.01, writes and checks the rules of a
 > project: `rule new`, `rule enforce` and `rule check`, in [`rules/`](rules/rule.py). The sub-group `spec`, built by T3.05,
-> creates the specifications folder from its templates with `spec init`, in [`specs/`](specs/spec.py). The sub-commands
+> creates the specifications folder from its templates with `spec init`, in [`specs/`](specs/spec.py). The sub-group
+> `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
+> [`credentials/`](credentials/credentials.py). Its command name and its actions are Proposed, and may change before
+> the roadmap settles them. The sub-commands
 > `adopt`, `ticket`, `board`, `release`, `qa` and `hook` come in later phases of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
@@ -118,6 +121,13 @@ flowchart LR
     app --> spec[SpecCommand.add_to, spec group]
     spec --> specinit[SpecInitCommand.init]
     specinit --> specfolder[SpecFolder.init in modules/specs/folders]
+    app --> credentials[CredentialsCommand.register, credentials group]
+    credentials --> credset[CredentialsCommand.set_credential]
+    credentials --> credshow[CredentialsCommand.show_credential]
+    credentials --> credremove[CredentialsCommand.remove_credential]
+    credset --> credstore[CredentialStore in src/hscaffold/credentials]
+    credshow --> credstore
+    credremove --> credstore
     app --> upgrade[UpgradeCommand.upgrade]
     app --> uninstall[UninstallCommand.uninstall]
     app --> doctor[DoctorCommand.doctor]
@@ -258,6 +268,22 @@ flowchart LR
 12. **The toolset.** `UpgradeCommand` and `DoctorCommand` take a `Toolset` in their constructor, so that a test can pass
    its own, and the module builds the default one when none is given. `HscaffoldCommand` takes the version reader, a
    probe and a logger, and `UninstallCommand` takes no toolset.
+14. **The credentials group.** [`CredentialsCommand`](credentials/credentials.py) holds no logic. Its `register` method
+   builds a Typer group named `credentials`, with three sub-commands, and adds it to the application that
+   `HscaffoldCommand.application()` builds. Each sub-command calls one method of `CredentialStore`, in
+   [`credentials/`](../credentials/store.py), which reads the environment first and then the keyring, and never logs a
+   token ([REQ-T08-01](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md),
+   [REQ-T08-02](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
+   - `set NAME` asks for the token with a hidden Typer prompt, so that it is never an option or an argument and is never
+     echoed;
+   - `show NAME` prints the token masked, with its source and the name of its variable;
+   - `remove NAME` removes the token from the keyring, and does nothing on a second run
+     ([REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
+
+   The names are `github`, `gitlab`, `bitbucket` and `jira`. The exit codes are `0` on success, `1` for a missing
+   credential or an unusable keyring, and `2` for an unknown name or an empty token. The class follows
+   [REQ-T01-06](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md),
+   and its sub-folder `credentials/` exists because `commands/` already holds five Python files.
 
 ## 🕸️ Code graph
 
@@ -294,6 +320,9 @@ src/hscaffold/commands/
 │   ├── __init__.py            # Makes the folder a package
 │   ├── spec.py                # SpecCommand: the spec group, which registers its sub-commands on the application
 │   └── init.py                # SpecInitCommand: the spec init sub-command, with --folder and --yes
+├── credentials/               # The credentials group, in its own folder, as commands/ holds five files
+│   ├── __init__.py            # Makes the folder a package
+│   └── credentials.py         # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
 └── .graphify/                 # The code graph of this folder, drawn by readmes.py
 ```
 
@@ -316,12 +345,22 @@ uv run hscaffold interview --review
 uv run hscaffold interview --topic FT-09
 uv run hscaffold spec init
 uv run hscaffold spec init --folder docs/specs --yes
+uv run hscaffold credentials set github
+uv run hscaffold credentials show github
+uv run hscaffold credentials remove github
 HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 ```
 
 `spec init` creates the specifications folder, `docs/specs` when `--folder` is omitted, and asks before it writes unless
 `--yes` is given or no terminal is attached. Its exit codes are `0` when the folder is created or nothing is to do, `1` for a failed or refused
 write, and `2` for a missing or invalid `harness.yaml`, an invalid folder or a usage error.
+
+`credentials` stores the token of one tool, `github`, `gitlab`, `bitbucket` or `jira`, in the keyring of the system.
+`set` asks for the token with no echo, and the token is never an option or an argument. `show` prints it masked, with its
+source and its variable, and an environment variable overrides the keyring in CI
+([REQ-T08-02](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
+`remove` deletes the token, and a second run does nothing. The exit codes are `0` on success, `1` for a missing credential
+or an unusable keyring, and `2` for an unknown name or an empty token.
 
 The interview modes are told apart by their options, and they cannot be combined:
 
@@ -350,6 +389,7 @@ uv run pytest tests/commands -n 2
 
 The tests in [`tests/commands/`](../../../tests/commands) run the console script as a child process, check the root
 command and the version reader, and run `--version` and `--help` twice to check that the second run changes nothing.
+The tests of the credentials group are in [`tests/commands/credentials/`](../../../tests/commands/credentials).
 
 ## 📖 Related documentation
 

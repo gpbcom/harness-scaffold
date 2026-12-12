@@ -100,4 +100,4 @@ class TestPlanFactsAndInterfaces:
         assert "plan.py check --ticket T9.99" in checks[0]
         assert ran["result"]["planCheck"] == "passed"
         assert ran["result"]["checks"] == "passed"
-        assert len(calls_of(ran, "runner")) == 3
+        assert len(calls_of(ran, "runner")) == 4

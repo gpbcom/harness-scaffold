@@ -1,0 +1,12 @@
+$ uv run pytest tests/conventions -q -n 2 -o verbosity_assertions=2 --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-110662-g5c2so0m-pytest/tests-conventions
+(cwd ., on the ticket's own files only)
+
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 32%]
+........................................................................ [ 65%]
+........................................................................ [ 97%]
+.....                                                                    [100%]
+221 passed in 10.93s
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead

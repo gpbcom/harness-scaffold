@@ -115,3 +115,6 @@ change; `.claude/rules/enforcement.json` names each rule's enforcers (TKT-22).
 - <a id="tkt-35"></a>[**TKT-35**](../../docs/harness/rules/tkt-35.md) **One API throttle for every session.** Every
   agent waits in the `SubagentStart` hook `throttle.py start` for a slot of `max_running`, a start of the minute and no
   hold after a 429 (`StopFailure`); a running agent is never stopped (D41).
+- <a id="tkt-36"></a>[**TKT-36**](../../docs/harness/rules/tkt-36.md) **A verified assignee before a ticket is planned or run.**
+  The person who starts a ticket claims it with the `tickets-claim` skill, from their verified account, never `git config`,
+  and confirms it before any agent starts; a ticket of someone else is left to them.

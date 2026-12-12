@@ -8,6 +8,12 @@
       "confirmed": true
     },
     {
+      "skill": "tickets-claim",
+      "command": "python3 .claude/scripts/tickets/tickets.py claim",
+      "arguments": "--ticket <ID> [--yes]",
+      "confirmed": false
+    },
+    {
       "skill": "tickets-list",
       "command": "python3 .claude/scripts/tickets/tickets.py list",
       "arguments": "",

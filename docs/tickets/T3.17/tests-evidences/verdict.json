@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.17",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.17/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check .claude/scripts/bootstrap_harness/tickets/claims/__init__.py .claude/scripts/bootstrap_harness/tickets/claims/claim_rule.py .claude/scripts/bootstrap_harness/tickets/claims/claim_tracker.py .claude/scripts/bootstrap_harness/tickets/claims/models/__init__.py .claude/scripts/bootstrap_harness/tickets/claims/models/ticket_claim.py .claude/scripts/bootstrap_harness/tickets/commands/tickets_command.py tests/harness/rules/helpers.py tests/harness/tickets/claims/models/test_ticket_claim.py tests/harness/tickets/claims/test_claim_rule.py tests/harness/tickets/claims/test_claim_tracker.py tests/harness/tickets/claims/test_claim_workflows.py tests/harness/tickets/claims/test_tickets_claim_command.py tests/harness/workflows/test_plan_facts_and_interfaces.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.17/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check .claude/scripts/bootstrap_harness/tickets/claims/__init__.py .claude/scripts/bootstrap_harness/tickets/claims/claim_rule.py .claude/scripts/bootstrap_harness/tickets/claims/claim_tracker.py .claude/scripts/bootstrap_harness/tickets/claims/models/__init__.py .claude/scripts/bootstrap_harness/tickets/claims/models/ticket_claim.py .claude/scripts/bootstrap_harness/tickets/commands/tickets_command.py tests/harness/rules/helpers.py tests/harness/tickets/claims/models/test_ticket_claim.py tests/harness/tickets/claims/test_claim_rule.py tests/harness/tickets/claims/test_claim_tracker.py tests/harness/tickets/claims/test_claim_workflows.py tests/harness/tickets/claims/test_tickets_claim_command.py tests/harness/workflows/test_plan_facts_and_interfaces.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.17/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-110662-g5c2so0m-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.17/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest conventions",
+   "command": "$ uv run pytest tests/conventions -q -n 2 -o verbosity_assertions=2 --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-110662-g5c2so0m-pytest/tests-conventions",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.17/tests-evidences/pytest-conventions.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.17/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.17",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.17/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.17",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.17/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

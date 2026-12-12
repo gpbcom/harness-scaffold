@@ -82,3 +82,4 @@ How parts of the harness work, beyond what one rule says:
 | [TKT-33](tkt-33.md) | The harness's Python follows every rule of `AGENT.md`: classes in `bootstrap_harness` and `erp_ci`, thin command files, and a backlog that only shrinks |
 | [TKT-34](tkt-34.md) | Every harness command the person runs is a skill called from the chat, listed in `.claude/rules/command-skills.json`, and the person is never told to type the command |
 | [TKT-35](tkt-35.md) | Every agent of every session goes through one API throttle: a cap on agents running and started per minute, and a hold after a rate-limit answer, shared through lock files |
+| [TKT-36](tkt-36.md) | A ticket is planned or run only once its starter has claimed it, from their verified account, and confirmed it |

@@ -21,9 +21,10 @@ PAGE_HEADING = re.compile(r'^# <a id="tkt-(\d+)"></a>TKT-(\d+): (.+)$')
 # Harness-Scaffold's AGENT.md is SimpleERP's, verbatim, under a section of its own (D21), so the budget is SimpleERP's
 # 48,500 bytes plus that section's 12,000, 1,000 more for the runnables and the rules of D36, and 500 more for the
 # five rows of LV-P0-01, the rules AGENT.md kept by review until then, and 500 more for the index entry of TKT-35, the
-# API throttle that D41 asks of the bootstrap harness.
-ALWAYS_LOADED_BUDGET = 62_500
-INDEX_BUDGET = 12_000
+# API throttle that D41 asks of the bootstrap harness, and 500 more for the index entry of TKT-36, the verified assignee
+# that D44 asks of the bootstrap harness.
+ALWAYS_LOADED_BUDGET = 63_000
+INDEX_BUDGET = 12_500
 STATEMENT_LINES_MAX = 3
 
 

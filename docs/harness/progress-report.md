@@ -34,7 +34,7 @@ flowchart TD
     PR --> G["ReportGuard: each source in a daemon thread,<br/>a failure or a timeout → one ⚠️ line"]
     G --> M["MilestoneSection<br/>TicketGroups.members, resolve, rows"]
     G --> R["RunsSection<br/>journals of CLAUDE_CONFIG_DIR, RunReader,<br/>PLAN.md and .git/erp/ID/state.json"]
-    G --> A["ThrottleReport<br/>.git/erp/locks/throttle/: state.json,<br/>running/slot-n.lock, waiting-pid.json"]
+    G --> A["ThrottleReport<br/>machine folder of the throttle: state.json,<br/>running/slot-n.lock, waiting-pid.json"]
     G --> W["WorktreesSection<br/>git worktree list, git status, gh pr list, gh pr checks"]
     G --> H["MachineSection<br/>/proc/stat, /proc/meminfo, /proc/*/cmdline,<br/>docker ps, disk usage of / and /tmp"]
     G --> T["RunningForSection<br/>TimingsReport: ### N. ticket-run lines"]
@@ -62,7 +62,7 @@ or a table row, so that Markdown never runs two lines into one.
 | | 📊 weekly usage, only when `HS_USAGE_CACHE` is set | The file it names |
 | | 🏁 every ticket merged, or ✋ waiting for the person | The rows |
 | ✋ Waiting tickets | Every approved ticket: ⛓️ the prerequisites it waits for, ▶️ may start, then one nested ✋ line per ticket that holds it, with its area and file locks, at most 3 files or areas each then `… and N more` | The rows |
-| 👥 Live runs | 🚦 API throttle (TKT-35): 🤖 agents running of `max_running` · ▶️ started in the last minute of `max_starts_per_minute` · ⏸️ the hold after a rate-limit answer, until when and who met it, or ✅ none | `ThrottleReport`: `<git common dir>/erp/locks/throttle/` (`state.json`, the slot files of `running/`) and the `throttle` object of `.claude/harness.json` |
+| 👥 Live runs | 🚦 API throttle (TKT-35): 🤖 agents running of `max_running` · ▶️ started in the last minute of `max_starts_per_minute` · ⏸️ the hold after a rate-limit answer, until when and who met it, or ✅ none | `ThrottleReport`: the machine folder `$XDG_STATE_HOME/hscaffold/throttle/` (`state.json`, the slot files of `running/`) and the `throttle` object of `.claude/harness.json` |
 | | ⏳ one line per agent that waits for the throttle: its type and id, since when, and why (`10 of 10 agents running`, `10 of 10 agents started in the last 60 s`, `rate-limit hold until 15:42:10 ...`) | The `waiting-<pid>.json` files of the waiting `SubagentStart` hooks |
 | | `### ⏳ <ticket> · <workflow> · run <id> · ⏱️ <min> · 🪙 <tokens>` | The run's journal and transcripts |
 | | 📶 Steps bar: each phase of the workflow, ✅ counts 1, 🔄 a half | The phases of the workflow's script and the agents' phases |

@@ -22,6 +22,9 @@ antigravity = "hscaffold.adapters.ai.antigravity.antigravity:AntigravityAdapter"
 python = "hscaffold.packs.python.python:PythonPack"
 typescript = "hscaffold.packs.typescript.typescript_pack:TypeScriptPack"
 
+[project.entry-points."hscaffold.pm_tools"]
+none = "hscaffold.adapters.pm.none.no_tool:NoToolAdapter"
+
 [project.urls]
 Repository = "https://github.com/gpbcom/harness-scaffold"
 

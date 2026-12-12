@@ -59,8 +59,9 @@ class TerminalSession:
             environment.update(extra_environment)
         cwd.mkdir(parents=True, exist_ok=True)
         home.mkdir(parents=True, exist_ok=True)
-        self.master, slave = os.openpty()
-        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", self.ROWS, self.COLUMNS, 0, 0))
+        self.master, slave = os.openpty()  # type: ignore[attr-defined, unused-ignore]
+        size = struct.pack("HHHH", self.ROWS, self.COLUMNS, 0, 0)
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, size)  # type: ignore[attr-defined, unused-ignore]
         self.process = subprocess.Popen(
             self.arguments,
             cwd=cwd,
@@ -69,7 +70,7 @@ class TerminalSession:
             stdout=slave,
             stderr=slave,
             start_new_session=True,
-            preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0),
+            preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0),  # type: ignore[attr-defined, unused-ignore]
         )
         os.close(slave)
 
@@ -135,7 +136,7 @@ class TerminalSession:
     def kill(self) -> None:
         """Kill the process group with SIGKILL, and wait for it."""
         with contextlib.suppress(ProcessLookupError):
-            os.killpg(self.process.pid, signal.SIGKILL)
+            os.killpg(self.process.pid, signal.SIGKILL)  # type: ignore[attr-defined, unused-ignore]
         self.process.wait()
         self.returncode = self.process.returncode
 

@@ -12,12 +12,13 @@ from typing import ClassVar, Dict, FrozenSet, Optional, Pattern, Tuple
 from bootstrap_harness.throttle.agent_slots import AgentSlots
 from bootstrap_harness.throttle.models.throttle_config import ThrottleConfig
 from bootstrap_harness.throttle.models.throttle_state import ThrottleState
+from bootstrap_harness.throttle.shared_settings.shared_settings_file import SharedSettingsFile
 from bootstrap_harness.throttle.throttle_config_file import ThrottleConfigFile
 from bootstrap_harness.throttle.throttle_state_file import ThrottleStateFile
 
 
 class ApiThrottle:
-    """The API throttle shared by every Claude Code session of the machine on this repository (TKT-35, D41).
+    """The API throttle shared by every Claude Code session of the machine, whatever its repository (TKT-35, D41).
 
     Attributes:
         SIGNALS (FrozenSet[str]): The errors of Claude Code's StopFailure hook that are a rate-limit answer.
@@ -25,7 +26,8 @@ class ApiThrottle:
         UNITS_S (Dict[str, float]): The seconds of each unit of a delay.
         DELAY_MAX_S (float): The longest hold a delay read from a message sets.
         WAIT_LOG_S (float): How often a waiting hook says again that it waits.
-        config (ThrottleConfig): The caps and the back-off.
+        config (ThrottleConfig): This repository's own caps and back-off.
+        shared (SharedSettingsFile): The settings every repository of the machine publishes.
         state (ThrottleStateFile): The shared state.
         slots (AgentSlots): The running slots.
         logger (Logger): Logger instance.
@@ -35,6 +37,9 @@ class ApiThrottle:
           ``max_starts_per_minute`` agents started in the last ``start_window_s``, and a running slot is free out of
           ``max_running``. Otherwise its SubagentStart hook waits, polling every ``poll_s``, and says why in its
           waiting file, which the progress report shows. A cap of 0 is no cap.
+          The caps and the back-off are the strictest of every repository of the machine that ran lately
+          (``shared``): the smaller non-zero cap, the longer window and back-off. ``wait_limit_s`` and ``poll_s``
+          stay the repository's own, so no agent is held past its own hook's timeout.
         - **A running agent is never stopped**: the throttle only holds agents before they start.
         - **A rate-limit answer holds every session's next agents**: Claude Code's StopFailure hook reports
           ``rate_limit`` or ``overloaded`` once its own retries are spent. The hold lasts the delay the message gives,
@@ -59,19 +64,22 @@ class ApiThrottle:
         config: Optional[ThrottleConfig] = None,
         state: Optional[ThrottleStateFile] = None,
         slots: Optional[AgentSlots] = None,
+        shared: Optional[SharedSettingsFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the throttle.
 
         Args:
-            config (Optional[ThrottleConfig]): The caps and the back-off. Defaults to ``.claude/harness.json``'s.
+            config (Optional[ThrottleConfig]): This repository's own settings. Defaults to ``.claude/harness.json``'s.
             state (Optional[ThrottleStateFile]): The shared state. Defaults to a new one.
             slots (Optional[AgentSlots]): The running slots. Defaults to new ones.
+            shared (Optional[SharedSettingsFile]): The published settings. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         self.config = config if config else ThrottleConfigFile().read()
         self.state = state if state else ThrottleStateFile()
         self.slots = slots if slots else AgentSlots()
+        self.shared = shared if shared else SharedSettingsFile()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -99,13 +107,16 @@ class ApiThrottle:
         self.logger.debug("The rate-limit message gives no delay: the back-off applies.")
         return None
 
-    def _hold_reason(self, state: ThrottleState, recent: Tuple[float, ...], now: float) -> str:
+    def _hold_reason(
+        self, state: ThrottleState, recent: Tuple[float, ...], now: float, effective: ThrottleConfig
+    ) -> str:
         """Return why no agent may start now, empty when one may.
 
         Args:
             state (ThrottleState): The shared state.
             recent (Tuple[float, ...]): The starts of the current window.
             now (float): The time, in seconds since the epoch.
+            effective (ThrottleConfig): The strictest settings of the machine.
 
         Returns:
             str: The reason, empty when an agent may start.
@@ -114,41 +125,55 @@ class ApiThrottle:
             until = time.strftime("%H:%M:%S", time.localtime(state.cooldown_until))
             met_by = state.signal_agent or "an agent"
             return f"rate-limit hold until {until} after {state.signal_error or 'a rate-limit answer'} met by {met_by}"
-        cap = self.config.max_starts_per_minute
+        cap = effective.max_starts_per_minute
         if cap and len(recent) >= cap:
-            return f"{len(recent)} of {cap} agents started in the last {self.config.start_window_s:.0f} s"
+            return f"{len(recent)} of {cap} agents started in the last {effective.start_window_s:.0f} s"
         return ""
 
-    def _take(self, folder: Path, agent: str, session: int) -> bool:
+    def _take(self, folder: Path, agent: str, session: int, effective: ThrottleConfig) -> bool:
         """Take a running slot for an agent, or tell that every slot is held.
 
         Args:
             folder (Path): The throttle's folder.
             agent (str): The agent, as ``<agent type> <agent id>``.
             session (int): The session process whose end releases the slot.
+            effective (ThrottleConfig): The strictest settings of the machine.
 
         Returns:
             bool: True when the agent may start: it holds a slot, there is no cap, or its holder failed.
         """
-        if not self.config.max_running:
+        if not effective.max_running:
             self.logger.debug("No cap on the agents running at once: %s takes no slot.", agent)
             return True
         try:
-            return self.slots.take(folder, self.config.max_running, agent, session)
+            return self.slots.take(folder, effective.max_running, agent, session)
         except OSError as error:
             self.logger.warning("No holder for %s (%s): it starts without a running slot.", agent, error)
             return True
 
-    def _record_start(self, folder: Path, now: float) -> None:
+    def _publish(self, root: Path, folder: Path) -> None:
+        """Publish this repository's own settings in the machine's folder, a failure only warned of.
+
+        Args:
+            root (Path): The checkout the session works in.
+            folder (Path): The throttle's folder.
+        """
+        try:
+            self.shared.publish(folder, self.state.repository_id(root), self.config)
+        except OSError as error:
+            self.logger.warning("The throttle settings are not published (%s): the own ones are used.", error)
+
+    def _record_start(self, folder: Path, now: float, effective: ThrottleConfig) -> None:
         """Count one more start in the window, for an agent that starts without waiting for its turn.
 
         Args:
             folder (Path): The throttle's folder.
             now (float): The time, in seconds since the epoch.
+            effective (ThrottleConfig): The strictest settings of the machine.
         """
         with self.state.locked(folder):
             current = self.state.read(folder)
-            recent = tuple(at for at in current.starts if now - at < self.config.start_window_s)
+            recent = tuple(at for at in current.starts if now - at < effective.start_window_s)
             self.state.write(folder, replace(current, starts=(*recent, now)))
         self.logger.debug("Counted a start outside its turn.")
 
@@ -170,22 +195,24 @@ class ApiThrottle:
         folder = self.state.location(root)
         if folder is None:
             return 0.0
+        self._publish(root, folder)
         started, since = time.monotonic(), time.time()
         next_log_s = 0.0
         try:
             while True:
                 with self.state.locked(folder):
                     now = time.time()
+                    effective = self.shared.strictest(folder, self.config)
                     current = self.state.read(folder)
-                    recent = tuple(at for at in current.starts if now - at < self.config.start_window_s)
-                    reason = self._hold_reason(current, recent, now)
-                    if not reason and self._take(folder, agent, session):
+                    recent = tuple(at for at in current.starts if now - at < effective.start_window_s)
+                    reason = self._hold_reason(current, recent, now, effective)
+                    if not reason and self._take(folder, agent, session, effective):
                         self.state.write(folder, replace(current, starts=(*recent, now)))
                         waited = time.monotonic() - started
                         self.logger.info("%s starts after waiting %.0f s for the API throttle.", agent, waited)
                         return waited
                     if not reason:
-                        reason = f"{self.config.max_running} of {self.config.max_running} agents running"
+                        reason = f"{effective.max_running} of {effective.max_running} agents running"
                 waited = time.monotonic() - started
                 if waited >= self.config.wait_limit_s:
                     self.logger.warning(
@@ -195,7 +222,7 @@ class ApiThrottle:
                         waited,
                         reason,
                     )
-                    self._record_start(folder, time.time())
+                    self._record_start(folder, time.time(), self.shared.strictest(folder, self.config))
                     return waited
                 self.state.mark_waiting(folder, agent, since, reason)
                 if waited >= next_log_s:
@@ -239,6 +266,7 @@ class ApiThrottle:
         folder = self.state.location(root)
         if folder is None:
             return 0.0
+        effective = self.shared.strictest(folder, self.config)
         given = delay_s if delay_s is not None else self._delay_of(message)
         with self.state.locked(folder):
             now = time.time()
@@ -248,11 +276,11 @@ class ApiThrottle:
                 hold = min(max(given, 0.0), self.DELAY_MAX_S)
             elif current.cooldown_until > now:
                 hold = current.cooldown_until - now
-            elif backoff and now - current.cooldown_until < self.config.backoff_max_s:
-                backoff = min(backoff * 2, self.config.backoff_max_s)
+            elif backoff and now - current.cooldown_until < effective.backoff_max_s:
+                backoff = min(backoff * 2, effective.backoff_max_s)
                 hold = backoff
             else:
-                backoff = self.config.backoff_first_s
+                backoff = effective.backoff_first_s
                 hold = backoff
             until = max(current.cooldown_until, now + hold)
             held = current.cooldown_until > now

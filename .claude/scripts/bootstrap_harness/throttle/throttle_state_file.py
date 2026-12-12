@@ -9,7 +9,7 @@ import time
 from contextlib import contextmanager
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Iterator, List, Optional, Pattern
+from typing import ClassVar, Iterator, List, Optional, Pattern, Tuple
 
 # First-party imports
 from bootstrap_harness.checks.check_repository import CheckRepository
@@ -23,7 +23,10 @@ class ThrottleStateFile:
 
     Attributes:
         FOLDER_ENV (str): The variable that names the throttle's folder in place of git's (the tests set it).
-        SUBFOLDER (str): The folder of the throttle under the harness's locks of git's common directory.
+        SUBFOLDER (str): The folder of the throttle under the owner's folder of the machine's state.
+        MACHINE_ENV (str): The variable that names the state folder of the user's account (the XDG base directory).
+        MACHINE_FALLBACK (Tuple[str, str]): The state folder under the home folder, when that variable is unusable.
+        OWNER (str): The folder of the engine's own state under the account's state folder.
         LOCK (str): The file whose ``flock`` lets one process at a time read and change the state.
         STATE (str): The state file.
         WAITING_PREFIX (str): The start of the name of the file a waiting hook writes.
@@ -33,9 +36,9 @@ class ThrottleStateFile:
         logger (Logger): Logger instance.
 
     Notes:
-        - **Every session of the machine on this repository shares one folder**: ``<git common dir>/erp/locks/
-          throttle/``, which every checkout and worktree of the repository has in common, beside the heavy-work slots
-          of ``HeavySlots``.
+        - **Every session of the machine shares one folder**, whatever its repository: ``$XDG_STATE_HOME/hscaffold/
+          throttle/``, else ``~/.local/state/hscaffold/throttle/``. A folder given, or ``HS_THROTTLE_DIR``, wins.
+        - A root in no git repository has no throttle: the throttle stays off there.
         - The state changes only under the ``flock`` of ``state.lock``, which the kernel releases when its process
           ends, killed or not; the file is written to a temporary file then renamed, so a reader never sees half of it.
         - A waiting hook writes ``waiting-<pid>.json``: who waits, since when and why. The report reads them, and the
@@ -46,6 +49,9 @@ class ThrottleStateFile:
     SUBFOLDER: ClassVar[str] = "throttle"
     LOCK: ClassVar[str] = "state.lock"
     STATE: ClassVar[str] = "state.json"
+    MACHINE_ENV: ClassVar[str] = "XDG_STATE_HOME"
+    MACHINE_FALLBACK: ClassVar[Tuple[str, str]] = (".local", "state")
+    OWNER: ClassVar[str] = "hscaffold"
     WAITING_PREFIX: ClassVar[str] = "waiting-"
     WAITING_PATTERN: ClassVar[Pattern[str]] = re.compile(r"waiting-(\d+)\.json")
 
@@ -58,7 +64,7 @@ class ThrottleStateFile:
         """Create the state file.
 
         Args:
-            folder (Optional[Path]): The throttle's folder. Defaults to ``HS_THROTTLE_DIR``, else git's.
+            folder (Optional[Path]): The throttle's folder. Defaults to ``HS_THROTTLE_DIR``, else the machine's.
             repository (Optional[CheckRepository]): Finds git's common directory. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
@@ -104,6 +110,29 @@ class ThrottleStateFile:
     # Publicly Exposed Methods #
     ############################
 
+    def machine_folder(self) -> Path:
+        """Return the throttle's folder of the user's account, shared by every repository of the machine.
+
+        Returns:
+            Path: ``$XDG_STATE_HOME/hscaffold/throttle`` when that variable is absolute, else under ``~/.local/state``.
+        """
+        named = os.environ.get(self.MACHINE_ENV, "").strip()
+        if named and Path(named).is_absolute():
+            return Path(named) / self.OWNER / self.SUBFOLDER
+        return Path.home().joinpath(*self.MACHINE_FALLBACK) / self.OWNER / self.SUBFOLDER
+
+    def repository_id(self, root: Path) -> str:
+        """Return the identity a repository publishes its settings under: its resolved git common directory.
+
+        Args:
+            root (Path): A checkout, a sub-folder of one or a worktree.
+
+        Returns:
+            str: The resolved common directory, or the resolved root outside a repository.
+        """
+        common = self.repository.common_dir(root)
+        return str((common if common is not None else root).resolve())
+
     def location(self, root: Path, make: bool = True) -> Optional[Path]:
         """Return the throttle's folder for a checkout, made if it is missing and ``make`` asks for it.
 
@@ -116,14 +145,12 @@ class ThrottleStateFile:
         """
         folder = self.folder
         if folder is None:
-            common = self.repository.common_dir(root)
-            if common is None:
+            if self.repository.common_dir(root) is None:
                 self.logger.warning("No git common directory for %s: the API throttle is off there.", root)
                 return None
-            folder = common / self.repository.STATE_FOLDER / "locks" / self.SUBFOLDER
+            folder = self.machine_folder()
         if make:
             folder.mkdir(parents=True, exist_ok=True)
-        self.folder = folder
         return folder
 
     @contextmanager

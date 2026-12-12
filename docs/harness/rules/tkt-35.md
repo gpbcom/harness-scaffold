@@ -6,24 +6,32 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 **Rule:**
 
 - **Every agent that a Claude Code session of this repository starts goes through one throttle**, shared by every
-  session, workflow and worktree of the machine ([D41](../../specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)):
+  session, workflow, worktree and repository of the machine ([D41](../../specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)):
   the `SubagentStart` hook `python3 .claude/hooks/throttle.py start` returns only once the agent may start, and Claude
   Code starts the agent only then. It covers the agents of `/ticket-plan`, `/ticket-run`, `/issue-run` and any other
   workflow (`agent()`), and the Agent tool's, with no step in the workflows.
 - **An agent starts only when three things allow it:**
   - fewer than `max_running` agents run at once, across every session: each running agent holds a slot file
-    `<git common dir>/erp/locks/throttle/running/slot-<n>.lock`, locked with `flock` by a small holder process
+    `running/slot-<n>.lock` in the machine folder, locked with `flock` by a small holder process
     (`throttle.py hold`) that the hook starts in a session of its own;
   - fewer than `max_starts_per_minute` agents started in the last minute (`start_window_s`);
   - no hold after a rate-limit answer is running.
   Otherwise the hook waits, trying again every `poll_s`, and writes who waits, since when and why in
   `waiting-<pid>.json` beside the slots.
+- **The machine folder** is `$XDG_STATE_HOME/hscaffold/throttle/` (else `~/.local/state/hscaffold/throttle/`), named by
+  `ThrottleStateFile.machine_folder()`: it holds the slot files, the state and the waiting files of every repository.
+  `HS_THROTTLE_DIR` names another folder.
+- **Each repository's settings are published** in `settings/`, from the `throttle` object of its `.claude/harness.json`.
+  Where repositories differ, the stricter value applies (`SharedSettingsFile.strictest()`): the smallest non-zero cap,
+  the longest window and back-off. `wait_limit_s`, `max_hold_s` and `poll_s` stay each repository's own.
 - **A rate-limit answer holds every session's next agents.** Claude Code's `StopFailure` hook,
   `throttle.py signal`, gets the error that ended an agent's turn once Claude Code's own retries are spent. On
   `rate_limit` (an HTTP 429, or the tool's message for a usage limit) or `overloaded` (529), no session starts an agent
   until the delay the message gives (`retry after 20 s`), else a back-off that starts at `backoff_first_s` and doubles
   up to `backoff_max_s` for each answer met within `backoff_max_s` after the previous hold ended. Answers met during a
   hold do not lengthen it. The command can also set a hold itself (`signal --error manual --delay-s <s>`).
+  A 429 met in one repository holds the new agents of every other repository too, since the hold is in the machine
+  folder.
 - **A running agent is never stopped**: the throttle only holds agents before they start.
 - **A slot is released** when its agent stops (the `SubagentStop` hook `throttle.py stop`), when its turn ends on an API
   error (`StopFailure`, after which no `SubagentStop` comes), when the session that started it ends, after `max_hold_s`,
@@ -33,7 +41,8 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   (below the hook's timeout of 1,800 s) starts anyway with a warning, as does one whose holder cannot start.
   `HS_THROTTLE=0` turns it off.
 - **Its settings are written once**, in the `throttle` object of `.claude/harness.json`. Without that object no agent
-  takes a slot or a start, and the hold after a rate-limit answer still applies (REQ-T06-09, criterion 6).
+  takes a slot or a start, and the hold after a rate-limit answer still applies (REQ-T06-09, criterion 6). The
+  repositories' settings are merged as above, so the stricter one holds all of them.
 - **The report shows it** (TKT-9): the `👥 Live runs` section of `progress.py watch` and `tickets.py watch` opens with
   `🚦 API throttle`, the agents running, the starts of the minute and any hold with who met it, then one `⏳` line per
   agent that waits, since when and why. The command's `status` prints the same lines.
@@ -55,7 +64,9 @@ The hooks were chosen over a workflow step: the Workflow API reaches no file wit
 Agent tool, while Claude Code awaits the `SubagentStart` hook before an agent's first request, for workflow agents too.
 
 **Check:** the tests of `tests/harness/throttle/` pass, each hook run as a process of its own with its payload on
-stdin: two sessions share the cap on agents running and the cap on starts per minute, a recorded rate-limit answer holds
+stdin, with `tests/harness/throttle/test_throttle_state_file.py` (the machine folder and `HS_THROTTLE_DIR`),
+`tests/harness/throttle/shared_settings/test_shared_settings_file.py` (the stricter setting of two repositories) and
+`tests/harness/throttle/repositories/test_two_repositories.py` (a 429 in one repository holds the other's agents): two sessions share the cap on agents running and the cap on starts per minute, a recorded rate-limit answer holds
 every session's next start for its delay and backs off without one, a killed holder and an ended session release their
 slot, another error releases the slot and holds nothing, a running agent is never stopped, an agent held past the wait
 limit starts anyway, and the report names a waiting agent and why. `tests/harness/wiring/test_harness_settings.py`

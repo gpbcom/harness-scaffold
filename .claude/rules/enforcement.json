@@ -1682,6 +1682,21 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/throttle/test_throttle_state_file.py",
+    "what": "the throttle's machine folder is the XDG state folder, HS_THROTTLE_DIR names another one, and no repository keeps its own throttle"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/throttle/shared_settings/test_shared_settings_file.py",
+    "what": "the settings of several repositories merge to the stricter value: the smallest non-zero cap, the longest window and back-off"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/throttle/repositories/test_two_repositories.py",
+    "what": "two repositories share one throttle, and a 429 met in one holds the new agents of the other"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/wiring/test_harness_settings.py",
     "what": "settings.json runs throttle.py start, stop and signal on SubagentStart, SubagentStop and StopFailure, for every agent"
    },

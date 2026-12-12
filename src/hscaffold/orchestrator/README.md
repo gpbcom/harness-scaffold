@@ -20,7 +20,8 @@
 > **Status:** the task graph of a ticket (`graphs/`), the run journal and its resume (`journals/`), the fixed commands
 > (`fixed_commands/`), the agent runs (`agent_runs/`), their error families (`exceptions/`), the worktrees of a run
 > (`worktrees/`), the Git guard that refuses the actions reserved to a person, the hand-offs (`handoffs/`) and the
-> integration of a wave exist. The retry of a failed agent run comes in T5.24, and the progress in T5.05.
+> integration of a wave, the machine meter (`machines/`), the limits on the agents (`limits/`) and the progress report
+> (`progress/`) exist. The retry of a failed agent run comes in T5.24.
 
 ## 📑 Table of contents
 
@@ -54,6 +55,8 @@ nothing above it imports it except the commands. The layout is set in
 | The adapter contract that every AI coding tool implements | [I-T05-01](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) |
 | A run journal written as the run goes, and a stopped run resumed | [E-F5-03](../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md), [REQ-T06-05](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md) |
 | Resuming a stopped run from its journal | [UC-F5-11](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md) |
+| A progress report of each run every two minutes, from its journal and the machine | [REQ-T06-06](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md), [UC-F5-10](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md), [S-F5-01](../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md) |
+| A limit on the agents, the CPU and the memory, with no running agent stopped | [REQ-T06-08](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md) |
 
 The folder name of the worktrees and the place of the pending hand-offs are **Proposed** in the specifications, waiting
 for the owner's confirmation: the worktrees sit in `<parent>/.<repository>-hscaffold/`, and the hand-offs in
@@ -74,6 +77,9 @@ person sees what to fix before any agent starts.
 | An agent never commits, merges, rebases, stashes, resets or pushes | Only a person takes those actions, so the history of the repository stays under the person's control | [REQ-T08-04](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 | A fixed command decides by its exit code only | A check passes or fails on evidence the engine keeps, never on an agent's word | [REQ-T06-03](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md) |
 | The waves depend on the dependencies only | The same plan always runs in the same waves, on every machine and every run | [REQ-T06-01](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-01-task-graph-run-in-waves-with-file-ownership.md) |
+| The machine is never saturated: no new agent starts over the agent, CPU or memory limit | [BR-F5-09](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
+| A running agent is never stopped by a limit, only no new one starts | [BR-F5-09](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md), [REQ-T06-08](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md) |
+| The progress report is built from the journal and the machine only, at no model cost | [REQ-T06-06](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) |
 | A wave stops at the first patch that does not apply | No later hand-off is applied on top of a conflict, and the conflict names the task that owns each file | [UC-F5-04](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
 | Nothing is built before a person approves the plan, and a changed plan is never resumed | A resumed run follows the plan the person approved, so a plan edited after approval waits for a new approval | [BR-F5-01](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md) |
 | A stopped run resumes where it stopped | A kill costs at most the task being integrated, and the integrated work is never done twice | [UC-F5-11](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md) |
@@ -278,6 +284,58 @@ errors share the base `SEAgentRunError`, which keeps the task identifier and the
 the tool that failed. No orchestrator code names a tool: the names come from the adapter's display name and its
 executable, and the adapters are the only modules that know the tools.
 
+**Machine meter.** [`MachineMeter`](machines/meter.py) reads the CPU in use and the memory in use and total of the machine,
+through psutil, on Windows, macOS and Linux. It costs no model call. Each figure is read on its own:
+
+1. **CPU.** The CPU is sampled for a fraction of a second. A figure that is not a number from 0 to 100 is refused.
+2. **Memory.** The memory in use is the total less the available memory. The pair is refused unless both are whole
+   numbers with `0 <= used <= total`.
+3. **Not known.** A figure that cannot be read, or is refused, is `None`. The report prints it as `not known`, and it
+   is logged at `WARNING`, so a missing figure is never taken for a zero.
+
+The readers are injected in the constructor, so a test gives the meter fixed figures and the default reads psutil.
+
+**Limit gate.** [`LimitGate`](limits/gate.py) decides whether a new agent may start, from the limits of
+[`OrchestratorConfig`](../models/config/orchestrator/config.py). It only decides starts (BR-F5-09):
+
+1. **Machine.** `over_machine_limit()` is `True` when a known CPU figure is at or over `max_cpu_percent`, or a known memory
+   figure is at or over `max_memory_percent`. Their defaults are 85 and 80 percent. An unknown figure never counts as over
+   its limit (UC-F5-10), and the reason is logged at `WARNING`.
+2. **Agents.** `startable(ready_tasks, running_agents)` returns 0 when the machine is over a limit, and otherwise the
+   number of ready tasks that fit under `max_agents` (default 8), never negative.
+3. **One.** `may_start(running_agents)` tells whether one more agent may start.
+
+The gate holds no running agent and has no method that stops one, so a limit passed while agents run only stops new
+starts (BR-F5-09).
+
+**Progress report.** [`ProgressReporter`](progress/reporter.py) builds one report of a run every `report_interval_s`
+(default 120 seconds, REQ-T06-06), and prints it:
+
+1. **Source.** [`ProgressSource`](progress/sources/source.py) is the abstract contract of a source: its `read()` gives
+   a `RunSnapshot`, and raises `SEProgressSourceError` (a [`SEProgressError`](progress/exceptions/progress_errors.py))
+   when the journal cannot be read. No source backed by the run's journal exists yet, and the plan leaves it to the run
+   of a ticket (T5.07). The only source in the repository is the test stand-in.
+2. **Machine.** The reporter reads the machine through the `MachineMeter`, as above.
+3. **Report.** `build_report()` numbers the report, and holds the snapshot, which is left out when the journal cannot
+   be read, the machine reading and the limits. Nothing else is read, so the report costs no model call.
+4. **Clock.** `arm()` starts the clock with one reading. `tick()` reads the clock and prints a report when the interval
+   has passed, returning `True`. Until it is armed, a tick only starts the clock and prints nothing.
+5. **Print.** `report_now()` prints the report through a `ProgressReportPrinter`, and logs its number at `INFO`.
+
+```mermaid
+flowchart LR
+    source[ProgressSource: journal] -->|read| snapshot[RunSnapshot]
+    meter[MachineMeter: CPU and memory] -->|read| reading[MachineReading]
+    clock[Clock: every report_interval_s] -->|tick| reporter[ProgressReporter]
+    snapshot --> reporter
+    reading --> reporter
+    reporter -->|build_report| report[ProgressReport]
+    report -->|print_report| printer[ProgressReportPrinter]
+    meter --> gate[LimitGate]
+    gate -->|startable: 0 over a limit| starts[New agents: 0 to max_agents]
+    gate -.->|never stops| agents[Running agents]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of orchestrator](.graphify/graph.svg)
@@ -285,7 +343,8 @@ executable, and the adapters are the only modules that know the tools.
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `JournalRecorder` (21 edges),
-`WorktreeFolder` (17 edges), `JournalStateFile` (16 edges), `AgentRunner` (13 edges) and `GitProcess` (13 edges); the
+`WorktreeFolder` (17 edges), `JournalStateFile` (16 edges), `AgentRunner` (13 edges) and `GitProcess` (13 edges), with
+`MachineMeter` (12 edges) among the machine readers; the
 [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -300,7 +359,7 @@ orchestrator/
 ├── __init__.py                        # The orchestrator package
 ├── agent_runs/                        # One entity: an agent run, through an AI coding tool
 │   ├── agent_run.py                   # AgentRunner: availability, command, timeout, answer
-│   ├── request.py           # AgentRunRequestBuilder: tier and tools of each agent kind
+│   ├── request.py                     # AgentRunRequestBuilder: tier and tools of each agent kind
 │   └── exceptions/
 │       └── agent_run_errors.py        # SEAgentRunError, SEAgentUnavailable, SEAgentTimeout, SEAgentOutputUnreadable
 ├── exceptions/                        # The error families of the fixed commands and the graph
@@ -310,27 +369,40 @@ orchestrator/
 ├── fixed_commands/                    # One entity: a fixed command
 │   ├── fixed_command.py               # FixedCommand, a Runnable
 │   └── factories/
-│       └── factory.py   # FixedCommandFactory, a RunnableFactory
+│       └── factory.py                 # FixedCommandFactory, a RunnableFactory
 ├── graphs/                            # One entity: a task graph
 │   └── graph.py                       # TaskGraph: checks and waves
 ├── journals/                          # The run journal, and the resume of a stopped run
-│   ├── state_file.py          # JournalStateFile: reads and atomically writes state.json
-│   ├── plan_digest.py         # JournalPlanDigest: sha256 digests of the plan and its tasks
-│   ├── recorder.py            # JournalRecorder: records each task's state as the run goes
-│   ├── resume_planner.py      # JournalResumePlanner: checks the plan and finds where to resume
-│   └── exceptions/                    # The errors of the journal
+│   ├── state_file.py                  # JournalStateFile: reads and atomically writes state.json
+│   ├── plan_digest.py                 # JournalPlanDigest: sha256 digests of the plan and its tasks
+│   ├── recorder.py                    # JournalRecorder: records each task's state as the run goes
+│   ├── resume_planner.py              # JournalResumePlanner: checks the plan and finds where to resume
+│   └── exceptions/
+│       └── journal_errors.py          # The errors of the journal
+├── limits/                            # One entity: the limit gate on the agents
+│   └── gate.py                        # LimitGate: decides whether a new agent may start
+├── machines/                          # One entity: the reading of the machine
+│   └── meter.py                       # MachineMeter: CPU and memory through psutil, or not known
+├── progress/                          # The progress report of a run
+│   ├── reporter.py                    # ProgressReporter: builds and prints one report per interval
+│   ├── sources/
+│   │   └── source.py                  # ProgressSource: the abstract contract of a source of snapshots
+│   └── exceptions/
+│       └── progress_errors.py         # SEProgressError and SEProgressSourceError
 ├── worktrees/                         # The worktrees of a run, and the Git checks
 │   ├── worktree.py                    # WorktreeFolder: create, list and remove the worktrees
-│   ├── exceptions/                    # The errors of the worktrees and the Git guard
+│   ├── exceptions/
+│   │   └── worktree_errors.py         # The errors of the worktrees and the Git guard
 │   ├── guards/
-│   │   └── guard.py          # GitGuard: refuses the Git actions reserved to a person
+│   │   └── guard.py                   # GitGuard: refuses the Git actions reserved to a person
 │   └── processes/
-│       └── process.py        # GitProcess: runs Git as a list of arguments
+│       └── process.py                 # GitProcess: runs Git as a list of arguments
 └── handoffs/                          # The hand-offs of a ticket, and their integration
     ├── handoff.py                     # HandoffFile: saves, loads and removes a hand-off
-    ├── exceptions/                    # The errors of the hand-offs
+    ├── exceptions/
+    │   └── handoff_errors.py          # The errors of the hand-offs
     └── integrations/
-        └── integration.py     # WaveIntegration: applies a wave's hand-offs in task order
+        └── integration.py             # WaveIntegration: applies a wave's hand-offs in task order
 ```
 
 ## 🚀 Usage
@@ -366,6 +438,12 @@ mocks.
 ## 📖 Related documentation
 
 - [t06-orchestrator](../../../docs/specs/03-technical/t06-orchestrator/README.md): the capability this folder builds.
+- [REQ-T06-06, progress report every two minutes](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md).
+- [REQ-T06-08, limits on agents, CPU and memory](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md).
+- [BR-F5-09, the machine is never saturated](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md).
+- [UC-F5-10, follow the progress of the runs](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md).
+- [S-F5-01, progress report](../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md).
+- [Repository layout](../../../docs/specs/03-technical/repository-layout.md) (D438).
 - [REQ-T06-02, agents started through the AI coding tool adapter](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md).
 - [I-T06-01, the agent run contract](../../../docs/specs/03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md).
 - [I-T05-01, the AI coding tool adapter interface](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).

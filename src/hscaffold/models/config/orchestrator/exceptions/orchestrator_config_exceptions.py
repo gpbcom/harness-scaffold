@@ -1,0 +1,24 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.models.config.harness_config.exceptions import SEInvalidHarnessConfigException
+
+
+class SEInvalidOrchestratorConfigException(SEInvalidHarnessConfigException):
+    """Base class of every exception raised while validating the orchestrator section of harness.yaml."""
+
+
+class SEOrchestratorConfigInvalidMaxAgents(SEInvalidOrchestratorConfigException):
+    """Raised when the ``orchestrator.max-agents`` of harness.yaml is invalid."""
+
+
+class SEOrchestratorConfigInvalidMaxCpuPercent(SEInvalidOrchestratorConfigException):
+    """Raised when the ``orchestrator.max-cpu-percent`` of harness.yaml is invalid."""
+
+
+class SEOrchestratorConfigInvalidMaxMemoryPercent(SEInvalidOrchestratorConfigException):
+    """Raised when the ``orchestrator.max-memory-percent`` of harness.yaml is invalid."""
+
+
+class SEOrchestratorConfigInvalidReportInterval(SEInvalidOrchestratorConfigException):
+    """Raised when the ``orchestrator.report-interval-s`` of harness.yaml is invalid."""

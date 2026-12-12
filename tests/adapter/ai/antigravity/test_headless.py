@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import shutil
 import sys
 from pathlib import Path
@@ -80,7 +81,7 @@ class TestAntigravityAdapterHeadless:
         assert raised.value.adapter_id == "antigravity"
 
     def test_a_missing_executable_is_reported_as_not_installed(self, missing_executable: str) -> None:
-        availability = AntigravityAdapter(executable=missing_executable).check_available()
+        availability = asyncio.run(AntigravityAdapter(executable=missing_executable).check_available())
 
         assert availability.installed is False
 
@@ -88,7 +89,7 @@ class TestAntigravityAdapterHeadless:
     def test_an_installed_executable_is_available_with_its_version(self, tmp_path: Path) -> None:
         executable = a_stand_in(tmp_path, 'echo "agy 1.2.3"')
 
-        availability = AntigravityAdapter(executable=executable).check_available()
+        availability = asyncio.run(AntigravityAdapter(executable=executable).check_available())
 
         assert availability.installed is True
         assert availability.version == "agy 1.2.3"
@@ -98,6 +99,6 @@ class TestAntigravityAdapterHeadless:
     def test_a_failing_version_command_gives_no_version(self, tmp_path: Path) -> None:
         executable = a_stand_in(tmp_path, "exit 1")
 
-        availability = AntigravityAdapter(executable=executable).check_available()
+        availability = asyncio.run(AntigravityAdapter(executable=executable).check_available())
 
         assert availability.version is None

@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+import subprocess
+
+
+class Probe:
+    """A probe that runs a tool."""
+
+    def version(self) -> str:
+        """Read the version of the tool."""
+        return subprocess.run(["tool", "--version"], capture_output=True, text=True, check=False).stdout

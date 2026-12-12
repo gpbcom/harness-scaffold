@@ -40,6 +40,8 @@ class HandoffFile:
     Notes:
         - **Nothing here commits.** The patch holds only the changes of the worktree since its base tree.
         - The patch is written as bytes, the record through a temporary file and a rename.
+        - Every method that reads the Git directory is a coroutine, because each Git call is one ``GitCommand``
+          awaited through ``GitProcess``: ``folder()``, ``patch_path()`` and ``record_path()`` included.
     """
 
     ENGINE_FOLDER: ClassVar[str] = "hscaffold"
@@ -89,18 +91,17 @@ class HandoffFile:
     # Publicly Exposed Methods #
     ############################
 
-    @property
-    def folder(self) -> Path:
+    async def folder(self) -> Path:
         """Return the folder of the ticket's pending hand-offs.
 
         Returns:
             Path: The common Git directory, then the engine folder, the ticket and the pending folder.
         """
-        common = self.git.call(["rev-parse", "--git-common-dir"], self.checkout).strip()
+        common = (await self.git.call(["rev-parse", "--git-common-dir"], self.checkout)).strip()
         self.logger.debug("The common Git directory of %s is %s.", self.checkout, common)
         return (self.checkout / common).resolve() / self.ENGINE_FOLDER / self.ticket / self.PENDING_FOLDER
 
-    def patch_path(self, task: str) -> Path:
+    async def patch_path(self, task: str) -> Path:
         """Return the path of a task's patch.
 
         Args:
@@ -109,9 +110,9 @@ class HandoffFile:
         Returns:
             Path: The patch file.
         """
-        return self.folder / f"{task}.patch"
+        return (await self.folder()) / f"{task}.patch"
 
-    def record_path(self, task: str) -> Path:
+    async def record_path(self, task: str) -> Path:
         """Return the path of a task's record.
 
         Args:
@@ -120,9 +121,9 @@ class HandoffFile:
         Returns:
             Path: The JSON record.
         """
-        return self.folder / f"{task}.json"
+        return (await self.folder()) / f"{task}.json"
 
-    def save(
+    async def save(
         self,
         worktree: Worktree,
         status: HandoffStatus,
@@ -143,7 +144,7 @@ class HandoffFile:
         Raises:
             SEHandoffCommittedError: If the HEAD of the worktree moved from its start commit.
         """
-        head = self.git.call(["rev-parse", "HEAD"], worktree.path).strip()
+        head = (await self.git.call(["rev-parse", "HEAD"], worktree.path)).strip()
         if head != worktree.start_commit:
             self.logger.error("The HEAD of %s moved from %s to %s.", worktree.path, worktree.start_commit, head)
             raise SEHandoffCommittedError(
@@ -152,10 +153,10 @@ class HandoffFile:
                 self.COMMITTED_ACTION,
             )
         self.logger.debug("Staging the worktree of task %s.", worktree.task)
-        self.git.call(["add", "-A"], worktree.path)
-        tree = self.git.call(["write-tree"], worktree.path).strip()
-        patch = self.git.call_bytes(["diff", "--binary", "--full-index", worktree.base_tree, tree], worktree.path)
-        names = self.git.call_bytes(["diff", "--name-only", "-z", worktree.base_tree, tree], worktree.path)
+        await self.git.call(["add", "-A"], worktree.path)
+        tree = (await self.git.call(["write-tree"], worktree.path)).strip()
+        patch = await self.git.call_bytes(["diff", "--binary", "--full-index", worktree.base_tree, tree], worktree.path)
+        names = await self.git.call_bytes(["diff", "--name-only", "-z", worktree.base_tree, tree], worktree.path)
         files = sorted(name.decode("utf-8", errors="surrogateescape") for name in names.split(b"\0") if name)
         handoff = Handoff(
             task=worktree.task,
@@ -166,14 +167,14 @@ class HandoffFile:
             blocked_by=blocked_by or [],
             assumptions=assumptions or [],
         )
-        folder = self.folder
+        folder = await self.folder()
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{worktree.task}.patch").write_bytes(patch)
         self._write_record(folder / f"{worktree.task}.json", handoff.model_dump_json())
         self.logger.info("Saved the hand-off of task %s with %d files.", worktree.task, len(files))
         return handoff
 
-    def load(self, task: str) -> Handoff:
+    async def load(self, task: str) -> Handoff:
         """Read a task's hand-off record.
 
         Args:
@@ -186,7 +187,7 @@ class HandoffFile:
             SEHandoffMissingError: If no record exists for the task.
             SEHandoffUnreadableError: If the record is not valid JSON or not a valid hand-off.
         """
-        path = self.record_path(task)
+        path = await self.record_path(task)
         try:
             text = path.read_text(encoding="utf-8")
         except FileNotFoundError as error:
@@ -207,12 +208,13 @@ class HandoffFile:
         self.logger.debug("Loaded the hand-off of task %s.", task)
         return handoff
 
-    def remove(self, task: str) -> None:
+    async def remove(self, task: str) -> None:
         """Delete the patch and the record of a task, whatever is already absent.
 
         Args:
             task (str): The identifier of the task.
         """
-        self.patch_path(task).unlink(missing_ok=True)
-        self.record_path(task).unlink(missing_ok=True)
+        folder = await self.folder()
+        (folder / f"{task}.patch").unlink(missing_ok=True)
+        (folder / f"{task}.json").unlink(missing_ok=True)
         self.logger.info("Removed the hand-off of task %s.", task)

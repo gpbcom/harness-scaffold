@@ -100,54 +100,6 @@ class Doctor(LifecycleFlow):
             self.logger.warning("The %s cannot be used: %s.", self.CONFIG_FILE, type(error).__name__)
             return None, error.cause, error.action
 
-    def _tool_checks(self, config: HarnessConfig, scope: AiToolScope, manifest: Manifest) -> List[DoctorCheck]:
-        """Check the adapters of one scope.
-
-        Args:
-            config (HarnessConfig): The configuration.
-            scope (AiToolScope): The scope.
-            manifest (Manifest): The manifest of the scope.
-
-        Returns:
-            List[DoctorCheck]: The lines of the adapters.
-        """
-        section = self.SECTIONS[scope]
-        try:
-            adapters = self.toolset.adapters(config, scope, self.scope)
-        except SERegistryError as error:
-            self.logger.warning("The adapters of the %s scope cannot be loaded: %s.", scope.value, type(error).__name__)
-            subjects = ", ".join(entry.id.value for entry in config.ai_tools if entry.scope == scope)
-            return [
-                DoctorCheck(
-                    section=section,
-                    status=CheckStatus.FAIL,
-                    subject=subjects or "ai-tools",
-                    detail=error.cause,
-                    fix=error.action,
-                )
-            ]
-        checks: List[DoctorCheck] = []
-        for adapter in adapters:
-            availability = adapter.check_available()
-            count = len([entry for entry in manifest.files if entry.tool == adapter.ID])
-            if availability.installed:
-                detail = f"installed {availability.version or 'version unknown'}, {count} managed files"
-                checks.append(DoctorCheck(section=section, status=CheckStatus.OK, subject=adapter.ID, detail=detail))
-            else:
-                checks.append(
-                    DoctorCheck(
-                        section=section,
-                        status=CheckStatus.WARN,
-                        subject=adapter.ID,
-                        detail="not installed on this machine",
-                    )
-                )
-            for lack in adapter.lacks():
-                checks.append(
-                    DoctorCheck(section=section, status=CheckStatus.WARN, subject=adapter.ID, detail=lack.message)
-                )
-        return checks
-
     def _override_checks(self, scope: AiToolScope, manifest: Manifest) -> List[DoctorCheck]:
         """Check the overrides folder of one scope.
 
@@ -223,11 +175,59 @@ class Doctor(LifecycleFlow):
             for path in common
         ]
 
+    async def _tool_checks(self, config: HarnessConfig, scope: AiToolScope, manifest: Manifest) -> List[DoctorCheck]:
+        """Check the adapters of one scope.
+
+        Args:
+            config (HarnessConfig): The configuration.
+            scope (AiToolScope): The scope.
+            manifest (Manifest): The manifest of the scope.
+
+        Returns:
+            List[DoctorCheck]: The lines of the adapters.
+        """
+        section = self.SECTIONS[scope]
+        try:
+            adapters = self.toolset.adapters(config, scope, self.scope)
+        except SERegistryError as error:
+            self.logger.warning("The adapters of the %s scope cannot be loaded: %s.", scope.value, type(error).__name__)
+            subjects = ", ".join(entry.id.value for entry in config.ai_tools if entry.scope == scope)
+            return [
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.FAIL,
+                    subject=subjects or "ai-tools",
+                    detail=error.cause,
+                    fix=error.action,
+                )
+            ]
+        checks: List[DoctorCheck] = []
+        for adapter in adapters:
+            availability = await adapter.check_available()
+            count = len([entry for entry in manifest.files if entry.tool == adapter.ID])
+            if availability.installed:
+                detail = f"installed {availability.version or 'version unknown'}, {count} managed files"
+                checks.append(DoctorCheck(section=section, status=CheckStatus.OK, subject=adapter.ID, detail=detail))
+            else:
+                checks.append(
+                    DoctorCheck(
+                        section=section,
+                        status=CheckStatus.WARN,
+                        subject=adapter.ID,
+                        detail="not installed on this machine",
+                    )
+                )
+            for lack in adapter.lacks():
+                checks.append(
+                    DoctorCheck(section=section, status=CheckStatus.WARN, subject=adapter.ID, detail=lack.message)
+                )
+        return checks
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def diagnose(self) -> Diagnostic:
+    async def diagnose(self) -> Diagnostic:
         """Examine the installation and build the diagnostic.
 
         Returns:
@@ -268,7 +268,7 @@ class Doctor(LifecycleFlow):
         if not self.drift_only:
             for scope, manifest in installed.items():
                 if config is not None:
-                    checks.extend(self._tool_checks(config, scope, manifest))
+                    checks.extend(await self._tool_checks(config, scope, manifest))
                 checks.extend(self._override_checks(scope, manifest))
         for scope, manifest in installed.items():
             checks.extend(self._drift_checks(self.roots.of(scope), manifest))
@@ -283,13 +283,13 @@ class Doctor(LifecycleFlow):
             usage_fix=usage_fix,
         )
 
-    def doctor(self) -> ExitCode:
+    async def doctor(self) -> ExitCode:
         """Diagnose the installation and print the report.
 
         Returns:
             ExitCode: The exit code of the diagnostic.
         """
-        diagnostic = self.diagnose()
+        diagnostic = await self.diagnose()
         DiagnosticPrinter(self.console).display(diagnostic)
         self.logger.info("Doctor ended with exit code %d.", int(diagnostic.exit_code))
         return diagnostic.exit_code

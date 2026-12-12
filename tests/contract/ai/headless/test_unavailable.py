@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Dict
 
@@ -14,8 +15,8 @@ from hscaffold.model.config.ai.tool.enums import AiToolScope
 from hscaffold.model.config.harness.config.config import HarnessConfig
 from hscaffold.model.run.agent.enums import AgentKind
 from hscaffold.orchestrator.run.agent.exception import SEAgentUnavailable
+from hscaffold.orchestrator.run.agent.factory.factory import AgentRunFactory
 from hscaffold.orchestrator.run.agent.request import AgentRunRequestBuilder
-from hscaffold.orchestrator.run.agent.run import AgentRunner
 
 
 class TestHeadlessUnavailable:
@@ -27,7 +28,7 @@ class TestHeadlessUnavailable:
         request = AgentRunRequestBuilder().build("K01", AgentKind.IMPLEMENTER, "Do the work.", str(worktree_folder), 60)
 
         with pytest.raises(SEAgentUnavailable) as raised:
-            AgentRunner(missing_adapter).run_agent(request)
+            asyncio.run(AgentRunFactory(missing_adapter, request).create().execute())
 
         assert tool_case["display"] in str(raised.value)
         assert f"Install {tool_case['display']} and sign in." in str(raised.value)

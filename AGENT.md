@@ -30,8 +30,7 @@ engine's interfaces, and never another pack or adapter.
 
 **One class and one file per entity:** every operation on one entity (read, validate, write...) is a method of one
 class in one file, never a loader beside a writer or a reader beside a saver: `HarnessConfigFile` reads and writes
-`harness.yaml`, and `Theme` holds the icons and the colours. A source file's several test classes still share a folder
-of its name (see "Tests" below).
+`harness.yaml`. A source file's several test classes still share a folder of its name.
 
 **Entity folders:** the feature folder is the first folder below `src/hscaffold/`, the second below `model/`,
 `module/` and `pack/`, the third below `adapter/`. Its own files are about no entity; a folder below it is one,
@@ -40,7 +39,7 @@ its parts in sub-folders (`manifest/entry/`).
 **Folder names:** every folder is one singular word; several words nest (`git/host`), runs go under `run/`.
 
 **File names:** a Python file's name never starts with the name of a folder it sits in, nor with its singular:
-`spec/init.py`, never `spec_init.py`, and `doctor/diagnostic.py`, never `doctor_diagnostic.py`. A file named exactly
+`spec/init.py`, never `spec_init.py`. A file named exactly
 like its entity (`folder/folder.py`) is fine. This reverses D580's file names below. Exempt: `<model>_exceptions.py`,
 `<domain>_errors.py`, `__init__.py`, `conftest.py`, `helpers.py`, `enums.py`, `tests/harness/` and `tests/ci/`.
 
@@ -52,8 +51,8 @@ exceptions that fit no grouped file, in `src/hscaffold/exception/base_exceptions
 
 **The convention tests and their broken fixtures** are in `tests/convention/`, and run with
 `uv run pytest tests/convention -n 2`. Each rule's scanner in `tests/convention/scanner/` reads every Python file of
-`src/hscaffold/` and `tests/`, so a new package is covered unchanged. Its broken fixture, `*.py.txt` files copied into a
-temporary tree as `.py` so that no tool reads them as code, fails it exactly once and names the file.
+`src/hscaffold/` and `tests/`, so a new package is covered unchanged. Its broken fixture (`*.py.txt` files, copied as `.py` into a
+temporary tree) fails it exactly once and names the file.
 `tests/convention/fixtures/clean/` and a new empty package pass every rule.
 
 | Rule | What it enforces | Scanner, in `tests/convention/` | Broken fixture, in `tests/convention/` |
@@ -101,7 +100,8 @@ temporary tree as `.py` so that no tool reads them as code, fails it exactly onc
 | `silent-function` | Logging: every function of several statements logs, but the exempt kinds | `scanner/log/silent_function.py` | `fixtures/silent-function/` |
 | `runnable-lifecycle` | Lifecycle: a class that runs subclasses `Runnable` or `AsyncRunnable`, no `start` or `stop` | `scanner/lifecycle/runnable.py` | `fixtures/runnable-lifecycle/` |
 | `task-node` | File shape: a task graph node works in `async def __call__`, never `run` | `scanner/lifecycle/task_node.py` | `fixtures/task-node/` |
-| `runnable-factory` | Lifecycle: a runnable is built only in `factories/` | `scanner/lifecycle/runnable_factory.py` | `fixtures/runnable-factory/` |
+| `runnable-factory` | Lifecycle: a runnable is built only in `factory/` | `scanner/lifecycle/runnable_factory.py` | `fixtures/runnable-factory/` |
+| `process-runnable` | Lifecycle: only an `AsyncRunnable`, one per run, starts a process | `scanner/lifecycle/process.py` | `fixtures/process-runnable/` |
 | `command-line-library` | Typer only in `src/hscaffold/command/`, never `argparse` | `scanner/command/line_library.py` | `fixtures/command-line-library/` |
 | `sys-argv` | nothing reads `sys.argv`, Typer's entry does | `scanner/command/argv.py` | `fixtures/sys-argv/` |
 | `command-logic` | a command class holds no logic and calls a module | `scanner/command/logic.py` | `fixtures/command-logic/` |

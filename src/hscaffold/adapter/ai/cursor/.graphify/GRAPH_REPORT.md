@@ -1,13 +1,18 @@
 # Graph Report - cursor
 
 ## Corpus Check
-- 8 files · ~1,491 words
+- 8 files · ~1,492 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
 - 51 nodes · 48 edges · 10 communities (1 shown, 9 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `95529a80`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - CursorOutputReader
@@ -21,8 +26,8 @@
 4. `The adapter of Cursor, which says what to write and where, and writes nothing…` - 1 edges
 5. `Create the adapter. Args: executable (Optional[str]): The executable to run,…` - 1 edges
 6. `Give the path of one file below the root of its scope. Args: kind (FileKind):…` - 1 edges
-7. `Give no version, as no argument of the command line is written while Q9 is…` - 1 edges
-8. `Build the command of one headless run, ``grok -p`` with the prompt on stdin.…` - 1 edges
+7. `Build the command of one headless run, ``grok -p`` with the prompt on stdin.…` - 1 edges
+8. `Give no version, as no argument of the command line is written while Q9 is…` - 1 edges
 9. `Read what Cursor's command-line agent printed into an agent output. Attributes:…` - 1 edges
 10. `Create the reader. Args: logger (Optional[Logger]): The logger to use, or None…` - 1 edges
 

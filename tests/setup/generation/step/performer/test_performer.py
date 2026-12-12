@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import io
 import json
 from pathlib import Path
@@ -56,7 +57,7 @@ class TestStepPerformer:
         return [entry["path"] for entry in manifest["files"]]
 
     def test_git_init_on_an_empty_folder_creates_the_repository(self, performer: StepPerformer, project: Path) -> None:
-        reason: Optional[str] = performer.perform(a_step("git-init", "Initialise Git", 1), project)
+        reason: Optional[str] = asyncio.run(performer.perform(a_step("git-init", "Initialise Git", 1), project))
 
         assert reason is None
         assert (project / ".git").is_dir()
@@ -64,7 +65,7 @@ class TestStepPerformer:
     def test_the_skeleton_step_writes_the_pack_files_and_lists_them(
         self, performer: StepPerformer, project: Path
     ) -> None:
-        reason = performer.perform(a_step("skeleton:python", "Write the Python skeleton", 2), project)
+        reason = asyncio.run(performer.perform(a_step("skeleton:python", "Write the Python skeleton", 2), project))
 
         listed = self.listed(project)
         assert reason is None
@@ -73,7 +74,7 @@ class TestStepPerformer:
         assert all((project / path).is_file() for path in listed)
 
     def test_the_harness_step_writes_claude_md_and_lists_it(self, performer: StepPerformer, project: Path) -> None:
-        reason = performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project)
+        reason = asyncio.run(performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project))
 
         assert reason is None
         assert (project / "CLAUDE.md").is_file()
@@ -92,19 +93,19 @@ class TestStepPerformer:
     ) -> None:
         step = a_step(step_id, "Not built yet", 4)
 
-        assert performer.perform(step, project) == reason
+        assert asyncio.run(performer.perform(step, project)) == reason
         assert performer.skipped == [("Not built yet", reason)]
 
     def test_the_verify_step_after_the_others_sets_the_diagnostic(
         self, performer: StepPerformer, project: Path
     ) -> None:
-        performer.perform(a_step("git-init", "Initialise Git", 1), project)
-        performer.perform(a_step("skeleton:python", "Write the Python skeleton", 2), project)
-        performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project)
-        performer.perform(a_step("module:tickets", "Add the tickets module", 4), project)
-        performer.perform(a_step("ci:github", "Add the GitHub CI", 5), project)
+        asyncio.run(performer.perform(a_step("git-init", "Initialise Git", 1), project))
+        asyncio.run(performer.perform(a_step("skeleton:python", "Write the Python skeleton", 2), project))
+        asyncio.run(performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project))
+        asyncio.run(performer.perform(a_step("module:tickets", "Add the tickets module", 4), project))
+        asyncio.run(performer.perform(a_step("ci:github", "Add the GitHub CI", 5), project))
 
-        reason = performer.perform(a_step("verify", "Verify the setup", 6), project)
+        reason = asyncio.run(performer.perform(a_step("verify", "Verify the setup", 6), project))
 
         assert reason is None
         assert performer.diagnostic is not None
@@ -116,15 +117,15 @@ class TestStepPerformer:
         (project / "CLAUDE.md").write_bytes(b"mine\n")
 
         with pytest.raises(SEStepWriterUnmanagedFile):
-            performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project)
+            asyncio.run(performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project))
 
         assert (project / "CLAUDE.md").read_bytes() == b"mine\n"
 
     def test_the_plain_output_has_a_start_and_an_end_line_per_step(
         self, performer: StepPerformer, project: Path, output: io.StringIO
     ) -> None:
-        performer.perform(a_step("git-init", "Initialise Git", 1), project)
-        performer.perform(a_step("module:tickets", "Add the tickets module", 2), project)
+        asyncio.run(performer.perform(a_step("git-init", "Initialise Git", 1), project))
+        asyncio.run(performer.perform(a_step("module:tickets", "Add the tickets module", 2), project))
 
         text = output.getvalue()
         for title, state in (("Initialise Git", "done"), ("Add the tickets module", "skipped")):
@@ -140,6 +141,6 @@ class TestStepPerformer:
         (project / "CLAUDE.md").write_bytes(b"mine\n")
 
         with pytest.raises(SEStepWriterUnmanagedFile):
-            performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project)
+            asyncio.run(performer.perform(a_step("harness:claude-code:project", HARNESS_TITLE, 3), project))
 
         assert "failed" in output.getvalue().lower()

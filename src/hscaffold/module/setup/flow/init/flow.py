@@ -152,7 +152,7 @@ class InitFlow:
             case SummaryStep.PROJECT_MANAGEMENT:
                 return ManagementToolStep(self.console, self.registry)
             case SummaryStep.AI_TOOLS:
-                return AiToolStep(self.console, self.registry)
+                return AiToolStep(self.console, self.registry, self.wizard.availability)
             case SummaryStep.MODULES:
                 return ModuleStep(self.console, self.built_modules)
 
@@ -180,13 +180,13 @@ class InitFlow:
                     self.logger.info("The summary was answered.")
                     return choice
 
-    def init(self) -> ExitCode:
+    async def init(self) -> ExitCode:
         """Run the wizard, the summary and its confirmation, then the generation.
 
         Returns:
             ExitCode: ``SUCCESS``, ``FAILURE`` when the verification found problems, or ``CANCELLED``.
         """
-        code = self.wizard.init()
+        code = await self.wizard.init()
         if code != ExitCode.SUCCESS:
             return code
         choice = SummaryChoice.NO
@@ -211,7 +211,7 @@ class InitFlow:
             clock=self.clock,
         )
         try:
-            result = generation.generate()
+            result = await generation.generate()
         except KeyboardInterrupt:
             self.logger.warning("The generation was stopped.")
             self.console.line(LineKind.INFORMATION, SetupInterruption.STOPPED_LINE)

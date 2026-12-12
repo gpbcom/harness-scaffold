@@ -152,6 +152,11 @@ the drift check, and returns a `Diagnostic` of checks. It writes nothing. Its ch
 the global scope, the drift, and the files that both scopes manage (the project file wins). An orphan override and a
 hand-edited file are failures, a missing adapter on the machine is a warning.
 
+`diagnose()` and `doctor()` are coroutines, unlike the public methods of `Upgrade` and `Uninstall`: the check of each
+adapter awaits its `check_available()`, which reads the tool's version through a `ToolVersionProbe`, an
+`AsyncRunnable` of [`adapter/ai/version/`](../../adapter/ai/version/probe.py). The `doctor` command runs them with
+`asyncio.run`.
+
 [`DiagnosticPrinter`](doctor/diagnostic.py) writes that diagnostic as the report in `display(diagnostic)`,
 section by section, with the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import io
 import json
@@ -63,7 +64,7 @@ class TestSetupGeneration:
 
     def test_a_confirmed_summary_generates_the_project(self, roots: ScopeRoots, output: io.StringIO) -> None:
         self.write_config(roots)
-        code = self.generation(roots, output).generate()
+        code = asyncio.run(self.generation(roots, output).generate())
         assert code == ExitCode.SUCCESS
         project = roots.project
         assert (project / ".git").exists()
@@ -73,7 +74,7 @@ class TestSetupGeneration:
 
     def test_the_manifest_lists_every_written_file_with_its_hash(self, roots: ScopeRoots, output: io.StringIO) -> None:
         self.write_config(roots)
-        self.generation(roots, output).generate()
+        asyncio.run(self.generation(roots, output).generate())
         manifest = json.loads((roots.project / ".hscaffold" / "manifest.json").read_text(encoding="utf-8"))
         entries = {entry["path"]: entry["hash"] for entry in manifest["files"]}
         assert "CLAUDE.md" in entries
@@ -86,7 +87,7 @@ class TestSetupGeneration:
         self, roots: ScopeRoots, output: io.StringIO
     ) -> None:
         config = self.write_config(roots)
-        self.generation(roots, output).generate()
+        asyncio.run(self.generation(roots, output).generate())
         text = output.getvalue()
         lines = [line for line in text.splitlines() if line.strip()]
         assert "\x1b" not in text
@@ -101,14 +102,14 @@ class TestSetupGeneration:
         self, roots: ScopeRoots, output: io.StringIO
     ) -> None:
         self.write_config(roots, CONFIG_TEXT.replace("tool: none", "tool: github-projects"))
-        code = self.generation(roots, output).generate()
+        code = asyncio.run(self.generation(roots, output).generate())
         assert code == ExitCode.SUCCESS
         assert "github-projects: adapter not available yet." in output.getvalue()
 
     def test_a_missing_harness_file_raises_and_writes_nothing(self, roots: ScopeRoots, output: io.StringIO) -> None:
         roots.project.mkdir(parents=True)
         with pytest.raises(SEHarnessFileMissing):
-            self.generation(roots, output).generate()
+            asyncio.run(self.generation(roots, output).generate())
         assert list(roots.project.iterdir()) == []
         assert output.getvalue() == ""
 
@@ -119,7 +120,7 @@ class TestSetupGeneration:
         existing = roots.project / "CLAUDE.md"
         existing.write_bytes(b"my own notes\n")
         with pytest.raises(SESetupSequenceStepFailed):
-            self.generation(roots, output).generate()
+            asyncio.run(self.generation(roots, output).generate())
         state = SetupStateFile().read(roots.project)
         assert state is not None
         by_id = {step.id: step for step in state.ordered_steps()}
@@ -139,7 +140,7 @@ class TestSetupGeneration:
         orphan = roots.project / OverrideFolder.DEFAULT_FOLDER / "orphan.md"
         orphan.parent.mkdir(parents=True)
         orphan.write_text("nothing targets this\n", encoding="utf-8")
-        code = self.generation(roots, output).generate()
+        code = asyncio.run(self.generation(roots, output).generate())
         assert code == ExitCode.FAILURE
         assert "Setup finished with problems" in output.getvalue()
         assert (roots.project / "CLAUDE.md").is_file()

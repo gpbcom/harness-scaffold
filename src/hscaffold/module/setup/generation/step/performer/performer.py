@@ -16,16 +16,15 @@ from hscaffold.model.setup.step.step import SetupStep
 from hscaffold.module.lifecycle.toolset.toolset import Toolset
 from hscaffold.module.setup.check.verification.verification import SetupVerification
 from hscaffold.module.setup.generation.pack.set import PackSet
-from hscaffold.module.setup.generation.repository.init import RepositoryInit
+from hscaffold.module.setup.generation.repository.factory.factory import RepositoryInitFactory
 from hscaffold.module.setup.generation.step.render.render import StepRender
-from hscaffold.module.setup.generation.step.runner.runner import SetupStepRunner
 from hscaffold.module.setup.generation.step.writer.writer import StepWriter
 from hscaffold.terminal.progress.enums import StepState
 from hscaffold.terminal.progress.progress import ProgressTracker
 
 
-class StepPerformer(SetupStepRunner):
-    """Perform each step of the generation by its kind, with a progress bar.
+class StepPerformer:
+    """Perform each step of the generation by its kind, with a progress bar, keeping the state the steps share.
 
     Attributes:
         MODULE_UNAVAILABLE (str): The reason a module step is skipped.
@@ -38,7 +37,6 @@ class StepPerformer(SetupStepRunner):
         toolset (Toolset): The AI tool adapters.
         render (StepRender): Renders the files of a step.
         writer (StepWriter): Writes the files of a step and lists them in the manifest.
-        repository (RepositoryInit): Initialises the Git repository.
         verification (SetupVerification): Verifies the generated project.
         written (int): The number of files written so far.
         skipped (List[Tuple[str, str]]): The title and the reason of each step skipped.
@@ -47,6 +45,9 @@ class StepPerformer(SetupStepRunner):
 
     Notes:
         - The bar advances once per file written.
+        - Each step is run by a ``PerformedStep``, which awaits ``perform``: the performer is no runnable, it is the
+          service every run of one generation shares.
+        - ``git init`` runs through a ``RepositoryInit`` built by its factory, one per step.
         - **``KeyboardInterrupt`` is not caught**: an interrupted step stays running for the next run.
     """
 
@@ -82,7 +83,6 @@ class StepPerformer(SetupStepRunner):
         self.toolset = toolset if toolset else Toolset()
         self.render = StepRender(self.toolset)
         self.writer = StepWriter(engine_version)
-        self.repository = RepositoryInit()
         self.verification = SetupVerification(roots, engine_version, self.toolset)
         self.written = 0
         self.skipped: List[Tuple[str, str]] = []
@@ -131,13 +131,7 @@ class StepPerformer(SetupStepRunner):
         files = self.render.harness(self.config, adapter, scope, root)
         self.writer.write(root, scope, files, self._on_file)
 
-    def _verify(self) -> None:
-        """Verify the generated project and keep the diagnostic."""
-        self.logger.debug("Verifying the generated project.")
-        self.diagnostic = self.verification.verify()
-        self.verification.check(self.diagnostic)
-
-    def _dispatch(self, step: SetupStep, project_root: Path) -> Optional[str]:
+    async def _dispatch(self, step: SetupStep, project_root: Path) -> Optional[str]:
         """Do the work of a step by its kind.
 
         Args:
@@ -152,7 +146,9 @@ class StepPerformer(SetupStepRunner):
         reason: Optional[str] = None
         match step.kind:
             case SetupStepKind.GIT_INIT:
-                reason = self.repository.initialise(project_root)
+                repository = RepositoryInitFactory(project_root).create()
+                await repository.execute()
+                reason = repository.reason
             case SetupStepKind.SKELETON:
                 self._skeleton(name, project_root)
             case SetupStepKind.MODULE:
@@ -162,14 +158,20 @@ class StepPerformer(SetupStepRunner):
             case SetupStepKind.CI:
                 reason = self.ADAPTER_UNAVAILABLE
             case SetupStepKind.VERIFY:
-                self._verify()
+                await self._verify()
         return reason
+
+    async def _verify(self) -> None:
+        """Verify the generated project and keep the diagnostic."""
+        self.logger.debug("Verifying the generated project.")
+        self.diagnostic = await self.verification.verify()
+        self.verification.check(self.diagnostic)
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def perform(self, step: SetupStep, project_root: Path) -> Optional[str]:
+    async def perform(self, step: SetupStep, project_root: Path) -> Optional[str]:
         """Perform one step and show its progress.
 
         Args:
@@ -184,7 +186,7 @@ class StepPerformer(SetupStepRunner):
         """
         self.tracker.begin_step(step.title, len(step.files) or None, "files")
         try:
-            reason = self._dispatch(step, project_root)
+            reason = await self._dispatch(step, project_root)
         except SEException as error:
             self.tracker.end_step(StepState.FAILED, error.cause)
             self.logger.error("Step %s failed: %s", step.id, type(error).__name__)

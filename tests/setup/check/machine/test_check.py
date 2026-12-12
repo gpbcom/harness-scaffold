@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import os
 import sys
 from pathlib import Path
@@ -28,7 +29,7 @@ def snapshot(folder: Path) -> List[str]:
 
 
 def checked(folder: Path, environment: Optional[Dict[str, str]] = None, interactive: bool = True) -> List[CheckResult]:
-    return MachineCheck(folder, TtyProbe(interactive=interactive), environment=environment).check()
+    return asyncio.run(MachineCheck(folder, TtyProbe(interactive=interactive), environment=environment).check())
 
 
 def by_name(results: List[CheckResult], name: str) -> CheckResult:
@@ -94,12 +95,12 @@ class TestMachineCheck:
 
     def test_require_returns_when_nothing_required_failed(self, tmp_path: Path) -> None:
         check = MachineCheck(tmp_path, TtyProbe())
-        check.require(check.check())
+        check.require(asyncio.run(check.check()))
 
     def test_require_raises_when_git_is_missing(self, tmp_path: Path) -> None:
         check = MachineCheck(tmp_path, TtyProbe(), environment={"PATH": ""})
         with pytest.raises(SESetupGitMissingError) as caught:
-            check.require(check.check())
+            check.require(asyncio.run(check.check()))
         assert caught.value.cause == "Git was not found."
         assert caught.value.action == "Install Git, then run `hscaffold init` again."
 
@@ -111,7 +112,7 @@ class TestMachineCheck:
         try:
             check = MachineCheck(folder, TtyProbe())
             with pytest.raises(SESetupFolderUnwritableError) as caught:
-                check.require(check.check())
+                check.require(asyncio.run(check.check()))
             assert str(folder) in caught.value.cause
         finally:
             folder.chmod(0o700)

@@ -20,6 +20,7 @@ from hscaffold.module.setup.exception import (
     SESetupNoAiToolError,
     SESetupNoPackError,
     SESetupNoTerminalError,
+    SESetupStepUnboundError,
     SESetupToolchainUnknownError,
 )
 
@@ -33,6 +34,7 @@ CASES: List[Tuple[Type[SESetupError], ExitCode]] = [
     (SESetupNoAiToolError, ExitCode.FAILURE),
     (SESetupNoPackError, ExitCode.FAILURE),
     (SESetupNoTerminalError, ExitCode.USAGE),
+    (SESetupStepUnboundError, ExitCode.FAILURE),
     (SESetupToolchainUnknownError, ExitCode.USAGE),
 ]
 NAMES: List[str] = [error_class.__name__ for error_class, _ in CASES]

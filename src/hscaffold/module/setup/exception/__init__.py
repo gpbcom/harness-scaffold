@@ -19,6 +19,7 @@ from hscaffold.module.setup.exception.setup_errors import (
     SESetupNoAiToolError,
     SESetupNoPackError,
     SESetupNoTerminalError,
+    SESetupStepUnboundError,
     SESetupToolchainUnknownError,
 )
 
@@ -39,5 +40,6 @@ __all__ = [
     "SESetupNoAiToolError",
     "SESetupNoPackError",
     "SESetupNoTerminalError",
+    "SESetupStepUnboundError",
     "SESetupToolchainUnknownError",
 ]

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 import stat
 import sys
@@ -167,21 +168,23 @@ class TestAiToolAdapter:
         assert StubAiToolAdapter().capability_gaps() == []
 
     def test_a_missing_executable_is_reported_without_an_exception(self, missing_executable: str) -> None:
-        availability = StubAiToolAdapter(executable=missing_executable).check_available()
+        availability = asyncio.run(StubAiToolAdapter(executable=missing_executable).check_available())
 
         assert availability.installed is False
         assert availability.headless is False
         assert availability.version is None
 
     def test_a_present_executable_is_reported_with_its_version_and_headless(self, stand_in_executable: str) -> None:
-        availability = StubAiToolAdapter(executable=stand_in_executable).check_available()
+        availability = asyncio.run(StubAiToolAdapter(executable=stand_in_executable).check_available())
 
         assert availability.installed is True
         assert availability.version == "1.2.3"
         assert availability.headless is True
 
     def test_a_version_that_cannot_be_read_gives_no_version(self, stand_in_executable: str) -> None:
-        availability = StubAiToolAdapter(executable=stand_in_executable, version_raises=True).check_available()
+        availability = asyncio.run(
+            StubAiToolAdapter(executable=stand_in_executable, version_raises=True).check_available()
+        )
 
         assert availability.installed is True
         assert availability.version is None
@@ -256,7 +259,7 @@ class TestAiToolAdapter:
     def test_the_version_is_the_first_non_empty_line_of_the_standard_output(self, tmp_path: Path) -> None:
         script = a_version_script(tmp_path, "\n  \ntool 4.5.6\nsecond\n", "error 9.9\n", 0)
 
-        availability = SharedAiToolAdapter(executable=script).check_available()
+        availability = asyncio.run(SharedAiToolAdapter(executable=script).check_available())
 
         assert availability.installed is True
         assert availability.version == "tool 4.5.6"
@@ -264,12 +267,12 @@ class TestAiToolAdapter:
     def test_the_version_comes_from_the_standard_error_when_the_output_is_empty(self, tmp_path: Path) -> None:
         script = a_version_script(tmp_path, "", "\ntool 7.8.9\n", 0)
 
-        assert SharedAiToolAdapter(executable=script).check_available().version == "tool 7.8.9"
+        assert asyncio.run(SharedAiToolAdapter(executable=script).check_available()).version == "tool 7.8.9"
 
     def test_a_version_command_that_fails_gives_no_version(self, tmp_path: Path) -> None:
         script = a_version_script(tmp_path, "tool 1.0.0\n", "", 3)
 
-        availability = SharedAiToolAdapter(executable=script).check_available()
+        availability = asyncio.run(SharedAiToolAdapter(executable=script).check_available())
 
         assert availability.installed is True
         assert availability.version is None
@@ -277,7 +280,7 @@ class TestAiToolAdapter:
     def test_an_empty_output_gives_no_version(self, tmp_path: Path) -> None:
         script = a_version_script(tmp_path, "\n", "  \n", 0)
 
-        availability = SharedAiToolAdapter(executable=script).check_available()
+        availability = asyncio.run(SharedAiToolAdapter(executable=script).check_available())
 
         assert availability.installed is True
         assert availability.version is None

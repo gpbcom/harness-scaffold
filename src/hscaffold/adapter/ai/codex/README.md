@@ -99,9 +99,9 @@ flowchart LR
    that writes nothing, and `workspace-write` when the request asks for the `edit` or `write` tools.
 6. **The output is read back.** `read_output()` hands the JSON Lines to [`CodexOutputReader`](output/output.py),
    which reads the last agent message and the tokens (see below).
-7. **The version is checked.** The base class's `_version()` runs `codex --version`, the option of `VERSION_OPTION`, with
-   the time limit of `VERSION_TIMEOUT_S` seconds that `CodexAdapter` sets to 10, and returns the first non-empty line,
-   or nothing with a warning. The adapter only sets the two constants, as [`ai/README.md`](../README.md) explains.
+7. **The version is checked.** The base class's `_version()` runs `codex --version`, the option of `VERSION_OPTION`,
+   through a `ToolVersionProbe`, with the time limit of `VERSION_TIMEOUT_S` seconds that `CodexAdapter` sets to 10,
+   and returns the first non-empty line, or nothing with a warning. The adapter only sets the two constants, as [`ai/README.md`](../README.md) explains.
 
 ### Headless run
 

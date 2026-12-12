@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+# Standard library imports
+import asyncio
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import Optional
+
+# First-party imports
+from hscaffold.runnable.async_runnable import AsyncRunnable
+
+
+class TicketCheck(AsyncRunnable):
+    """Run the check of one ticket as a process.
+
+    Attributes:
+        folder (Path): The folder the check runs in.
+        exit_code (Optional[int]): The exit code, ``None`` until the check has run.
+        process (Optional[asyncio.subprocess.Process]): The process, ``None`` until it starts.
+        logger (Logger): The logger.
+    """
+
+    def __init__(self, folder: Path, logger: Optional[Logger] = None) -> None:
+        """Remember the folder.
+
+        Args:
+            folder (Path): The folder the check runs in.
+            logger (Optional[Logger]): The logger.
+        """
+        super().__init__()
+        self.folder = folder
+        self.exit_code: Optional[int] = None
+        self.process: Optional[asyncio.subprocess.Process] = None
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    async def initialize(self) -> None:
+        """Check the folder."""
+        self.logger.debug("Checking %s.", self.folder)
+
+    async def run(self) -> None:
+        """Run the check and keep its exit code."""
+        self.process = await asyncio.create_subprocess_exec("git", "status", cwd=self.folder)
+        self.exit_code = await self.process.wait()
+        self.logger.info("The check ended with exit code %d.", self.exit_code)
+
+    async def close(self) -> None:
+        """Forget the process."""
+        self.logger.debug("Closing the check.")
+        self.process = None

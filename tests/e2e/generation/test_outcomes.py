@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import re
 import time
 from pathlib import Path
@@ -33,7 +34,7 @@ class TestOutcomes:
         (scope_roots.project / "CLAUDE.md").write_bytes(UNMANAGED)
         console, _ = plain_console()
         with pytest.raises(SESetupSequenceStepFailed) as raised:
-            SetupGeneration(scope_roots, ENGINE_VERSION, console=console).generate()
+            asyncio.run(SetupGeneration(scope_roots, ENGINE_VERSION, console=console).generate())
         return raised.value
 
     def test_the_plain_output_has_no_escape_code_and_one_line_at_the_start_and_end_of_each_step(
@@ -94,7 +95,7 @@ class TestOutcomes:
         before = tree(scope_roots.project)
         console, stream = plain_console()
         with pytest.raises(SEHarnessFileMissing):
-            SetupGeneration(scope_roots, ENGINE_VERSION, console=console).generate()
+            asyncio.run(SetupGeneration(scope_roots, ENGINE_VERSION, console=console).generate())
         assert tree(scope_roots.project) == before
         assert list(scope_roots.project.iterdir()) == []
         assert stream.getvalue() == ""
@@ -110,5 +111,5 @@ class TestOutcomes:
         write_config(scope_roots.project)
         console, _ = plain_console()
         start = time.monotonic()
-        SetupGeneration(scope_roots, ENGINE_VERSION, console=console).generate()
+        asyncio.run(SetupGeneration(scope_roots, ENGINE_VERSION, console=console).generate())
         assert time.monotonic() - start < 5.0

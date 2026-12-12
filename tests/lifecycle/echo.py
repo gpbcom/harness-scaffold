@@ -53,11 +53,11 @@ class EchoAdapter(AiToolAdapter):
     def _tier_models(self) -> Dict[AgentTier, str]:
         return {AgentTier.STRONG: "echo-big", AgentTier.MID: "echo-mid", AgentTier.LIGHT: "echo-small"}
 
-    def _version(self, executable: str) -> Optional[str]:
-        return "1.0.0"
-
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
         return HeadlessCommand(arguments=[executable, model], working_folder=request.worktree)
+
+    async def _version(self, executable: str) -> Optional[str]:
+        return "1.0.0"
 
     ############################
     # Publicly Exposed Methods #
@@ -83,7 +83,7 @@ class EchoAdapter(AiToolAdapter):
     def forbidden_actions(self) -> List[str]:
         return []
 
-    def check_available(self) -> ToolAvailability:
+    async def check_available(self) -> ToolAvailability:
         if self.availability is not None:
             return self.availability
         return ToolAvailability(installed=True, version="1.0.0", headless=True)

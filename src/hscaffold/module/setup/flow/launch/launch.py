@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import signal
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import Optional
@@ -25,6 +26,10 @@ class SetupLaunch:
     Notes:
         - It is no ``Runnable``: its public method is ``launch``.
         - It exists so that the command class holds no branch.
+        - ``launch`` is awaited by the one ``asyncio.run`` of the command.
+        - **Ctrl+C raises ``KeyboardInterrupt`` where the setup stands**, as before ``asyncio.run``: the handler
+          ``asyncio.run`` installs would only cancel the main task, which a question waiting for its answer and the
+          steps that write files never notice.
     """
 
     def __init__(
@@ -48,10 +53,23 @@ class SetupLaunch:
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _keep_interrupt(self) -> None:
+        """Make Ctrl+C raise ``KeyboardInterrupt`` again, in place of the handler of ``asyncio.run``."""
+        try:
+            signal.signal(signal.SIGINT, signal.default_int_handler)
+        except ValueError as error:
+            self.logger.debug("Ctrl+C keeps its handler outside the main thread: %s.", type(error).__name__)
+            return
+        self.logger.debug("Ctrl+C raises KeyboardInterrupt during the setup.")
+
+    ############################
     # Publicly Exposed Methods #
     ############################
 
-    def launch(self) -> ExitCode:
+    async def launch(self) -> ExitCode:
         """Resume an interrupted setup, else start the whole setup, or the replay with a configuration file.
 
         Returns:
@@ -63,9 +81,10 @@ class SetupLaunch:
               ends with exit code 130.
             - The exceptions of the resume, the flow and the replay pass unchanged.
         """
+        self._keep_interrupt()
         engine_version = self.version if self.version else None
         roots = ScopeRoots(project=self.folder.resolve(), home=Path.home())
-        code = SetupInterruption(
+        code = await SetupInterruption(
             roots, engine_version=engine_version, config_given=self.config_path is not None
         ).resume()
         if code is not None:
@@ -73,6 +92,6 @@ class SetupLaunch:
             return code
         if self.config_path is None:
             self.logger.debug("No configuration file: starting the setup flow in %s.", self.folder)
-            return InitFlow(self.folder, self.version).init()
+            return await InitFlow(self.folder, self.version).init()
         self.logger.debug("Configuration file %s: starting the replay in %s.", self.config_path, self.folder)
-        return SetupReplay(self.folder, self.config_path, engine_version=engine_version).replay()
+        return await SetupReplay(self.folder, self.config_path, engine_version=engine_version).replay()

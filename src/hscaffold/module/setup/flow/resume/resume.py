@@ -19,7 +19,7 @@ from hscaffold.module.setup.generation.sequence.exception import SESetupSequence
 from hscaffold.module.setup.generation.sequence.sequence import SetupSequence
 from hscaffold.module.setup.generation.state.exception import SESetupStateFileError
 from hscaffold.module.setup.generation.state.file import SetupStateFile
-from hscaffold.module.setup.generation.step.runner.runner import SetupStepRunner
+from hscaffold.module.setup.generation.step.run.factory.factory import StepRunFactory
 from hscaffold.terminal.console.console import TerminalConsole
 from hscaffold.terminal.exception import SETerminalNonInteractiveError
 from hscaffold.terminal.prompt.confirm import ConfirmPrompt
@@ -35,7 +35,7 @@ class SetupResume:
         CONFIG_OPTION (str): The option that answers the question without a terminal.
         QUESTION (str): The question asked before the resume.
         project_root (Path): The project folder.
-        runner (SetupStepRunner): The runner that performs each step.
+        factory (StepRunFactory): The factory that builds the run of each step.
         config_given (bool): Whether ``--config`` was given, which means no question is asked.
         console (TerminalConsole): The console that shows the steps and asks.
         state_file (SetupStateFile): The file that holds the state.
@@ -54,7 +54,7 @@ class SetupResume:
     def __init__(
         self,
         project_root: Path,
-        runner: SetupStepRunner,
+        factory: StepRunFactory,
         config_given: bool = False,
         console: Optional[TerminalConsole] = None,
         logger: Optional[Logger] = None,
@@ -63,18 +63,18 @@ class SetupResume:
 
         Args:
             project_root (Path): The project folder.
-            runner (SetupStepRunner): The runner that performs each step.
+            factory (StepRunFactory): The factory that builds the run of each step.
             config_given (bool): Whether ``--config`` was given.
             console (Optional[TerminalConsole]): The console to use, a terminal console by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.project_root = project_root
-        self.runner = runner
+        self.factory = factory
         self.config_given = config_given
         self.console = console if console else TerminalConsole()
         self.state_file = SetupStateFile()
         self.manifest_file = ManifestFile()
-        self.sequence = SetupSequence(project_root, runner)
+        self.sequence = SetupSequence(project_root, factory)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -160,7 +160,7 @@ class SetupResume:
             case _:
                 return True
 
-    def resume(self) -> ResumeOutcome:
+    async def resume(self) -> ResumeOutcome:
         """Resume the interrupted setup of the project, if there is one.
 
         Returns:
@@ -185,6 +185,6 @@ class SetupResume:
         if not self.confirm():
             self.console.line(LineKind.INFORMATION, "Nothing was changed.")
             return ResumeOutcome.DECLINED
-        self.sequence.play(state)
+        await self.sequence.play(state)
         self.logger.info("Resumed the setup of %s.", self.project_root)
         return ResumeOutcome.RESUMED

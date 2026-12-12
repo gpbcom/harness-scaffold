@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
@@ -34,7 +35,7 @@ class TestSetupSequence:
 
     def uninterrupted(self, root: Path) -> Dict[str, bytes]:
         sequence, state = self.started(root, ScriptedStepRunner())
-        sequence.play(state)
+        asyncio.run(sequence.play(state))
         return tree(root)
 
     def test_begin_saves_a_state_with_the_config_hash_and_pending_steps(self, tmp_path: Path) -> None:
@@ -53,7 +54,7 @@ class TestSetupSequence:
     def test_an_uninterrupted_play_performs_the_five_steps_and_removes_the_state(self, tmp_path: Path) -> None:
         runner = ScriptedStepRunner()
         sequence, state = self.started(tmp_path, runner)
-        final = sequence.play(state)
+        final = asyncio.run(sequence.play(state))
         assert runner.performed == [
             "git-init",
             "skeleton:python",
@@ -73,7 +74,7 @@ class TestSetupSequence:
         root = tmp_path / "killed"
         sequence, state = self.started(root, ScriptedStepRunner(kill_at="module:tickets"))
         with pytest.raises(KeyboardInterrupt):
-            sequence.play(state)
+            asyncio.run(sequence.play(state))
         saved = SetupStateFile().read(root)
         assert saved is not None
         assert [step.state for step in saved.ordered_steps()][:3] == [
@@ -84,7 +85,7 @@ class TestSetupSequence:
         leftover = AtomicWrite().temporary_path(root / "docs/tickets/README.md")
         assert leftover.exists()
         runner = ScriptedStepRunner()
-        SetupSequence(root, runner).play(saved)
+        asyncio.run(SetupSequence(root, runner).play(saved))
         assert runner.performed == ["module:tickets", "harness:claude-code:project", "verify"]
         assert not leftover.exists()
         assert tree(root) == expected
@@ -94,18 +95,18 @@ class TestSetupSequence:
         root = tmp_path / "killed"
         sequence, state = self.started(root, ScriptedStepRunner(kill_at="module:tickets", kill_after_files=True))
         with pytest.raises(KeyboardInterrupt):
-            sequence.play(state)
+            asyncio.run(sequence.play(state))
         saved = SetupStateFile().read(root)
         assert saved is not None
         runner = ScriptedStepRunner()
-        SetupSequence(root, runner).play(saved)
+        asyncio.run(SetupSequence(root, runner).play(saved))
         assert runner.performed[0] == "module:tickets"
         assert tree(root) == expected
 
     def test_a_failure_is_recorded_with_its_cause_and_raised(self, tmp_path: Path) -> None:
         sequence, state = self.started(tmp_path, ScriptedStepRunner(fail_at="module:tickets"))
         with pytest.raises(SESetupSequenceStepFailed) as raised:
-            sequence.play(state)
+            asyncio.run(sequence.play(state))
         assert raised.value.EXIT_CODE == 1
         assert "Tickets module" in raised.value.cause
         assert "Cannot write docs/tickets/README.md." in raised.value.cause
@@ -121,21 +122,21 @@ class TestSetupSequence:
         runner = ScriptedStepRunner(skip={"git-init": "Already a Git repository."}, kill_at="verify")
         sequence, state = self.started(tmp_path, runner)
         with pytest.raises(KeyboardInterrupt):
-            sequence.play(state)
+            asyncio.run(sequence.play(state))
         saved = SetupStateFile().read(tmp_path)
         assert saved is not None
         first = saved.ordered_steps()[0]
         assert first.state == SetupStepState.SKIPPED
         assert first.reason == "Already a Git repository."
         later = ScriptedStepRunner()
-        SetupSequence(tmp_path, later).play(saved)
+        asyncio.run(SetupSequence(tmp_path, later).play(saved))
         assert later.performed == ["verify"]
 
     def test_a_step_is_running_in_the_saved_state_while_it_is_performed(self, tmp_path: Path) -> None:
         write_config(tmp_path)
         runner = StateReadingRunner(tmp_path)
         sequence = SetupSequence(tmp_path, runner)
-        sequence.play(sequence.begin(setup_steps(), "0.1.0"))
+        asyncio.run(sequence.play(sequence.begin(setup_steps(), "0.1.0")))
         assert set(runner.seen.values()) == {SetupStepState.RUNNING}
         assert len(runner.seen) == 5
 
@@ -143,7 +144,7 @@ class TestSetupSequence:
         runner = ScriptedStepRunner(fail_at="module:tickets")
         sequence, state = self.started(tmp_path, runner, lambda: FIXED)
         with pytest.raises(SESetupSequenceStepFailed):
-            sequence.play(state)
+            asyncio.run(sequence.play(state))
         saved = SetupStateFile().read(tmp_path)
         assert saved is not None
         steps: List[SetupStep] = saved.ordered_steps()

@@ -2,12 +2,12 @@ from __future__ import annotations
 
 # Standard library imports
 import json
-import subprocess
 from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional
 
 # First-party imports
 from hscaffold.adapter.ai.tool import AiToolAdapter
+from hscaffold.adapter.ai.version.factory.factory import ToolVersionProbeFactory
 from hscaffold.model.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.ai.exception import SEAdapterOutputUnreadable
 from hscaffold.model.ai.file.spec.spec import FileSpec
@@ -56,10 +56,6 @@ class FakeAiToolAdapter(AiToolAdapter):
     def _tier_models(self) -> Dict[AgentTier, str]:
         return {tier: "fake-model" for tier in AgentTier}
 
-    def _version(self, executable: str) -> Optional[str]:
-        done = subprocess.run([executable, "--version"], capture_output=True, text=True, timeout=30, check=False)
-        return done.stdout.strip() or None
-
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
         tools = [tool.value for tool in request.tools]
         return HeadlessCommand(
@@ -102,3 +98,8 @@ class FakeAiToolAdapter(AiToolAdapter):
 
     def forbidden_actions(self) -> List[str]:
         return ["git-commit", "git-push"]
+
+    async def _version(self, executable: str) -> Optional[str]:
+        probe = ToolVersionProbeFactory(executable, "--version", 30).create()
+        await probe.execute()
+        return probe.version

@@ -67,9 +67,6 @@ class StandInAiToolAdapter(AiToolAdapter[StandInOutputReader]):
     def _tier_models(self) -> Dict[AgentTier, str]:
         return dict(self.tier_models)
 
-    def _version(self, executable: str) -> Optional[str]:
-        return "1.0.0"
-
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
         return self._headless([executable, "-c", self.script], request, request.prompt)
 
@@ -81,3 +78,6 @@ class StandInAiToolAdapter(AiToolAdapter[StandInOutputReader]):
 
     def read_output(self, stdout: str, stderr: str, exit_code: int) -> AgentOutput:
         return self.output_reader.read(stdout, stderr, exit_code)
+
+    async def _version(self, executable: str) -> Optional[str]:
+        return "1.0.0"

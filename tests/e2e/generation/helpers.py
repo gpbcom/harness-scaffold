@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import io
 import os
 import shutil
@@ -109,7 +110,7 @@ def generate(
     require("git")
     scope_roots = roots(tmp_path)
     write_config(scope_roots.project, languages=languages, git_host=git_host, management_tool=management_tool)
-    exit_code = SetupGeneration(scope_roots, ENGINE_VERSION, console=console).generate()
+    exit_code = asyncio.run(SetupGeneration(scope_roots, ENGINE_VERSION, console=console).generate())
     assert exit_code == 0
     return scope_roots
 

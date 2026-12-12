@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 from hscaffold.exception.enums import ExitCode
@@ -18,7 +20,7 @@ class TestWizardRefusals:
         wizard, probe, folder = build(answers=["unread"])
         (folder / "pyproject.toml").write_text("[project]\n", encoding="utf-8")
         with pytest.raises(SESetupFolderHoldsProjectError) as error:
-            wizard.init()
+            asyncio.run(wizard.init())
         assert str(folder) in error.value.cause
         assert probe.in_stream().tell() == 0
         assert "Project name" not in probe.output.getvalue()
@@ -29,13 +31,13 @@ class TestWizardRefusals:
         manifest.parent.mkdir()
         manifest.write_text("{}\n", encoding="utf-8")
         with pytest.raises(SESetupFolderAlreadySetUpError):
-            wizard.init()
+            asyncio.run(wizard.init())
         assert probe.in_stream().tell() == 0
 
     def test_without_a_terminal_it_exits_2_and_asks_and_writes_nothing(self, build: WizardBuilder) -> None:
         wizard, probe, folder = build(answers=["unread"], interactive=False)
         with pytest.raises(SESetupNoTerminalError) as error:
-            wizard.init()
+            asyncio.run(wizard.init())
         assert error.value.exit_code == ExitCode.USAGE
         assert probe.in_stream().tell() == 0
         assert probe.output.getvalue() == ""
@@ -44,13 +46,13 @@ class TestWizardRefusals:
     def test_without_git_on_the_path_the_wizard_stops_before_any_question(self, build: WizardBuilder) -> None:
         wizard, probe, _ = build(answers=["unread"], environment={"PATH": ""})
         with pytest.raises(SESetupGitMissingError):
-            wizard.init()
+            asyncio.run(wizard.init())
         assert probe.in_stream().tell() == 0
         assert "Project name" not in probe.output.getvalue()
 
     def test_ctrl_c_returns_the_cancelled_code_and_says_nothing_was_written(self, build: WizardBuilder) -> None:
         wizard, probe, folder = build(console_type=CancellingConsole)
-        assert wizard.init() == ExitCode.CANCELLED
+        assert asyncio.run(wizard.init()) == ExitCode.CANCELLED
         assert ExitCode.CANCELLED == 130
         assert SetupWizard.CANCELLED_LINE == "Setup cancelled. Nothing was written."
         assert SetupWizard.CANCELLED_LINE in probe.output.getvalue()

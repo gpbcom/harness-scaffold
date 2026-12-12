@@ -13,6 +13,7 @@ from hscaffold.commands.doctor import DoctorCommand
 from hscaffold.commands.init.init import InitCommand
 from hscaffold.commands.interviews.interview import InterviewCommand
 from hscaffold.commands.rules.rule import RuleCommand
+from hscaffold.commands.specs.spec import SpecCommand
 from hscaffold.commands.uninstall import UninstallCommand
 from hscaffold.commands.upgrade import UpgradeCommand
 from hscaffold.terminal.error_report import ErrorReport
@@ -83,7 +84,7 @@ class HscaffoldCommand:
 
         Returns:
             typer.Typer: The application, with the upgrade, uninstall, doctor, init and interview commands,
-            and the rule group.
+            the rule group and the spec group.
 
         Notes:
             - In plain mode the help and the usage errors are Click's plain text (``ModeProbe.help_markup``).
@@ -103,6 +104,7 @@ class HscaffoldCommand:
         InitCommand(version=self.version).register(app)
         InterviewCommand(version=self.version).register(app)
         RuleCommand().register(app)
+        SpecCommand(version=self.version).add_to(app)
         self.logger.debug("Built the %s application.", self.NAME)
         return app
 

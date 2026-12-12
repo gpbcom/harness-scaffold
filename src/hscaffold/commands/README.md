@@ -22,8 +22,9 @@
 > T2.11, starts the requirements interview of [`modules/setup/`](../modules/setup/README.md). The sub-command `init`,
 > built by T2.05, starts the setup wizard of the same module, and its `--config` option, built by T2.08, replays a
 > saved `harness.yaml` with no question. The sub-group `rule`, built by T3.01, writes and checks the rules of a
-> project: `rule new`, `rule enforce` and `rule check`, in [`rules/`](rules/rule.py). The sub-commands `adopt`, `spec`,
-> `ticket`, `board`, `release`, `qa` and `hook` come in later phases of the roadmap, with the rest of
+> project: `rule new`, `rule enforce` and `rule check`, in [`rules/`](rules/rule.py). The sub-group `spec`, built by T3.05,
+> creates the specifications folder from its templates with `spec init`, in [`specs/`](specs/spec.py). The sub-commands
+> `adopt`, `ticket`, `board`, `release`, `qa` and `hook` come in later phases of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 ## 📑 Table of contents
@@ -67,6 +68,7 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 | Set up a new project, from the welcome screen to the generated project | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
 | Replay a saved setup with `--config harness.yaml`, asking no question | [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md), [UC-F1-08](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), [BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md) |
 | Non-interactive mode asks nothing, and a folder that holds a project is refused | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md), [BR-F1-04](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md) |
+| Create the specifications folder from its templates, and refuse a folder that holds foreign files | [UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md) |
 | Start the requirements interview from the command line | [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
 | Resume, review or revisit an interview, and report its coverage | [UC-F11-04](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md), [UC-F11-05](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md), [UC-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md), [S-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md) |
 
@@ -113,6 +115,9 @@ flowchart LR
     rule --> rulenew[RuleCreation.create]
     rule --> ruleenforce[RuleEnforcement.enforce]
     rule --> rulecheck[RuleCheckFlow.check]
+    app --> spec[SpecCommand.add_to, spec group]
+    spec --> specinit[SpecInitCommand.init]
+    specinit --> specfolder[SpecFolder.init in modules/specs/folders]
     app --> upgrade[UpgradeCommand.upgrade]
     app --> uninstall[UninstallCommand.uninstall]
     app --> doctor[DoctorCommand.doctor]
@@ -177,6 +182,18 @@ flowchart LR
    - `2`: a usage or configuration error.
 
    A non-interactive run that needs an answer exits with `1` (UC-F3-01 A4, UC-F3-06 A4), and follows [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
+13. **The spec group.** [`SpecCommand`](specs/spec.py) is not a `LifecycleCommand`: it holds no logic, and its method
+   `add_to` builds a Typer group named `spec` with its help, registers `SpecInitCommand` in it, and adds the group to the
+   application ([`spec.py`](specs/spec.py)). Its one sub-command, `init`, is [`SpecInitCommand`](specs/spec_init.py),
+   which takes the option `--folder PATH` (`docs/specs` when omitted) and the option `--yes`, which writes without asking.
+   Its method `init` calls `SpecFolder` in [`modules/specs/folders/`](../modules/specs/folders/folder.py) with the
+   project roots, the version, the folder and the `--yes` flag, then `_leave()` ends the command with the code it returns.
+   The command holds no logic: `SpecFolder` decides what is written, and the templates and the refusals are in the module
+   ([UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)).
+   Its exit codes are:
+   - `0`: the folder is created, or there is nothing to do;
+   - `1`: a module that is off, a foreign file, a template error, a drifted file left unwritten, or a failed write;
+   - `2`: a missing or invalid `harness.yaml`, an invalid folder, or a usage error.
 9. **The init command.** [`InitCommand`](init/init.py) subclasses `LifecycleCommand`, takes one optional argument,
    `FOLDER` (the current folder when omitted), and the option `--config FILE`. Its method `init` calls `SetupLaunch` in
    [`modules/setup/launches/`](../modules/setup/launches/launch.py) with the folder, the file and the version, then
@@ -273,6 +290,10 @@ src/hscaffold/commands/
 ├── interviews/                # The interview sub-command, in its own folder
 │   ├── __init__.py            # Makes the folder a package
 │   └── interview.py           # InterviewCommand: the interview sub-command, with --tool, --report, --resume, --review and --topic
+├── specs/                     # The spec group, in its own folder
+│   ├── __init__.py            # Makes the folder a package
+│   ├── spec.py                # SpecCommand: the spec group, which registers its sub-commands on the application
+│   └── spec_init.py           # SpecInitCommand: the spec init sub-command, with --folder and --yes
 └── .graphify/                 # The code graph of this folder, drawn by readmes.py
 ```
 
@@ -293,8 +314,14 @@ uv run hscaffold interview --report
 uv run hscaffold interview --resume
 uv run hscaffold interview --review
 uv run hscaffold interview --topic FT-09
+uv run hscaffold spec init
+uv run hscaffold spec init --folder docs/specs --yes
 HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 ```
+
+`spec init` creates the specifications folder, `docs/specs` when `--folder` is omitted, and asks before it writes unless
+`--yes` is given or no terminal is attached. Its exit codes are `0` when the folder is created or nothing is to do, `1` for a failed or refused
+write, and `2` for a missing or invalid `harness.yaml`, an invalid folder or a usage error.
 
 The interview modes are told apart by their options, and they cannot be combined:
 
@@ -327,6 +354,8 @@ command and the version reader, and run `--version` and `--help` twice to check 
 ## 📖 Related documentation
 
 - [modules/lifecycle](../modules/lifecycle/README.md), the modules that the three lifecycle commands call.
+- [UC-F4-01, create the specifications folder](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md),
+  the use case that `hscaffold spec init` delivers, and [modules/specs](../modules/specs/README.md), the folder module it calls.
 - [modules/setup](../modules/setup/README.md), the setup launch, wizard and replay that `hscaffold init` starts, with
   [UC-F1-08](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md)
   for `--config`, and

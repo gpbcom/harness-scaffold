@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.05",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.05/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/commands/hscaffold.py src/hscaffold/commands/specs/__init__.py src/hscaffold/commands/specs/spec.py src/hscaffold/commands/specs/spec_init.py src/hscaffold/models/specs/__init__.py src/hscaffold/models/specs/spec_templates/__init__.py src/hscaffold/models/specs/spec_templates/enums.py src/hscaffold/models/specs/spec_templates/exceptions/__init__.py src/hscaffold/models/specs/spec_templates/exceptions/spec_template_exceptions.py src/hscaffold/models/specs/spec_templates/spec_template.py src/hscaffold/modules/specs/exceptions/__init__.py src/hscaffold/modules/specs/exceptions/spec_errors.py src/hscaffold/modules/specs/folders/__init__.py src/hscaffold/modules/specs/folders/folder.py src/hscaffold/modules/specs/templates/__init__.py src/hscaffold/modules/specs/templates/sections/__init__.py src/hscaffold/modules/specs/templates/sections/template_section_check.py src/hscaffold/modules/specs/templates/template_set.py tests/commands/specs/test_spec.py tests/commands/specs/test_spec_init.py tests/models/specs/spec_templates/test_enums.py tests/models/specs/spec_templates/test_spec_template.py tests/modules/specs/folders/folder/test_folder_init.py tests/modules/specs/folders/folder/test_folder_render.py tests/modules/specs/folders/folder/test_folder_scan.py tests/modules/specs/templates/sections/test_template_section_check.py tests/modules/specs/templates/test_template_set.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.05/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/commands/hscaffold.py src/hscaffold/commands/specs/__init__.py src/hscaffold/commands/specs/spec.py src/hscaffold/commands/specs/spec_init.py src/hscaffold/models/specs/__init__.py src/hscaffold/models/specs/spec_templates/__init__.py src/hscaffold/models/specs/spec_templates/enums.py src/hscaffold/models/specs/spec_templates/exceptions/__init__.py src/hscaffold/models/specs/spec_templates/exceptions/spec_template_exceptions.py src/hscaffold/models/specs/spec_templates/spec_template.py src/hscaffold/modules/specs/exceptions/__init__.py src/hscaffold/modules/specs/exceptions/spec_errors.py src/hscaffold/modules/specs/folders/__init__.py src/hscaffold/modules/specs/folders/folder.py src/hscaffold/modules/specs/templates/__init__.py src/hscaffold/modules/specs/templates/sections/__init__.py src/hscaffold/modules/specs/templates/sections/template_section_check.py src/hscaffold/modules/specs/templates/template_set.py tests/commands/specs/test_spec.py tests/commands/specs/test_spec_init.py tests/models/specs/spec_templates/test_enums.py tests/models/specs/spec_templates/test_spec_template.py tests/modules/specs/folders/folder/test_folder_init.py tests/modules/specs/folders/folder/test_folder_render.py tests/modules/specs/folders/folder/test_folder_scan.py tests/modules/specs/templates/sections/test_template_section_check.py tests/modules/specs/templates/test_template_set.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.05/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.05/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1630720-4zamhb2r-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.05/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.05/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.05",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.05/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.05",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.05/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

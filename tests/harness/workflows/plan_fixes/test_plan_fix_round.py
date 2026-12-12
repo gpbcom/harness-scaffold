@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from pathlib import Path
 from typing import Dict, List
 
@@ -61,6 +62,7 @@ def commands(*plan_checks: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
         "tickets.py done": step([], 1),
         "check_ticket.py": step([]),
         "planner_facts.py": step(["facts"]),
+        "plan.py write": step([json.dumps({"tasks": 2, "waves": 2, "widest": 1})]),
         "check_plan.py": list(plan_checks),
         "ticket_refs.py check": step([]),
         "plan.py check": step([]),
@@ -88,10 +90,9 @@ class TestPlanFixRound:
     def test_the_fixed_plan_is_written_and_checked_again(self, tmp_path: Path) -> None:
         checks = commands(step([PROBLEM], 1), step([]))
         ran = simulate(tmp_path, PLAN, checks, answers(FIRST, fixed_plan()))
-        writes = [str(c["prompt"]) for c in calls_of(ran, "scribe") if "## Task graph" in str(c["prompt"])]
-        assert len(writes) == 2
-        assert INTERFACE not in writes[0]
-        assert INTERFACE in writes[1]
+        writes = [call for call in calls_of(ran, "runner") if "plan.py write --ticket T9.99" in str(call["prompt"])]
+        assert [call["label"] for call in writes] == ["plan.py write T9.99", "plan.py write fix T9.99"]
+        assert calls_of(ran, "scribe") == []
         assert len(check_steps(ran)) == 2
 
     def test_the_card_moves_only_when_the_plan_check_passes(self, tmp_path: Path) -> None:

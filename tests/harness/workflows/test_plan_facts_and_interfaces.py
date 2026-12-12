@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict
 
 from pydantic import JsonValue
 
@@ -53,16 +52,11 @@ class TestPlanFactsAndInterfaces:
             "tickets.py done": step([], 1),
             "check_ticket.py": step([]),
             "planner_facts.py": step([f"{FACTS} (0 open tickets)"], facts_exit),
+            "plan.py write": step([json.dumps({"tasks": 2, "waves": 2, "widest": 1})]),
             "check_plan.py": step([]),
             "ticket_refs.py check": step([]),
             "plan.py check": step([]),
         }
-
-    def graph_written(self, ran: Dict[str, JsonValue]) -> List[Dict[str, JsonValue]]:
-        prompt = next(str(c["prompt"]) for c in calls_of(ran, "scribe") if "## Task graph" in str(c["prompt"]))
-        found = re.search(r"in a json block, exactly: (\[.*\])\. Then run", prompt)
-        assert found is not None
-        return json.loads(found.group(1))
 
     def test_the_planner_reads_the_facts_the_script_wrote(self, tmp_path: Path) -> None:
         ran = simulate(tmp_path, PLAN, self.commands(), ANSWERS)
@@ -85,12 +79,13 @@ class TestPlanFactsAndInterfaces:
         task = schema["properties"]["tasks"]["items"]
         assert "interface" in task["required"]
 
-    def test_the_pinned_interface_reaches_both_briefs(self, tmp_path: Path) -> None:
+    def test_the_pinned_interface_is_written_by_plan_py_in_one_runner_step(self, tmp_path: Path) -> None:
         ran = simulate(tmp_path, PLAN, self.commands(), ANSWERS)
-        graph = self.graph_written(ran)
-        for task in graph:
-            assert task["interface"] == INTERFACE
-            assert INTERFACE in str(task["brief"])
+        writes = [c for c in calls_of(ran, "runner") if "plan.py write --ticket T9.99" in str(c["prompt"])]
+        assert len(writes) == 1
+        assert calls_of(ran, "scribe") == []
+        assert "In interface, pin for each test-writer task" in str(calls_of(ran, "planner")[0]["prompt"])
+        assert ran["result"]["tasks"] == 2
 
     def test_the_written_plan_is_checked_in_one_runner_step(self, tmp_path: Path) -> None:
         ran = simulate(tmp_path, PLAN, self.commands(), ANSWERS)
@@ -100,4 +95,4 @@ class TestPlanFactsAndInterfaces:
         assert "plan.py check --ticket T9.99" in checks[0]
         assert ran["result"]["planCheck"] == "passed"
         assert ran["result"]["checks"] == "passed"
-        assert len(calls_of(ran, "runner")) == 4
+        assert len(calls_of(ran, "runner")) == 5

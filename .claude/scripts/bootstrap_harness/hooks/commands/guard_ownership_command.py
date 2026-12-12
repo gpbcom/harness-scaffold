@@ -8,6 +8,7 @@ from typing import List, Optional
 
 # First-party imports
 from bootstrap_harness.commands.harness_command import HarnessCommand
+from bootstrap_harness.hooks.approval_guard.approval_guard import ApprovalGuard
 from bootstrap_harness.hooks.models.pre_tool_use_decision import PreToolUseDecision
 from bootstrap_harness.hooks.ownership.ownership_guard import OwnershipGuard
 
@@ -17,6 +18,7 @@ class GuardOwnershipCommand(HarnessCommand):
 
     Attributes:
         guard (OwnershipGuard): Judges the write.
+        approvals (ApprovalGuard): Refuses a write of a plan's approval line, before the ownership guard.
         logger (Logger): Logger instance.
 
     Notes:
@@ -31,18 +33,27 @@ class GuardOwnershipCommand(HarnessCommand):
 
         - **It never blocks outside team mode, whatever goes wrong**: any failure lets the write through, which is
           why it catches every ``Exception`` (BR-F25-22).
+        - The approval guard comes first, in every session: no write adds ``**Plan:** 🟢 Approved`` to a ``PLAN.md``
+          (TKT-3, REQ-T08-04).
         - It prints the decision without a new line, and always exits 0.
     """
 
-    def __init__(self, guard: Optional[OwnershipGuard] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        guard: Optional[OwnershipGuard] = None,
+        approvals: Optional[ApprovalGuard] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the command.
 
         Args:
             guard (Optional[OwnershipGuard]): Judges the write. Defaults to a new one.
+            approvals (Optional[ApprovalGuard]): Refuses a write of the approval line. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         super().__init__(logger if logger else getLogger(__name__))
         self.guard = guard if guard else OwnershipGuard()
+        self.approvals = approvals if approvals else ApprovalGuard()
 
     ############################
     # Publicly Exposed Methods #
@@ -60,7 +71,9 @@ class GuardOwnershipCommand(HarnessCommand):
         decision: Optional[PreToolUseDecision]
         try:
             payload = json.loads(sys.stdin.read() or "{}")
-            decision = self.guard.decide(payload) if isinstance(payload, dict) else None
+            decision = (
+                (self.approvals.decide(payload) or self.guard.decide(payload)) if isinstance(payload, dict) else None
+            )
         except Exception as error:  # noqa: BLE001
             self.logger.info("The write is let through: the guard failed (%s).", type(error).__name__)
             decision = None

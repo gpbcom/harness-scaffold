@@ -8,6 +8,7 @@ from the scribe (TKT-11).
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Dict, List
 
@@ -59,6 +60,7 @@ class TestScriptedEventRows:
             "tickets.py done": step([], 1),
             "check_ticket.py": step([]),
             "planner_facts.py": step(["facts"]),
+            "plan.py write": step([json.dumps({"tasks": 2, "waves": 2, "widest": 1})]),
             "check_plan.py": step([] if plan_exit == 0 else ["PLAN.md: a problem."], plan_exit),
             "ticket_refs.py check": step([]),
             "plan.py check": step([]),

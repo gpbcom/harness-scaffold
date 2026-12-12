@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.18",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.18/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check .claude/scripts/bootstrap_harness/hooks/approval_guard/__init__.py .claude/scripts/bootstrap_harness/hooks/approval_guard/approval_guard.py .claude/scripts/bootstrap_harness/hooks/commands/guard_git_command.py .claude/scripts/bootstrap_harness/hooks/commands/guard_ownership_command.py .claude/scripts/bootstrap_harness/plans/answers/__init__.py .claude/scripts/bootstrap_harness/plans/answers/answer_journal.py .claude/scripts/bootstrap_harness/plans/answers/answer_waves.py .claude/scripts/bootstrap_harness/plans/answers/planner_answer.py .claude/scripts/bootstrap_harness/plans/commands/plan_command.py .claude/scripts/bootstrap_harness/plans/rendering/plan_writer.py .claude/scripts/bootstrap_harness/tickets/commands/tickets_command.py .claude/scripts/bootstrap_harness/tickets/group/plan_approvals.py tests/harness/check_plan/answers/test_answer_journal.py tests/harness/check_plan/answers/test_answer_schema.py tests/harness/check_plan/answers/test_answer_waves.py tests/harness/check_plan/approvals/test_approval_group.py tests/harness/check_plan/approvals/test_approval_guard.py tests/harness/check_plan/pages/test_page_workflow.py tests/harness/check_plan/pages/test_page_writer.py tests/harness/workflows/events/test_scripted_event_rows.py tests/harness/workflows/plan_fixes/test_plan_fix_round.py tests/harness/workflows/test_plan_facts_and_interfaces.py tests/harness/workflows/unreported/test_unreported_runner_steps.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.18/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check .claude/scripts/bootstrap_harness/hooks/approval_guard/__init__.py .claude/scripts/bootstrap_harness/hooks/approval_guard/approval_guard.py .claude/scripts/bootstrap_harness/hooks/commands/guard_git_command.py .claude/scripts/bootstrap_harness/hooks/commands/guard_ownership_command.py .claude/scripts/bootstrap_harness/plans/answers/__init__.py .claude/scripts/bootstrap_harness/plans/answers/answer_journal.py .claude/scripts/bootstrap_harness/plans/answers/answer_waves.py .claude/scripts/bootstrap_harness/plans/answers/planner_answer.py .claude/scripts/bootstrap_harness/plans/commands/plan_command.py .claude/scripts/bootstrap_harness/plans/rendering/plan_writer.py .claude/scripts/bootstrap_harness/tickets/commands/tickets_command.py .claude/scripts/bootstrap_harness/tickets/group/plan_approvals.py tests/harness/check_plan/answers/test_answer_journal.py tests/harness/check_plan/answers/test_answer_schema.py tests/harness/check_plan/answers/test_answer_waves.py tests/harness/check_plan/approvals/test_approval_group.py tests/harness/check_plan/approvals/test_approval_guard.py tests/harness/check_plan/pages/test_page_workflow.py tests/harness/check_plan/pages/test_page_writer.py tests/harness/workflows/events/test_scripted_event_rows.py tests/harness/workflows/plan_fixes/test_plan_fix_round.py tests/harness/workflows/test_plan_facts_and_interfaces.py tests/harness/workflows/unreported/test_unreported_runner_steps.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.18/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-949921-wd1rrzbq-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.18/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest conventions",
+   "command": "$ uv run pytest tests/conventions -q -n 2 -o verbosity_assertions=2 --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-949921-wd1rrzbq-pytest/tests-conventions",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.18/tests-evidences/pytest-conventions.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.18/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.18",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.18/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.18",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.18/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

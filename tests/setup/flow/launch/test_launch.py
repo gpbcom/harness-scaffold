@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import shutil
+import signal
 import sys
 from pathlib import Path
 
@@ -70,7 +72,7 @@ class TestSetupLaunch:
         before = tree(tmp_path)
 
         with pytest.raises(SESetupNoTerminalError):
-            SetupLaunch(tmp_path, None, "0.1.0").launch()
+            asyncio.run(SetupLaunch(tmp_path, None, "0.1.0").launch())
 
         assert tree(tmp_path) == before
 
@@ -82,7 +84,7 @@ class TestSetupLaunch:
         elsewhere_before = tree(config.parent)
 
         with pytest.raises(SESetupReplayConfigElsewhereError):
-            SetupLaunch(folder, config, "0.1.0").launch()
+            asyncio.run(SetupLaunch(folder, config, "0.1.0").launch())
 
         assert tree(folder) == folder_before
         assert tree(config.parent) == elsewhere_before
@@ -95,7 +97,7 @@ class TestSetupLaunch:
         monkeypatch.setattr(sys, "stdin", watch)
 
         with pytest.raises(SESetupReplayUnknownNameError) as raised:
-            SetupLaunch(tmp_path, config, "0.1.0").launch()
+            asyncio.run(SetupLaunch(tmp_path, config, "0.1.0").launch())
 
         assert "languages" in str(raised.value)
         assert "cobol" in str(raised.value)
@@ -109,7 +111,7 @@ class TestSetupLaunch:
         monkeypatch.chdir(tmp_path)
 
         with pytest.raises(SESetupReplayUnknownNameError):
-            SetupLaunch(None, Path("harness.yaml"), "0.1.0").launch()
+            asyncio.run(SetupLaunch(None, Path("harness.yaml"), "0.1.0").launch())
 
     def test_the_folder_is_the_working_folder_when_none_is_given(self) -> None:
         assert SetupLaunch(None, None, "").folder == Path.cwd()
@@ -120,7 +122,7 @@ class TestSetupLaunch:
         state = tmp_path / ".hscaffold" / "setup.json"
         assert state.is_file()
 
-        code = SetupLaunch(tmp_path, config, "0.1.0").launch()
+        code = asyncio.run(SetupLaunch(tmp_path, config, "0.1.0").launch())
 
         assert code is ExitCode.SUCCESS
         assert not state.exists()
@@ -129,7 +131,7 @@ class TestSetupLaunch:
     def test_an_interrupted_setup_is_resumed_with_no_config_and_no_terminal(self, tmp_path: Path) -> None:
         interrupted_folder(tmp_path)
 
-        code = SetupLaunch(tmp_path, None, "0.1.0").launch()
+        code = asyncio.run(SetupLaunch(tmp_path, None, "0.1.0").launch())
 
         assert code is ExitCode.SUCCESS
         assert not (tmp_path / ".hscaffold" / "setup.json").exists()
@@ -140,12 +142,20 @@ class TestSetupLaunch:
         before = tree(tmp_path)
 
         with pytest.raises(SESetupResumeStateDamaged):
-            SetupLaunch(tmp_path, None, "0.1.0").launch()
+            asyncio.run(SetupLaunch(tmp_path, None, "0.1.0").launch())
 
         assert tree(tmp_path) == before
 
     def test_an_empty_folder_with_no_terminal_and_no_config_writes_nothing(self, tmp_path: Path) -> None:
         with pytest.raises(SESetupNoTerminalError):
-            SetupLaunch(tmp_path, None, "0.1.0").launch()
+            asyncio.run(SetupLaunch(tmp_path, None, "0.1.0").launch())
 
         assert tree(tmp_path) == {}
+
+    def test_ctrl_c_raises_keyboard_interrupt_during_the_launch(self, tmp_path: Path) -> None:
+        async def default_handler_after_the_launch() -> bool:
+            with pytest.raises(SESetupNoTerminalError):
+                await SetupLaunch(tmp_path, None, "0.1.0").launch()
+            return signal.getsignal(signal.SIGINT) is signal.default_int_handler
+
+        assert asyncio.run(default_handler_after_the_launch()) is True

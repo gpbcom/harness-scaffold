@@ -6,14 +6,14 @@
 
 ## Purpose
 
-The agent run contract is what the orchestrator needs to run one task of a plan: prepare a worktree, start an agent in it through the AI coding tool adapter, take its hand-off, run a fixed command, and integrate. The orchestrator implements it once; the adapters supply the tool-specific part through [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md). The names below are Proposed.
+The agent run contract is what the orchestrator needs to run one task of a plan: prepare a worktree, start an agent in it through the AI coding tool adapter, take its hand-off, run a fixed command, and integrate. The orchestrator implements it once; the adapters supply the tool-specific part through [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md). The names below are Proposed. Every operation that starts a process (an agent, a fixed command, Git) is an `AsyncRunnable`, one per run, built by its factory.
 
 ## Operations
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
 | `start_worktree(ticket, task)` | A ticket id, a task of the plan | A `Worktree`: its path beside the main checkout, the tree it starts from | `SEWorktreeCreateFailed` |
-| `run_agent(request)` | An `AgentRequest` | An `AgentResult` | `SEAgentUnavailable`, `SEAgentTimeout`, `SEAgentOutputUnreadable` |
+| `AgentRun(adapter, request)`, awaited with `execute()` | An `AgentRequest` | An `AgentResult`, in its `result` | `SEAgentUnavailable`, `SEAgentTimeout`, `SEAgentOutputUnreadable` |
 | `handoff(task)` | A task id | A `HandOff` ([E-F5-04](../../../02-functional/f05-tickets/data/e-f5-04-hand-off.md)): the patch of the task's changes and its record | `SEHandOffOutsideTask` |
 | `integrate(wave)` | The task ids of a wave, in task order | The integrated ids, or the first conflict with its files | `SEIntegrationConflict` |
 | `run_fixed(command)` | A `FixedCommand`: the argument list, the folder, the timeout in seconds | A `FixedResult`: the exit code, the captured output, the duration | `SEFixedCommandTimeout` |

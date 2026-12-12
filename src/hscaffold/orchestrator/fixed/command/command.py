@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import shutil
-import subprocess
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import List, Optional
@@ -10,23 +10,24 @@ from typing import List, Optional
 # First-party imports
 from hscaffold.model.fixed.command.result.result import FixedCommandResult
 from hscaffold.orchestrator.exception import SEFixedCommandUnstartable
-from hscaffold.runnable.runnable import Runnable
+from hscaffold.runnable.async_runnable import AsyncRunnable
 
 
-class FixedCommand(Runnable):
+class FixedCommand(AsyncRunnable):
     """One fixed command the engine runs itself, with no agent and no shell, its exit code deciding.
 
     Attributes:
         arguments (List[str]): The executable and its arguments, exposed as ``argv``.
         cwd (Path): The folder the command runs in.
         result (Optional[FixedCommandResult]): The outcome, set once ``run()`` has finished.
-        process (Optional[subprocess.Popen[bytes]]): The process, ``None`` until ``run()`` starts it.
+        process (Optional[asyncio.subprocess.Process]): The process, ``None`` until ``run()`` starts it.
         executable (Optional[str]): The resolved executable, ``None`` until ``initialize()`` finds it.
         logger (Logger): Logger instance.
 
     Notes:
         - ``argv`` is a property over ``arguments``, because no source file may read an attribute named ``argv``.
-        - The process is started on an argument list, never through a shell.
+        - The process is started with ``asyncio.create_subprocess_exec`` on an argument list, never through a shell.
+        - One command is one run: build a new one through ``FixedCommandFactory`` for each run.
         - A non-zero exit code raises nothing: the result is ``FAILED`` and keeps the code and the output.
         - The output is never written to a log line.
     """
@@ -43,7 +44,7 @@ class FixedCommand(Runnable):
         self.arguments = list(argv)
         self.cwd = cwd
         self.result: Optional[FixedCommandResult] = None
-        self.process: Optional[subprocess.Popen[bytes]] = None
+        self.process: Optional[asyncio.subprocess.Process] = None
         self.executable: Optional[str] = None
         self.logger = logger if logger else getLogger(__name__)
 
@@ -60,7 +61,7 @@ class FixedCommand(Runnable):
         """
         return self.arguments
 
-    def initialize(self) -> None:
+    async def initialize(self) -> None:
         """Check that the command can be started.
 
         Raises:
@@ -84,7 +85,7 @@ class FixedCommand(Runnable):
         self.executable = executable
         self.logger.debug("Resolved the fixed command to %s.", executable)
 
-    def run(self) -> None:
+    async def run(self) -> None:
         """Start the command, wait for it and keep its exit code and its output.
 
         Raises:
@@ -93,13 +94,13 @@ class FixedCommand(Runnable):
         executable = self.executable if self.executable else self.arguments[0]
         self.logger.debug("Starting %s.", executable)
         try:
-            self.process = subprocess.Popen(
-                [executable, *self.arguments[1:]],
-                shell=False,
+            self.process = await asyncio.create_subprocess_exec(
+                executable,
+                *self.arguments[1:],
                 cwd=self.cwd,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
+                stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.STDOUT,
             )
         except OSError as error:
             cause = f"Cannot start {self.arguments[0]}: {type(error).__name__}."
@@ -108,8 +109,8 @@ class FixedCommand(Runnable):
                 cause,
                 "Check that the file is executable and that you may run it.",
             ) from error
-        captured, _ = self.process.communicate()
-        exit_code = self.process.returncode
+        captured, _ = await self.process.communicate()
+        exit_code = await self.process.wait()
         output = captured.decode("utf-8", errors="replace")
         self.result = FixedCommandResult(argv=self.arguments, exit_code=exit_code, output=output)
         if exit_code == 0:
@@ -117,12 +118,15 @@ class FixedCommand(Runnable):
         else:
             self.logger.warning("The fixed command %s ended with exit code %d.", self.arguments[0], exit_code)
 
-    def close(self) -> None:
+    async def close(self) -> None:
         """Kill the process if it is still running, and wait for it."""
         process = self.process
         if process is None:
             return
-        if process.poll() is None:
+        if process.returncode is None:
             self.logger.warning("Killing the fixed command %s.", self.arguments[0])
-            process.kill()
-            process.wait()
+            try:
+                process.kill()
+            except ProcessLookupError:
+                self.logger.debug("The fixed command %s had already ended.", self.arguments[0])
+            await process.wait()

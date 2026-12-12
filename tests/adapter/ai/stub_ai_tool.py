@@ -124,7 +124,21 @@ class StubAiToolAdapter(AiToolAdapter):
         """
         return dict(self.tier_models)
 
-    def _version(self, executable: str) -> Optional[str]:
+    def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
+        """Record the headless command asked for and build it.
+
+        Args:
+            executable (str): The full path of the executable.
+            request (AgentRequest): The request to run.
+            model (str): The model of the request's tier.
+
+        Returns:
+            HeadlessCommand: The executable and the model, run in the request's worktree.
+        """
+        self.received.append({"executable": executable, "request": request, "model": model})
+        return HeadlessCommand(arguments=[executable, model], working_folder=request.worktree)
+
+    async def _version(self, executable: str) -> Optional[str]:
         """Give a fixed version without running the executable.
 
         Args:
@@ -139,20 +153,6 @@ class StubAiToolAdapter(AiToolAdapter):
         if self.version_raises:
             raise OSError("The version cannot be read.")
         return "1.2.3"
-
-    def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
-        """Record the headless command asked for and build it.
-
-        Args:
-            executable (str): The full path of the executable.
-            request (AgentRequest): The request to run.
-            model (str): The model of the request's tier.
-
-        Returns:
-            HeadlessCommand: The executable and the model, run in the request's worktree.
-        """
-        self.received.append({"executable": executable, "request": request, "model": model})
-        return HeadlessCommand(arguments=[executable, model], working_folder=request.worktree)
 
     ############################
     # Publicly Exposed Methods #

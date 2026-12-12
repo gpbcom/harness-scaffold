@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
 import shutil
@@ -51,7 +52,7 @@ class TestSetupReplay:
         write_config: Callable[..., Path],
     ) -> None:
         write_config()
-        assert replay.replay() == ExitCode.SUCCESS
+        assert asyncio.run(replay.replay()) == ExitCode.SUCCESS
         text = output.getvalue()
         assert "Summary" in text
         assert "Will write" in text
@@ -66,7 +67,7 @@ class TestSetupReplay:
         self, replay: SetupReplay, output: io.StringIO, write_config: Callable[..., Path]
     ) -> None:
         write_config()
-        replay.replay()
+        asyncio.run(replay.replay())
         assert "Setup finished" in output.getvalue().split("Generating", 1)[1]
 
     @needs_git
@@ -78,11 +79,11 @@ class TestSetupReplay:
         write_config: Callable[..., Path],
     ) -> None:
         config_path = write_config()
-        replay.replay()
+        asyncio.run(replay.replay())
         before = snapshot(project)
         output.truncate(0)
         output.seek(0)
-        assert replay.replay() == ExitCode.SUCCESS
+        assert asyncio.run(replay.replay()) == ExitCode.SUCCESS
         assert SetupReplay.ALREADY_SET_UP.format(path=config_path.resolve()) in output.getvalue()
         assert snapshot(project) == before
 
@@ -94,13 +95,13 @@ class TestSetupReplay:
         (elsewhere / "harness.yaml").write_text(valid_text, encoding="utf-8")
         other = SetupReplay(project, elsewhere / "harness.yaml", home=home, console=console, engine_version="0.1.0")
         with pytest.raises(SESetupReplayConfigElsewhereError):
-            other.replay()
+            asyncio.run(other.replay())
         assert list(project.iterdir()) == []
         assert [path.name for path in elsewhere.iterdir()] == ["harness.yaml"]
 
     def test_a_missing_file_is_a_usage_error_naming_the_path(self, replay: SetupReplay, project: Path) -> None:
         with pytest.raises(SESetupReplayFileError) as raised:
-            replay.replay()
+            asyncio.run(replay.replay())
         assert str(project / "harness.yaml") in str(raised.value)
         assert raised.value.exit_code == ExitCode.USAGE
 
@@ -109,7 +110,7 @@ class TestSetupReplay:
     ) -> None:
         write_config("project:\n  name: demo\n bad: [unclosed\n")
         with pytest.raises(SESetupReplayFileError) as raised:
-            replay.replay()
+            asyncio.run(replay.replay())
         assert "line" in str(raised.value).lower()
         assert raised.value.exit_code == ExitCode.USAGE
 
@@ -137,7 +138,7 @@ class TestSetupReplay:
         write_config(valid_text.replace(old, new))
         before = snapshot(project)
         with pytest.raises(error) as raised:
-            replay.replay()
+            asyncio.run(replay.replay())
         assert field in str(raised.value)
         assert raised.value.exit_code == ExitCode.USAGE
         assert snapshot(project) == before
@@ -154,7 +155,7 @@ class TestSetupReplay:
         write_config(valid_text.replace("- python", "- cobol"))
         before = snapshot(project)
         with pytest.raises(SESetupReplayUnknownNameError) as raised:
-            replay.replay()
+            asyncio.run(replay.replay())
         assert "languages" in str(raised.value)
         assert "cobol" in str(raised.value)
         assert raised.value.exit_code == ExitCode.USAGE
@@ -174,7 +175,7 @@ class TestSetupReplay:
         before = snapshot(project)
         caplog.set_level(logging.DEBUG)
         with pytest.raises(SESetupReplayCredentialError) as raised:
-            replay.replay()
+            asyncio.run(replay.replay())
         assert "project.description" in str(raised.value)
         assert TOKEN not in str(raised.value)
         assert TOKEN not in output.getvalue()
@@ -194,7 +195,7 @@ class TestSetupReplay:
         before = snapshot(project)
         caplog.set_level(logging.DEBUG)
         with pytest.raises(SEHarnessConfigCredential) as raised:
-            replay.replay()
+            asyncio.run(replay.replay())
         assert "git.token" in str(raised.value)
         assert TOKEN not in str(raised.value)
         assert TOKEN not in output.getvalue()
@@ -208,7 +209,7 @@ class TestSetupReplay:
         (project / "pyproject.toml").write_text("[project]\nname = 'x'\n", encoding="utf-8")
         before = snapshot(project)
         with pytest.raises(SESetupFolderHoldsProjectError) as raised:
-            replay.replay()
+            asyncio.run(replay.replay())
         assert str(project) in str(raised.value)
         assert raised.value.exit_code == ExitCode.FAILURE
         assert snapshot(project) == before

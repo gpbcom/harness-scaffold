@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 import shutil
 import subprocess
@@ -154,7 +155,7 @@ class TestInterviewFlow:
             console=TerminalConsole(probe=probe),
             built_modules=("tickets", "specs", "board", "rules", "qa"),
         )
-        assert wizard.init() == ExitCode.SUCCESS
+        assert asyncio.run(wizard.init()) == ExitCode.SUCCESS
         text = probe.output.getvalue()
         assert "Which Git host?" not in text
         assert text.count("[from the interview]") >= 2

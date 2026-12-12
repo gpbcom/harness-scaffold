@@ -115,7 +115,7 @@ class SetupReplay:
             self.logger.error("The file %s cannot be loaded: %s.", self.config_path, type(error).__name__)
             raise SESetupReplayFileError(error.cause, error.action) from error
 
-    def replay(self) -> ExitCode:
+    async def replay(self) -> ExitCode:
         """Replay the saved setup, asking no question.
 
         Returns:
@@ -142,6 +142,6 @@ class SetupReplay:
             toolset=Toolset(self.registry),
             console=self.console,
         )
-        code = generation.generate()
+        code = await generation.generate()
         self.logger.info("Replayed %s with the exit code %s.", self.config_path, code.value)
         return code

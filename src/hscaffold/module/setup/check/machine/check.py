@@ -4,7 +4,6 @@ from __future__ import annotations
 import os
 import platform
 import shutil
-import subprocess
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Mapping, Optional, Sequence
@@ -12,6 +11,7 @@ from typing import ClassVar, List, Mapping, Optional, Sequence
 # First-party imports
 from hscaffold.model.setup.check.result.enums import CheckStatus
 from hscaffold.model.setup.check.result.result import CheckResult
+from hscaffold.module.setup.check.machine.probe.factory.factory import MachineProbeFactory
 from hscaffold.module.setup.exception import SESetupFolderUnwritableError, SESetupGitMissingError
 from hscaffold.terminal.mode.mode import ModeProbe
 
@@ -79,35 +79,6 @@ class MachineCheck:
         self.logger.debug("The terminal is %s, %s, %s.", mode, columns, colour)
         return CheckResult(name="Terminal", status=CheckStatus.OK, detail=f"{mode}, {columns}, {colour}")
 
-    def _git(self) -> CheckResult:
-        """Find Git on the path and read its version.
-
-        Returns:
-            CheckResult: The ``Git`` result, failed with ``not found`` when Git is missing.
-        """
-        path = shutil.which(self.GIT_EXECUTABLE, path=self.environment.get("PATH", ""))
-        if path is None:
-            self.logger.warning("Git is not on the path.")
-            return CheckResult(name="Git", status=CheckStatus.FAIL, detail="not found")
-        try:
-            done = subprocess.run(
-                [path, "--version"],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=self.VERSION_TIMEOUT_S,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError) as error:
-            self.logger.warning("Git did not answer: %s.", type(error).__name__)
-            return CheckResult(name="Git", status=CheckStatus.FAIL, detail="not found")
-        version = done.stdout.strip()
-        if done.returncode != 0 or not version:
-            self.logger.warning("Git gave no version.")
-            return CheckResult(name="Git", status=CheckStatus.FAIL, detail="not found")
-        self.logger.debug("Found Git at %s.", path)
-        return CheckResult(name="Git", status=CheckStatus.OK, detail=version)
-
     def _write_access(self) -> CheckResult:
         """Test the write access of the folder, or of its nearest existing parent.
 
@@ -124,18 +95,28 @@ class MachineCheck:
         self.logger.debug("The folder %s can be written.", target)
         return CheckResult(name="Write access", status=CheckStatus.OK, detail=f"{self.folder} is writable")
 
+    async def _git(self) -> CheckResult:
+        """Find Git on the path and read its version.
+
+        Returns:
+            CheckResult: The ``Git`` result, failed with ``not found`` when Git is missing.
+        """
+        path = shutil.which(self.GIT_EXECUTABLE, path=self.environment.get("PATH", ""))
+        if path is None:
+            self.logger.warning("Git is not on the path.")
+            return CheckResult(name="Git", status=CheckStatus.FAIL, detail="not found")
+        probe = MachineProbeFactory([path, "--version"], self.VERSION_TIMEOUT_S).create()
+        await probe.execute()
+        version = probe.output
+        if probe.exit_code != 0 or not version:
+            self.logger.warning("Git gave no version.")
+            return CheckResult(name="Git", status=CheckStatus.FAIL, detail="not found")
+        self.logger.debug("Found Git at %s.", path)
+        return CheckResult(name="Git", status=CheckStatus.OK, detail=version)
+
     ############################
     # Publicly Exposed Methods #
     ############################
-
-    def check(self) -> List[CheckResult]:
-        """Run the four checks.
-
-        Returns:
-            List[CheckResult]: The results, in order: system, terminal, Git and write access.
-        """
-        self.logger.debug("Checking the machine for %s.", self.folder)
-        return [self._system(), self._terminal(), self._git(), self._write_access()]
 
     def require(self, results: Sequence[CheckResult]) -> None:
         """Refuse to go on when a required check failed.
@@ -162,3 +143,15 @@ class MachineCheck:
                     )
                 case _:
                     self.logger.debug("The failed check %s has no refusal.", result.name)
+
+    async def check(self) -> List[CheckResult]:
+        """Run the four checks.
+
+        Returns:
+            List[CheckResult]: The results, in order: system, terminal, Git and write access.
+        """
+        self.logger.debug("Checking the machine for %s.", self.folder)
+        system = self._system()
+        terminal = self._terminal()
+        git = await self._git()
+        return [system, terminal, git, self._write_access()]

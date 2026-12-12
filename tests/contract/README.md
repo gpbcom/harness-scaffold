@@ -100,7 +100,7 @@ checked for every adapter or pack, the fakes included.
 - **A headless run is always complete.** Each tier, and the read-only and the editing agent, gets a headless command with
   arguments, an environment, a working folder and stdin text. A tool with no headless mode says so by raising
   `SEAdapterHeadlessUnavailable`.
-- **A missing tool is reported, never raised.** Without its executable, `check_available()` answers "not installed".
+- **A missing tool is reported, never raised.** Without its executable, `check_available()`, a coroutine, answers "not installed".
 - **Reading writes nothing.** An empty folder holds no instruction file, and reading one does not create anything in it.
 - **The interview skill reaches every tool at its paths.** Each AI coding tool of the table in
   [`test_interview_skill.py`](interview/skill/test_skill.py) gets its `interview/SKILL.md` at the project or
@@ -281,8 +281,8 @@ flowchart LR
 
 ### The headless suite
 
-[`ai/headless/`](ai/headless/) runs each AI coding tool adapter through `AgentRunner.run_agent`, the
-call that the orchestrator makes for an agent (REQ-T06-02), against a stand-in executable instead of a real tool. No
+[`ai/headless/`](ai/headless/) runs each AI coding tool adapter through an `AgentRun`, built by
+`AgentRunFactory` and executed once, as the orchestrator does for an agent (REQ-T06-02), against a stand-in executable instead of a real tool. No
 tool needs to be installed or signed in, and nothing leaves the machine.
 
 ```mermaid
@@ -291,7 +291,7 @@ flowchart LR
     hconf -->|writes a launcher named after the tool| launcher[sh script, or .cmd on Windows]
     launcher -->|execs Python on| stand[StandInTool]
     stand -->|appends arguments and stdin| record[(record.jsonl)]
-    stand -->|prints a canned answer| runner[AgentRunner.run_agent]
+    stand -->|prints a canned answer| runner[AgentRun.execute]
     hconf -->|builds| hadapter[Claude Code, Codex, Gemini or Cursor adapter]
     hadapter -->|runs the launcher| launcher
     runner -->|calls| hadapter

@@ -98,6 +98,16 @@ class SESetupNoTerminalError(SESetupError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
 
 
+class SESetupStepUnboundError(SESetupError):
+    """Raised when the run of a setup step is built before the factory is bound to a step.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of this failure, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
 class SESetupToolchainUnknownError(SESetupError):
     """Raised when the toolchain is not one the pack declares.
 

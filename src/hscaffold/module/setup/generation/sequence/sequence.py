@@ -17,7 +17,7 @@ from hscaffold.module.setup.generation.sequence.exception import (
 )
 from hscaffold.module.setup.generation.state.atomic.write import AtomicWrite
 from hscaffold.module.setup.generation.state.file import SetupStateFile
-from hscaffold.module.setup.generation.step.runner.runner import SetupStepRunner
+from hscaffold.module.setup.generation.step.run.factory.factory import StepRunFactory
 
 
 class SetupSequence:
@@ -26,7 +26,7 @@ class SetupSequence:
     Attributes:
         CONFIG_FILE (str): The name of the configuration file whose hash the state keeps.
         project_root (Path): The project folder.
-        runner (SetupStepRunner): The runner that performs each step.
+        factory (StepRunFactory): The factory that builds the run of each step.
         clock (Callable[[], datetime]): The source of the times recorded.
         state_file (SetupStateFile): The file that holds the state.
         atomic_write (AtomicWrite): The writer, used to remove leftover temporary files.
@@ -34,8 +34,9 @@ class SetupSequence:
         logger (Logger): The logger of the sequence.
 
     Notes:
-        - **A step is recorded running before it starts, and done or skipped only after ``perform`` returned**.
-        - Only ``SEException`` is caught from ``perform``: any other exception leaves the step running.
+        - **A step is recorded running before it starts, and done or skipped only after its run returned**.
+        - Each step is run by its own ``StepRun``: ``factory.for_step(step, root).create()``, then ``execute``.
+        - Only ``SEException`` is caught from the run: any other exception leaves the step running.
         - No file content is logged.
     """
 
@@ -44,7 +45,7 @@ class SetupSequence:
     def __init__(
         self,
         project_root: Path,
-        runner: SetupStepRunner,
+        factory: StepRunFactory,
         clock: Optional[Callable[[], datetime]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
@@ -52,12 +53,12 @@ class SetupSequence:
 
         Args:
             project_root (Path): The project folder.
-            runner (SetupStepRunner): The runner that performs each step.
+            factory (StepRunFactory): The factory that builds the run of each step.
             clock (Optional[Callable[[], datetime]]): The source of times, the current UTC time by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.project_root = project_root
-        self.runner = runner
+        self.factory = factory
         self.clock = clock if clock else self._now
         self.state_file = SetupStateFile()
         self.atomic_write = AtomicWrite()
@@ -91,7 +92,7 @@ class SetupSequence:
         self.logger.info("Recorded step %s as %s.", step.id, step.state.value)
         return updated
 
-    def _play_step(self, state: SetupState, step: SetupStep) -> SetupState:
+    async def _play_step(self, state: SetupState, step: SetupStep) -> SetupState:
         """Run one step and record its outcome.
 
         Args:
@@ -102,14 +103,15 @@ class SetupSequence:
             SetupState: The state after the step.
 
         Raises:
-            SESetupSequenceStepFailed: If the runner raises an ``SEException``.
+            SESetupSequenceStepFailed: If the run of the step raises an ``SEException``.
         """
         self.logger.debug("Starting step %s.", step.id)
         self.atomic_write.remove_leftovers(self.project_root, step.files)
         running = step.as_pending().as_running(self.clock())
         state = self._record(state, running)
+        run = self.factory.for_step(running, self.project_root).create()
         try:
-            reason = self.runner.perform(running, self.project_root)
+            await run.execute()
         except SEException as error:
             state = self._record(state, running.as_failed(self.clock(), error.cause))
             self.logger.error("Step %s failed: %s.", step.id, type(error).__name__)
@@ -117,9 +119,9 @@ class SetupSequence:
                 f"Step {step.order}, {step.title}, failed: {error.cause}",
                 error.action,
             ) from error
-        if reason is None:
+        if run.reason is None:
             return self._record(state, running.as_done(self.clock()))
-        return self._record(state, running.as_skipped(self.clock(), reason))
+        return self._record(state, running.as_skipped(self.clock(), run.reason))
 
     ############################
     # Publicly Exposed Methods #
@@ -161,7 +163,7 @@ class SetupSequence:
         self.logger.info("Began a setup of %d steps.", len(state.steps))
         return state
 
-    def play(self, state: SetupState) -> SetupState:
+    async def play(self, state: SetupState) -> SetupState:
         """Run the steps not done, in order.
 
         Args:
@@ -174,7 +176,7 @@ class SetupSequence:
             SESetupSequenceStepFailed: If a step fails.
         """
         for step in state.steps_to_run():
-            state = self._play_step(state, step)
+            state = await self._play_step(state, step)
         if state.is_complete():
             self.state_file.remove(self.project_root)
             self.logger.info("The setup is complete.")

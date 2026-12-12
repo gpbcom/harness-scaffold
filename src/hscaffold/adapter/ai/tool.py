@@ -3,7 +3,6 @@ from __future__ import annotations
 # Standard library imports
 import inspect
 import shutil
-import subprocess
 from abc import ABC, abstractmethod
 from logging import Logger, getLogger
 from pathlib import Path
@@ -11,6 +10,7 @@ from typing import ClassVar, Dict, FrozenSet, Generic, List, Optional, Tuple, Ty
 
 # First-party imports
 from hscaffold.adapter.ai.agent_output import AgentOutputReader
+from hscaffold.adapter.ai.version.factory.factory import ToolVersionProbeFactory
 from hscaffold.model.ai.availability.availability import ToolAvailability
 from hscaffold.model.ai.description.description import AdapterDescription
 from hscaffold.model.ai.enums import AdapterCapability, FileKind
@@ -285,8 +285,8 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         """
         return dict(self.TIER_MODELS)
 
-    def _version(self, executable: str) -> Optional[str]:
-        """Read the version of the tool.
+    async def _version(self, executable: str) -> Optional[str]:
+        """Read the version of the tool through a ``ToolVersionProbe``.
 
         Args:
             executable (str): The resolved executable.
@@ -295,23 +295,9 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             Optional[str]: The first non-empty line of the output, or None when it fails or is empty.
         """
         self.logger.debug("Reading the version of %s.", self.DISPLAY_NAME)
-        done = subprocess.run(
-            [executable, self.VERSION_OPTION],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=self.VERSION_TIMEOUT_S,
-            check=False,
-        )
-        if done.returncode != 0:
-            self.logger.warning("%s exited with code %d when asked its version.", self.DISPLAY_NAME, done.returncode)
-            return None
-        for text in (done.stdout, done.stderr):
-            for line in text.splitlines():
-                if line.strip():
-                    return line.strip()
-        self.logger.warning("%s gave no version.", self.DISPLAY_NAME)
-        return None
+        probe = ToolVersionProbeFactory(executable, self.VERSION_OPTION, self.VERSION_TIMEOUT_S).create()
+        await probe.execute()
+        return probe.version
 
     ############################
     # Publicly Exposed Methods #
@@ -515,28 +501,6 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             self.logger.warning("The %s adapter has a gap in %s.", self.ID, gap.value)
         return gaps
 
-    def check_available(self) -> ToolAvailability:
-        """Check that the tool is installed.
-
-        Returns:
-            ToolAvailability: Whether it is installed, its version when readable and its headless mode.
-        """
-        path = self._resolve_executable()
-        if path is None:
-            self.logger.warning("The executable %s of %s was not found.", self.executable, self.ID)
-            return ToolAvailability(installed=False)
-        version: Optional[str]
-        try:
-            version = self._version(path)
-        except (OSError, subprocess.SubprocessError) as error:
-            self.logger.warning("The version of %s cannot be read: %s.", self.ID, type(error).__name__)
-            version = None
-        return ToolAvailability(
-            installed=True,
-            version=version,
-            headless=AdapterCapability.HEADLESS in self.CAPABILITIES,
-        )
-
     def model_for_tier(self, tier: AgentTier) -> str:
         """Give the model of one tier.
 
@@ -611,3 +575,25 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             List[str]: A copy of the forbidden actions.
         """
         return list(self.FORBIDDEN_ACTIONS)
+
+    async def check_available(self) -> ToolAvailability:
+        """Check that the tool is installed.
+
+        Returns:
+            ToolAvailability: Whether it is installed, its version when readable and its headless mode.
+        """
+        path = self._resolve_executable()
+        if path is None:
+            self.logger.warning("The executable %s of %s was not found.", self.executable, self.ID)
+            return ToolAvailability(installed=False)
+        version: Optional[str]
+        try:
+            version = await self._version(path)
+        except OSError as error:
+            self.logger.warning("The version of %s cannot be read: %s.", self.ID, type(error).__name__)
+            version = None
+        return ToolAvailability(
+            installed=True,
+            version=version,
+            headless=AdapterCapability.HEADLESS in self.CAPABILITIES,
+        )

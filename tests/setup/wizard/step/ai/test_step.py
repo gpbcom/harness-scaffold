@@ -3,13 +3,14 @@ from __future__ import annotations
 # Standard library imports
 import os
 from pathlib import Path
-from typing import List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 # Third-party imports
 import pytest
 
 # First-party imports
 from hscaffold.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.ai.availability.availability import ToolAvailability
 from hscaffold.model.config.ai.tool.config import AiToolConfig
 from hscaffold.model.config.ai.tool.enums import AiToolId, AiToolScope
 from hscaffold.model.registry.enums import RegistryKind
@@ -33,9 +34,11 @@ class TestAiToolStep:
         monkeypatch.setenv("PATH", str(tmp_path / "bin"))
         return work
 
-    def build(self, answers: str) -> Tuple[AiToolStep, TtyProbe]:
+    def build(
+        self, answers: str, availability: Optional[Dict[str, ToolAvailability]] = None
+    ) -> Tuple[AiToolStep, TtyProbe]:
         probe = TtyProbe(answers)
-        return AiToolStep(TerminalConsole(probe=probe), Registry()), probe
+        return AiToolStep(TerminalConsole(probe=probe), Registry(), availability), probe
 
     def number_of(self, adapters: List[AiToolAdapter], wanted: AiToolAdapter) -> int:
         return [adapter.ID for adapter in adapters].index(wanted.ID) + 1
@@ -112,14 +115,42 @@ class TestAiToolStep:
         step.answer(WizardAnswers())
         assert AiToolStep.STAYS_IN_PROJECT not in probe.output.getvalue()
 
-    def test_the_tools_found_are_preselected_and_shown_with_their_version(self, tmp_path: Path) -> None:
+    def test_the_tools_found_are_preselected_and_shown_with_their_version(self) -> None:
         adapters = self.build("")[0].adapters()
         found = next(adapter for adapter in adapters if not self.is_dual(adapter))
-        self.install(tmp_path, found.executable, "9.8.7")
-        step, probe = self.build("\n")
+        step, probe = self.build("\n", {found.ID: ToolAvailability(installed=True, version="9.8.7")})
         result = step.answer(WizardAnswers())
         assert [config.id for config in result.ai_tools] == [found.ID]
         assert "found: 9.8.7" in probe.output.getvalue()
+
+    def test_a_tool_found_without_a_version_is_shown_as_found(self) -> None:
+        adapters = self.build("")[0].adapters()
+        found = next(adapter for adapter in adapters if not self.is_dual(adapter))
+        step, probe = self.build("\n", {found.ID: ToolAvailability(installed=True)})
+        step.answer(WizardAnswers())
+        assert f"{found.DISPLAY_NAME}: project, found" in probe.output.getvalue()
+
+    def test_the_step_never_probes_a_tool_itself(self, tmp_path: Path) -> None:
+        adapters = self.build("")[0].adapters()
+        installed = next(adapter for adapter in adapters if not self.is_dual(adapter))
+        self.install(tmp_path, installed.executable, "9.8.7")
+        step, probe = self.build("\ny\n")
+        result = step.answer(WizardAnswers())
+        assert result.ai_tools == []
+        assert "9.8.7" not in probe.output.getvalue()
+
+    def test_the_availability_handed_over_can_be_replaced_before_the_answer(self) -> None:
+        adapters = self.build("")[0].adapters()
+        found = next(adapter for adapter in adapters if not self.is_dual(adapter))
+        step, _ = self.build("\n")
+        step.availability = {found.ID: ToolAvailability(installed=True, version="1.0.0")}
+        result = step.answer(WizardAnswers())
+        assert [config.id for config in result.ai_tools] == [found.ID]
+
+    def test_the_adapters_are_built_once_per_step(self) -> None:
+        step, _ = self.build("")
+        first = step.adapters()
+        assert [id(adapter) for adapter in step.adapters()] == [id(adapter) for adapter in first]
 
     def test_the_tools_are_saved_in_the_order_they_are_listed(self) -> None:
         adapters = self.build("")[0].adapters()

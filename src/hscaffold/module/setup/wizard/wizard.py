@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import os
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Mapping, Optional, Sequence
+from typing import ClassVar, Dict, Mapping, Optional, Sequence
 
 # First-party imports
 from hscaffold.exception.enums import ExitCode
+from hscaffold.model.ai.availability.availability import ToolAvailability
 from hscaffold.model.setup.wizard.answer.answers import WizardAnswers
 from hscaffold.module.setup.check.folder.check import FolderCheck
 from hscaffold.module.setup.check.machine.check import MachineCheck
@@ -36,11 +38,14 @@ class SetupWizard:
         environment (Mapping[str, str]): The environment the machine check and the language step read.
         built_modules (Optional[Sequence[str]]): The modules this version builds, for the modules step.
         answers (WizardAnswers): The answers held in memory, empty until ``init`` has run.
+        availability (Dict[str, ToolAvailability]): Whether each AI tool is installed, by adapter ID, empty until
+            ``init`` has probed them.
         logger (Logger): The logger of the wizard.
 
     Notes:
         - It writes no file: the summary and ``harness.yaml`` come later.
         - It is no ``Runnable``: its public method is ``init``.
+        - Every AI tool is probed at once, before the first step, and the AI tools step reads the answers.
     """
 
     CANCELLED_LINE: ClassVar[str] = "Setup cancelled. Nothing was written."
@@ -73,13 +78,14 @@ class SetupWizard:
         self.environment: Mapping[str, str] = environment if environment is not None else os.environ
         self.built_modules = built_modules
         self.answers = WizardAnswers()
+        self.availability: Dict[str, ToolAvailability] = {}
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
 
-    def _welcome(self) -> None:
+    async def _welcome(self) -> None:
         """Show the welcome screen, run the machine check and check the folder.
 
         Raises:
@@ -90,21 +96,35 @@ class SetupWizard:
         """
         screen = WelcomeScreen(self.console)
         machine = MachineCheck(self.folder, self.console.probe, self.environment)
-        results = machine.check()
+        results = await machine.check()
         screen.show(self.version, results)
         machine.require(results)
         screen.show_folder(FolderCheck().check(self.folder))
         screen.wait()
         self.logger.debug("The welcome screen is done.")
 
-    def _steps(self) -> None:
-        """Read the interview answers, then run the six steps in order."""
+    async def _probe(self, step: AiToolStep) -> None:
+        """Probe every AI tool of the step at once, and hand the answers to the step.
+
+        Args:
+            step (AiToolStep): The AI tools step, whose adapters are probed.
+        """
+        adapters = step.adapters()
+        found = await asyncio.gather(*(adapter.check_available() for adapter in adapters))
+        self.availability = {adapter.ID: availability for adapter, availability in zip(adapters, found, strict=True)}
+        step.availability = dict(self.availability)
+        self.logger.debug("Probed %d AI tools.", len(adapters))
+
+    async def _steps(self) -> None:
+        """Probe the AI tools, read the interview answers, then run the six steps in order."""
+        ai_step = AiToolStep(self.console, self.registry)
+        await self._probe(ai_step)
         answers = InterviewAnswers().read(self.folder)
         answers = ProjectStep(self.console, self.folder).answer(answers)
         answers = LanguageStep(self.console, self.registry, environment=self.environment).answer(answers)
         answers = GitHostStep(self.console, self.registry).answer(answers)
         answers = ManagementToolStep(self.console, self.registry).answer(answers)
-        answers = AiToolStep(self.console, self.registry).answer(answers)
+        answers = ai_step.answer(answers)
         answers = ModuleStep(self.console, self.built_modules).answer(answers)
         self.answers = answers
         self.logger.info("The wizard collected its answers.")
@@ -113,7 +133,7 @@ class SetupWizard:
     # Publicly Exposed Methods #
     ############################
 
-    def init(self) -> ExitCode:
+    async def init(self) -> ExitCode:
         """Run the setup wizard up to the modules step.
 
         Returns:
@@ -129,8 +149,8 @@ class SetupWizard:
                     "No terminal found to ask the questions on.",
                     "Run `hscaffold init` in an interactive terminal.",
                 )
-            self._welcome()
-            self._steps()
+            await self._welcome()
+            await self._steps()
         except KeyboardInterrupt:
             self.logger.warning("The setup was cancelled.")
             self.console.write(self.CANCELLED_LINE)

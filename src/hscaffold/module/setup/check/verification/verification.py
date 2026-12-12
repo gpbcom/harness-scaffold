@@ -51,17 +51,6 @@ class SetupVerification:
     # Publicly Exposed Methods #
     ############################
 
-    def verify(self) -> Diagnostic:
-        """Run the checks of ``hscaffold doctor`` on both scopes.
-
-        Returns:
-            Diagnostic: The diagnostic of the generated files.
-        """
-        self.logger.debug("Verifying the generated files in %s.", self.roots.project)
-        diagnostic = Doctor(self.roots, self.engine_version, toolset=self.toolset).diagnose()
-        self.logger.info("Verified the generated files.")
-        return diagnostic
-
     def problems(self, diagnostic: Diagnostic) -> List[Tuple[str, str]]:
         """List the problems of a diagnostic with their fixes.
 
@@ -99,3 +88,14 @@ class SetupVerification:
             f"hscaffold doctor found {count} {noun}.",
             "Fix the problems listed, then run hscaffold doctor.",
         )
+
+    async def verify(self) -> Diagnostic:
+        """Run the checks of ``hscaffold doctor`` on both scopes.
+
+        Returns:
+            Diagnostic: The diagnostic of the generated files.
+        """
+        self.logger.debug("Verifying the generated files in %s.", self.roots.project)
+        diagnostic = await Doctor(self.roots, self.engine_version, toolset=self.toolset).diagnose()
+        self.logger.info("Verified the generated files.")
+        return diagnostic

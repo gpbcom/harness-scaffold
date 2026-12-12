@@ -36,6 +36,7 @@ from tests.convention.scanner.importing.group import ImportGroupScanner
 from tests.convention.scanner.importing.placement import ImportPlacementScanner
 from tests.convention.scanner.layout.layer_import import LayerImportScanner
 from tests.convention.scanner.layout.pack_adapter_import import PackAdapterImportScanner
+from tests.convention.scanner.lifecycle.process import ProcessScanner
 from tests.convention.scanner.lifecycle.runnable import RunnableScanner
 from tests.convention.scanner.lifecycle.runnable_factory import RunnableFactoryScanner
 from tests.convention.scanner.lifecycle.task_node import TaskNodeScanner
@@ -111,6 +112,7 @@ class RuleCatalog:
             ConventionRule("runnable-lifecycle", RunnableScanner, "uses start or stop"),
             ConventionRule("task-node", TaskNodeScanner, "CheckNode"),
             ConventionRule("runnable-factory", RunnableFactoryScanner, "pkg/launcher.py:12 builds the runnable Job"),
+            ConventionRule("process-runnable", ProcessScanner, "pkg/probe.py:12 starts a process with subprocess.run"),
             ConventionRule("command-line-library", CommandLineLibraryScanner, "imports typer"),
             ConventionRule("sys-argv", ArgvScanner, "reads sys.argv"),
             ConventionRule("command-logic", CommandLogicScanner, "holds logic: If"),

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import Annotated, Callable, ClassVar, Optional
@@ -31,6 +32,7 @@ class InitCommand(LifecycleCommand):
         - Exit codes: 0 when the setup ends healthy or the folder is already set up from the file.
         - Exit code 1 for a folder that holds a project, or a generation that ends with problems.
         - Exit code 2 for a refused file, or a ``--config`` that is not the folder's own ``harness.yaml``.
+        - The setup is asynchronous: the command runs it with one ``asyncio.run``.
     """
 
     NAME: ClassVar[str] = "init"
@@ -75,4 +77,4 @@ class InitCommand(LifecycleCommand):
             config (Optional[Path]): Configuration file to replay, ``None`` for the wizard.
         """
         self.logger.debug("Init, folder %s, config %s.", folder, config)
-        self._leave(ctx, SetupLaunch(folder, config, self.version.read()).launch())
+        self._leave(ctx, asyncio.run(SetupLaunch(folder, config, self.version.read()).launch()))

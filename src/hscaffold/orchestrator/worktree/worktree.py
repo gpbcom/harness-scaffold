@@ -32,6 +32,8 @@ class WorktreeFolder:
         - **Nothing here commits, nor moves the HEAD or the index of the main checkout.**
         - A worktree starts detached at ``HEAD``, with the uncommitted work of the checkout copied and staged in its
           own index, so that its base tree is the state the worker started from.
+        - Every method that runs Git is a coroutine, because each Git call is one ``GitCommand`` awaited through
+          ``GitProcess``.
     """
 
     SUFFIX: ClassVar[str] = "-hscaffold"
@@ -84,18 +86,6 @@ class WorktreeFolder:
         """
         self._clear_read_only(function, path, info[1])
 
-    def _listed(self) -> List[Path]:
-        """List every worktree Git registers, the main checkout included.
-
-        Returns:
-            List[Path]: The resolved paths of the registered worktrees.
-        """
-        text = self.git.call(["worktree", "list", "--porcelain", "-z"], self.checkout)
-        prefix = "worktree "
-        listed = [Path(field[len(prefix) :]).resolve() for field in text.split("\0") if field.startswith(prefix)]
-        self.logger.debug("Git registers %d worktrees.", len(listed))
-        return listed
-
     def _is_mine(self, path: Path) -> bool:
         """Tell whether a path is a worktree folder of this ticket.
 
@@ -107,7 +97,19 @@ class WorktreeFolder:
         """
         return path.parent == self.path.resolve() and path.name.startswith(f"{self.ticket}-")
 
-    def _discard(self, path: Path) -> bool:
+    async def _listed(self) -> List[Path]:
+        """List every worktree Git registers, the main checkout included.
+
+        Returns:
+            List[Path]: The resolved paths of the registered worktrees.
+        """
+        text = await self.git.call(["worktree", "list", "--porcelain", "-z"], self.checkout)
+        prefix = "worktree "
+        listed = [Path(field[len(prefix) :]).resolve() for field in text.split("\0") if field.startswith(prefix)]
+        self.logger.debug("Git registers %d worktrees.", len(listed))
+        return listed
+
+    async def _discard(self, path: Path) -> bool:
         """Remove one worktree, whether Git registers it or not, and prune what Git keeps.
 
         Args:
@@ -118,16 +120,16 @@ class WorktreeFolder:
         """
         existed = path.exists()
         self.logger.debug("Removing the worktree %s.", path)
-        self.git.probe(["worktree", "remove", "--force", str(path)], self.checkout)
+        await self.git.probe(["worktree", "remove", "--force", str(path)], self.checkout)
         if path.exists():
             if sys.version_info >= (3, 12):
                 shutil.rmtree(path, onexc=self._clear_read_only)
             else:
                 shutil.rmtree(path, onerror=self._clear_read_only_info)
-        self.git.probe(["worktree", "prune"], self.checkout)
+        await self.git.probe(["worktree", "prune"], self.checkout)
         return existed
 
-    def _copy_untracked(self, destination: Path) -> int:
+    async def _copy_untracked(self, destination: Path) -> int:
         """Copy the untracked files that are not ignored from the checkout into a worktree.
 
         Args:
@@ -136,7 +138,7 @@ class WorktreeFolder:
         Returns:
             int: The number of files and folders copied.
         """
-        raw = self.git.call_bytes(["ls-files", "--others", "--exclude-standard", "-z"], self.checkout)
+        raw = await self.git.call_bytes(["ls-files", "--others", "--exclude-standard", "-z"], self.checkout)
         names = [name.decode("utf-8", errors="surrogateescape") for name in raw.split(b"\0") if name]
         for name in names:
             source = self.checkout / name
@@ -149,7 +151,7 @@ class WorktreeFolder:
         self.logger.debug("Copied %d untracked entries into %s.", len(names), destination)
         return len(names)
 
-    def _copy_tracked(self, destination: Path, task: str) -> None:
+    async def _copy_tracked(self, destination: Path, task: str) -> None:
         """Apply the tracked changes of the checkout to a worktree.
 
         Args:
@@ -159,14 +161,14 @@ class WorktreeFolder:
         Notes:
             - The patch is a file beside the worktrees, deleted as soon as it is applied.
         """
-        patch = self.git.call_bytes(["diff", "--binary", "HEAD"], self.checkout)
+        patch = await self.git.call_bytes(["diff", "--binary", "HEAD"], self.checkout)
         if not patch:
             self.logger.debug("The checkout has no tracked change to copy.")
             return
         patch_file = self.path / f"{self.ticket}-{task}.patch"
         try:
             patch_file.write_bytes(patch)
-            self.git.call(["apply", "--binary", str(patch_file)], destination)
+            await self.git.call(["apply", "--binary", str(patch_file)], destination)
         finally:
             patch_file.unlink(missing_ok=True)
         self.logger.debug("Applied the tracked changes of %s to %s.", self.checkout, destination)
@@ -195,17 +197,18 @@ class WorktreeFolder:
         """
         return self.path / f"{self.ticket}-{task}"
 
-    def paths(self) -> List[Path]:
+    async def paths(self) -> List[Path]:
         """List the worktrees of this ticket that Git registers.
 
         Returns:
             List[Path]: The resolved, sorted paths of the worktrees under the folder.
         """
-        found = sorted(path for path in self._listed() if self._is_mine(path))
+        listed = await self._listed()
+        found = sorted(path for path in listed if self._is_mine(path))
         self.logger.debug("Git lists %d worktrees of %s.", len(found), self.ticket)
         return found
 
-    def create(self, task: str) -> Worktree:
+    async def create(self, task: str) -> Worktree:
         """Create one task's worktree, with the uncommitted work of the checkout copied into it.
 
         Args:
@@ -218,20 +221,20 @@ class WorktreeFolder:
             SEWorktreeGitFailedError: If Git fails or a file cannot be copied. The partial worktree is removed.
         """
         target = self.worktree_path(task)
-        if target.exists() or target.resolve() in self._listed():
+        if target.exists() or target.resolve() in (await self._listed()):
             self.logger.warning("Removing the leftover worktree %s.", target)
-            self._discard(target)
+            await self._discard(target)
         self.path.mkdir(parents=True, exist_ok=True)
         try:
-            self.git.call(["worktree", "add", "--detach", str(target), "HEAD"], self.checkout)
-            self._copy_tracked(target, task)
-            self._copy_untracked(target)
-            self.git.call(["add", "-A"], target)
-            start_commit = self.git.call(["rev-parse", "HEAD"], target).strip()
-            base_tree = self.git.call(["write-tree"], target).strip()
+            await self.git.call(["worktree", "add", "--detach", str(target), "HEAD"], self.checkout)
+            await self._copy_tracked(target, task)
+            await self._copy_untracked(target)
+            await self.git.call(["add", "-A"], target)
+            start_commit = (await self.git.call(["rev-parse", "HEAD"], target)).strip()
+            base_tree = (await self.git.call(["write-tree"], target)).strip()
         except (SEWorktreeGitFailedError, OSError) as error:
             self.logger.error("Cannot create the worktree %s (%s).", target, type(error).__name__)
-            self._discard(target)
+            await self._discard(target)
             raise SEWorktreeGitFailedError(
                 f"Cannot create the worktree {target}.",
                 self.ACTION,
@@ -246,18 +249,18 @@ class WorktreeFolder:
         self.logger.info("Created the worktree %s at %s.", target, start_commit)
         return worktree
 
-    def remove(self, worktree: Worktree) -> None:
+    async def remove(self, worktree: Worktree) -> None:
         """Remove one worktree, doing nothing more when it is already gone.
 
         Args:
             worktree (Worktree): The worktree to remove.
         """
-        if self._discard(worktree.path):
+        if await self._discard(worktree.path):
             self.logger.info("Removed the worktree %s.", worktree.path)
         else:
             self.logger.debug("The worktree %s is already gone.", worktree.path)
 
-    def remove_all(self) -> int:
+    async def remove_all(self) -> int:
         """Remove every worktree of this ticket, registered by Git or left over by a killed run.
 
         Returns:
@@ -267,7 +270,7 @@ class WorktreeFolder:
             - The folder itself is deleted when it is empty.
             - A second call removes nothing and returns ``0``.
         """
-        found = set(self.paths())
+        found = set(await self.paths())
         if self.path.is_dir():
             found.update(
                 child.resolve()
@@ -276,8 +279,8 @@ class WorktreeFolder:
             )
         for path in sorted(found):
             self.logger.warning("Removing the worktree %s.", path)
-            self._discard(path)
-        self.git.probe(["worktree", "prune"], self.checkout)
+            await self._discard(path)
+        await self.git.probe(["worktree", "prune"], self.checkout)
         if self.path.is_dir() and not any(self.path.iterdir()):
             self.path.rmdir()
         self.logger.info("Removed %d worktrees of %s.", len(found), self.ticket)

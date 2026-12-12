@@ -136,9 +136,14 @@ The base classes work in four steps:
 2. **Answer the engine.** `scopes()`, `files()`, `tool_folders()`, `folder_exceptions()`, `key_managed_paths()`,
    `instruction_files()` and `lacks()` read those class variables, check the scope where one is asked, and return new
    lists. An adapter whose file list is not a fixed table, such as Claude Code or Codex, overrides `_templates()`.
-3. **Read the tool.** `_version()` runs the executable with `VERSION_OPTION`, within `VERSION_TIMEOUT_S` seconds, and
-   returns the first non-empty line of its output. `model_for_tier()` and `forbidden_actions()` read `TIER_MODELS`
-   and `FORBIDDEN_ACTIONS`.
+3. **Read the tool.** `check_available()` is a coroutine: it looks the executable up on the `PATH`, then awaits
+   `_version()`, which builds one [`ToolVersionProbe`](version/probe.py) through its
+   [`ToolVersionProbeFactory`](version/factory/factory.py) and executes it. The probe is an `AsyncRunnable`: it starts
+   the executable with `VERSION_OPTION` through `asyncio.create_subprocess_exec`, never a shell, waits at most
+   `VERSION_TIMEOUT_S` seconds, and keeps in `version` the first non-empty line of the output, then of the error
+   output. A non-zero exit code, a timeout (the process is killed) or a tool that cannot start leaves `version` at
+   `None`, with a warning, so a broken tool is reported and never raised. `model_for_tier()` and
+   `forbidden_actions()` read `TIER_MODELS` and `FORBIDDEN_ACTIONS`.
 4. **Read the run.** `read_output()` hands the output to the adapter's reader. `AgentOutputReader.read` checks the
    exit code (Claude Code only warns, as its object says whether the run failed), parses the payload, takes the text,
    the structured result and the tokens, and refuses an output that is no valid agent output. No content of the
@@ -167,6 +172,7 @@ src/hscaffold/adapter/ai/
 ├── agent_output.py             # AgentOutputReader[PayloadT]: the reader every adapter's output reader extends
 ├── tool.py                     # AiToolAdapter[OutputReaderT]: the interface and the logic every adapter shares
 ├── json_envelope.py            # JsonEnvelopeReader: the JSON envelope of Gemini CLI and Antigravity CLI
+├── version/                    # ToolVersionProbe, one AsyncRunnable per version read, and its factory
 ├── antigravity/                # The Antigravity CLI adapter (Proposed, pending Q14), with its templates
 ├── claude/                     # The Claude Code adapter, with its templates and output reader
 ├── codex/                      # The Codex adapter, with its templates and output reader

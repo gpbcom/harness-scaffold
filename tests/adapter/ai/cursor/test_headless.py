@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 import shutil
 from pathlib import Path
@@ -24,10 +25,10 @@ class TestCursorAdapterHeadless:
     def test_an_installed_executable_is_available_without_a_version(self, stand_in_executable: str) -> None:
         adapter = CursorAdapter(executable=stand_in_executable)
 
-        assert adapter.check_available() == ToolAvailability(installed=True, version=None, headless=True)
+        assert asyncio.run(adapter.check_available()) == ToolAvailability(installed=True, version=None, headless=True)
 
     def test_a_missing_executable_is_reported_and_raises_nothing(self, missing_executable: str) -> None:
-        availability = CursorAdapter(executable=missing_executable).check_available()
+        availability = asyncio.run(CursorAdapter(executable=missing_executable).check_available())
 
         assert availability.installed is False
         assert availability.headless is False

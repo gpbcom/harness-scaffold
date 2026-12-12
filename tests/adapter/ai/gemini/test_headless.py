@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import json
 import shutil
 import subprocess
@@ -84,14 +85,14 @@ class TestGeminiAdapterHeadless:
         )
         expected = next(line.strip() for line in completed.stdout.splitlines() if line.strip())
 
-        availability = GeminiAdapter(executable=stand_in_executable).check_available()
+        availability = asyncio.run(GeminiAdapter(executable=stand_in_executable).check_available())
 
         assert availability.installed is True
         assert availability.headless is True
         assert availability.version == expected
 
     def test_a_missing_executable_is_reported_as_not_installed(self, missing_executable: str) -> None:
-        availability = GeminiAdapter(executable=missing_executable).check_available()
+        availability = asyncio.run(GeminiAdapter(executable=missing_executable).check_available())
 
         assert availability.installed is False
 

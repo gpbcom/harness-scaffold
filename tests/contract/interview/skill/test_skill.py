@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Dict, List, Tuple
 
 import pytest
@@ -56,7 +57,7 @@ class TestInterviewSkill:
     ) -> None:
         files, _ = ScopeRender(roots.of(scope), scope).render(config)
         Generation(roots.of(scope), scope, self.VERSION).generate(files)
-        diagnostic = Doctor(roots, self.VERSION, scope).diagnose()
+        diagnostic = asyncio.run(Doctor(roots, self.VERSION, scope).diagnose())
         by_subject: Dict[str, List[CheckStatus]] = {}
         for check in diagnostic.checks:
             by_subject.setdefault(check.subject, []).append(check.status)

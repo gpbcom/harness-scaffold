@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -80,19 +81,19 @@ class TestSetupVerification:
         return roots
 
     def test_a_healthy_project_verifies_with_exit_success(self, healthy: ScopeRoots) -> None:
-        diagnostic = SetupVerification(healthy, VERSION).verify()
+        diagnostic = asyncio.run(SetupVerification(healthy, VERSION).verify())
         assert diagnostic.exit_code == ExitCode.SUCCESS
 
     def test_a_healthy_project_has_no_problem_and_check_does_not_raise(self, healthy: ScopeRoots) -> None:
         verification = SetupVerification(healthy, VERSION)
-        diagnostic = verification.verify()
+        diagnostic = asyncio.run(verification.verify())
         assert verification.problems(diagnostic) == []
         verification.check(diagnostic)
 
     def test_a_file_edited_after_the_generation_is_a_problem_naming_it_with_its_fix(self, healthy: ScopeRoots) -> None:
         (healthy.project / "CLAUDE.md").write_text("# Edited by hand\n", encoding="utf-8")
         verification = SetupVerification(healthy, VERSION)
-        problems = verification.problems(verification.verify())
+        problems = verification.problems(asyncio.run(verification.verify()))
         assert len(problems) == 1
         assert "CLAUDE.md" in problems[0][0]
         assert problems[0][1]
@@ -101,7 +102,7 @@ class TestSetupVerification:
         (healthy.project / "CLAUDE.md").write_text("# Edited by hand\n", encoding="utf-8")
         verification = SetupVerification(healthy, VERSION)
         with pytest.raises(SESetupVerificationProblems) as raised:
-            verification.check(verification.verify())
+            verification.check(asyncio.run(verification.verify()))
         assert raised.value.cause == "hscaffold doctor found 1 problem."
         assert raised.value.action == "Fix the problems listed, then run hscaffold doctor."
 
@@ -110,12 +111,12 @@ class TestSetupVerification:
         (healthy.project / ".claude" / "agents" / "planner.md").unlink()
         verification = SetupVerification(healthy, VERSION)
         with pytest.raises(SESetupVerificationProblems) as raised:
-            verification.check(verification.verify())
+            verification.check(asyncio.run(verification.verify()))
         assert raised.value.cause == "hscaffold doctor found 2 problems."
 
     def test_a_folder_with_nothing_installed_gives_the_usage_error_first(self, roots: ScopeRoots) -> None:
         verification = SetupVerification(roots, VERSION)
-        diagnostic = verification.verify()
+        diagnostic = asyncio.run(verification.verify())
         problems = verification.problems(diagnostic)
         assert diagnostic.usage_error
         assert problems[0] == (diagnostic.usage_error, diagnostic.usage_fix or "")
@@ -131,5 +132,5 @@ class TestSetupVerification:
     def test_verify_writes_no_file(self, healthy: ScopeRoots) -> None:
         (healthy.project / "CLAUDE.md").write_text("# Edited by hand\n", encoding="utf-8")
         before = (snapshot(healthy.project), snapshot(healthy.home))
-        SetupVerification(healthy, VERSION).verify()
+        asyncio.run(SetupVerification(healthy, VERSION).verify())
         assert (snapshot(healthy.project), snapshot(healthy.home)) == before

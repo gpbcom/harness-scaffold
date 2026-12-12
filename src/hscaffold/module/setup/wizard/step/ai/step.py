@@ -2,10 +2,11 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Mapping, Optional
 
 # First-party imports
 from hscaffold.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.ai.availability.availability import ToolAvailability
 from hscaffold.model.config.ai.tool.config import AiToolConfig
 from hscaffold.model.config.ai.tool.enums import AiToolId, AiToolScope
 from hscaffold.model.registry.enums import RegistryKind
@@ -31,10 +32,15 @@ class AiToolStep(WizardStep):
         KEY (ClassVar[str]): The ``harness.yaml`` key the step answers, ``ai-tools``.
         STAYS_IN_PROJECT (ClassVar[str]): What stays in the project whatever the scope.
         registry (Registry): The registry that holds the AI tool adapters.
+        availability (Dict[str, ToolAvailability]): Whether each tool is installed, by adapter ID.
+        loaded (Optional[List[AiToolAdapter]]): The adapters built from the registry, ``None`` until ``adapters``.
         logger (Logger): The logger of the step.
 
     Notes:
         - The tools listed are the adapters the registry holds, first-party and third-party alike.
+        - **The step never probes a tool**: the wizard probes them all at once, before the steps, and hands the
+          answers over in ``availability``. A tool missing from it is shown as not found.
+        - The adapters are built once per step, so that a tool that cannot load is named once.
     """
 
     NUMBER: ClassVar[int] = 4
@@ -42,16 +48,26 @@ class AiToolStep(WizardStep):
     KEY: ClassVar[str] = "ai-tools"
     STAYS_IN_PROJECT: ClassVar[str] = "Specifications, the rule index, hooks and CI always stay in the project."
 
-    def __init__(self, console: TerminalConsole, registry: Registry, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        console: TerminalConsole,
+        registry: Registry,
+        availability: Optional[Mapping[str, ToolAvailability]] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the step.
 
         Args:
             console (TerminalConsole): The console to write and read through.
             registry (Registry): The registry that holds the AI tool adapters.
+            availability (Optional[Mapping[str, ToolAvailability]]): Whether each tool is installed, by adapter ID,
+                none known when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__(console)
         self.registry = registry
+        self.availability: Dict[str, ToolAvailability] = dict(availability) if availability else {}
+        self.loaded: Optional[List[AiToolAdapter]] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -69,6 +85,21 @@ class AiToolStep(WizardStep):
         """
         return [AiToolScope(spec.name) for spec in adapter.scopes()]
 
+    def _availability_of(self, adapter: AiToolAdapter) -> ToolAvailability:
+        """Give whether an adapter's tool is installed, from what the wizard probed.
+
+        Args:
+            adapter (AiToolAdapter): The adapter.
+
+        Returns:
+            ToolAvailability: Its availability, not installed when it was not probed.
+        """
+        known = self.availability.get(adapter.ID)
+        if known is None:
+            self.logger.debug("%s was not probed, so it is shown as not found.", adapter.ID)
+            return ToolAvailability(installed=False)
+        return known
+
     def _describe(self, adapter: AiToolAdapter) -> str:
         """Build the line that lists one adapter.
 
@@ -80,7 +111,7 @@ class AiToolStep(WizardStep):
         """
         scopes = self._scope_names(adapter)
         both = AiToolScope.PROJECT in scopes and AiToolScope.GLOBAL in scopes
-        availability = adapter.check_available()
+        availability = self._availability_of(adapter)
         found = "not found"
         if availability.installed:
             found = f"found: {availability.version}" if availability.version else "found"
@@ -128,7 +159,7 @@ class AiToolStep(WizardStep):
             List[AiToolAdapter]: The adapters chosen, in the order listed.
         """
         by_name: Dict[str, AiToolAdapter] = {adapter.DISPLAY_NAME: adapter for adapter in adapters}
-        defaults = [adapter.DISPLAY_NAME for adapter in adapters if adapter.check_available().installed]
+        defaults = [adapter.DISPLAY_NAME for adapter in adapters if self._availability_of(adapter).installed]
         while True:
             picked = MultipleChoicePrompt(
                 self.console, "AI coding tools to use", "ai-tools", choices=list(by_name), defaults=defaults
@@ -198,7 +229,11 @@ class AiToolStep(WizardStep):
 
         Notes:
             - A name whose load fails with a registry error is named in a warning and left out.
+            - The adapters are built on the first call and kept for the next ones.
         """
+        if self.loaded is not None:
+            self.logger.debug("Reused the %d adapters built.", len(self.loaded))
+            return list(self.loaded)
         adapters: List[AiToolAdapter] = []
         for name in self.registry.names(RegistryKind.AI_TOOL):
             try:
@@ -211,5 +246,6 @@ class AiToolStep(WizardStep):
                 self.logger.warning("The class of the AI tool %s is no adapter, so it was left out.", name)
                 continue
             adapters.append(implementation())
+        self.loaded = adapters
         self.logger.debug("Built %d adapters.", len(adapters))
-        return adapters
+        return list(adapters)

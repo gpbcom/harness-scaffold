@@ -186,6 +186,8 @@ flowchart LR
      module, so the command passes it on as given.
    - **`doctor`** takes `--scope` and `--drift-only`, and calls `Doctor` in
      [`module/lifecycle/doctor/`](../module/lifecycle/doctor/doctor.py). Without `--scope` it diagnoses both scopes (each one that has a manifest).
+     `Doctor.doctor()` is a coroutine, as it reads the version of each AI coding tool through an `AsyncRunnable`, so
+     the command runs it once with `asyncio.run`.
 8. **The exit codes.** Each lifecycle command exits with the code of its module, which is the same contract for the three:
    - `0`: the command is done, or the installation is healthy;
    - `1`: a file was skipped, or a problem was found;
@@ -205,9 +207,10 @@ flowchart LR
    - `1`: a module that is off, a foreign file, a template error, a drifted file left unwritten, or a failed write;
    - `2`: a missing or invalid `harness.yaml`, an invalid folder, or a usage error.
 9. **The init command.** [`InitCommand`](init/init.py) subclasses `LifecycleCommand`, takes one optional argument,
-   `FOLDER` (the current folder when omitted), and the option `--config FILE`. Its method `init` calls `SetupLaunch` in
-   [`module/setup/flow/launch/`](../module/setup/flow/launch/launch.py) with the folder, the file and the version, then
-   `_leave()` ends the command with the code the launch returns. `SetupLaunch.launch()` runs in this order:
+   `FOLDER` (the current folder when omitted), and the option `--config FILE`. Its method `init` builds `SetupLaunch` in
+   [`module/setup/flow/launch/`](../module/setup/flow/launch/launch.py) with the folder, the file and the version, and
+   runs its coroutine `launch()` once with `asyncio.run`, then `_leave()` ends the command with the code the launch
+   returns. `SetupLaunch.launch()` runs in this order:
    - first, [`SetupInterruption`](../module/setup/flow/interruption/interruption.py) resumes a setup that an earlier run left
      in `.hscaffold/setup.json`, before any question. A refused resume (a missing or changed `harness.yaml`) exits `1`,
      a resume the person declines changes nothing and exits `0`, and a resumed setup ends with the done screen;

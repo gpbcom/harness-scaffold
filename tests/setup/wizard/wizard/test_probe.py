@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -32,9 +33,12 @@ class TestWizardProbe:
         adapter = AiToolStep(TerminalConsole(probe=TtyProbe("")), Registry()).adapters()[0]
         tools = tmp_path / "tools"
         tools.mkdir()
-        fake = tools / adapter.executable
-        fake.write_text("#!/bin/sh\necho 9.9.9\n", encoding="utf-8")
-        fake.chmod(0o755)
+        if sys.platform == "win32":
+            (tools / f"{adapter.executable}.cmd").write_text("@echo 9.9.9\r\n", encoding="utf-8")
+        else:
+            fake = tools / adapter.executable
+            fake.write_text("#!/bin/sh\necho 9.9.9\n", encoding="utf-8")
+            fake.chmod(0o755)
         monkeypatch.setenv("PATH", f"{tools}{os.pathsep}{os.environ.get('PATH', '')}")
         wizard, probe, _ = build()
         asyncio.run(wizard.init())

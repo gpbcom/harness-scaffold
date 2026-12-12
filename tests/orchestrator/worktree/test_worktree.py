@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import os
 import subprocess
 import sys
 import tempfile
@@ -142,6 +143,7 @@ class TestWorktreeFolder:
             stdout=subprocess.PIPE,
             text=True,
             encoding="utf-8",
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         )
         try:
             assert child.stdout is not None

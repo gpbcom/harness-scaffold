@@ -8,6 +8,8 @@
 # binaries are uploaded only for a release, a push to master or a run by hand, and kept 7 days.
 # Poetry is installed with pipx for the `poetry` toolchain of the Python pack's tests (T2.02).
 # The job `typescript-pack` runs the generated TypeScript projects (pnpm, Vite, Vitest, Playwright) on the systems the scope gives (T2.03).
+# The job `keyring` runs the real keyring round trip on each system the scope gives: Keychain, Credential Manager and a
+# Secret Service (T4.01, D19).
 name: CI
 
 on:
@@ -217,3 +219,34 @@ jobs:
         run: uv run pytest tests/packs/typescript -n 2 --ignore=tests/packs/typescript/generated_projects
       - name: Generated projects, in one process
         run: uv run pytest tests/packs/typescript/generated_projects -p no:xdist
+
+  keyring:
+    name: Keyring · ${{ matrix.os }}
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.scope.outputs.systems) }}
+    env:
+      HSCAFFOLD_REAL_KEYRING: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Install
+        run: uv sync --locked
+      - name: Secret Service
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y gnome-keyring dbus-x11
+      - name: Real keyring, Linux
+        if: runner.os == 'Linux'
+        run: |
+          dbus-run-session -- bash -c "echo -n 'ci' | gnome-keyring-daemon --unlock --components=secrets && uv run pytest tests/credentials/real_keyrings -p no:xdist"
+      - name: Real keyring
+        if: runner.os != 'Linux'
+        run: uv run pytest tests/credentials/real_keyrings -p no:xdist

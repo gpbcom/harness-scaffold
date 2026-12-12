@@ -277,10 +277,10 @@ setup/
 │   ├── enums.py                      # SummaryChoice, SummaryGroupKind and SummaryStep
 │   ├── summary.py                    # SetupSummary, the whole summary and its counts
 │   ├── clashes/                      # SummaryClash, a file claimed by two sources
-│   │   ├── summary_clash.py          # The path, the sources and the steps of a clash
+│   │   ├── clash.py                  # The path, the sources and the steps of a clash
 │   │   └── exceptions/               # The errors of a clash, grouped by model
 │   ├── file_groups/                  # SummaryFileGroup, the files one source writes
-│   │   ├── summary_file_group.py     # The kind, the source, the step and the paths
+│   │   ├── file_group.py             # The kind, the source, the step and the paths
 │   │   └── exceptions/               # The errors of a file group, grouped by model
 │   └── exceptions/                   # The errors of the summary, grouped by model
 ├── states/                           # SetupState, the content of .hscaffold/setup.json

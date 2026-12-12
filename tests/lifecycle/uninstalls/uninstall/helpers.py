@@ -7,7 +7,7 @@ from typing import Dict, List, Optional, Tuple
 from hscaffold.managed.generations.generation import Generation
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.managed.enums import ManagedFileKind
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 from hscaffold.terminal.consoles.console import TerminalConsole
 from tests.lifecycle.tty import TtyProbe
 

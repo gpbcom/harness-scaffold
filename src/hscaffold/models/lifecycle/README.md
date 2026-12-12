@@ -149,9 +149,9 @@ The mechanism, in the order it runs:
 2. **A preview gathers the changes.** [`ChangePreview`](previews/preview.py) validates its `scope` (an `AiToolScope`), its
    `manifest` path, the two engine versions and the count of kept overrides. Its `changes` list is sorted by path, and
    two changes may not share one path (`SEChangePreviewDuplicatePath`).
-3. **A check is written.** [`DoctorCheck`](doctors/checks/doctor_check.py) validates its `section`, its `status`, its `subject` and its
+3. **A check is written.** [`DoctorCheck`](doctors/checks/check.py) validates its `section`, its `status`, its `subject` and its
    `detail` (non-empty strings) and its optional `fix`.
-4. **A diagnostic collects the report.** [`Diagnostic`](doctors/diagnostics/doctor_diagnostic.py) keeps the engine version, the manifest
+4. **A diagnostic collects the report.** [`Diagnostic`](doctors/diagnostics/diagnostic.py) keeps the engine version, the manifest
    path of each scope (only `project` and `global` keys are accepted), and the checks in the order they were made. Its
    `problems` and `warnings` properties count the `fail` and `warn` lines, and its `exit_code` property follows the rule
    of the Business logic section: a usage error first, then a failed check, then success.
@@ -189,11 +189,11 @@ lifecycle/
 │   └── exceptions/                   # SEInvalidChangePreviewException and its field errors, with the duplicate path
 ├── doctors/                          # The models of the doctor run
 │   ├── checks/                       # DoctorCheck, one line of the doctor report
-│   │   ├── doctor_check.py           # Section, status, subject, detail and fix, with their validators
+│   │   ├── check.py                  # Section, status, subject, detail and fix, with their validators
 │   │   ├── enums.py                  # CheckSection and CheckStatus
 │   │   └── exceptions/               # SEInvalidDoctorCheckException and its field errors
 │   └── diagnostics/                  # Diagnostic, the facts of one doctor run and its exit code
-│       ├── doctor_diagnostic.py      # Engine version, manifests, checks, usage error, problems and exit code
+│       ├── diagnostic.py             # Engine version, manifests, checks, usage error, problems and exit code
 │       └── exceptions/               # SEInvalidDiagnosticException and its field errors
 └── roots/                            # ScopeRoots, the folders of the project and global scopes
     ├── roots.py                      # Project and home folders, with their validators

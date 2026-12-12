@@ -11,7 +11,7 @@ from typing import ClassVar, Optional, Tuple
 from hscaffold.config.exceptions import SEHarnessFileError
 from hscaffold.config.harness_config_file import HarnessConfigFile
 from hscaffold.managed.exceptions import SEManifestFileError
-from hscaffold.managed.manifests.manifest_file import ManifestFile
+from hscaffold.managed.manifests.file import ManifestFile
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.exceptions import SEInvalidHarnessConfigException
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig

@@ -9,17 +9,17 @@ from typing import ClassVar, Mapping, Optional, Sequence
 # First-party imports
 from hscaffold.exceptions.enums import ExitCode
 from hscaffold.models.setup.wizard_answers.wizard_answers import WizardAnswers
-from hscaffold.modules.setup.ai_tools.ai_tool_step import AiToolStep
+from hscaffold.modules.setup.ai_tools.step import AiToolStep
 from hscaffold.modules.setup.exceptions import SESetupNoTerminalError
-from hscaffold.modules.setup.folders.folder_check import FolderCheck
-from hscaffold.modules.setup.git_hosts.git_host_step import GitHostStep
-from hscaffold.modules.setup.interviews.interview_answers import InterviewAnswers
-from hscaffold.modules.setup.languages.language_step import LanguageStep
-from hscaffold.modules.setup.machines.machine_check import MachineCheck
-from hscaffold.modules.setup.management_tools.management_tool_step import ManagementToolStep
-from hscaffold.modules.setup.modules.module_step import ModuleStep
-from hscaffold.modules.setup.projects.project_step import ProjectStep
-from hscaffold.modules.setup.welcomes.welcome_screen import WelcomeScreen
+from hscaffold.modules.setup.folders.check import FolderCheck
+from hscaffold.modules.setup.git_hosts.step import GitHostStep
+from hscaffold.modules.setup.interviews.answers.answers import InterviewAnswers
+from hscaffold.modules.setup.languages.step import LanguageStep
+from hscaffold.modules.setup.machines.check import MachineCheck
+from hscaffold.modules.setup.management_tools.step import ManagementToolStep
+from hscaffold.modules.setup.modules.step import ModuleStep
+from hscaffold.modules.setup.projects.step import ProjectStep
+from hscaffold.modules.setup.welcomes.screen import WelcomeScreen
 from hscaffold.registry.registry import Registry
 from hscaffold.terminal.consoles.console import TerminalConsole
 

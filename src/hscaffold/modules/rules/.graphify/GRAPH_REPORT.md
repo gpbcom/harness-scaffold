@@ -5,73 +5,72 @@
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 260 nodes · 417 edges · 18 communities (1 shown, 17 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 16 edges (avg confidence: 0.95)
+- 260 nodes · 415 edges · 17 communities (1 shown, 16 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 14 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - rule_errors.py
+- RulesFlow
 - RuleReportScreen
 - RuleText
 - RuleIndexFile
 - EnforcementRegistryFile
 - RuleCheck
 - RulePageFile
-- RulesFlow
 - RuleCreation
-- RuleEnforcement
 - .review
 
 ## God Nodes (most connected - your core abstractions)
 1. `RuleIndexFile` - 18 edges
 2. `SERuleError` - 16 edges
-3. `RuleCheck` - 15 edges
-4. `RuleText` - 15 edges
+3. `RuleText` - 15 edges
+4. `RuleCheck` - 14 edges
 5. `RulePageFile` - 14 edges
-6. `EnforcementRegistryFile` - 14 edges
+6. `EnforcementRegistryFile` - 12 edges
 7. `RuleReportScreen` - 11 edges
 8. `RuleCreation` - 10 edges
-9. `RuleEnforcement` - 10 edges
-10. `RulesFlow` - 9 edges
+9. `RulesFlow` - 9 edges
+10. `RuleEnforcement` - 9 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `RuleCheck` --uses--> `RuleIndexFile`  [INFERRED]
-  checks/check.py → indexes/index_file.py
+  checks/check.py → indexes/file.py
 - `RuleCheck` --uses--> `RulePageFile`  [INFERRED]
-  checks/check.py → indexes/index_page_file.py
-- `RuleCheck` --uses--> `EnforcementRegistryFile`  [INFERRED]
-  checks/check.py → registries/registry_file.py
+  checks/check.py → indexes/page_file.py
 - `RuleCheck` --uses--> `RuleText`  [INFERRED]
-  checks/check.py → rule_text.py
+  checks/check.py → text.py
 - `RuleEnforcement` --uses--> `RuleCheck`  [INFERRED]
-  registries/registry_enforcement.py → checks/check.py
+  registries/enforcement.py → checks/check.py
+- `RuleEnforcement` --uses--> `RuleReportScreen`  [INFERRED]
+  registries/enforcement.py → checks/report_screen.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (18 total, 17 thin omitted)
+## Communities (17 total, 16 thin omitted)
 
 ### Community 1 - "rule_errors.py"
 Cohesion: 0.10
 Nodes (14): SERuleConfigRefusedError, SERuleEnforcerKindUnknownError, SERuleEnforcerPathMissingError, SERuleError, SERuleFileUnreadableError, SERuleFileUnwritableError, SERuleIndexMalformedError, SERuleInputMissingError (+6 more)
 
 ## Knowledge Gaps
-- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `RuleIndexFile` connect `RuleIndexFile` to `check.py`, `RuleText`, `RuleCheck`, `RuleCreation`, `RuleEnforcement`?**
-  _High betweenness centrality (0.205) - this node is a cross-community bridge._
+- **Why does `RuleIndexFile` connect `RuleIndexFile` to `checks/check.py`, `RulesFlow`, `RuleText`, `RuleCheck`, `RuleCreation`?**
+  _High betweenness centrality (0.207) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `RuleIndexFile` (e.g. with `RuleCheck` and `RuleCreation`) actually correct?**
   _`RuleIndexFile` has 4 INFERRED edges - model-reasoned connections that need verification._
-- **Should `check.py` be split into smaller, more focused modules?**
+- **Should `checks/check.py` be split into smaller, more focused modules?**
   _Cohesion score 0.11295681063122924 - nodes in this community are weakly interconnected._
-- **Why does `RuleCheck` connect `RuleCheck` to `check.py`, `RuleReportScreen`, `RuleText`, `RuleIndexFile`, `EnforcementRegistryFile`, `RulePageFile`, `RuleEnforcement`?**
-  _High betweenness centrality (0.201) - this node is a cross-community bridge._
-- **Are the 6 inferred relationships involving `RuleCheck` (e.g. with `RuleCheckFlow` and `RuleIndexFile`) actually correct?**
-  _`RuleCheck` has 6 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `RuleCheck` connect `RuleCheck` to `checks/check.py`, `RulesFlow`, `RuleReportScreen`, `RuleText`, `RuleIndexFile`, `RulePageFile`?**
+  _High betweenness centrality (0.191) - this node is a cross-community bridge._
+- **Are the 5 inferred relationships involving `RuleText` (e.g. with `RuleCheck` and `RuleCreation`) actually correct?**
+  _`RuleText` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **Should `rule_errors.py` be split into smaller, more focused modules?**
   _Cohesion score 0.09655172413793103 - nodes in this community are weakly interconnected._
-- **Why does `EnforcementRegistryFile` connect `EnforcementRegistryFile` to `check.py`, `RuleEnforcement`, `RuleText`, `RuleCheck`?**
-  _High betweenness centrality (0.153) - this node is a cross-community bridge._
+- **Why does `RuleText` connect `RuleText` to `checks/check.py`, `RuleIndexFile`, `EnforcementRegistryFile`, `RuleCheck`, `RulePageFile`, `RuleCreation`?**
+  _High betweenness centrality (0.151) - this node is a cross-community bridge._

@@ -9,7 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.exceptions import SEInvalidModelException
-from hscaffold.models.setup.summaries.clashes.summary_clash import SummaryClash
+from hscaffold.models.setup.summaries.clashes.clash import SummaryClash
 from hscaffold.models.setup.summaries.enums import SummaryGroupKind, SummaryStep
 from hscaffold.models.setup.summaries.exceptions import (
     SEInvalidSetupSummaryException,
@@ -20,7 +20,7 @@ from hscaffold.models.setup.summaries.exceptions import (
     SESetupSummaryInvalidSkipped,
     SESetupSummaryInvalidWarnings,
 )
-from hscaffold.models.setup.summaries.file_groups.summary_file_group import SummaryFileGroup
+from hscaffold.models.setup.summaries.file_groups.file_group import SummaryFileGroup
 from hscaffold.models.setup.summaries.summary import SetupSummary
 
 

@@ -9,18 +9,18 @@ from typing import Dict, List, Tuple
 import pytest
 
 from hscaffold.managed.generations.generation import Generation
-from hscaffold.managed.manifests.manifest_file import ManifestFile
+from hscaffold.managed.manifests.file import ManifestFile
 from hscaffold.managed.pack_claims.pack_claim import PackClaim
 from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.language_packs.toolchain_commands.toolchain_command import ToolchainCommand
 from hscaffold.models.managed.enums import ManagedFileKind
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 from hscaffold.models.managed.pack_ownerships.pack_ownership import PackOwnership
 from hscaffold.models.managed.templates.template import Template
 from hscaffold.packs.python.python import PythonPack
-from hscaffold.packs.typescript.typescript_pack import TypeScriptPack
+from hscaffold.packs.typescript.pack import TypeScriptPack
 
 
 class TestMixedProject:

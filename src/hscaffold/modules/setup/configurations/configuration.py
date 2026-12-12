@@ -6,7 +6,7 @@ from typing import Dict, List, Optional, Union
 
 # First-party imports
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
-from hscaffold.models.config.modules.modules_config import ModulesConfig
+from hscaffold.models.config.modules.config import ModulesConfig
 from hscaffold.models.setup.wizard_answers.wizard_answers import WizardAnswers
 from hscaffold.modules.setup.configurations.exceptions import SESetupConfigurationIncompleteError
 

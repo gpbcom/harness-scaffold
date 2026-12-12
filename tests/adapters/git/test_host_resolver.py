@@ -15,12 +15,12 @@ from hscaffold.models.git_adapters.enums import GitCaller
 from hscaffold.models.registry.enums import RegistryKind
 from hscaffold.registry.exceptions import SERegistryContractError, SERegistryUnknownNameError
 from hscaffold.registry.registry import Registry
-from tests.contracts.git_hosts.fakes.fake_git_host import FakeGitHost
+from tests.contracts.git_hosts.fakes.git_host import FakeGitHost
 from tests.registry.throw_away_package import ThrowAwayPackage
 
 
 class TestHostResolver:
-    FAKE_TARGET: ClassVar[str] = "tests.contracts.git_hosts.fakes.fake_git_host:FakeGitHost"
+    FAKE_TARGET: ClassVar[str] = "tests.contracts.git_hosts.fakes.git_host:FakeGitHost"
 
     def _plain_config(self) -> HarnessConfig:
         data: Dict[str, JsonValue] = {
@@ -85,7 +85,7 @@ class TestHostResolver:
     ) -> None:
         module = f"{site.name}_not_a_subclass"
         source = (
-            "from hscaffold.adapters.git.git_host import GitHostAdapter\n"
+            "from hscaffold.adapters.git.host import GitHostAdapter\n"
             "body = {name: (lambda self, *args, **kwargs: None) for name in GitHostAdapter.OPERATIONS}\n"
             'body["INTERFACE_VERSION"] = "1"\n'
             'Host = type("NotAnAdapter", (), body)\n'

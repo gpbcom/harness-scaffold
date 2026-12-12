@@ -11,7 +11,7 @@ from hscaffold.managed.exceptions import (
     SEGenerationPackOutsideFolders,
 )
 from hscaffold.managed.generations.generation import Generation
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 from hscaffold.models.managed.manifests.manifest import Manifest
 from hscaffold.models.managed.pack_ownerships.pack_ownership import PackOwnership
 

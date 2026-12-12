@@ -17,7 +17,7 @@ from hscaffold.models.setup.steps.enums import SetupStepState
 from hscaffold.models.setup.steps.step import SetupStep
 from hscaffold.modules.setup.plans.plan import SetupPlan
 from hscaffold.packs.python.python import PythonPack
-from hscaffold.packs.typescript.typescript_pack import TypeScriptPack
+from hscaffold.packs.typescript.pack import TypeScriptPack
 
 DEFAULT_IDS = [
     "git-init",

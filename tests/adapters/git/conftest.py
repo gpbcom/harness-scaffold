@@ -10,8 +10,8 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapters.git.git_host import GitHostAdapter
-from hscaffold.models.config.git.git_config import GitConfig
+from hscaffold.adapters.git.host import GitHostAdapter
+from hscaffold.models.config.git.config import GitConfig
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.registry.entry_point import EntryPointScanner
 from hscaffold.registry.registry import Registry

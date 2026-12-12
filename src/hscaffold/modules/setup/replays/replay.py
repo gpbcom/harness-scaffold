@@ -14,7 +14,7 @@ from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
 from hscaffold.modules.setup.credential_scans.credential_scan import CredentialScan
 from hscaffold.modules.setup.exceptions import SESetupFolderAlreadySetUpError
-from hscaffold.modules.setup.folders.folder_check import FolderCheck
+from hscaffold.modules.setup.folders.check import FolderCheck
 from hscaffold.modules.setup.generations.generation import SetupGeneration
 from hscaffold.modules.setup.pack_sets.pack_set import PackSet
 from hscaffold.modules.setup.registry_checks.registry_check import RegistryCheck

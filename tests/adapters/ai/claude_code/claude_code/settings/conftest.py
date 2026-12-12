@@ -12,12 +12,12 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.adapters.ai.claude_code.claude_code import ClaudeCodeAdapter
 from hscaffold.managed.generations.generation import Generation
-from hscaffold.managed.settings.settings_file import SettingsFile
+from hscaffold.managed.settings.file import SettingsFile
 from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.managed.enums import ManagedFileKind
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 from hscaffold.models.managed.manifests.manifest import Manifest
 
 

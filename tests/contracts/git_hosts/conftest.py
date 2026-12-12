@@ -11,12 +11,12 @@ from _pytest.python import Metafunc
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapters.git.git_host import GitHostAdapter
-from hscaffold.models.config.git.git_config import GitConfig
+from hscaffold.adapters.git.host import GitHostAdapter
+from hscaffold.models.config.git.config import GitConfig
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.registry.enums import RegistryKind
 from hscaffold.registry.registry import Registry
-from tests.contracts.git_hosts.fakes.fake_git_host import FakeGitHost
+from tests.contracts.git_hosts.fakes.git_host import FakeGitHost
 from tests.contracts.git_hosts.fakes.limited_git_host import LimitedGitHost
 from tests.registry.throw_away_package import ThrowAwayPackage
 

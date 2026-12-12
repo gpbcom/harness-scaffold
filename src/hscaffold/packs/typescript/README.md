@@ -57,7 +57,7 @@ the second pack that proves the interface is not Python's.
 - **A team that builds a web front end gets its project checked the same way every time.** Lint, type check, unit tests
   and end-to-end tests are the commands the harness runs, so a change is judged by the same rules in every ticket.
 - **Strict types from the first line.** The generated project compiles in strict mode, so a type error is caught before
-  a reviewer sees it (rule `typescript-strict`, [`typescript_pack.py`](typescript_pack.py)).
+  a reviewer sees it (rule `typescript-strict`, [`pack.py`](pack.py)).
 - **The team chooses its tools.** The default toolchain is pnpm with Vitest, but the wizard can pick npm or Jest
   instead ([D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), which
   supersedes [D22](../../../../docs/specs/06-decisions/product/d22-one-default-toolchain-per-pack.md)).
@@ -136,7 +136,7 @@ flowchart LR
     readers --> tsconfig[TsconfigSettingReader]
 ```
 
-1. **The facade answers the engine.** [`TypeScriptPack`](typescript_pack.py) is registered as the entry point `typescript`
+1. **The facade answers the engine.** [`TypeScriptPack`](pack.py) is registered as the entry point `typescript`
    in [`pyproject.toml`](../../../../pyproject.toml). It holds no state and delegates each operation to a helper.
 2. **Recognition finds the projects.** `recognise` looks for `package.json` in the folder and in its sub-folders, skips
    `node_modules` and hidden folders, and names the package manager from the first lock file found (`pnpm-lock.yaml`,
@@ -149,15 +149,15 @@ flowchart LR
    CI steps and the hooks. Its checks run lint, typecheck and test when a changed path is a source or a configuration
    file outside `node_modules`. Its hooks run Prettier then ESLint on an edited source file.
 5. **The setting readers read the configuration.** Each reader in [`settings/`](settings/) accepts the files it knows and
-   reads their settings: [`setting_eslint.py`](settings/setting_eslint.py),
-   [`setting_prettier.py`](settings/setting_prettier.py) and [`setting_tsconfig.py`](settings/setting_tsconfig.py),
-   all built on [`setting_reader.py`](settings/setting_reader.py). A file no reader accepts gives no settings.
-6. **The scanner finds the code items.** [`TypeScriptCodeItemScanner`](code_items/code_item_scanner.py) reports the
+   reads their settings: [`eslint.py`](settings/eslint.py),
+   [`prettier.py`](settings/prettier.py) and [`tsconfig.py`](settings/tsconfig.py),
+   all built on [`reader.py`](settings/reader.py). A file no reader accepts gives no settings.
+6. **The scanner finds the code items.** [`TypeScriptCodeItemScanner`](code_items/scanner.py) reports the
    classes, functions and routes of a TypeScript or Vue file, leaving out the methods inside class bodies.
 
 The folders work as follows:
 
-- [`typescript_pack.py`](typescript_pack.py) is the facade: it declares the rules, the agent instructions and the
+- [`pack.py`](pack.py) is the facade: it declares the rules, the agent instructions and the
   configuration patterns, and calls the helpers below.
 - [`toolchains/`](toolchains/) holds the commands, the checks, the hooks and the CI steps.
 - [`skeletons/`](skeletons/) lists the skeleton files, and maps them to their templates.
@@ -188,7 +188,7 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/packs/types
 ```text
 typescript/
 ├── __init__.py                 # The package
-├── typescript_pack.py          # TypeScriptPack, the facade the engine calls
+├── pack.py          # TypeScriptPack, the facade the engine calls
 ├── interview.yaml              # The pack's options for the requirements interview
 ├── toolchains/                 # The commands, checks, hooks and CI steps
 │   └── toolchain.py            # TypeScriptToolchain
@@ -199,12 +199,12 @@ typescript/
 │   ├── vitest/                 # Vitest: package.json, vitest.config.ts, unit test
 │   └── jest/                   # Jest: package.json, jest.config.cjs, unit test
 ├── settings/                   # Readers of the configuration files
-│   ├── setting_reader.py       # SettingReader, the base of the readers
-│   ├── setting_eslint.py       # EslintSettingReader
-│   ├── setting_prettier.py     # PrettierSettingReader
-│   └── setting_tsconfig.py     # TsconfigSettingReader
+│   ├── reader.py       # SettingReader, the base of the readers
+│   ├── eslint.py       # EslintSettingReader
+│   ├── prettier.py     # PrettierSettingReader
+│   └── tsconfig.py     # TsconfigSettingReader
 ├── code_items/                 # Scanner of the code items
-│   └── code_item_scanner.py    # TypeScriptCodeItemScanner
+│   └── scanner.py    # TypeScriptCodeItemScanner
 └── .graphify/                  # The code graph and its report
 ```
 

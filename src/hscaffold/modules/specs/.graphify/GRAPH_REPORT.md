@@ -30,9 +30,9 @@
 
 ## Surprising Connections (you probably didn't know these)
 - `SpecFolder` --uses--> `TemplateSectionCheck`  [INFERRED]
-  folders/folder.py → templates/sections/template_section_check.py
+  folders/folder.py → templates/sections/check.py
 - `SpecFolder` --uses--> `SpecTemplateSet`  [INFERRED]
-  folders/folder.py → templates/template_set.py
+  folders/folder.py → templates/set.py
 
 ## Import Cycles
 - None detected.
@@ -59,11 +59,11 @@ _Questions this graph is uniquely positioned to answer:_
   _`SpecFolder` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `SpecFolder` be split into smaller, more focused modules?**
   _Cohesion score 0.09113300492610837 - nodes in this community are weakly interconnected._
-- **Why does `SpecTemplateSet` connect `SpecTemplateSet` to `SpecFolder`, `TemplateSectionCheck`, `template_set.py`?**
+- **Why does `SpecTemplateSet` connect `SpecTemplateSet` to `SpecFolder`, `TemplateSectionCheck`, `set.py`?**
   _High betweenness centrality (0.228) - this node is a cross-community bridge._
 - **Should `folder.py` be split into smaller, more focused modules?**
   _Cohesion score 0.07692307692307693 - nodes in this community are weakly interconnected._
-- **Why does `TemplateSectionCheck` connect `TemplateSectionCheck` to `SpecFolder`, `template_set.py`?**
+- **Why does `TemplateSectionCheck` connect `TemplateSectionCheck` to `SpecFolder`, `set.py`?**
   _High betweenness centrality (0.128) - this node is a cross-community bridge._
 - **Should `spec_errors.py` be split into smaller, more focused modules?**
   _Cohesion score 0.14035087719298245 - nodes in this community are weakly interconnected._

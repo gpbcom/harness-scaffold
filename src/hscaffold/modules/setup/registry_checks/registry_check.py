@@ -10,7 +10,7 @@ from hscaffold.models.config.languages.exceptions import SELanguageConfigUnknown
 from hscaffold.models.registry.enums import RegistryKind
 from hscaffold.modules.setup.pack_sets.pack_set import PackSet
 from hscaffold.modules.setup.replays.exceptions import SESetupReplayUnknownNameError
-from hscaffold.modules.setup.summaries.summary_builder import SummaryBuilder
+from hscaffold.modules.setup.summaries.builder import SummaryBuilder
 from hscaffold.registry.exceptions import SERegistryUnknownNameError
 from hscaffold.registry.registry import Registry
 

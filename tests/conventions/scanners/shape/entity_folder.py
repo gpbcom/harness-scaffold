@@ -1,23 +1,25 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import ClassVar, Dict, FrozenSet, List, Optional
+from typing import ClassVar, FrozenSet, List, Optional, Set, Tuple
 
 from tests.conventions.base.rule import RuleScanner
-from tests.conventions.helpers import NO_ENTITY_FOLDERS, SOURCE_FOLDER
+from tests.conventions.helpers import SOURCE_FOLDER
 
 
 class EntityFolderScanner(RuleScanner):
-    """One folder per entity: below a feature folder, a folder holds only the files of the entity it is named after.
+    """A file's name never starts with the name of a folder it sits in.
 
-    The feature folder is the first folder below ``src/hscaffold/``, or the second below ``modules/`` and ``packs/``,
-    or the third below ``adapters/``. Files directly in a feature folder are about no entity. A folder's entity is its
-    name made singular, and a file belongs to it when its name, without ``test_``, starts with it. A domain's
-    ``exceptions/`` folder holds the grouped files of its models and families, which ``exception-shape`` judges.
+    The folders are all those between ``src/hscaffold/`` (or ``tests/``) and the file, and each counts under its own
+    name and its singular, so ``doctors/diagnostic.py`` must be ``doctors/diagnostic.py``. A leading ``test_`` is
+    not part of the name. A file named exactly like its folder's entity (``folders/folder.py``) has no prefix. The
+    grouped exception files, ``<model>_exceptions.py`` and ``<domain>_errors.py``, which ``exception-shape`` judges, are
+    left alone, and so are the bootstrap harness's own tests.
     """
 
     EXEMPT_FILES: ClassVar[FrozenSet[str]] = frozenset({"__init__.py", "conftest.py", "helpers.py", "enums.py"})
-    DEEP_CONTAINERS: ClassVar[Dict[str, int]] = {"models": 2, "modules": 2, "packs": 2, "adapters": 3}
+    EXEMPT_SUFFIXES: ClassVar[Tuple[str, ...]] = ("_exceptions", "_errors")
+    EXEMPT_FOLDERS: ClassVar[Tuple[str, ...]] = ("tests/harness/", "tests/ci/", "tests/conventions/fixtures/")
 
     def _singular(self, name: str) -> str:
         if name.endswith("ies"):
@@ -28,20 +30,25 @@ class EntityFolderScanner(RuleScanner):
             return name[:-1]
         return name
 
+    def _prefixes(self, folders: List[str]) -> Set[str]:
+        found: Set[str] = set()
+        for folder in folders:
+            found.update({folder, self._singular(folder)})
+        return found
+
     def _breach(self, path: Path) -> Optional[str]:
-        if path.name in self.EXEMPT_FILES or self.relative(path.parent) in NO_ENTITY_FOLDERS:
+        relative = self.relative(path)
+        if path.name in self.EXEMPT_FILES or path.stem.endswith(self.EXEMPT_SUFFIXES):
             return None
-        if path.parent.name == "exceptions":
+        if relative.startswith(self.EXEMPT_FOLDERS):
             return None
-        parts = path.relative_to(self.root / SOURCE_FOLDER).parts
-        rest = parts[self.DEEP_CONTAINERS.get(parts[0], 1) :]
-        if len(rest) < 2:
-            return None
-        entity = self._singular(rest[0])
-        if path.name.removeprefix("test_").startswith(entity):
-            return None
-        return f"{self.relative(path)}: not of {entity}"
+        base = self.root / (SOURCE_FOLDER if relative.startswith(f"{SOURCE_FOLDER}/") else "tests")
+        stem = path.stem.removeprefix("test_")
+        for prefix in sorted(self._prefixes(list(path.relative_to(base).parts[:-1])), key=len, reverse=True):
+            if stem.startswith(f"{prefix}_") and len(stem) > len(prefix) + 1:
+                return f"{relative}: starts with the folder name {prefix}_"
+        return None
 
     def breaches(self) -> List[str]:
-        found = [self._breach(path) for path in self.source_files()]
+        found = [self._breach(path) for path in self.all_files()]
         return sorted({report for report in found if report})

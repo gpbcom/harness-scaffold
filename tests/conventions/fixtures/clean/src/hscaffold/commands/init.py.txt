@@ -8,7 +8,7 @@ from typing import Optional
 import typer
 
 # First-party imports
-from hscaffold.modules.tickets.ticket_runner import TicketRunner
+from hscaffold.modules.tickets.runner import TicketRunner
 
 
 class InitCommand:

@@ -13,7 +13,7 @@ from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.config.project_management.enums import ProjectManagementTool
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
-from hscaffold.modules.setup.completions.completion_screen import CompletionScreen
+from hscaffold.modules.setup.completions.screen import CompletionScreen
 from hscaffold.modules.setup.pack_sets.pack_set import PackSet
 from hscaffold.modules.setup.performers.performer import StepPerformer
 from hscaffold.modules.setup.plans.plan import SetupPlan

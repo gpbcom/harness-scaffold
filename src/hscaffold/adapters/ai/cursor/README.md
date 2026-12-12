@@ -16,7 +16,7 @@
 </p>
 
 > [!NOTE]
-> **Status:** the adapter is written by T1.09, on the interface of [`ai_tool.py`](../ai_tool.py). Its
+> **Status:** the adapter is written by T1.09, on the interface of [`tool.py`](../tool.py). Its
 > files and its templates are in place, and the orchestrator runs agents through `grok -p` when the `grok` executable is installed. It is
 > registered under `hscaffold.ai_tools` as `cursor` by T1.11, which also names it in the
 > [AI adapters](../README.md) folder. The question of its command line, [Q9](../../../../../docs/specs/07-questions/q9-cursor-headless-runs.md),

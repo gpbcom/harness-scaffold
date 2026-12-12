@@ -7,9 +7,9 @@ from typing import Callable, List, Optional, Sequence, Set, Tuple
 
 # First-party imports
 from hscaffold.managed.generations.generation import Generation
-from hscaffold.managed.manifests.manifest_file import ManifestFile
+from hscaffold.managed.manifests.file import ManifestFile
 from hscaffold.models.config.ai_tools.enums import AiToolScope
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 from hscaffold.models.managed.manifests.manifest import Manifest
 from hscaffold.modules.setup.atomic_writes.atomic_write import AtomicWrite
 from hscaffold.modules.setup.atomic_writes.exceptions import SEAtomicWriteUnwritable

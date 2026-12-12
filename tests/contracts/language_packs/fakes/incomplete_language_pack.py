@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # First-party imports
-from tests.contracts.language_packs.fakes.fake_language_pack import FakeLanguagePack
+from tests.contracts.language_packs.fakes.language_pack import FakeLanguagePack
 
 
 class IncompleteLanguagePack:

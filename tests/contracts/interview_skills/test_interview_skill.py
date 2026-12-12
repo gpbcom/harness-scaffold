@@ -10,9 +10,9 @@ from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.lifecycle.doctors.checks.enums import CheckStatus
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.models.managed.enums import ManagedFileKind
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 from hscaffold.modules.lifecycle.doctors.doctor import Doctor
-from hscaffold.modules.lifecycle.upgrades.upgrade_scope_render import ScopeRender
+from hscaffold.modules.lifecycle.upgrades.scope_render import ScopeRender
 
 
 class TestInterviewSkill:

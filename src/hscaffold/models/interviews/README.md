@@ -159,7 +159,7 @@ The models, in the order a record is built and read:
    [`ScanFinding`](findings/finding.py) is the value proposed from it, with its source such as `pyproject.toml:4`.
    Both refuse a blank key or value, and a source or file that is not a relative path.
 2. **The question and its options.** [`InterviewQuestion`](questions/question.py) is one question as the screen asks
-   it, with its position in the topic and its total. Its [`QuestionOption`](questions/options/question_option.py) list
+   it, with its position in the topic and its total. Its [`QuestionOption`](questions/options/option.py) list
    holds the choices. The option id `free` is reserved for the free answer, and an option may be `recommended` or
    `proposed_from` a source.
 3. **The answer.** [`InterviewAnswer`](answers/answer.py) carries the answer of one question, with its
@@ -258,7 +258,7 @@ src/hscaffold/models/interviews/
 │   ├── question.py                     # InterviewQuestion: id, topic, position, text and options
 │   ├── exceptions/                     # The SEInvalidInterviewQuestionException family
 │   └── options/                        # QuestionOption: one choice of a question
-│       ├── question_option.py          # QuestionOption: id, label, recommended and proposed_from
+│       ├── option.py                   # QuestionOption: id, label, recommended and proposed_from
 │       └── exceptions/                 # The SEInvalidQuestionOptionException family
 ├── records/                            # InterviewRecord, its RecordStatus and its confirmation
 │   ├── enums.py                        # RecordStatus

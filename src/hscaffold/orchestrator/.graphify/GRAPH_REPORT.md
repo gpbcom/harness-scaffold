@@ -42,15 +42,15 @@
 
 ## Surprising Connections (you probably didn't know these)
 - `HandoffFile` --uses--> `GitProcess`  [INFERRED]
-  handoffs/handoff.py → worktrees/processes/worktree_process.py
+  handoffs/handoff.py → worktrees/processes/process.py
 - `WaveIntegration` --uses--> `GitProcess`  [INFERRED]
-  handoffs/integrations/handoff_integration.py → worktrees/processes/worktree_process.py
+  handoffs/integrations/integration.py → worktrees/processes/process.py
 - `WaveIntegration` --uses--> `HandoffFile`  [INFERRED]
-  handoffs/integrations/handoff_integration.py → handoffs/handoff.py
+  handoffs/integrations/integration.py → handoffs/handoff.py
 - `JournalRecorder` --uses--> `JournalPlanDigest`  [INFERRED]
-  journals/journal_recorder.py → journals/journal_plan_digest.py
+  journals/recorder.py → journals/plan_digest.py
 - `JournalResumePlanner` --uses--> `JournalPlanDigest`  [INFERRED]
-  journals/journal_resume_planner.py → journals/journal_plan_digest.py
+  journals/resume_planner.py → journals/plan_digest.py
 
 ## Import Cycles
 - None detected.

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!-- graphify sources sha256:00cb203e0a2ec7a8024d9b90f908284276dcdfa2bcd19b4ec82777111806ba5c nodes:129 -->
+<!-- graphify sources sha256:3364f81e744898b8fb27d22a348da888b788f36b4390679c50f71a6f7af9b445 nodes:129 -->
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1432.8pt" height="1000.8pt" viewBox="0 0 1432.8 1000.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -2617,12 +2617,12 @@ z
    </g>
    <g id="text_80">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="783.238462" y="325.255814" transform="rotate(-0 783.238462 325.255814)">template_section_check.py</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="783.238462" y="325.353158" transform="rotate(-0 783.238462 325.353158)">check.py</text>
     </g>
    </g>
    <g id="text_81">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="670.217046" y="215.845102" transform="rotate(-0 670.217046 215.845102)">template_set.py</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="670.217046" y="215.942446" transform="rotate(-0 670.217046 215.942446)">set.py</text>
     </g>
    </g>
    <g id="text_82">
@@ -2687,7 +2687,7 @@ z
    </g>
    <g id="text_94">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="944.416171" y="207.069252" transform="rotate(-0 944.416171 207.069252)">hscaffold_managed_overrides_override_folder</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="944.416171" y="207.069252" transform="rotate(-0 944.416171 207.069252)">hscaffold_managed_overrides_folder</text>
     </g>
    </g>
    <g id="text_95">
@@ -2732,7 +2732,7 @@ z
    </g>
    <g id="text_103">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="968.419849" y="272.299635" transform="rotate(-0 968.419849 272.299635)">hscaffold_models_managed_managed_files_managed_file</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="968.419849" y="272.299635" transform="rotate(-0 968.419849 272.299635)">hscaffold_models_managed_managed_files_file</text>
     </g>
    </g>
    <g id="text_104">
@@ -2742,7 +2742,7 @@ z
    </g>
    <g id="text_105">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="920.216015" y="283.606987" transform="rotate(-0 920.216015 283.606987)">hscaffold_models_managed_overrides_override_report</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="920.216015" y="283.606987" transform="rotate(-0 920.216015 283.606987)">hscaffold_models_managed_overrides_report</text>
     </g>
    </g>
    <g id="text_106">
@@ -2752,7 +2752,7 @@ z
    </g>
    <g id="text_107">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="991.387776" y="248.266459" transform="rotate(-0 991.387776 248.266459)">hscaffold_modules_lifecycle_backups_backup_folder</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="991.387776" y="248.266459" transform="rotate(-0 991.387776 248.266459)">hscaffold_modules_lifecycle_backups_folder</text>
     </g>
    </g>
    <g id="text_108">
@@ -2762,22 +2762,22 @@ z
    </g>
    <g id="text_109">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="893.050459" y="169.566887" transform="rotate(-0 893.050459 169.566887)">hscaffold_modules_lifecycle_previews_preview_screen</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="893.050459" y="169.566887" transform="rotate(-0 893.050459 169.566887)">hscaffold_modules_lifecycle_previews_screen</text>
     </g>
    </g>
    <g id="text_110">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="954.856676" y="179.489667" transform="rotate(-0 954.856676 179.489667)">hscaffold_modules_lifecycle_upgrades_upgrade_diff</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="954.856676" y="179.489667" transform="rotate(-0 954.856676 179.489667)">hscaffold_modules_lifecycle_upgrades_diff</text>
     </g>
    </g>
    <g id="text_111">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="981.29322" y="195.498301" transform="rotate(-0 981.29322 195.498301)">hscaffold_modules_specs_templates_sections_template_section_check</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="981.29322" y="195.498301" transform="rotate(-0 981.29322 195.498301)">hscaffold_modules_specs_templates_sections_check</text>
     </g>
    </g>
    <g id="text_112">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="853.770481" y="242.808703" transform="rotate(-0 853.770481 242.808703)">hscaffold_modules_specs_templates_template_set</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="853.770481" y="242.808703" transform="rotate(-0 853.770481 242.808703)">hscaffold_modules_specs_templates_set</text>
     </g>
    </g>
    <g id="text_113">
@@ -2787,12 +2787,12 @@ z
    </g>
    <g id="text_114">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1023.799204" y="239.169969" transform="rotate(-0 1023.799204 239.169969)">hscaffold_terminal_prompts_enums</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1023.799204" y="239.169969" transform="rotate(-0 1023.799204 239.169969)">hscaffold_terminal_prompts_confirm</text>
     </g>
    </g>
    <g id="text_115">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1012.053848" y="195.256569" transform="rotate(-0 1012.053848 195.256569)">hscaffold_terminal_prompts_prompt_confirm</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1012.053848" y="195.256569" transform="rotate(-0 1012.053848 195.256569)">hscaffold_terminal_prompts_enums</text>
     </g>
    </g>
    <g id="text_116">
@@ -2832,7 +2832,7 @@ z
    </g>
    <g id="text_123">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="723.453871" y="264.942367" transform="rotate(-0 723.453871 264.942367)">hscaffold_models_specs_spec_templates_spec_template</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="723.453871" y="264.942367" transform="rotate(-0 723.453871 264.942367)">hscaffold_models_specs_spec_templates_template</text>
     </g>
    </g>
    <g id="text_124">

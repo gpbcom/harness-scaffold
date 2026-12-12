@@ -96,7 +96,7 @@ The upgrade flow, in the order it runs:
 
 1. **Read the configuration.** [`Upgrade`](upgrades/upgrade.py) loads `harness.yaml` through `HarnessConfigFile`, with
    `LifecycleFlow._load_config`. A missing or invalid file stops the flow with an `SELifecycleConfigRefused`.
-2. **Render the scope.** [`ScopeRender`](upgrades/upgrade_scope_render.py) renders every managed file of the scope from its
+2. **Render the scope.** [`ScopeRender`](upgrades/scope_render.py) renders every managed file of the scope from its
    templates, and merges the overrides of `.hscaffold/overrides/` on top. The adapters come from
    [`Toolset`](toolsets/toolset.py), which loads each AI tool adapter through the registry and refuses a class that is no
    adapter (`SELifecycleAdapterInvalid`). A template is found where its adapter keeps it: through the adapter's own
@@ -105,13 +105,13 @@ The upgrade flow, in the order it runs:
    the renderer refuses an id that no listed template holds. Before this change only the file named by the template id
    was looked for, so an adapter that keeps its templates under other names could not render its files. Nothing is
    written by the render.
-3. **Diff against the disk and the manifest.** [`UpgradeDiff`](upgrades/upgrade_diff.py) compares the render with the
+3. **Diff against the disk and the manifest.** [`UpgradeDiff`](upgrades/diff.py) compares the render with the
    files on disk and with the manifest, and classifies each path (see the table below). It only reads.
-4. **Preview.** [`PreviewScreen`](previews/preview_screen.py), built with the name of the command, prints the header,
+4. **Preview.** [`PreviewScreen`](previews/screen.py), built with the name of the command, prints the header,
    the pending changes, the orphans and the drifted files through the terminal console, in `display(preview)`.
 5. **Confirm.** The person answers the question, or `--yes` answers it. A file edited by hand is asked about on its own,
    and `--yes` skips every such file.
-6. **Back up.** [`BackupFolder`](backups/backup_folder.py) copies each hand-edited file, byte for byte, under
+6. **Back up.** [`BackupFolder`](backups/folder.py) copies each hand-edited file, byte for byte, under
    `.hscaffold/backups/<UTC stamp>/` before it is replaced or removed. The backup is created only when there is
    something to copy.
 7. **Write.** The added and changed files are written, the removed files are deleted, the orphans are left alone, and the manifest is
@@ -152,7 +152,7 @@ the drift check, and returns a `Diagnostic` of checks. It writes nothing. Its ch
 the global scope, the drift, and the files that both scopes manage (the project file wins). An orphan override and a
 hand-edited file are failures, a missing adapter on the machine is a warning.
 
-[`DiagnosticPrinter`](doctors/doctor_diagnostic.py) writes that diagnostic as the report in `display(diagnostic)`,
+[`DiagnosticPrinter`](doctors/diagnostic.py) writes that diagnostic as the report in `display(diagnostic)`,
 section by section, with the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
 
 ### Errors and exit codes
@@ -194,19 +194,19 @@ lifecycle/
 ├── lifecycle.py              # LifecycleFlow: the base of the three flows, with what they share
 ├── upgrades/                 # The upgrade flow, the diff of changes and the render of a scope
 │   ├── upgrade.py            # Upgrade: preview, confirm, back up, write
-│   ├── upgrade_diff.py       # UpgradeDiff: classifies every path
-│   └── upgrade_scope_render.py # ScopeRender: renders a scope, overrides merged, templates found where each adapter keeps them
+│   ├── diff.py       # UpgradeDiff: classifies every path
+│   └── scope_render.py # ScopeRender: renders a scope, overrides merged, templates found where each adapter keeps them
 ├── uninstalls/
 │   └── uninstall.py          # Uninstall: one scope, manifest files only
 ├── doctors/                  # The doctor run and its report
 │   ├── doctor.py             # Doctor: diagnoses, writes nothing
-│   └── doctor_diagnostic.py # DiagnosticPrinter: the doctor report
+│   └── diagnostic.py # DiagnosticPrinter: the doctor report
 ├── previews/
-│   └── preview_screen.py     # PreviewScreen: the preview of a change
+│   └── screen.py     # PreviewScreen: the preview of a change
 ├── toolsets/
 │   └── toolset.py            # Toolset: the AI tool adapters of the config
 ├── backups/
-│   └── backup_folder.py      # BackupFolder: copies before a replace
+│   └── folder.py      # BackupFolder: copies before a replace
 ├── exceptions/
 │   └── lifecycle_errors.py   # The SELifecycleError family
 └── .graphify/                # The code graph and its report

@@ -30,7 +30,7 @@
 - `NoToolAdapter` --inherits--> `ProjectToolAdapter`  [EXTRACTED]
   none/no_tool.py → project_tool.py
 - `PmToolLookup` --uses--> `ProjectToolAdapter`  [INFERRED]
-  pm_tool_lookup.py → project_tool.py
+  tool_lookup.py → project_tool.py
 
 ## Import Cycles
 - None detected.
@@ -47,7 +47,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.657) - this node is a cross-community bridge._
 - **Should `Degradation` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `NoToolAdapter` connect `NoToolAdapter` to `project_tool.py`, `ProjectToolAdapter`, `BoardItem`, `.check_columns`, `Degradation`, `._no_op`, `.assign`, `.file_issue`, `.link`, `.check_access`, `.ensure_project`, `.read_item`?**
+- **Why does `NoToolAdapter` connect `NoToolAdapter` to `project_tool.py`, `._no_op`, `ProjectToolAdapter`, `BoardItem`, `.check_columns`, `.assign`, `.file_issue`, `.link`, `.check_access`, `.create_item`, `.ensure_project`, `.close_item`?**
   _High betweenness centrality (0.506) - this node is a cross-community bridge._
 - **Why does `PmToolLookup` connect `PmToolLookup` to `project_tool.py`, `ProjectToolAdapter`?**
   _High betweenness centrality (0.080) - this node is a cross-community bridge._

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.managed.manifests.manifest_file import ManifestFile
+from hscaffold.managed.manifests.file import ManifestFile
 from hscaffold.models.setup.states.state import SetupState
 from hscaffold.models.setup.steps.enums import SetupStepState
 from hscaffold.modules.setup.resumes.enums import ResumeOutcome
@@ -18,12 +18,12 @@ from hscaffold.modules.setup.resumes.exceptions import (
 from hscaffold.modules.setup.sequences.exceptions import SESetupSequenceConfigUnreadable
 from hscaffold.modules.setup.sequences.sequence import SetupSequence
 from hscaffold.modules.setup.states.exceptions import SESetupStateFileError
-from hscaffold.modules.setup.states.state_file import SetupStateFile
+from hscaffold.modules.setup.states.file import SetupStateFile
 from hscaffold.modules.setup.step_runners.step_runner import SetupStepRunner
 from hscaffold.terminal.consoles.console import TerminalConsole
 from hscaffold.terminal.exceptions import SETerminalNonInteractiveError
+from hscaffold.terminal.prompts.confirm import ConfirmPrompt
 from hscaffold.terminal.prompts.enums import ConfirmAnswer
-from hscaffold.terminal.prompts.prompt_confirm import ConfirmPrompt
 from hscaffold.terminal.themes.enums import LineKind
 
 

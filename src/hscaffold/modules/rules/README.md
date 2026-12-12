@@ -87,24 +87,24 @@ flowchart LR
     gap[GapCheck] -. reads the registry .-> registry
 ```
 
-1. **The configuration.** [`RulesFlow`](rules_flow.py) loads `harness.yaml` and refuses the run when the file is
+1. **The configuration.** [`RulesFlow`](flow.py) loads `harness.yaml` and refuses the run when the file is
    unusable or when `modules.rules` is off. It returns the `rules` section, or its defaults when there is none.
-2. **The index.** [`RuleIndexFile`](indexes/index_file.py) reads the index and finds the next free ID with the
+2. **The index.** [`RuleIndexFile`](indexes/file.py) reads the index and finds the next free ID with the
    prefix of `id_prefix`. Each entry is one line of the form
    `- <a id="rule-1"></a>[**RULE-1**](pages/RULE-1.md) **Title.** Statement`, where a retired rule carries `*Retired.*`
    after its title. A line that starts with `- ` must be a valid entry, and any other line is ignored, so the index may hold
    headings and prose. An anchor that is not the ID in lower case is refused.
-3. **The page.** [`RulePageFile`](indexes/index_page_file.py) writes one page per rule with three parts, in order,
+3. **The page.** [`RulePageFile`](indexes/page_file.py) writes one page per rule with three parts, in order,
    `## Rule`, `## Why` and `## Check`, and reads back which of them are missing.
-4. **The creation.** [`RuleCreation`](indexes/index_creation.py) asks for the missing statement, why and check (or refuses
+4. **The creation.** [`RuleCreation`](indexes/creation.py) asks for the missing statement, why and check (or refuses
    them under `--non-interactive`), refuses a statement over `statement_lines_max` lines, writes the page, then appends
    the index entry. When the append fails, it removes the page it just wrote. The text is written by
-   [`RuleText`](rule_text.py), which writes UTF-8 with LF line ends atomically and does nothing when the file already
+   [`RuleText`](text.py), which writes UTF-8 with LF line ends atomically and does nothing when the file already
    holds those bytes.
-5. **The registry.** [`EnforcementRegistryFile`](registries/registry_file.py) reads and writes the `enforcement.json`
+5. **The registry.** [`EnforcementRegistryFile`](registries/file.py) reads and writes the `enforcement.json`
    file, whose top key is `rules`, mapping each rule ID to its enforcers. An enforcer is a `kind` (`agent`, `ci`,
    `hook`, `script`, `test` or `workflow`, in [`EnforcerKind`](../../models/rules/enums.py)), a `path` and a `what`.
-6. **The enforcement.** [`RuleEnforcement`](registries/registry_enforcement.py) validates the kind and the path before
+6. **The enforcement.** [`RuleEnforcement`](registries/enforcement.py) validates the kind and the path before
    anything is written: the path must be an existing path below the project root. It adds or removes one enforcer,
    writes the registry only when its bytes change, then runs the check on that rule and prints its report.
 7. **The check.** [`RuleCheck`](checks/check.py) reads the index, the pages and the registry, and returns a report of
@@ -112,11 +112,11 @@ flowchart LR
    missing parts of a page, a statement over the limit, a rule with no enforcer (`unenforced`), an enforcer whose path
    does not exist (`path-not-found`), and a rule whose enforcers are all agent readings (`reading-only`). It also reports
    the pages no index lists (`page-unlisted`) and the registry rules the index does not know (`entry-unknown`).
-8. **The check flow.** [`RuleCheckFlow`](checks/check_flow.py) runs the check, for every rule or for the one named by
-   `--only`, and passes the report to [`RuleReportScreen`](checks/check_report_screen.py), which prints it as the
+8. **The check flow.** [`RuleCheckFlow`](checks/flow.py) runs the check, for every rule or for the one named by
+   `--only`, and passes the report to [`RuleReportScreen`](checks/report_screen.py), which prints it as the
    [S-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md)
    report. The flow returns success when the report passed, and failure otherwise.
-9. **The gap check.** [`GapCheck`](gaps/gap_check.py) reads a `GapChange`, which names the fix paths, the test paths,
+9. **The gap check.** [`GapCheck`](gaps/check.py) reads a `GapChange`, which names the fix paths, the test paths,
    the rule IDs, and the tests that already pass without the fix. It refuses the change with a finding when there is no fix,
    no test, no rule, a test that passes without the fix, or a rule whose registered enforcers do not include one of its
    tests. It reads, runs and writes nothing: the caller measures which tests pass without the fix.
@@ -140,8 +140,8 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/modules/rul
 rules/
 ├── __init__.py             # The package
 ├── README.md               # This page
-├── rule_text.py            # Atomic UTF-8 reads and writes of the rule files
-├── rules_flow.py           # What every rules command shares: root, configuration, paths
+├── text.py            # Atomic UTF-8 reads and writes of the rule files
+├── flow.py           # What every rules command shares: root, configuration, paths
 ├── checks/                 # rule check: the report of every rule, its flow and its screen
 ├── exceptions/             # The SERuleError family, its errors and its exit codes
 ├── gaps/                   # GapCheck: the gap change of UC-F7-05

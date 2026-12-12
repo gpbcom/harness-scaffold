@@ -8,7 +8,7 @@ from typing import ClassVar, Optional
 import typer
 
 # First-party imports
-from hscaffold.commands.specs.spec_init import SpecInitCommand
+from hscaffold.commands.specs.init import SpecInitCommand
 from hscaffold.terminal.package_version import PackageVersion
 
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # First-party imports
 from hscaffold.adapters.pm.project_tool import ProjectToolAdapter
-from tests.contracts.pm_adapters.fakes.fake_pm_tool import FakePmToolAdapter
+from tests.contracts.pm_adapters.fakes.pm_tool import FakePmToolAdapter
 
 
 class IncompletePmTool:

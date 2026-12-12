@@ -47,7 +47,7 @@
 - `answer_wizard()` --uses--> `TerminalSession`  [INFERRED]
   inits/conftest.py → inits/terminal_session.py
 - `TestInitResume` --uses--> `TerminalSession`  [INFERRED]
-  inits/test_init_resume.py → inits/terminal_session.py
+  inits/test_resume.py → inits/terminal_session.py
 
 ## Import Cycles
 - None detected.
@@ -82,11 +82,11 @@ _Questions this graph is uniquely positioned to answer:_
   _`TerminalSession` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `helpers.py` be split into smaller, more focused modules?**
   _Cohesion score 0.09462365591397849 - nodes in this community are weakly interconnected._
-- **Why does `TestInterviewFlow` connect `TestInterviewFlow` to `test_interview_flow.py`?**
+- **Why does `TestInterviewFlow` connect `TestInterviewFlow` to `test_flow.py`?**
   _High betweenness centrality (0.107) - this node is a cross-community bridge._
 - **Should `terminal_session.py` be split into smaller, more focused modules?**
   _Cohesion score 0.1032258064516129 - nodes in this community are weakly interconnected._
-- **Why does `TestOutcomes` connect `TestOutcomes` to `test_interview_flow.py`?**
+- **Why does `TestOutcomes` connect `TestOutcomes` to `test_flow.py`?**
   _High betweenness centrality (0.100) - this node is a cross-community bridge._
 - **Should `inits/conftest.py` be split into smaller, more focused modules?**
   _Cohesion score 0.11965811965811966 - nodes in this community are weakly interconnected._

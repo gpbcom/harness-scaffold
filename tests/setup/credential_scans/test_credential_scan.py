@@ -14,7 +14,7 @@ from hscaffold.exceptions.enums import ExitCode
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.modules.setup.credential_scans.credential_scan import CredentialScan
 from hscaffold.modules.setup.replays.exceptions import SESetupReplayCredentialError
-from hscaffold.modules.setup.tokens.token_check import TokenCheck
+from hscaffold.modules.setup.tokens.check import TokenCheck
 
 
 class TestCredentialScan:

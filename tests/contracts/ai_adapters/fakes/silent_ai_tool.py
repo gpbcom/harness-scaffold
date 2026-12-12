@@ -5,7 +5,7 @@ from typing import ClassVar, List
 
 # First-party imports
 from hscaffold.models.ai_adapters.lacks.lack import Lack
-from tests.contracts.ai_adapters.fakes.fake_ai_tool import FakeAiToolAdapter
+from tests.contracts.ai_adapters.fakes.ai_tool import FakeAiToolAdapter
 
 
 class SilentAiToolAdapter(FakeAiToolAdapter):

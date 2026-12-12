@@ -45,8 +45,8 @@
 `tests/contracts/` holds the contract tests of the adapters and of the language packs. An adapter is the piece of code
 that lets the harness drive one AI coding tool or one Git host, and a language pack is the piece that teaches the engine
 one language. Every AI coding tool adapter subclasses `AiToolAdapter`
-([`ai_tool.py`](../../src/hscaffold/adapters/ai/ai_tool.py)), every Git host adapter subclasses `GitHostAdapter`
-([`git_host.py`](../../src/hscaffold/adapters/git/git_host.py)), every project-management adapter subclasses
+([`tool.py`](../../src/hscaffold/adapters/ai/tool.py)), every Git host adapter subclasses `GitHostAdapter`
+([`host.py`](../../src/hscaffold/adapters/git/host.py)), every project-management adapter subclasses
 `ProjectToolAdapter` ([`project_tool.py`](../../src/hscaffold/adapters/pm/project_tool.py)), and every pack subclasses
 `LanguagePack`
 ([`language_pack.py`](../../src/hscaffold/packs/language_pack.py)). The contract suite runs the same checks on each of
@@ -210,7 +210,7 @@ flowchart LR
     pm_none[NoToolAdapter, entry point none] --> pm_registry
     pm_forgetful[ForgetfulPmToolAdapter] -.->|refused by the failure tests| pm_contract
     pm_incomplete[IncompletePmTool] -.->|builds a fake missing one operation| pm_contract
-    pm_registration[test_pm_adapter_registration.py] -->|installs a throw-away package| pm_registry
+    pm_registration[test_registration.py] -->|installs a throw-away package| pm_registry
     pm_contract -->|checks| pm_adapter[ProjectToolAdapter]
     pm_fake -->|subclasses| pm_adapter
     pm_forgetful -->|subclasses| pm_fake
@@ -219,40 +219,40 @@ flowchart LR
 1. **The adapters under test are collected.** `pytest_generate_tests` in
    [`conftest.py`](ai_adapters/conftest.py) runs every test that takes `adapter_class` once per adapter: the
    `FakeAiToolAdapter` first, then each adapter the `Registry` lists under the `ai-tool` kind.
-2. **Each test calls one check.** [`test_ai_adapter_contract.py`](ai_adapters/test_ai_adapter_contract.py) holds one
+2. **Each test calls one check.** [`test_contract.py`](ai_adapters/test_contract.py) holds one
    `TestAiAdapterContract` class with a test per rule. Each test hands the adapter to a `check_*` method of
-   [`ai_adapter_contract.py`](ai_adapters/ai_adapter_contract.py) (`AiAdapterContract`).
+   [`contract.py`](ai_adapters/contract.py) (`AiAdapterContract`).
 3. **The checks raise on the first failure.** Each `check_*` method raises `AssertionError` with the adapter's ID and
    the problem, so the failing test names the adapter that broke the rule.
 4. **The fixtures give each check its inputs.** `conftest.py` supplies the `HarnessConfig` of one project, an agent
    request builder, and a project and a home folder under `tmp_path`, so that no check writes into the working tree.
-5. **The failure tests prove the checks bite.** [`test_ai_adapter_contract_failures.py`](ai_adapters/test_ai_adapter_contract_failures.py)
+5. **The failure tests prove the checks bite.** [`test_failures.py`](ai_adapters/test_failures.py)
    feeds the contract the broken fakes, and each must fail with its own message.
 6. **The language packs under test are collected.** `pytest_generate_tests` in
    [`language_packs/conftest.py`](language_packs/conftest.py) builds a `Registry` with `LanguagePack.CONTRACT` and runs
    every test that takes `pack_class` once for `FakeLanguagePack`, then once for each pack the registry lists under the
    `hscaffold.language_packs` group. One `LanguagePackContract` run therefore covers the fake and every registered pack.
-7. **Each language pack check is one method.** [`language_pack_contract.py`](language_packs/language_pack_contract.py)
+7. **Each language pack check is one method.** [`contract.py`](language_packs/contract.py)
    (`LanguagePackContract`) has a `check_*` method per rule, and
-   [`test_language_pack_contract.py`](language_packs/test_language_pack_contract.py) calls each of them on the pack class.
+   [`test_contract.py`](language_packs/test_contract.py) calls each of them on the pack class.
 8. **A missing operation is named.** [`incomplete_language_pack.py`](language_packs/fakes/incomplete_language_pack.py)
    (`IncompleteLanguagePack`) builds a class from `FakeLanguagePack` that lacks exactly one operation, given by name, so
    that one builder stands in for every operation. The failure tests check that the suite names the missing operation.
-9. **The entry point is tested.** [`test_language_pack_registration.py`](language_packs/test_language_pack_registration.py)
+9. **The entry point is tested.** [`test_registration.py`](language_packs/test_registration.py)
    installs a throw-away package that declares a pack in the `hscaffold.language_packs` group, and checks that the
    registry lists and loads it with `LanguagePack.CONTRACT`, and refuses a pack missing `scan`.
 10. **The Git hosts under test are collected.** `pytest_generate_tests` in
     [`git_hosts/conftest.py`](git_hosts/conftest.py) runs every test that takes `adapter_class` once for `FakeGitHost`,
     once for `LimitedGitHost`, then once for each Git host the `Registry` lists under the `hscaffold.git_hosts` group.
-11. **Each Git host check is one method.** [`git_host_contract.py`](git_hosts/git_host_contract.py)
+11. **Each Git host check is one method.** [`contract.py`](git_hosts/contract.py)
     (`GitHostContract`) has a `check_*` method per rule: the operations, the interface version, the description, the
     degradations of a missing capability, the reserved operations, the marking of the operations apart and the idempotent
-    pull request. [`test_git_host_contract.py`](git_hosts/test_git_host_contract.py) calls each of them on the adapter
+    pull request. [`test_contract.py`](git_hosts/test_contract.py) calls each of them on the adapter
     class. A check that needs a branch or a pull request calls the adapter itself, so the fake answers the calls.
 12. **A missing operation is named for a Git host.** [`incomplete_git_host.py`](git_hosts/fakes/incomplete_git_host.py)
     (`IncompleteGitHost`) builds a class from `FakeGitHost` that lacks exactly one operation, given by name, or its
     hook. The failure tests check that the suite names the missing operation and the class.
-13. **The entry point of a Git host is tested.** [`test_git_host_registration.py`](git_hosts/test_git_host_registration.py)
+13. **The entry point of a Git host is tested.** [`test_registration.py`](git_hosts/test_registration.py)
     installs a throw-away package that declares a host in the `hscaffold.git_hosts` group, and checks that the registry
     lists and loads it and that the contract passes. It refuses a host missing `enable_automerge`, naming it.
 14. **The interview skill is collected per tool and scope.** [`conftest.py`](interview_skills/conftest.py)
@@ -266,16 +266,16 @@ flowchart LR
     [`pm_adapters/conftest.py`](pm_adapters/conftest.py) runs every test that takes `adapter_class` once for
     `FakePmToolAdapter`, then once for each adapter the `Registry` lists under the `hscaffold.pm_tools` group. The
     `none` entry point, `NoToolAdapter`, is one of them. Each adapter is built with the column mapping of the fixtures.
-17. **Each project-management check is one method.** [`pm_adapter_contract.py`](pm_adapters/pm_adapter_contract.py)
+17. **Each project-management check is one method.** [`contract.py`](pm_adapters/contract.py)
     (`PmAdapterContract`) has a `check_*` method per rule, and `check_all` runs them all on a fresh adapter.
-    [`test_pm_adapter_contract.py`](pm_adapters/test_pm_adapter_contract.py) calls each of them on the adapter class.
+    [`test_contract.py`](pm_adapters/test_contract.py) calls each of them on the adapter class.
     The stand-ins of the failure tests are [`forgetful_pm_tool.py`](pm_adapters/fakes/forgetful_pm_tool.py)
     (`ForgetfulPmToolAdapter`), a subclass of the fake that breaks each check, and
     [`incomplete_pm_tool.py`](pm_adapters/fakes/incomplete_pm_tool.py) (`IncompletePmTool`), a builder that lacks one
-    operation given by name. [`test_pm_adapter_contract_failures.py`](pm_adapters/test_pm_adapter_contract_failures.py)
+    operation given by name. [`test_failures.py`](pm_adapters/test_failures.py)
     checks that each of them fails, naming the operation or the adapter.
 18. **The entry point of a project-management adapter is tested.**
-    [`test_pm_adapter_registration.py`](pm_adapters/test_pm_adapter_registration.py) installs a throw-away package that
+    [`test_registration.py`](pm_adapters/test_registration.py) installs a throw-away package that
     declares an adapter in the `hscaffold.pm_tools` group, and checks that the registry lists and loads it and that the
     contract passes. It refuses an adapter missing `assign`, naming it.
 
@@ -307,12 +307,12 @@ flowchart LR
    runs the Python interpreter on the stand-in, and on Windows a `.cmd` file that does the same. The `PYTHONPATH` of
    the test is the root of the repository, so the stand-in imports cleanly. The adapter is then built with that path
    as its executable, and `missing_adapter` builds one with a path that does not exist.
-3. **TestHeadlessContract** ([`test_headless_contract.py`](ai_adapters/headless/test_headless_contract.py)) runs each
+3. **TestHeadlessContract** ([`test_contract.py`](ai_adapters/headless/test_contract.py)) runs each
    tool end to end and checks what the tool was given: the tool's own headless arguments first, the prompt on stdin
    (as an argument for Gemini), the model of the tier when the tool takes one, the reading limit for a planner and the
    editing limit for an implementer. It then checks that the answer is read back with status `done`, that the lacks of
    the run are the tool's, and that an unreadable or empty answer raises `SEAgentOutputUnreadable`.
-4. **TestHeadlessUnavailable** ([`test_headless_unavailable.py`](ai_adapters/headless/test_headless_unavailable.py))
+4. **TestHeadlessUnavailable** ([`test_unavailable.py`](ai_adapters/headless/test_unavailable.py))
    checks that a missing executable raises `SEAgentUnavailable` before anything is recorded, naming the tool and
    `Install <tool> and sign in.`, and that Cursor's files are all listed without its agent.
 
@@ -324,15 +324,15 @@ for a test:
 
 | Fake | Role |
 | --- | --- |
-| [`fake_ai_tool.py`](ai_adapters/fakes/fake_ai_tool.py) (`FakeAiToolAdapter`) | The reference adapter. It is correct, implements the capabilities it claims and lists the others in `lacks()`, and every adapter is checked against it too. |
+| [`ai_tool.py`](ai_adapters/fakes/ai_tool.py) (`FakeAiToolAdapter`) | The reference adapter. It is correct, implements the capabilities it claims and lists the others in `lacks()`, and every adapter is checked against it too. |
 | [`silent_ai_tool.py`](ai_adapters/fakes/silent_ai_tool.py) (`SilentAiToolAdapter`) | A broken adapter that neither implements a capability nor reports it lacking. The contract must refuse it. |
 | [`project_only_ai_tool.py`](ai_adapters/fakes/project_only_ai_tool.py) (`ProjectOnlyAiToolAdapter`) | An adapter whose tool has only the project scope. The suite checks that it refuses the global scope without writing. |
-| [`fake_language_pack.py`](language_packs/fakes/fake_language_pack.py) (`FakeLanguagePack`) | The reference language pack. It is correct, and it is checked against the contract before any real pack. |
+| [`language_pack.py`](language_packs/fakes/language_pack.py) (`FakeLanguagePack`) | The reference language pack. It is correct, and it is checked against the contract before any real pack. |
 | [`incomplete_language_pack.py`](language_packs/fakes/incomplete_language_pack.py) (`IncompleteLanguagePack`) | A builder of packs that miss one operation each, so the contract must name the missing operation. |
-| [`fake_git_host.py`](git_hosts/fakes/fake_git_host.py) (`FakeGitHost`) | The reference Git host. It is complete and in memory, with no network, and it has every capability. Every host is checked against it too. |
+| [`git_host.py`](git_hosts/fakes/git_host.py) (`FakeGitHost`) | The reference Git host. It is complete and in memory, with no network, and it has every capability. Every host is checked against it too. |
 | [`limited_git_host.py`](git_hosts/fakes/limited_git_host.py) (`LimitedGitHost`) | A host that lacks five capabilities (automerge, accounts, workflows, issue forms and branch protection) and degrades each of their operations, so the degradation rule is checked. |
 | [`incomplete_git_host.py`](git_hosts/fakes/incomplete_git_host.py) (`IncompleteGitHost`) | A builder of Git host classes that miss one operation or hook each, so the contract must name the missing one. |
-| [`fake_pm_tool.py`](pm_adapters/fakes/fake_pm_tool.py) (`FakePmToolAdapter`) | The reference project-management adapter. It is in memory, with no network, and it is complete. Every adapter is checked against it too. |
+| [`pm_tool.py`](pm_adapters/fakes/pm_tool.py) (`FakePmToolAdapter`) | The reference project-management adapter. It is in memory, with no network, and it is complete. Every adapter is checked against it too. |
 | [`forgetful_pm_tool.py`](pm_adapters/fakes/forgetful_pm_tool.py) (`ForgetfulPmToolAdapter`) | A broken adapter that the contract must fail on each check, naming the operation. |
 | [`incomplete_pm_tool.py`](pm_adapters/fakes/incomplete_pm_tool.py) (`IncompletePmTool`) | A builder of project-management classes that miss one operation each, so the contract must name the missing one. |
 
@@ -342,7 +342,7 @@ A new adapter or pack joins the suite with no change to the tests:
 
 1. Write it in its own folder: an adapter under `src/hscaffold/adapters/ai/<tool>/`, subclassing `AiToolAdapter`, with
    its `ID`; a Git host adapter under `src/hscaffold/adapters/git/<host>/`, subclassing `GitHostAdapter` of
-   [`git_host.py`](../../src/hscaffold/adapters/git/git_host.py), with its `ID`; a pack
+   [`host.py`](../../src/hscaffold/adapters/git/host.py), with its `ID`; a pack
    under `src/hscaffold/packs/<name>/`, subclassing `LanguagePack`, with its `INTERFACE_VERSION`.
 2. Register it: an AI coding tool adapter under the `ai-tool` kind of the `Registry`, a Git host adapter under the
    `hscaffold.git_hosts` group of its package's entry points, named after its `git.host` value, and a pack under the
@@ -377,47 +377,47 @@ tests/contracts/
 │   ├── conftest.py                             # Parametrises interview_case over the six tool and scope cases
 │   └── test_interview_skill.py                 # TestInterviewSkill: the skill's paths, manifest, doctor and text
 ├── ai_adapters/
-│   ├── ai_adapter_contract.py                  # AiAdapterContract: the checks, one check_* per rule
+│   ├── contract.py                             # AiAdapterContract: the checks, one check_* per rule
 │   ├── conftest.py                             # Parametrises adapter_class over the fakes and the registry
-│   ├── test_ai_adapter_contract.py             # TestAiAdapterContract: runs every check on every adapter
-│   ├── test_ai_adapter_contract_failures.py    # TestAiAdapterContractFailures: the broken fakes must fail
+│   ├── test_contract.py                        # TestAiAdapterContract: runs every check on every adapter
+│   ├── test_failures.py                        # TestAiAdapterContractFailures: the broken fakes must fail
 │   ├── headless/                               # The headless suite: each tool run end to end against a stand-in
 │   │   ├── conftest.py                         # Parametrises tool_case over the four tools and writes the launchers
 │   │   ├── stand_in_tool.py                    # StandInTool: records the call and prints a canned answer
-│   │   ├── test_headless_contract.py           # TestHeadlessContract: the command line, the limits and the answer
-│   │   └── test_headless_unavailable.py        # TestHeadlessUnavailable: a missing tool is refused with its fix
+│   │   ├── test_contract.py                    # TestHeadlessContract: the command line, the limits and the answer
+│   │   └── test_unavailable.py                 # TestHeadlessUnavailable: a missing tool is refused with its fix
 │   └── fakes/                                  # The reference, silent and project-only adapters
-│       ├── fake_ai_tool.py
+│       ├── ai_tool.py
 │       ├── silent_ai_tool.py
 │       └── project_only_ai_tool.py
 ├── git_hosts/
-│   ├── git_host_contract.py                    # GitHostContract: the checks, one check_* per rule
+│   ├── contract.py                             # GitHostContract: the checks, one check_* per rule
 │   ├── conftest.py                             # Parametrises adapter_class over the fakes and the hscaffold.git_hosts group
-│   ├── test_git_host_contract.py               # TestGitHostContract: runs every check on every Git host
-│   ├── test_git_host_contract_failures.py      # TestGitHostContractFailures: the incomplete hosts must fail, naming the operation
-│   ├── test_git_host_registration.py           # TestGitHostRegistration: the entry-point registration
+│   ├── test_contract.py                        # TestGitHostContract: runs every check on every Git host
+│   ├── test_failures.py                        # TestGitHostContractFailures: the incomplete hosts must fail, naming the operation
+│   ├── test_registration.py                    # TestGitHostRegistration: the entry-point registration
 │   └── fakes/                                  # The reference and limited hosts, and the builder of incomplete hosts
-│       ├── fake_git_host.py
+│       ├── git_host.py
 │       ├── limited_git_host.py
 │       └── incomplete_git_host.py
 ├── pm_adapters/
-│   ├── pm_adapter_contract.py                  # PmAdapterContract: the checks, one check_* per rule
+│   ├── contract.py                             # PmAdapterContract: the checks, one check_* per rule
 │   ├── conftest.py                             # Parametrises adapter_class over the fake and the hscaffold.pm_tools group
-│   ├── test_pm_adapter_contract.py             # TestPmAdapterContract: runs every check on every adapter
-│   ├── test_pm_adapter_contract_failures.py    # TestPmAdapterContractFailures: the broken stand-ins must fail
-│   ├── test_pm_adapter_registration.py         # TestPmAdapterRegistration: the entry-point registration
+│   ├── test_contract.py                        # TestPmAdapterContract: runs every check on every adapter
+│   ├── test_failures.py                        # TestPmAdapterContractFailures: the broken stand-ins must fail
+│   ├── test_registration.py                    # TestPmAdapterRegistration: the entry-point registration
 │   └── fakes/                                  # The reference and forgetful adapters, and the builder of incomplete ones
-│       ├── fake_pm_tool.py
+│       ├── pm_tool.py
 │       ├── forgetful_pm_tool.py
 │       └── incomplete_pm_tool.py
 └── language_packs/
-    ├── language_pack_contract.py               # LanguagePackContract: the checks, one check_* per rule
+    ├── contract.py                             # LanguagePackContract: the checks, one check_* per rule
     ├── conftest.py                             # Parametrises pack_class over the fake and the registered packs
-    ├── test_language_pack_contract.py          # TestLanguagePackContract: runs every check on every pack
-    ├── test_language_pack_contract_failures.py # TestLanguagePackContractFailures: the broken packs must fail
-    ├── test_language_pack_registration.py      # TestLanguagePackRegistration: the entry-point registration
+    ├── test_contract.py                        # TestLanguagePackContract: runs every check on every pack
+    ├── test_failures.py                        # TestLanguagePackContractFailures: the broken packs must fail
+    ├── test_registration.py                    # TestLanguagePackRegistration: the entry-point registration
     └── fakes/                                  # The reference pack and the builder of incomplete packs
-        ├── fake_language_pack.py
+        ├── language_pack.py
         └── incomplete_language_pack.py
 ```
 

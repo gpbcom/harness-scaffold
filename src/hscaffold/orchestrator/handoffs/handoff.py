@@ -20,7 +20,7 @@ from hscaffold.orchestrator.handoffs.exceptions import (
     SEHandoffMissingError,
     SEHandoffUnreadableError,
 )
-from hscaffold.orchestrator.worktrees.processes.worktree_process import GitProcess
+from hscaffold.orchestrator.worktrees.processes.process import GitProcess
 
 
 class HandoffFile:

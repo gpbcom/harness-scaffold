@@ -9,14 +9,14 @@ from typing import ClassVar, List, Optional, Tuple
 from hscaffold.exceptions import SEException
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
-from hscaffold.models.lifecycle.doctors.diagnostics.doctor_diagnostic import Diagnostic
+from hscaffold.models.lifecycle.doctors.diagnostics.diagnostic import Diagnostic
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.models.setup.steps.enums import SetupStepKind
 from hscaffold.models.setup.steps.step import SetupStep
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
 from hscaffold.modules.setup.pack_sets.pack_set import PackSet
 from hscaffold.modules.setup.renders.render import StepRender
-from hscaffold.modules.setup.repositories.repository_init import RepositoryInit
+from hscaffold.modules.setup.repositories.init import RepositoryInit
 from hscaffold.modules.setup.step_runners.step_runner import SetupStepRunner
 from hscaffold.modules.setup.verifications.verification import SetupVerification
 from hscaffold.modules.setup.writers.writer import StepWriter

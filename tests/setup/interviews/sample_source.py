@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Dict, List
 
 # First-party imports
-from hscaffold.models.interviews.questions.options.question_option import QuestionOption
+from hscaffold.models.interviews.questions.options.option import QuestionOption
 from hscaffold.models.interviews.questions.question import InterviewQuestion
 from hscaffold.models.interviews.topics.enums import InterviewPart
 from hscaffold.models.interviews.topics.topic import InterviewTopic

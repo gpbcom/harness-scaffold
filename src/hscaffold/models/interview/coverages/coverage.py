@@ -12,8 +12,8 @@ from hscaffold.models.interview.coverages.exceptions import (
     SECoverageInvalidCheckedAgainst,
     SECoverageInvalidRows,
 )
-from hscaffold.models.interview.coverages.rows.coverage_row import CoverageRow
-from hscaffold.models.interview.interview_model import InterviewModel
+from hscaffold.models.interview.coverages.rows.row import CoverageRow
+from hscaffold.models.interview.model import InterviewModel
 
 
 class Coverage(InterviewModel):

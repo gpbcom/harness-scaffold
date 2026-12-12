@@ -20,7 +20,7 @@ from hscaffold.modules.setup.resumes.enums import ResumeOutcome
 from hscaffold.modules.setup.resumes.exceptions import SESetupResumeConfigChanged
 from hscaffold.modules.setup.resumes.resume import SetupResume
 from hscaffold.modules.setup.sequences.exceptions import SESetupSequenceStepFailed
-from hscaffold.modules.setup.states.state_file import SetupStateFile
+from hscaffold.modules.setup.states.file import SetupStateFile
 from hscaffold.modules.setup.verifications.exceptions import SESetupVerificationProblems
 from hscaffold.terminal.consoles.console import TerminalConsole
 from hscaffold.terminal.package_version import PackageVersion

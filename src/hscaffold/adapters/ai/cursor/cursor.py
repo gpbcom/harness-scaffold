@@ -5,8 +5,8 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
 
 # First-party imports
-from hscaffold.adapters.ai.ai_tool import AiToolAdapter
 from hscaffold.adapters.ai.cursor.outputs.output import CursorOutputReader
+from hscaffold.adapters.ai.tool import AiToolAdapter
 from hscaffold.models.agent_runs.enums import AgentTier
 from hscaffold.models.agent_runs.requests.request import AgentRequest
 from hscaffold.models.ai_adapters.enums import AdapterCapability, FileKind

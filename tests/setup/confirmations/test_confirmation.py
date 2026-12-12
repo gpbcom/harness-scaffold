@@ -16,9 +16,9 @@ from hscaffold.config.harness_config_file import HarnessConfigFile
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.config.harness_section import HarnessSection
 from hscaffold.models.config.languages.exceptions import SELanguageConfigUnknownToolchain
-from hscaffold.models.setup.summaries.clashes.summary_clash import SummaryClash
+from hscaffold.models.setup.summaries.clashes.clash import SummaryClash
 from hscaffold.models.setup.summaries.enums import SummaryChoice, SummaryGroupKind, SummaryStep
-from hscaffold.models.setup.summaries.file_groups.summary_file_group import SummaryFileGroup
+from hscaffold.models.setup.summaries.file_groups.file_group import SummaryFileGroup
 from hscaffold.models.setup.summaries.summary import SetupSummary
 from hscaffold.modules.setup.confirmations.confirmation import SummaryConfirmation
 from hscaffold.terminal.consoles.console import TerminalConsole

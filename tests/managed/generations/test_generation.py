@@ -11,11 +11,11 @@ from hscaffold.exceptions.base_exceptions import SEException
 from hscaffold.managed.digests.digest import ContentDigest
 from hscaffold.managed.exceptions import SEGenerationFileUnwritable
 from hscaffold.managed.generations.generation import Generation
-from hscaffold.managed.manifests.manifest_file import ManifestFile
+from hscaffold.managed.manifests.file import ManifestFile
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.managed.enums import ManagedFileKind
 from hscaffold.models.managed.managed_files.exceptions import SEManagedFileInvalidPath
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 from hscaffold.models.managed.manifests.entries.exceptions import SEManifestEntryInvalidHash
 from hscaffold.models.managed.manifests.exceptions import (
     SEManifestDuplicatePath,

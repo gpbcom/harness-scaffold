@@ -32,8 +32,3 @@ UNRELATED_SIBLINGS: Dict[str, str] = {
     "modules/setup/step_runners": "The runner that performs a step, apart from the step's own folder.",
     "models/interview": "The question catalogue of the interview, apart from the answers and records of interviews.",
 }
-# The folders below ``src/hscaffold/`` that are about no entity, each with the reason (D580), as paths relative to the
-# root in posix form. The entity-folder rule leaves their files alone. Empty until a folder needs it.
-NO_ENTITY_FOLDERS: Dict[str, str] = {
-    "src/hscaffold/runnables/factories": "The generic base of every factory that builds a runnable, as in SimpleERP.",
-}

@@ -114,7 +114,7 @@ classDiagram
 
 The models, in the order the setup module reads them:
 
-1. **The base.** [`InterviewModel`](interview_model.py) is the base of every model of the interview. It forbids extra
+1. **The base.** [`InterviewModel`](model.py) is the base of every model of the interview. It forbids extra
    keys, freezes the model, and reads and writes the keys of the files in kebab-case (D38), while the fields keep
    their snake_case names.
 2. **The catalogue.** [`Catalog`](catalogs/catalog.py) holds the version and the topics, at least one, in the order
@@ -127,17 +127,17 @@ The models, in the order the setup module reads them:
 3. **A topic.** [`Topic`](topics/topic.py) holds its questions, what they set and the pages they become. Its kind is a
    [`TopicGroup`](topics/enums.py), the kind of page it becomes is a [`PageKind`](topics/enums.py), and the part it
    belongs to is a [`TopicPart`](topics/enums.py). All three are enums of the folder's `enums.py`.
-4. **Its questions and options.** [`TopicQuestion`](topics/questions/topic_question.py) is one question, asked with its
-   options, the recommended one first. [`TopicOption`](topics/options/topic_option.py) is one of its options. An
+4. **Its questions and options.** [`TopicQuestion`](topics/questions/question.py) is one question, asked with its
+   options, the recommended one first. [`TopicOption`](topics/options/option.py) is one of its options. An
    option or a question may name who added it, which is checked against its own `added-by` error.
-5. **Its condition.** [`TopicCondition`](topics/conditions/topic_condition.py) is the condition language of a topic or
+5. **Its condition.** [`TopicCondition`](topics/conditions/condition.py) is the condition language of a topic or
    a question: terms joined by `and` or `or`, with no parentheses. It validates the terms: `always`, `gui`, `existing`,
    `module:<name>`, `language:<name>` and `answer:<topic-id>`. The setup module evaluates them.
 6. **A pack's fragment.** [`Fragment`](fragments/fragment.py) is a language pack's `interview.yaml`: at least one
-   [`FragmentTopic`](fragments/topics/fragment_topic.py), each naming a topic of the catalogue once. A fragment topic
+   [`FragmentTopic`](fragments/topics/topic.py), each naming a topic of the catalogue once. A fragment topic
    holds the options it adds to existing questions, by question ID, and the questions it adds.
 7. **The technical coverage.** [`Coverage`](coverages/coverage.py) holds what the coverage was checked against, and its
-   rows, at least one. Each [`CoverageRow`](coverages/rows/coverage_row.py) names a SimpleERP topic, its group, which
+   rows, at least one. Each [`CoverageRow`](coverages/rows/row.py) names a SimpleERP topic, its group, which
    must lie between `GROUP_MIN` and `GROUP_MAX`, its source, the catalogue topics that cover it, and the gap when none
    does.
 8. **The facts of the project.** [`ProjectFacts`](project_facts/project_facts.py) holds what decides which topics are
@@ -166,7 +166,7 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/models/inte
 interview/
 ├── README.md                       # This page
 ├── __init__.py
-├── interview_model.py              # InterviewModel: the base of the interview models
+├── model.py                        # InterviewModel: the base of the interview models
 ├── catalogs/
 │   ├── catalog.py                  # Catalog: the version and the topics
 │   └── exceptions/                 # The catalogue's exceptions
@@ -174,13 +174,13 @@ interview/
 │   ├── coverage.py                 # Coverage: what the technical coverage was checked against, and its rows
 │   ├── exceptions/                 # The coverage's exceptions
 │   └── rows/
-│       ├── coverage_row.py         # CoverageRow: one SimpleERP topic and the topics that cover it
+│       ├── row.py                  # CoverageRow: one SimpleERP topic and the topics that cover it
 │       └── exceptions/             # The coverage row's exceptions
 ├── fragments/
 │   ├── fragment.py                 # Fragment: a language pack's interview.yaml
 │   ├── exceptions/                 # The fragment's exceptions
 │   └── topics/
-│       ├── fragment_topic.py       # FragmentTopic: what a pack adds to one topic
+│       ├── topic.py                # FragmentTopic: what a pack adds to one topic
 │       └── exceptions/             # The fragment topic's exceptions
 ├── project_facts/
 │   ├── project_facts.py            # ProjectFacts: what decides which topics are asked
@@ -189,13 +189,13 @@ interview/
 │   ├── topic.py                    # Topic: one topic of the catalogue
 │   ├── enums.py                    # PageKind, TopicGroup and TopicPart
 │   ├── conditions/
-│   │   └── topic_condition.py      # TopicCondition: the terms of a condition
+│   │   └── condition.py            # TopicCondition: the terms of a condition
 │   ├── exceptions/                 # The topic's exceptions
 │   ├── options/
-│   │   ├── topic_option.py         # TopicOption: one option of a question
+│   │   ├── option.py               # TopicOption: one option of a question
 │   │   └── exceptions/             # The option's exceptions
 │   └── questions/
-│       ├── topic_question.py       # TopicQuestion: one question, its options first
+│       ├── question.py             # TopicQuestion: one question, its options first
 │       └── exceptions/             # The question's exceptions
 └── .graphify/                      # The code graph and its report
 ```

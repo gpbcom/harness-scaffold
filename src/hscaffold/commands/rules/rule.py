@@ -9,9 +9,9 @@ import typer
 
 # First-party imports
 from hscaffold.commands.lifecycle import LifecycleCommand
-from hscaffold.modules.rules.checks.check_flow import RuleCheckFlow
-from hscaffold.modules.rules.indexes.index_creation import RuleCreation
-from hscaffold.modules.rules.registries.registry_enforcement import RuleEnforcement
+from hscaffold.modules.rules.checks.flow import RuleCheckFlow
+from hscaffold.modules.rules.indexes.creation import RuleCreation
+from hscaffold.modules.rules.registries.enforcement import RuleEnforcement
 
 
 class RuleCommand(LifecycleCommand):

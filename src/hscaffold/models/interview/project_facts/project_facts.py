@@ -7,7 +7,7 @@ from typing import List
 from pydantic import Field, JsonValue, field_validator
 
 # First-party imports
-from hscaffold.models.interview.interview_model import InterviewModel
+from hscaffold.models.interview.model import InterviewModel
 from hscaffold.models.interview.project_facts.exceptions import (
     SEProjectFactsInvalidExisting,
     SEProjectFactsInvalidGui,
@@ -15,7 +15,7 @@ from hscaffold.models.interview.project_facts.exceptions import (
     SEProjectFactsInvalidModules,
     SEProjectFactsInvalidOpeningAnswers,
 )
-from hscaffold.models.interview.topics.conditions.topic_condition import TopicCondition
+from hscaffold.models.interview.topics.conditions.condition import TopicCondition
 
 
 class ProjectFacts(InterviewModel):

@@ -35,13 +35,13 @@
 
 Each AI coding tool keeps its instructions, agents, skills and settings in its own files and paths. This folder holds
 the one interface the engine calls for all of them, `AiToolAdapter` in
-[`ai_tool.py`](ai_tool.py), and one sub-folder per tool. The engine never knows a tool's paths: it asks
+[`tool.py`](tool.py), and one sub-folder per tool. The engine never knows a tool's paths: it asks
 the adapter.
 
 Two generic bases hold everything the tools share, so that each sub-folder writes only what its tool does
 differently:
 
-- `AiToolAdapter[OutputReaderT]`, the interface, in [`ai_tool.py`](ai_tool.py). Each adapter subclasses it, names its
+- `AiToolAdapter[OutputReaderT]`, the interface, in [`tool.py`](tool.py). Each adapter subclasses it, names its
   reader type, and declares its tool in class variables, which the base class turns into the answers of the
   interface:
   - `ID`, `DISPLAY_NAME` and `EXECUTABLE`, the name the adapter is known by and the command it runs;
@@ -165,7 +165,7 @@ src/hscaffold/adapters/ai/
 ├── README.md                   # This page
 ├── __init__.py                 # Package marker, no code
 ├── agent_output.py             # AgentOutputReader[PayloadT]: the reader every adapter's output reader extends
-├── ai_tool.py                  # AiToolAdapter[OutputReaderT]: the interface and the logic every adapter shares
+├── tool.py                  # AiToolAdapter[OutputReaderT]: the interface and the logic every adapter shares
 ├── json_envelope.py            # JsonEnvelopeReader: the JSON envelope of Gemini CLI and Antigravity CLI
 ├── antigravity/                # The Antigravity CLI adapter (Proposed, pending Q14), with its templates
 ├── claude_code/                # The Claude Code adapter, with its templates and output reader

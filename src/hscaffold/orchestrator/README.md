@@ -110,15 +110,15 @@ flowchart LR
 lives in `.git/hscaffold/<ID>/state.json`, in the common Git directory, outside every worktree. Three parts write and
 read it:
 
-1. [`JournalStateFile`](journals/journal_state_file.py) reads and writes the file. A save writes the JSON to a temporary
+1. [`JournalStateFile`](journals/state_file.py) reads and writes the file. A save writes the JSON to a temporary
    file beside it, flushes it to disk with `fsync`, then renames it over `state.json` with `os.replace`. A kill
    therefore never leaves a half-written journal: the reader sees the old file or the new one. A save that fails raises
    `SEJournalUnwritable`, and the temporary files a killed write left are removed at the next save.
-2. [`JournalPlanDigest`](journals/journal_plan_digest.py) computes `sha256:` digests. The plan's digest covers its
+2. [`JournalPlanDigest`](journals/plan_digest.py) computes `sha256:` digests. The plan's digest covers its
    json block, and each task has its own digest. The canonical json sorts the keys and drops the whitespace, so only
    the content and the task order count. A plan whose tasks lack a distinct non-empty string id is refused with
    `SEJournalPlanInvalid`.
-3. [`JournalRecorder`](journals/journal_recorder.py) writes the run as it goes. Each transition reads the journal,
+3. [`JournalRecorder`](journals/recorder.py) writes the run as it goes. Each transition reads the journal,
    changes one task, saves the journal and returns:
    - `begin()` creates the journal of a run, or checks the plan against the one that exists;
    - `task_started()` and `task_ended()` set a task's state, its UTC timestamps and its hand-off path, so that a
@@ -129,7 +129,7 @@ read it:
    A transition on an integrated task is refused with `SEJournalTaskIntegrated`, so a finished task is never done
    twice, and a transition on an unknown task raises `SEJournalUnknownTask`. Every refusal is logged at `ERROR` first.
 
-**Resume.** [`JournalResumePlanner`](journals/journal_resume_planner.py) decides where a stopped run carries on. It is
+**Resume.** [`JournalResumePlanner`](journals/resume_planner.py) decides where a stopped run carries on. It is
 pure logic on the journal and the plan's tasks, and writes no file:
 
 1. **Check the plan.** `check_plan()` compares each task's digest with the journal's. A changed or added task raises
@@ -177,7 +177,7 @@ and the plan field it names, and its `EXIT_CODE` is the usage code.
 1 + the highest wave of its dependencies otherwise. The tasks of one wave keep their plan order. The computation only
 reads the dependencies, so the same plan gives the same waves on every run.
 
-**Git process.** [`GitProcess`](worktrees/processes/worktree_process.py) runs every Git call as a list of arguments,
+**Git process.** [`GitProcess`](worktrees/processes/process.py) runs every Git call as a list of arguments,
 never through a shell, with the prompts switched off and a time limit. Every call runs `git -c core.quotepath=false` in
 the folder it is given. It only runs the sub-commands its callers choose: nothing in it commits.
 
@@ -196,7 +196,7 @@ index are never moved. `remove_all()` removes every worktree of the ticket, thos
 killed run left behind, then prunes Git's records and deletes the folder when it is empty. A second call removes
 nothing. A run calls it after a failure, and at the start of the next run after a kill.
 
-**Git guard.** [`GitGuard`](worktrees/guards/worktree_guard.py) is the engine's check on the command lines an agent
+**Git guard.** [`GitGuard`](worktrees/guards/guard.py) is the engine's check on the command lines an agent
 attempts. It splits a line at `;`, `&&`, `||`, `|`, `&` and new lines, looks through the wrappers (`env`, `sudo`,
 `xargs`...) and the global options of `git`, and refuses the sub-commands `commit`, `merge`, `push`, `rebase`,
 `reset` and `stash`. A command line quoted for a shell, as in `sh -c "git push"`, is checked the same way. Each refusal
@@ -215,7 +215,7 @@ Both files go to `.git/hscaffold/<ticket>/pending/` in the common Git directory,
 `load()` raises `SEHandoffMissingError` when a record is absent and `SEHandoffUnreadableError` when it is not a valid
 hand-off, and `remove()` deletes both files whatever is already absent.
 
-**Integration of a wave.** [`WaveIntegration`](handoffs/integrations/handoff_integration.py) applies the hand-offs of
+**Integration of a wave.** [`WaveIntegration`](handoffs/integrations/integration.py) applies the hand-offs of
 one wave to the main checkout, in task order, with `git apply` and never with `--index`, `--cached` or `--3way`:
 
 1. for each task it reads the patch's files and compares them with the files the task owns;
@@ -238,10 +238,10 @@ The result is an `IntegrationResult` that lists the tasks integrated, refused an
    evidence is kept for the report.
 4. **Release.** `close()` kills the process if it still runs, and waits for it.
 
-[`FixedCommandFactory`](fixed_commands/factories/fixed_command_factory.py) builds the commands, as every runnable is
+[`FixedCommandFactory`](fixed_commands/factories/factory.py) builds the commands, as every runnable is
 built by a factory of its layer (`RunnableFactory[FixedCommand]`).
 
-**Agent requests.** [`AgentRunRequestBuilder`](agent_runs/agent_run_request.py) turns a task into the request of one
+**Agent requests.** [`AgentRunRequestBuilder`](agent_runs/request.py) turns a task into the request of one
 agent run. It maps each agent kind to its tier (BR-F5-10): the planner, the reviewer and the efficiency analyst run on
 the strong tier, the implementers, the test writers and the integrator on the mid tier, and the documentation writers,
 the scribe, the verifier and the runner on the light tier. Its tools follow the kind: the planner and the reviewer
@@ -300,7 +300,7 @@ orchestrator/
 ├── __init__.py                        # The orchestrator package
 ├── agent_runs/                        # One entity: an agent run, through an AI coding tool
 │   ├── agent_run.py                   # AgentRunner: availability, command, timeout, answer
-│   ├── agent_run_request.py           # AgentRunRequestBuilder: tier and tools of each agent kind
+│   ├── request.py           # AgentRunRequestBuilder: tier and tools of each agent kind
 │   └── exceptions/
 │       └── agent_run_errors.py        # SEAgentRunError, SEAgentUnavailable, SEAgentTimeout, SEAgentOutputUnreadable
 ├── exceptions/                        # The error families of the fixed commands and the graph
@@ -310,27 +310,27 @@ orchestrator/
 ├── fixed_commands/                    # One entity: a fixed command
 │   ├── fixed_command.py               # FixedCommand, a Runnable
 │   └── factories/
-│       └── fixed_command_factory.py   # FixedCommandFactory, a RunnableFactory
+│       └── factory.py   # FixedCommandFactory, a RunnableFactory
 ├── graphs/                            # One entity: a task graph
 │   └── graph.py                       # TaskGraph: checks and waves
 ├── journals/                          # The run journal, and the resume of a stopped run
-│   ├── journal_state_file.py          # JournalStateFile: reads and atomically writes state.json
-│   ├── journal_plan_digest.py         # JournalPlanDigest: sha256 digests of the plan and its tasks
-│   ├── journal_recorder.py            # JournalRecorder: records each task's state as the run goes
-│   ├── journal_resume_planner.py      # JournalResumePlanner: checks the plan and finds where to resume
+│   ├── state_file.py          # JournalStateFile: reads and atomically writes state.json
+│   ├── plan_digest.py         # JournalPlanDigest: sha256 digests of the plan and its tasks
+│   ├── recorder.py            # JournalRecorder: records each task's state as the run goes
+│   ├── resume_planner.py      # JournalResumePlanner: checks the plan and finds where to resume
 │   └── exceptions/                    # The errors of the journal
 ├── worktrees/                         # The worktrees of a run, and the Git checks
 │   ├── worktree.py                    # WorktreeFolder: create, list and remove the worktrees
 │   ├── exceptions/                    # The errors of the worktrees and the Git guard
 │   ├── guards/
-│   │   └── worktree_guard.py          # GitGuard: refuses the Git actions reserved to a person
+│   │   └── guard.py          # GitGuard: refuses the Git actions reserved to a person
 │   └── processes/
-│       └── worktree_process.py        # GitProcess: runs Git as a list of arguments
+│       └── process.py        # GitProcess: runs Git as a list of arguments
 └── handoffs/                          # The hand-offs of a ticket, and their integration
     ├── handoff.py                     # HandoffFile: saves, loads and removes a hand-off
     ├── exceptions/                    # The errors of the hand-offs
     └── integrations/
-        └── handoff_integration.py     # WaveIntegration: applies a wave's hand-offs in task order
+        └── integration.py     # WaveIntegration: applies a wave's hand-offs in task order
 ```
 
 ## 🚀 Usage
@@ -340,7 +340,7 @@ The orchestrator is used from Python, by the commands of `src/hscaffold/commands
 ```python
 from pathlib import Path
 
-from hscaffold.orchestrator.fixed_commands.factories.fixed_command_factory import FixedCommandFactory
+from hscaffold.orchestrator.fixed_commands.factories.factory import FixedCommandFactory
 from hscaffold.orchestrator.graphs.graph import TaskGraph
 
 waves = TaskGraph(tasks, agent_roles).waves()

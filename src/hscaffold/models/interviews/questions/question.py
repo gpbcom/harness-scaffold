@@ -21,7 +21,7 @@ from hscaffold.models.interviews.questions.exceptions import (
     SEInterviewQuestionOptionCount,
     SEInterviewQuestionOptionOrder,
 )
-from hscaffold.models.interviews.questions.options.question_option import QuestionOption
+from hscaffold.models.interviews.questions.options.option import QuestionOption
 from hscaffold.models.interviews.topics.enums import InterviewPart
 
 

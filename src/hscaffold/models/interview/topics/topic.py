@@ -8,8 +8,8 @@ from typing import ClassVar, FrozenSet, List, Optional
 from pydantic import Field, JsonValue, field_validator, model_validator
 
 # First-party imports
-from hscaffold.models.interview.interview_model import InterviewModel
-from hscaffold.models.interview.topics.conditions.topic_condition import TopicCondition
+from hscaffold.models.interview.model import InterviewModel
+from hscaffold.models.interview.topics.conditions.condition import TopicCondition
 from hscaffold.models.interview.topics.enums import PageKind, TopicGroup, TopicPart
 from hscaffold.models.interview.topics.exceptions import (
     SETopicInvalidBecomes,
@@ -21,7 +21,7 @@ from hscaffold.models.interview.topics.exceptions import (
     SETopicInvalidSets,
     SETopicInvalidTitle,
 )
-from hscaffold.models.interview.topics.questions.topic_question import TopicQuestion
+from hscaffold.models.interview.topics.questions.question import TopicQuestion
 
 
 class Topic(InterviewModel):

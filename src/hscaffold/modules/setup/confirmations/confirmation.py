@@ -13,9 +13,9 @@ from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.config.languages.exceptions import SELanguageConfigUnknownToolchain
 from hscaffold.models.setup.summaries.enums import SummaryChoice, SummaryStep
 from hscaffold.models.setup.summaries.summary import SetupSummary
-from hscaffold.modules.setup.summaries.screens.summary_screen import SummaryScreen
+from hscaffold.modules.setup.summaries.screens.screen import SummaryScreen
 from hscaffold.terminal.consoles.console import TerminalConsole
-from hscaffold.terminal.prompts.choices.prompt_choice import ChoicePrompt
+from hscaffold.terminal.prompts.choices.choice import ChoicePrompt
 from hscaffold.terminal.themes.enums import LineKind
 
 

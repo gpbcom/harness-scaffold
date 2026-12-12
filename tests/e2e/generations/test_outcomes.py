@@ -10,7 +10,7 @@ from hscaffold.config.exceptions import SEHarnessFileMissing
 from hscaffold.models.setup.steps.enums import SetupStepState
 from hscaffold.modules.setup.generations.generation import SetupGeneration
 from hscaffold.modules.setup.sequences.exceptions import SESetupSequenceStepFailed
-from hscaffold.modules.setup.states.state_file import SetupStateFile
+from hscaffold.modules.setup.states.file import SetupStateFile
 from hscaffold.modules.setup.writers.exceptions import SEStepWriterUnmanagedFile
 from tests.e2e.generations.helpers import (
     ENGINE_VERSION,

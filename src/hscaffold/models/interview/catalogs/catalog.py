@@ -14,8 +14,8 @@ from hscaffold.models.interview.catalogs.exceptions import (
     SECatalogInvalidVersion,
     SECatalogLateAnswer,
 )
-from hscaffold.models.interview.interview_model import InterviewModel
-from hscaffold.models.interview.topics.conditions.topic_condition import TopicCondition
+from hscaffold.models.interview.model import InterviewModel
+from hscaffold.models.interview.topics.conditions.condition import TopicCondition
 from hscaffold.models.interview.topics.enums import TopicPart
 from hscaffold.models.interview.topics.topic import Topic
 

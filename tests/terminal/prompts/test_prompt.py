@@ -8,7 +8,7 @@ import pytest
 from hscaffold.exceptions.enums import ExitCode
 from hscaffold.terminal.consoles.console import TerminalConsole
 from hscaffold.terminal.exceptions import SETerminalNonInteractiveError
-from hscaffold.terminal.prompts.prompt_text import TextPrompt
+from hscaffold.terminal.prompts.text import TextPrompt
 
 
 class TestPrompt:

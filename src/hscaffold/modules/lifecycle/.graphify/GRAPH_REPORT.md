@@ -36,15 +36,15 @@
 
 ## Surprising Connections (you probably didn't know these)
 - `Uninstall` --uses--> `BackupFolder`  [INFERRED]
-  uninstalls/uninstall.py → backups/backup_folder.py
+  uninstalls/uninstall.py → backups/folder.py
 - `Upgrade` --uses--> `BackupFolder`  [INFERRED]
-  upgrades/upgrade.py → backups/backup_folder.py
+  upgrades/upgrade.py → backups/folder.py
 - `Doctor` --uses--> `Toolset`  [INFERRED]
   doctors/doctor.py → toolsets/toolset.py
 - `Uninstall` --uses--> `PreviewScreen`  [INFERRED]
-  uninstalls/uninstall.py → previews/preview_screen.py
+  uninstalls/uninstall.py → previews/screen.py
 - `Upgrade` --uses--> `PreviewScreen`  [INFERRED]
-  upgrades/upgrade.py → previews/preview_screen.py
+  upgrades/upgrade.py → previews/screen.py
 
 ## Import Cycles
 - None detected.

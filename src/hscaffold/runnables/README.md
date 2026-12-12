@@ -89,7 +89,7 @@ classDiagram
 3. **The asynchronous twin.** [`async_runnable.py`](async_runnable.py) does the same with `async` steps, awaited by an
    `async` `execute`. It does not override `Runnable`, because a synchronous and an asynchronous method cannot override
    each other.
-4. **The factory.** [`factories/runnable_factory.py`](factories/runnable_factory.py) is generic over the runnable it
+4. **The factory.** [`factories/factory.py`](factories/factory.py) is generic over the runnable it
    builds: `RunnableFactory[RunnableT]`, where `RunnableT` is bound to `Runnable` or `AsyncRunnable`. A concrete
    factory takes the runnable's inputs at its own constructor, and `create()` returns a new runnable, not yet
    initialised. It is the only place where a runnable's constructor is called.
@@ -119,7 +119,7 @@ src/hscaffold/runnables/
 ├── async_runnable.py         # AsyncRunnable: the same, asynchronous
 └── factories/
     ├── __init__.py           # Makes the package importable
-    └── runnable_factory.py   # RunnableFactory[RunnableT]: the generic base of every factory
+    └── factory.py   # RunnableFactory[RunnableT]: the generic base of every factory
 ```
 
 ## 🚀 Usage

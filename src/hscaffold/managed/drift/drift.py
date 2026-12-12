@@ -7,9 +7,9 @@ from typing import List, Mapping, Optional
 
 # First-party imports
 from hscaffold.managed.digests.digest import ContentDigest
-from hscaffold.models.managed.drift.findings.drift_finding import DriftFinding
 from hscaffold.models.managed.drift.findings.enums import DriftState
-from hscaffold.models.managed.drift.reports.drift_report import DriftReport
+from hscaffold.models.managed.drift.findings.finding import DriftFinding
+from hscaffold.models.managed.drift.reports.report import DriftReport
 
 
 class DriftCheck:

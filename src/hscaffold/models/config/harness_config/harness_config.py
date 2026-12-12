@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, List, Mapping, Sequence, Set, Union
+from typing import ClassVar, List, Mapping, Optional, Sequence, Set, Union
 
 # Third-party imports
 from pydantic import Field, JsonValue, field_validator, model_validator
@@ -18,6 +18,7 @@ from hscaffold.models.config.languages.language_config import LanguageConfig
 from hscaffold.models.config.modules.modules_config import ModulesConfig
 from hscaffold.models.config.project.project_config import ProjectConfig
 from hscaffold.models.config.project_management.project_management_config import ProjectManagementConfig
+from hscaffold.models.config.rules.rules_config import RulesConfig
 
 
 class HarnessConfig(HarnessSection):
@@ -31,6 +32,7 @@ class HarnessConfig(HarnessSection):
         project_management (ProjectManagementConfig): The project management tool.
         ai_tools (List[AiToolConfig]): The AI tools, possibly none, each id once.
         modules (ModulesConfig): The modules switched on or off.
+        rules (Optional[RulesConfig]): The rules section, absent unless the file writes it.
     """
 
     SECTION: ClassVar[str] = ""
@@ -41,6 +43,7 @@ class HarnessConfig(HarnessSection):
     project_management: ProjectManagementConfig = Field(description="The project management tool.")
     ai_tools: List[AiToolConfig] = Field(description="The AI tools, possibly none, each id once.")
     modules: ModulesConfig = Field(default_factory=ModulesConfig, description="The modules switched on or off.")
+    rules: Optional[RulesConfig] = Field(default=None, description="The rules section, absent unless written.")
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
@@ -101,6 +104,20 @@ class HarnessConfig(HarnessSection):
         """
         if value is None:
             return ModulesConfig()
+        return value
+
+    @field_validator("rules", mode="before")
+    def validate_rules(cls, value: JsonValue) -> Union[JsonValue, RulesConfig]:
+        """Leave the rules section to ``RulesConfig``, which raises its own exceptions.
+
+        Args:
+            value (JsonValue): The raw rules section.
+
+        Returns:
+            Union[JsonValue, RulesConfig]: ``None`` for ``None``, else the value.
+        """
+        if value is None:
+            return None
         return value
 
     @model_validator(mode="after")

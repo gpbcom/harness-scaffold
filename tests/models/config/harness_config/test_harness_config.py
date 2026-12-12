@@ -21,6 +21,8 @@ from hscaffold.models.config.harness_config.exceptions import (
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.config.languages.exceptions import SELanguageConfigUnknownToolchain
 from hscaffold.models.config.modules.modules_config import ModulesConfig
+from hscaffold.models.config.rules.exceptions import SERulesConfigInvalidIdPrefix
+from hscaffold.models.config.rules.rules_config import RulesConfig
 
 
 class TestHarnessConfig:
@@ -293,4 +295,37 @@ modules:
     def test_the_fields_follow_the_order_of_the_file(self) -> None:
         names: List[str] = list(HarnessConfig.model_fields)
 
-        assert names == ["project", "languages", "git", "project_management", "ai_tools", "modules"]
+        assert names == ["project", "languages", "git", "project_management", "ai_tools", "modules", "rules"]
+
+    def test_a_config_without_a_rules_key_has_no_rules(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert config.rules is None
+
+    def test_the_dump_of_a_config_without_rules_holds_no_rules_key(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert "rules" not in config.model_dump(mode="json", exclude_none=True, by_alias=True)
+
+    def test_a_rules_mapping_becomes_a_rules_config(self) -> None:
+        data = self.minimal()
+        data["rules"] = {"id-prefix": "TKT", "statement-lines-max": 4}
+
+        config = HarnessConfig.model_validate(data)
+
+        assert isinstance(config.rules, RulesConfig)
+        assert config.rules.id_prefix == "TKT"
+        assert config.rules.statement_lines_max == 4
+
+    def test_a_none_rules_section_stays_none(self) -> None:
+        data = self.minimal()
+        data["rules"] = None
+
+        assert HarnessConfig.model_validate(data).rules is None
+
+    def test_an_invalid_rules_id_prefix_is_refused(self) -> None:
+        data = self.minimal()
+        data["rules"] = {"id-prefix": "bad prefix"}
+
+        with pytest.raises(SERulesConfigInvalidIdPrefix):
+            HarnessConfig.model_validate(data)

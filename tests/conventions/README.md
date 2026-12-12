@@ -1,11 +1,144 @@
-# 📏 `conventions/`
+<p align="center">
+  <h1 align="center">📏 <code>conventions/</code></h1>
+</p>
 
-The convention tests of SimpleERP's `AGENT.md`, run against every Python file of `src/hscaffold/` and `tests/`,
-and against the names of the other files there (D38).
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+</p>
 
-One scanner per rule lives in `scanners/<topic>/`, each reading a repository tree and returning its breaches as
-`path:line` texts. `catalog/` lists the rules, `base/` holds the shared scanner and the fixture loader, and `fixtures/`
-holds one broken fixture per rule (`*.py.txt`, copied into a temporary tree as `.py`) and `clean/`, which follows every
-rule. The table of rules, scanners and fixtures is at the top of [`AGENT.md`](../../AGENT.md).
+<p align="center">
+  The <b>convention tests</b> of Harness-Scaffold's <code>AGENT.md</code>: one scanner per rule, run against every Python
+  file of <code>src/hscaffold/</code> and <code>tests/</code>, so that the code keeps its shape without a reviewer
+  checking it by hand. Each rule is proved by a <b>broken fixture</b> that it must refuse.
+</p>
 
-Specified in [t01-engine-core](../../docs/specs/03-technical/t01-engine-core/README.md), REQ-T01-06.
+> [!NOTE]
+> **Status:** the scanners and fixtures of the rules of `AGENT.md` exist, built by the bootstrap harness (`T0.04`) and
+> the tickets of phase `T3`. The engine's own rules, such as the command and layout ones, are enforced as the engine
+> grows (`T3.01` onwards).
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [✅ Testing](#-testing)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+These tests are the executable half of [`AGENT.md`](../../AGENT.md): the rules of the file are written for people, and
+each one that a test can judge is checked here, on every Python file of the repository, in CI (`pytest tests/conventions
+-n 2`). The rules a test cannot judge are kept by review (LV-P0-01).
+
+The folder sits under `tests/`, next to the other repository-level tests, and holds no code of the engine itself. Its
+rules follow the repository layout of [`repository-layout.md`](../../docs/specs/03-technical/repository-layout.md),
+so that a new package is covered without any change here.
+
+| Delivers | Specification |
+| --- | --- |
+| Convention tests, one per rule of `AGENT.md` | [REQ-T01-06](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md) |
+| The engine's code follows the rules of its own `AGENT.md` | [D21](../../docs/specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md) |
+| The layout the rules read | [Repository layout](../../docs/specs/03-technical/repository-layout.md) |
+
+## 💼 Business logic
+
+A convention is a rule a reviewer would otherwise have to repeat on every change. Keeping them in tests means that a
+breach is found the same way every time, before a merge, and that the engine stays readable as it grows.
+
+| Rule kind | Why it matters |
+| --- | --- |
+| File shape (one class per file, five files per folder, one folder per entity) | A reader finds each entity where its name says it is |
+| Names (kebab-case data, units in names, `SE` exceptions) | Files and keys read the same to people and to the engine |
+| Typing and docstrings | The engine's public surface is typed and documented (D577) |
+| Logging and messages | Every failure is traceable before it is raised |
+| Harness-Scaffold rules (Typer only in `commands/`, layer imports) | The engine keeps its layers, and its command line stays in one place (D37) |
+
+### One folder per entity (D580)
+
+Below a feature folder, a folder is named after one entity and holds only that entity's files. The entity is the folder's
+name made **singular**, so `request_budgets/` holds the `request_budget` files. A name ending in `xes` loses only `es`,
+so `indexes/` holds the `index` files and not `indexe` ones: `src/hscaffold/modules/rules/indexes/` is the rule index,
+as the repository layout and `T3.01` place it, and the clean fixture
+[`fixtures/clean/src/hscaffold/modules/rules/indexes/`](fixtures/clean/src/hscaffold/modules/rules/indexes/) proves it.
+The scanner [`entity_folder.py`](scanners/shape/entity_folder.py) holds that rule, so each file named after `index` passes
+and a file named after another entity is refused.
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    pytest[pytest] --> test[Test class per rule]
+    test --> scanner[Scanner of the rule]
+    scanner --> tree[src/hscaffold and tests]
+    scanner --> breaches[path:line breaches]
+    test --> fixture[Broken fixture]
+    fixture --> scanner
+```
+
+1. **Each rule is one scanner.** A scanner reads the Python files of the repository and returns its breaches as
+   `path:line` texts. The shared base is [`base/rule.py`](base/rule.py), and each rule lives in `scanners/<topic>/`.
+2. **The entity folder rule** reads the folders below each feature folder. [`entity_folder.py`](scanners/shape/entity_folder.py)
+   takes the folder's name, makes it singular (`_singular`: `ies` becomes `y`, `sses`, `statuses`, `ches` and `xes` lose
+   `es`, and a plain `s` goes), then checks that every file of the folder starts with that entity's name. Its exempt
+   files are `__init__.py`, `conftest.py`, `helpers.py` and `enums.py`.
+3. **Each fixture proves its rule.** A broken fixture, a `*.py.txt` file under [`fixtures/`](fixtures), is copied into a
+   temporary tree as `.py` by [`base/fixture_tree.py`](base/fixture_tree.py), so that no tool reads it as code, and the
+   scanner must refuse it exactly once and name the file. The clean fixture, [`fixtures/clean/`](fixtures/clean), follows
+   every rule and must pass them all.
+4. **The catalogue** of the rules, in [`catalog/`](catalog), lists each rule with its scanner and its fixture, and
+   [`helpers.py`](helpers.py) holds the constants the rules share, such as the folders no entity owns.
+
+## 🕸️ Code graph
+
+![graphify graph of tests/conventions](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
+out: each node is a module, a class, a function or a method, each colour a community of code that works together,
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are the base classes of the
+scanners (`ConventionRule`, `RuleScanner`) and the log scanners (`LogScanner`, `LoggerArgumentScanner`); the
+[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder tests/conventions
+```
+
+## 📁 Structure
+
+```text
+tests/conventions/
+├── README.md                    # This page
+├── base/                        # The shared scanner base and the fixture loader
+├── catalog/                     # The list of rules, with their scanners and fixtures
+├── fixtures/                    # One broken fixture per rule, and clean/, which passes them all
+├── scanners/                    # One scanner per rule, in a folder per topic
+│   ├── shape/                   # File shape: classes, folders, entities, module level
+│   ├── names/                   # Names: kebab-case, units
+│   └── ...                      # annotations, banners, docstrings, imports, logs, layout...
+├── helpers.py                   # The constants the rules share
+├── test_agent_md.py             # AGENT.md keeps its table of rules
+├── test_broken_fixtures.py      # Every broken fixture is refused, once, by its rule
+├── test_new_package.py          # A new package is covered without change
+└── test_repository_conventions.py # The repository itself passes every rule
+```
+
+## ✅ Testing
+
+```bash
+uv run pytest tests/conventions -n 2
+```
+
+## 📖 Related documentation
+
+- [REQ-T01-06](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md),
+  the engine's code follows its `AGENT.md`.
+- [D21](../../docs/specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md), its own rules are SimpleERP's
+  `AGENT.md`.
+- [Repository layout](../../docs/specs/03-technical/repository-layout.md), the folders the rules read.
+- [`AGENT.md`](../../AGENT.md), the rules themselves, with the table of every convention and its scanner.
+
+<p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of SimpleERP's ticket harness · AGPL-3.0</sub></p>

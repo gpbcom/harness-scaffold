@@ -37,7 +37,7 @@ class UnitNameScanner(RuleScanner):
         for path in self.source_files():
             for number, name, annotation in self._names(path):
                 where = f"{self.where(path, number)} {name}"
-                if name.isupper() and self.MISPLACED_BOUND.search(name):
+                if name.isupper() and self.MISPLACED_BOUND.search(self.BOUND.sub("", name)):
                     found.append(f"{where} is a bound not named <FIELD>_MIN or <FIELD>_MAX")
                     continue
                 bare = self.BOUND.sub("", name).lower()

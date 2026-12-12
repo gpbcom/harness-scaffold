@@ -1,0 +1,5 @@
+from __future__ import annotations
+
+
+class IndexSample:
+    """Hold one index sample."""

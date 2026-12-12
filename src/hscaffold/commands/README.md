@@ -21,8 +21,9 @@
 > modules are in [`modules/lifecycle/`](../modules/lifecycle/README.md). The sub-command `interview`, built by
 > T2.11, starts the requirements interview of [`modules/setup/`](../modules/setup/README.md). The sub-command `init`,
 > built by T2.05, starts the setup wizard of the same module, and its `--config` option, built by T2.08, replays a
-> saved `harness.yaml` with no question. The sub-commands `adopt`, `spec`, `rule`, `ticket`,
-> `board`, `release`, `qa` and `hook` come in later phases of the roadmap, with the rest of
+> saved `harness.yaml` with no question. The sub-group `rule`, built by T3.01, writes and checks the rules of a
+> project: `rule new`, `rule enforce` and `rule check`, in [`rules/`](rules/rule.py). The sub-commands `adopt`, `spec`,
+> `ticket`, `board`, `release`, `qa` and `hook` come in later phases of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 ## 📑 Table of contents
@@ -58,6 +59,9 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 | Non-interactive mode asks nothing, and exits with code `1` when it needs an answer | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
 | Every command can run again and does nothing twice | [REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
 | Upgrade the managed files, after a preview of their changes | [UC-F3-01](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) |
+| Write a rule with its page and its index entry | [UC-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md) |
+| Name the enforcers of a rule, and report it | [UC-F7-02](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md), [BR-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md) |
+| Check that every rule has its page, its index entry and an enforcer | [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md), [UC-F7-05](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md) |
 | Diagnose an installation, drift included | [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 | Set up a new project, from the welcome screen to the generated project | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
@@ -105,6 +109,10 @@ flowchart LR
     main --> guard[ErrorReport.guard]
     guard --> app[HscaffoldCommand.application]
     app --> root[Root callback, --version]
+    app --> rule[RuleCommand.new, enforce, check]
+    rule --> rulenew[RuleCreation.create]
+    rule --> ruleenforce[RuleEnforcement.enforce]
+    rule --> rulecheck[RuleCheckFlow.check]
     app --> upgrade[UpgradeCommand.upgrade]
     app --> uninstall[UninstallCommand.uninstall]
     app --> doctor[DoctorCommand.doctor]
@@ -215,7 +223,22 @@ flowchart LR
    The options cannot be combined: two or more at once raise `SEInterviewOptionsConflict` before anything is read or
    written, and exit with `2`. Without a terminal, a mode that needs one raises `SETerminalNonInteractiveError`, which
    `ErrorReport` turns into its usage exit code, `2`.
-11. **The toolset.** `UpgradeCommand` and `DoctorCommand` take a `Toolset` in their constructor, so that a test can pass
+11. **The rule group.** [`RuleCommand`](rules/rule.py) subclasses `LifecycleCommand` and registers a Typer group named
+   `rule`, with three sub-commands, each given one method of the class:
+   - `new TITLE`, with `--statement`, `--why`, `--check` and `--non-interactive`, calls `RuleCreation` of
+     [`modules/rules/indexes/`](../modules/rules/indexes/index_creation.py) (UC-F7-01);
+   - `enforce ID`, with `--kind`, `--path`, `--what` and `--remove`, calls `RuleEnforcement` of
+     [`modules/rules/registries/`](../modules/rules/registries/registry_enforcement.py) (UC-F7-02);
+   - `check`, with `--only ID`, calls `RuleCheckFlow` of [`modules/rules/checks/`](../modules/rules/checks/check_flow.py),
+     which prints the report of [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md).
+
+   Each method passes the project root (`_roots().project`) to its module and ends with `_leave()`, which logs the
+   returned code at `INFO` and exits with it. The exit codes are `0` for a rule written, an enforcer named or a passing
+   check, `1` for a failing check, and `2` for a usage or configuration error, such as a missing `--statement` with
+   `--non-interactive` or the rules module switched off. The group holds no logic: the verdicts of
+   [BR-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)
+   live in `RuleCheck`, and the gap check of UC-F7-05 is not a sub-command yet.
+12. **The toolset.** `UpgradeCommand` and `DoctorCommand` take a `Toolset` in their constructor, so that a test can pass
    its own, and the module builds the default one when none is given. `HscaffoldCommand` takes the version reader, a
    probe and a logger, and `UninstallCommand` takes no toolset.
 
@@ -226,8 +249,8 @@ flowchart LR
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `HscaffoldCommand`, which
-links the three lifecycle commands, and `PackageVersion`, which every command reads, and `InitCommand` and `InterviewCommand`, the newest sub-commands; the
-[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+links the three lifecycle commands, and `PackageVersion`, which every command reads, `RuleCommand`, the rule group, and `InitCommand` and `InterviewCommand`, the newest sub-commands;
+the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/commands

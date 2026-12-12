@@ -9,3 +9,7 @@ class SEInvalidTicketLimitException(SEInvalidModelException):
 
 class SETicketLimitInvalidCount(SEInvalidTicketLimitException):
     """Exception raised when an invalid ``count`` is provided."""
+
+
+class SETicketLimitInvalidWavesMax(SEInvalidTicketLimitException):
+    """Exception raised when an invalid ``waves_max`` is provided."""

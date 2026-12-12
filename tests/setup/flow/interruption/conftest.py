@@ -14,7 +14,7 @@ from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.plan.plan import SetupPlan
 from hscaffold.module.setup.generation.sequence.sequence import SetupSequence
 from hscaffold.module.setup.generation.state.file import SetupStateFile
-from tests.setup.flow.interruption.stand_in_runner import StandInRunner
+from tests.setup.scripted_runner import ScriptedStepRunner
 
 needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="Git is not installed")
 
@@ -43,7 +43,7 @@ def interrupted(roots: ScopeRoots, config: HarnessConfig) -> Path:
     roots.project.mkdir(parents=True)
     HarnessConfigFile().write(config, roots.project / "harness.yaml")
     steps = SetupPlan(PackSet(), Toolset()).steps(config)
-    state = SetupSequence(roots.project, StandInRunner()).begin(steps, "0.1.0")
+    state = SetupSequence(roots.project, ScriptedStepRunner()).begin(steps, "0.1.0")
     now = datetime.now(UTC)
     first = state.ordered_steps()[0].as_pending().as_running(now).as_done(now)
     SetupStateFile().save(state.with_step(first), roots.project)

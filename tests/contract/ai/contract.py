@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import sys
 from pathlib import Path, PurePosixPath
 from typing import Callable, List, NoReturn, Type
@@ -165,7 +166,7 @@ class AiAdapterContract:
     def check_missing_executable(self, adapter_class: Type[AiToolAdapter], tmp_path: Path) -> None:
         """Check that a missing executable is reported, never raised."""
         adapter: AiToolAdapter = adapter_class(executable=str(tmp_path / "missing-tool"))
-        availability = adapter.check_available()
+        availability = asyncio.run(adapter.check_available())
         self._require(adapter, availability.installed is False, "a missing executable is reported as installed.")
 
     def check_instruction_files(self, adapter: AiToolAdapter, tmp_path: Path) -> None:

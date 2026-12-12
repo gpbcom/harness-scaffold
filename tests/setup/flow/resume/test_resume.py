@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import List, Tuple
 
@@ -27,14 +28,14 @@ def interrupt(root: Path, runner: ScriptedStepRunner) -> None:
     sequence = SetupSequence(root, runner)
     state = sequence.begin(setup_steps(), "1.0.0")
     with pytest.raises(KeyboardInterrupt):
-        sequence.play(state)
+        asyncio.run(sequence.play(state))
 
 
 def fail(root: Path, runner: ScriptedStepRunner) -> None:
     sequence = SetupSequence(root, runner)
     state = sequence.begin(setup_steps(), "1.0.0")
     with pytest.raises(SESetupSequenceStepFailed):
-        sequence.play(state)
+        asyncio.run(sequence.play(state))
 
 
 def resumer(
@@ -50,7 +51,7 @@ def reference(tmp_path: Path) -> Path:
     root.mkdir()
     write_config(root)
     sequence = SetupSequence(root, ScriptedStepRunner())
-    sequence.play(sequence.begin(setup_steps(), "1.0.0"))
+    asyncio.run(sequence.play(sequence.begin(setup_steps(), "1.0.0")))
     return root
 
 
@@ -68,7 +69,7 @@ class TestSetupResume:
         interrupt(root, ScriptedStepRunner(kill_at=THIRD))
         runner = ScriptedStepRunner()
         resume, _ = resumer(root, runner)
-        assert resume.resume() is ResumeOutcome.RESUMED
+        assert asyncio.run(resume.resume()) is ResumeOutcome.RESUMED
         assert runner.performed == [THIRD, "harness:claude-code:project", "verify"]
         assert tree(root) == tree(expected)
 
@@ -78,7 +79,7 @@ class TestSetupResume:
         interrupt(root, ScriptedStepRunner(kill_at=THIRD))
         runner = ScriptedStepRunner()
         resume, _ = resumer(root, runner)
-        resume.resume()
+        asyncio.run(resume.resume())
         assert runner.performed[0] == THIRD
         assert tree(root) == tree(expected)
 
@@ -90,7 +91,7 @@ class TestSetupResume:
         interrupt(root, ScriptedStepRunner(kill_at=THIRD, kill_after_files=True))
         runner = ScriptedStepRunner()
         resume, _ = resumer(root, runner)
-        resume.resume()
+        asyncio.run(resume.resume())
         assert runner.performed[0] == THIRD
         assert tree(root) == tree(expected)
 
@@ -99,7 +100,7 @@ class TestSetupResume:
         fail(root, ScriptedStepRunner(fail_at=THIRD))
         runner = ScriptedStepRunner()
         resume, _ = resumer(root, runner)
-        assert resume.resume() is ResumeOutcome.RESUMED
+        assert asyncio.run(resume.resume()) is ResumeOutcome.RESUMED
         assert runner.performed[0] == THIRD
 
     def test_a_step_that_fails_again_ends_the_resume_with_exit_code_one(self, tmp_path: Path) -> None:
@@ -107,7 +108,7 @@ class TestSetupResume:
         fail(root, ScriptedStepRunner(fail_at=THIRD))
         resume, _ = resumer(root, ScriptedStepRunner(fail_at=THIRD))
         with pytest.raises(SESetupSequenceStepFailed) as raised:
-            resume.resume()
+            asyncio.run(resume.resume())
         assert raised.value.exit_code is ExitCode.FAILURE
 
     def test_the_state_is_removed_at_the_end(self, tmp_path: Path) -> None:
@@ -115,14 +116,14 @@ class TestSetupResume:
         interrupt(root, ScriptedStepRunner(kill_at=THIRD))
         assert (root / ".hscaffold" / "setup.json").exists()
         resume, _ = resumer(root, ScriptedStepRunner())
-        resume.resume()
+        asyncio.run(resume.resume())
         assert not (root / ".hscaffold" / "setup.json").exists()
 
     def test_no_state_and_no_manifest_gives_no_setup_and_changes_nothing(self, tmp_path: Path) -> None:
         root = project(tmp_path)
         before = tree(root)
         resume, _ = resumer(root, ScriptedStepRunner())
-        assert resume.resume() is ResumeOutcome.NO_SETUP
+        assert asyncio.run(resume.resume()) is ResumeOutcome.NO_SETUP
         assert tree(root) == before
 
     def test_a_finished_setup_is_refused_and_no_file_changes(self, tmp_path: Path) -> None:
@@ -134,7 +135,7 @@ class TestSetupResume:
         runner = ScriptedStepRunner()
         resume, _ = resumer(root, runner)
         with pytest.raises(SESetupResumeFinished):
-            resume.resume()
+            asyncio.run(resume.resume())
         assert tree(root) == before
         assert runner.performed == []
 
@@ -147,7 +148,7 @@ class TestSetupResume:
         runner = ScriptedStepRunner()
         resume, _ = resumer(root, runner)
         with pytest.raises(SESetupResumeConfigChanged) as raised:
-            resume.resume()
+            asyncio.run(resume.resume())
         assert "harness.yaml" in raised.value.cause
         assert tree(root) == before
         assert runner.performed == []
@@ -158,7 +159,7 @@ class TestSetupResume:
         (root / "harness.yaml").unlink()
         resume, _ = resumer(root, ScriptedStepRunner())
         with pytest.raises(SESetupResumeConfigChanged):
-            resume.resume()
+            asyncio.run(resume.resume())
 
     def test_a_state_that_is_not_json_stops_the_run_and_names_the_file_and_the_line(self, tmp_path: Path) -> None:
         root = project(tmp_path)
@@ -169,7 +170,7 @@ class TestSetupResume:
         runner = ScriptedStepRunner()
         resume, _ = resumer(root, runner)
         with pytest.raises(SESetupResumeStateDamaged) as raised:
-            resume.resume()
+            asyncio.run(resume.resume())
         assert "setup.json" in raised.value.cause
         assert "line" in raised.value.cause
         assert tree(root) == before
@@ -181,7 +182,7 @@ class TestSetupResume:
         before = tree(root)
         runner = ScriptedStepRunner()
         resume, probe = resumer(root, runner, answers="n\n")
-        assert resume.resume() is ResumeOutcome.DECLINED
+        assert asyncio.run(resume.resume()) is ResumeOutcome.DECLINED
         assert "Nothing was changed." in probe.output.getvalue()
         assert tree(root) == before
         assert runner.performed == []
@@ -190,21 +191,21 @@ class TestSetupResume:
         root = project(tmp_path)
         interrupt(root, ScriptedStepRunner(kill_at=THIRD))
         resume, probe = resumer(root, ScriptedStepRunner(), answers="\n")
-        assert resume.resume() is ResumeOutcome.RESUMED
+        assert asyncio.run(resume.resume()) is ResumeOutcome.RESUMED
         assert "Resume the setup?" in probe.output.getvalue()
 
     def test_a_console_without_a_terminal_resumes_without_a_question(self, tmp_path: Path) -> None:
         root = project(tmp_path)
         interrupt(root, ScriptedStepRunner(kill_at=THIRD))
         resume, probe = resumer(root, ScriptedStepRunner(), interactive=False)
-        assert resume.resume() is ResumeOutcome.RESUMED
+        assert asyncio.run(resume.resume()) is ResumeOutcome.RESUMED
         assert "Resume the setup?" not in probe.output.getvalue()
 
     def test_the_config_option_resumes_without_a_question_on_an_interactive_console(self, tmp_path: Path) -> None:
         root = project(tmp_path)
         interrupt(root, ScriptedStepRunner(kill_at=THIRD))
         resume, probe = resumer(root, ScriptedStepRunner(), answers="n\n", config_given=True)
-        assert resume.resume() is ResumeOutcome.RESUMED
+        assert asyncio.run(resume.resume()) is ResumeOutcome.RESUMED
         assert "Resume the setup?" not in probe.output.getvalue()
 
     def test_show_prints_the_resume_state_of_each_step(self, tmp_path: Path) -> None:

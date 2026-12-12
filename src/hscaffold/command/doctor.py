@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from typing import Annotated, Callable, ClassVar, Optional
 
@@ -77,5 +78,5 @@ class DoctorCommand(LifecycleCommand):
             drift_only (bool): Whether to report only the drift.
         """
         self.logger.debug("Doctor, scope %s, drift only %s.", scope, drift_only)
-        code = Doctor(self._roots(), self.version.read(), scope, drift_only, self.toolset).doctor()
+        code = asyncio.run(Doctor(self._roots(), self.version.read(), scope, drift_only, self.toolset).doctor())
         self._leave(ctx, code)

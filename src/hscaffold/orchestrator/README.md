@@ -19,8 +19,9 @@
 > **Status:** the credit check of `credit/` exists. Its configuration keys and its folder are **Proposed**, awaiting
 > the owner's confirmation (see [Business logic](#-business-logic)). The other parts of the orchestrator, the task
 > graphs, the agent runs, the worktrees, the journal, the hand-offs, the fixed commands, the limits and the progress
-> report, are built by their own tickets of the roadmap and are not described in this README. The retry of a failed
-> agent run comes in T5.24.
+> report, are built by their own tickets of the roadmap and are described here only for the processes they start
+> (see [The processes of the orchestrator](#the-processes-of-the-orchestrator)). The retry of a failed agent run comes
+> in T5.24.
 
 ## 📑 Table of contents
 
@@ -122,6 +123,32 @@ The mechanism, in the order it runs:
 The policy of the budgets and the back-off, the grants and the waits are models, described in
 [the credit models](../model/credit/README.md).
 
+### The processes of the orchestrator
+
+Every process the orchestrator starts is started by an `AsyncRunnable` of
+[`runnable/`](../runnable/async_runnable.py), one instance per run, built by its `RunnableFactory` in the `factory/`
+folder beside it. The inputs go to the factory, `create()` builds the runnable, `await runnable.execute()` initialises,
+runs and always closes it, and the result is read from its attributes. A process is started with
+`asyncio.create_subprocess_exec` on an argument list, never through a shell, and `close()` kills one still running.
+
+| Runnable | Built by | Starts | Result |
+| --- | --- | --- | --- |
+| [`AgentRun`](run/agent/run.py) | [`AgentRunFactory`](run/agent/factory/factory.py), from an adapter and an `AgentRequest` | The AI coding tool's headless command, in a process group of its own, with the prompt on its standard input | `result`, an `AgentResult` |
+| [`FixedCommand`](fixed/command/command.py) | [`FixedCommandFactory`](fixed/command/factory/factory.py), from an argument list and a folder | One fixed command, its error output merged into its output | `result`, a `FixedCommandResult` |
+| [`GitCommand`](worktree/process/command/command.py) | [`GitCommandFactory`](worktree/process/command/factory/factory.py), one per call of `GitProcess` | `git -c core.quotepath=false <arguments>`, with `GIT_TERMINAL_PROMPT=0` | Its exit code and output |
+
+- **An agent run** checks in `initialize()` that the tool is installed and has a headless mode (the adapter's
+  `check_available()`, a coroutine), reads the lacks that matter to a run and builds the command, so that a tool that
+  cannot run starts no process and raises `SEAgentUnavailable`. `run()` starts the tool, waits for its answer within
+  the request's `timeout_s` and reads it back with the adapter. Past the timeout, the whole process group is killed
+  (`os.killpg` on Linux and macOS, `taskkill /F /T` on Windows, so that a grandchild holding the pipes never keeps
+  the run waiting) and `SEAgentTimeout` is raised. An answer that cannot be read raises `SEAgentOutputUnreadable`.
+- **A fixed command** checks its folder and its executable in `initialize()`, raising `SEFixedCommandUnstartable`. A
+  non-zero exit code raises nothing: the result is `FAILED` and keeps the code and the output.
+- **Git** runs through `GitProcess` in `worktree/process/`, which builds and awaits one `GitCommand` per call. A Git
+  that cannot start or exceeds its timeout raises `SEWorktreeGitFailedError`. `WorktreeFolder`, `HandoffFile` (whose
+  `folder` is `async def folder()`) and `WaveIntegration` are therefore coroutines, awaited by their callers.
+
 ## 🕸️ Code graph
 
 ![graphify graph of orchestrator](.graphify/graph.svg)
@@ -151,16 +178,16 @@ orchestrator/
 │   └── lock/
 │       └── lock.py             # CreditLock: an exclusive lock released when its holder dies
 ├── run/
-│   └── agent/                  # agent runs, written by their own ticket
+│   └── agent/                  # agent runs: AgentRun, one AsyncRunnable per agent, and its factory in factory/
 ├── fixed/
-│   └── command/                # fixed commands, written by their own ticket
+│   └── command/                # FixedCommand, one AsyncRunnable per fixed command, and its factory in factory/
 ├── graph/                      # the task graph of a plan, written by its own ticket
 ├── handoff/                    # hand-offs and their integration, written by their own ticket
 ├── journal/                    # the run journal and its resume, written by their own ticket
 ├── limit/                      # the limit on agents, CPU and memory, written by its own ticket
 ├── machine/                    # the machine meter, written by its own ticket
 ├── progress/                   # the progress report, written by its own ticket
-├── worktree/                   # the worktrees of a run, written by their own ticket
+├── worktree/                   # the worktrees of a run; process/command/ holds GitCommand, one AsyncRunnable per Git call, and its factory
 └── exception/                  # the graph and fixed command errors, written by their own tickets
 ```
 
@@ -197,10 +224,21 @@ When an agent meets a rate-limit answer, the caller reports it with `check.repor
 `delay_s` the delay the provider gives, or `None` for the back-off. The `waiting` property and `folder` read the state of
 the check without changing it.
 
+One agent runs through one `AgentRun`, built by its factory and executed once:
+
+```python
+from hscaffold.orchestrator.run.agent.factory.factory import AgentRunFactory
+
+run = AgentRunFactory(adapter, request).create()
+await run.execute()
+result = run.result  # the status, the output and the lacks of the run
+```
+
 ## ✅ Testing
 
 ```bash
 uv run pytest tests/orchestrator/credit -n 2
+uv run pytest tests/orchestrator/run tests/orchestrator/fixed -n 2
 ```
 
 The tests of this folder live in `tests/orchestrator/`, and mirror its layout. The tests use real folders and real lock

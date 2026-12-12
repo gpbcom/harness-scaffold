@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import os
 import signal
 import subprocess
@@ -28,16 +29,31 @@ from hscaffold.orchestrator.run.agent.exception import (
     SEAgentTimeout,
     SEAgentUnavailable,
 )
+from hscaffold.runnable.async_runnable import AsyncRunnable
 
 
-class AgentRunner:
-    """Run one agent through the adapter of an AI coding tool.
+class AgentRun(AsyncRunnable):
+    """One run of one agent through the adapter of an AI coding tool.
 
     Attributes:
         RUN_CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): The capabilities whose lack a run reports.
         STATUS_KEY (ClassVar[str]): The key of a structured answer that holds the run's status.
         adapter (AiToolAdapter): The adapter of the tool.
+        request (AgentRequest): The request of the run.
+        command (Optional[HeadlessCommand]): The headless command, ``None`` until ``initialize()`` builds it.
+        lacks (List[Lack]): The lacks of the run capabilities, found by ``initialize()``.
+        process (Optional[asyncio.subprocess.Process]): The process of the tool, ``None`` until ``run()`` starts it.
+        result (Optional[AgentResult]): The status, the output and the lacks of the run, set once ``run()`` ends.
         logger (Logger): The logger of the class.
+
+    Notes:
+        - ``initialize`` checks that the tool is installed and has a headless mode, reads the lacks and builds the
+          command, so that a tool that cannot run starts no process.
+        - ``run`` starts the tool in a process group of its own with ``asyncio.create_subprocess_exec``, sends the
+          prompt on its standard input and reads its answer within the timeout of the request.
+        - ``close`` stops the process group of a run still going.
+        - One run is one agent: build a new one through ``AgentRunFactory`` for each agent.
+        - The prompt and the output are never written to a log line.
     """
 
     RUN_CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(
@@ -45,58 +61,39 @@ class AgentRunner:
     )
     STATUS_KEY: ClassVar[str] = "status"
 
-    def __init__(self, adapter: AiToolAdapter, logger: Optional[Logger] = None) -> None:
-        """Create the runner.
+    def __init__(self, adapter: AiToolAdapter, request: AgentRequest, logger: Optional[Logger] = None) -> None:
+        """Create the run, not started yet.
 
         Args:
-            adapter (AiToolAdapter): The adapter of the tool that runs the agents.
+            adapter (AiToolAdapter): The adapter of the tool that runs the agent.
+            request (AgentRequest): The request of the run.
             logger (Optional[Logger]): The logger to use, a module one by default.
         """
+        super().__init__()
         self.adapter = adapter
+        self.request = request
+        self.command: Optional[HeadlessCommand] = None
+        self.lacks: List[Lack] = []
+        self.process: Optional[asyncio.subprocess.Process] = None
+        self.result: Optional[AgentResult] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
 
-    def _unsupported(self, request: AgentRequest, cause: str, action: str) -> SEAgentUnavailable:
+    def _unsupported(self, cause: str, action: str) -> SEAgentUnavailable:
         """Log and build the error of a run that cannot start.
 
         Args:
-            request (AgentRequest): The request of the run.
             cause (str): The cause of the error.
             action (str): The fix.
 
         Returns:
             SEAgentUnavailable: The error, ready to be raised.
         """
-        self.logger.error("Agent run of %s cannot start: %s", request.task_id, cause)
-        return SEAgentUnavailable(request.task_id, self.adapter.DISPLAY_NAME, cause, action)
-
-    def _check_available(self, request: AgentRequest) -> None:
-        """Check that the tool is installed and has a headless mode.
-
-        Args:
-            request (AgentRequest): The request of the run.
-
-        Raises:
-            SEAgentUnavailable: When the tool is missing or has no headless mode.
-        """
-        name = self.adapter.DISPLAY_NAME
-        availability = self.adapter.check_available()
-        self.logger.debug("Checked %s: installed %s.", self.adapter.ID, availability.installed)
-        if not availability.installed:
-            raise self._unsupported(
-                request,
-                f"The {name} executable {self.adapter.executable} was not found.",
-                f"Install {name} and sign in.",
-            )
-        if not availability.headless:
-            raise self._unsupported(
-                request,
-                f"{name} has no headless mode.",
-                f"Use an AI coding tool that runs without a person, or update {name}.",
-            )
+        self.logger.error("Agent run of %s cannot start: %s", self.request.task_id, cause)
+        return SEAgentUnavailable(self.request.task_id, self.adapter.DISPLAY_NAME, cause, action)
 
     def _run_lacks(self) -> List[Lack]:
         """Return the lacks of the adapter that matter to a run, each logged at warning.
@@ -109,11 +106,8 @@ class AgentRunner:
             self.logger.warning("Adapter %s lacks %s.", self.adapter.ID, lack.capability.value)
         return lacks
 
-    def _command(self, request: AgentRequest) -> HeadlessCommand:
+    def _command(self) -> HeadlessCommand:
         """Ask the adapter for the headless command of the request.
-
-        Args:
-            request (AgentRequest): The request of the run.
 
         Returns:
             HeadlessCommand: The command to start.
@@ -122,118 +116,25 @@ class AgentRunner:
             SEAgentUnavailable: When the adapter has no headless mode or cannot map the tier.
         """
         try:
-            return self.adapter.headless_command(request)
+            return self.adapter.headless_command(self.request)
         except (SEAdapterHeadlessUnavailable, SEAdapterTierUnknown) as error:
-            raise self._unsupported(request, error.cause, error.action) from error
+            raise self._unsupported(error.cause, error.action) from error
 
-    def _start(self, request: AgentRequest, command: HeadlessCommand) -> subprocess.Popen[str]:
-        """Start the command in its own process group.
+    def _decode(self, data: bytes) -> str:
+        """Decode an output of the tool as UTF-8 text with universal line ends.
 
         Args:
-            request (AgentRequest): The request of the run.
-            command (HeadlessCommand): The command to start.
+            data (bytes): The bytes the tool wrote.
 
         Returns:
-            subprocess.Popen[str]: The started process.
-
-        Raises:
-            SEAgentUnavailable: When the process cannot be started.
+            str: The text, each Windows and old Mac line end turned into a line feed, as text mode did.
         """
-        environment = dict(os.environ)
-        environment.update(command.environment)
-        self.logger.debug("Starting the agent of %s in %s.", request.task_id, command.working_folder)
-        try:
-            if sys.platform == "win32":
-                return subprocess.Popen(
-                    command.arguments,
-                    cwd=command.working_folder,
-                    env=environment,
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                    encoding="utf-8",
-                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
-                )
-            return subprocess.Popen(
-                command.arguments,
-                cwd=command.working_folder,
-                env=environment,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                start_new_session=True,
-            )
-        except OSError as error:
-            name = self.adapter.DISPLAY_NAME
-            raise self._unsupported(
-                request,
-                f"The {name} process could not be started ({type(error).__name__}).",
-                f"Check that {name} is installed and that its executable can be run.",
-            ) from error
+        return data.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
 
-    def _stop(self, process: subprocess.Popen[str]) -> None:
-        """Kill the process group of a run and reap the process.
-
-        Args:
-            process (subprocess.Popen[str]): The process to stop.
-
-        Notes:
-            - **On Windows the whole process tree is killed with ``taskkill /F /T``**, because a process group
-              does not let one kill a tree and an npm shim leaves a grandchild that holds the pipes open.
-            - On the other systems the process group of the new session is killed.
-        """
-        if sys.platform == "win32":
-            subprocess.run(
-                ["taskkill", "/F", "/T", "/PID", str(process.pid)],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
-            )
-            process.kill()
-        else:
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                self.logger.debug("The process group of %d had already ended.", process.pid)
-        process.communicate()
-        self.logger.debug("The process group of %d was stopped.", process.pid)
-
-    def _communicate(
-        self, request: AgentRequest, command: HeadlessCommand, process: subprocess.Popen[str]
-    ) -> Tuple[str, str]:
-        """Send the standard input and wait for the answer within the timeout.
-
-        Args:
-            request (AgentRequest): The request of the run.
-            command (HeadlessCommand): The command that was started.
-            process (subprocess.Popen[str]): The started process.
-
-        Returns:
-            Tuple[str, str]: The standard output and the error output.
-
-        Raises:
-            SEAgentTimeout: When the agent ran past the timeout of the request.
-        """
-        try:
-            stdout, stderr = process.communicate(input=command.stdin_text, timeout=request.timeout_s)
-        except subprocess.TimeoutExpired as error:
-            self._stop(process)
-            name = self.adapter.DISPLAY_NAME
-            cause = f"{name} ran past its timeout of {request.timeout_s} seconds."
-            self.logger.error("Agent run of %s timed out after %d seconds.", request.task_id, request.timeout_s)
-            raise SEAgentTimeout(
-                request.task_id, name, cause, "Raise the timeout of the task or split the task."
-            ) from error
-        return stdout, stderr
-
-    def _read(self, request: AgentRequest, stdout: str, stderr: str, exit_code: int) -> AgentOutput:
+    def _read(self, stdout: str, stderr: str, exit_code: int) -> AgentOutput:
         """Read the answer back with the adapter.
 
         Args:
-            request (AgentRequest): The request of the run.
             stdout (str): The standard output of the tool.
             stderr (str): The error output of the tool.
             exit_code (int): The exit code of the tool.
@@ -249,13 +150,13 @@ class AgentRunner:
         except SEAdapterOutputUnreadable as error:
             self.logger.error(
                 "Agent run of %s gave no readable answer: exit code %d, %d and %d characters.",
-                request.task_id,
+                self.request.task_id,
                 exit_code,
                 len(stdout),
                 len(stderr),
             )
             raise SEAgentOutputUnreadable(
-                request.task_id, self.adapter.DISPLAY_NAME, error.cause, error.action
+                self.request.task_id, self.adapter.DISPLAY_NAME, error.cause, error.action
             ) from error
 
     def _status_of(self, output: AgentOutput) -> AgentStatus:
@@ -274,39 +175,189 @@ class AgentRunner:
         self.logger.debug("The answer holds no status, so the run is done.")
         return AgentStatus.DONE
 
+    async def _check_available(self) -> None:
+        """Check that the tool is installed and has a headless mode.
+
+        Raises:
+            SEAgentUnavailable: When the tool is missing or has no headless mode.
+        """
+        name = self.adapter.DISPLAY_NAME
+        availability = await self.adapter.check_available()
+        self.logger.debug("Checked %s: installed %s.", self.adapter.ID, availability.installed)
+        if not availability.installed:
+            raise self._unsupported(
+                f"The {name} executable {self.adapter.executable} was not found.",
+                f"Install {name} and sign in.",
+            )
+        if not availability.headless:
+            raise self._unsupported(
+                f"{name} has no headless mode.",
+                f"Use an AI coding tool that runs without a person, or update {name}.",
+            )
+
+    async def _start(self, command: HeadlessCommand) -> asyncio.subprocess.Process:
+        """Start the command in its own process group.
+
+        Args:
+            command (HeadlessCommand): The command to start.
+
+        Returns:
+            asyncio.subprocess.Process: The started process.
+
+        Raises:
+            SEAgentUnavailable: When the process cannot be started.
+
+        Notes:
+            - ``subprocess`` is read only for the Windows flag ``CREATE_NEW_PROCESS_GROUP``: the process is started
+              by ``asyncio``.
+        """
+        environment = dict(os.environ)
+        environment.update(command.environment)
+        self.logger.debug("Starting the agent of %s in %s.", self.request.task_id, command.working_folder)
+        try:
+            if sys.platform == "win32":
+                return await asyncio.create_subprocess_exec(
+                    *command.arguments,
+                    cwd=command.working_folder,
+                    env=environment,
+                    stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+                )
+            return await asyncio.create_subprocess_exec(
+                *command.arguments,
+                cwd=command.working_folder,
+                env=environment,
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                start_new_session=True,
+            )
+        except OSError as error:
+            name = self.adapter.DISPLAY_NAME
+            raise self._unsupported(
+                f"The {name} process could not be started ({type(error).__name__}).",
+                f"Check that {name} is installed and that its executable can be run.",
+            ) from error
+
+    async def _kill_tree(self, process: asyncio.subprocess.Process) -> None:
+        """Kill the whole process tree of a run on Windows with ``taskkill /F /T``, then the process itself.
+
+        Args:
+            process (asyncio.subprocess.Process): The process to stop.
+        """
+        try:
+            killer = await asyncio.create_subprocess_exec(
+                "taskkill",
+                "/F",
+                "/T",
+                "/PID",
+                str(process.pid),
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL,
+            )
+            await killer.wait()
+        except OSError as error:
+            self.logger.warning("The process tree of %d cannot be killed: %s.", process.pid, type(error).__name__)
+        try:
+            process.kill()
+        except ProcessLookupError:
+            self.logger.debug("The process %d had already ended.", process.pid)
+
+    async def _stop(self, process: asyncio.subprocess.Process) -> None:
+        """Kill the process group of a run and reap the process.
+
+        Args:
+            process (asyncio.subprocess.Process): The process to stop.
+
+        Notes:
+            - **On Windows the whole process tree is killed with ``taskkill /F /T``**, because a process group
+              does not let one kill a tree and an npm shim leaves a grandchild that holds the pipes open.
+            - On the other systems the process group of the new session is killed.
+        """
+        if sys.platform == "win32":
+            await self._kill_tree(process)
+        else:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                self.logger.debug("The process group of %d had already ended.", process.pid)
+        await process.wait()
+        self.logger.debug("The process group of %d was stopped.", process.pid)
+
+    async def _communicate(self, command: HeadlessCommand, process: asyncio.subprocess.Process) -> Tuple[str, str]:
+        """Send the standard input and wait for the answer within the timeout.
+
+        Args:
+            command (HeadlessCommand): The command that was started.
+            process (asyncio.subprocess.Process): The started process.
+
+        Returns:
+            Tuple[str, str]: The standard output and the error output.
+
+        Raises:
+            SEAgentTimeout: When the agent ran past the timeout of the request.
+        """
+        timeout_s = self.request.timeout_s
+        try:
+            stdout, stderr = await asyncio.wait_for(
+                process.communicate(command.stdin_text.encode("utf-8")), timeout=timeout_s
+            )
+        except TimeoutError as error:
+            await self._stop(process)
+            name = self.adapter.DISPLAY_NAME
+            cause = f"{name} ran past its timeout of {timeout_s} seconds."
+            self.logger.error("Agent run of %s timed out after %d seconds.", self.request.task_id, timeout_s)
+            raise SEAgentTimeout(
+                self.request.task_id, name, cause, "Raise the timeout of the task or split the task."
+            ) from error
+        return self._decode(stdout), self._decode(stderr)
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def run_agent(self, request: AgentRequest) -> AgentResult:
-        """Run one agent through the adapter and return what it did.
-
-        Args:
-            request (AgentRequest): The request of the run.
-
-        Returns:
-            AgentResult: The status, the output and the lacks of the run.
+    async def initialize(self) -> None:
+        """Check that the tool can run the agent, read its lacks and build the headless command.
 
         Raises:
             SEAgentUnavailable: When the tool is missing, has no headless mode or cannot map the tier.
+        """
+        await self._check_available()
+        self.lacks = self._run_lacks()
+        self.command = self._command()
+        self.logger.debug("Agent run of %s is ready with %s.", self.request.task_id, self.adapter.ID)
+
+    async def run(self) -> None:
+        """Run the agent through the adapter and keep what it did in ``result``.
+
+        Raises:
+            SEAgentUnavailable: When the tool has no headless mode, cannot map the tier or cannot be started.
             SEAgentTimeout: When the agent ran past the timeout of the request.
             SEAgentOutputUnreadable: When the answer cannot be read.
         """
-        self._check_available(request)
-        lacks = self._run_lacks()
-        command = self._command(request)
+        command = self.command if self.command is not None else self._command()
         started = datetime.now(UTC)
-        process = self._start(request, command)
-        stdout, stderr = self._communicate(request, command, process)
-        output = self._read(request, stdout, stderr, process.returncode)
+        self.process = await self._start(command)
+        stdout, stderr = await self._communicate(command, self.process)
+        exit_code = await self.process.wait()
+        output = self._read(stdout, stderr, exit_code)
         status = self._status_of(output)
-        result = AgentResult(
-            task_id=request.task_id,
+        self.result = AgentResult(
+            task_id=self.request.task_id,
             status=status,
             output=output,
             started=started,
             ended=datetime.now(UTC),
-            lacks=lacks,
+            lacks=self.lacks,
         )
-        self.logger.info("Agent run of %s ended as %s with %s.", request.task_id, status.value, self.adapter.ID)
-        return result
+        self.logger.info("Agent run of %s ended as %s with %s.", self.request.task_id, status.value, self.adapter.ID)
+
+    async def close(self) -> None:
+        """Stop the process group of a run still going, safely when no process was started."""
+        process = self.process
+        if process is None or process.returncode is not None:
+            return
+        self.logger.warning("Stopping the agent run of %s.", self.request.task_id)
+        await self._stop(process)

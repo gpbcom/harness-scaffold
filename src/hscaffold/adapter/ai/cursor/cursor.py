@@ -203,17 +203,6 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         self.logger.debug("Cursor path of %s %s is %s.", kind.value, name, path)
         return path
 
-    def _version(self, executable: str) -> Optional[str]:
-        """Give no version, as no argument of the command line is written while Q9 is open.
-
-        Args:
-            executable (str): The resolved executable, which is not run.
-
-        Returns:
-            Optional[str]: Always ``None``.
-        """
-        return None
-
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
         """Build the command of one headless run, ``grok -p`` with the prompt on stdin.
 
@@ -231,3 +220,14 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         """
         self.logger.debug("Cursor command built with the %s option.", self.PROMPT_OPTION)
         return self._headless([executable, self.PROMPT_OPTION], request, request.prompt)
+
+    async def _version(self, executable: str) -> Optional[str]:
+        """Give no version, as no argument of the command line is written while Q9 is open.
+
+        Args:
+            executable (str): The resolved executable, which is not run.
+
+        Returns:
+            Optional[str]: Always ``None``.
+        """
+        return None

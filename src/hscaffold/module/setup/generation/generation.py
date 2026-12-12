@@ -19,6 +19,7 @@ from hscaffold.module.setup.generation.plan.plan import SetupPlan
 from hscaffold.module.setup.generation.sequence.exception import SESetupSequenceStepFailed
 from hscaffold.module.setup.generation.sequence.sequence import SetupSequence
 from hscaffold.module.setup.generation.step.performer.performer import StepPerformer
+from hscaffold.module.setup.generation.step.run.performed.factory.factory import PerformedStepFactory
 from hscaffold.module.setup.screen.completion.screen import CompletionScreen
 from hscaffold.terminal.console.console import TerminalConsole
 from hscaffold.terminal.package_version import PackageVersion
@@ -155,7 +156,7 @@ class SetupGeneration:
         self.logger.debug("Showed the done screen of %s.", config.project.name)
         return code
 
-    def generate(self) -> ExitCode:
+    async def generate(self) -> ExitCode:
         """Generate the project and show the done screen.
 
         Returns:
@@ -171,9 +172,9 @@ class SetupGeneration:
         self.console.header(self.COMMAND, f"Generating {config.project.name}")
         tracker = ProgressTracker(self.console, len(steps), self.clock)
         performer = StepPerformer(config, self.roots, self.engine_version, tracker, self.packs, self.toolset)
-        sequence = SetupSequence(self.roots.project, performer)
+        sequence = SetupSequence(self.roots.project, PerformedStepFactory(performer))
         try:
-            sequence.play(sequence.begin(steps, self.engine_version))
+            await sequence.play(sequence.begin(steps, self.engine_version))
         except SESetupSequenceStepFailed as error:
             if not isinstance(error.__cause__, SESetupVerificationProblems):
                 self.logger.error("A setup step failed: %s.", type(error).__name__)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import shutil
 from pathlib import Path
 from typing import List
@@ -75,14 +76,14 @@ class TestCodexAdapterHeadless:
         assert command.environment == {}
 
     def test_an_installed_executable_is_available_with_its_version(self, stand_in_executable: str) -> None:
-        availability = CodexAdapter(executable=stand_in_executable).check_available()
+        availability = asyncio.run(CodexAdapter(executable=stand_in_executable).check_available())
 
         assert availability.installed is True
         assert availability.headless is True
         assert availability.version
 
     def test_a_missing_executable_is_reported_as_not_installed(self, missing_executable: str) -> None:
-        availability = CodexAdapter(executable=missing_executable).check_available()
+        availability = asyncio.run(CodexAdapter(executable=missing_executable).check_available())
 
         assert availability.installed is False
         assert availability.headless is False

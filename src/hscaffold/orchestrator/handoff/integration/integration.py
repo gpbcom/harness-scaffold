@@ -25,6 +25,7 @@ class WaveIntegration:
         - Patches are applied with ``git apply``, never with ``--index``, ``--cached`` or ``--3way``.
         - **Nothing is committed or staged, and HEAD never moves.**
         - Paths are compared as posix strings relative to the checkout.
+        - ``integrate()`` is a coroutine, because each Git call is one ``GitCommand`` awaited through ``GitProcess``.
     """
 
     def __init__(self, checkout: Path, ticket: str, logger: Optional[Logger] = None) -> None:
@@ -44,83 +45,6 @@ class WaveIntegration:
     ############################
     # Internal Helpers Methods #
     ############################
-
-    def _patch_files(self, patch: Path) -> List[str]:
-        """Read the files a patch touches, both paths of a rename.
-
-        Args:
-            patch (Path): The patch file.
-
-        Returns:
-            List[str]: The distinct relative posix paths, in the order met.
-
-        Raises:
-            SEWorktreeGitFailedError: If Git cannot run or cannot read the patch.
-        """
-        if patch.stat().st_size == 0:
-            return []
-        output = self.git.call(["apply", "--numstat", "-z", str(patch)], self.checkout)
-        parts = output.split("\0")
-        files: List[str] = []
-        index = 0
-        while index < len(parts):
-            entry = parts[index]
-            index += 1
-            if not entry:
-                continue
-            fields = entry.split("\t", 2)
-            if len(fields) < 3:
-                continue
-            if fields[2]:
-                names = [fields[2]]
-            else:
-                names = parts[index : index + 2]
-                index += 2
-            for name in names:
-                if name and name not in files:
-                    files.append(name)
-        self.logger.debug("Patch %s touches %d files.", patch.name, len(files))
-        return files
-
-    def _is_new(self, name: str) -> bool:
-        """Tell whether a path is absent from HEAD and from the working tree.
-
-        Args:
-            name (str): The relative posix path.
-
-        Returns:
-            bool: ``True`` when the file is new.
-
-        Raises:
-            SEWorktreeGitFailedError: If Git cannot run.
-        """
-        self.logger.debug("Checking whether %s is new.", name)
-        if (self.checkout / name).exists():
-            return False
-        code, _ = self.git.probe(["cat-file", "-e", f"HEAD:{name}"], self.checkout)
-        return code != 0
-
-    def _is_appended(self, task: str, name: str, ownership: Dict[str, List[str]]) -> bool:
-        """Tell whether a new file sits beside an owned file and is owned by no other task.
-
-        Args:
-            task (str): The task identifier.
-            name (str): The relative posix path.
-            ownership (Dict[str, List[str]]): The files each task owns.
-
-        Returns:
-            bool: ``True`` when the file may be appended to the task.
-
-        Raises:
-            SEWorktreeGitFailedError: If Git cannot run.
-        """
-        folder = name.rpartition("/")[0]
-        self.logger.debug("Checking whether %s may be appended to task %s.", name, task)
-        if not any(owned.rpartition("/")[0] == folder for owned in ownership.get(task, [])):
-            return False
-        if any(name in owned for other, owned in ownership.items() if other != task):
-            return False
-        return self._is_new(name)
 
     def _owner(self, name: str, task: str, ownership: Dict[str, List[str]]) -> str:
         """Find the task that owns a file.
@@ -150,11 +74,88 @@ class WaveIntegration:
         self.logger.debug("Git names %d of %d files.", len(named), len(files))
         return named if named else list(files)
 
+    async def _patch_files(self, patch: Path) -> List[str]:
+        """Read the files a patch touches, both paths of a rename.
+
+        Args:
+            patch (Path): The patch file.
+
+        Returns:
+            List[str]: The distinct relative posix paths, in the order met.
+
+        Raises:
+            SEWorktreeGitFailedError: If Git cannot run or cannot read the patch.
+        """
+        if patch.stat().st_size == 0:
+            return []
+        output = await self.git.call(["apply", "--numstat", "-z", str(patch)], self.checkout)
+        parts = output.split("\0")
+        files: List[str] = []
+        index = 0
+        while index < len(parts):
+            entry = parts[index]
+            index += 1
+            if not entry:
+                continue
+            fields = entry.split("\t", 2)
+            if len(fields) < 3:
+                continue
+            if fields[2]:
+                names = [fields[2]]
+            else:
+                names = parts[index : index + 2]
+                index += 2
+            for name in names:
+                if name and name not in files:
+                    files.append(name)
+        self.logger.debug("Patch %s touches %d files.", patch.name, len(files))
+        return files
+
+    async def _is_new(self, name: str) -> bool:
+        """Tell whether a path is absent from HEAD and from the working tree.
+
+        Args:
+            name (str): The relative posix path.
+
+        Returns:
+            bool: ``True`` when the file is new.
+
+        Raises:
+            SEWorktreeGitFailedError: If Git cannot run.
+        """
+        self.logger.debug("Checking whether %s is new.", name)
+        if (self.checkout / name).exists():
+            return False
+        code, _ = await self.git.probe(["cat-file", "-e", f"HEAD:{name}"], self.checkout)
+        return code != 0
+
+    async def _is_appended(self, task: str, name: str, ownership: Dict[str, List[str]]) -> bool:
+        """Tell whether a new file sits beside an owned file and is owned by no other task.
+
+        Args:
+            task (str): The task identifier.
+            name (str): The relative posix path.
+            ownership (Dict[str, List[str]]): The files each task owns.
+
+        Returns:
+            bool: ``True`` when the file may be appended to the task.
+
+        Raises:
+            SEWorktreeGitFailedError: If Git cannot run.
+        """
+        folder = name.rpartition("/")[0]
+        self.logger.debug("Checking whether %s may be appended to task %s.", name, task)
+        if not any(owned.rpartition("/")[0] == folder for owned in ownership.get(task, [])):
+            return False
+        if any(name in owned for other, owned in ownership.items() if other != task):
+            return False
+        return await self._is_new(name)
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def integrate(self, tasks: List[str], ownership: Dict[str, List[str]]) -> IntegrationResult:
+    async def integrate(self, tasks: List[str], ownership: Dict[str, List[str]]) -> IntegrationResult:
         """Integrate the hand-offs of a wave, stopping at the first patch that does not apply.
 
         Args:
@@ -176,15 +177,15 @@ class WaveIntegration:
         conflict_owners: Dict[str, str] = {}
         pending: List[str] = []
         for position, task in enumerate(tasks):
-            self.handoffs.load(task)
-            patch = self.handoffs.patch_path(task)
-            files = self._patch_files(patch)
+            await self.handoffs.load(task)
+            patch = await self.handoffs.patch_path(task)
+            files = await self._patch_files(patch)
             owned = set(ownership.get(task, []))
             foreign: List[str] = []
             for name in files:
                 if name in owned:
                     continue
-                if self._is_appended(task, name, ownership):
+                if await self._is_appended(task, name, ownership):
                     appended.setdefault(task, []).append(name)
                     self.logger.info("Appended %s to task %s.", name, task)
                 else:
@@ -195,7 +196,7 @@ class WaveIntegration:
                 self.logger.warning("Refused the hand-off of task %s: %s.", task, ", ".join(sorted(foreign)))
                 continue
             if files:
-                code, stderr = self.git.probe(["apply", "--check", "--binary", str(patch)], self.checkout)
+                code, stderr = await self.git.probe(["apply", "--check", "--binary", str(patch)], self.checkout)
                 if code != 0:
                     conflict_task = task
                     conflict_owners = {
@@ -204,9 +205,9 @@ class WaveIntegration:
                     pending = list(tasks[position + 1 :])
                     self.logger.warning("The patch of task %s does not apply: %s.", task, sorted(conflict_owners))
                     break
-                self.git.call(["apply", "--binary", str(patch)], self.checkout)
+                await self.git.call(["apply", "--binary", str(patch)], self.checkout)
             integrated.append(task)
-            self.handoffs.remove(task)
+            await self.handoffs.remove(task)
             self.logger.info("Integrated task %s.", task)
         return IntegrationResult(
             integrated=integrated,

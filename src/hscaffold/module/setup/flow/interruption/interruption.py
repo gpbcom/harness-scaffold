@@ -22,6 +22,7 @@ from hscaffold.module.setup.generation.plan.plan import SetupPlan
 from hscaffold.module.setup.generation.sequence.exception import SESetupSequenceStepFailed
 from hscaffold.module.setup.generation.state.file import SetupStateFile
 from hscaffold.module.setup.generation.step.performer.performer import StepPerformer
+from hscaffold.module.setup.generation.step.run.performed.factory.factory import PerformedStepFactory
 from hscaffold.terminal.console.console import TerminalConsole
 from hscaffold.terminal.package_version import PackageVersion
 from hscaffold.terminal.progress.progress import ProgressTracker
@@ -103,7 +104,7 @@ class SetupInterruption:
         """
         return self.state_file.exists(self.roots.project)
 
-    def resume(self) -> Optional[ExitCode]:
+    async def resume(self) -> Optional[ExitCode]:
         """Resume the interrupted setup of the project, if there is one.
 
         Returns:
@@ -139,7 +140,8 @@ class SetupInterruption:
             clock=self.clock,
         )
         try:
-            outcome = SetupResume(self.roots.project, performer, self.config_given, self.console).resume()
+            factory = PerformedStepFactory(performer)
+            outcome = await SetupResume(self.roots.project, factory, self.config_given, self.console).resume()
             match outcome:
                 case ResumeOutcome.DECLINED:
                     return ExitCode.SUCCESS

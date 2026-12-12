@@ -1,13 +1,18 @@
 # Graph Report - command
 
 ## Corpus Check
-- 17 files · ~4,270 words
+- 17 files · ~4,286 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 254 nodes · 318 edges · 19 communities (0 shown, 19 thin omitted)
+- 255 nodes · 320 edges · 19 communities (0 shown, 19 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 9 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `95529a80`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - .enforce
@@ -57,17 +62,17 @@
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `HscaffoldCommand` connect `hscaffold.py` to `.enforce`, `.interview`, `CredentialsCommand`, `.upgrade`, `.init`, `.doctor`, `.uninstall`, `SpecCommand`, `.__init__`?**
-  _High betweenness centrality (0.448) - this node is a cross-community bridge._
+- **Why does `HscaffoldCommand` connect `hscaffold.py` to `.enforce`, `.interview`, `CredentialsCommand`, `.upgrade`, `.init`, `.doctor`, `.uninstall`, `SpecCommand`, `._root`?**
+  _High betweenness centrality (0.445) - this node is a cross-community bridge._
 - **Are the 8 inferred relationships involving `HscaffoldCommand` (e.g. with `CredentialsCommand` and `DoctorCommand`) actually correct?**
   _`HscaffoldCommand` has 8 INFERRED edges - model-reasoned connections that need verification._
 - **Should `.enforce` be split into smaller, more focused modules?**
   _Cohesion score 0.07661290322580645 - nodes in this community are weakly interconnected._
 - **Why does `LifecycleCommand` connect `LifecycleCommand` to `.enforce`, `.interview`, `.upgrade`, `.init`, `.doctor`, `.uninstall`, `.init`?**
-  _High betweenness centrality (0.317) - this node is a cross-community bridge._
+  _High betweenness centrality (0.316) - this node is a cross-community bridge._
 - **Should `logging` be split into smaller, more focused modules?**
-  _Cohesion score 0.14039408866995073 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.135632183908046 - nodes in this community are weakly interconnected._
 - **Why does `RuleCommand` connect `.enforce` to `logging`, `hscaffold.py`, `LifecycleCommand`?**
-  _High betweenness centrality (0.232) - this node is a cross-community bridge._
+  _High betweenness centrality (0.231) - this node is a cross-community bridge._
 - **Should `hscaffold.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.07389162561576355 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07977207977207977 - nodes in this community are weakly interconnected._

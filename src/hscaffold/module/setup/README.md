@@ -22,7 +22,7 @@
 > **Status:** `hscaffold init` runs the whole setup: the wizard, the summary with its edit loop, and the confirmation
 > that saves [`harness.yaml`](summary/confirmation/confirmation.py), then the generation (T2.13, see
 > [how it runs](#how-hscaffold-init-runs-from-start-to-finish)). T2.06 builds the summary and the confirmation. T2.09 builds the parts that make a setup resumable: the atomic writes, the state file
-> `.hscaffold/setup.json`, the step runner interface, the sequence that records each step, and the resume, which
+> `.hscaffold/setup.json`, the step run interface, the sequence that records each step, and the resume, which
 > `hscaffold init` calls first. T2.07 builds the generation, [`SetupGeneration`](generation/generation.py), which plays the steps
 > of the sequence and shows the done screen. T2.08 builds the replay from `--config harness.yaml`, [`SetupReplay`](flow/replay/replay.py),
 > which [`SetupLaunch`](flow/launch/launch.py) picks instead of the wizard. T2.13 wires the wizard into the summary, the confirmation and the generation, and `--dry-run` comes with a
@@ -170,7 +170,7 @@ with the resume branch of [UC-F1-09](../../../../docs/specs/02-functional/f01-pr
 2. **Replay or wizard.** With `--config`, [`SetupReplay`](flow/replay/replay.py) runs and asks no question. Without it,
    [`InitFlow.init()`](flow/init/flow.py) runs the interactive setup.
 3. **Interrupted setup.** [`SetupResume`](flow/resume/resume.py) (T2.09) shows the steps and their states, asks
-   "Resume the setup?" in a terminal without `--config`, and gives the steps not done to the performer. The generation
+   "Resume the setup?" in a terminal without `--config`, and runs the steps not done through the performer. The generation
    of the resumed run ends with [`SetupGeneration.finish()`](generation/generation.py): the verification of the files,
    then the done screen.
 4. **The wizard.** [`SetupWizard`](wizard/wizard.py) asks the steps and keeps the answers in memory. Then
@@ -227,6 +227,14 @@ The wizard runs in the order of [`SetupWizard.init()`](wizard/wizard.py). Each s
 Ctrl+C at any point ends it with the cancelled line and no file written. `SetupWizard.init()` ends after the steps, with
 the answers in memory.
 
+The setup is asynchronous: [`InitCommand`](../../command/init/init.py) runs `SetupLaunch.launch()` with one
+`asyncio.run`, and every class that starts a process is an [`AsyncRunnable`](../../runnable/async_runnable.py) built by
+its factory, one per run: [`MachineProbe`](check/machine/probe/probe.py) for `git --version`,
+[`RepositoryInit`](generation/repository/init.py) for `git init`, and the [`StepRun`](generation/step/run/run.py) of each
+step. The questions stay synchronous. `SetupLaunch` puts back the default Ctrl+C handler, so that Ctrl+C still raises
+`KeyboardInterrupt` where the setup stands, at a question as in a step, instead of only cancelling the main task as the
+handler of `asyncio.run` would.
+
 ```mermaid
 flowchart TD
     start([hscaffold init FOLDER]) --> tty{Terminal?}
@@ -237,7 +245,9 @@ flowchart TD
     machine -- passed --> folder[FolderCheck: project or finished setup?]
     folder -- refused --> stop2[Setup error, exit code]
     folder -- passed --> wait[Wait for Enter]
-    wait --> answers[InterviewAnswers: kept answers of the interview]
+    wait --> probe[Probe every AI tool at once: asyncio.gather of check_available]
+    answers[InterviewAnswers: kept answers of the interview]
+    probe --> answers
     answers --> steps[Steps: project, languages, git host, management tool, AI tools, modules]
     steps --> mem[(WizardAnswers in memory)]
 ```
@@ -262,12 +272,17 @@ flowchart TD
    terminal it logs an error and raises `SESetupNoTerminalError`, and asks nothing.
 2. **Show the welcome screen.** [`WelcomeScreen`](screen/welcome/screen.py) writes the header, the version and the
    introduction, then the results of the machine check.
-3. **Check the machine.** [`MachineCheck`](check/machine/check.py) probes the tools the harness needs and tests the
-   write access of the folder, or of its nearest existing parent. A refused result raises its setup error before any
-   question.
+3. **Check the machine.** [`MachineCheck.check()`](check/machine/check.py), awaited, probes the tools the harness needs
+   and tests the write access of the folder, or of its nearest existing parent. `git --version` runs in a
+   [`MachineProbe`](check/machine/probe/probe.py), built by [`MachineProbeFactory`](check/machine/probe/factory/factory.py):
+   a probe that cannot start or takes more than ten seconds keeps no exit code, and Git is reported as not found. A
+   refused result raises its setup error before any question.
 4. **Check the folder.** [`FolderCheck`](check/folder/check.py) looks at the folder. A folder that holds a project, or a
    finished setup, is refused, and the screen names the folder.
-5. **Wait for Enter.** The screen writes its start line and reads one line.
+5. **Wait for Enter, then probe the AI coding tools.** The screen writes its start line and reads one line. Then the
+   wizard asks every adapter of the registry `check_available()` at once, with `asyncio.gather`, and keeps the answers
+   by adapter ID in its `availability`. [`AiToolStep`](wizard/step/ai/step.py) reads them and probes nothing itself, and
+   so does the step an edit of the summary goes back to.
 6. **Read the interview answers.** [`InterviewAnswers`](interview/answer/answers.py) reads the answers already given
    in the requirements interview, if any, and checks each one. The steps keep and show a valid answer, and ask the
    others.
@@ -279,7 +294,8 @@ flowchart TD
    - [`GitHostStep`](wizard/step/git/step.py): the git host.
    - [`ManagementToolStep`](wizard/step/management/step.py): the project management tool. A typed token is
      checked by [`TokenCheck`](check/token/check.py), which warns and never logs the value.
-   - [`AiToolStep`](wizard/step/ai/step.py): the AI coding tools and their scope.
+   - [`AiToolStep`](wizard/step/ai/step.py): the AI coding tools and their scope, each shown as found, with its
+     version, or not found, from the availability the wizard probed.
    - [`ModuleStep`](wizard/step/module/step.py): the modules this version builds.
 8. **Keep the answers in memory.** Each step returns new answers, and the wizard holds the last ones in its
    `answers` attribute. Nothing is written yet, and `SetupWizard.init()` ends here, with the answers in memory; `InitFlow` goes on to the summary.
@@ -373,12 +389,28 @@ classDiagram
         +begin(steps, engine_version) SetupState
         +play(state) SetupState
     }
-    class SetupStepRunner {
+    class StepRunFactory {
         <<abstract>>
-        +perform(step, project_root) Optional
+        +for_step(step, project_root) StepRunFactory
+        +create() StepRun
     }
+    class PerformedStepFactory {
+        +for_step(step, project_root) PerformedStepFactory
+        +create() PerformedStep
+    }
+    class StepRun {
+        <<abstract>>
+        +reason Optional
+        +execute()
+    }
+    class PerformedStep
     class StepPerformer {
         +perform(step, project_root) Optional
+    }
+    class RepositoryInit {
+        +reason Optional
+        +created bool
+        +execute()
     }
     class StepRender {
         +skeleton(...) List
@@ -395,8 +427,13 @@ classDiagram
     SetupGeneration --> SetupPlan : builds the steps
     SetupGeneration --> SetupSequence : plays them
     SetupGeneration --> CompletionScreen : done screen
-    SetupStepRunner <|-- StepPerformer
-    SetupSequence --> SetupStepRunner : runs each step
+    StepRunFactory <|-- PerformedStepFactory
+    StepRun <|-- PerformedStep
+    SetupGeneration --> PerformedStepFactory : one performer for every step
+    SetupSequence --> StepRunFactory : for_step(step).create() per step
+    StepRunFactory --> StepRun : builds
+    PerformedStep --> StepPerformer : awaits perform
+    StepPerformer --> RepositoryInit : git-init, through its factory
     StepPerformer --> StepRender : renders the files
     StepPerformer --> StepWriter : writes and records them
     StepPerformer --> ProgressTracker : one bar per step
@@ -418,11 +455,16 @@ flowchart TD
 1. **Plan the steps.** [`SetupPlan.steps()`](generation/plan/plan.py) lists `git-init`, then one `skeleton:<pack>` step for each language
    pack, then one `module:<name>` step for each module `harness.yaml` switches on, then one `harness:<tool>:<scope>` step for
    each AI coding tool, then `ci:<host>`, and last `verify`. Each row names the files it will write.
-2. **Record the steps.** [`SetupSequence`](generation/sequence/sequence.py) saves the state, then runs each step in order through
-   [`SetupStepRunner.perform()`](generation/step/runner/runner.py). A step is recorded `running` before it starts, and `done`,
+2. **Record the steps.** [`SetupSequence`](generation/sequence/sequence.py) saves the state, then runs each step in order: it asks
+   its [`StepRunFactory`](generation/step/run/factory/factory.py) for a factory bound to the step, `for_step(step, root)`,
+   creates the step's [`StepRun`](generation/step/run/run.py) and awaits its `execute()`, then reads its `reason`. The
+   generation gives it a [`PerformedStepFactory`](generation/step/run/performed/factory/factory.py), whose runs,
+   [`PerformedStep`](generation/step/run/performed/performed.py), await the one `StepPerformer` of the generation. A step is recorded `running` before it starts, and `done`,
    `skipped` or `failed` only after it returns. A failure stops the setup and keeps the state for a resume.
-3. **Initialise the git repository.** The `git-init` step is done by [`RepositoryInit`](generation/repository/init.py). It
-   creates a repository in the project folder, never commits and never adds a remote.
+3. **Initialise the git repository.** The `git-init` step is done by [`RepositoryInit`](generation/repository/init.py), an
+   `AsyncRunnable` built by [`RepositoryInitFactory`](generation/repository/factory/factory.py): `initialize` looks for
+   `.git`, and `run` starts `git init` only when there is none, then sets `reason` and `created`. It creates a repository
+   in the project folder, never commits and never adds a remote.
 4. **Write each language skeleton.** [`StepPerformer`](generation/step/performer/performer.py) asks [`StepRender.skeleton()`](generation/step/render/render.py)
    for the files of the toolchain that `harness.yaml` selects for the pack, with the overrides merged. The files are written
    by [`StepWriter.write()`](generation/step/writer/writer.py), which records them in the manifest.
@@ -446,7 +488,7 @@ Every write goes through [`AtomicWrite`](generation/state/atomic/write.py), as e
 
 A setup that stopped leaves its state in `.hscaffold/setup.json`, which only the [`SetupStateFile`](generation/state/file.py)
 class reads, writes and removes. [`SetupSequence`](generation/sequence/sequence.py) writes that state: it records each step as
-`running` before its runner starts, then as `done` or `skipped` only once the runner has returned, and removes the state
+`running` before its run starts, then as `done` or `skipped` only once the run has returned, and removes the state
 at the end of a complete setup ([BR-F1-05](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
 [`SetupResume`](flow/resume/resume.py) runs the flow of [UC-F1-09](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md):
 
@@ -484,9 +526,9 @@ flowchart TD
    ([`SetupState.steps_to_run()`](../../model/setup/state/state.py)). A `running` or `failed` step is not done: its
    leftover temporary files are removed by [`AtomicWrite.remove_leftovers()`](generation/state/atomic/write.py) first, and the
    step runs again. A `done` step is not run again.
-7. **Record each step.** Before [`SetupStepRunner.perform()`](generation/step/runner/runner.py) runs, the step is saved as
-   `running`. When it returns `None` the step is saved as `done`, and when it returns a reason it is saved as `skipped`
-   with that reason. When it raises an `SEException`, the step is saved as `failed` and `SESetupSequenceStepFailed` is
+7. **Record each step.** Before the step's [`StepRun`](generation/step/run/run.py) runs, the step is saved as
+   `running`. When its `reason` is `None` the step is saved as `done`, and when it holds a reason it is saved as
+   `skipped` with that reason. When it raises an `SEException`, the step is saved as `failed` and `SESetupSequenceStepFailed` is
    raised. Any other exception leaves the step `running`.
 8. **Finish.** When every step is finished, [`SetupStateFile.remove()`](generation/state/file.py) removes the state, its
    leftover and the folder `.hscaffold` when it is then empty, so that two setups leave identical folders
@@ -494,9 +536,11 @@ flowchart TD
 
 Every file a step writes goes through [`AtomicWrite.write()`](generation/state/atomic/write.py): the bytes go to a temporary
 file named with the suffix `.hscaffold-tmp`, which is then renamed over the target with `os.replace`, so a target is never
-half written. A write whose bytes are already on disk changes nothing. The steps of a generation implement
-[`SetupStepRunner`](generation/step/runner/runner.py), an abstract class whose `perform()` writes every file of one step, and
-[`StepPerformer`](generation/step/performer/performer.py) is that implementation, built by T2.07.
+half written. A write whose bytes are already on disk changes nothing. Each step of a generation is run by a
+[`StepRun`](generation/step/run/run.py), an abstract `AsyncRunnable` whose `_perform()` writes every file of one step and
+whose result is `reason`. [`PerformedStep`](generation/step/run/performed/performed.py) is the run of the generation: it
+awaits [`StepPerformer.perform()`](generation/step/performer/performer.py), the service every step of one generation
+shares, which counts the files written and keeps the steps skipped and the diagnostic.
 
 ### Errors and exit codes
 
@@ -659,7 +703,7 @@ out: each node is a module, a class, a function or a method, each colour a commu
 and a dashed edge a link graphify inferred rather than read. The [graph report](.graphify/GRAPH_REPORT.md) lists its
 communities and its most connected nodes. Its most connected nodes are `InterviewRecordFile`, `Interview`, `AnswerRecorder`, `StepPerformer` and `SetupStateFile`:
 `InterviewRecordFile` reads and writes the record that every interview mode works on, `Interview` dispatches the modes,
-`StepPerformer` is the generation's step runner, and `SetupStateFile` holds the state the sequence records.
+`StepPerformer` is the service the run of each step awaits, and `SetupStateFile` holds the state the sequence records.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/setup
@@ -698,9 +742,13 @@ setup/
 │   │   ├── performer/          # StepPerformer: performs each step by its kind, with a progress bar
 │   │   ├── render/             # StepRender: renders the templates of a step, overrides merged
 │   │   ├── writer/             # StepWriter: writes the files of a step and records them in the manifest
-│   │   └── runner/             # SetupStepRunner: the interface the generation of the steps implements
+│   │   └── run/                # StepRun: the AsyncRunnable of one step, the result in reason
+│   │       ├── factory/        # StepRunFactory: for_step binds a factory to a step, create builds its run
+│   │       └── performed/      # PerformedStep: the run that awaits the StepPerformer
+│   │           └── factory/    # PerformedStepFactory: binds the performer of the generation to each step
 │   ├── plan/                   # SetupPlan: the numbered steps of the generation, from harness.yaml
-│   └── repository/             # RepositoryInit: runs git init, never a commit
+│   └── repository/             # RepositoryInit: the AsyncRunnable that runs git init, never a commit
+│       └── factory/            # RepositoryInitFactory: builds one git init per project folder
 ├── interview/                  # The requirements interview: flow, record, check, resume, review, revisit and keys
 │   ├── file.py                 # InterviewFile: reads one YAML file of the interview into its model
 │   ├── exception/              # The interview data errors
@@ -724,6 +772,7 @@ setup/
 ├── check/
 │   ├── folder/                 # FolderCheck: the folder of the setup
 │   ├── machine/                # MachineCheck: the tools and the write access
+│   │   └── probe/              # MachineProbe: the AsyncRunnable of git --version, and its factory
 │   ├── verification/           # SetupVerification: runs the doctor's checks on the generated files
 │   └── token/                  # TokenCheck: spots a typed credential
 └── screen/

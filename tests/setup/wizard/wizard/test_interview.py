@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 from hscaffold.exception.enums import ExitCode
 from tests.setup.wizard.wizard.conftest import INTERVIEW_ANSWERS, WizardBuilder
 
@@ -10,7 +12,7 @@ class TestWizardInterview:
     def test_a_git_host_from_the_interview_is_marked_and_not_asked(self, build: WizardBuilder) -> None:
         wizard, probe, folder = build(answers=INTERVIEW_ANSWERS)
         (folder / "harness.yaml").write_text(self.CONTENT, encoding="utf-8")
-        assert wizard.init() == ExitCode.SUCCESS
+        assert asyncio.run(wizard.init()) == ExitCode.SUCCESS
         text = probe.output.getvalue()
         assert "[from the interview]" in text
         assert "Which Git host?" not in text
@@ -21,6 +23,6 @@ class TestWizardInterview:
         wizard, _, folder = build(answers=INTERVIEW_ANSWERS)
         path = folder / "harness.yaml"
         path.write_text(self.CONTENT, encoding="utf-8")
-        wizard.init()
+        asyncio.run(wizard.init())
         assert path.read_text(encoding="utf-8") == self.CONTENT
         assert [item.name for item in folder.iterdir()] == ["harness.yaml"]

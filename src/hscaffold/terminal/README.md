@@ -20,6 +20,8 @@
 > `error_report.py` (`ErrorReport`). T0.09 delivered the kit: one theme and one icon set, the console, the prompts, the
 > summaries and the progress tracker, with the rich or plain mode, the non-interactive mode and the narrow-terminal
 > wrapping ([t09-terminal-experience](../../../docs/specs/03-technical/t09-terminal-experience/README.md)).
+> T5.05 adds `progress/report.py` (`ProgressReportPrinter`), which prints the progress report of a run, every two
+> minutes, as one block that is never redrawn ([S-F5-01](../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md)).
 
 ## 📑 Table of contents
 
@@ -50,6 +52,7 @@ goes with it. Its users are the people who run the command line and the scripts 
 | Plain output without a terminal, or with no colour | [REQ-T09-03](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md) |
 | Every terminal of Windows, macOS and Linux | [REQ-T09-04](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md) |
 | Narrow terminals | [REQ-T09-05](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md) |
+| The progress report of a run, every two minutes | [S-F5-01](../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md), [REQ-T06-06](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) |
 | Colours and icons in every output | [REQ-T09-07](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md), [D32](../../../docs/specs/06-decisions/product/d32-colourised-terminal-with-icons.md) |
 
 ## 💼 Business logic
@@ -83,6 +86,10 @@ goes with it. Its users are the people who run the command line and the scripts 
 - **Narrow terminals are wrapped.** Text is wrapped on spaces without cutting a word, and icons and wide letters count
   as two columns. A terminal narrower than 40 columns is treated as of unknown width, so no wrapping is added
   ([REQ-T09-05](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)).
+- **A progress report is one block, never redrawn.** Each report is printed once, with its header, its agent table,
+  its machine line and no cursor movement. The tier and the tokens leave the table under 80 columns, and a figure that
+  cannot be read prints `not known` ([S-F5-01](../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md),
+  [UC-F5-10](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)).
 - **Typer and rich for the terminal** ([D2](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md)).
 
 ## ⚙️ How it works
@@ -104,6 +111,8 @@ flowchart LR
     text[TextPrompt, ChoicePrompt, MultipleChoicePrompt, ConfirmPrompt] -->|questions and answers| console
     text -->|nobody can answer| refuse[SETerminalNonInteractiveError]
     tracker[ProgressTracker] -->|live line and end lines| console
+    report[ProgressReportPrinter] -->|one block per report, icons or markers| console
+    report -->|header, rules, agent table, machine line| console
     summary -->|answers and files to write| console
 ```
 
@@ -130,18 +139,24 @@ flowchart LR
    time: `begin_step` shows the running step, `advance` counts its units, and `end_step` ends it as `done`, `failed` or
    `skipped` (its `StepState`), and writes its line. The live line is redrawn at most a few times a second, and it
    refuses an advance when no step is running, and a step begun while another runs.
-8. **The views.** [`views/view.py`](views/view.py) `TerminalView` is the generic base of every screen that prints one
+8. **The progress report.** [`progress/report.py`](progress/report.py) `ProgressReportPrinter` builds the lines of a
+   `ProgressReport`: a header with the ticket, wave, elapsed time and report number, a rule, one line per agent
+   (task, agent, tier, doing now, result so far, tokens), a rule, and a machine line with agents, CPU, RAM and
+   integrated tasks. `print_report` writes them as one block. In rich mode the badge of each agent takes the colour of
+   its state, and in plain mode, or with `NO_COLOR`, each line is written as it is, with ASCII markers and no escape
+   or carriage return. A figure that cannot be read prints `not known`.
+9. **The views.** [`views/view.py`](views/view.py) `TerminalView` is the generic base of every screen that prints one
    model: it holds the console and the logger, and its subclass writes `display(model)`. `PreviewScreen`
    (`TerminalView[ChangePreview]`) and `DiagnosticPrinter` (`TerminalView[Diagnostic]`) of the lifecycle module, and
    `DriftReportPrinter` (`TerminalView[DriftReport]`) of the managed files, are its views.
-8. **The errors.** [`exceptions/terminal_errors.py`](exceptions/terminal_errors.py) holds the family `SETerminalError`
+10. **The errors.** [`exceptions/terminal_errors.py`](exceptions/terminal_errors.py) holds the family `SETerminalError`
    and its three errors: a prompt with nobody to answer it, which exits with `2`, a misused progress step, and an icon
    asked for a command the set does not hold.
-9. **The logs and the errors.** [`log_setup.py`](log_setup.py), [`secret_mask.py`](secret_mask.py) and
+11. **The logs and the errors.** [`log_setup.py`](log_setup.py), [`secret_mask.py`](secret_mask.py) and
    [`error_report.py`](error_report.py) are described in the status above. `LogSetup` reads `HSCAFFOLD_LOG_LEVEL`
    and puts one stderr handler on the `hscaffold` logger, `SecretMask` masks the registered secrets in every record, and
    `ErrorReport.guard` writes an `SEException` on stderr and returns its exit code.
-10. **The version.** [`version_flag.py`](version_flag.py) writes `hscaffold <version>` to standard output when the flag is
+12. **The version.** [`version_flag.py`](version_flag.py) writes `hscaffold <version>` to standard output when the flag is
     given, then calls the stop function, which ends the command with exit code `0`. When the flag is not given,
     `VersionFlag.show` only logs a debug line and returns.
 
@@ -185,6 +200,7 @@ src/hscaffold/terminal/
 │   └── enums.py              # ConfirmAnswer: yes, no or unattended
 ├── summaries/                # SummaryTable: the answers and the files to write, before a write (T0.09)
 ├── progress/                 # ProgressTracker and StepState: the steps and their live line (T0.09)
+│                             # ProgressReportPrinter: the progress report of a run, one block (T5.05)
 └── views/                    # TerminalView: the generic base of the screens that print one model
 ```
 
@@ -248,6 +264,9 @@ running the tests with `HSCAFFOLD_UPDATE_SNAPSHOTS=1`, and the new snapshots are
 - [REQ-T08-03, no credential in a configuration file or a log](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md).
 - [I-T01-01, the command line](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 - [NFR-SEC-02, security measures](../../../docs/specs/05-non-functional/security.md#measure).
+- [S-F5-01, the progress report](../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md).
+- [UC-F5-10, follow the progress of the runs](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md).
+- [REQ-T06-06, a progress report every two minutes](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md).
 - [D2, Python with Rich and Typer](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md).
 
 <p align="center"><sub>Part of <a href="../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

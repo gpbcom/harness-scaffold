@@ -16,8 +16,9 @@
 
 > [!NOTE]
 > **Status:** T0.06 writes the models of every section of `harness.yaml`, with their enums and their exceptions. T2.06
-> adds the `languages` entry, a bare pack id or `{id, toolchain}`, and its toolchain checks. The loader that reads the
-> file and the commands that write it come with the tickets that use them. The configuration is
+> adds the `languages` entry, a bare pack id or `{id, toolchain}`, and its toolchain checks. T5.05 adds the
+> `orchestrator` section, whose limits the runs of tickets will read. `HarnessConfig` does not read that section yet:
+> T5.07 makes it. The loader that reads the file and the commands that write it come with the tickets that use them. The configuration is
 > specified by [E-F1-01](../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
 > and [I-T01-02](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
 
@@ -46,6 +47,7 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`languages/`](languages/) | `LanguageConfig`, one per language pack | `languages` (each entry) |
 | [`ai_tools/`](ai_tools/) | `AiToolConfig`, one per AI tool | `ai-tools` |
 | [`modules/`](modules/) | `ModulesConfig` | `modules` |
+| [`orchestrator/`](orchestrator/) | `OrchestratorConfig` | `orchestrator`, optional (Proposed) |
 | [`rules/`](rules/) | `RulesConfig` | `rules`, optional |
 
 [`harness_section.py`](harness_section.py) holds `HarnessSection`, the base class that every section shares. It is the
@@ -61,6 +63,8 @@ The models deliver the following specifications:
 | No credential written to the file | [BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md) |
 | The AI tools a file may name, the Antigravity CLI included (Proposed) | [REQ-T05-08](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md) |
 | A language's toolchain chosen per pack, in the wizard | [D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) |
+| The limits on agents, CPU and memory, and the progress report every two minutes (Proposed) | [REQ-T06-08](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md), [REQ-T06-06](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) |
+| The machine is never saturated (Proposed) | [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
 | The layer rule of the models | [D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 
 ## 💼 Business logic
@@ -90,6 +94,12 @@ The models deliver the following specifications:
   of their pages and the enforcement registry, and the prefix of a rule id. Its defaults are the paths of a project that
   does not write the section. Every key is Proposed until [UC-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md)
   is built, and a path that leaves the repository is refused, so a rule file never sits outside the project.
+- **The machine is never saturated.** The optional `orchestrator` section sets how many agents run at once, and the
+  CPU and memory use above which no new agent starts, and the seconds between two progress reports. A running agent is
+  never stopped for a limit, only no new one starts ([BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md),
+  [REQ-T06-08](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)).
+  The defaults are 8 agents, 85 percent of CPU, 80 percent of memory and a report every 120 seconds, all Proposed
+  ([REQ-T06-06](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md)).
 - **An unknown key is refused,** so that a typing mistake never passes unnoticed, and a missing required key is refused
   too ([REQ-T01-02](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 
@@ -121,6 +131,10 @@ The fields, their values and their defaults:
 | `rules` | `pages-dir` | A relative path inside the repository, as `index-path` (Proposed key) | `.harness/rules/pages` |
 | `rules` | `registry-path` | A relative path inside the repository, as `index-path` (Proposed key) | `.harness/rules/enforcement.json` |
 | `rules` | `id-prefix` | Upper-case letters and digits, starting with a letter, such as `RULE` (Proposed key) | `RULE` |
+| `orchestrator` | `max-agents` | An integer of at least 1, the most agents that run at once (Proposed key) | `8` |
+| `orchestrator` | `max-cpu-percent` | An integer from 1 to 100, the CPU load above which no agent starts (Proposed key) | `85` |
+| `orchestrator` | `max-memory-percent` | An integer from 1 to 100, the memory use above which no agent starts (Proposed key) | `80` |
+| `orchestrator` | `report-interval-s` | An integer of at least 1, the seconds between two progress reports (Proposed key) | `120` |
 | `rules` | `statement-lines-max` | A whole number from 1 to 20, the most lines of a rule's statement in the index (default 3, Proposed key) | `3` |
 
 A branch name is refused when it is empty, holds `..`, a space or one of `~^:?*[\`, starts with `-` or `/`, or ends with
@@ -153,6 +167,12 @@ classDiagram
         +modules ModulesConfig
         +rules RulesConfig
     }
+    class OrchestratorConfig {
+        +max_agents int
+        +max_cpu_percent int
+        +max_memory_percent int
+        +report_interval_s int
+    }
     class LanguageConfig {
         +id str
         +toolchain str
@@ -167,6 +187,7 @@ classDiagram
     class ModulesConfig
     class RulesConfig
     HarnessSection <|-- HarnessConfig
+    HarnessSection <|-- OrchestratorConfig
     HarnessSection <|-- ProjectConfig
     HarnessSection <|-- GitConfig
     HarnessSection <|-- ProjectManagementConfig
@@ -181,6 +202,7 @@ classDiagram
     HarnessConfig *-- AiToolConfig
     HarnessConfig *-- ModulesConfig
     HarnessConfig *-- RulesConfig
+    HarnessConfig ..> OrchestratorConfig : not read yet, T5.07
 ```
 
 The mechanism, in the order it runs:
@@ -212,7 +234,11 @@ The mechanism, in the order it runs:
    `SELanguageConfigUnknownToolchain`, which names the pack's toolchains. A pack that is not in the mapping is not
    checked here. `HarnessConfig.without_default_toolchains` returns a copy in which a toolchain that is its pack's first
    is dropped, so the default is written as the bare id ([D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
-6. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
+6. **The orchestrator section is validated alone.** `OrchestratorConfig` follows the same steps, but no field of
+   `HarnessConfig` holds it yet, so `harness.yaml` never reads it: T5.07 adds that field. Each limit is an integer, a
+   boolean is refused, and `None` takes the default. Its exceptions derive from `SEInvalidOrchestratorConfigException`
+   ([`orchestrator/exceptions/`](orchestrator/exceptions/)).
+7. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
    ([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
    only `hscaffold.models` and `hscaffold.exceptions`, and no `@classmethod` is written: validators take `cls` as the
    first argument of `field_validator`, which the project's ruff configuration allows.
@@ -263,6 +289,9 @@ config/
 ├── modules/                          # ModulesConfig, the modules switched on or off
 │   ├── config.py                     # The five flags and their defaults
 │   └── exceptions/                   # The errors of the modules section
+├── orchestrator/                     # OrchestratorConfig, the orchestrator section (Proposed)
+│   ├── config.py                     # The agent, CPU, memory and report limits
+│   └── exceptions/                   # The errors of the orchestrator section
 └── rules/                            # RulesConfig, the optional rules section
     ├── config.py                     # The index, pages folder, registry, id prefix and line limit
     └── exceptions/                   # The errors of the rules section

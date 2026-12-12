@@ -33,6 +33,21 @@
   "TKT-3": [
    {
     "kind": "script",
+    "path": ".claude/scripts/tickets/plan.py",
+    "what": "write: the plan written from the planner's answer"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_ownership.py",
+    "what": "an agent's approval is refused"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_git.py",
+    "what": "an agent's approval is refused"
+   },
+   {
+    "kind": "script",
     "path": ".claude/skills/ticket/scripts/check_plan.py",
     "what": "the task graph and its status line"
    },
@@ -1008,7 +1023,7 @@
    {
     "kind": "script",
     "path": ".claude/scripts/tickets/tickets.py",
-    "what": "resolve, approve, next and watch"
+    "what": "resolve, approve (one line per ticket, exit 1 on a missing or failing plan), next and watch"
    },
    {
     "kind": "hook",

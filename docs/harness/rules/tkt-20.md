@@ -19,8 +19,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   whose agents have all returned, or whose files have not changed for 20 minutes, no longer counts.
 - **One approval for the group:** the person reads the plans, then calls the `tickets-approve <refs>` skill (TKT-34),
   which runs `python3 .claude/scripts/tickets/tickets.py approve <refs>`, which approves every plan of the group that
-  awaits approval and passes `check_plan.py`, records it in each `PROGRESS.md` and moves the cards. The PreToolUse hook
-  asks the person, in the chat, before Claude runs it: the approval stays theirs (TKT-3).
+  awaits approval and passes `check_plan.py`, records it in each `PROGRESS.md` and moves the cards. It prints one line
+  per ticket of the group (`🟢` approved, `✅` already approved, `❌` a missing, failing or being-written plan, or a live
+  run), and exits 1 when a line starts with `❌`, naming the plan at fault. A stopped ticket's changed plan is approved
+  with `resumed`, so that its next run resumes with it; a subagent cannot run it. The PreToolUse hook asks the person,
+  in the chat, before Claude runs it: the approval stays theirs (TKT-3).
 - **A new phase is rehearsed with its pilots first** (LV-P0-10: the harness changed twelve times while P0 ran, most
   of them for the first ticket of a kind, and #878 held T0.03 and T0.05). `python3
   .claude/scripts/reports/roadmap_gantt.py pilots --phase P<n>` lists, from the ticket graph, one pilot per kind of

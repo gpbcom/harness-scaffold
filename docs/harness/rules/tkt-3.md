@@ -9,7 +9,11 @@ page, is the only source of the task graph and the one the workflow reads. `pyth
 with every field; that view is never edited by hand, and `plan.py check` prints nothing when it is up to date. Each task has: `id` (`K01`, `K02`... in plan order, the only ids the planner's schema accepts), `title`, `agent` (an agent of
 `.claude/agents/`), `depends_on`, `files` (the files it alone may change), `brief`, `done_when`, and `interface`. The waves are computed
 from `depends_on`. **The person approves by changing the line to `**Plan:** 🟢 Approved`**; `/ticket-run` refuses any
-other status.
+other status. **The engine writes the page, never an agent:** `python3 .claude/scripts/tickets/plan.py write --ticket <ID>`
+writes `PLAN.md` from the planner's structured answer, whose schema refuses an empty field, so a task cannot reach the
+page without its `id`, `title`, `agent`, `depends_on`, `files`, `brief`, `done_when` and `interface`. **The approval is
+never silent and never an agent's:** only the person writes `**Plan:** 🟢 Approved`, and the `ApprovalGuard` of the
+hooks (`.claude/hooks/guard_ownership.py` and `.claude/hooks/guard_git.py`) refuses that line when an agent writes it.
 
 - **The planner starts from facts, not from a search.** Before the planner runs, `/ticket-plan` writes
   `docs/tickets/<ID>/tests-evidences/planner-facts.md` with

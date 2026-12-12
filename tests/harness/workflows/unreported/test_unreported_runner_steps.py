@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Dict, List
 
@@ -80,7 +81,10 @@ class TestUnreportedRunnerSteps:
         assert "Plan not approved (**Plan:** 🟡 Awaiting approval)" in str(ran["result"]["stopped"])
 
     def test_every_runner_step_of_the_plan_workflow_is_retried_too(self, tmp_path: Path) -> None:
-        commands = {"tickets.py done": step([], 1)}
+        commands = {
+            "tickets.py done": step([], 1),
+            "plan.py write": step([json.dumps({"tasks": 1, "waves": 1, "widest": 1})]),
+        }
         ran = simulate(tmp_path, PLAN, commands, PLAN_ANSWERS, replies=[{"exit_code": 0, "output": []}])
         done = [call for call in calls_of(ran, "runner") if call["label"] == "done check T9.99"]
         assert len(done) == 2

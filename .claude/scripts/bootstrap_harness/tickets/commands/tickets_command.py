@@ -89,9 +89,10 @@ class TicketsCommand(HarnessCommand):
 
           - ``resolve`` prints each ticket with its state, the prerequisites it waits for and whether it may start now.
           - ``approve`` approves, for the person, every plan of the group that awaits approval and passes
-            ``check_plan.py``: ``**Plan:** 🟢 Approved``, an event in ``PROGRESS.md``, the card moved. The PreToolUse
-            hook
-            asks the person before Claude runs it.
+            ``check_plan.py``: ``**Plan:** 🟢 Approved``, an event in ``PROGRESS.md``, the card moved. It prints one
+            line per ticket and exits 1 on a missing, failing or being-written plan. It takes a stopped ticket's
+            changed plan, which its next run resumes with, unless its run is live. The PreToolUse hook asks the
+            person before Claude runs it.
           - ``next`` prints the approved tickets of the group that may start now, never two that change the same area or
             the same file of their plans.
           - ``watch`` prints the progress report of the group every ``--every`` seconds (TKT-9, ``ProgressReport``: the
@@ -268,24 +269,20 @@ class TicketsCommand(HarnessCommand):
         print(json.dumps(startable)) if as_json else print("\n".join(startable))
 
     def _approve(self, main: Path, refs: List[str]) -> int:
-        """Approve every plan of a group that awaits approval and passes ``check_plan.py`` (TKT-20).
+        """Approve the plans of a group and print one line per ticket (TKT-20).
 
         Args:
             main (Path): The main checkout.
             refs (List[str]): The references of the group.
 
         Returns:
-            int: 0, or 1 when a plan failed its check and was left awaiting approval.
+            int: 0, or 1 when a plan is missing, fails its check or is being written, or a stopped run is live.
         """
         self.logger.debug("Approve: main %s, %d refs.", main, len(refs))
-        failed = 0
-        for ticket in self.approvals.awaiting(main, self.groups.resolve(main, refs)):
-            self._flush_notes()
-            line = self.approvals.approve(main, ticket)
-            failed += line.startswith("❌")
-            print(line)
+        lines, code = self.approvals.approve_group(main, self.groups.resolve(main, refs))
         self._flush_notes()
-        return 1 if failed else 0
+        print("\n".join(lines))
+        return code
 
     def _watch(self, main: Path, refs: List[str], every_s: int, once: bool) -> int:
         """Print the progress report of a group every ``every_s`` seconds, until it is merged or waits for the person.

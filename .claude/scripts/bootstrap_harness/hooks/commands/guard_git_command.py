@@ -8,6 +8,7 @@ from typing import List, Optional
 
 # First-party imports
 from bootstrap_harness.commands.harness_command import HarnessCommand
+from bootstrap_harness.hooks.approval_guard.approval_guard import ApprovalGuard
 from bootstrap_harness.hooks.git_guard.git_guard import GitGuard
 from bootstrap_harness.models.json_types import JsonTypes
 
@@ -17,6 +18,7 @@ class GuardGitCommand(HarnessCommand):
 
     Attributes:
         guard (GitGuard): Judges the command.
+        approvals (ApprovalGuard): Refuses an agent's approval of a plan, before the git guard.
         logger (Logger): Logger instance.
 
     Notes:
@@ -32,19 +34,29 @@ class GuardGitCommand(HarnessCommand):
         Usage: Claude Code runs it before every Bash command, with the payload on stdin: ``python3
         .claude/hooks/guard_git.py``. It prints a ``deny`` or ``ask`` decision, or nothing, and exits 0.
 
+        The approval guard comes first: a subagent never runs ``tickets.py approve`` (TKT-3, TKT-20, REQ-T08-04). The
+        main session's call still gets the git guard's ``ask``.
+
         It reads the payload on stdin, prints a ``deny`` or ``ask`` decision on stdout when it does not let the
         command run, and always exits 0 (TKT-5, TKT-15, TKT-25).
     """
 
-    def __init__(self, guard: Optional[GitGuard] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        guard: Optional[GitGuard] = None,
+        approvals: Optional[ApprovalGuard] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the command.
 
         Args:
             guard (Optional[GitGuard]): Judges the command. Defaults to a new one.
+            approvals (Optional[ApprovalGuard]): Refuses an agent's approval of a plan. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         super().__init__(logger if logger else getLogger(__name__))
         self.guard = guard if guard else GitGuard()
+        self.approvals = approvals if approvals else ApprovalGuard()
 
     ############################
     # Publicly Exposed Methods #
@@ -60,7 +72,7 @@ class GuardGitCommand(HarnessCommand):
             int: 0, whatever the decision.
         """
         payload: JsonTypes.Object = json.loads(sys.stdin.read() or "{}")
-        found = self.guard.decide(payload)
+        found = self.approvals.decide(payload) or self.guard.decide(payload)
         if found:
             self.logger.info("The git guard printed a decision.")
             print(json.dumps(found.output()))

@@ -5,8 +5,8 @@ export const meta = {
   phases: [
     { title: 'Ticket', detail: 'ticket-writer writes TICKET.md and PROGRESS.md' },
     { title: 'Check', detail: 'check_ticket.py checks the IDs, links and sections of TICKET.md' },
-    { title: 'Plan', detail: 'planner designs the task graph; waves and file ownership computed in code' },
-    { title: 'Write', detail: 'scribe writes PLAN.md, awaiting approval' },
+    { title: 'Plan', detail: 'planner designs the task graph; waves and file ownership computed by plan.py write' },
+    { title: 'Write', detail: 'plan.py write writes PLAN.md from the planner\'s answer, awaiting approval' },
   ],
 }
 
@@ -127,71 +127,34 @@ const WRITE_SCHEMA = {
 
 // check_plan.py refuses any other task id (TKT-3): the schema makes the planner return K01, K02... and never T01.
 const TASK_ID_PATTERN = '^K\\d{2}$'
+// The engine refuses an empty field (plan.py write): a string holds a character other than a space.
+const NOT_BLANK = '\\S'
 
 const PLAN_SCHEMA = {
   type: 'object',
   properties: {
-    summary: { type: 'string' },
+    summary: { type: 'string', minLength: 1, pattern: NOT_BLANK },
     tasks: {
       type: 'array',
+      minItems: 1,
       items: {
         type: 'object',
         properties: {
           id: { type: 'string', pattern: TASK_ID_PATTERN },
-          title: { type: 'string' },
+          title: { type: 'string', minLength: 1, pattern: NOT_BLANK },
           agent: { type: 'string', enum: WORKERS },
           depends_on: { type: 'array', items: { type: 'string', pattern: TASK_ID_PATTERN } },
-          files: { type: 'array', items: { type: 'string' } },
-          brief: { type: 'string' },
-          done_when: { type: 'string' },
+          files: { type: 'array', minItems: 1, items: { type: 'string', minLength: 1, pattern: NOT_BLANK } },
+          brief: { type: 'string', minLength: 1, pattern: NOT_BLANK },
+          done_when: { type: 'string', minLength: 1, pattern: NOT_BLANK },
           interface: { type: 'string' },
         },
         required: ['id', 'title', 'agent', 'depends_on', 'files', 'brief', 'done_when', 'interface'],
       },
     },
-    assumptions: { type: 'array', items: { type: 'string' } },
+    assumptions: { type: 'array', items: { type: 'string', minLength: 1, pattern: NOT_BLANK } },
   },
   required: ['summary', 'tasks', 'assumptions'],
-}
-
-// Waves: a task runs after all its dependencies; two tasks of one wave never share a file (TKT-4).
-function computeWaves(tasks) {
-  const byId = Object.fromEntries(tasks.map(t => [t.id, t]))
-  for (const t of tasks) {
-    const known = t.depends_on.filter(d => byId[d] && d !== t.id)
-    if (known.length !== t.depends_on.length) log(`${t.id}: unknown dependencies dropped`)
-    t.depends_on = known
-  }
-  const wave = {}
-  const visiting = new Set()
-  function level(t) {
-    if (wave[t.id] !== undefined) return wave[t.id]
-    if (visiting.has(t.id)) throw new Error(`Dependency cycle through ${t.id}`)
-    visiting.add(t.id)
-    wave[t.id] = 1 + Math.max(0, ...t.depends_on.map(d => level(byId[d])))
-    visiting.delete(t.id)
-    return wave[t.id]
-  }
-  tasks.forEach(level)
-  let changed = true
-  while (changed) {
-    changed = false
-    const owners = {}
-    for (const t of [...tasks].sort((a, b) => wave[a.id] - wave[b.id] || a.id.localeCompare(b.id))) {
-      for (const d of t.depends_on) {
-        if (wave[t.id] <= wave[d]) { wave[t.id] = wave[d] + 1; changed = true }
-      }
-      const clash = t.files.find(f => owners[`${wave[t.id]}|${f}`] && owners[`${wave[t.id]}|${f}`] !== t.id)
-      if (clash) {
-        log(`${t.id} shares ${clash} with ${owners[`${wave[t.id]}|${clash}`]}: moved to wave ${wave[t.id] + 1}`)
-        wave[t.id] += 1
-        changed = true
-        break
-      }
-      t.files.forEach(f => { owners[`${wave[t.id]}|${f}`] = t.id })
-    }
-  }
-  return tasks.map(t => ({ ...t, wave: wave[t.id] })).sort((a, b) => a.wave - b.wave || a.id.localeCompare(b.id))
 }
 
 phase('Ticket')
@@ -281,33 +244,50 @@ let plan = await agent(
   { agentType: 'planner', schema: PLAN_SCHEMA, label: `planner ${ID}` },
 )
 if (!plan || !plan.tasks.length) throw new Error(`planner returned no task for ${ID}`)
-// LV-P0-03: the pinned interface goes into the brief too, which the worker reads (plan.py task) and the person sees.
-function shapeOf(planned) {
-  for (const t of planned.tasks) {
-    t.interface = String(t.interface || '').trim()
-    if (t.interface && !t.brief.includes(t.interface)) t.brief = `${t.brief}\n\nInterface (the tests and the code meet on it): ${t.interface}`
-  }
-  const graph = computeWaves(planned.tasks)
-  const waves = Math.max(...graph.map(t => t.wave))
-  const widest = Math.max(...Array.from({ length: waves }, (_, i) => graph.filter(t => t.wave === i + 1).length))
-  log(`${graph.length} tasks in ${waves} waves, widest wave ${widest} (at most 8 agents run at once)`)
-  return { graph, waves, widest }
-}
-let shape = shapeOf(plan)
 
 phase('Write')
+// UC-F5-02, D47: the engine writes PLAN.md from the planner's answer, never an agent: plan.py write checks the answer,
+// computes the waves (a task runs after its dependencies, two tasks of a wave never share a file, TKT-4), folds each
+// interface into its brief and writes the page. Its last output line is {"tasks", "waves", "widest"}; an answer it
+// refuses (exit 1) prints each problem and writes nothing.
 async function writePlan(label) {
-  return agent(
-    `Write docs/tickets/${ID}/PLAN.md for ticket ${ID} (${ticket.title}) with the status line "**Plan:** 🟡 Awaiting approval", ` +
-    `this summary: ${JSON.stringify(plan.summary)}, the assumptions ${JSON.stringify([...ticket.assumptions, ...plan.assumptions])}, ` +
-    `then a "## Task graph" heading and this task graph in a json block, exactly: ${JSON.stringify(shape.graph)}. ` +
-    `Then run python3 .claude/scripts/tickets/plan.py render --ticket ${ID}, which pretty-prints the json block and writes from it the waves table, ` +
-    `the dependency graph and one section per task for the person; it must print nothing. Write nothing else: the Events table, the ` +
-    `references, the timings and the board are written by commands after you. ` +
-    `Return in problems every line plan.py render printed (none when all is well).`,
-    { agentType: 'scribe', schema: WRITE_SCHEMA, label },
-  )
+  const ran = await runExactly('', `python3 .claude/scripts/tickets/plan.py write --ticket ${ID}`,
+    { exit: 0, quiet: false }, { label })
+  if (!ran) return { ok: false, problems: ['the runner returned no result'] }
+  const lines = ran.problems.map(l => String(l).trim()).filter(Boolean)
+  if (ran.passed) {
+    try {
+      const last = JSON.parse(lines[lines.length - 1])
+      if (Number.isInteger(last.tasks) && Number.isInteger(last.waves) && Number.isInteger(last.widest)) {
+        log(`${last.tasks} tasks in ${last.waves} waves, widest wave ${last.widest} (at most 8 agents run at once)`)
+        return { ok: true, tasks: last.tasks, waves: last.waves, widest: last.widest }
+      }
+    } catch (error) {
+      log(`plan.py write printed no JSON last line: ${lines.join(' | ')}`)
+    }
+    return { ok: false, problems: ['plan.py write printed no {"tasks", "waves", "widest"} last line'] }
+  }
+  return { ok: false, problems: lines.length ? lines : [`plan.py write exited ${ran.exit_code}`] }
 }
+let shape = await writePlan(`plan.py write ${ID}`)
+if (!shape.ok) {
+  log(`plan.py write refuses the planner's answer: ${shape.problems.join(' | ')}: the planner answers again`)
+  const again = await agent(
+    `Your answer for ticket ${ID} is refused by python3 .claude/scripts/tickets/plan.py write --ticket ${ID}. Its problems: ${JSON.stringify(shape.problems)}. ` +
+    `Return the whole answer again, with the same summary, assumptions and task graph, changed only where these problems say. ` +
+    `Your summary was: ${JSON.stringify(plan.summary)}. Your assumptions were: ${JSON.stringify(plan.assumptions)}. ` +
+    `Your graph was: ${JSON.stringify(plan.tasks)}. ` + PLAN_RULES,
+    { agentType: 'planner', schema: PLAN_SCHEMA, label: `planner answer ${ID}` },
+  )
+  if (again && again.tasks && again.tasks.length) {
+    plan = again
+    shape = await writePlan(`plan.py write again ${ID}`)
+  }
+  if (!shape.ok) {
+    return { ticket: ID, stopped: 'The planner answer is refused by plan.py write: no PLAN.md written', problems: shape.problems }
+  }
+}
+
 // LV-P0-04, LV-P0-09: what follows the plan is fixed commands, in one runner step, each verdict its own exit code: the
 // event row (progress.py event, TKT-10), the references of TICKET.md copied into PLAN.md and PROGRESS.md (TKT-2), the
 // timings, the three checks of the written plan: check_plan.py (TKT-3, TKT-21, LV-P0-03), ticket_refs.py check (TKT-2)
@@ -333,15 +313,14 @@ async function writeRow(ran, row, label) {
   await agent(`Append to the Events table of docs/tickets/${ID}/PROGRESS.md this row (Event | By | Result): ${row} Change nothing else.`,
     { agentType: 'scribe', schema: WRITE_SCHEMA, label })
 }
-async function writeAndCheck(row, label) {
-  const scribed = await writePlan(`scribe ${label}`)
+async function checkRound(row, label) {
   const checks = await checkWritten(row, `check PLAN.md ${label}`)
   await writeRow(checks && checks.event, row, `scribe events ${label}`)
   const verdict = checks ? verdictOf(checks.plan, { exit: 0, quiet: true }) : null
-  return { scribed, checks, verdict }
+  return { checks, verdict }
 }
-const rowOf = (verb, s) => `| Plan ${verb}: ${s.graph.length} tasks, ${s.waves} waves | ticket-plan | ⏳ Awaiting approval |`
-let round = await writeAndCheck(rowOf('written', shape), ID)
+const rowOf = (verb, s) => `| Plan ${verb}: ${s.tasks} tasks, ${s.waves} waves | ticket-plan | ⏳ Awaiting approval |`
+let round = await checkRound(rowOf('written', shape), ID)
 if (!round.verdict || !round.verdict.passed) {
   const first = (round.verdict && round.verdict.problems) || ['the verifier returned no result']
   log(`PLAN.md fails check_plan.py: ${first.join(' | ')}: the planner fixes it (L-72)`)
@@ -353,14 +332,18 @@ if (!round.verdict || !round.verdict.passed) {
   )
   if (fixed && fixed.tasks && fixed.tasks.length) {
     plan = fixed
-    shape = shapeOf(plan)
-    round = await writeAndCheck(rowOf('fixed', shape), `fix ${ID}`)
+    const rewritten = await writePlan(`plan.py write fix ${ID}`)
+    if (rewritten.ok) {
+      shape = rewritten
+      round = await checkRound(rowOf('fixed', shape), `fix ${ID}`)
+    } else {
+      log(`plan.py write refuses the fixed answer of ${ID}: ${rewritten.problems.join(' | ')}: the first plan stays`)
+    }
   } else {
     log(`the planner fix of ${ID} returned no task: the first plan stays`)
   }
 }
-const { graph, waves, widest } = shape
-const written = round.scribed
+const { tasks, waves, widest } = shape
 const writtenChecks = round.checks
 // A card that cannot move (gh missing or offline) and timings that cannot be measured never stop the plan (TKT-24). A
 // card held back by a failed check_plan.py was rightly not moved.
@@ -368,7 +351,6 @@ for (const n of ['timings', 'board']) {
   if (writtenChecks && writtenChecks[n].exit_code !== null && writtenChecks[n].exit_code !== 0) log(`${n} step exited ${writtenChecks[n].exit_code}: ${writtenChecks[n].output.join(' | ')}`)
 }
 const problems = [
-  ...((written && written.problems) || ['the scribe returned no result']),
   ...(writtenChecks
     ? ['sync', 'refs', 'view'].flatMap(n => { const v = verdictOf(writtenChecks[n], { exit: 0, quiet: n !== 'sync' }); return v.passed ? [] : (v.problems.length ? v.problems : [`${n} check exited ${v.exit_code}`]) })
     : ['the runner returned no result']),
@@ -389,7 +371,7 @@ if (!round.verdict || !round.verdict.passed) {
 const result = {
   ticket: ID,
   title: ticket.title,
-  tasks: graph.length,
+  tasks,
   waves,
   widestWave: widest,
   specs: ticket.specs,

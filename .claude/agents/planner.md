@@ -78,6 +78,7 @@ This applies only when the prompt names an agent ticket's candidate commit. You 
 - A finding in a file no role owns asks for a contract change that the maintainer approves before any worker starts.
 - A finding that contradicts the contract or a decision goes to the maintainer (`repair.py escalate`).
 
-Return the graph through the structured output; write no file.
+Return the graph through the structured output; write no file. The engine writes `PLAN.md` from your structured answer, never an agent: a field left empty is refused (title, brief,
+done_when, files, summary), and an empty `interface` is only for a task that creates no module.
 
 **Turn limit:** 40 turns.

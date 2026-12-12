@@ -20,8 +20,12 @@ person asked for it; when they refuse, run nothing and say so.
    python3 .claude/scripts/tickets/tickets.py approve <refs>
    ```
 
-2. Relay its output in full, standard output and standard error, in a code block, keeping its icons.
-3. When its exit code is not 0, say so: the exit code, and what failed in the command's own words.
+2. Relay its output in full, standard output and standard error, in a code block, keeping its icons. It prints one line
+   per ticket of the group: `🟢` for a plan approved now, `✅` for a plan already approved, and `❌` for a plan that is
+   missing, fails `check_plan.py`, is still being written, or belongs to a live run.
+3. When its exit code is not 0, say so: exit 1 means that a plan was missing or failing, and the `❌` line names the
+   ticket and the plan at fault, in the command's own words. A stopped ticket's changed plan is approved too, and its
+   next run resumes with it.
 
 Add no behaviour of your own: no other command before or after it, no change to a file, no summary in place of
 the output.

@@ -11,13 +11,17 @@ from typing import ClassVar, Dict, List, Optional, Tuple, cast
 # First-party imports
 from bootstrap_harness.commands.harness_command import HarnessCommand
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.plans.answers.answer_journal import AnswerJournal
+from bootstrap_harness.plans.answers.answer_waves import AnswerWaves
+from bootstrap_harness.plans.answers.planner_answer import PlannerAnswer
 from bootstrap_harness.plans.models.exceptions import SEPlanError
 from bootstrap_harness.plans.rendering.plan_page import PlanPage
 from bootstrap_harness.plans.rendering.plan_reader import PlanReader
+from bootstrap_harness.plans.rendering.plan_writer import PlanWriter
 
 
 class PlanCommand(HarnessCommand):
-    """The command ``plan.py render|check|outline|task --ticket <ID> [--id K07] [--part 1/3]``: a task graph (TKT-3).
+    """The command ``plan.py render|check|outline|task|write --ticket <ID>``: a task graph (TKT-3).
 
     Attributes:
         DESCRIPTION (str): The description ``--help`` prints.
@@ -28,13 +32,20 @@ class PlanCommand(HarnessCommand):
         root (Path): The root of the repository whose plans are read.
         reader (PlanReader): Reads the task graph.
         page (PlanPage): Renders the page.
+        answers (PlannerAnswer): Checks the planner's answer.
+        journal (AnswerJournal): Finds the planner's latest answer in the workflow journals.
+        waves (AnswerWaves): Measures the graph written.
+        writer (PlanWriter): Writes the page from the answer.
         logger (Logger): Logger instance.
 
     Notes:
         Usage, from the repository root: ``python3 .claude/scripts/tickets/plan.py render --ticket T1.07`` writes
         the readable view of ``docs/tickets/<ID>/PLAN.md`` from its json block and folds the block; ``check`` prints
         a problem and exits 1 when the view is out of date; ``outline`` prints the graph as JSON without the briefs,
-        done-whens and interfaces; ``task --id K07`` prints the brief and done-when of one task. A plan that cannot
+        done-whens and interfaces; ``task --id K07`` prints the brief and done-when of one task; ``write
+        [--answer <file>]`` writes the plan from the planner's answer, read from the JSON file or else from the
+        latest journal of the workflow, and prints ``{"tasks", "waves", "widest"}`` as its last line (an answer
+        with a problem prints each one, writes nothing and exits 1). A plan that cannot
         be read prints its problem and exits 1, and wrong arguments exit 2. The work is ``PlanPage`` and
         ``PlanReader`` of ``bootstrap_harness.plans``.
 
@@ -53,7 +64,7 @@ class PlanCommand(HarnessCommand):
     """
 
     DESCRIPTION: ClassVar[str] = "Render the task graph of a PLAN.md for people."
-    COMMANDS: ClassVar[Tuple[str, ...]] = ("render", "check", "outline", "task")
+    COMMANDS: ClassVar[Tuple[str, ...]] = ("render", "check", "outline", "task", "write")
     TICKET_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"T\d{1,2}\.\d{2}")
     OUTLINE_LEFT_OUT: ClassVar[Tuple[str, ...]] = ("brief", "done_when", "interface")
     PART_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"([1-9]\d*)/([1-9]\d*)")
@@ -69,6 +80,10 @@ class PlanCommand(HarnessCommand):
         self.root = root if root else self.REPOSITORY
         self.reader = PlanReader()
         self.page = PlanPage(self.reader)
+        self.answers = PlannerAnswer()
+        self.journal = AnswerJournal()
+        self.waves = AnswerWaves()
+        self.writer = PlanWriter(self.page, self.waves)
 
     ############################
     # Internal Helpers Methods #
@@ -84,6 +99,7 @@ class PlanCommand(HarnessCommand):
         parser.add_argument("command", choices=self.COMMANDS)
         parser.add_argument("--ticket", required=True)
         parser.add_argument("--id", help="The task id, for the task command.")
+        parser.add_argument("--answer", help="The JSON file of the planner's answer, for the write command.")
         parser.add_argument("--part", help="The slice I/N of the outline to print, such as 2/3.")
         self.logger.debug("Built the parser of plan.py.")
         return parser
@@ -162,6 +178,40 @@ class PlanCommand(HarnessCommand):
         print(f"# {task['id']}: {task['title']}\n\n## Brief\n\n{task['brief']}\n\n## Done when\n\n{task['done_when']}")
         return 0
 
+    def _write(self, ticket: str, answer_path: Optional[str]) -> int:
+        """Write the plan of a ticket from the planner's answer.
+
+        Args:
+            ticket (str): The ticket ID.
+            answer_path (Optional[str]): The JSON file of the answer, or None for the latest of the journals.
+
+        Returns:
+            int: 0 when written, 1 when the answer cannot be read, is invalid or cannot be rendered.
+        """
+        try:
+            if answer_path:
+                loaded = json.loads(Path(answer_path).read_text(encoding="utf-8"))
+            else:
+                loaded = self.journal.latest(self.root, ticket)
+        except (OSError, json.JSONDecodeError, SEPlanError) as error:
+            self.logger.info("The answer for %s cannot be read (%s).", ticket, type(error).__name__)
+            print(f"The planner's answer cannot be read: {error}")
+            return 1
+        problems = self.answers.problems(loaded)
+        if problems:
+            self.logger.info("The answer for %s has %d problems.", ticket, len(problems))
+            print("\n".join(problems))
+            return 1
+        try:
+            graph = self.writer.write(self.root, ticket, loaded)
+        except SEPlanError as error:
+            self.logger.info("The plan of %s cannot be written (%s).", ticket, type(error).__name__)
+            print(f"The plan cannot be written: {error}")
+            return 1
+        waves, widest = self.waves.widths(graph)
+        print(json.dumps({"tasks": len(graph), "waves": waves, "widest": widest}))
+        return 0
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -170,7 +220,7 @@ class PlanCommand(HarnessCommand):
         """Run ``render``, ``check``, ``outline`` or ``task`` on the ``PLAN.md`` of the ticket named.
 
         Args:
-            argv (List[str]): ``render|check|outline|task --ticket <ID> [--id <task>] [--part I/N]``.
+            argv (List[str]): ``<command> --ticket <ID>`` with ``--id``, ``--part`` or ``--answer``.
 
         Returns:
             int: 0 when done, 1 when the plan cannot be read, its view is out of date or the task is unknown.
@@ -187,6 +237,8 @@ class PlanCommand(HarnessCommand):
         if arguments.part is not None and (arguments.command != "outline" or part is None):
             self.logger.info("Refused the part %r for %s.", arguments.part, arguments.command)
             parser.error(f"Invalid part: {arguments.part!r}. Must be I/N with 1 <= I <= N, for the outline command.")
+        if arguments.command == "write":
+            return self._write(arguments.ticket, arguments.answer)
         path = self.root / "docs" / "tickets" / arguments.ticket / "PLAN.md"
         relative = path.relative_to(self.root)
         try:

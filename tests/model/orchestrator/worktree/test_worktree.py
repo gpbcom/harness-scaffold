@@ -22,13 +22,14 @@ from hscaffold.model.orchestrator.worktree.worktree import Worktree
 
 SHA1 = "a" * 40
 SHA256 = "0123456789abcdef" * 4
+TREE = Path("/work/trees/k01").resolve()
 
 
 def valid_fields() -> Dict[str, Union[str, Path, bool, int, None]]:
     return {
         "ticket": "T5.03",
         "task": "K01",
-        "path": "/work/trees/k01",
+        "path": str(TREE),
         "start_commit": SHA1,
         "base_tree": SHA256,
     }
@@ -49,7 +50,7 @@ class TestWorktree:
 
         assert worktree.ticket == "T5.03"
         assert worktree.task == "K01"
-        assert worktree.path == Path("/work/trees/k01")
+        assert worktree.path == TREE
         assert worktree.start_commit == SHA1
         assert worktree.base_tree == SHA256
 
@@ -57,7 +58,7 @@ class TestWorktree:
         worktree = Worktree(
             ticket="T5.03",
             task="K-01_a.b",
-            path=Path("/work/trees/k01"),
+            path=TREE,
             start_commit="  " + "ABCDEF0123" * 4 + "  ",
             base_tree=SHA1,
         )
@@ -125,7 +126,7 @@ class TestWorktree:
             {
                 "ticket": "T5.03",
                 "task": "K01",
-                "path": "/work/trees/k01",
+                "path": str(TREE),
                 "start-commit": SHA1,
                 "base-tree": SHA256,
             }
@@ -147,7 +148,7 @@ class TestWorktree:
 
         assert dumped["start-commit"] == SHA1
         assert dumped["base-tree"] == SHA256
-        assert dumped["path"] == "/work/trees/k01"
+        assert dumped["path"] == str(TREE)
 
     def test_construction_by_field_name_equals_construction_by_key(self) -> None:
         by_name = Worktree.model_validate(valid_fields())
@@ -155,7 +156,7 @@ class TestWorktree:
             {
                 "ticket": "T5.03",
                 "task": "K01",
-                "path": "/work/trees/k01",
+                "path": str(TREE),
                 "start-commit": SHA1,
                 "base-tree": SHA256,
             }

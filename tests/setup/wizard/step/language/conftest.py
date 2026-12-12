@@ -61,7 +61,7 @@ def tool_folder(tmp_path: Path) -> str:
     folder = tmp_path / "bin"
     folder.mkdir()
     for tool in ("alpha", "npm", "npx", "jest", "solo-pm"):
-        program = folder / tool
+        program = folder / (f"{tool}.cmd" if sys.platform == "win32" else tool)
         program.write_text("#!/bin/sh\n", encoding="utf-8")
         program.chmod(0o755)
     return str(folder)

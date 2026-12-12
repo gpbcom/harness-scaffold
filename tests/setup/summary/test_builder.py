@@ -79,7 +79,7 @@ class TestSummaryBuilder:
         config = self._config(languages=["python", {"id": "typescript", "toolchain": "npm"}])
         summary = SummaryBuilder().build(config, Path("/work/acme"), [])
         assert list(summary.answers) == ["project", "languages", "git", "project-management", "ai-tools", "modules"]
-        assert summary.folder == "/work/acme"
+        assert summary.folder == str(Path("/work/acme"))
 
     def test_the_languages_line_shows_a_non_default_toolchain(self) -> None:
         config = self._config(languages=["python", {"id": "typescript", "toolchain": "npm"}])

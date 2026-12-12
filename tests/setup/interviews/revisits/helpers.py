@@ -10,9 +10,9 @@ from hscaffold.models.interviews.questions.question import InterviewQuestion
 from hscaffold.models.interviews.records.enums import RecordStatus
 from hscaffold.models.interviews.records.record import InterviewRecord
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
-from hscaffold.modules.setup.interviews.answers.interview_answer_recorder import AnswerRecorder
-from hscaffold.modules.setup.interviews.records.interview_record_file import InterviewRecordFile
-from hscaffold.modules.setup.interviews.revisits.interview_revisit import InterviewRevisit
+from hscaffold.modules.setup.interviews.answers.recorder import AnswerRecorder
+from hscaffold.modules.setup.interviews.records.file import InterviewRecordFile
+from hscaffold.modules.setup.interviews.revisits.revisit import InterviewRevisit
 from hscaffold.terminal.consoles.console import TerminalConsole
 from tests.lifecycle.tty import TtyProbe
 from tests.setup.interviews.sample_source import SampleQuestionSource

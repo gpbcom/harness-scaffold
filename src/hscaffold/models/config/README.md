@@ -206,7 +206,7 @@ The mechanism, in the order it runs:
    and `LanguageConfig` validates `id` and `toolchain` with their own exceptions
    (`SELanguageConfigInvalidId`, `SELanguageConfigInvalidToolchain`). Its `serialize_entry` writes an entry without a
    toolchain as the bare id, and one with a toolchain as `{id, toolchain}`, so a file read and written again keeps its
-   form ([`languages/language_config.py`](languages/language_config.py)).
+   form ([`languages/config.py`](languages/config.py)).
 5. **The toolchains are checked against the packs.** `HarnessConfig.check_toolchains` takes the toolchains each pack
    declares, by pack id, and each `LanguageConfig.check_toolchain` refuses a toolchain its pack does not declare with
    `SELanguageConfigUnknownToolchain`, which names the pack's toolchains. A pack that is not in the mapping is not
@@ -243,28 +243,28 @@ config/
 │   ├── harness_config.py             # The root model and its list and rule checks
 │   └── exceptions/                   # The errors of the root, grouped by family
 ├── languages/                        # LanguageConfig, one entry of the languages list
-│   ├── language_config.py            # Pack id and toolchain, their checks and their written form
+│   ├── config.py                     # Pack id and toolchain, their checks and their written form
 │   └── exceptions/                   # The errors of a language entry
 ├── project/                          # ProjectConfig, the project section
-│   ├── project_config.py             # Name and description, with their bounds
+│   ├── config.py                     # Name and description, with their bounds
 │   └── exceptions/                   # The errors of the project section
 ├── git/                              # GitConfig, the git section
 │   ├── enums.py                      # GitHost, the hosts the engine knows
-│   ├── git_config.py                 # Host, branches and their name rules
+│   ├── config.py                     # Host, branches and their name rules
 │   └── exceptions/                   # The errors of the git section
 ├── project_management/               # ProjectManagementConfig, the project management section
 │   ├── enums.py                      # ProjectManagementTool, the tools the engine knows
-│   ├── project_management_config.py  # Tool, site and project
+│   ├── config.py                     # Tool, site and project
 │   └── exceptions/                   # The errors of the project management section
 ├── ai_tools/                         # AiToolConfig, one entry of the ai-tools list
 │   ├── enums.py                      # AiToolId and AiToolScope
-│   ├── ai_tool_config.py             # Id and scope
+│   ├── config.py                     # Id and scope
 │   └── exceptions/                   # The errors of an AI tool entry
 ├── modules/                          # ModulesConfig, the modules switched on or off
-│   ├── modules_config.py             # The five flags and their defaults
+│   ├── config.py                     # The five flags and their defaults
 │   └── exceptions/                   # The errors of the modules section
 └── rules/                            # RulesConfig, the optional rules section
-    ├── rules_config.py               # The index, pages folder, registry, id prefix and line limit
+    ├── config.py                     # The index, pages folder, registry, id prefix and line limit
     └── exceptions/                   # The errors of the rules section
 ```
 

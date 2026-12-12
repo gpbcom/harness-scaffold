@@ -54,11 +54,11 @@ The wizard is [`SetupWizard`](wizards/wizard.py). It reads the registry of the p
 the [terminal](../../terminal/README.md) and keeps its answers in a [`WizardAnswers`](../../models/setup/wizard_answers/wizard_answers.py)
 model. It is not a runnable: its public method is `init`.
 
-The interview's record is the only state of the interview. [`InterviewRecordFile`](interviews/records/interview_record_file.py)
-reads and writes `docs/INTERVIEW.md`, and every mode works on it: [`InterviewReport`](interviews/reports/interview_report.py)
-prints its coverage, [`InterviewResume`](interviews/resumes/interview_resume.py) shows where it stopped,
-[`InterviewReview`](interviews/reviews/interview_review.py) confirms it, and [`InterviewRevisit`](interviews/revisits/interview_revisit.py)
-revisits one topic after a change. [`InterviewKeyCarrier`](interviews/keys/interview_key_carrier.py) carries the technical
+The interview's record is the only state of the interview. [`InterviewRecordFile`](interviews/records/file.py)
+reads and writes `docs/INTERVIEW.md`, and every mode works on it: [`InterviewReport`](interviews/reports/report.py)
+prints its coverage, [`InterviewResume`](interviews/resumes/resume.py) shows where it stopped,
+[`InterviewReview`](interviews/reviews/review.py) confirms it, and [`InterviewRevisit`](interviews/revisits/revisit.py)
+revisits one topic after a change. [`InterviewKeyCarrier`](interviews/keys/carrier.py) carries the technical
 answers into `harness.yaml`, where the wizard reads them. [`Interview.dispatch()`](interviews/interview.py) starts the mode asked for.
 
 The replay is the other way into `hscaffold init`. Given `--config harness.yaml`, [`SetupLaunch`](launches/launch.py)
@@ -66,7 +66,7 @@ starts [`SetupReplay`](replays/replay.py), which reads the file, checks it and g
 It is the setup of [UC-F1-08](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md),
 run in CI by [FL-F1-02](../../../../docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md).
 
-The summary is built by [`SummaryBuilder`](summaries/summary_builder.py), shown by [`SummaryScreen`](summaries/screens/summary_screen.py),
+The summary is built by [`SummaryBuilder`](summaries/builder.py), shown by [`SummaryScreen`](summaries/screens/screen.py),
 and confirmed by [`SummaryConfirmation`](confirmations/confirmation.py). The folder sits in the `hscaffold` package of the
 [repository layout](../../../../docs/specs/03-technical/repository-layout.md), with its command under
 [`commands/`](../../commands/README.md). It delivers the first use cases of the project setup:
@@ -260,37 +260,37 @@ flowchart TD
 
 1. **Check the terminal.** [`SetupWizard.init()`](wizards/wizard.py) asks the console whether it is interactive. Without a
    terminal it logs an error and raises `SESetupNoTerminalError`, and asks nothing.
-2. **Show the welcome screen.** [`WelcomeScreen`](welcomes/welcome_screen.py) writes the header, the version and the
+2. **Show the welcome screen.** [`WelcomeScreen`](welcomes/screen.py) writes the header, the version and the
    introduction, then the results of the machine check.
-3. **Check the machine.** [`MachineCheck`](machines/machine_check.py) probes the tools the harness needs and tests the
+3. **Check the machine.** [`MachineCheck`](machines/check.py) probes the tools the harness needs and tests the
    write access of the folder, or of its nearest existing parent. A refused result raises its setup error before any
    question.
-4. **Check the folder.** [`FolderCheck`](folders/folder_check.py) looks at the folder. A folder that holds a project, or a
+4. **Check the folder.** [`FolderCheck`](folders/check.py) looks at the folder. A folder that holds a project, or a
    finished setup, is refused, and the screen names the folder.
 5. **Wait for Enter.** The screen writes its start line and reads one line.
-6. **Read the interview answers.** [`InterviewAnswers`](interviews/interview_answers.py) reads the answers already given
+6. **Read the interview answers.** [`InterviewAnswers`](interviews/answers/answers.py) reads the answers already given
    in the requirements interview, if any, and checks each one. The steps keep and show a valid answer, and ask the
    others.
 7. **Run the steps in order.** Each step is a [`WizardStep`](steps/step.py): it writes its header, asks its
    questions or keeps the interview answer, then writes its done line.
-   - [`ProjectStep`](projects/project_step.py): the project name and its settings.
-   - [`LanguageStep`](languages/language_step.py): the language packs. For a pack with several toolchains it asks
-     [`ToolchainQuestion`](toolchains/toolchain_question.py), which holds the first toolchain as the default.
-   - [`GitHostStep`](git_hosts/git_host_step.py): the git host.
-   - [`ManagementToolStep`](management_tools/management_tool_step.py): the project management tool. A typed token is
-     checked by [`TokenCheck`](tokens/token_check.py), which warns and never logs the value.
-   - [`AiToolStep`](ai_tools/ai_tool_step.py): the AI coding tools and their scope.
-   - [`ModuleStep`](modules/module_step.py): the modules this version builds.
+   - [`ProjectStep`](projects/step.py): the project name and its settings.
+   - [`LanguageStep`](languages/step.py): the language packs. For a pack with several toolchains it asks
+     [`ToolchainQuestion`](toolchains/question.py), which holds the first toolchain as the default.
+   - [`GitHostStep`](git_hosts/step.py): the git host.
+   - [`ManagementToolStep`](management_tools/step.py): the project management tool. A typed token is
+     checked by [`TokenCheck`](tokens/check.py), which warns and never logs the value.
+   - [`AiToolStep`](ai_tools/step.py): the AI coding tools and their scope.
+   - [`ModuleStep`](modules/step.py): the modules this version builds.
 8. **Keep the answers in memory.** Each step returns new answers, and the wizard holds the last ones in its
    `answers` attribute. Nothing is written yet, and `SetupWizard.init()` ends here, with the answers in memory; `InitFlow` goes on to the summary.
 
 The summary and the confirmation, built by T2.06 and called by `InitFlow.confirm()`, run on those answers:
 
-9. **Build the summary.** [`SummaryBuilder`](summaries/summary_builder.py) writes one answer line per key of `harness.yaml`,
-   lists the files of each language pack ([`pack_group()`](summaries/summary_builder.py)) and each AI coding tool
-   ([`ai_tool_group()`](summaries/summary_builder.py)), adds `harness.yaml` as the last group, and finds the paths that
+9. **Build the summary.** [`SummaryBuilder`](summaries/builder.py) writes one answer line per key of `harness.yaml`,
+   lists the files of each language pack ([`pack_group()`](summaries/builder.py)) and each AI coding tool
+   ([`ai_tool_group()`](summaries/builder.py)), adds `harness.yaml` as the last group, and finds the paths that
    two or more sources claim. It works in memory and reads nothing on disk.
-10. **Show the summary.** [`SummaryScreen`](summaries/screens/summary_screen.py) prints S-F1-03 through the terminal kit: the
+10. **Show the summary.** [`SummaryScreen`](summaries/screens/screen.py) prints S-F1-03 through the terminal kit: the
     answers, one line per group of files, the skipped choices, the warnings and the clashes.
 11. **Ask for the confirmation.** [`SummaryConfirmation.confirm()`](confirmations/confirmation.py) checks the toolchains
     first. With a clash it does not ask: it returns the edit choice and the step that claimed the first clashing path.
@@ -341,7 +341,7 @@ flowchart TD
    against the registry, and refuses the first unknown one with `SESetupReplayUnknownNameError`. Each toolchain is checked
    against the pack that declares it: an unknown one raises `SELanguageConfigUnknownToolchain`. The Git host and the
    project-management tool are not looked up here: their adapters come in P4.
-4. **Check the folder.** [`FolderCheck`](folders/folder_check.py) refuses a folder that holds a project. A folder that holds
+4. **Check the folder.** [`FolderCheck`](folders/check.py) refuses a folder that holds a project. A folder that holds
    a finished setup prints the path of `harness.yaml`, then the upgrade hint, with exit code 0: the replay writes nothing.
 5. **Print the summary.** [`UnattendedSummary`](unattended_summaries/unattended_summary.py) prints the files of each group
    without the question of the wizard. When two sources write one path, it raises `SESetupReplayClashError` before the
@@ -421,7 +421,7 @@ flowchart TD
 2. **Record the steps.** [`SetupSequence`](sequences/sequence.py) saves the state, then runs each step in order through
    [`SetupStepRunner.perform()`](step_runners/step_runner.py). A step is recorded `running` before it starts, and `done`,
    `skipped` or `failed` only after it returns. A failure stops the setup and keeps the state for a resume.
-3. **Initialise the git repository.** The `git-init` step is done by [`RepositoryInit`](repositories/repository_init.py). It
+3. **Initialise the git repository.** The `git-init` step is done by [`RepositoryInit`](repositories/init.py). It
    creates a repository in the project folder, never commits and never adds a remote.
 4. **Write each language skeleton.** [`StepPerformer`](performers/performer.py) asks [`StepRender.skeleton()`](renders/render.py)
    for the files of the toolchain that `harness.yaml` selects for the pack, with the overrides merged. The files are written
@@ -435,7 +435,7 @@ flowchart TD
 8. **Verify.** The `verify` step runs the checks of `hscaffold doctor` on both scopes, through
    [`SetupVerification`](verifications/verification.py). Its problems are shown on the done screen, and the command exits
    with `FAILURE` when there are some.
-9. **Show the done screen.** [`CompletionScreen`](completions/completion_screen.py) prints S-F1-05: the result, the key files
+9. **Show the done screen.** [`CompletionScreen`](completions/screen.py) prints S-F1-05: the result, the key files
    of each AI tool, the problems, the skipped steps and the commands to run next. The progress screen, S-F1-04, is drawn by
    [`ProgressTracker`](../../terminal/progress/progress.py): a bar per step with its title and file count, or one plain line
    at its start and one at its end with no terminal or with `NO_COLOR`.
@@ -444,7 +444,7 @@ Every write goes through [`AtomicWrite`](atomic_writes/atomic_write.py), as ever
 
 ### Resuming an interrupted setup
 
-A setup that stopped leaves its state in `.hscaffold/setup.json`, which only the [`SetupStateFile`](states/state_file.py)
+A setup that stopped leaves its state in `.hscaffold/setup.json`, which only the [`SetupStateFile`](states/file.py)
 class reads, writes and removes. [`SetupSequence`](sequences/sequence.py) writes that state: it records each step as
 `running` before its runner starts, then as `done` or `skipped` only once the runner has returned, and removes the state
 at the end of a complete setup ([BR-F1-05](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
@@ -488,7 +488,7 @@ flowchart TD
    `running`. When it returns `None` the step is saved as `done`, and when it returns a reason it is saved as `skipped`
    with that reason. When it raises an `SEException`, the step is saved as `failed` and `SESetupSequenceStepFailed` is
    raised. Any other exception leaves the step `running`.
-8. **Finish.** When every step is finished, [`SetupStateFile.remove()`](states/state_file.py) removes the state, its
+8. **Finish.** When every step is finished, [`SetupStateFile.remove()`](states/file.py) removes the state, its
    leftover and the folder `.hscaffold` when it is then empty, so that two setups leave identical folders
    ([BR-F1-05](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
 
@@ -527,19 +527,19 @@ Its data is read here, and its flow is in [`interviews/`](interviews/), run by
 1. **Refuse without a terminal.** With no terminal it logs an error and raises `SETerminalNonInteractiveError`.
 2. **Read the configuration.** When `harness.yaml` exists, [`HarnessConfigFile`](../../config/harness_config_file.py)
    loads it.
-3. **Install the skill.** [`InterviewSkillInstall`](interviews/skills/interview_skill_install.py) writes the missing
+3. **Install the skill.** [`InterviewSkillInstall`](interviews/skills/install.py) writes the missing
    `interview` skills of each configured AI coding tool. An existing file is never replaced.
-4. **Scan the folder, read only.** [`ProposalScan`](interviews/proposals/interview_proposal_scan.py) reads the markers of
+4. **Scan the folder, read only.** [`ProposalScan`](interviews/proposals/scan.py) reads the markers of
    [`proposal-markers.yaml`](interviews/proposals/proposal-markers.yaml) and proposes each finding with its source.
-5. **Create the record.** [`AnswerRecorder`](interviews/answers/interview_answer_recorder.py) and
-   [`InterviewRecordFile`](interviews/records/interview_record_file.py) write `docs/INTERVIEW.md` atomically. An existing
+5. **Create the record.** [`AnswerRecorder`](interviews/answers/recorder.py) and
+   [`InterviewRecordFile`](interviews/records/file.py) write `docs/INTERVIEW.md` atomically. An existing
    record is kept as it is.
 6. **Print the proposals.** Each finding is printed with its key, its value and its source, then the next step for each tool.
 
-The data files are read by [`InterviewFile`](interview_file.py), with one reader per file: [`CatalogFile`](catalogs/catalog_file.py)
-joins the functional and technical catalogues, [`FragmentFile`](fragments/fragment_file.py) adds a language pack's
-fragment without ever removing a question, and [`CoverageFile`](coverages/coverage_file.py) checks the technical
-coverage. [`TopicSelection`](topics/topic_selection.py) decides which topics a project is asked, from its facts, and
+The data files are read by [`InterviewFile`](interview_file.py), with one reader per file: [`CatalogFile`](catalogs/file.py)
+joins the functional and technical catalogues, [`FragmentFile`](fragments/file.py) adds a language pack's
+fragment without ever removing a question, and [`CoverageFile`](coverages/file.py) checks the technical
+coverage. [`TopicSelection`](topics/selection.py) decides which topics a project is asked, from its facts, and
 never changes the catalogue passed in. Its conditions are `always`, `gui`, `existing`, `module:<name>`, `language:<name>`
 and `answer:<topic-id>`.
 
@@ -562,18 +562,18 @@ stateDiagram-v2
     confirmed --> [*]: the specifications are generated from the record
 ```
 
-1. **Create the draft.** [`Interview`](interviews/interview.py) builds a draft with [`AnswerRecorder`](interviews/answers/interview_answer_recorder.py)
-   and writes it with [`InterviewRecordFile.write()`](interviews/records/interview_record_file.py), which is atomic. An
+1. **Create the draft.** [`Interview`](interviews/interview.py) builds a draft with [`AnswerRecorder`](interviews/answers/recorder.py)
+   and writes it with [`InterviewRecordFile.write()`](interviews/records/file.py), which is atomic. An
    existing record is kept as it is.
-2. **Read the record.** [`InterviewRecordFile.read()`](interviews/records/interview_record_file.py) parses the machine-readable
+2. **Read the record.** [`InterviewRecordFile.read()`](interviews/records/file.py) parses the machine-readable
    block of the file. A damaged block, an unknown key or a conflict marker left by Git refuses the read and names the line,
    so every mode stops before it changes anything.
-3. **Move to in review.** [`InterviewReview.review()`](interviews/reviews/interview_review.py) first asks the record whether it is
+3. **Move to in review.** [`InterviewReview.review()`](interviews/reviews/review.py) first asks the record whether it is
    confirmable, and lists the gaps and stops if not. It then compares the keys with `harness.yaml`, and stops if one differs.
    Only then does it write the in-review status, before the question, so a no leaves the record in review.
-4. **Confirm.** On a yes, and a name, [`InterviewReview.confirm()`](interviews/reviews/interview_review.py) sets the status to
+4. **Confirm.** On a yes, and a name, [`InterviewReview.confirm()`](interviews/reviews/review.py) sets the status to
    confirmed with the date and the name. Any other answer, or no name, leaves the record in review.
-5. **Revisit after a change.** [`InterviewRevisit.revise()`](interviews/revisits/interview_revisit.py) keeps the old answer in the
+5. **Revisit after a change.** [`InterviewRevisit.revise()`](interviews/revisits/revisit.py) keeps the old answer in the
    history of the new one, sets the status to in review and clears the confirmation.
 
 ### Checking, resuming and reviewing the interview
@@ -593,26 +593,26 @@ flowchart TD
     mode -- topic --> revisit[InterviewRevisit.show: the topic and its answers]
 ```
 
-- **The check and coverage report.** [`InterviewReport.report()`](interviews/reports/interview_report.py) reads the record and
+- **The check and coverage report.** [`InterviewReport.report()`](interviews/reports/report.py) reads the record and
   prints [S-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)
-  through [`InterviewReportScreen`](interviews/reports/screens/interview_report_screen.py): a row of counts per part, with
+  through [`InterviewReportScreen`](interviews/reports/screens/screen.py): a row of counts per part, with
   the proposals, the open topics, the topics not applicable with their reasons, and the topics to do. It names the next
   action, and it never writes a file. Only key names of `harness.yaml` are shown, never a value.
-- **The resume.** [`InterviewResume.resume()`](interviews/resumes/interview_resume.py) refuses without a terminal, and prints
+- **The resume.** [`InterviewResume.resume()`](interviews/resumes/resume.py) refuses without a terminal, and prints
   the coverage, the last answer and its date, and the next question or topic. A confirmed record is named and left alone.
   It carries the technical answers into `harness.yaml`, without overwriting, and it lists each key that differs. The record
   is the only state, so the resume never writes `docs/INTERVIEW.md`.
-- **The review and confirmation.** [`InterviewReview.review()`](interviews/reviews/interview_review.py) is the only path to
+- **The review and confirmation.** [`InterviewReview.review()`](interviews/reviews/review.py) is the only path to
   confirmation (see the record's life). It refuses without a terminal, and it lists each key that differs from `harness.yaml`
   and stops, so a difference is never settled by the tool.
-- **The revisit.** [`InterviewRevisit.show()`](interviews/revisits/interview_revisit.py) prints one topic, its answers and the
-  next step, with the closest ids when the id is unknown. [`InterviewRevisit.save()`](interviews/revisits/interview_revisit.py)
+- **The revisit.** [`InterviewRevisit.show()`](interviews/revisits/revisit.py) prints one topic, its answers and the
+  next step, with the closest ids when the id is unknown. [`InterviewRevisit.save()`](interviews/revisits/revisit.py)
   writes a revised answer: it writes `harness.yaml` first, with the changed key overwritten if the record names it, and then the
   record, so an invalid value changes neither file.
 
 ### The answers that flow into harness.yaml
 
-[`InterviewKeyCarrier`](interviews/keys/interview_key_carrier.py) turns the answered technical topics of the record into the keys
+[`InterviewKeyCarrier`](interviews/keys/carrier.py) turns the answered technical topics of the record into the keys
 of `harness.yaml`. Only the sections the wizard reads are carried, the six of
 [`WizardAnswers.INTERVIEW_KEYS`](../../models/setup/wizard_answers/wizard_answers.py), with the list of `languages`. A write is whole or
 nothing: every key is computed first, then `harness.yaml` is written once.
@@ -631,14 +631,14 @@ flowchart TD
     wiz --> steps[WizardStep: the answer is not asked again, BR-F11-07]
 ```
 
-1. **Compute the keys.** [`InterviewKeyCarrier.values()`](interviews/keys/interview_key_carrier.py) keeps the answered topics
+1. **Compute the keys.** [`InterviewKeyCarrier.values()`](interviews/keys/carrier.py) keeps the answered topics
    whose key is one the wizard reads, and gives each its value.
-2. **Compare with the file.** [`InterviewKeyCarrier.differences()`](interviews/keys/interview_key_carrier.py) lists the keys that
+2. **Compare with the file.** [`InterviewKeyCarrier.differences()`](interviews/keys/carrier.py) lists the keys that
    `harness.yaml` already holds with another value. Such a key is never written by a resume, and a review refuses to confirm
    while one differs.
-3. **Carry the keys.** [`InterviewKeyCarrier.carry()`](interviews/keys/interview_key_carrier.py) writes the keys the file lacks,
+3. **Carry the keys.** [`InterviewKeyCarrier.carry()`](interviews/keys/carrier.py) writes the keys the file lacks,
    and only the named keys that differ. Its logs name keys and counts, never a value.
-4. **Keep them in the wizard.** The wizard reads the answers as [`InterviewAnswers`](interviews/interview_answers.py), which
+4. **Keep them in the wizard.** The wizard reads the answers as [`InterviewAnswers`](interviews/answers/answers.py), which
    keeps a valid one and shows it, so the step does not ask it again.
 
 ### Assumptions the specifications leave open

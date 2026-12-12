@@ -11,7 +11,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.exceptions import SEInvalidModelException
-from hscaffold.models.interview.interview_model import InterviewModel
+from hscaffold.models.interview.model import InterviewModel
 from hscaffold.modules.setup.exceptions import (
     SEInterviewFileInvalid,
     SEInterviewFileMissing,

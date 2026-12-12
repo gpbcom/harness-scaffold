@@ -4,7 +4,7 @@ from typing import List
 
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.setup.summaries.enums import SummaryGroupKind, SummaryStep
-from hscaffold.models.setup.summaries.file_groups.summary_file_group import SummaryFileGroup
+from hscaffold.models.setup.summaries.file_groups.file_group import SummaryFileGroup
 from hscaffold.modules.setup.unattended_summaries.unattended_summary import UnattendedSummary
 
 

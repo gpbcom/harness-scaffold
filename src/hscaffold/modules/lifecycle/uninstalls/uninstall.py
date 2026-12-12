@@ -10,8 +10,8 @@ from typing import ClassVar, List, Optional, Set, Tuple
 # First-party imports
 from hscaffold.exceptions.enums import ExitCode
 from hscaffold.managed.drift.drift import DriftCheck
-from hscaffold.managed.manifests.manifest_file import ManifestFile
-from hscaffold.managed.overrides.override_folder import OverrideFolder
+from hscaffold.managed.manifests.file import ManifestFile
+from hscaffold.managed.overrides.folder import OverrideFolder
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.lifecycle.changes.change import FileChange
 from hscaffold.models.lifecycle.changes.enums import ChangeKind
@@ -19,13 +19,13 @@ from hscaffold.models.lifecycle.previews.preview import ChangePreview
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.models.managed.drift.findings.enums import DriftState
 from hscaffold.models.managed.manifests.manifest import Manifest
-from hscaffold.modules.lifecycle.backups.backup_folder import BackupFolder
+from hscaffold.modules.lifecycle.backups.folder import BackupFolder
 from hscaffold.modules.lifecycle.exceptions import SELifecyclePathOutsideScope, SELifecycleScopeMissing
 from hscaffold.modules.lifecycle.lifecycle import LifecycleFlow
-from hscaffold.modules.lifecycle.previews.preview_screen import PreviewScreen
+from hscaffold.modules.lifecycle.previews.screen import PreviewScreen
 from hscaffold.terminal.consoles.console import TerminalConsole
+from hscaffold.terminal.prompts.confirm import ConfirmPrompt
 from hscaffold.terminal.prompts.enums import ConfirmAnswer
-from hscaffold.terminal.prompts.prompt_confirm import ConfirmPrompt
 from hscaffold.terminal.themes.enums import LineKind
 
 

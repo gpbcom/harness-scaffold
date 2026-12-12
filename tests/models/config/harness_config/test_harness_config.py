@@ -20,9 +20,9 @@ from hscaffold.models.config.harness_config.exceptions import (
 )
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.config.languages.exceptions import SELanguageConfigUnknownToolchain
-from hscaffold.models.config.modules.modules_config import ModulesConfig
+from hscaffold.models.config.modules.config import ModulesConfig
+from hscaffold.models.config.rules.config import RulesConfig
 from hscaffold.models.config.rules.exceptions import SERulesConfigInvalidIdPrefix
-from hscaffold.models.config.rules.rules_config import RulesConfig
 
 
 class TestHarnessConfig:

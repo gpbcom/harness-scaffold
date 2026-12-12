@@ -9,7 +9,7 @@ import pytest
 from hscaffold.managed.digests.digest import ContentDigest
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.managed.enums import ManagedFileKind
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 from hscaffold.modules.setup.writers.exceptions import SEStepWriterUnmanagedFile, SEStepWriterUnwritable
 from hscaffold.modules.setup.writers.writer import StepWriter
 

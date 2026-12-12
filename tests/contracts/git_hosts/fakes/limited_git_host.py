@@ -12,7 +12,7 @@ from hscaffold.models.git_adapters.issues.issue import GitIssue
 from hscaffold.models.git_adapters.pipeline_files.pipeline_file import PipelineFile
 from hscaffold.models.git_adapters.protections.protection import BranchProtection
 from hscaffold.models.git_adapters.workflow_runs.workflow_run import WorkflowRun
-from tests.contracts.git_hosts.fakes.fake_git_host import FakeGitHost
+from tests.contracts.git_hosts.fakes.git_host import FakeGitHost
 
 
 class LimitedGitHost(FakeGitHost):

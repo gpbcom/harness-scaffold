@@ -34,7 +34,7 @@
 
 ## Surprising Connections (you probably didn't know these)
 - `SpecTemplate` --uses--> `SpecTemplateKind`  [INFERRED]
-  spec_templates/spec_template.py → spec_templates/enums.py
+  spec_templates/template.py → spec_templates/enums.py
 
 ## Import Cycles
 - None detected.
@@ -47,7 +47,7 @@
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `SpecTemplate` connect `SpecTemplate` to `SpecTemplateKind`, `JsonValue`, `spec_template.py`, `._stripped`, `field_validator`?**
+- **Why does `SpecTemplate` connect `SpecTemplate` to `SpecTemplateKind`, `JsonValue`, `template.py`, `._stripped`, `field_validator`?**
   _High betweenness centrality (0.231) - this node is a cross-community bridge._
 - **Why does `SpecTemplateKind` connect `SpecTemplateKind` to `SpecTemplate`?**
   _High betweenness centrality (0.104) - this node is a cross-community bridge._

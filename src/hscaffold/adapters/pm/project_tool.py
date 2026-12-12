@@ -6,7 +6,7 @@ from logging import Logger, getLogger
 from typing import ClassVar, FrozenSet, List, Optional, Tuple, Type, Union
 
 # First-party imports
-from hscaffold.models.config.project_management.project_management_config import ProjectManagementConfig
+from hscaffold.models.config.project_management.config import ProjectManagementConfig
 from hscaffold.models.pm_adapters.access_checks.access_check import AccessCheck
 from hscaffold.models.pm_adapters.board_items.board_item import BoardItem
 from hscaffold.models.pm_adapters.column_mappings.column_mapping import ColumnMapping

@@ -20,8 +20,8 @@
 - ConfirmPrompt
 - LineWrapper
 - SummaryTable
+- ErrorReport
 - terminal_errors.py
-- LogSetup
 - TerminalView
 - ChoicePrompt
 - VersionFlag
@@ -49,7 +49,7 @@
 - `ProgressTracker` --uses--> `TerminalConsole`  [INFERRED]
   progress/progress.py → consoles/console.py
 - `ChoicePrompt` --uses--> `TerminalConsole`  [INFERRED]
-  prompts/choices/prompt_choice.py → consoles/console.py
+  prompts/choices/choice.py → consoles/console.py
 
 ## Import Cycles
 - None detected.
@@ -60,7 +60,7 @@
 Cohesion: 0.09
 Nodes (3): LineKind, ThemeRole, Theme
 
-### Community 10 - "terminal_errors.py"
+### Community 11 - "terminal_errors.py"
 Cohesion: 0.24
 Nodes (4): SETerminalError, SETerminalNonInteractiveError, SETerminalProgressError, SETerminalUnknownIconError
 

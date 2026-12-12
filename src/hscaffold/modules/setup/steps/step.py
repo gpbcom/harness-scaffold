@@ -8,8 +8,8 @@ from typing import ClassVar, Optional
 # First-party imports
 from hscaffold.models.setup.wizard_answers.wizard_answers import WizardAnswers
 from hscaffold.terminal.consoles.console import TerminalConsole
+from hscaffold.terminal.prompts.confirm import ConfirmPrompt
 from hscaffold.terminal.prompts.enums import ConfirmAnswer
-from hscaffold.terminal.prompts.prompt_confirm import ConfirmPrompt
 from hscaffold.terminal.themes.enums import LineKind
 
 

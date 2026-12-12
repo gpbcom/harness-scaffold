@@ -8,7 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.models.config.ai_tools.ai_tool_config import AiToolConfig
+from hscaffold.models.config.ai_tools.config import AiToolConfig
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.language_packs.skeleton_files.skeleton_file import SkeletonFile
 from hscaffold.models.setup.steps.step import SetupStep

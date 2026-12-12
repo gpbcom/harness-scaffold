@@ -6,7 +6,7 @@ from typing import List, Optional, Tuple
 
 # First-party imports
 from hscaffold.models.lifecycle.doctors.checks.enums import CheckStatus
-from hscaffold.models.lifecycle.doctors.diagnostics.doctor_diagnostic import Diagnostic
+from hscaffold.models.lifecycle.doctors.diagnostics.diagnostic import Diagnostic
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.modules.lifecycle.doctors.doctor import Doctor
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset

@@ -43,7 +43,7 @@ only the files that differ from the disk and the manifest.
 The module sits in the lifecycle of the harness. Its one class, [`SpecFolder`](folders/folder.py), extends the
 [`LifecycleFlow`](../lifecycle/lifecycle.py) base of [`modules/lifecycle/`](../lifecycle/README.md), so it reads
 `harness.yaml`, writes its manifest and shows its preview through the same steps as `upgrade`. The templates are read
-through [`SpecTemplateSet`](templates/template_set.py), and the render of a page goes through the managed-file helpers of
+through [`SpecTemplateSet`](templates/set.py), and the render of a page goes through the managed-file helpers of
 `hscaffold/managed/`.
 
 | Delivers | Specification |
@@ -103,12 +103,12 @@ The creation flow, in the order it runs:
    `_normalised_folder`: a path that is absolute, empty or holds a `.` or `..` segment is refused with an
    `SESpecFolderInvalid`.
 2. **Render the folder.** [`SpecFolder.render`](folders/folder.py) renders every entry of the template set. The entries
-   come from [`SpecTemplateSet`](templates/template_set.py), which reads [`templates.yaml`](templates/templates.yaml): one
+   come from [`SpecTemplateSet`](templates/set.py), which reads [`templates.yaml`](templates/templates.yaml): one
    id, a version, a kind (`readme` or `page`), the template file and the target path. Each entry is rendered by
    `TemplateRenderer` with the values of `harness.yaml`, from the files of [`templates/`](templates/).
 3. **Merge the overrides.** `OverrideFolder.merge_all` reads the files of `.hscaffold/overrides/` and puts each one on
    the render of the same target path. An override with no shipped target is an orphan, and is reported but never
-   written. A page override goes through [`TemplateSectionCheck`](templates/sections/template_section_check.py), which
+   written. A page override goes through [`TemplateSectionCheck`](templates/sections/check.py), which
    refuses it with `SESpecTemplateNoSection` when it has no level-two section, or with
    `SESpecTemplateSectionRemoved` when it lacks one of the entries of its `required-sections` in `templates.yaml`. Only
    the use-case and flow templates list such entries (`## Flowchart` and `## Sequence diagram`).
@@ -169,11 +169,11 @@ specs/
 │   └── folder.py                 # SpecFolder: init, render, check, first_foreign, the flow of spec init
 ├── templates/
 │   ├── __init__.py
-│   ├── template_set.py           # SpecTemplateSet: reads templates.yaml into the entries to render
+│   ├── set.py           # SpecTemplateSet: reads templates.yaml into the entries to render
 │   ├── templates.yaml            # The shipped set: id, kind, file and target of each template
 │   ├── sections/
 │   │   ├── __init__.py
-│   │   └── template_section_check.py # TemplateSectionCheck: the sections of an overriding page template
+│   │   └── check.py # TemplateSectionCheck: the sections of an overriding page template
 │   ├── readmes/                  # The root README, the six section READMEs and the templates' README
 │   └── pages/                    # The ten page templates
 └── exceptions/

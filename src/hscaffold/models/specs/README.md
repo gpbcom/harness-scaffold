@@ -84,7 +84,7 @@ flowchart LR
 
 1. **The entry is read.** A `templates.yaml` lists one entry per template. Each entry is passed to `SpecTemplate`, whose
    fields are `id`, `version`, `kind`, `file`, `target` and `required-sections` (read by its alias), in
-   [`spec_template.py`](spec_templates/spec_template.py). Any other key is refused, because the model forbids extra keys.
+   [`template.py`](spec_templates/template.py). Any other key is refused, because the model forbids extra keys.
 2. **The id and the version are checked.** `validate_id` strips the id and matches it against `ID_PATTERN`, a lower-case
    kebab-case string. `validate_version` strips the version and refuses an empty one. Each raises its own exception,
    `SESpecTemplateInvalidId` or `SESpecTemplateInvalidVersion`, with the value it got and what it must be.
@@ -122,7 +122,7 @@ specs/
 └── spec_templates/
     ├── __init__.py                          # The package of the template model
     ├── enums.py                             # SpecTemplateKind: page or readme
-    ├── spec_template.py                     # SpecTemplate: one entry of templates.yaml
+    ├── template.py                          # SpecTemplate: one entry of templates.yaml
     └── exceptions/
         ├── __init__.py                      # Re-exports the exceptions, sorted
         └── spec_template_exceptions.py      # The base exception and one per field

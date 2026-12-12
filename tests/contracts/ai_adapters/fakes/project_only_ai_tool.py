@@ -6,7 +6,7 @@ from typing import ClassVar, List
 # First-party imports
 from hscaffold.models.ai_adapters.scope_specs.scope_spec import ScopeSpec
 from hscaffold.models.config.ai_tools.enums import AiToolScope
-from tests.contracts.ai_adapters.fakes.fake_ai_tool import FakeAiToolAdapter
+from tests.contracts.ai_adapters.fakes.ai_tool import FakeAiToolAdapter
 
 
 class ProjectOnlyAiToolAdapter(FakeAiToolAdapter):

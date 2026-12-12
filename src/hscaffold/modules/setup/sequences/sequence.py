@@ -13,7 +13,7 @@ from hscaffold.models.setup.states.state import SetupState
 from hscaffold.models.setup.steps.step import SetupStep
 from hscaffold.modules.setup.atomic_writes.atomic_write import AtomicWrite
 from hscaffold.modules.setup.sequences.exceptions import SESetupSequenceConfigUnreadable, SESetupSequenceStepFailed
-from hscaffold.modules.setup.states.state_file import SetupStateFile
+from hscaffold.modules.setup.states.file import SetupStateFile
 from hscaffold.modules.setup.step_runners.step_runner import SetupStepRunner
 
 

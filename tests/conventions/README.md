@@ -52,21 +52,20 @@ breach is found the same way every time, before a merge, and that the engine sta
 
 | Rule kind | Why it matters |
 | --- | --- |
-| File shape (one class per file, five files per folder, one folder per entity) | A reader finds each entity where its name says it is |
+| File shape (one class per file, five files per folder, no folder name as a file prefix) | A reader finds each entity where its name says it is |
 | Names (kebab-case data, units in names, `SE` exceptions) | Files and keys read the same to people and to the engine |
 | Typing and docstrings | The engine's public surface is typed and documented (D577) |
 | Logging and messages | Every failure is traceable before it is raised |
 | Harness-Scaffold rules (Typer only in `commands/`, layer imports) | The engine keeps its layers, and its command line stays in one place (D37) |
 
-### One folder per entity (D580)
+### No folder name as a file prefix
 
-Below a feature folder, a folder is named after one entity and holds only that entity's files. The entity is the folder's
-name made **singular**, so `request_budgets/` holds the `request_budget` files. A name ending in `xes` loses only `es`,
-so `indexes/` holds the `index` files and not `indexe` ones: `src/hscaffold/modules/rules/indexes/` is the rule index,
-as the repository layout and `T3.01` place it, and the clean fixture
-[`fixtures/clean/src/hscaffold/modules/rules/indexes/`](fixtures/clean/src/hscaffold/modules/rules/indexes/) proves it.
-The scanner [`entity_folder.py`](scanners/shape/entity_folder.py) holds that rule, so each file named after `index` passes
-and a file named after another entity is refused.
+A Python file's name never starts with the name of a folder it sits in, as a prefix: `modules/lifecycle/doctors/diagnostic.py`,
+never `doctor_diagnostic.py`. Every folder between `src/hscaffold/` (or `tests/`) and the file counts, under its own name
+and its **singular**, so `request_budgets/` bans `request_budgets_` and `request_budget_`. A name ending in `xes` loses
+only `es`, so `indexes/` bans `index_`. The clean fixture
+[`fixtures/clean/src/hscaffold/modules/rules/indexes/`](fixtures/clean/src/hscaffold/modules/rules/indexes/) shows it.
+The scanner [`entity_folder.py`](scanners/shape/entity_folder.py) holds that rule, which reverses D580.
 
 ## ⚙️ How it works
 
@@ -82,16 +81,17 @@ flowchart LR
 
 1. **Each rule is one scanner.** A scanner reads the Python files of the repository and returns its breaches as
    `path:line` texts. The shared base is [`base/rule.py`](base/rule.py), and each rule lives in `scanners/<topic>/`.
-2. **The entity folder rule** reads the folders below each feature folder. [`entity_folder.py`](scanners/shape/entity_folder.py)
-   takes the folder's name, makes it singular (`_singular`: `ies` becomes `y`, `sses`, `statuses`, `ches` and `xes` lose
-   `es`, and a plain `s` goes), then checks that every file of the folder starts with that entity's name. Its exempt
-   files are `__init__.py`, `conftest.py`, `helpers.py` and `enums.py`.
+2. **The file-name rule** reads every file below `src/hscaffold/` and `tests/`. [`entity_folder.py`](scanners/shape/entity_folder.py)
+   takes each enclosing folder's name and its singular (`_singular`: `ies` becomes `y`, `sses`, `statuses`, `ches` and
+   `xes` lose `es`, and a plain `s` goes), then refuses a file whose name, without `test_`, starts with one of them and
+   an underscore. Its exempt files are `__init__.py`, `conftest.py`, `helpers.py`, `enums.py`, the grouped exception
+   files (`*_exceptions.py`, `*_errors.py`) and the bootstrap harness's tests.
 3. **Each fixture proves its rule.** A broken fixture, a `*.py.txt` file under [`fixtures/`](fixtures), is copied into a
    temporary tree as `.py` by [`base/fixture_tree.py`](base/fixture_tree.py), so that no tool reads it as code, and the
    scanner must refuse it exactly once and name the file. The clean fixture, [`fixtures/clean/`](fixtures/clean), follows
    every rule and must pass them all.
 4. **The catalogue** of the rules, in [`catalog/`](catalog), lists each rule with its scanner and its fixture, and
-   [`helpers.py`](helpers.py) holds the constants the rules share, such as the folders no entity owns.
+   [`helpers.py`](helpers.py) holds the constants the rules share, such as the folders whose names only look alike.
 
 ## 🕸️ Code graph
 

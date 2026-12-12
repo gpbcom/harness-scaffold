@@ -5,7 +5,7 @@ from typing import Dict, Optional
 
 from hscaffold.models.setup.steps.enums import SetupStepState
 from hscaffold.models.setup.steps.step import SetupStep
-from hscaffold.modules.setup.states.state_file import SetupStateFile
+from hscaffold.modules.setup.states.file import SetupStateFile
 from tests.setup.scripted_runner import ScriptedStepRunner
 
 

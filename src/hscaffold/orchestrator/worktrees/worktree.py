@@ -13,7 +13,7 @@ from typing import Callable, ClassVar, List, Optional, Tuple, Type
 # First-party imports
 from hscaffold.models.orchestrator.worktrees.worktree import Worktree
 from hscaffold.orchestrator.worktrees.exceptions import SEWorktreeGitFailedError
-from hscaffold.orchestrator.worktrees.processes.worktree_process import GitProcess
+from hscaffold.orchestrator.worktrees.processes.process import GitProcess
 
 
 class WorktreeFolder:

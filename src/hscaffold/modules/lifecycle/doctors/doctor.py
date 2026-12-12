@@ -10,19 +10,19 @@ from hscaffold.config.exceptions import SEHarnessFileError, SEHarnessFileMissing
 from hscaffold.config.harness_config_file import HarnessConfigFile
 from hscaffold.exceptions.enums import ExitCode
 from hscaffold.managed.drift.drift import DriftCheck
-from hscaffold.managed.drift.drift_report import DriftReportPrinter
+from hscaffold.managed.drift.report import DriftReportPrinter
 from hscaffold.managed.exceptions import SEManifestFileError
-from hscaffold.managed.manifests.manifest_file import ManifestFile
-from hscaffold.managed.overrides.override_folder import OverrideFolder
+from hscaffold.managed.manifests.file import ManifestFile
+from hscaffold.managed.overrides.folder import OverrideFolder
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.exceptions import SEInvalidHarnessConfigException
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
-from hscaffold.models.lifecycle.doctors.checks.doctor_check import DoctorCheck
+from hscaffold.models.lifecycle.doctors.checks.check import DoctorCheck
 from hscaffold.models.lifecycle.doctors.checks.enums import CheckSection, CheckStatus
-from hscaffold.models.lifecycle.doctors.diagnostics.doctor_diagnostic import Diagnostic
+from hscaffold.models.lifecycle.doctors.diagnostics.diagnostic import Diagnostic
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.models.managed.manifests.manifest import Manifest
-from hscaffold.modules.lifecycle.doctors.doctor_diagnostic import DiagnosticPrinter
+from hscaffold.modules.lifecycle.doctors.diagnostic import DiagnosticPrinter
 from hscaffold.modules.lifecycle.lifecycle import LifecycleFlow
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
 from hscaffold.registry.exceptions.registry_errors import SERegistryError

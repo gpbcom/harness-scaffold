@@ -11,7 +11,7 @@ import pytest
 # First-party imports
 from hscaffold.models.fixed_commands.enums import FixedCommandStatus
 from hscaffold.orchestrator.exceptions import SEFixedCommandUnstartable
-from hscaffold.orchestrator.fixed_commands.factories.fixed_command_factory import FixedCommandFactory
+from hscaffold.orchestrator.fixed_commands.factories.factory import FixedCommandFactory
 from hscaffold.orchestrator.fixed_commands.fixed_command import FixedCommand
 
 

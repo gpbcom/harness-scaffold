@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!-- graphify sources sha256:923ea9488caa921e586fb73f3dd31d0cfa9bd26310955530b721b2106851d980 nodes:41 -->
+<!-- graphify sources sha256:beec80bf414dcbfe79456e5521fd2cc281ecb4648467b2acff63051687dd0c9c nodes:41 -->
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1432.8pt" height="1000.8pt" viewBox="0 0 1432.8 1000.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -824,12 +824,12 @@ z
    </g>
    <g id="text_31">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="529.842265" y="177.326337" transform="rotate(-0 529.842265 177.326337)">hscaffold_adapters_ai_ai_tool</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="529.842265" y="177.326337" transform="rotate(-0 529.842265 177.326337)">hscaffold_adapters_ai_gemini_outputs_output</text>
     </g>
    </g>
    <g id="text_32">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="787.283187" y="135.234351" transform="rotate(-0 787.283187 135.234351)">hscaffold_adapters_ai_gemini_outputs_output</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="787.283187" y="135.234351" transform="rotate(-0 787.283187 135.234351)">hscaffold_adapters_ai_tool</text>
     </g>
    </g>
    <g id="text_33">

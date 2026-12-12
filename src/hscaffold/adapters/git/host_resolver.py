@@ -5,7 +5,7 @@ from logging import Logger, getLogger
 from typing import Optional, Type
 
 # First-party imports
-from hscaffold.adapters.git.git_host import GitHostAdapter
+from hscaffold.adapters.git.host import GitHostAdapter
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.git_adapters.enums import GitCaller
 from hscaffold.models.registry.enums import RegistryKind

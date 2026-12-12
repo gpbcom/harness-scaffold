@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import ClassVar, Iterable, List, Optional, Sequence, Set
 
 # First-party imports
-from hscaffold.models.managed.drift.findings.drift_finding import DriftFinding
 from hscaffold.models.managed.drift.findings.enums import DriftState
-from hscaffold.models.managed.drift.reports.drift_report import DriftReport
+from hscaffold.models.managed.drift.findings.finding import DriftFinding
+from hscaffold.models.managed.drift.reports.report import DriftReport
 
 
 class ToolFolder:

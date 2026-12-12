@@ -13,18 +13,18 @@ from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.models.setup.summaries.enums import SummaryChoice, SummaryStep
 from hscaffold.models.setup.wizard_answers.wizard_answers import WizardAnswers
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
-from hscaffold.modules.setup.ai_tools.ai_tool_step import AiToolStep
+from hscaffold.modules.setup.ai_tools.step import AiToolStep
 from hscaffold.modules.setup.configurations.configuration import WizardConfiguration
 from hscaffold.modules.setup.confirmations.confirmation import SummaryConfirmation
 from hscaffold.modules.setup.generations.generation import SetupGeneration
-from hscaffold.modules.setup.git_hosts.git_host_step import GitHostStep
+from hscaffold.modules.setup.git_hosts.step import GitHostStep
 from hscaffold.modules.setup.interruptions.interruption import SetupInterruption
-from hscaffold.modules.setup.languages.language_step import LanguageStep
-from hscaffold.modules.setup.management_tools.management_tool_step import ManagementToolStep
-from hscaffold.modules.setup.modules.module_step import ModuleStep
+from hscaffold.modules.setup.languages.step import LanguageStep
+from hscaffold.modules.setup.management_tools.step import ManagementToolStep
+from hscaffold.modules.setup.modules.step import ModuleStep
 from hscaffold.modules.setup.pack_sets.pack_set import PackSet
 from hscaffold.modules.setup.previews.preview import SetupPreview
-from hscaffold.modules.setup.projects.project_step import ProjectStep
+from hscaffold.modules.setup.projects.step import ProjectStep
 from hscaffold.modules.setup.steps.step import WizardStep
 from hscaffold.modules.setup.wizards.wizard import SetupWizard
 from hscaffold.registry.registry import Registry

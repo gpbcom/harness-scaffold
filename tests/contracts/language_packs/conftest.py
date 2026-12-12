@@ -15,7 +15,7 @@ from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.registry.enums import RegistryKind
 from hscaffold.packs.language_pack import LanguagePack
 from hscaffold.registry.registry import Registry
-from tests.contracts.language_packs.fakes.fake_language_pack import FakeLanguagePack
+from tests.contracts.language_packs.fakes.language_pack import FakeLanguagePack
 from tests.registry.throw_away_package import ThrowAwayPackage
 
 

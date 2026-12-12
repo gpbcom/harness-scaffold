@@ -111,7 +111,7 @@ classDiagram
 
 ### The catalogue test
 
-[`test_exception_catalog.py`](../../../tests/exceptions/test_exception_catalog.py) walks every exception class of the
+[`test_catalog.py`](../../../tests/exceptions/test_catalog.py) walks every exception class of the
 package and checks that its name starts with `SE`, that it derives from `SEException`, that its `EXIT_CODE` is `1` or
 `2`, that its message is the cause and the action, one sentence per line, each ending with a full stop, that its
 `exit_code` is its `EXIT_CODE`, and that its `str` is its message.

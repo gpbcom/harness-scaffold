@@ -24,7 +24,7 @@
 - SEInvalidCheckResultException
 - SEInvalidSummaryFileGroupException
 - SummaryClash
-- SEInvalidWizardAnswersException
+- SEInvalidSummaryClashException
 
 ## God Nodes (most connected - your core abstractions)
 1. `SetupStep` - 26 edges
@@ -44,9 +44,9 @@
 - `WizardAnswers` --uses--> `LanguageChoice`  [INFERRED]
   wizard_answers/wizard_answers.py → language_choices/language_choice.py
 - `SetupSummary` --uses--> `SummaryClash`  [INFERRED]
-  summaries/summary.py → summaries/clashes/summary_clash.py
+  summaries/summary.py → summaries/clashes/clash.py
 - `SetupSummary` --uses--> `SummaryFileGroup`  [INFERRED]
-  summaries/summary.py → summaries/file_groups/summary_file_group.py
+  summaries/summary.py → summaries/file_groups/file_group.py
 - `CheckResult` --uses--> `CheckStatus`  [INFERRED]
   check_results/check_result.py → check_results/enums.py
 
@@ -57,7 +57,7 @@
 
 ### Community 5 - "hscaffold_exceptions"
 Cohesion: 0.12
-Nodes (8): SEInvalidLanguageChoiceException, SELanguageChoiceInvalidEntry, SELanguageChoiceInvalidId, SELanguageChoiceInvalidToolchain, SEInvalidSummaryClashException, SESummaryClashInvalidPath, SESummaryClashInvalidSources, SESummaryClashInvalidSteps
+Nodes (8): SEInvalidLanguageChoiceException, SELanguageChoiceInvalidEntry, SELanguageChoiceInvalidId, SELanguageChoiceInvalidToolchain, SEInvalidWizardAnswersException, SEWizardAnswersInvalidAiTools, SEWizardAnswersInvalidFromInterview, SEWizardAnswersInvalidLanguages
 
 ### Community 7 - "SetupStepState"
 Cohesion: 0.13
@@ -83,9 +83,9 @@ Nodes (5): SECheckResultInvalidDetail, SECheckResultInvalidName, SECheckResultIn
 Cohesion: 0.23
 Nodes (5): SEInvalidSummaryFileGroupException, SESummaryFileGroupInvalidKind, SESummaryFileGroupInvalidPaths, SESummaryFileGroupInvalidSource, SESummaryFileGroupInvalidStep
 
-### Community 15 - "SEInvalidWizardAnswersException"
+### Community 15 - "SEInvalidSummaryClashException"
 Cohesion: 0.27
-Nodes (4): SEInvalidWizardAnswersException, SEWizardAnswersInvalidAiTools, SEWizardAnswersInvalidFromInterview, SEWizardAnswersInvalidLanguages
+Nodes (4): SEInvalidSummaryClashException, SESummaryClashInvalidPath, SESummaryClashInvalidSources, SESummaryClashInvalidSteps
 
 ## Knowledge Gaps
 - **25 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!-- graphify sources sha256:5795fdc8b79a243e9695ec0fd0379f00657ecca91259e6c712d8ece8c22cfa48 nodes:204 -->
+<!-- graphify sources sha256:eb898e83008d5784b384d9dad54fc54d71523f11fa3edfb2a87653d0eb4a3a12 nodes:204 -->
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1432.8pt" height="1000.8pt" viewBox="0 0 1432.8 1000.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -4187,12 +4187,12 @@ z
    </g>
    <g id="text_114">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="960.380196" y="359.345801" transform="rotate(-0 960.380196 359.345801)">doctor_check.py</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="960.380196" y="359.443145" transform="rotate(-0 960.380196 359.443145)">check.py</text>
     </g>
    </g>
    <g id="text_115">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1053.873944" y="420.915178" transform="rotate(-0 1053.873944 420.915178)">doctor_diagnostic.py</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1053.873944" y="421.012522" transform="rotate(-0 1053.873944 421.012522)">diagnostic.py</text>
     </g>
    </g>
    <g id="text_116">
@@ -4592,7 +4592,7 @@ z
    </g>
    <g id="text_195">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1138.047356" y="388.526122" transform="rotate(-0 1138.047356 388.526122)">hscaffold_models_lifecycle_doctors_checks_doctor_check</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="1138.047356" y="388.526122" transform="rotate(-0 1138.047356 388.526122)">hscaffold_models_lifecycle_doctors_checks_check</text>
     </g>
    </g>
    <g id="text_196">

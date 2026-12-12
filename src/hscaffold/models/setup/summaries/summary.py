@@ -8,7 +8,7 @@ from typing import Dict, List
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 # First-party imports
-from hscaffold.models.setup.summaries.clashes.summary_clash import SummaryClash
+from hscaffold.models.setup.summaries.clashes.clash import SummaryClash
 from hscaffold.models.setup.summaries.exceptions import (
     SESetupSummaryInvalidAnswers,
     SESetupSummaryInvalidClashes,
@@ -17,7 +17,7 @@ from hscaffold.models.setup.summaries.exceptions import (
     SESetupSummaryInvalidSkipped,
     SESetupSummaryInvalidWarnings,
 )
-from hscaffold.models.setup.summaries.file_groups.summary_file_group import SummaryFileGroup
+from hscaffold.models.setup.summaries.file_groups.file_group import SummaryFileGroup
 
 
 class SetupSummary(BaseModel):

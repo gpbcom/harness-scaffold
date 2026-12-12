@@ -86,7 +86,7 @@ flowchart LR
 
 The steps, in the order they run:
 
-1. **Look up.** [`PmToolLookup.adapter`](pm_tool_lookup.py) reads ``project-management.tool`` from the configuration and
+1. **Look up.** [`PmToolLookup.adapter`](tool_lookup.py) reads ``project-management.tool`` from the configuration and
    asks the registry for the class of that name. The caller names no tool: a new adapter is found without a change to
    the command.
 2. **Check the contract.** The registry refuses a class whose ``INTERFACE_VERSION`` the engine does not speak, or that
@@ -149,7 +149,7 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/adapters/pm
 pm/
 ├── __init__.py             # The package of the adapters
 ├── project_tool.py         # ProjectToolAdapter: the interface of the 21 operations and the shared logic
-├── pm_tool_lookup.py       # PmToolLookup: the adapter of project-management.tool, found in the registry
+├── tool_lookup.py       # PmToolLookup: the adapter of project-management.tool, found in the registry
 ├── none/                   # The "no tool" adapter, entry point none
 ├── github_projects/        # GitHub Projects adapter (T4.09)
 ├── jira/                   # Jira adapter (T4.10)

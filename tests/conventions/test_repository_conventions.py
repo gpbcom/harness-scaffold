@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.conventions.catalog.convention_rule import ConventionRule
+from tests.conventions.catalog.rule import ConventionRule
 from tests.conventions.catalog.rule_catalog import RuleCatalog
 
 

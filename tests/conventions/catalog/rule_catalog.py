@@ -1,24 +1,26 @@
 from __future__ import annotations
 
+# Standard library imports
 from typing import List
 
-from tests.conventions.catalog.convention_rule import ConventionRule
+# First-party imports
+from tests.conventions.catalog.rule import ConventionRule
 from tests.conventions.scanners.annotations.any_object import AnyObjectScanner
 from tests.conventions.scanners.annotations.builtin_generic import BuiltinGenericScanner
 from tests.conventions.scanners.annotations.unannotated import UnannotatedScanner
 from tests.conventions.scanners.annotations.union import UnionScanner
 from tests.conventions.scanners.banners.async_order import AsyncOrderScanner
-from tests.conventions.scanners.banners.banner_name import BannerNameScanner
-from tests.conventions.scanners.banners.banner_order import BannerOrderScanner
-from tests.conventions.scanners.banners.banner_shape import BannerShapeScanner
 from tests.conventions.scanners.banners.internal_helper import InternalHelperScanner
+from tests.conventions.scanners.banners.name import BannerNameScanner
+from tests.conventions.scanners.banners.order import BannerOrderScanner
+from tests.conventions.scanners.banners.shape import BannerShapeScanner
 from tests.conventions.scanners.commands.argv import ArgvScanner
-from tests.conventions.scanners.commands.command_line_library import CommandLineLibraryScanner
-from tests.conventions.scanners.commands.command_logic import CommandLogicScanner
+from tests.conventions.scanners.commands.line_library import CommandLineLibraryScanner
+from tests.conventions.scanners.commands.logic import CommandLogicScanner
 from tests.conventions.scanners.docstrings.attribute_docstring import AttributeDocstringScanner
-from tests.conventions.scanners.docstrings.docstring_completeness import DocstringCompletenessScanner
-from tests.conventions.scanners.docstrings.docstring_section import DocstringSectionScanner
+from tests.conventions.scanners.docstrings.completeness import DocstringCompletenessScanner
 from tests.conventions.scanners.docstrings.missing_docstring import MissingDocstringScanner
+from tests.conventions.scanners.docstrings.section import DocstringSectionScanner
 from tests.conventions.scanners.entities.class_per_entity import ClassPerEntityScanner
 from tests.conventions.scanners.entities.sibling_folder import SiblingFolderScanner
 from tests.conventions.scanners.enumerations.enum_folder import EnumFolderScanner
@@ -26,23 +28,23 @@ from tests.conventions.scanners.enumerations.enum_order import EnumOrderScanner
 from tests.conventions.scanners.enumerations.enum_placement import EnumPlacementScanner
 from tests.conventions.scanners.enumerations.enum_tests import EnumTestScanner
 from tests.conventions.scanners.enumerations.enum_unique import EnumUniqueScanner
-from tests.conventions.scanners.exceptions.exception_export import ExceptionExportScanner
-from tests.conventions.scanners.exceptions.exception_name import ExceptionNameScanner
-from tests.conventions.scanners.exceptions.exception_shape import ExceptionShapeScanner
+from tests.conventions.scanners.exceptions.export import ExceptionExportScanner
+from tests.conventions.scanners.exceptions.name import ExceptionNameScanner
+from tests.conventions.scanners.exceptions.shape import ExceptionShapeScanner
 from tests.conventions.scanners.imports.future_import import FutureImportScanner
-from tests.conventions.scanners.imports.import_group import ImportGroupScanner
-from tests.conventions.scanners.imports.import_placement import ImportPlacementScanner
+from tests.conventions.scanners.imports.group import ImportGroupScanner
+from tests.conventions.scanners.imports.placement import ImportPlacementScanner
 from tests.conventions.scanners.layout.layer_import import LayerImportScanner
 from tests.conventions.scanners.layout.pack_adapter_import import PackAdapterImportScanner
 from tests.conventions.scanners.lifecycle.runnable import RunnableScanner
 from tests.conventions.scanners.lifecycle.runnable_factory import RunnableFactoryScanner
 from tests.conventions.scanners.lifecycle.task_node import TaskNodeScanner
-from tests.conventions.scanners.loggers.logger_passed import LoggerPassedScanner
+from tests.conventions.scanners.loggers.passed import LoggerPassedScanner
 from tests.conventions.scanners.logs.lazy_log import LazyLogScanner
 from tests.conventions.scanners.logs.logger_argument import LoggerArgumentScanner
 from tests.conventions.scanners.logs.raise_log import RaiseLogScanner
 from tests.conventions.scanners.logs.silent_function import SilentFunctionScanner
-from tests.conventions.scanners.messages.message_line import MessageLineScanner
+from tests.conventions.scanners.messages.line import MessageLineScanner
 from tests.conventions.scanners.names.kebab_file import KebabFileScanner
 from tests.conventions.scanners.names.kebab_value import KebabValueScanner
 from tests.conventions.scanners.names.unit_name import UnitNameScanner
@@ -67,7 +69,7 @@ class RuleCatalog:
             ConventionRule("one-class-per-file", ClassPerFileScanner, "pkg/two_classes.py"),
             ConventionRule("one-class-per-entity", ClassPerEntityScanner, "OrderReader, OrderWriter"),
             ConventionRule("files-per-folder", FolderLimitScanner, "src/hscaffold/crowded"),
-            ConventionRule("entity-folders", EntityFolderScanner, "config/profiles/connection.py"),
+            ConventionRule("entity-folders", EntityFolderScanner, "config/profiles/profile_connection.py"),
             ConventionRule("sibling-folders", SiblingFolderScanner, "src/hscaffold/managed: order_lines, orders"),
             ConventionRule("module-level-code", ModuleLevelScanner, "pkg/limit.py"),
             ConventionRule("no-classmethod", ClassmethodScanner, "pkg/factory.py"),

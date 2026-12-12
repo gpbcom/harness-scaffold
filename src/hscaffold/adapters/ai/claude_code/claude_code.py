@@ -9,8 +9,8 @@ from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapters.ai.ai_tool import AiToolAdapter
 from hscaffold.adapters.ai.claude_code.outputs.output import ClaudeCodeOutputReader
+from hscaffold.adapters.ai.tool import AiToolAdapter
 from hscaffold.models.agent_runs.enums import AgentTier, AgentTool
 from hscaffold.models.agent_runs.requests.request import AgentRequest
 from hscaffold.models.ai_adapters.enums import AdapterCapability, FileKind

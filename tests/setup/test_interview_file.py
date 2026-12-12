@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 # First-party imports
-from hscaffold.models.interview.topics.options.topic_option import TopicOption
+from hscaffold.models.interview.topics.options.option import TopicOption
 from hscaffold.modules.setup.exceptions import (
     SEInterviewFileInvalid,
     SEInterviewFileMissing,

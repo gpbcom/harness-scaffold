@@ -8,7 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 
 import pytest
 
-from hscaffold.models.config.rules.rules_config import RulesConfig
+from hscaffold.models.config.rules.config import RulesConfig
 from hscaffold.models.rules.enums import FindingKind
 from hscaffold.models.rules.reports.report import RuleReport
 from hscaffold.modules.rules.checks.check import RuleCheck

@@ -251,7 +251,7 @@ The exceptions are in
 
 ### 🧩 `ManagedFile`
 
-[`managed_files/managed_file.py`](managed_files/managed_file.py) holds `ManagedFile`, one file of a scope, without its
+[`managed_files/file.py`](managed_files/file.py) holds `ManagedFile`, one file of a scope, without its
 hash. Its fields are `path`, the path relative to the root, `tool`, the AI tool the file is made for, `kind`, a
 `ManagedFileKind`, `template`, the id of the template it is rendered from, and `override`, the project's own file that
 replaces the template, or nothing.
@@ -271,7 +271,7 @@ The kinds are listed in [`enums.py`](enums.py): `agent`, `ci`, `command`, `hook`
 
 ### 🧩 `ManifestEntry`
 
-[`manifests/entries/manifest_entry.py`](manifests/entries/manifest_entry.py) holds `ManifestEntry`, a `ManagedFile` with one
+[`manifests/entries/entry.py`](manifests/entries/entry.py) holds `ManifestEntry`, a `ManagedFile` with one
 more field, `hash`. The hash must be `sha256:` followed by sixty-four lowercase hexadecimal digits, the form
 `ContentDigest` writes, and any other value raises `SEManifestEntryInvalidHash`.
 
@@ -310,7 +310,7 @@ The enums are in [`overrides/enums.py`](overrides/enums.py). `OverrideMode` hold
 
 ### 🧩 `OverrideReport`
 
-[`overrides/override_report.py`](overrides/override_report.py) holds `OverrideReport`, the outcome of merging the
+[`overrides/report.py`](overrides/report.py) holds `OverrideReport`, the outcome of merging the
 overrides of one generation.
 
 | Field | Rule | Exception when refused |
@@ -353,7 +353,7 @@ the invalid folders. The model validates and raises, and never logs
 
 ### 🧩 `DriftFinding`
 
-[`drift/findings/drift_finding.py`](drift/findings/drift_finding.py) holds `DriftFinding`, one managed file that failed
+[`drift/findings/finding.py`](drift/findings/finding.py) holds `DriftFinding`, one managed file that failed
 the drift check. Its state is a `DriftState` from [`drift/findings/enums.py`](drift/findings/enums.py): `drifted` when
 the file differs from the manifest, `missing` when it is listed but absent, and `unreadable` when the system cannot read
 it.
@@ -369,7 +369,7 @@ with `SEInvalidDriftFindingException` as their base.
 
 ### 🧩 `DriftReport`
 
-[`drift/reports/drift_report.py`](drift/reports/drift_report.py) holds `DriftReport`, the verdict of one drift check of
+[`drift/reports/report.py`](drift/reports/report.py) holds `DriftReport`, the verdict of one drift check of
 one scope. Its one field, `findings`, is a list of `DriftFinding` that defaults to empty, and it is sorted by path when
 it is built.
 
@@ -395,7 +395,7 @@ give: `skip`, `write` and `other`.
 
 ### 🧩 `SafetyScanFinding`
 
-[`safety_scans/findings/safety_scan_finding.py`](safety_scans/findings/safety_scan_finding.py) holds one thing in a
+[`safety_scans/findings/finding.py`](safety_scans/findings/finding.py) holds one thing in a
 skill or a hook that looks fishy, before the file is written. Its `location` property joins the path and the line.
 
 | Field | Rule | Exception when refused |
@@ -411,7 +411,7 @@ The exceptions are in [`safety_scans/findings/exceptions/`](safety_scans/finding
 
 ### 🧩 `SafetyScanPattern`
 
-[`safety_scans/patterns/safety_scan_pattern.py`](safety_scans/patterns/safety_scan_pattern.py) holds one line pattern
+[`safety_scans/patterns/pattern.py`](safety_scans/patterns/pattern.py) holds one line pattern
 of the catalogue. Its `matches` method searches the pattern in one line.
 
 | Field | Rule | Exception when refused |
@@ -426,7 +426,7 @@ The exceptions are in [`safety_scans/patterns/exceptions/`](safety_scans/pattern
 
 ### 🧩 `SafetyScanQuestion`
 
-[`safety_scans/questions/safety_scan_question.py`](safety_scans/questions/safety_scan_question.py) holds the question
+[`safety_scans/questions/question.py`](safety_scans/questions/question.py) holds the question
 asked about one finding. Its `recommended` property is the first option.
 
 | Field | Rule | Exception when refused |
@@ -466,13 +466,13 @@ managed/
 │   ├── rendered_file.py              # Text, template id and template version, with their validators
 │   └── exceptions/                   # SEInvalidRenderedFileException and its field errors
 ├── managed_files/                    # ManagedFile, one file the tool generates
-│   ├── managed_file.py               # Path, tool, kind, template and override, with their validators
+│   ├── file.py                       # Path, tool, kind, template and override, with their validators
 │   └── exceptions/                   # SEInvalidManagedFileException and its field errors
 ├── manifests/                        # Manifest and ManifestEntry, the managed files of one scope
 │   ├── manifest.py                   # Version, engine version, scope, root and files, with their validators
 │   ├── exceptions/                   # SEInvalidManifestException and its field errors
 │   └── entries/                      # ManifestEntry, a managed file with its hash
-│       ├── manifest_entry.py         # The hash, checked against the sha256 form
+│       ├── entry.py                  # The hash, checked against the sha256 form
 │       └── exceptions/               # SEInvalidManifestEntryException and SEManifestEntryInvalidHash
 ├── pack_ownerships/                  # PackOwnership, the folders one language pack owns
 │   ├── pack_ownership.py             # Pack and folders, with their validators, owns and overlaps
@@ -480,26 +480,26 @@ managed/
 ├── overrides/                        # Override and OverrideReport, the overrides of a generation
 │   ├── enums.py                      # OverrideFormat and OverrideMode
 │   ├── override.py                   # Path, mode and content of one override, with their validators
-│   ├── override_report.py            # Merged, applied, skipped and orphans, with their validators
+│   ├── report.py                     # Merged, applied, skipped and orphans, with their validators
 │   └── exceptions/                   # SEInvalidOverrideException and SEInvalidOverrideReportException, with their field errors
 ├── safety_scans/                     # SafetyScanFinding, SafetyScanPattern and SafetyScanQuestion, the safety scan
 │   ├── enums.py                      # SafetyScanKind and SafetyScanAnswer
 │   ├── findings/                     # SafetyScanFinding, one thing that looks fishy
-│   │   ├── safety_scan_finding.py    # Path, line, kind, check and what, with their validators
+│   │   ├── finding.py                # Path, line, kind, check and what, with their validators
 │   │   └── exceptions/               # SEInvalidSafetyScanFindingException and its field errors
 │   ├── patterns/                     # SafetyScanPattern, one line pattern of the catalogue
-│   │   ├── safety_scan_pattern.py    # Name, kind, pattern and what, with their validators and matches
+│   │   ├── pattern.py                # Name, kind, pattern and what, with their validators and matches
 │   │   └── exceptions/               # SEInvalidSafetyScanPatternException and its field errors
 │   └── questions/                    # SafetyScanQuestion, the question asked about a finding
-│       ├── safety_scan_question.py   # Finding and options, with their validators and recommended
+│       ├── question.py               # Finding and options, with their validators and recommended
 │       └── exceptions/               # SEInvalidSafetyScanQuestionException and its field errors
 └── drift/                            # DriftFinding and DriftReport, the findings and the verdict of a drift check
     ├── findings/                     # DriftFinding, one managed file that failed the drift check
     │   ├── enums.py                  # DriftState: drifted, missing or unreadable
-    │   ├── drift_finding.py          # Path, state and detail, with their validators
+    │   ├── finding.py                # Path, state and detail, with their validators
     │   └── exceptions/               # SEInvalidDriftFindingException and its field errors
     └── reports/                      # DriftReport, the verdict of one drift check
-        ├── drift_report.py           # Findings sorted by path, is_clean and exit_code
+        ├── report.py                 # Findings sorted by path, is_clean and exit_code
         └── exceptions/               # SEInvalidDriftReportException and its field errors
 ```
 

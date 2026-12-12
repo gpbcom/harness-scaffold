@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 # First-party imports
-from hscaffold.managed.overrides.merges.override_merge import OverrideMerge
+from hscaffold.managed.overrides.merges.merge import OverrideMerge
 
 
 @pytest.fixture

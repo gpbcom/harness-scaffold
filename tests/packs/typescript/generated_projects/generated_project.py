@@ -8,7 +8,7 @@ from typing import List, Sequence
 from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.managed.templates.template import Template
-from hscaffold.packs.typescript.typescript_pack import TypeScriptPack
+from hscaffold.packs.typescript.pack import TypeScriptPack
 
 
 class GeneratedProject:

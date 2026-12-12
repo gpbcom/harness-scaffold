@@ -16,7 +16,7 @@ from hscaffold.modules.setup.sequences.exceptions import (
     SESetupSequenceStepFailed,
 )
 from hscaffold.modules.setup.sequences.sequence import SetupSequence
-from hscaffold.modules.setup.states.state_file import SetupStateFile
+from hscaffold.modules.setup.states.file import SetupStateFile
 from tests.setup.helpers import setup_steps, tree, write_config
 from tests.setup.scripted_runner import ScriptedStepRunner
 from tests.setup.sequences.state_reading_runner import StateReadingRunner

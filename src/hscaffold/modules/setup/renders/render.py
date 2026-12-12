@@ -10,14 +10,14 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 import yaml
 
 # First-party imports
-from hscaffold.adapters.ai.ai_tool import AiToolAdapter
-from hscaffold.managed.overrides.override_folder import OverrideFolder
+from hscaffold.adapters.ai.tool import AiToolAdapter
+from hscaffold.managed.overrides.folder import OverrideFolder
 from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.language_packs.skeleton_files.skeleton_file import SkeletonFile
 from hscaffold.models.managed.enums import ManagedFileKind
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 from hscaffold.models.managed.templates.template import Template
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
 from hscaffold.packs.language_pack import LanguagePack

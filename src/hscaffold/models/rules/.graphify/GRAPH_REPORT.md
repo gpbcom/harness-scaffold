@@ -40,7 +40,7 @@
 - `Enforcer` --uses--> `EnforcerKind`  [INFERRED]
   enforcers/enforcer.py → enums.py
 - `GapChange` --uses--> `RuleEntry`  [INFERRED]
-  gaps/gap_change.py → entries/entry.py
+  gaps/change.py → entries/entry.py
 - `EnforcementRegistry` --uses--> `RuleEntry`  [INFERRED]
   registries/registry.py → entries/entry.py
 - `RuleReport` --uses--> `RuleEntry`  [INFERRED]

@@ -6,17 +6,17 @@ from pathlib import Path
 from typing import List, Optional, Set
 
 # First-party imports
-from hscaffold.models.config.rules.rules_config import RulesConfig
+from hscaffold.models.config.rules.config import RulesConfig
 from hscaffold.models.rules.entries.entry import RuleEntry
 from hscaffold.models.rules.enums import FindingKind
 from hscaffold.models.rules.findings.finding import RuleFinding
 from hscaffold.models.rules.registries.registry import EnforcementRegistry
 from hscaffold.models.rules.reports.report import RuleReport
 from hscaffold.modules.rules.exceptions import SERuleUnknownError
-from hscaffold.modules.rules.indexes.index_file import RuleIndexFile
-from hscaffold.modules.rules.indexes.index_page_file import RulePageFile
-from hscaffold.modules.rules.registries.registry_file import EnforcementRegistryFile
-from hscaffold.modules.rules.rule_text import RuleText
+from hscaffold.modules.rules.indexes.file import RuleIndexFile
+from hscaffold.modules.rules.indexes.page_file import RulePageFile
+from hscaffold.modules.rules.registries.file import EnforcementRegistryFile
+from hscaffold.modules.rules.text import RuleText
 
 
 class RuleCheck:

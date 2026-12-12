@@ -9,8 +9,8 @@ import pytest
 
 # First-party imports
 from hscaffold.adapters.pm.project_tool import ProjectToolAdapter
+from hscaffold.models.config.project_management.config import ProjectManagementConfig
 from hscaffold.models.config.project_management.enums import ProjectManagementTool
-from hscaffold.models.config.project_management.project_management_config import ProjectManagementConfig
 from hscaffold.models.pm_adapters.column_mappings.column_mapping import ColumnMapping
 from hscaffold.models.pm_adapters.degradations.degradation import Degradation
 from hscaffold.models.pm_adapters.descriptions.description import ToolDescription

@@ -7,7 +7,7 @@ import pytest
 
 from hscaffold.config.harness_config_file import HarnessConfigFile
 from hscaffold.managed.exceptions import SETemplateNotFound, SETemplateVariableMissing
-from hscaffold.managed.overrides.override_folder import OverrideFolder
+from hscaffold.managed.overrides.folder import OverrideFolder
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.managed.enums import ManagedFileKind

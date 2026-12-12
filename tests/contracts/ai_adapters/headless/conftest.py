@@ -9,11 +9,11 @@ from typing import Dict, Type
 import pytest
 
 # First-party imports
-from hscaffold.adapters.ai.ai_tool import AiToolAdapter
 from hscaffold.adapters.ai.claude_code.claude_code import ClaudeCodeAdapter
 from hscaffold.adapters.ai.codex.codex import CodexAdapter
 from hscaffold.adapters.ai.cursor.cursor import CursorAdapter
 from hscaffold.adapters.ai.gemini.gemini import GeminiAdapter
+from hscaffold.adapters.ai.tool import AiToolAdapter
 from tests.contracts.ai_adapters.headless.stand_in_tool import StandInTool
 
 

@@ -36,7 +36,7 @@
 Gemini CLI is the third AI coding tool of the first release ([D7](../../../../../docs/specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)).
 This folder is the adapter that lets the engine install the harness for it and run its agents headless. It implements
 the interface of AI coding tool adapters, [I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
-through the base class [`AiToolAdapter`](../ai_tool.py), which is described in the [`ai/` README](../README.md).
+through the base class [`AiToolAdapter`](../tool.py), which is described in the [`ai/` README](../README.md).
 
 | Delivers | Specification |
 | --- | --- |
@@ -108,7 +108,7 @@ flowchart LR
 3. **The templates are read in place.** `TEMPLATES` names the template id, the file and the repository-only flag of each
    file, in the order of [`templates/`](templates/), at version `TEMPLATE_VERSION`. [`templates/templates.yaml`](templates/templates.yaml)
    mirrors `TEMPLATES` row for row: no engine code reads it yet. The tests of
-   [`test_template_catalog.py`](../../../../../tests/adapters/ai/gemini/templates/test_template_catalog.py) check that the
+   [`test_catalog.py`](../../../../../tests/adapters/ai/gemini/templates/test_catalog.py) check that the
    two agree, and that every file the catalogue names exists.
 4. **The model of each tier is fixed.** `TIER_MODELS` maps the strong tier to `gemini-2.5-pro`, the mid tier to
    `gemini-2.5-flash` and the light tier to `gemini-2.5-flash-lite`. The base class's `_tier_models()` returns a copy.

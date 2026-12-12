@@ -4,8 +4,8 @@ import typer
 from typer.testing import CliRunner
 
 from hscaffold.commands.hscaffold import HscaffoldCommand
+from hscaffold.commands.specs.init import SpecInitCommand
 from hscaffold.commands.specs.spec import SpecCommand
-from hscaffold.commands.specs.spec_init import SpecInitCommand
 
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
 

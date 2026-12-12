@@ -11,8 +11,8 @@ from typing import List, Tuple
 import pytest
 
 from hscaffold.commands.interviews.interview import InterviewCommand
-from hscaffold.modules.setup.interviews.answers.interview_answer_recorder import AnswerRecorder
-from hscaffold.modules.setup.interviews.records.interview_record_file import InterviewRecordFile
+from hscaffold.modules.setup.interviews.answers.recorder import AnswerRecorder
+from hscaffold.modules.setup.interviews.records.file import InterviewRecordFile
 from tests.setup.interviews.sample_source import SampleQuestionSource
 
 

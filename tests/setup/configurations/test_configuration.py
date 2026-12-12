@@ -8,14 +8,14 @@ from typing import List, Optional
 import pytest
 
 # First-party imports
-from hscaffold.models.config.ai_tools.ai_tool_config import AiToolConfig
+from hscaffold.models.config.ai_tools.config import AiToolConfig
 from hscaffold.models.config.ai_tools.enums import AiToolId, AiToolScope
+from hscaffold.models.config.git.config import GitConfig
 from hscaffold.models.config.git.enums import GitHost
-from hscaffold.models.config.git.git_config import GitConfig
-from hscaffold.models.config.modules.modules_config import ModulesConfig
-from hscaffold.models.config.project.project_config import ProjectConfig
+from hscaffold.models.config.modules.config import ModulesConfig
+from hscaffold.models.config.project.config import ProjectConfig
+from hscaffold.models.config.project_management.config import ProjectManagementConfig
 from hscaffold.models.config.project_management.enums import ProjectManagementTool
-from hscaffold.models.config.project_management.project_management_config import ProjectManagementConfig
 from hscaffold.models.setup.language_choices.language_choice import LanguageChoice
 from hscaffold.models.setup.wizard_answers.wizard_answers import WizardAnswers
 from hscaffold.modules.setup.configurations.configuration import WizardConfiguration

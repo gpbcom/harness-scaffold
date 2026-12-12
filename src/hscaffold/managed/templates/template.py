@@ -15,7 +15,7 @@ from hscaffold.managed.exceptions import (
     SETemplateVariableInvalid,
     SETemplateVariableMissing,
 )
-from hscaffold.managed.texts.text_file import TextFile
+from hscaffold.managed.texts.file import TextFile
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.managed.rendered_files.rendered_file import RenderedFile
 from hscaffold.models.managed.templates.template import Template

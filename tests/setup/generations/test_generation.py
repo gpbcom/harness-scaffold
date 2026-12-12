@@ -11,7 +11,7 @@ import pytest
 from hscaffold.config.exceptions import SEHarnessFileMissing
 from hscaffold.config.harness_config_file import HarnessConfigFile
 from hscaffold.exceptions.enums import ExitCode
-from hscaffold.managed.overrides.override_folder import OverrideFolder
+from hscaffold.managed.overrides.folder import OverrideFolder
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.models.setup.steps.enums import SetupStepState
@@ -21,7 +21,7 @@ from hscaffold.modules.setup.pack_sets.pack_set import PackSet
 from hscaffold.modules.setup.performers.performer import StepPerformer
 from hscaffold.modules.setup.plans.plan import SetupPlan
 from hscaffold.modules.setup.sequences.exceptions import SESetupSequenceStepFailed
-from hscaffold.modules.setup.states.state_file import SetupStateFile
+from hscaffold.modules.setup.states.file import SetupStateFile
 from hscaffold.terminal.consoles.console import TerminalConsole
 from hscaffold.terminal.modes.mode import ModeProbe
 from hscaffold.terminal.progress.progress import ProgressTracker

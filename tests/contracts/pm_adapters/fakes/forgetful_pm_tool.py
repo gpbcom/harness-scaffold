@@ -8,7 +8,7 @@ from hscaffold.models.pm_adapters.board_items.board_item import BoardItem
 from hscaffold.models.pm_adapters.degradations.degradation import Degradation
 from hscaffold.models.pm_adapters.enums import BoardItemKind, TicketState
 from hscaffold.models.pm_adapters.tool_accounts.tool_account import ToolAccount
-from tests.contracts.pm_adapters.fakes.fake_pm_tool import FakePmToolAdapter
+from tests.contracts.pm_adapters.fakes.pm_tool import FakePmToolAdapter
 
 
 class ForgetfulPmToolAdapter(FakePmToolAdapter):

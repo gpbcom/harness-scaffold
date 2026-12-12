@@ -10,7 +10,7 @@ from hscaffold.managed.generations.generation import Generation
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.models.managed.enums import ManagedFileKind
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 from hscaffold.modules.setup.verifications.exceptions import SESetupVerificationProblems
 from hscaffold.modules.setup.verifications.verification import SetupVerification
 

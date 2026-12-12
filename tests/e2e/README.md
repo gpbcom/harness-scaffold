@@ -72,10 +72,10 @@ in a terminal:
 
 | File | Criteria | What it checks |
 | --- | --- | --- |
-| `test_init_setup.py` | UC-F1-01 and UC-F1-06, criterion 3 | The screens come in order, and `harness.yaml` is saved, loads and leaves the state file gone |
-| `test_init_refusals.py` | UC-F1-06, criterion 2 | Answering no at the summary writes nothing and exits 0; Ctrl+C at the summary exits 130 and writes nothing |
-| `test_init_resume.py` | UC-F1-09, criteria 1, 2 and 5 | A killed setup is resumed before any question and gives the files of an uninterrupted run; a finished setup is refused |
-| `test_init_replay.py` | FL-F1-02 | The saved `harness.yaml`, replayed in another folder with `--config`, gives the same files |
+| `test_setup.py` | UC-F1-01 and UC-F1-06, criterion 3 | The screens come in order, and `harness.yaml` is saved, loads and leaves the state file gone |
+| `test_refusals.py` | UC-F1-06, criterion 2 | Answering no at the summary writes nothing and exits 0; Ctrl+C at the summary exits 130 and writes nothing |
+| `test_resume.py` | UC-F1-09, criteria 1, 2 and 5 | A killed setup is resumed before any question and gives the files of an uninterrupted run; a finished setup is refused |
+| `test_replay.py` | FL-F1-02 | The saved `harness.yaml`, replayed in another folder with `--config`, gives the same files |
 
 ### The generation
 
@@ -253,17 +253,17 @@ flowchart TD
     keys --> wizard[SetupWizard: skips the keys, marks them from the interview]
 ```
 
-1. **Record the answers.** [`AnswerRecorder`](../../src/hscaffold/modules/setup/interviews/answers/interview_answer_recorder.py)
+1. **Record the answers.** [`AnswerRecorder`](../../src/hscaffold/modules/setup/interviews/answers/recorder.py)
    begins the record with the topics of the question source, then chooses, or leaves open, the answers of the test.
 2. **Read the report.** The two `--report` tests run the `hscaffold` script with `interview --report`, in the project, and
    read its exit code and its output, which are compared with the rules above.
-3. **Resume.** [`InterviewResume`](../../src/hscaffold/modules/setup/interviews/resumes/interview_resume.py) returns the next
+3. **Resume.** [`InterviewResume`](../../src/hscaffold/modules/setup/interviews/resumes/resume.py) returns the next
    unanswered question of the record, and the test checks that the stray `.INTERVIEW.md.killed.tmp` of a killed run changes
    nothing.
-4. **Revisit.** [`InterviewRevisit`](../../src/hscaffold/modules/setup/interviews/revisits/interview_revisit.py) saves a new answer
+4. **Revisit.** [`InterviewRevisit`](../../src/hscaffold/modules/setup/interviews/revisits/revisit.py) saves a new answer
    for a confirmed topic, keeps the old one in its history, and sends the record back to review.
-5. **Carry the keys.** [`InterviewKeyCarrier`](../../src/hscaffold/modules/setup/interviews/keys/interview_key_carrier.py)
-   writes the answers that set `harness.yaml`, and [`InterviewAnswers`](../../src/hscaffold/modules/setup/interviews/interview_answers.py)
+5. **Carry the keys.** [`InterviewKeyCarrier`](../../src/hscaffold/modules/setup/interviews/keys/carrier.py)
+   writes the answers that set `harness.yaml`, and [`InterviewAnswers`](../../src/hscaffold/modules/setup/interviews/answers/answers.py)
    records where they came from, so that [`SetupWizard`](../../src/hscaffold/modules/setup/wizards/wizard.py) does not ask them again.
 
 The temporary folders are the ones of pytest, under its own `tmp_path`, and the interview tests use a home folder beside the project.
@@ -288,21 +288,21 @@ e2e/
 ├── README.md                 # This page
 ├── replays/                  # The replay of a harness.yaml through the hscaffold script
 │   ├── conftest.py           # The run, write_harness, harness_data and tree_of fixtures
-│   ├── test_replay_outcomes.py # TestReplayOutcomes: the bytes, the toolchain, the plain output and the second run
-│   └── test_replay_refusals.py # TestReplayRefusals: the refusals, the token and the project folder
+│   ├── test_outcomes.py      # TestReplayOutcomes: the bytes, the toolchain, the plain output and the second run
+│   └── test_refusals.py      # TestReplayRefusals: the refusals, the token and the project folder
 ├── inits/                    # hscaffold init under a pseudo-terminal, from the screens to the resume
 │   ├── conftest.py           # The starter, the wizard answers and the skip rules
 │   ├── terminal_session.py   # TerminalSession: the child process on a pseudo-terminal
-│   ├── test_init_setup.py    # TestInitSetup: the screens in order and the saved harness.yaml
-│   ├── test_init_refusals.py # TestInitRefusals: no at the summary and Ctrl+C
-│   ├── test_init_resume.py   # TestInitResume: the killed setup and the finished one
-│   └── test_init_replay.py   # TestInitReplay: the replay of harness.yaml with --config
+│   ├── test_setup.py         # TestInitSetup: the screens in order and the saved harness.yaml
+│   ├── test_refusals.py      # TestInitRefusals: no at the summary and Ctrl+C
+│   ├── test_resume.py        # TestInitResume: the killed setup and the finished one
+│   └── test_replay.py        # TestInitReplay: the replay of harness.yaml with --config
 ├── generations/              # The generation of a project, checked end to end
 │   ├── helpers.py            # write_config, roots, generate, run_command, require, tree
 │   ├── test_outcomes.py      # TestOutcomes: the plain output, the failures, the skips and the determinism
 │   └── test_toolchains.py    # TestToolchains: the toolchain commands, doctor, the manifest and the credentials
 └── interviews/               # The interview flow of F11, checked on its record
-    └── test_interview_flow.py # TestInterviewFlow: the report, the resume, the revisit and the scripted keys
+    └── test_flow.py          # TestInterviewFlow: the report, the resume, the revisit and the scripted keys
 ```
 
 ## 🚀 Usage
@@ -324,12 +324,12 @@ The folder is itself the test suite: its tests are the checks above. CI runs the
 are installed. Run one file at a time while developing:
 
 ```bash
-uv run pytest tests/e2e/inits/test_init_setup.py -n 2
-uv run pytest tests/e2e/inits/test_init_refusals.py -n 2
-uv run pytest tests/e2e/inits/test_init_resume.py -n 2
-uv run pytest tests/e2e/inits/test_init_replay.py -n 2
-uv run pytest tests/e2e/replays/test_replay_outcomes.py -n 2
-uv run pytest tests/e2e/replays/test_replay_refusals.py -n 2
+uv run pytest tests/e2e/inits/test_setup.py -n 2
+uv run pytest tests/e2e/inits/test_refusals.py -n 2
+uv run pytest tests/e2e/inits/test_resume.py -n 2
+uv run pytest tests/e2e/inits/test_replay.py -n 2
+uv run pytest tests/e2e/replays/test_outcomes.py -n 2
+uv run pytest tests/e2e/replays/test_refusals.py -n 2
 uv run pytest tests/e2e/generations/test_outcomes.py -n 2
 uv run pytest tests/e2e/generations/test_toolchains.py -n 2
 uv run pytest tests/e2e/interviews -n 2

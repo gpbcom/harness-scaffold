@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from hscaffold.runnables.factories.runnable_factory import RunnableFactory
+from hscaffold.runnables.factories.factory import RunnableFactory
 from tests.runnables.recording_runnable import RecordingRunnable
 
 

@@ -5,12 +5,12 @@ from logging import Logger, getLogger
 from typing import ClassVar, List, Optional, Sequence, Tuple
 
 # First-party imports
-from hscaffold.managed.scans.scan_pattern_file import ScanPatternFile
-from hscaffold.managed.texts.text_file import TextFile
+from hscaffold.managed.scans.pattern_file import ScanPatternFile
+from hscaffold.managed.texts.file import TextFile
 from hscaffold.models.managed.enums import ManagedFileKind
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
-from hscaffold.models.managed.safety_scans.findings.safety_scan_finding import SafetyScanFinding
-from hscaffold.models.managed.safety_scans.patterns.safety_scan_pattern import SafetyScanPattern
+from hscaffold.models.managed.managed_files.file import ManagedFile
+from hscaffold.models.managed.safety_scans.findings.finding import SafetyScanFinding
+from hscaffold.models.managed.safety_scans.patterns.pattern import SafetyScanPattern
 
 
 class SafetyScan:

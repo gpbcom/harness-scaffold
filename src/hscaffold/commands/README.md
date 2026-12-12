@@ -184,7 +184,7 @@ flowchart LR
    A non-interactive run that needs an answer exits with `1` (UC-F3-01 A4, UC-F3-06 A4), and follows [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
 13. **The spec group.** [`SpecCommand`](specs/spec.py) is not a `LifecycleCommand`: it holds no logic, and its method
    `add_to` builds a Typer group named `spec` with its help, registers `SpecInitCommand` in it, and adds the group to the
-   application ([`spec.py`](specs/spec.py)). Its one sub-command, `init`, is [`SpecInitCommand`](specs/spec_init.py),
+   application ([`spec.py`](specs/spec.py)). Its one sub-command, `init`, is [`SpecInitCommand`](specs/init.py),
    which takes the option `--folder PATH` (`docs/specs` when omitted) and the option `--yes`, which writes without asking.
    Its method `init` calls `SpecFolder` in [`modules/specs/folders/`](../modules/specs/folders/folder.py) with the
    project roots, the version, the folder and the `--yes` flag, then `_leave()` ends the command with the code it returns.
@@ -243,10 +243,10 @@ flowchart LR
 11. **The rule group.** [`RuleCommand`](rules/rule.py) subclasses `LifecycleCommand` and registers a Typer group named
    `rule`, with three sub-commands, each given one method of the class:
    - `new TITLE`, with `--statement`, `--why`, `--check` and `--non-interactive`, calls `RuleCreation` of
-     [`modules/rules/indexes/`](../modules/rules/indexes/index_creation.py) (UC-F7-01);
+     [`modules/rules/indexes/`](../modules/rules/indexes/creation.py) (UC-F7-01);
    - `enforce ID`, with `--kind`, `--path`, `--what` and `--remove`, calls `RuleEnforcement` of
-     [`modules/rules/registries/`](../modules/rules/registries/registry_enforcement.py) (UC-F7-02);
-   - `check`, with `--only ID`, calls `RuleCheckFlow` of [`modules/rules/checks/`](../modules/rules/checks/check_flow.py),
+     [`modules/rules/registries/`](../modules/rules/registries/enforcement.py) (UC-F7-02);
+   - `check`, with `--only ID`, calls `RuleCheckFlow` of [`modules/rules/checks/`](../modules/rules/checks/flow.py),
      which prints the report of [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md).
 
    Each method passes the project root (`_roots().project`) to its module and ends with `_leave()`, which logs the
@@ -293,7 +293,7 @@ src/hscaffold/commands/
 ├── specs/                     # The spec group, in its own folder
 │   ├── __init__.py            # Makes the folder a package
 │   ├── spec.py                # SpecCommand: the spec group, which registers its sub-commands on the application
-│   └── spec_init.py           # SpecInitCommand: the spec init sub-command, with --folder and --yes
+│   └── init.py                # SpecInitCommand: the spec init sub-command, with --folder and --yes
 └── .graphify/                 # The code graph of this folder, drawn by readmes.py
 ```
 

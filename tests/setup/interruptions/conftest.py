@@ -13,7 +13,7 @@ from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
 from hscaffold.modules.setup.pack_sets.pack_set import PackSet
 from hscaffold.modules.setup.plans.plan import SetupPlan
 from hscaffold.modules.setup.sequences.sequence import SetupSequence
-from hscaffold.modules.setup.states.state_file import SetupStateFile
+from hscaffold.modules.setup.states.file import SetupStateFile
 from tests.setup.interruptions.stand_in_runner import StandInRunner
 
 needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="Git is not installed")

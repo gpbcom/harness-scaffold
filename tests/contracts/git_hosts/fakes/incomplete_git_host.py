@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 # First-party imports
-from hscaffold.adapters.git.git_host import GitHostAdapter
-from tests.contracts.git_hosts.fakes.fake_git_host import FakeGitHost
+from hscaffold.adapters.git.host import GitHostAdapter
+from tests.contracts.git_hosts.fakes.git_host import FakeGitHost
 
 
 class IncompleteGitHost:

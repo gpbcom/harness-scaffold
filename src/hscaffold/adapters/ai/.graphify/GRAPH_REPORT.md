@@ -5,20 +5,21 @@
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 348 nodes · 481 edges · 32 communities (4 shown, 28 thin omitted)
+- 348 nodes · 481 edges · 32 communities (3 shown, 29 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - AiToolAdapter
+- tool.py
 - ClaudeCodeAdapter
 - AgentOutputReader
 - CodexAdapter
 - ClaudeCodeOutputReader
-- CursorAdapter
-- JsonEnvelopeReader
 - CodexOutputReader
+- CursorAdapter
 - AntigravityAdapter
+- JsonEnvelopeReader
 - GeminiAdapter
 - AntigravityRuleCheck
 - CursorOutputReader
@@ -46,18 +47,14 @@
 - `CursorOutputReader` --inherits--> `AgentOutputReader`  [EXTRACTED]
   cursor/outputs/output.py → agent_output.py
 - `AntigravityAdapter` --inherits--> `AiToolAdapter`  [EXTRACTED]
-  antigravity/antigravity.py → ai_tool.py
+  antigravity/antigravity.py → tool.py
 - `ClaudeCodeAdapter` --inherits--> `AiToolAdapter`  [EXTRACTED]
-  claude_code/claude_code.py → ai_tool.py
+  claude_code/claude_code.py → tool.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (32 total, 28 thin omitted)
-
-### Community 8 - "JsonEnvelopeReader"
-Cohesion: 0.16
-Nodes (3): AntigravityOutputReader, GeminiOutputReader, JsonEnvelopeReader
+## Communities (32 total, 29 thin omitted)
 
 ### Community 15 - "templates"
 Cohesion: 0.22
@@ -72,20 +69,20 @@ Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
 ## Knowledge Gaps
-- **28 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **29 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AiToolAdapter` connect `AiToolAdapter` to `ai_tool.py`, `ClaudeCodeAdapter`, `.headless_command`, `CodexAdapter`, `CursorAdapter`, `AntigravityAdapter`, `GeminiAdapter`, `._lacks_of`?**
+- **Why does `AiToolAdapter` connect `AiToolAdapter` to `tool.py`, `ClaudeCodeAdapter`, `.headless_command`, `CodexAdapter`, `CursorAdapter`, `AntigravityAdapter`, `GeminiAdapter`, `._lacks_of`?**
   _High betweenness centrality (0.429) - this node is a cross-community bridge._
 - **Should `AiToolAdapter` be split into smaller, more focused modules?**
   _Cohesion score 0.06462585034013606 - nodes in this community are weakly interconnected._
-- **Why does `AgentOutputReader` connect `AgentOutputReader` to `ai_tool.py`, `ClaudeCodeOutputReader`, `JsonEnvelopeReader`, `CodexOutputReader`, `CursorOutputReader`?**
+- **Why does `AgentOutputReader` connect `AgentOutputReader` to `tool.py`, `ClaudeCodeOutputReader`, `CodexOutputReader`, `JsonEnvelopeReader`, `CursorOutputReader`?**
   _High betweenness centrality (0.145) - this node is a cross-community bridge._
-- **Should `ai_tool.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.09565217391304348 - nodes in this community are weakly interconnected._
-- **Why does `ClaudeCodeAdapter` connect `ClaudeCodeAdapter` to `AiToolAdapter`, `ai_tool.py`?**
+- **Should `tool.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.09371980676328502 - nodes in this community are weakly interconnected._
+- **Why does `ClaudeCodeAdapter` connect `ClaudeCodeAdapter` to `AiToolAdapter`, `tool.py`?**
   _High betweenness centrality (0.140) - this node is a cross-community bridge._
 - **Should `ClaudeCodeAdapter` be split into smaller, more focused modules?**
   _Cohesion score 0.08374384236453201 - nodes in this community are weakly interconnected._

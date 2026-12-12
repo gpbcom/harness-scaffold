@@ -9,7 +9,7 @@ from typing import ClassVar, Dict, Iterable, List, Optional, Tuple
 # First-party imports
 from hscaffold.exceptions.enums import ExitCode
 from hscaffold.managed.generations.generation import Generation
-from hscaffold.managed.overrides.override_folder import OverrideFolder
+from hscaffold.managed.overrides.folder import OverrideFolder
 from hscaffold.managed.templates.template import TemplateRenderer
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
@@ -18,20 +18,20 @@ from hscaffold.models.lifecycle.changes.enums import ChangeKind
 from hscaffold.models.lifecycle.previews.preview import ChangePreview
 from hscaffold.models.lifecycle.roots.roots import ScopeRoots
 from hscaffold.models.managed.enums import ManagedFileKind
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 from hscaffold.models.managed.manifests.manifest import Manifest
-from hscaffold.models.managed.overrides.override_report import OverrideReport
+from hscaffold.models.managed.overrides.report import OverrideReport
 from hscaffold.models.specs.spec_templates.enums import SpecTemplateKind
-from hscaffold.modules.lifecycle.backups.backup_folder import BackupFolder
+from hscaffold.modules.lifecycle.backups.folder import BackupFolder
 from hscaffold.modules.lifecycle.lifecycle import LifecycleFlow
-from hscaffold.modules.lifecycle.previews.preview_screen import PreviewScreen
-from hscaffold.modules.lifecycle.upgrades.upgrade_diff import UpgradeDiff
+from hscaffold.modules.lifecycle.previews.screen import PreviewScreen
+from hscaffold.modules.lifecycle.upgrades.diff import UpgradeDiff
 from hscaffold.modules.specs.exceptions import SESpecFolderForeignFile, SESpecFolderInvalid, SESpecModuleOff
-from hscaffold.modules.specs.templates.sections.template_section_check import TemplateSectionCheck
-from hscaffold.modules.specs.templates.template_set import SpecTemplateSet
+from hscaffold.modules.specs.templates.sections.check import TemplateSectionCheck
+from hscaffold.modules.specs.templates.set import SpecTemplateSet
 from hscaffold.terminal.consoles.console import TerminalConsole
+from hscaffold.terminal.prompts.confirm import ConfirmPrompt
 from hscaffold.terminal.prompts.enums import ConfirmAnswer
-from hscaffold.terminal.prompts.prompt_confirm import ConfirmPrompt
 from hscaffold.terminal.themes.enums import LineKind
 
 

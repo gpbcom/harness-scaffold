@@ -39,13 +39,13 @@
 - `PythonPack` --inherits--> `LanguagePack`  [EXTRACTED]
   python/python.py → language_pack.py
 - `TypeScriptPack` --inherits--> `LanguagePack`  [EXTRACTED]
-  typescript/typescript_pack.py → language_pack.py
+  typescript/pack.py → language_pack.py
 - `TypeScriptPack` --uses--> `TypeScriptCodeItemScanner`  [INFERRED]
-  typescript/typescript_pack.py → typescript/code_items/code_item_scanner.py
+  typescript/pack.py → typescript/code_items/scanner.py
 - `TypeScriptPack` --uses--> `EslintSettingReader`  [INFERRED]
-  typescript/typescript_pack.py → typescript/settings/setting_eslint.py
+  typescript/pack.py → typescript/settings/eslint.py
 - `TypeScriptPack` --uses--> `PrettierSettingReader`  [INFERRED]
-  typescript/typescript_pack.py → typescript/settings/setting_prettier.py
+  typescript/pack.py → typescript/settings/prettier.py
 
 ## Import Cycles
 - None detected.
@@ -66,17 +66,17 @@ Nodes (7): TT-01.2, TT-28.1, topics, options, topic, label, label
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TypeScriptPack` connect `TypeScriptPack` to `typescript_pack.py`, `LanguagePack`, `TypeScriptCodeItemScanner`, `EslintSettingReader`, `TypeScriptToolchain`, `SettingReader`, `TsconfigSettingReader`, `TypeScriptSkeleton`, `PrettierSettingReader`?**
+- **Why does `TypeScriptPack` connect `TypeScriptPack` to `pack.py`, `LanguagePack`, `TypeScriptCodeItemScanner`, `EslintSettingReader`, `TypeScriptToolchain`, `SettingReader`, `TsconfigSettingReader`, `TypeScriptSkeleton`, `PrettierSettingReader`?**
   _High betweenness centrality (0.613) - this node is a cross-community bridge._
 - **Are the 7 inferred relationships involving `TypeScriptPack` (e.g. with `TypeScriptCodeItemScanner` and `EslintSettingReader`) actually correct?**
   _`TypeScriptPack` has 7 INFERRED edges - model-reasoned connections that need verification._
 - **Should `TypeScriptPack` be split into smaller, more focused modules?**
   _Cohesion score 0.05272108843537415 - nodes in this community are weakly interconnected._
-- **Why does `LanguagePack` connect `LanguagePack` to `TypeScriptPack`, `PythonPack`, `typescript_pack.py`?**
+- **Why does `LanguagePack` connect `LanguagePack` to `TypeScriptPack`, `PythonPack`, `pack.py`?**
   _High betweenness centrality (0.367) - this node is a cross-community bridge._
 - **Should `PythonPack` be split into smaller, more focused modules?**
   _Cohesion score 0.05230496453900709 - nodes in this community are weakly interconnected._
-- **Why does `PythonPack` connect `PythonPack` to `typescript_pack.py`, `LanguagePack`?**
+- **Why does `PythonPack` connect `PythonPack` to `pack.py`, `LanguagePack`?**
   _High betweenness centrality (0.247) - this node is a cross-community bridge._
-- **Should `typescript_pack.py` be split into smaller, more focused modules?**
+- **Should `pack.py` be split into smaller, more focused modules?**
   _Cohesion score 0.11614401858304298 - nodes in this community are weakly interconnected._

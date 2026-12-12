@@ -11,11 +11,11 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.managed.digests.digest import ContentDigest
 from hscaffold.managed.exceptions import SEGenerationFileUnwritable
-from hscaffold.managed.manifests.manifest_file import ManifestFile
-from hscaffold.managed.scans.scan_review import ScanReview
+from hscaffold.managed.manifests.file import ManifestFile
+from hscaffold.managed.scans.review import ScanReview
 from hscaffold.models.config.ai_tools.enums import AiToolScope
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
-from hscaffold.models.managed.manifests.entries.manifest_entry import ManifestEntry
+from hscaffold.models.managed.managed_files.file import ManagedFile
+from hscaffold.models.managed.manifests.entries.entry import ManifestEntry
 from hscaffold.models.managed.manifests.manifest import Manifest
 
 

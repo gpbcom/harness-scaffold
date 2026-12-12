@@ -10,7 +10,7 @@ import pytest
 
 ORCHESTRATOR = Path(__file__).resolve().parents[2] / "src" / "hscaffold" / "orchestrator"
 TOOL_WORDS = ["claude", "codex", "gemini", "cursor", "grok", "antigravity"]
-ALLOWED_AI_MODULE = "hscaffold.adapters.ai.ai_tool"
+ALLOWED_AI_MODULE = "hscaffold.adapters.ai.tool"
 
 
 def _sources() -> List[Path]:

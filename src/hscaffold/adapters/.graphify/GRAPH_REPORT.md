@@ -43,9 +43,9 @@
 
 ## Surprising Connections (you probably didn't know these)
 - `HostResolver` --uses--> `GitHostAdapter`  [INFERRED]
-  git/host_resolver.py → git/git_host.py
+  git/host_resolver.py → git/host.py
 - `PmToolLookup` --uses--> `ProjectToolAdapter`  [INFERRED]
-  pm/pm_tool_lookup.py → pm/project_tool.py
+  pm/tool_lookup.py → pm/project_tool.py
 - `ClaudeCodeOutputReader` --inherits--> `AgentOutputReader`  [EXTRACTED]
   ai/claude_code/outputs/output.py → ai/agent_output.py
 - `CodexOutputReader` --inherits--> `AgentOutputReader`  [EXTRACTED]
@@ -62,15 +62,15 @@
 Cohesion: 0.08
 Nodes (4): AntigravityAdapter, AntigravityOutputReader, GeminiOutputReader, JsonEnvelopeReader
 
+### Community 23 - "templates"
+Cohesion: 0.22
+Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
+
 ### Community 24 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
 ### Community 25 - "templates"
-Cohesion: 0.22
-Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
-
-### Community 26 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
@@ -80,15 +80,15 @@ Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `GitHostAdapter` connect `GitHostAdapter` to `ai_tool.py`, `.start_workflow`, `.pipeline_files`, `.push_branch`, `.current_account`, `.__init__`, `Degradation`, `.merge_pull_request`, `.check_status`, `.check_access`, `HostResolver`, `.set_branch_protection`, `.delete_branch`?**
+- **Why does `GitHostAdapter` connect `GitHostAdapter` to `tool.py`, `.start_workflow`, `.pipeline_files`, `.push_branch`, `.current_account`, `.__init__`, `Degradation`, `.merge_pull_request`, `.check_status`, `.check_access`, `HostResolver`, `.set_branch_protection`, `.delete_branch`?**
   _High betweenness centrality (0.256) - this node is a cross-community bridge._
-- **Should `ai_tool.py` be split into smaller, more focused modules?**
+- **Should `tool.py` be split into smaller, more focused modules?**
   _Cohesion score 0.050957481337228175 - nodes in this community are weakly interconnected._
-- **Why does `AiToolAdapter` connect `AiToolAdapter` to `ai_tool.py`, `.instruction_files`, `JsonEnvelopeReader`, `ClaudeCodeAdapter`, `CodexAdapter`, `.describe`, `.__init__`, `.read_output`, `.scope`, `CursorAdapter`, `GeminiAdapter`, `._lacks_of`, `.headless_command`, `._paths_at`, `.files`, `.check_available`?**
+- **Why does `AiToolAdapter` connect `AiToolAdapter` to `tool.py`, `JsonEnvelopeReader`, `ClaudeCodeAdapter`, `CodexAdapter`, `.instruction_files`, `CursorAdapter`, `.describe`, `.__init__`, `GeminiAdapter`, `.read_output`, `.scope`, `._lacks_of`, `.headless_command`, `._paths_at`, `.files`, `.check_available`?**
   _High betweenness centrality (0.235) - this node is a cross-community bridge._
 - **Should `NoToolAdapter` be split into smaller, more focused modules?**
   _Cohesion score 0.05875706214689266 - nodes in this community are weakly interconnected._
-- **Why does `ProjectToolAdapter` connect `ProjectToolAdapter` to `ai_tool.py`, `NoToolAdapter`, `.assign`, `.file_issue`, `.link`, `.check_access`, `BoardItem`, `Degradation`, `.describe`, `.ensure_project`, `._error`, `PmToolLookup`, `.__init__`?**
+- **Why does `ProjectToolAdapter` connect `ProjectToolAdapter` to `tool.py`, `NoToolAdapter`, `.assign`, `.file_issue`, `.link`, `.check_access`, `BoardItem`, `Degradation`, `.describe`, `.ensure_project`, `._error`, `.__init__`, `PmToolLookup`?**
   _High betweenness centrality (0.182) - this node is a cross-community bridge._
 - **Should `AgentOutputReader` be split into smaller, more focused modules?**
   _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._

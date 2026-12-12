@@ -124,7 +124,7 @@ flowchart LR
    `UNATTENDED` when nobody can. [`prompts/choices/`](prompts/choices/) holds `ChoicePrompt`, which takes one choice
    typed by its value, ignoring case and shown as `(a/b/c)`, and `MultipleChoicePrompt`, which takes several choices
    numbered from one to the count of choices.
-6. **The summaries.** [`summaries/summary_table.py`](summaries/summary_table.py) `SummaryTable` collects the answers,
+6. **The summaries.** [`summaries/table.py`](summaries/table.py) `SummaryTable` collects the answers,
    each with its `harness.yaml` key, and the groups of files to write, then draws them under a title.
 7. **The progress.** [`progress/progress.py`](progress/progress.py) `ProgressTracker` runs steps one at a
    time: `begin_step` shows the running step, `advance` counts its units, and `end_step` ends it as `done`, `failed` or
@@ -203,8 +203,8 @@ A command that uses the kit builds one console, asks its questions through it, a
 ```python
 from hscaffold.terminal.consoles.console import TerminalConsole
 from hscaffold.terminal.progress.progress import ProgressTracker
-from hscaffold.terminal.prompts.prompt_text import TextPrompt
-from hscaffold.terminal.summaries.summary_table import SummaryTable
+from hscaffold.terminal.prompts.text import TextPrompt
+from hscaffold.terminal.summaries.table import SummaryTable
 
 console = TerminalConsole()
 console.header("init", "Set up the harness")

@@ -34,15 +34,15 @@
 
 ## Surprising Connections (you probably didn't know these)
 - `TypeScriptPack` --uses--> `TypeScriptCodeItemScanner`  [INFERRED]
-  typescript_pack.py → code_items/code_item_scanner.py
+  pack.py → code_items/scanner.py
 - `TypeScriptPack` --uses--> `EslintSettingReader`  [INFERRED]
-  typescript_pack.py → settings/setting_eslint.py
+  pack.py → settings/eslint.py
 - `TypeScriptPack` --uses--> `PrettierSettingReader`  [INFERRED]
-  typescript_pack.py → settings/setting_prettier.py
+  pack.py → settings/prettier.py
 - `TypeScriptPack` --uses--> `SettingReader`  [INFERRED]
-  typescript_pack.py → settings/setting_reader.py
+  pack.py → settings/reader.py
 - `TypeScriptPack` --uses--> `TsconfigSettingReader`  [INFERRED]
-  typescript_pack.py → settings/setting_tsconfig.py
+  pack.py → settings/tsconfig.py
 
 ## Import Cycles
 - None detected.
@@ -59,17 +59,17 @@ Nodes (9): TT-01.2, TT-28.1, TT-73.1, topics, options, topic, label, label (+1 m
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TypeScriptPack` connect `TypeScriptPack` to `typescript_pack.py`, `TypeScriptCodeItemScanner`, `EslintSettingReader`, `SettingReader`, `TypeScriptToolchain`, `TsconfigSettingReader`, `TypeScriptSkeleton`, `PrettierSettingReader`?**
+- **Why does `TypeScriptPack` connect `TypeScriptPack` to `pack.py`, `TypeScriptCodeItemScanner`, `EslintSettingReader`, `SettingReader`, `TypeScriptToolchain`, `TsconfigSettingReader`, `TypeScriptSkeleton`, `PrettierSettingReader`?**
   _High betweenness centrality (0.669) - this node is a cross-community bridge._
 - **Are the 7 inferred relationships involving `TypeScriptPack` (e.g. with `TypeScriptCodeItemScanner` and `EslintSettingReader`) actually correct?**
   _`TypeScriptPack` has 7 INFERRED edges - model-reasoned connections that need verification._
 - **Should `TypeScriptPack` be split into smaller, more focused modules?**
   _Cohesion score 0.05142857142857143 - nodes in this community are weakly interconnected._
-- **Why does `TypeScriptCodeItemScanner` connect `TypeScriptCodeItemScanner` to `TypeScriptPack`, `typescript_pack.py`?**
+- **Why does `TypeScriptCodeItemScanner` connect `TypeScriptCodeItemScanner` to `TypeScriptPack`, `pack.py`?**
   _High betweenness centrality (0.214) - this node is a cross-community bridge._
-- **Should `typescript_pack.py` be split into smaller, more focused modules?**
+- **Should `pack.py` be split into smaller, more focused modules?**
   _Cohesion score 0.1 - nodes in this community are weakly interconnected._
-- **Why does `EslintSettingReader` connect `EslintSettingReader` to `TypeScriptPack`, `typescript_pack.py`, `SettingReader`?**
+- **Why does `EslintSettingReader` connect `EslintSettingReader` to `TypeScriptPack`, `pack.py`, `SettingReader`?**
   _High betweenness centrality (0.162) - this node is a cross-community bridge._
 - **Should `TypeScriptCodeItemScanner` be split into smaller, more focused modules?**
   _Cohesion score 0.10582010582010581 - nodes in this community are weakly interconnected._

@@ -7,7 +7,7 @@ import yaml
 from pydantic import JsonValue
 
 from hscaffold.models.interview.catalogs.catalog import Catalog
-from hscaffold.modules.setup.catalogs.catalog_file import CatalogFile
+from hscaffold.modules.setup.catalogs.file import CatalogFile
 
 
 class CatalogFolders:

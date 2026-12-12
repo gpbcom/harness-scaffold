@@ -9,9 +9,9 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.exceptions import SEInvalidModelException
-from hscaffold.models.config.ai_tools.ai_tool_config import AiToolConfig
-from hscaffold.models.config.modules.modules_config import ModulesConfig
-from hscaffold.models.config.project.project_config import ProjectConfig
+from hscaffold.models.config.ai_tools.config import AiToolConfig
+from hscaffold.models.config.modules.config import ModulesConfig
+from hscaffold.models.config.project.config import ProjectConfig
 from hscaffold.models.setup.language_choices.language_choice import LanguageChoice
 from hscaffold.models.setup.wizard_answers.exceptions import (
     SEInvalidWizardAnswersException,

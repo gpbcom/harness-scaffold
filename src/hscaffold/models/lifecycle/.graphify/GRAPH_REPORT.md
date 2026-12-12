@@ -40,7 +40,7 @@
 - `ChangePreview` --uses--> `ChangeKind`  [INFERRED]
   previews/preview.py → changes/enums.py
 - `Diagnostic` --uses--> `DoctorCheck`  [INFERRED]
-  doctors/diagnostics/doctor_diagnostic.py → doctors/checks/doctor_check.py
+  doctors/diagnostics/diagnostic.py → doctors/checks/check.py
 - `FileChange` --uses--> `ChangeKind`  [INFERRED]
   changes/change.py → changes/enums.py
 
@@ -75,17 +75,17 @@ Nodes (3): SEInvalidScopeRootsException, SEScopeRootsInvalidHome, SEScopeRootsIn
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ChangePreview` connect `ChangePreview` to `doctor_diagnostic.py`, `FileChange`?**
+- **Why does `ChangePreview` connect `ChangePreview` to `diagnostic.py`, `FileChange`?**
   _High betweenness centrality (0.126) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `ChangePreview` (e.g. with `FileChange` and `ChangeKind`) actually correct?**
   _`ChangePreview` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ChangePreview` be split into smaller, more focused modules?**
   _Cohesion score 0.11384615384615385 - nodes in this community are weakly interconnected._
-- **Why does `Diagnostic` connect `Diagnostic` to `doctor_diagnostic.py`, `DoctorCheck`?**
+- **Why does `Diagnostic` connect `Diagnostic` to `diagnostic.py`, `DoctorCheck`?**
   _High betweenness centrality (0.106) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `FileChange` (e.g. with `ChangeKind` and `ChangePreview`) actually correct?**
   _`FileChange` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Diagnostic` be split into smaller, more focused modules?**
   _Cohesion score 0.12987012987012986 - nodes in this community are weakly interconnected._
-- **Why does `DoctorCheck` connect `DoctorCheck` to `Diagnostic`, `doctor_diagnostic.py`?**
+- **Why does `DoctorCheck` connect `DoctorCheck` to `Diagnostic`, `diagnostic.py`?**
   _High betweenness centrality (0.095) - this node is a cross-community bridge._

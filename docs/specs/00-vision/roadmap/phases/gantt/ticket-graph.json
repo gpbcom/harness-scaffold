@@ -580,7 +580,7 @@
         "T1.03"
       ],
       "external": [],
-      "area": "src/hscaffold/modules/specs/folders/, src/hscaffold/modules/specs/templates/, src/hscaffold/commands/specs/spec_init.py, docs/specs/_templates/, tests/modules/specs/folders/, tests/modules/specs/templates/",
+      "area": "src/hscaffold/modules/specs/folders/, src/hscaffold/modules/specs/templates/, src/hscaffold/commands/specs/init.py, docs/specs/_templates/, tests/modules/specs/folders/, tests/modules/specs/templates/",
       "size": "M",
       "sprint": "S09"
     },
@@ -1159,7 +1159,7 @@
         "T5.02"
       ],
       "external": [],
-      "area": "src/hscaffold/catalogues/, src/hscaffold/models/catalogues/, src/hscaffold/adapters/ai/ai_tool.py, src/hscaffold/adapters/ai/claude_code/, src/hscaffold/adapters/ai/codex/, src/hscaffold/adapters/ai/gemini/, src/hscaffold/adapters/ai/cursor/, tests/contracts/ai_adapters/catalogues/",
+      "area": "src/hscaffold/catalogues/, src/hscaffold/models/catalogues/, src/hscaffold/adapters/ai/tool.py, src/hscaffold/adapters/ai/claude_code/, src/hscaffold/adapters/ai/codex/, src/hscaffold/adapters/ai/gemini/, src/hscaffold/adapters/ai/cursor/, tests/contracts/ai_adapters/catalogues/",
       "size": "M",
       "sprint": "S15"
     },

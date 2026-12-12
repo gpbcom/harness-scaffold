@@ -47,7 +47,7 @@
 - `InterviewRecord` --uses--> `InterviewTopic`  [INFERRED]
   records/record.py → topics/topic.py
 - `InterviewQuestion` --uses--> `QuestionOption`  [INFERRED]
-  questions/question.py → questions/options/question_option.py
+  questions/question.py → questions/options/option.py
 
 ## Import Cycles
 - None detected.

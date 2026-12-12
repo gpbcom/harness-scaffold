@@ -27,7 +27,7 @@
 
 ## Surprising Connections (you probably didn't know these)
 - `HostResolver` --uses--> `GitHostAdapter`  [INFERRED]
-  host_resolver.py → git_host.py
+  host_resolver.py → host.py
 
 ## Import Cycles
 - None detected.
@@ -40,13 +40,13 @@
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `GitHostAdapter` connect `GitHostAdapter` to `git_host.py`, `Degradation`, `.merge_pull_request`, `HostResolver`, `.set_branch_protection`, `.start_workflow`, `.push_branch`, `.pipeline_files`, `.current_account`, `.__init__`, `.check_access`, `.create_issue`?**
+- **Why does `GitHostAdapter` connect `GitHostAdapter` to `host.py`, `Degradation`, `.start_workflow`, `HostResolver`, `.delete_branch`, `.push_branch`, `.check_status`, `.pipeline_files`, `.current_account`, `.__init__`, `.approvals`, `.create_issue`?**
   _High betweenness centrality (0.704) - this node is a cross-community bridge._
-- **Should `git_host.py` be split into smaller, more focused modules?**
+- **Should `host.py` be split into smaller, more focused modules?**
   _Cohesion score 0.08923076923076922 - nodes in this community are weakly interconnected._
-- **Why does `HostResolver` connect `HostResolver` to `git_host.py`, `GitHostAdapter`?**
+- **Why does `HostResolver` connect `HostResolver` to `host.py`, `GitHostAdapter`?**
   _High betweenness centrality (0.111) - this node is a cross-community bridge._
 - **Should `Degradation` be split into smaller, more focused modules?**
-  _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09881422924901186 - nodes in this community are weakly interconnected._
 - **Should `GitHostAdapter` be split into smaller, more focused modules?**
-  _Cohesion score 0.13970588235294118 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.13157894736842105 - nodes in this community are weakly interconnected._

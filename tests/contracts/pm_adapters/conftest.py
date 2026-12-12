@@ -14,7 +14,7 @@ from hscaffold.adapters.pm.project_tool import ProjectToolAdapter
 from hscaffold.models.pm_adapters.column_mappings.column_mapping import ColumnMapping
 from hscaffold.models.registry.enums import RegistryKind
 from hscaffold.registry.registry import Registry
-from tests.contracts.pm_adapters.fakes.fake_pm_tool import FakePmToolAdapter
+from tests.contracts.pm_adapters.fakes.pm_tool import FakePmToolAdapter
 from tests.registry.throw_away_package import ThrowAwayPackage
 
 

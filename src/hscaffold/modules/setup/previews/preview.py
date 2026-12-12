@@ -7,11 +7,11 @@ from typing import Dict, List, Optional
 
 # First-party imports
 from hscaffold.models.config.harness_config.harness_config import HarnessConfig
-from hscaffold.models.setup.summaries.file_groups.summary_file_group import SummaryFileGroup
+from hscaffold.models.setup.summaries.file_groups.file_group import SummaryFileGroup
 from hscaffold.models.setup.summaries.summary import SetupSummary
 from hscaffold.modules.lifecycle.toolsets.toolset import Toolset
 from hscaffold.modules.setup.pack_sets.pack_set import PackSet
-from hscaffold.modules.setup.summaries.summary_builder import SummaryBuilder
+from hscaffold.modules.setup.summaries.builder import SummaryBuilder
 
 
 class SetupPreview:

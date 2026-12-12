@@ -8,8 +8,8 @@ from pydantic import Field, JsonValue, field_validator, model_validator
 
 # First-party imports
 from hscaffold.models.interview.fragments.exceptions import SEFragmentDuplicateTopic, SEFragmentInvalidTopics
-from hscaffold.models.interview.fragments.topics.fragment_topic import FragmentTopic
-from hscaffold.models.interview.interview_model import InterviewModel
+from hscaffold.models.interview.fragments.topics.topic import FragmentTopic
+from hscaffold.models.interview.model import InterviewModel
 
 
 class Fragment(InterviewModel):

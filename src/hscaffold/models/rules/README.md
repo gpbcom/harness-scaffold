@@ -216,7 +216,7 @@ The mechanism, in the order it runs:
    `unenforced` or `reading-only`. Its `words` property gives the kind as words for a report
    ([`findings/finding.py`](findings/finding.py)).
 8. **A gap change is checked for its shape.** `GapChange` takes four lists, and each list defaults to empty when it is
-   `None` ([`gaps/gap_change.py`](gaps/gap_change.py)).
+   `None` ([`gaps/change.py`](gaps/change.py)).
 9. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
    ([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
    only `hscaffold.models` and `hscaffold.exceptions`, and no `@classmethod` is written: validators take `cls` as the
@@ -259,7 +259,7 @@ rules/
 │   ├── report.py                 # Entries, page count, registry and findings
 │   └── exceptions/               # The errors of a report
 └── gaps/                         # GapChange, a change that claims to close a gap
-    ├── gap_change.py             # Fix paths, test paths, rule ids and tests passing without the fix
+    ├── change.py                 # Fix paths, test paths, rule ids and tests passing without the fix
     └── exceptions/               # The errors of a gap change
 ```
 

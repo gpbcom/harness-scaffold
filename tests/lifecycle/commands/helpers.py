@@ -10,7 +10,7 @@ from typing import Dict, List, Sequence, Tuple
 from hscaffold.managed.generations.generation import Generation
 from hscaffold.models.config.ai_tools.enums import AiToolScope
 from hscaffold.models.managed.enums import ManagedFileKind
-from hscaffold.models.managed.managed_files.managed_file import ManagedFile
+from hscaffold.models.managed.managed_files.file import ManagedFile
 
 ENGINE_VERSION = "1.2.3"
 HARNESS_YAML = (

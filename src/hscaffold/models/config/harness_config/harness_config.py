@@ -7,18 +7,18 @@ from typing import ClassVar, List, Mapping, Optional, Sequence, Set, Union
 from pydantic import Field, JsonValue, field_validator, model_validator
 
 # First-party imports
-from hscaffold.models.config.ai_tools.ai_tool_config import AiToolConfig
-from hscaffold.models.config.git.git_config import GitConfig
+from hscaffold.models.config.ai_tools.config import AiToolConfig
+from hscaffold.models.config.git.config import GitConfig
 from hscaffold.models.config.harness_config.exceptions import (
     SEHarnessConfigInvalidAiTools,
     SEHarnessConfigInvalidLanguages,
 )
 from hscaffold.models.config.harness_section import HarnessSection
-from hscaffold.models.config.languages.language_config import LanguageConfig
-from hscaffold.models.config.modules.modules_config import ModulesConfig
-from hscaffold.models.config.project.project_config import ProjectConfig
-from hscaffold.models.config.project_management.project_management_config import ProjectManagementConfig
-from hscaffold.models.config.rules.rules_config import RulesConfig
+from hscaffold.models.config.languages.config import LanguageConfig
+from hscaffold.models.config.modules.config import ModulesConfig
+from hscaffold.models.config.project.config import ProjectConfig
+from hscaffold.models.config.project_management.config import ProjectManagementConfig
+from hscaffold.models.config.rules.config import RulesConfig
 
 
 class HarnessConfig(HarnessSection):

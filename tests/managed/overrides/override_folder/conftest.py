@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 # First-party imports
-from hscaffold.managed.overrides.override_folder import OverrideFolder
+from hscaffold.managed.overrides.folder import OverrideFolder
 
 
 @pytest.fixture

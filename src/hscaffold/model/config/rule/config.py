@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar
+from typing import ClassVar, Union
 
 # Third-party imports
 from pydantic import Field, JsonValue, field_validator
@@ -10,12 +10,14 @@ from pydantic import Field, JsonValue, field_validator
 # First-party imports
 from hscaffold.model.config.harness_section import HarnessSection
 from hscaffold.model.config.rule.exception import (
+    SERulesConfigInvalidHooks,
     SERulesConfigInvalidIdPrefix,
     SERulesConfigInvalidIndexPath,
     SERulesConfigInvalidPagesDir,
     SERulesConfigInvalidRegistryPath,
     SERulesConfigInvalidStatementLinesMax,
 )
+from hscaffold.model.config.rule.hook.config import RuleHooksConfig
 
 
 class RulesConfig(HarnessSection):
@@ -33,6 +35,7 @@ class RulesConfig(HarnessSection):
         registry_path (str): The enforcement registry, relative to the repository.
         id_prefix (str): The prefix of a rule id, such as ``RULE`` in ``RULE-1``.
         statement_lines_max (int): The most lines of a rule's statement in the index.
+        hooks (RuleHooksConfig): What the hooks do after an edit, under the key ``hooks``.
     """
 
     SECTION: ClassVar[str] = "rules"
@@ -46,6 +49,7 @@ class RulesConfig(HarnessSection):
     registry_path: str = Field(default=".harness/rules/enforcement.json", description="The enforcement registry.")
     id_prefix: str = Field(default="RULE", description="The prefix of a rule id.")
     statement_lines_max: int = Field(default=3, description="The most lines of a statement in the index.")
+    hooks: RuleHooksConfig = Field(default_factory=RuleHooksConfig, description="What the hooks do after an edit.")
 
     @field_validator("index_path", mode="before")
     def validate_index_path(cls, value: JsonValue) -> JsonValue:
@@ -159,4 +163,26 @@ class RulesConfig(HarnessSection):
         raise SERulesConfigInvalidStatementLinesMax(
             f"Invalid statement-lines-max: {value!r}.",
             f"Give a whole number from {cls.STATEMENT_LINES_MAX_MIN} to {cls.STATEMENT_LINES_MAX_MAX}.",
+        )
+
+    @field_validator("hooks", mode="before")
+    def validate_hooks(cls, value: Union[JsonValue, RuleHooksConfig]) -> Union[JsonValue, RuleHooksConfig]:
+        """Check that the hooks section is a mapping, and give ``None`` the default.
+
+        Args:
+            value (Union[JsonValue, RuleHooksConfig]): The raw hooks section.
+
+        Returns:
+            Union[JsonValue, RuleHooksConfig]: The mapping, or a default section for ``None``.
+
+        Raises:
+            SERulesConfigInvalidHooks: If the value is not a mapping.
+        """
+        if value is None:
+            return RuleHooksConfig()
+        if isinstance(value, (dict, RuleHooksConfig)):
+            return value
+        raise SERulesConfigInvalidHooks(
+            f"Invalid hooks: {value!r}.",
+            "Give a mapping with the keys format, check and max-fix-rounds.",
         )

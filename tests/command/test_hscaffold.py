@@ -63,6 +63,11 @@ class TestHscaffoldCommand:
         result = CliRunner().invoke(application, ["--help"], prog_name="hscaffold", env=self.ENV)
         assert "rule" in result.stdout
 
+    def test_the_hook_command_is_registered_with_its_help(self) -> None:
+        application = HscaffoldCommand().application()
+        names = {info.name: info.help for info in application.registered_commands}
+        assert names.get("hook")
+
     def test_version_twice_on_one_runner_gives_the_same_result(self) -> None:
         runner = CliRunner()
         first = self._invoke(runner, ["--version"])

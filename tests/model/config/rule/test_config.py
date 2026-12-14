@@ -14,12 +14,14 @@ from hscaffold.model.config.harness.config.exception import SEHarnessConfigUnkno
 from hscaffold.model.config.rule.config import RulesConfig
 from hscaffold.model.config.rule.exception import (
     SEInvalidRulesConfigException,
+    SERulesConfigInvalidHooks,
     SERulesConfigInvalidIdPrefix,
     SERulesConfigInvalidIndexPath,
     SERulesConfigInvalidPagesDir,
     SERulesConfigInvalidRegistryPath,
     SERulesConfigInvalidStatementLinesMax,
 )
+from hscaffold.model.config.rule.hook.config import RuleHooksConfig
 
 
 class TestRulesConfig:
@@ -29,6 +31,10 @@ pages-dir: docs/rules/pages
 registry-path: docs/rules/enforcement.json
 id-prefix: TKT
 statement-lines-max: 5
+hooks:
+  format: false
+  check: true
+  max-fix-rounds: 4
 """
 
     PATH_ERRORS: Dict[str, Type[SEInvalidRulesConfigException]] = {
@@ -45,6 +51,7 @@ statement-lines-max: 5
         assert config.registry_path == ".harness/rules/enforcement.json"
         assert config.id_prefix == "RULE"
         assert config.statement_lines_max == 3
+        assert config.hooks == RuleHooksConfig()
         assert RulesConfig.SECTION == "rules"
 
     def test_full_valid_construction(self) -> None:
@@ -55,6 +62,23 @@ statement-lines-max: 5
         assert config.registry_path == "docs/rules/enforcement.json"
         assert config.id_prefix == "TKT"
         assert config.statement_lines_max == 5
+        assert config.hooks == RuleHooksConfig.model_validate({"format": False, "check": True, "max-fix-rounds": 4})
+
+    def test_a_mapping_under_hooks_is_read(self) -> None:
+        config = RulesConfig.model_validate({"hooks": {"max-fix-rounds": 0}})
+
+        assert config.hooks.fix_rounds == 0
+        assert config.hooks.format is True
+
+    def test_a_hooks_object_is_kept(self) -> None:
+        hooks = RuleHooksConfig(check=False)
+
+        assert RulesConfig.model_validate({"hooks": hooks}).hooks == hooks
+
+    @pytest.mark.parametrize("value", ["format", 5, True, ["format"]])
+    def test_hooks_that_is_not_a_mapping_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SERulesConfigInvalidHooks):
+            RulesConfig.model_validate({"hooks": value})
 
     def test_values_are_stripped(self) -> None:
         config = RulesConfig.model_validate(
@@ -65,7 +89,9 @@ statement-lines-max: 5
         assert config.pages_dir == "a/pages"
         assert config.id_prefix == "T1"
 
-    @pytest.mark.parametrize("key", ["index-path", "pages-dir", "registry-path", "id-prefix", "statement-lines-max"])
+    @pytest.mark.parametrize(
+        "key", ["index-path", "pages-dir", "registry-path", "id-prefix", "statement-lines-max", "hooks"]
+    )
     def test_none_becomes_the_default(self, key: str) -> None:
         assert RulesConfig.model_validate({key: None}) == RulesConfig()
 
@@ -146,6 +172,7 @@ statement-lines-max: 5
 
         dumped = yaml.safe_load(yaml.safe_dump(config.model_dump(mode="json", by_alias=True), sort_keys=False))
 
-        assert set(dumped) == {"index-path", "pages-dir", "registry-path", "id-prefix", "statement-lines-max"}
+        assert set(dumped) == {"index-path", "pages-dir", "registry-path", "id-prefix", "statement-lines-max", "hooks"}
+        assert set(dumped["hooks"]) == {"format", "check", "max-fix-rounds"}
         assert RulesConfig.model_validate(dumped) == config
         assert RulesConfig.model_validate(config) == config

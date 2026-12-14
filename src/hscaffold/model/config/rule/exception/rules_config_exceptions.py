@@ -8,6 +8,10 @@ class SEInvalidRulesConfigException(SEInvalidHarnessConfigException):
     """Base class of every exception raised while validating ``rules``."""
 
 
+class SERulesConfigInvalidHooks(SEInvalidRulesConfigException):
+    """Raised when ``rules.hooks`` is not a mapping."""
+
+
 class SERulesConfigInvalidIdPrefix(SEInvalidRulesConfigException):
     """Raised when ``rules.id-prefix`` is not upper-case letters and digits starting with a letter."""
 

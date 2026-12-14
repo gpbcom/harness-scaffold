@@ -27,8 +27,9 @@
 > in [`spec/`](spec/spec.py). The sub-group
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
 > [`credential/`](credential/credentials.py). Its command name and its actions are Proposed, and may change before
-> the roadmap settles them. The sub-commands
-> `adopt`, `ticket`, `board`, `release`, `qa` and `hook` come in later phases of the roadmap, with the rest of
+> the roadmap settles them. The sub-command `hook`, built by T3.03, runs one hook of the catalogue for an AI coding
+> tool, with the tool's event on the standard input, in [`hook/`](hook/hook.py). The sub-commands
+> `adopt`, `ticket`, `board`, `release` and `qa` come in later phases of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 ## 📑 Table of contents
@@ -74,6 +75,7 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 | Non-interactive mode asks nothing, and a folder that holds a project is refused | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md), [BR-F1-04](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md) |
 | Create a specification page with its next free ID, or none at all when a step fails | [UC-F4-02](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md), [BR-F4-01](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md), [BR-F4-02](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md) |
 | Create the specifications folder from its templates, and refuse a folder that holds foreign files | [UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md) |
+| Run one hook of the catalogue for an AI coding tool, or list the hooks | [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md), [UC-F7-04](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
 | Start the requirements interview from the command line | [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
 | Resume, review or revisit an interview, and report its coverage | [UC-F11-04](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md), [UC-F11-05](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md), [UC-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md), [S-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md) |
 
@@ -102,6 +104,10 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 - **Running a command twice changes nothing the second time.** Every command has a second-run test in
   [`tests/command/`](../../../tests/command/test_second_run.py)
   ([REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
+- **One hook catalogue, the same on every system.** A hook runs through the `hscaffold` binary, never a shell script,
+  so an edit is formatted and checked the same way in PowerShell, `cmd`, `bash` and `zsh`
+  ([REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md),
+  [NFR-PLAT-01](../../../docs/specs/05-non-functional/platforms.md)).
 - **Typer for the command line** ([D2](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md)), and
   the name `hscaffold` ([D16](../../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md)).
 
@@ -130,6 +136,10 @@ flowchart LR
     credset --> credstore[CredentialStore in src/hscaffold/credential]
     credshow --> credstore
     credremove --> credstore
+    app --> hook[HookCommand.hook]
+    hook --> hookflow[HookFlow.answer in module/rule/hook/flow]
+    hookflow --> hookdecision[Allow, refuse or report]
+    hookdecision -->|exit 0 or 2| exit
     app --> upgrade[UpgradeCommand.upgrade]
     app --> uninstall[UninstallCommand.uninstall]
     app --> doctor[DoctorCommand.doctor]
@@ -333,6 +343,9 @@ src/hscaffold/command/
 ├── credential/                 # The credentials group, in its own folder, as commands/ holds five files
 │   ├── __init__.py             # Makes the folder a package
 │   └── credentials.py          # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
+├── hook/                       # The hook sub-command, in its own folder
+│   ├── __init__.py             # Makes the folder a package
+│   └── hook.py                 # HookCommand: the hook sub-command, with NAME, --list, --tool and --mode, calling HookFlow
 └── .graphify/                  # The code graph of this folder, drawn by readmes.py
 ```
 
@@ -361,7 +374,21 @@ uv run hscaffold credentials set github
 uv run hscaffold credentials show github
 uv run hscaffold credentials remove github
 HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
+uv run hscaffold hook --list
+uv run hscaffold hook format-edited --tool claude --mode local
+uv run hscaffold hook check-touched --tool claude --mode ci
 ```
+
+`hook <name>` runs one hook of the catalogue. The name is `format-edited` or `check-touched`, and an unknown name is refused.
+The AI coding tool sends its event on the standard input, and the hook reads it there, so the command needs no file
+argument. `--tool` names the tool that sends the event (`claude` by default), and `--mode` is `local` (the default) or
+`ci`. `--list` prints each hook with its module and exits. The exit codes are `0` to allow the action, and `2` to send
+failures back to the agent, which the tool shows, or for an unknown hook. A message is written on the standard error.
+The command holds no logic: `HookCommand` reads its options and calls `HookFlow.answer` of
+[`module/rule/hook/flow.py`](../module/rule/hook/flow.py), which runs the hook, and the exit code is the one of that flow
+([I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)).
+Because the hook is the `hscaffold` binary and no shell script, it runs the same on Windows, macOS and Linux
+([NFR-PLAT-01](../../../docs/specs/05-non-functional/platforms.md)).
 
 `spec init` creates the specifications folder, `docs/specs` when `--folder` is omitted, and asks before it writes unless
 `--yes` is given or no terminal is attached. Its exit codes are `0` when the folder is created or nothing is to do, `1` for a failed or refused

@@ -18,7 +18,9 @@
 > **Status:** T0.06 writes the models of every section of `harness.yaml`, with their enums and their exceptions. T2.06
 > adds the `languages` entry, a bare pack id or `{id, toolchain}`, and its toolchain checks. T5.05 adds the
 > `orchestrator` section, whose limits the runs of tickets will read. `HarnessConfig` does not read that section yet:
-> T5.07 makes it. The loader that reads the file and the commands that write it come with the tickets that use them. The configuration is
+> T5.07 makes it. T3.03 adds the `hooks` keys of `rules` (`format`, `check` and `max-fix-rounds`), with their model
+> [`RuleHooksConfig`](rule/hook/config.py). The loader that reads the file and the commands that write it come with the
+> tickets that use them. The configuration is
 > specified by [E-F1-01](../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
 > and [I-T01-02](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
 
@@ -49,6 +51,7 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`module/`](module/) | `ModulesConfig` | `modules` |
 | [`orchestrator/`](orchestrator/) | `OrchestratorConfig` | `orchestrator`, optional (Proposed) |
 | [`rule/`](rule/) | `RulesConfig` | `rules`, optional |
+| [`rule/hook/`](rule/hook/) | `RuleHooksConfig` | `rules.hooks`, optional |
 
 [`harness_section.py`](harness_section.py) holds `HarnessSection`, the base class that every section shares. It is the
 only file of this folder about no entity.
@@ -94,6 +97,11 @@ The models deliver the following specifications:
   of their pages and the enforcement registry, and the prefix of a rule id. Its defaults are the paths of a project that
   does not write the section. Every key is Proposed until [UC-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md)
   is built, and a path that leaves the repository is refused, so a rule file never sits outside the project.
+- **A project chooses what the hooks do after an edit.** The optional `hooks` key of `rules` switches on the formatting
+  of each edited file (`format`) and the check of the touched parts before hand-back (`check`), and sets how many rounds
+  a worker is sent back to fix a failed check (`max-fix-rounds`). A hook that finds its tool missing never fails the
+  edit ([BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)),
+  and the hook use case is [UC-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md).
 - **The machine is never saturated.** The optional `orchestrator` section sets how many agents run at once, and the
   CPU and memory use above which no new agent starts, and the seconds between two progress reports. A running agent is
   never stopped for a limit, only no new one starts ([BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md),
@@ -138,6 +146,9 @@ The fields, their values and their defaults:
 | `orchestrator` | `max-cpu-percent` | An integer from 1 to 100, the CPU load above which no agent starts (Proposed key) | `85` |
 | `orchestrator` | `max-memory-percent` | An integer from 1 to 100, the memory use above which no agent starts (Proposed key) | `80` |
 | `orchestrator` | `report-interval-s` | An integer of at least 1, the seconds between two progress reports (Proposed key) | `120` |
+| `rules.hooks` | `format` | A boolean, whether a hook formats each edited file | `true` |
+| `rules.hooks` | `check` | A boolean, whether a hook checks the touched parts before hand-back | `true` |
+| `rules.hooks` | `max-fix-rounds` | An integer from 0 to 10, the most rounds a worker is sent back to fix a failed check (Proposed key) | `2` |
 | `rules` | `statement-lines-max` | A whole number from 1 to 20, the most lines of a rule's statement in the index (default 3, Proposed key) | `3` |
 
 A branch name is refused when it is empty, holds `..`, a space or one of `~^:?*[\`, starts with `-` or `/`, or ends with
@@ -189,6 +200,11 @@ classDiagram
     class AiToolConfig
     class ModulesConfig
     class RulesConfig
+    class RuleHooksConfig {
+        +format bool
+        +check bool
+        +fix_rounds int
+    }
     HarnessSection <|-- HarnessConfig
     HarnessSection <|-- OrchestratorConfig
     HarnessSection <|-- ProjectConfig
@@ -205,6 +221,8 @@ classDiagram
     HarnessConfig *-- AiToolConfig
     HarnessConfig *-- ModulesConfig
     HarnessConfig *-- RulesConfig
+    RulesConfig *-- RuleHooksConfig
+    HarnessSection <|-- RuleHooksConfig
     HarnessConfig ..> OrchestratorConfig : not read yet, T5.07
 ```
 
@@ -241,7 +259,11 @@ The mechanism, in the order it runs:
    `HarnessConfig` holds it yet, so `harness.yaml` never reads it: T5.07 adds that field. Each limit is an integer, a
    boolean is refused, and `None` takes the default. Its exceptions derive from `SEInvalidOrchestratorConfigException`
    ([`orchestrator/exception/`](orchestrator/exception/)).
-7. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
+7. **The hooks section is checked alone.** `RuleHooksConfig` follows the same steps. `format` and `check` are booleans,
+   and `fix_rounds` is an integer from `FIX_ROUNDS_MIN` to `FIX_ROUNDS_MAX`, read under the key `max-fix-rounds`, with
+   the default 2. `RulesConfig.validate_hooks` accepts it as a mapping or as a model
+   ([`rule/hook/config.py`](rule/hook/config.py)).
+8. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
    ([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
    only `hscaffold.model` and `hscaffold.exception`, and no `@classmethod` is written: validators take `cls` as the
    first argument of `field_validator`, which the project's ruff configuration allows.
@@ -299,6 +321,9 @@ config/
 │   └── exception/              # The errors of the orchestrator section
 └── rule/                       # RulesConfig, the optional rules section
     ├── config.py               # The index, pages folder, registry, id prefix and line limit
+    ├── hook/                   # RuleHooksConfig, the hooks section under rules
+    │   ├── config.py           # Format, check and the fix rounds
+    │   └── exception/          # The errors of the hooks section
     └── exception/              # The errors of the rules section
 ```
 

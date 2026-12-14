@@ -7,6 +7,7 @@ import pytest
 
 from hscaffold.model.config.git.config import GitConfig
 from hscaffold.model.config.git.enums import GitHost
+from hscaffold.model.registry.enums import RegistryKind
 from hscaffold.model.setup.wizard.answer.answers import WizardAnswers
 from hscaffold.module.setup.wizard.step.git.step import GitHostStep
 from hscaffold.registry.registry import Registry
@@ -30,13 +31,16 @@ class TestGitHostStep:
         step, _ = self.a_step("\n\n\n")
         assert step.answer(WizardAnswers()).git == GitConfig(host=GitHost.GITHUB)
 
-    def test_every_host_is_listed_in_order_with_its_adapter_not_built(self) -> None:
+    def test_every_host_is_listed_in_order_and_marked_when_its_adapter_is_not_built(self) -> None:
         step, probe = self.a_step("\n\n\n")
         step.answer(WizardAnswers())
         output = probe.output.getvalue()
         positions = [output.index(host.value) for host in GitHost]
         assert positions == sorted(positions)
-        assert output.count(GitHostStep.NOT_BUILT) >= len(GitHost)
+        built = Registry().names(RegistryKind.GIT_HOST)
+        for host in GitHost:
+            marked = f"  {host.value} {GitHostStep.NOT_BUILT}" in output
+            assert marked == (host.value not in built)
 
     @pytest.mark.parametrize("host", list(GitHost))
     def test_a_host_without_an_adapter_is_still_taken(self, host: GitHost) -> None:

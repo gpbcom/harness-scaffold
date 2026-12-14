@@ -481,7 +481,8 @@ flowchart TD
    which places the rules in the same way, so a second generation changes nothing.
 7. **Skip the CI step.** `ci:<host>` is skipped with the reason `adapter not available yet`, until its Git-host adapter is built.
 8. **Verify.** The `verify` step runs the checks of `hscaffold doctor` on both scopes, through
-   [`SetupVerification`](check/verification/verification.py). Its problems are shown on the done screen, and the command exits
+   [`SetupVerification`](check/verification/verification.py). It leaves out the doctor's Git host section, because the
+   files hold no credential and the setup reads none. Its problems are shown on the done screen, and the command exits
    with `FAILURE` when there are some.
 9. **Show the done screen.** [`CompletionScreen`](screen/completion/screen.py) prints S-F1-05: the result, the key files
    of each AI tool, the problems, the skipped steps and the commands to run next. The progress screen, S-F1-04, is drawn by

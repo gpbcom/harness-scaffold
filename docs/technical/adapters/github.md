@@ -1,0 +1,135 @@
+# 🐙 GitHub adapter
+
+The GitHub adapter is the Git host adapter of Harness-Scaffold for GitHub, public or Enterprise Server. It implements the
+Git host interface of [I-T03-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
+on the GitHub REST and GraphQL APIs, as [REQ-T03-02](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)
+states. Its code is in `src/hscaffold/adapter/git/github/`, and its least-privilege token scopes are listed below, as
+[REQ-T08-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md) asks.
+
+## Configuration
+
+| Key | Value | Use |
+| --- | --- | --- |
+| `git.host` | `github` | Selects this adapter. |
+| `git.repository` | `owner/name` | The repository the calls act on. |
+| `git.site` | Absent, or the address of a GitHub Enterprise Server | Where the calls go. |
+| `git.automerge-label` | `automerge` by default | The label that asks for an automatic merge. |
+
+When `git.site` is absent, or is `https://github.com`, the REST calls go to `https://api.github.com` and the GraphQL
+calls to `https://api.github.com/graphql`. For an Enterprise Server, both go below the site: `<site>/api/v3` for REST
+and `<site>/api/graphql` for GraphQL. The trailing slash of the site is ignored.
+
+## Capabilities
+
+The adapter declares every capability of the interface but `pipeline`, whose files come with the CI pipeline ticket.
+
+| Capability | Operations |
+| --- | --- |
+| `accounts` | `current_account`, `find_account`, `approvals` |
+| `automerge` | `enable_automerge` |
+| `branch-protection` | `read_branch_protection`, `set_branch_protection` |
+| `check-status` | `check_status` |
+| `issue-forms` | `issue_form_files`, `create_issue` |
+| `labels` | `ensure_label`, `label_pull_request` |
+| `pull-requests` | `find_pull_request`, `open_pull_request`, `get_pull_request`, `list_pull_requests` |
+| `workflows` | `start_workflow`, `follow_run` |
+
+Branch pushes and branch deletions go through Git and the REST references API. Milestones and releases are also
+implemented, and the reserved operations are described in [Operations reserved to a person](#operations-reserved-to-a-person).
+
+## Credential
+
+The adapter reads the token `github` of the credential store, which holds it in the operating system keyring
+([D19](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md)).
+
+- Set it with `hscaffold credentials set github`.
+- The environment variable `HSCAFFOLD_GITHUB_TOKEN` overrides the keyring when it is set.
+- The token is never written to a configuration file or to a log, and never appears in an answer or an error
+  ([REQ-T08-03](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+- A missing or refused token raises an unauthorised error that names the credential and the two ways to set it, and
+  never the value.
+
+## Least-privilege scopes
+
+The adapter declares `NEEDED_SCOPES = ("repo", "workflow")` for a classic token. `check_access` compares them with the
+`X-OAuth-Scopes` header that GitHub returns for the authenticated user, and `hscaffold doctor` reports the result.
+
+| Classic scope | Needed for |
+| --- | --- |
+| `repo` | Branches, pull requests, labels, check status, branch protection, issues, releases and the merge of a pull request. |
+| `workflow` | Changing a file under `.github/workflows/`, and starting a workflow. Without it, a pull request that changes the CI files is handed to a person. |
+
+A fine-grained token reports no scopes, so `doctor` cannot read them: it reports them as `not read`, naming the scopes the engine needs, and the table below lists the permissions to give. The
+matching fine-grained permissions of the repository are:
+
+| Permission | Level | Needed for |
+| --- | --- | --- |
+| Contents | Read and write | Pushing and deleting branches, releases. |
+| Pull requests | Read and write | Opening, reading and listing pull requests, merging, and reading their files and reviews. |
+| Issues | Read and write | Labels on pull requests and issues, comments, and creating issues. |
+| Metadata | Read | Reading the repository, which every call does. |
+| Actions | Read and write | Starting a workflow and reading its runs. |
+| Workflows | Write | Changing a file under `.github/workflows/`. |
+| Commit statuses | Read | Reading the state of the checks of a commit. |
+| Checks | Read | Reading the checks of a commit. |
+| Administration | Read and write | Setting branch protection, including the signed commits of a branch. |
+
+Read-only operations need only the read levels. Setting branch protection is the only call that needs Administration.
+
+## Automerge
+
+`enable_automerge` reads the repository settings first.
+
+```mermaid
+flowchart TD
+    A[enable_automerge] --> B{allow_auto_merge on the repository?}
+    B -- yes --> C[Pick the merge method: merge, then squash, then rebase]
+    C --> D[GraphQL enablePullRequestAutoMerge]
+    D -- accepted --> E[Native auto-merge is on]
+    D -- refused --> F[Degradation: a person merges once the checks pass]
+    B -- no --> G[Label the pull request with the automerge label]
+    G --> H[The project's own workflow merges once the checks pass]
+```
+
+- With native auto-merge, GitHub merges the pull request itself once the checks pass.
+- Without it, the adapter applies the label, and the project's own workflow merges the pull request once the checks pass.
+- `open_pull_request` opens the pull request, or returns the open one of the branch, and always puts the automerge label on it.
+
+## The needs-person path
+
+A pull request that changes a file under `.github/workflows/` is labelled `needs-person` when its label is the automerge
+label and the token has no `workflow` scope. The adapter creates that label (colour `d93f0b`), adds it, and posts a
+comment that says the pull request changes CI files, that the token cannot merge them, and that a person reviews and
+merges it. The call returns a degradation, and no automerge is applied
+([REQ-T03-02](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md), criterion 5).
+
+## Operations reserved to a person
+
+The adapter lists four reserved operations, which an agent is refused: `merge_pull_request`, `set_branch_protection`,
+`start_workflow` and `create_release`. The pushes of a branch and the deletion of a branch are long-lived operations
+and are also reserved. The reserved calls are marked apart in the interface, and the engine refuses them when the caller
+is an agent ([REQ-T08-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+
+## Errors and rate limits
+
+Every failure raises one of the Git host errors, built with the adapter's identifier, the operation that failed, a cause
+and an action. The error names what went wrong and what to do next, and never the token.
+
+| Error | Raised when |
+| --- | --- |
+| `SEGitHostUnauthorizedError` | The store has no token, or its keyring fails. |
+| `SEGitHostNotFoundError` | GitHub answers `404`, or `git.repository` is not set. |
+| `SEGitHostRefusedError` | GitHub refuses the call with another status, or its answer is not the expected object. |
+| `SEGitHostUnreachableError` | The address cannot be reached, answers with a `5xx`, or is not an HTTP one. |
+| `SEGitHostRateLimitedError` | The rate limit lasts through every retry. |
+
+A rate limit is a `429`, or a `403` that reports no remaining quota or a `Retry-After` header. The client waits for the
+`Retry-After` seconds, or until `X-RateLimit-Reset`, or one second when the host says nothing. It waits at most 60
+seconds, and retries at most 3 times.
+
+## Tests
+
+The tests replay a recorded GitHub API. Its recording is `tests/contract/git/host/github/recording/contract.json`, which
+holds each call's method, path, status, headers and body, with `{site}` standing for the configured address. The
+recording gives the `X-OAuth-Scopes` of the token as `repo, workflow`. The adapter's own tests are in
+`tests/adapter/git/github/`, and the contract suite of the registry runs against this recording.

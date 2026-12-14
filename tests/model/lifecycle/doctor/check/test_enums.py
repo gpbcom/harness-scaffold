@@ -17,6 +17,7 @@ class TestEnums:
         [
             (CheckSection.BOTH_SCOPES, "both-scopes"),
             (CheckSection.DRIFT, "drift"),
+            (CheckSection.GIT_HOST, "git-host"),
             (CheckSection.GLOBAL_SCOPE, "global-scope"),
             (CheckSection.PROJECT_SCOPE, "project-scope"),
             (CheckStatus.FAIL, "fail"),
@@ -36,7 +37,7 @@ class TestEnums:
         assert all("_" not in value and value == value.lower() for value in values)
 
     def test_the_members_are_counted(self) -> None:
-        assert len(list(CheckSection)) == 4
+        assert len(list(CheckSection)) == 5
         assert len(list(CheckStatus)) == 4
 
     @pytest.mark.parametrize("enum", [CheckSection, CheckStatus])

@@ -25,6 +25,7 @@ class SetupVerification:
     Notes:
         - It is the verify step of the generation (UC-F1-07, step 7 and error flow 7).
         - ``verify`` writes and prints nothing.
+        - It leaves the Git host out: the files hold no credential, and the setup reads none.
     """
 
     def __init__(
@@ -96,6 +97,6 @@ class SetupVerification:
             Diagnostic: The diagnostic of the generated files.
         """
         self.logger.debug("Verifying the generated files in %s.", self.roots.project)
-        diagnostic = await Doctor(self.roots, self.engine_version, toolset=self.toolset).diagnose()
+        diagnostic = await Doctor(self.roots, self.engine_version, toolset=self.toolset, git_host=False).diagnose()
         self.logger.info("Verified the generated files.")
         return diagnostic

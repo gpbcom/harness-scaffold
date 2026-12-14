@@ -43,6 +43,7 @@ class DiagnosticPrinter(TerminalView[Diagnostic]):
         CheckSection.GLOBAL_SCOPE: "Global scope (~)",
         CheckSection.DRIFT: "Drift",
         CheckSection.BOTH_SCOPES: "Same file in both scopes",
+        CheckSection.GIT_HOST: "Git host",
     }
     SECTION_SCOPES: ClassVar[Dict[CheckSection, AiToolScope]] = {
         CheckSection.PROJECT_SCOPE: AiToolScope.PROJECT,
@@ -128,6 +129,7 @@ class DiagnosticPrinter(TerminalView[Diagnostic]):
             CheckSection.GLOBAL_SCOPE,
             CheckSection.DRIFT,
             CheckSection.BOTH_SCOPES,
+            CheckSection.GIT_HOST,
         ]
         for section in order:
             self._write_section(diagnostic, section)

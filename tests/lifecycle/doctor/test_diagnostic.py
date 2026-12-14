@@ -44,12 +44,13 @@ class TestDiagnosticPrinter:
             CheckStatus.INFO: LineKind.INFORMATION,
         }
 
-    def test_the_section_titles_are_the_four_of_the_screen(self) -> None:
+    def test_the_section_titles_are_the_four_of_the_screen_and_the_git_host(self) -> None:
         assert DiagnosticPrinter.SECTION_TITLES == {
             CheckSection.PROJECT_SCOPE: "Project scope (.)",
             CheckSection.GLOBAL_SCOPE: "Global scope (~)",
             CheckSection.DRIFT: "Drift",
             CheckSection.BOTH_SCOPES: "Same file in both scopes",
+            CheckSection.GIT_HOST: "Git host",
         }
 
     def test_a_healthy_report_has_its_header_and_ends_with_the_healthy_line(self) -> None:
@@ -80,6 +81,7 @@ class TestDiagnosticPrinter:
 
     def test_the_sections_come_in_their_order_with_their_titles(self) -> None:
         checks = [
+            _check(CheckStatus.OK, "github", "account octocat", section=CheckSection.GIT_HOST),
             _check(CheckStatus.INFO, "a.md", "the project file wins", section=CheckSection.BOTH_SCOPES),
             _check(CheckStatus.FAIL, "b.md", "missing", section=CheckSection.DRIFT),
             _check(CheckStatus.OK, "claude-code", "installed", section=CheckSection.GLOBAL_SCOPE),
@@ -93,6 +95,7 @@ class TestDiagnosticPrinter:
             < positions["Global scope (~)"]
             < positions["Drift"]
             < positions["Same file in both scopes"]
+            < positions["Git host"]
         )
 
     def test_a_listed_scope_prints_its_manifest_even_without_a_check(self) -> None:

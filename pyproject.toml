@@ -18,6 +18,9 @@ gemini = "hscaffold.adapter.ai.gemini.gemini:GeminiAdapter"
 cursor = "hscaffold.adapter.ai.cursor.cursor:CursorAdapter"
 antigravity = "hscaffold.adapter.ai.antigravity.antigravity:AntigravityAdapter"
 
+[project.entry-points."hscaffold.git_hosts"]
+github = "hscaffold.adapter.git.github.github:GitHubAdapter"
+
 [project.entry-points."hscaffold.language_packs"]
 python = "hscaffold.pack.python.python:PythonPack"
 typescript = "hscaffold.pack.typescript.pack:TypeScriptPack"

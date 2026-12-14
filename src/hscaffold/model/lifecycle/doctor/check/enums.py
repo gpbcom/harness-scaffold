@@ -11,12 +11,14 @@ class CheckSection(StrEnum):
     Attributes:
         BOTH_SCOPES: Checks that hold for the two scopes together.
         DRIFT: Checks of the managed files against their manifests.
+        GIT_HOST: Checks of the Git host credential and its scopes.
         GLOBAL_SCOPE: Checks of the global scope.
         PROJECT_SCOPE: Checks of the project scope.
     """
 
     BOTH_SCOPES = "both-scopes"
     DRIFT = "drift"
+    GIT_HOST = "git-host"
     GLOBAL_SCOPE = "global-scope"
     PROJECT_SCOPE = "project-scope"
 

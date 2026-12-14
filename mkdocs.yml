@@ -51,3 +51,5 @@ nav:
       - manual/f11-requirements-interview.md
   - Technical documentation:
       - technical/index.md
+      - Adapters:
+          - technical/adapters/github.md

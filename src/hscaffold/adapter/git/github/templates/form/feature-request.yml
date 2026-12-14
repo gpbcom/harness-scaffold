@@ -1,0 +1,26 @@
+name: Feature request
+description: Ask for a feature.
+title: "[Feature]: "
+labels: ["USER-FEATURE-REQUEST"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste a secret, a token or a password in this issue.**
+        Report a security problem through the security policy, never in a public issue.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: Say what you want to do and why you cannot do it today.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: This feature is not requested yet.
+          required: true
+        - label: This issue holds no secret and no personal data.
+          required: true

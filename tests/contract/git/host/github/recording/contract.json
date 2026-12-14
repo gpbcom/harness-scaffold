@@ -1,0 +1,358 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/v3/user",
+    "status": 200,
+    "headers": {
+      "X-OAuth-Scopes": "repo, workflow"
+    },
+    "body": {
+      "login": "octocat",
+      "id": 1,
+      "node_id": "MDQ6VXNlcjE=",
+      "type": "User",
+      "name": "monalisa octocat",
+      "html_url": "{site}/octocat",
+      "site_admin": false
+    },
+    "repeat": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo",
+    "status": 200,
+    "body": {
+      "id": 1,
+      "full_name": "octo/demo",
+      "default_branch": "main",
+      "allow_auto_merge": false,
+      "allow_merge_commit": true,
+      "allow_squash_merge": true,
+      "allow_rebase_merge": true
+    },
+    "repeat": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/pulls",
+    "status": 200,
+    "query": {
+      "state": "open",
+      "head": "octo:feature"
+    },
+    "body": []
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/repos/octo/demo/pulls",
+    "status": 201,
+    "body": {
+      "url": "{site}/api/v3/repos/octo/demo/pulls/1",
+      "id": 1,
+      "node_id": "PR_kwDOA1b2c84AAAAB",
+      "html_url": "{site}/octo/demo/pull/1",
+      "number": 1,
+      "state": "open",
+      "locked": false,
+      "title": "title",
+      "user": {
+        "login": "octocat",
+        "id": 1,
+        "type": "User"
+      },
+      "body": "body",
+      "labels": [],
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "label": "octo:feature",
+        "ref": "feature",
+        "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+        "user": {
+          "login": "octo",
+          "id": 2,
+          "type": "Organization"
+        }
+      },
+      "base": {
+        "label": "octo:main",
+        "ref": "main",
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+      },
+      "merged": false,
+      "mergeable": true
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/pulls",
+    "status": 200,
+    "query": {
+      "state": "open",
+      "head": "octo:feature"
+    },
+    "body": [
+      {
+        "url": "{site}/api/v3/repos/octo/demo/pulls/1",
+        "id": 1,
+        "node_id": "PR_kwDOA1b2c84AAAAB",
+        "html_url": "{site}/octo/demo/pull/1",
+        "number": 1,
+        "state": "open",
+        "locked": false,
+        "title": "title",
+        "user": {
+          "login": "octocat",
+          "id": 1,
+          "type": "User"
+        },
+        "body": "body",
+        "labels": [
+          {
+            "id": 208045946,
+            "name": "automerge",
+            "color": "0e8a16"
+          }
+        ],
+        "draft": false,
+        "merged_at": null,
+        "head": {
+          "label": "octo:feature",
+          "ref": "feature",
+          "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+          "user": {
+            "login": "octo",
+            "id": 2,
+            "type": "Organization"
+          }
+        },
+        "base": {
+          "label": "octo:main",
+          "ref": "main",
+          "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+        },
+        "merged": false,
+        "mergeable": true
+      }
+    ],
+    "repeat": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/pulls",
+    "status": 200,
+    "query": {
+      "state": "open"
+    },
+    "body": [],
+    "repeat": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/labels/automerge",
+    "status": 404,
+    "body": {
+      "message": "Not Found",
+      "documentation_url": "https://docs.github.com/rest/issues/labels#get-a-label"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/repos/octo/demo/labels",
+    "status": 201,
+    "body": {
+      "id": 208045946,
+      "name": "automerge",
+      "color": "0e8a16",
+      "default": false
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/labels/automerge",
+    "status": 200,
+    "body": {
+      "id": 208045946,
+      "name": "automerge",
+      "color": "0e8a16",
+      "default": false
+    },
+    "repeat": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/pulls/1/files",
+    "status": 200,
+    "body": [
+      {
+        "sha": "bbcd538c8e72b8c175046e27cc8f907076331401",
+        "filename": "src/demo.py",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1
+      }
+    ],
+    "repeat": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/repos/octo/demo/issues/1/labels",
+    "status": 200,
+    "body": [
+      {
+        "id": 208045946,
+        "name": "automerge",
+        "color": "0e8a16"
+      }
+    ],
+    "repeat": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/pulls/1",
+    "status": 200,
+    "body": {
+      "url": "{site}/api/v3/repos/octo/demo/pulls/1",
+      "id": 1,
+      "node_id": "PR_kwDOA1b2c84AAAAB",
+      "html_url": "{site}/octo/demo/pull/1",
+      "number": 1,
+      "state": "open",
+      "locked": false,
+      "title": "title",
+      "user": {
+        "login": "octocat",
+        "id": 1,
+        "type": "User"
+      },
+      "body": "body",
+      "labels": [
+        {
+          "id": 208045946,
+          "name": "automerge",
+          "color": "0e8a16"
+        }
+      ],
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "label": "octo:feature",
+        "ref": "feature",
+        "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+        "user": {
+          "login": "octo",
+          "id": 2,
+          "type": "Organization"
+        }
+      },
+      "base": {
+        "label": "octo:main",
+        "ref": "main",
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+      },
+      "merged": false,
+      "mergeable": true
+    },
+    "repeat": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e/check-runs",
+    "status": 200,
+    "body": {
+      "total_count": 0,
+      "check_runs": []
+    },
+    "repeat": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e/status",
+    "status": 200,
+    "body": {
+      "state": "pending",
+      "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "total_count": 0,
+      "statuses": []
+    },
+    "repeat": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/pulls/1/reviews",
+    "status": 200,
+    "body": [],
+    "repeat": true
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v3/repos/octo/demo/pulls/1/merge",
+    "status": 200,
+    "body": {
+      "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "merged": true,
+      "message": "Pull Request successfully merged"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v3/repos/octo/demo/branches/feature/protection",
+    "status": 200,
+    "body": {
+      "url": "{site}/api/v3/repos/octo/demo/branches/feature/protection",
+      "required_linear_history": {
+        "enabled": false
+      },
+      "allow_force_pushes": {
+        "enabled": false
+      },
+      "allow_deletions": {
+        "enabled": false
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/repos/octo/demo/actions/workflows/ci/dispatches",
+    "status": 204
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/actions/workflows/ci/runs",
+    "status": 200,
+    "query": {
+      "branch": "feature",
+      "event": "workflow_dispatch",
+      "per_page": "1"
+    },
+    "body": {
+      "total_count": 1,
+      "workflow_runs": [
+        {
+          "id": 30433642,
+          "name": "ci",
+          "head_branch": "feature",
+          "event": "workflow_dispatch",
+          "status": "queued",
+          "conclusion": null,
+          "html_url": "{site}/octo/demo/actions/runs/30433642"
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/repos/octo/demo/releases",
+    "status": 201,
+    "body": {
+      "id": 1,
+      "tag_name": "v1",
+      "name": "v1",
+      "body": "notes",
+      "draft": false,
+      "prerelease": false,
+      "html_url": "{site}/octo/demo/releases/tag/v1"
+    }
+  }
+]

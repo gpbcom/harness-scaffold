@@ -63,7 +63,7 @@ The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](c
 - **Hand edits are visible.** A file edited by hand is shown as `drifted`, and an orphan (a file no longer generated but
   still present) is shown as `orphan`, so the person decides what to do with it.
 - **The doctor report is a verdict.** Each `DoctorCheck` is one line, in one section (`both-scopes`, `drift`,
-  `global-scope` or `project-scope`), with a status of `ok`, `info`, `warn` or `fail`, and a `fix` when one exists.
+  `git-host`, `global-scope` or `project-scope`), with a status of `ok`, `info`, `warn` or `fail`, and a `fix` when one exists.
   A `Diagnostic` turns the report into an exit code: a usage error is `USAGE`, a failed check is `FAILURE`, and anything
   else, a warning included, is `SUCCESS`.
 - **Two scopes, two roots.** `ScopeRoots` keeps the project folder, where `harness.yaml` is, apart from the user's
@@ -106,6 +106,7 @@ classDiagram
         <<enumeration>>
         BOTH_SCOPES
         DRIFT
+        GIT_HOST
         GLOBAL_SCOPE
         PROJECT_SCOPE
     }

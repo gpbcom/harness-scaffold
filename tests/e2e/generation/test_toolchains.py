@@ -65,7 +65,7 @@ class TestToolchains:
             self.assert_passes(arguments, project)
 
     def test_hscaffold_doctor_reports_the_generated_project_healthy(self, tmp_path: Path) -> None:
-        project = generate(tmp_path, ["python"]).project
+        project = generate(tmp_path, ["python"], git_host="plain").project
         home = tmp_path / "home"
         env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home), "NO_COLOR": "1"}
         result = run_command([console_script("hscaffold"), "doctor"], project, env)

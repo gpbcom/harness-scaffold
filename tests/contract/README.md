@@ -196,6 +196,10 @@ flowchart LR
     git_contract -->|checks| git_host[GitHostAdapter]
     git_fake -->|subclasses| git_host
     git_limited -->|subclasses| git_fake
+    gh_suite[TestGitHubContract and TestGitHubSecrecy] --> gh_conftest[github/conftest.py]
+    gh_replay[(GitHubReplay, recording/contract.json)] --> gh_conftest
+    gh_conftest -->|builds GitHubAdapter on its replay| gh_adapter[GitHubAdapter]
+    gh_contract[GitHostContract] -->|checks| gh_adapter
 
     skill_suite[Test classes] --> skill_conftest[conftest.py]
     skill_conftest -->|parametrises interview_case| skill_suite
@@ -280,6 +284,12 @@ flowchart LR
     [`test_registration.py`](pm/test_registration.py) installs a throw-away package that
     declares an adapter in the `hscaffold.pm_tools` group, and checks that the registry lists and loads it and that the
     contract passes. It refuses an adapter missing `assign`, naming it.
+19. **The GitHub adapter runs against its recording.** [`github/conftest.py`](git/host/github/conftest.py) starts
+    `GitHubReplay`, which answers the calls of the adapter from [`recording/contract.json`](git/host/github/recording/contract.json)
+    on a local port, and gives the adapter a token from the environment. [`test_contract.py`](git/host/github/test_contract.py)
+    runs the Git host checks on `GitHubAdapter` and asserts that no call went unmatched. [`test_secret.py`](git/host/github/test_secret.py)
+    checks that the token is in no log record, no answer and no error. The `AdapterSuite` finds that `conftest.py`, so
+    the generic Git host suite leaves `GitHubAdapter` out.
 
 ### The headless suite
 
@@ -410,10 +420,19 @@ tests/contract/
 │       ├── test_contract.py      # TestGitHostContract: runs every check on every Git host
 │       ├── test_failures.py      # TestGitHostContractFailures: the incomplete hosts must fail, naming the operation
 │       ├── test_registration.py  # TestGitHostRegistration: the entry-point registration
-│       └── fake/                 # The reference and limited hosts, and the builder of incomplete hosts
+│       ├── fake/                 # The reference and limited hosts, and the builder of incomplete hosts
 │           ├── host.py
 │           ├── limited_git_host.py
 │           └── incomplete_git_host.py
+│       └── github/                # The GitHub adapter, run against its recorded API
+│           ├── conftest.py        # Builds GitHubAdapter on the replay, with the token and the config of one project
+│           ├── test_contract.py   # TestGitHubContract: runs the Git host checks on GitHubAdapter
+│           ├── test_secret.py     # TestGitHubSecrecy: the token is in no log, answer or error
+│           ├── replay/            # The replay server: answers each request from the recording
+│           │   ├── handler.py
+│           │   └── server.py
+│           └── recording/
+│               └── contract.json  # The recorded GitHub exchanges the replay serves
 ├── pm/
 │   ├── contract.py               # PmAdapterContract: the checks, one check_* per rule
 │   ├── conftest.py               # Parametrises adapter_class over the fake and the adapters with no suite of their own

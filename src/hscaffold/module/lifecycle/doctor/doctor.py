@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
+from hscaffold.adapter.git.host_resolver import HostResolver
 from hscaffold.config.exception import SEHarnessFileError, SEHarnessFileMissing
 from hscaffold.config.harness_config_file import HarnessConfigFile
 from hscaffold.exception.enums import ExitCode
@@ -17,6 +18,8 @@ from hscaffold.managed.override.folder import OverrideFolder
 from hscaffold.model.config.ai.tool.enums import AiToolScope
 from hscaffold.model.config.harness.config.config import HarnessConfig
 from hscaffold.model.config.harness.config.exception import SEInvalidHarnessConfigException
+from hscaffold.model.git.degradation.degradation import Degradation
+from hscaffold.model.git.exception import SEGitHostError, SEGitHostUnauthorizedError
 from hscaffold.model.lifecycle.doctor.check.check import DoctorCheck
 from hscaffold.model.lifecycle.doctor.check.enums import CheckSection, CheckStatus
 from hscaffold.model.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
@@ -40,6 +43,8 @@ class Doctor(LifecycleFlow):
         scope (Optional[AiToolScope]): The only scope to examine, or ``None`` for both.
         drift_only (bool): Whether only the manifests and the drift are checked.
         toolset (Toolset): The adapters of the configuration.
+        resolver (HostResolver): Finds the Git host adapter of the configuration.
+        git_host (bool): Whether the Git host section is checked.
         console (TerminalConsole): The console the report is printed through.
         logger (Logger): Logger instance.
 
@@ -61,6 +66,8 @@ class Doctor(LifecycleFlow):
         drift_only: bool = False,
         toolset: Optional[Toolset] = None,
         console: Optional[TerminalConsole] = None,
+        resolver: Optional[HostResolver] = None,
+        git_host: bool = True,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the doctor.
@@ -72,6 +79,8 @@ class Doctor(LifecycleFlow):
             drift_only (bool): Whether to check only the manifests and the drift.
             toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
             console (Optional[TerminalConsole]): The console to print through, a new one when ``None``.
+            resolver (Optional[HostResolver]): Finds the Git host adapter, a new resolver when ``None``.
+            git_host (bool): Whether to check the Git host credential, ``False`` for the setup verification.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, scope, console)
@@ -79,6 +88,8 @@ class Doctor(LifecycleFlow):
         self.engine_version = engine_version
         self.drift_only = drift_only
         self.toolset = toolset if toolset else Toolset()
+        self.resolver = resolver if resolver else HostResolver()
+        self.git_host = git_host
 
     ############################
     # Internal Helpers Methods #
@@ -175,6 +186,101 @@ class Doctor(LifecycleFlow):
             for path in common
         ]
 
+    def _git_host_checks(self, config: HarnessConfig) -> List[DoctorCheck]:
+        """Check the credential of the Git host and its scopes, through the adapter only.
+
+        Args:
+            config (HarnessConfig): The configuration.
+
+        Returns:
+            List[DoctorCheck]: The lines of the Git host section, with no credential value in them.
+        """
+        section = CheckSection.GIT_HOST
+        host = config.git.host.value
+        try:
+            adapter = self.resolver.adapter(config)
+        except SERegistryError as error:
+            self.logger.warning("The Git host %s cannot be loaded: %s.", host, type(error).__name__)
+            return [
+                DoctorCheck(
+                    section=section, status=CheckStatus.WARN, subject=host, detail=error.cause, fix=error.action
+                )
+            ]
+        try:
+            access = adapter.check_access()
+        except SEGitHostUnauthorizedError as error:
+            self.logger.warning("The Git host %s refused the credential: %s.", host, type(error).__name__)
+            return [
+                DoctorCheck(
+                    section=section, status=CheckStatus.FAIL, subject=host, detail=error.cause, fix=error.action
+                )
+            ]
+        except SEGitHostError as error:
+            self.logger.warning("The Git host %s cannot be read: %s.", host, type(error).__name__)
+            return [
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.INFO,
+                    subject=host,
+                    detail=f"not read: {error.cause}",
+                    fix=error.action,
+                )
+            ]
+        if isinstance(access, Degradation):
+            self.logger.info("The scopes of the Git host %s are not read.", host)
+            return [
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.INFO,
+                    subject=host,
+                    detail=f"not read: {access.reason} {access.instead}",
+                )
+            ]
+        if not access.scopes and access.needed_scopes:
+            self.logger.info("The host %s reports no scopes, as a fine-grained token does.", host)
+            return [
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.INFO,
+                    subject=host,
+                    detail=f"not read: the token reports no scopes, give it {', '.join(access.needed_scopes)}",
+                )
+            ]
+        checks: List[DoctorCheck] = []
+        missing = access.missing_scopes
+        excess = [scope for scope in access.scopes if scope not in access.needed_scopes]
+        if missing:
+            self.logger.warning("The credential of the Git host %s lacks %d scopes.", host, len(missing))
+            checks.append(
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.WARN,
+                    subject=host,
+                    detail=f"missing scopes: {', '.join(missing)}",
+                    fix="Run: hscaffold credentials set",
+                )
+            )
+        else:
+            checks.append(
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.OK,
+                    subject=host,
+                    detail=f"account {access.account.login}, every needed scope held",
+                )
+            )
+        if excess:
+            self.logger.debug("The credential of the Git host %s holds %d more scopes than needed.", host, len(excess))
+            checks.append(
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.INFO,
+                    subject=host,
+                    detail=f"scopes in excess: {', '.join(excess)}",
+                )
+            )
+        return checks
+
     async def _tool_checks(self, config: HarnessConfig, scope: AiToolScope, manifest: Manifest) -> List[DoctorCheck]:
         """Check the adapters of one scope.
 
@@ -270,6 +376,8 @@ class Doctor(LifecycleFlow):
                 if config is not None:
                     checks.extend(await self._tool_checks(config, scope, manifest))
                 checks.extend(self._override_checks(scope, manifest))
+        if self.git_host and not self.drift_only and config is not None:
+            checks.extend(self._git_host_checks(config))
         for scope, manifest in installed.items():
             checks.extend(self._drift_checks(self.roots.of(scope), manifest))
         if not self.drift_only and len(installed) == 2:

@@ -89,7 +89,11 @@ class TestDocumentationSite:
         assert sections == self.SECTIONS
         assert self._paths(nav[0]) == ["index.md"]
         assert self._paths(nav[1]) == self.MANUAL_PAGES
-        assert self._paths(nav[2]) == ["technical/index.md"]
+        adapters = sorted(
+            path.relative_to(self.ROOT / "docs").as_posix()
+            for path in (self.ROOT / "docs" / "technical" / "adapters").glob("*.md")
+        )
+        assert self._paths(nav[2]) == ["technical/index.md", *adapters]
 
     def test_every_navigation_page_exists_and_starts_with_a_title(self) -> None:
         for path in self._paths(self._nav()):

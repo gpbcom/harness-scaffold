@@ -12,20 +12,23 @@
 <p align="center">
   The <b>Python language pack</b> of Harness-Scaffold: it describes how a Python project is set up and checked, with
   <b>uv</b>, <b>ruff</b>, <b>mypy</b> and <b>pytest</b> by default, and <b>Poetry</b> as a variant. It gives the
-  engine the <b>skeleton</b> of a project and the <b>commands</b> of its toolchain, and nothing is written by it yet.
+  engine the <b>skeleton</b> of a project, the <b>commands</b> of its toolchain and the <b>rules</b> of SimpleERP's
+  coding conventions, with the <b>convention tests</b> that enforce them.
 </p>
 
 > [!NOTE]
-> **Status:** the pack declares its two toolchains, lists the skeleton and the commands, and is registered as an
-> entry point. Its other operations (recognition, checks, hooks, CI steps, settings, rules, instructions and scans)
-> answer nothing yet: they are filled from P2 of the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md) on,
-> with the language packs of [t02-language-packs](../../../../docs/specs/03-technical/t02-language-packs/README.md).
+> **Status:** the pack declares its two toolchains, lists the skeleton and the commands, lists its rules and writes
+> their convention suite, and is registered as an entry point. Its other operations (recognition, checks, hooks, CI
+> steps, settings, agent instructions and scans) answer nothing yet: they are filled from P2 of the
+> [roadmap](../../../../docs/specs/00-vision/roadmap/README.md) on, with the language packs of
+> [t02-language-packs](../../../../docs/specs/03-technical/t02-language-packs/README.md).
 
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [📏 Rules and convention suite](#-rules-and-convention-suite)
 - [🧭 Interview fragment](#-interview-fragment)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
@@ -44,6 +47,9 @@ only the engine's own models and its base class, `LanguagePack`. No other pack o
 | The Python pack with uv, ruff, mypy and pytest, and the Poetry variant | [REQ-T02-02](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md) |
 | Variants of a pack for other tools (Poetry) | [REQ-T02-05](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md) |
 | The language pack interface the pack implements | [I-T02-01](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
+| The convention tests of the pack, run with `uv run pytest tests/convention` | [UC-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md) |
+| The rules come from the language pack, only when it is chosen | [BR-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md) |
+| The Python pack ships the rules of SimpleERP's `AGENT.md` and their tests | [D21](../../../../docs/specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md) |
 | The toolchain is chosen per pack in the wizard | [D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) |
 | Language packs as a means of supporting several languages | [D3](../../../../docs/specs/06-decisions/product/d3-language-packs.md) |
 
@@ -53,6 +59,11 @@ only the engine's own models and its base class, `LanguagePack`. No other pack o
   its checks run with ruff, mypy and pytest, so that every project the engine creates is built the same way (REQ-T02-02).
 - **A team that uses Poetry keeps Poetry.** The `poetry` toolchain offers the same five commands through Poetry, with
   its own `pyproject.toml`, so that the choice of tool is made once, in the wizard, and not forced (REQ-T02-05, D39).
+- **A project's code follows SimpleERP's conventions, checked by tests.** The forty rules of the pack are the coding
+  conventions of SimpleERP's `AGENT.md` (D21). Each one has a convention test that fails with the file and the rule
+  named, so a break is caught by a test and not by a reviewer (UC-F7-03, [Rules and convention suite](#-rules-and-convention-suite)).
+- **Rules come with the language.** A Python rule is written into a project only when Python is chosen, so a
+  TypeScript-only project never reads them (BR-F7-05).
 - **An undeclared toolchain is refused.** Asking for a toolchain the pack does not declare stops with an error that
   names the toolchains it does declare, so a typing mistake never produces a half-set project (I-T02-01).
 - **Nothing is written without a plan.** The skeleton is only listed. The engine decides what to write, and the pack
@@ -69,8 +80,12 @@ flowchart LR
     pack --> desc["describe: toolchains default, poetry"]
     pack --> skel["skeleton and toolchain_skeleton"]
     pack --> cmds["commands(toolchain): five per toolchain"]
+    pack --> rules["rules(): PythonRuleCatalog"]
     skel --> tpl["templates/: pyproject, package __init__, first test"]
+    skel --> conv["templates/convention/: scanners, fixtures, two tests"]
+    rules --> yaml["rule/rules.yaml: forty rules"]
     tpl --> project["Generated project: pyproject.toml, src/<package>/, tests/test_project.py"]
+    conv --> suite["Generated project: tests/convention/"]
     cmds --> toolchain["install, format, lint, typecheck, test"]
     toolchain --> project
 ```
@@ -81,9 +96,9 @@ flowchart LR
 2. **The pack describes itself.** `describe()` returns its id `python`, its name, the extension `.py`, the interface
    version and its toolchains, `default` first, then `poetry` ([`python.py`](python.py)).
 3. **The skeleton is listed, never written.** `skeleton()` uses the default toolchain. `toolchain_skeleton()` checks
-   that each folder is a relative path, derives the package name and lists three files per folder: `pyproject.toml`,
-   `src/<package>/__init__.py` and `tests/test_project.py` ([`python.py`](python.py)). The package name comes from
-   `package_name()`, which lower-cases the project name, replaces each run of other characters with one underscore,
+   that each folder is a relative path, derives the package name and lists, per folder, `pyproject.toml`,
+   `src/<package>/__init__.py` and `tests/test_project.py`, then the files of the convention suite. The package name comes
+   from `package_name()`, which lower-cases the project name, replaces each run of other characters with one underscore,
    and adds a prefix or a suffix when the name starts with a digit or is a Python keyword.
 4. **The templates give the content.** Each file names its template in the [`templates/`](templates) folder:
    [`pyproject-default.toml.tpl`](templates/pyproject-default.toml.tpl) or
@@ -96,6 +111,12 @@ flowchart LR
    order install, format, lint, typecheck and test. `install`, `typecheck` and `test` are heavy work, the others light,
    and every command runs in the project root. An undeclared toolchain raises `SELanguagePackToolchainUnknownError`,
    which names the declared ones ([`python.py`](python.py)).
+6. **The rules are read from their catalogue.** `rules()` hands the call to `PythonRuleCatalog`, which reads
+   [`rule/rules.yaml`](rule/rules.yaml) and gives one rule per entry, each enforced by its scanner in the generated
+   `tests/convention/scanner/` folder ([`rule/catalog.py`](rule/catalog.py)).
+7. **The convention suite is written beside the project.** `PythonRuleCatalog.files()` lists the templates of the
+   [`templates/convention/`](templates/convention) folder and names each target below `tests/convention/`. Nothing is
+   written by the pack: the engine writes the listed files.
 
 The commands of each toolchain:
 
@@ -107,8 +128,56 @@ The commands of each toolchain:
 | typecheck | `uv run mypy` | `poetry run mypy` |
 | test | `uv run pytest` | `poetry run pytest` |
 
-The other operations (`recognise`, `checks`, `hook_commands`, `ci_steps`, `config_files`, `read_settings`, `rules`,
+The other operations (`recognise`, `checks`, `hook_commands`, `ci_steps`, `config_files`, `read_settings`,
 `agent_instructions` and `scan`) answer nothing yet, and the phases that fill them are named in the status above.
+
+## 📏 Rules and convention suite
+
+The pack enforces forty rules, the conventions of SimpleERP's `AGENT.md` that apply to any Python project. They are
+listed in [`rule/rules.yaml`](rule/rules.yaml), one entry per rule with its `name`, its `family` and its `statement`.
+Each rule has three parts in the generated project:
+
+| Part | Where, in a generated project | Holds |
+| --- | --- | --- |
+| Scanner | `tests/convention/scanner/<family>/<rule>.py` | The check that reads every Python file of `src/` and `tests/` and names each break |
+| Broken fixture | `tests/convention/fixtures/<rule>/` | A small tree that breaks the rule exactly once, so the scanner is proven to fail |
+| Shared base and catalogue | `tests/convention/base/scanner.py` and `tests/convention/catalog/catalog.py` | `RuleScanner`, the base of every scanner, and `RuleCatalog`, which lists them |
+
+The two tests of the suite, `test_conventions.py` and `test_fixtures.py`, run every scanner on the project and every
+scanner on its broken fixture. The families of the rules and their number are:
+
+| Family | Rules | Examples |
+| --- | --- | --- |
+| `shape` | 3 | `one-class-per-file`, `files-per-folder`, `module-level-code` |
+| `enumeration` | 5 | `enum-placement`, `enum-order`, `enum-unique`, `enum-tests`, `enum-folder` |
+| `name` | 1 | `unit-names` |
+| `exception` | 3 | `exception-names`, `exception-shape`, `exception-exports` |
+| `banner` | 5 | `internal-helper-names`, `banner-order`, `banner-shape`, `banner-names`, `async-after-sync` |
+| `importing` | 3 | `future-import`, `import-groups`, `import-placement` |
+| `annotation` | 4 | `union-pipe`, `any-object`, `builtin-generics`, `unannotated` |
+| `docstring` | 4 | `missing-docstring`, `docstring-sections`, `docstring-completeness`, `attribute-docs` |
+| `log` | 5 | `logger-argument`, `logger-not-passed`, `lazy-log`, `raise-log`, `silent-function` |
+| `message` | 1 | `message-lines` |
+| `prose` | 1 | `british-english` |
+| `style` | 5 | `file-encoding`, `except-name`, `em-dash`, `print-call`, `pytest-files` |
+
+The total is forty.
+
+**Left out as specific to Harness-Scaffold.** Sixteen rules of `AGENT.md` describe the engine's own layout and are not
+written into a project. They are not in `rules.yaml`:
+
+- **Entity and sibling layout:** `one-class-per-entity`, `entity-folders`, `sibling-folders`, `folder-names`,
+  `kebab-case-values` and `kebab-case-files`, which follow SimpleERP's one-folder-per-entity and kebab-case rules (D38);
+- **Engine shape:** `no-classmethod`, which bans `@classmethod` in `src/hscaffold/` (D37);
+- **Lifecycle and factories:** `runnable-lifecycle`, `task-node`, `runnable-factory` and `process-runnable`, which apply
+  to the runnables of `hscaffold.runnables`;
+- **Command line:** `command-line-library`, `sys-argv` and `command-logic`, which keep Typer in `src/hscaffold/command/`;
+- **Layers:** `pack-adapter-imports` and `layer-imports`, which keep the layers of the engine apart (D37).
+
+A project that wants any of them writes its own rule (BR-F7-07), with its own scanner.
+
+The suite is run with `uv run pytest tests/convention` in the generated project. The two tests fail with the rule's
+name, its title and the file and line of each break (UC-F7-03).
 
 ## 🧭 Interview fragment
 
@@ -142,7 +211,8 @@ with [D3, the language packs](../../../../docs/specs/06-decisions/product/d3-lan
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected node is `PythonPack`, which holds
-every operation of the pack; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+every operation of the pack; `PythonRuleCatalog` reads the rules and lists the convention suite. The
+[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/pack/python
@@ -154,13 +224,24 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/pack/python
 python/
 ├── README.md                       # This page
 ├── __init__.py                     # Empty: the package of the pack
-├── python.py                       # PythonPack: the toolchains, the skeleton and the commands
+├── python.py                       # PythonPack: the toolchains, the skeleton, the commands and the rules
 ├── interview.yaml                  # The pack's options for the requirements interview
+├── rule/                           # The rules of the pack
+│   ├── catalog.py                  # PythonRuleCatalog: reads the rules, lists the convention suite
+│   ├── rules.yaml                  # The forty rules: name, family and statement
+│   └── __init__.py                 # Empty: the package of the rules
 ├── templates/                      # The files a skeleton is made of
 │   ├── pyproject-default.toml.tpl  # uv, ruff, mypy and pytest
 │   ├── pyproject-poetry.toml.tpl   # The Poetry variant
 │   ├── package-init.py.tpl         # The package's __init__.py
-│   └── test-project.py.tpl         # The first test
+│   ├── test-project.py.tpl         # The first test
+│   ├── test-conventions.py.tpl     # The test that runs every scanner on the project
+│   ├── test-fixtures.py.tpl        # The test that runs every scanner on its broken fixture
+│   └── convention/                 # The convention suite, written into tests/convention/
+│       ├── base/                   # RuleScanner, the base of the scanners
+│       ├── catalog/                # RuleCatalog, the list of the scanners
+│       ├── scanner/                # One scanner per rule, in twelve families
+│       └── fixtures/               # One broken fixture per rule
 └── .graphify/                      # The code graph and its report
 ```
 
@@ -173,6 +254,7 @@ The tests live in [`tests/pack/python/`](../../../../tests/pack/python), mirrori
 - `test_commands.py` checks the ten command lines and the refusal of an undeclared toolchain.
 - `test_generated_project.py` generates a project from the templates and runs its commands in it.
 - `test_other_operations.py` checks that the operations of later phases answer nothing yet.
+- [`rule/`](../../../../tests/pack/python/rule) checks the catalogue of rules and the convention suite that is written.
 
 The `poetry` cases of `test_generated_project.py` skip when Poetry is not installed locally. CI installs Poetry, so
 they run there.
@@ -184,6 +266,9 @@ uv run pytest tests/pack/python -n 2
 ## 📖 Related documentation
 
 - [t02-language-packs](../../../../docs/specs/03-technical/t02-language-packs/README.md): the specification of the packs.
+- [UC-F7-03, run the convention tests of the language packs](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md)
+  and [BR-F7-05, language rules come from the language packs](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md).
+- [D21, the Python pack's rules are SimpleERP's `AGENT.md`](../../../../docs/specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md).
 - [The question catalogue](../../../../docs/specs/02-functional/f11-requirements-interview/question-catalogue.md), which the
   fragment extends, and [E-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md).
 - [The repository layout](../../../../docs/specs/03-technical/repository-layout.md): where the packs sit.

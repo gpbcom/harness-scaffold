@@ -18,6 +18,7 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W", "B", "UP"]
+ignore = ["UP006", "UP007", "UP035", "UP045"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -28,4 +29,4 @@ strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = [".", "src"]

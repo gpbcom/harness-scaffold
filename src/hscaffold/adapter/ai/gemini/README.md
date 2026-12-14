@@ -82,6 +82,7 @@ CLI as its constants describe it, and the open question is the reason to check t
 - **A limit of the tool is said, not hidden.** Gemini CLI cannot hold its answer to a JSON schema. The adapter names that
   lack, and the replacement: the orchestrator parses the answer text as the result
   ([REQ-T05-07](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+- **The rules reach Gemini CLI in its own layout.** The rules of the harness are written into `GEMINI.md`, between the hscaffold rules markers, and the file declares no size limit ([BR-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md), [REQ-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).
 
 ## ⚙️ How it works
 
@@ -95,7 +96,11 @@ flowchart LR
     cmd --> tool[gemini CLI]
     tool --> reader[GeminiOutputReader]
     reader --> output[AgentOutput: text, result, tokens]
+    gemini --> rules[GeminiRuleLayout: the rules in GEMINI.md, with no size limit]
+    rules --> files
 ```
+
+The rules go into `GEMINI.md`. [`rule/layout.py`](rule/layout.py) names that path and the size limit of `GeminiRuleLayout`, and the base class [`RuleLayout`](../../../module/rule/render/layout/layout.py) writes the block between the rules markers.
 
 1. **The adapter declares its scopes.** `GeminiAdapter.scopes()` returns two scopes. The project scope is rooted at `.`
    and holds every kind of file of the harness, `PROJECT_KINDS`. The global scope is rooted at `~/.gemini` and holds
@@ -176,6 +181,9 @@ src/hscaffold/adapter/ai/gemini/
 ├── output/                     # The reader of the JSON output of gemini -p
 │   ├── __init__.py             # Package marker, no code
 │   └── output.py               # GeminiOutputReader: reads the envelope into an agent output
+├── rule/                       # The layout of the rules, where the tool reads them
+│   ├── __init__.py             # Package marker, no code
+│   └── layout.py               # GeminiRuleLayout: the rules in GEMINI.md, with no size limit
 └── templates/                  # The files the engine writes, with their catalogue
     ├── GEMINI.md               # The instructions of the harness at both scopes
     ├── settings.json           # The tools, the hooks and the MCP servers of the project scope

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 # Third-party imports
 import pytest
@@ -16,6 +16,7 @@ from hscaffold.model.config.ai.tool.enums import AiToolScope
 from hscaffold.model.config.harness.config.config import HarnessConfig
 from hscaffold.model.managed.enums import ManagedFileKind
 from hscaffold.module.lifecycle.upgrade.scope_render import ScopeRender
+from hscaffold.module.rule.render.render import RuleRender
 from tests.lifecycle.echo import EchoAdapter
 from tests.lifecycle.fixed_toolset import FixedToolset
 
@@ -35,7 +36,7 @@ class TestScopeRender:
     def _spec(self, path: str, template: str, kind: FileKind = FileKind.INSTRUCTIONS) -> FileSpec:
         return FileSpec(kind=kind, path=path, template=template, template_version="1.0.0")
 
-    def _render(self, tmp_path: Path, specs: List[FileSpec]) -> ScopeRender:
+    def _render(self, tmp_path: Path, specs: List[FileSpec], rules: Optional[RuleRender] = None) -> ScopeRender:
         templates = tmp_path / "templates"
         templates.mkdir(exist_ok=True)
         (templates / "greeting.tpl").write_text("Hello {{ project.name }}\n", encoding="utf-8")
@@ -43,7 +44,7 @@ class TestScopeRender:
         root = tmp_path / "scope"
         root.mkdir(exist_ok=True)
         toolset = FixedToolset({"claude-code": EchoAdapter(specs=specs)}, templates)
-        return ScopeRender(root, AiToolScope.PROJECT, toolset)
+        return ScopeRender(root, AiToolScope.PROJECT, toolset, rules if rules else RuleRender(layouts=[]))
 
     def test_each_file_is_rendered_with_its_managed_file_fields(self, tmp_path: Path) -> None:
         render = self._render(tmp_path, [self._spec("CLAUDE.md", "greeting.tpl")])
@@ -87,3 +88,20 @@ class TestScopeRender:
         render = self._render(tmp_path, [self._spec("CLAUDE.md", "absent.tpl")])
         with pytest.raises(SETemplateNotFound):
             render.render(self._config())
+
+    def test_the_rules_are_rendered_into_the_instruction_file_of_the_tool_as_a_managed_file(
+        self, tmp_path: Path
+    ) -> None:
+        render = self._render(tmp_path, [self._spec("CLAUDE.md", "greeting.tpl")], RuleRender())
+        files, _ = render.render(self._config())
+        by_path = {managed.path: (managed, content) for managed, content in files}
+        managed, content = by_path[".claude/rules/index.md"]
+        assert managed.kind == ManagedFileKind.RULE
+        assert managed.template == RuleRender.TEMPLATE_ID
+        assert managed.tool == "claude-code"
+        assert content.decode("utf-8").startswith("<!-- hscaffold:rules:start -->")
+        assert by_path["CLAUDE.md"][1] == b"Hello acme-api\n"
+
+    def test_the_rules_are_rendered_to_the_same_bytes_twice(self, tmp_path: Path) -> None:
+        render = self._render(tmp_path, [self._spec("CLAUDE.md", "greeting.tpl")], RuleRender())
+        assert render.render(self._config())[0] == render.render(self._config())[0]

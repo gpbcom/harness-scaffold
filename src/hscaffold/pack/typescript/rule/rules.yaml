@@ -1,0 +1,21 @@
+rules:
+  - name: typescript-strict
+    statement: TypeScript compiles in strict mode with no type error.
+    enforcers:
+      - pnpm run typecheck
+  - name: eslint-clean
+    statement: ESLint reports no error.
+    enforcers:
+      - pnpm run lint
+  - name: prettier-formatted
+    statement: Every file is formatted by Prettier.
+    enforcers:
+      - pnpm exec prettier --check .
+  - name: unit-tests-pass
+    statement: The unit tests pass.
+    enforcers:
+      - pnpm run test
+  - name: e2e-tests-pass
+    statement: The Playwright end-to-end tests pass.
+    enforcers:
+      - pnpm exec playwright test

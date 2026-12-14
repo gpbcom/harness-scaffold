@@ -10,6 +10,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.adapter.ai.claude.output.output import ClaudeCodeOutputReader
+from hscaffold.adapter.ai.claude.rule.layout import ClaudeCodeRuleLayout
 from hscaffold.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.ai.headless.command.command import HeadlessCommand
@@ -18,6 +19,7 @@ from hscaffold.model.config.ai.tool.enums import AiToolScope
 from hscaffold.model.managed.template.template import Template
 from hscaffold.model.run.agent.enums import AgentTier, AgentTool
 from hscaffold.model.run.agent.request.request import AgentRequest
+from hscaffold.module.rule.render.layout.layout import RuleLayout
 
 
 class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
@@ -296,6 +298,14 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def rule_layout(self) -> Optional[RuleLayout]:
+        """Give the layout of the rules of the tool.
+
+        Returns:
+            Optional[RuleLayout]: A new ``ClaudeCodeRuleLayout``.
+        """
+        return ClaudeCodeRuleLayout()
 
     def templates(self) -> List[Template]:
         """List the templates of the adapter, sorted by id.

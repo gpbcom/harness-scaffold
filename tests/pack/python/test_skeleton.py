@@ -16,6 +16,7 @@ from hscaffold.model.language.pack.exception import (
 from hscaffold.model.language.pack.skeleton.file.file import SkeletonFile
 from hscaffold.model.managed.enums import ManagedFileKind
 from hscaffold.pack.python.python import PythonPack
+from hscaffold.pack.python.rule.catalog import PythonRuleCatalog
 
 
 class TestPythonPackSkeleton:
@@ -42,10 +43,13 @@ class TestPythonPackSkeleton:
             (prefix + "tests/test_project.py", "test-project.py.tpl"),
         ]
 
-    def test_the_skeleton_of_the_root_folder_has_three_files_in_order(self) -> None:
+    def _catalog_pairs(self, prefix: str) -> List[Tuple[str, str]]:
+        return self._pairs(PythonRuleCatalog().files(prefix))
+
+    def test_the_skeleton_of_the_root_folder_is_the_three_files_then_the_catalogue_files(self) -> None:
         files = PythonPack().skeleton(self._config(), ["."])
 
-        assert self._pairs(files) == self._expected("")
+        assert self._pairs(files) == self._expected("") + self._catalog_pairs("")
 
     def test_every_skeleton_file_is_of_the_skeleton_kind(self) -> None:
         files = PythonPack().skeleton(self._config(), ["."])
@@ -62,14 +66,16 @@ class TestPythonPackSkeleton:
     def test_the_poetry_toolchain_differs_only_by_its_pyproject_template(self) -> None:
         files = PythonPack().toolchain_skeleton(self._config(), ["."], "poetry")
 
-        assert self._pairs(files) == self._expected("", pyproject="pyproject-poetry.toml.tpl")
+        assert self._pairs(files) == self._expected("", pyproject="pyproject-poetry.toml.tpl") + self._catalog_pairs("")
 
-    def test_several_folders_give_the_three_files_of_each_in_order(self) -> None:
+    def test_several_folders_give_the_files_of_each_in_order(self) -> None:
         files = PythonPack().skeleton(self._config(), ["app", "lib"])
 
-        assert self._pairs(files) == self._expected("app/") + self._expected("lib/")
-        assert all(item.target_path.startswith("app/") for item in files[:3])
-        assert all(item.target_path.startswith("lib/") for item in files[3:])
+        app = self._expected("app/") + self._catalog_pairs("app/")
+        lib = self._expected("lib/") + self._catalog_pairs("lib/")
+        assert self._pairs(files) == app + lib
+        assert all(item.target_path.startswith("app/") for item in files[: len(app)])
+        assert all(item.target_path.startswith("lib/") for item in files[len(app) :])
 
     def test_no_folder_gives_no_file(self) -> None:
         assert PythonPack().skeleton(self._config(), []) == []

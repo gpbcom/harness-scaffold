@@ -30,6 +30,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [🧰 Toolchains](#-toolchains)
+- [📏 Rules](#-rules)
 - [⚙️ How it works](#️-how-it-works)
 - [🧭 Interview fragment](#-interview-fragment)
 - [🕸️ Code graph](#️-code-graph)
@@ -51,13 +52,14 @@ the second pack that proves the interface is not Python's.
 | A TypeScript project: pnpm, Vite, ESLint, Prettier, Vitest and Playwright | [REQ-T02-03](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md) |
 | The `npm` and `jest` variants of the pack | [REQ-T02-05](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md) |
 | The pack interface it implements | [I-T02-01](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
+| The rules come from the language pack, only when it is chosen | [BR-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md) |
 
 ## 💼 Business logic
 
 - **A team that builds a web front end gets its project checked the same way every time.** Lint, type check, unit tests
   and end-to-end tests are the commands the harness runs, so a change is judged by the same rules in every ticket.
 - **Strict types from the first line.** The generated project compiles in strict mode, so a type error is caught before
-  a reviewer sees it (rule `typescript-strict`, [`pack.py`](pack.py)).
+  a reviewer sees it (rule `typescript-strict`, in [`rule/rules.yaml`](rule/rules.yaml)).
 - **The team chooses its tools.** The default toolchain is pnpm with Vitest, but the wizard can pick npm or Jest
   instead ([D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), which
   supersedes [D22](../../../../docs/specs/06-decisions/product/d22-one-default-toolchain-per-pack.md)).
@@ -66,6 +68,24 @@ the second pack that proves the interface is not Python's.
 - **TypeScript's options join the questions only when TypeScript is chosen.** The pack's interview fragment adds the
   toolchain, the back-end frameworks and the front-end frameworks of TypeScript to the requirements interview, and a
   project that does not use TypeScript never sees them (see [Interview fragment](#-interview-fragment)).
+
+## 📏 Rules
+
+The rules of the pack are the five quality gates of a generated project. They are listed in
+[`rule/rules.yaml`](rule/rules.yaml), one entry per rule with its `name`, its `statement` and its `enforcers`, the
+commands that check it. [`TypeScriptRuleCatalog`](rule/catalog.py) reads the file in its order, and `rules()` of
+[`pack.py`](pack.py) returns what it reads ([BR-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)):
+
+| Rule | Statement | Enforcer |
+| --- | --- | --- |
+| `typescript-strict` | TypeScript compiles in strict mode with no type error. | `pnpm run typecheck` |
+| `eslint-clean` | ESLint reports no error. | `pnpm run lint` |
+| `prettier-formatted` | Every file is formatted by Prettier. | `pnpm exec prettier --check .` |
+| `unit-tests-pass` | The unit tests pass. | `pnpm run test` |
+| `e2e-tests-pass` | The Playwright end-to-end tests pass. | `pnpm exec playwright test` |
+
+The rules are read by the engine only when the pack is chosen, so a project without TypeScript never sees them. The
+enforcers are the commands of the `default` toolchain, which is the one the table names.
 
 ## 🧰 Toolchains
 
@@ -128,6 +148,8 @@ flowchart LR
     pack --> recognition[Recognition of package.json]
     pack --> skeleton[TypeScriptSkeleton]
     pack --> toolchain[TypeScriptToolchain]
+    pack --> rules[TypeScriptRuleCatalog]
+    rules --> ruleyaml[(rule/rules.yaml)]
     pack --> readers[Setting readers]
     pack --> scanner[TypeScriptCodeItemScanner]
     skeleton --> templates[(templates/)]
@@ -137,7 +159,8 @@ flowchart LR
 ```
 
 1. **The facade answers the engine.** [`TypeScriptPack`](pack.py) is registered as the entry point `typescript`
-   in [`pyproject.toml`](../../../../pyproject.toml). It holds no state and delegates each operation to a helper.
+   in [`pyproject.toml`](../../../../pyproject.toml). It keeps no state beside its rule catalogue, and delegates each
+   operation to a helper.
 2. **Recognition finds the projects.** `recognise` looks for `package.json` in the folder and in its sub-folders, skips
    `node_modules` and hidden folders, and names the package manager from the first lock file found (`pnpm-lock.yaml`,
    `package-lock.json`, `yarn.lock`, `bun.lock`), or else from the `packageManager` field of `package.json`.
@@ -152,7 +175,9 @@ flowchart LR
    reads their settings: [`eslint.py`](settings/eslint.py),
    [`prettier.py`](settings/prettier.py) and [`tsconfig.py`](settings/tsconfig.py),
    all built on [`reader.py`](settings/reader.py). A file no reader accepts gives no settings.
-6. **The scanner finds the code items.** [`TypeScriptCodeItemScanner`](code/item/scanner.py) reports the
+6. **The rules are read from their catalogue.** `rules()` hands the call to `TypeScriptRuleCatalog`, which reads
+   [`rule/rules.yaml`](rule/rules.yaml) in file order and gives one rule per entry ([`rule/catalog.py`](rule/catalog.py)).
+7. **The scanner finds the code items.** [`TypeScriptCodeItemScanner`](code/item/scanner.py) reports the
    classes, functions and routes of a TypeScript or Vue file, leaving out the methods inside class bodies.
 
 The folders work as follows:
@@ -166,6 +191,7 @@ The folders work as follows:
   `common/pnpm-workspace.yaml.tpl` approves the build scripts of `esbuild` and `@parcel/watcher` for pnpm 11 and later,
   which ignore `pnpm.onlyBuiltDependencies` in `package.json`: the `default` and `jest` toolchains get it as
   `pnpm-workspace.yaml` beside `package.json`, and `npm` does not.
+- [`rule/`](rule/) holds the rules of the pack, in `rules.yaml`, and the catalogue that reads them.
 - [`settings/`](settings/) reads ESLint, Prettier and TypeScript configuration files.
 - [`code/item/`](code/item/) scans source files for their classes, functions and routes.
 
@@ -190,6 +216,9 @@ typescript/
 ├── __init__.py                 # The package
 ├── pack.py                     # TypeScriptPack, the facade the engine calls
 ├── interview.yaml              # The pack's options for the requirements interview
+├── rule/                       # The rules of the pack
+│   ├── catalog.py              # TypeScriptRuleCatalog: reads rules.yaml
+│   └── rules.yaml              # The five quality gates, with their enforcers
 ├── toolchain/                  # The commands, checks, hooks and CI steps
 │   └── toolchain.py            # TypeScriptToolchain
 ├── skeleton/                   # The skeleton files of each toolchain
@@ -251,6 +280,7 @@ uv run pytest tests/pack/typescript -n 2
 - [D39, the toolchain chosen per pack in the wizard](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md).
 - [The question catalogue](../../../../docs/specs/02-functional/f11-requirements-interview/question-catalogue.md), which the
   fragment extends, and [E-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md).
+- [BR-F7-05, language rules come from the language packs](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md).
 - [`pack/`](../README.md) and the [Python pack](../python/README.md), its sibling.
 
 <p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

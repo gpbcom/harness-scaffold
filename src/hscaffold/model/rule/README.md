@@ -18,7 +18,8 @@
 > [!NOTE]
 > **Status:** T3.01 writes the models of the rules: a rule's index entry and its page, the enforcers of a rule and the
 > registry that names them, the findings and the report of the check, and the change that closes a gap, with their
-> enums and their exceptions. The reader that loads the index and the pages, the writer of a rule and the check that
+> enums and their exceptions. T3.02 adds `RuleRendering`, the text of the rules for one AI coding tool, with its
+> exceptions. The reader that loads the index and the pages, the writer of a rule and the check that
 > produces a report come with the tickets that use these models. The rules are specified by
 > [E-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md) and
 > [E-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md).
@@ -39,7 +40,7 @@ Each rule has two parts on disk: an entry in a short index that every AI coding 
 when the rule applies, that holds its reason and its check. The engine also keeps a registry that names, for each rule,
 the enforcers that make it hold: the tests, scripts, hooks and CI jobs that fail when it is broken. This folder holds
 the Python models of those parts. Each entity has its own folder, as the
-[one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md) rule asks:
+one folder per entity (D580) rule asks:
 
 | Folder | Entity | What it is |
 | --- | --- | --- |
@@ -50,6 +51,7 @@ the Python models of those parts. Each entity has its own folder, as the
 | [`finding/`](finding/) | `RuleFinding` | One gap that the check of the rules reports |
 | [`report/`](report/) | `RuleReport` | The report of the check: what was read and the gaps found |
 | [`gap/`](gap/) | `GapChange` | A change that claims to close a harness gap: its fix, its tests and the rules it concerns |
+| [`rendering/`](rendering/) | `RuleRendering` | The rules rendered for one AI coding tool: its file, the text of that file, the rules left out and its limit |
 
 [`enums.py`](enums.py) holds `EnforcerKind` and `FindingKind`, the two enums of the folder, each sorted by name and
 marked `@unique`. It is the only file of this folder about no entity.
@@ -59,6 +61,7 @@ The models deliver the following specifications:
 | Delivers | Specification |
 | --- | --- |
 | A rule: its id, its title, its statement, its page and its enforcers | [E-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md) |
+| The same rules rendered into the instruction file of each chosen AI coding tool | [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md) |
 | An enforcer: its kind, its path and what it does | [E-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md) |
 | The findings and the report of the check of the rules | [S-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md) |
 | The change that closes a harness gap, with its fix and its tests | [UC-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md) |
@@ -103,6 +106,11 @@ The fields, their values and their rules:
 | `RuleReport` | `page_count` | An integer from 0 | `0` |
 | `RuleReport` | `statement_lines_max` | An integer from 1 | `3` |
 | `GapChange` | `fix_paths`, `test_paths`, `rule_ids`, `tests_passing_without_fix` | Lists of non-empty values | empty lists |
+| `RuleRendering` | `tool` | A non-empty adapter ID, stripped, such as `claude-code` | none, required |
+| `RuleRendering` | `path` | A relative POSIX path inside the project: no absolute path, drive letter, backslash or `..` segment | none, required |
+| `RuleRendering` | `text` | A string, kept byte for byte | none, required |
+| `RuleRendering` | `cut` | A list of non-empty keys, in index order; `null` gives an empty list | empty list |
+| `RuleRendering` | `bytes_max` | An integer of at least 1, or none when the tool has no limit | `None` |
 
 ## ⚙️ How it works
 
@@ -180,6 +188,13 @@ classDiagram
         +rule_ids list
         +tests_passing_without_fix list
     }
+    class RuleRendering {
+        +tool str
+        +path str
+        +text str
+        +cut list
+        +bytes_max int
+    }
     Enforcer --> EnforcerKind
     EnforcementRegistry *-- Enforcer
     RuleFinding --> FindingKind
@@ -217,7 +232,11 @@ The mechanism, in the order it runs:
    ([`finding/finding.py`](finding/finding.py)).
 8. **A gap change is checked for its shape.** `GapChange` takes four lists, and each list defaults to empty when it is
    `None` ([`gap/change.py`](gap/change.py)).
-9. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
+9. **A rendering is checked for its file and its limit.** `RuleRendering` refuses a tool that is empty, a path that is
+   absolute, holds a backslash or a `..` segment or starts with a drive letter, a text that is no string, a `cut` that is
+   no list of keys, and a `bytes_max` that is a boolean or below 1. It is frozen, so the text the layout built is the
+   text the render returns ([`rendering/rendering.py`](rendering/rendering.py)).
+10. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
    ([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
    only `hscaffold.model` and `hscaffold.exception`, and no `@classmethod` is written: validators take `cls` as the
    first argument of `field_validator`, which the project's ruff configuration allows.
@@ -258,9 +277,12 @@ rule/
 ├── report/                     # RuleReport, the result of the check
 │   ├── report.py               # Entries, page count, registry and findings
 │   └── exception/              # The errors of a report
-└── gap/                        # GapChange, a change that claims to close a gap
-    ├── change.py               # Fix paths, test paths, rule ids and tests passing without the fix
-    └── exception/              # The errors of a gap change
+├── gap/                        # GapChange, a change that claims to close a gap
+│   ├── change.py               # Fix paths, test paths, rule ids and tests passing without the fix
+│   └── exception/              # The errors of a gap change
+└── rendering/                  # RuleRendering, the rules rendered for one AI coding tool
+    ├── rendering.py            # Tool, path, text, rules left out and limit
+    └── exception/              # The errors of a rendering
 ```
 
 ## 📖 Related documentation

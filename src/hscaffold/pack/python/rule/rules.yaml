@@ -1,0 +1,121 @@
+rules:
+- name: one-class-per-file
+  family: shape
+  statement: Never more than one class in one file, but a folder's enums.py and a model's grouped exceptions file.
+- name: files-per-folder
+  family: shape
+  statement: At most five Python files in one folder, __init__.py and conftest.py left out.
+- name: module-level-code
+  family: shape
+  statement: Nothing at module level but the docstring, imports, classes, __all__ and type variables.
+- name: enum-placement
+  family: enumeration
+  statement: An enum is in its folder's enums.py.
+- name: enum-order
+  family: enumeration
+  statement: The enums of an enums.py are sorted by name.
+- name: enum-unique
+  family: enumeration
+  statement: Every enum has @unique.
+- name: enum-tests
+  family: enumeration
+  statement: Each enums.py is mirrored by a test_enums.py.
+- name: enum-folder
+  family: enumeration
+  statement: No folder is named enums.
+- name: unit-names
+  family: name
+  statement: Sizes and durations carry their unit, and bounds are <FIELD>_MIN and <FIELD>_MAX.
+- name: exception-names
+  family: exception
+  statement: Every exception starts with SE.
+- name: exception-shape
+  family: exception
+  statement: Exceptions are grouped in <model>_exceptions.py and <domain>_errors.py, base class first.
+- name: exception-exports
+  family: exception
+  statement: An exceptions package's __init__.py re-exports every exception in a sorted __all__.
+- name: internal-helper-names
+  family: banner
+  statement: Every method under the Internal Helpers Methods banner starts with an underscore.
+- name: banner-order
+  family: banner
+  statement: The Internal Helpers Methods banner comes before the Publicly Exposed Methods banner.
+- name: banner-shape
+  family: banner
+  statement: 'Each method banner is a box of 28 #.'
+- name: banner-names
+  family: banner
+  statement: Only the two method banners.
+- name: async-after-sync
+  family: banner
+  statement: Async methods come after the sync ones within each banner section.
+- name: future-import
+  family: importing
+  statement: from __future__ import annotations comes first in every non-empty file.
+- name: import-groups
+  family: importing
+  statement: Every import sits under the comment of its own group.
+- name: import-placement
+  family: importing
+  statement: Imports are absolute and at the top of the file, never inside a function.
+- name: union-pipe
+  family: annotation
+  statement: Never a union written with a pipe.
+- name: any-object
+  family: annotation
+  statement: Never Any or object in an annotation, but the forced annotations.
+- name: builtin-generics
+  family: annotation
+  statement: List, Dict and the others from typing, never list[str].
+- name: unannotated
+  family: annotation
+  statement: Every signature is annotated, -> None included.
+- name: missing-docstring
+  family: docstring
+  statement: Every class and method of src/ has a docstring, private ones included.
+- name: docstring-sections
+  family: docstring
+  statement: After the summary line, only Google sections.
+- name: docstring-completeness
+  family: docstring
+  statement: 'Every parameter in Args:, and Returns: and Raises: where they apply.'
+- name: attribute-docs
+  family: docstring
+  statement: 'Attributes: lists every attribute, constants included.'
+- name: logger-argument
+  family: log
+  statement: A class that logs takes its logger as its last argument and stores it itself.
+- name: logger-not-passed
+  family: log
+  statement: src/ never passes a logger when it creates a class.
+- name: lazy-log
+  family: log
+  statement: Log calls use lazy arguments, never an f-string.
+- name: raise-log
+  family: log
+  statement: Log at ERROR just before each raise.
+- name: silent-function
+  family: log
+  statement: Every function of several statements logs, but the exempt kinds.
+- name: message-lines
+  family: message
+  statement: 'One sentence per line, the first ending with # noqa: E501.'
+- name: file-encoding
+  family: style
+  statement: Files are opened with encoding="utf-8".
+- name: except-name
+  family: style
+  statement: A caught exception is named error.
+- name: em-dash
+  family: style
+  statement: No em dash.
+- name: print-call
+  family: style
+  statement: Nothing in src/ uses print.
+- name: pytest-files
+  family: style
+  statement: One Test<Subject> class per test_*.py, and no __init__.py in tests/.
+- name: british-english
+  family: prose
+  statement: Docstrings and comments are in British English.

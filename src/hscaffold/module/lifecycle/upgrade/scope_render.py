@@ -19,6 +19,7 @@ from hscaffold.model.managed.file.file import ManagedFile
 from hscaffold.model.managed.override.report import OverrideReport
 from hscaffold.model.managed.template.template import Template
 from hscaffold.module.lifecycle.toolset.toolset import Toolset
+from hscaffold.module.rule.render.render import RuleRender
 
 
 class ScopeRender:
@@ -28,10 +29,12 @@ class ScopeRender:
         scope_root (Path): The root folder of the scope.
         scope (AiToolScope): The scope.
         toolset (Toolset): The adapters of the configuration.
+        rules (RuleRender): The renderer of the rules into each tool's instruction file.
         logger (Logger): Logger instance.
 
     Notes:
         - Nothing is written.
+        - The rules are placed in the instruction files before the overrides merge, as ``init`` does.
         - A template whose file is absent is not given to the renderer, which then refuses its id.
         - A template is found where the adapter keeps it: its own ``templates()`` when it has one, the
           ``templates.yaml`` of its folder, or a file of its folder named by the template id.
@@ -43,6 +46,7 @@ class ScopeRender:
         scope_root: Path,
         scope: AiToolScope,
         toolset: Optional[Toolset] = None,
+        rules: Optional[RuleRender] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the renderer.
@@ -51,11 +55,13 @@ class ScopeRender:
             scope_root (Path): The root folder of the scope.
             scope (AiToolScope): The scope.
             toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
+            rules (Optional[RuleRender]): The rule renderer, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         self.scope_root = scope_root
         self.scope = scope
         self.toolset = toolset if toolset else Toolset()
+        self.rules = rules if rules else RuleRender()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -110,13 +116,22 @@ class ScopeRender:
         """
         texts: Dict[str, str] = {}
         origins: Dict[str, Tuple[str, str, ManagedFileKind]] = {}
-        for adapter in self.toolset.adapters(config, self.scope, chosen):
+        adapters = self.toolset.adapters(config, self.scope, chosen)
+        for adapter in adapters:
             folder = self.toolset.templates_folder(adapter)
             for spec in adapter.files(config, self.scope):
                 known = self._known(adapter, folder, spec.template, spec.template_version)
                 texts[spec.path] = TemplateRenderer(known).render(spec.template, config).text
                 origins[spec.path] = (adapter.ID, spec.template, ManagedFileKind(spec.kind.value))
                 self.logger.debug("Rendered %s for %s.", spec.path, adapter.ID)
+        offered = [
+            layout for tool in self.toolset.adapters(config, self.scope, self.scope) if (layout := tool.rule_layout())
+        ]
+        for adapter in adapters:
+            for rendering in self.rules.renderings(config, adapter.ID, self.scope, self.scope_root, texts, offered):
+                texts[rendering.path] = rendering.text
+                origins.setdefault(rendering.path, (adapter.ID, RuleRender.TEMPLATE_ID, ManagedFileKind.RULE))
+                self.logger.debug("Placed the rules in %s for %s.", rendering.path, adapter.ID)
         report = OverrideFolder(self.scope_root).merge_all(texts)
         files: List[Tuple[ManagedFile, bytes]] = []
         for path in sorted(origins):

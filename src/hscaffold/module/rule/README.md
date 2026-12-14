@@ -18,9 +18,10 @@
 > [!NOTE]
 > **Status:** built by T3.01 for the rule index, the rule pages, the enforcement registry and the three commands
 > `hscaffold rule new`, `rule enforce` and `rule check`. The gap check `GapCheck` is built and tested, but no command
-> runs it yet. What comes next: the rules rendered for each AI coding tool (T3.02), the hooks that format and check
-> edited files (T3.03), the byte budget of what every session loads (T3.04), and the rules in any language with their
-> proofs and enforcer kinds (T3.23 to T3.26).
+> runs it yet. T3.02 built the rendering of the rules for each AI coding tool (`RuleRender`, with `RuleSource` and the
+> `RuleLayout` of each tool), which builds the texts and writes no file yet. What comes next: the hooks that format and
+> check edited files (T3.03), the byte budget of what every session loads (T3.04), and the rules in any language with
+> their proofs and enforcer kinds (T3.23 to T3.26).
 
 ## 📑 Table of contents
 
@@ -55,7 +56,9 @@ command group.
 | Every rule has an enforcer that is not only an agent's reading | [BR-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md) |
 | The report of the rules check | [S-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md) |
 | Close a harness gap with a fix, a proving test and an enforced rule | [UC-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md), [FL-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/flows/fl-f7-01-from-a-gap-to-an-enforced-rule.md) |
-| The rule index, the pages and the enforcement registry, in the roadmap | [E3.1](../../../../docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.01 |
+| Every chosen AI coding tool gets the same rules, in its own file | [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md) |
+| The rules of a language come from its language pack | [BR-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md) |
+| The rule index, the pages and the enforcement registry, in the roadmap | [E3.1](../../../../docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md), tickets T3.01 and T3.02 |
 
 ## 💼 Business logic
 
@@ -67,6 +70,18 @@ command group.
   arrive together, or the gap stays open ([UC-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md)).
 - **A refusal changes no file.** A rule that cannot be written, or an enforcer that cannot be named, leaves the index, the
   pages and the registry as they were, so a second run gives the same result.
+- **The same rules reach every chosen tool.** Each AI coding tool of `ai-tools` gets the same rule lines, in the file its
+  own layout names, so a rule written once is loaded by every tool the project uses
+  ([BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)).
+  A tool that is not chosen gets nothing, and the file of another chosen tool is rendered only when that file exists.
+- **Rules are rendered at the project scope only.** A tool set to the global scope gets no rendered rules, because the
+  files of the global scope are not in the project.
+- **A rule is never cut silently.** When a tool's file has a byte limit and the rules do not fit, the last rules are left
+  out and the block names each one, and a `WARNING` is logged, so the team sees what the tool does not load
+  ([BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)).
+- **The rules of a language come with its pack.** The rules of each chosen language pack are rendered beside the
+  project's own rules, and a language no project chose adds none
+  ([BR-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)).
 
 ## ⚙️ How it works
 
@@ -85,6 +100,11 @@ flowchart LR
     check --> registry
     check --> report[RuleReportScreen]
     gap[GapCheck] -. reads the registry .-> registry
+    render[RuleRender] --> source[RuleSource]
+    render --> layout[RuleLayout]
+    source --> index
+    source --> packs[(language packs)]
+    layout --> files[(instruction files of each tool)]
 ```
 
 1. **The configuration.** [`RulesFlow`](flow.py) loads `harness.yaml` and refuses the run when the file is
@@ -120,6 +140,23 @@ flowchart LR
    the rule IDs, and the tests that already pass without the fix. It refuses the change with a finding when there is no fix,
    no test, no rule, a test that passes without the fix, or a rule whose registered enforcers do not include one of its
    tests. It reads, runs and writes nothing: the caller measures which tests pass without the fix.
+10. **The source of the rule lines.** [`RuleSource`](render/source/source.py) lists the lines of the project's own rules
+    from the index, skipping the retired ones, each as a bold ID and title, its statement and a pointer to its page, when
+    `modules.rules` is on and the index exists. It then lists the rules of each chosen language pack, keyed by the pack
+    ID and the rule name, so a pack rule and an own rule never share a key.
+11. **The rendering of each tool.** [`RuleRender`](render/render.py) builds the block of the rules for each chosen tool,
+    from the start marker to the end marker and under the heading `## Rules`. It renders the file of the tool and the
+    files of the other chosen tools that exist, sorted by path. For each one it drops the last rules, one at a time,
+    until the text fits the byte limit of the tool, and the block names every rule left out. It writes no file: it
+    returns a [`RuleRendering`](../../model/rule/rendering/rendering.py) for each file.
+12. **The layout of each tool.** [`RuleLayout`](render/layout/layout.py) is the base of one layout per tool. Each adapter
+    owns its layout, for [Claude Code](../../adapter/ai/claude/rule/layout.py),
+    [Codex](../../adapter/ai/codex/rule/layout.py), [Cursor](../../adapter/ai/cursor/rule/layout.py) and
+    [Gemini](../../adapter/ai/gemini/rule/layout.py), which the adapter gives through its `rule_layout()`: `RuleRender`
+    imports no adapter, and the setup and upgrade render steps hand it the layouts of the adapters they loaded. A layout
+    places the block in an existing file, replacing the
+    span between its markers or appending it, so that placing the same block twice gives the same text. A file that does
+    not exist is framed as a new file holding only the block.
 
 ## 🕸️ Code graph
 
@@ -142,6 +179,7 @@ rule/
 ├── README.md                   # This page
 ├── text.py                     # Atomic UTF-8 reads and writes of the rule files
 ├── flow.py                     # What every rules command shares: root, configuration, paths
+├── render/                     # The rules rendered for each AI coding tool: the source, the render and the layouts
 ├── check/                      # rule check: the report of every rule, its flow and its screen
 ├── exception/                  # The SERuleError family, its errors and its exit codes
 ├── gap/                        # GapCheck: the gap change of UC-F7-05

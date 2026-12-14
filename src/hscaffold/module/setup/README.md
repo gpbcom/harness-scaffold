@@ -471,8 +471,14 @@ flowchart TD
 5. **Skip the modules not built yet.** A `module:<name>` step is skipped with the reason `module not available yet`, and the
    generation goes on.
 6. **Write each AI tool's harness.** [`StepRender.harness()`](generation/step/render/render.py) renders the templates of the adapter at its
-   scope, and [`StepWriter`](generation/step/writer/writer.py) writes them. A file that exists and that the manifest does not list is
-   refused: the step fails, names the file and leaves it unchanged.
+   scope. Then [`RuleRender`](../rule/render/render.py) places the rules of the project and of its chosen language packs into
+   the instruction file of each chosen tool, shortened to the tool's limit, before the overrides merge. The rules are
+   written at the project scope only, never at the global one, as [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)
+   requires. Each rendered file is listed in the manifest with its template and kind, as [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
+   requires, and [`StepWriter`](generation/step/writer/writer.py) writes them. A file that exists and that the manifest does
+   not list is refused: the step fails, names the file and leaves it unchanged.
+   The upgrade renders the same bytes at the same scope, through [`ScopeRender`](../lifecycle/upgrade/scope_render.py),
+   which places the rules in the same way, so a second generation changes nothing.
 7. **Skip the CI step.** `ci:<host>` is skipped with the reason `adapter not available yet`, until its Git-host adapter is built.
 8. **Verify.** The `verify` step runs the checks of `hscaffold doctor` on both scopes, through
    [`SetupVerification`](check/verification/verification.py). Its problems are shown on the done screen, and the command exits
@@ -701,9 +707,11 @@ flowchart TD
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. The [graph report](.graphify/GRAPH_REPORT.md) lists its
-communities and its most connected nodes. Its most connected nodes are `InterviewRecordFile`, `Interview`, `AnswerRecorder`, `StepPerformer` and `SetupStateFile`:
-`InterviewRecordFile` reads and writes the record that every interview mode works on, `Interview` dispatches the modes,
-`StepPerformer` is the service the run of each step awaits, and `SetupStateFile` holds the state the sequence records.
+communities and its most connected nodes. Its most connected nodes are `PackSet`, `InterviewRecordFile`, `StepPerformer`,
+`InitFlow` and `SetupStateFile`: `PackSet` holds the language packs a configuration lists, with their toolchains and
+folders, `InterviewRecordFile` reads and writes the record that every interview mode works on, `StepPerformer` is the
+service the run of each step awaits, `InitFlow` runs the interactive `hscaffold init`, and `SetupStateFile` holds the
+state the sequence records.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/setup

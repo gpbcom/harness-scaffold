@@ -6,6 +6,7 @@ from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.adapter.ai.codex.output.output import CodexOutputReader
+from hscaffold.adapter.ai.codex.rule.layout import CodexRuleLayout
 from hscaffold.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.ai.headless.command.command import HeadlessCommand
@@ -14,6 +15,7 @@ from hscaffold.model.config.ai.tool.enums import AiToolScope
 from hscaffold.model.managed.template.template import Template
 from hscaffold.model.run.agent.enums import AgentTier, AgentTool
 from hscaffold.model.run.agent.request.request import AgentRequest
+from hscaffold.module.rule.render.layout.layout import RuleLayout
 
 
 class CodexAdapter(AiToolAdapter[CodexOutputReader]):
@@ -253,6 +255,14 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def rule_layout(self) -> Optional[RuleLayout]:
+        """Give the layout of the rules of the tool.
+
+        Returns:
+            Optional[RuleLayout]: A new ``CodexRuleLayout``.
+        """
+        return CodexRuleLayout()
 
     def templates(self) -> List[Template]:
         """List the templates of the adapter, in the order of its files.

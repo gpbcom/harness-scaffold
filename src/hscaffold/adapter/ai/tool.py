@@ -29,6 +29,7 @@ from hscaffold.model.config.harness.config.config import HarnessConfig
 from hscaffold.model.run.agent.enums import AgentTier, AgentTool
 from hscaffold.model.run.agent.output.output import AgentOutput
 from hscaffold.model.run.agent.request.request import AgentRequest
+from hscaffold.module.rule.render.layout.layout import RuleLayout
 
 OutputReaderT = TypeVar("OutputReaderT", bound=AgentOutputReader)
 
@@ -469,6 +470,14 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
                 found.extend(sorted(files, key=lambda path: path.name))
         self.logger.debug("Found %d instruction files of %s.", len(found), self.ID)
         return found
+
+    def rule_layout(self) -> Optional[RuleLayout]:
+        """Give the layout of the tool's rules.
+
+        Returns:
+            Optional[RuleLayout]: The layout, ``None`` when the tool has no file the rules go in.
+        """
+        return None
 
     def lacks(self) -> List[Lack]:
         """List what the tool lacks and what replaces it.

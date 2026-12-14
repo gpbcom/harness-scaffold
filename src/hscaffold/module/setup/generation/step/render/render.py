@@ -20,6 +20,7 @@ from hscaffold.model.managed.enums import ManagedFileKind
 from hscaffold.model.managed.file.file import ManagedFile
 from hscaffold.model.managed.template.template import Template
 from hscaffold.module.lifecycle.toolset.toolset import Toolset
+from hscaffold.module.rule.render.render import RuleRender
 from hscaffold.pack.pack import LanguagePack
 
 
@@ -30,10 +31,12 @@ class StepRender:
         PACK_TEMPLATE_VERSION (str): The version given to the templates of a pack.
         TEMPLATES_FOLDER (str): The folder of a pack's templates, beside its module.
         toolset (Toolset): The adapters of the configuration.
+        rules (RuleRender): The renderer of the rules into each tool's instruction file.
         logger (Logger): Logger instance.
 
     Notes:
         - Nothing is written.
+        - The rules are placed in the instruction files before the overrides merge.
         - A template whose file is absent is not given to the renderer, which then refuses its id.
         - **No content of a file is logged.**
     """
@@ -41,14 +44,21 @@ class StepRender:
     PACK_TEMPLATE_VERSION: ClassVar[str] = "1"
     TEMPLATES_FOLDER: ClassVar[str] = "templates"
 
-    def __init__(self, toolset: Optional[Toolset] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        toolset: Optional[Toolset] = None,
+        rules: Optional[RuleRender] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the renderer.
 
         Args:
             toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
+            rules (Optional[RuleRender]): The rule renderer, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         self.toolset = toolset if toolset else Toolset()
+        self.rules = rules if rules else RuleRender()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -195,4 +205,9 @@ class StepRender:
             texts[spec.path] = TemplateRenderer(known).render(spec.template, config).text
             origins[spec.path] = (adapter.ID, spec.template, ManagedFileKind(spec.kind.value))
             self.logger.debug("Rendered %s for %s.", spec.path, adapter.ID)
+        offered = [layout for tool in self.toolset.adapters(config, scope, scope) if (layout := tool.rule_layout())]
+        for rendering in self.rules.renderings(config, adapter.ID, scope, scope_root, texts, offered):
+            texts[rendering.path] = rendering.text
+            origins.setdefault(rendering.path, (adapter.ID, RuleRender.TEMPLATE_ID, ManagedFileKind.RULE))
+            self.logger.debug("Placed the rules in %s for %s.", rendering.path, adapter.ID)
         return self._merge(texts, origins, scope_root)

@@ -68,6 +68,7 @@ and is found through the registry of adapters, [I-T01-03](../../../../../docs/sp
   managed file written whole. A forbidden push is refused by the prefix rules of `.codex/rules/hscaffold.rules`. The Git
   hooks that refuse pushes to long-lived branches come later with the hook catalogue
   ([REQ-T13-01](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), P3).
+- **The rules reach Codex in its own layout.** The rules of the harness are written into `AGENTS.md`, between the hscaffold rules markers, and the file declares no size limit ([BR-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md), [REQ-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).
 
 ## ⚙️ How it works
 
@@ -82,7 +83,11 @@ flowchart LR
     cmd --> tool[codex CLI]
     tool --> reader
     reader --> output[AgentOutput: text, result, tokens]
+    codex --> rules[CodexRuleLayout: the rules in AGENTS.md, with no size limit]
+    rules --> files
 ```
+
+The rules go into `AGENTS.md`. [`rule/layout.py`](rule/layout.py) names that path and the size limit of `CodexRuleLayout`, and the base class [`RuleLayout`](../../../module/rule/render/layout/layout.py) writes the block between the rules markers.
 
 1. **The adapter declares its scope.** `CodexAdapter.scopes()` returns the project scope only, rooted at `.`, with the
    kinds of file it holds: instructions, agents, skills, permissions, hooks and rules, in
@@ -171,6 +176,9 @@ src/hscaffold/adapter/ai/codex/
 ├── output/
 │   ├── __init__.py             # Package marker, no code
 │   └── output.py               # CodexOutputReader: JSON Lines of codex exec into an AgentOutput
+├── rule/                       # The layout of the rules, where the tool reads them
+│   ├── __init__.py             # Package marker, no code
+│   └── layout.py               # CodexRuleLayout: the rules in AGENTS.md, with no size limit
 ├── templates/
 │   ├── AGENTS.md               # Instructions of the harness for Codex
 │   ├── config.toml             # Approval policy, sandbox and MCP servers

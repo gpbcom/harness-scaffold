@@ -57,7 +57,6 @@ class TestTypeScriptPackDescription:
 
     def test_rules_are_the_pinned_rules(self) -> None:
         assert TypeScriptPack().rules() == self.RULES
-        assert TypeScriptPack().rules() == list(TypeScriptPack.RULES)
 
     @pytest.mark.parametrize("kind", ["planner", "worker", "reviewer"])
     def test_every_kind_of_agent_gets_non_empty_instructions(self, kind: str) -> None:

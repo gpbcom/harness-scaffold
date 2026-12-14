@@ -32,6 +32,8 @@ from tests.lifecycle.upgrade.upgrade.helpers import (
     write_templates,
 )
 
+RULES_PATH = ".claude/rules/index.md"
+
 
 class TestUpgradeWrite:
     def test_yes_writes_every_file_and_the_manifest_and_exits_0(
@@ -46,7 +48,8 @@ class TestUpgradeWrite:
         assert (project / AGENT_PATH).read_bytes() == AGENT_TEXT
         manifest = ManifestFile().read(project)
         assert manifest is not None
-        assert sorted(entry.path for entry in manifest.files) == [AGENT_PATH, INSTRUCTIONS_PATH]
+        assert sorted(entry.path for entry in manifest.files) == sorted([AGENT_PATH, INSTRUCTIONS_PATH, RULES_PATH])
+        assert (project / RULES_PATH).read_text(encoding="utf-8").startswith("<!-- hscaffold:rules:start -->")
 
     def test_yes_asks_no_question_even_with_a_terminal(
         self, roots: ScopeRoots, templates: Path, specs: List[FileSpec]
@@ -74,7 +77,7 @@ class TestUpgradeWrite:
 
         upgrade.upgrade()
 
-        assert "Written: 2 files." in probe.output.getvalue()
+        assert "Written: 3 files." in probe.output.getvalue()
 
     def test_a_newer_template_rewrites_only_the_file_it_changes(
         self, roots: ScopeRoots, project: Path, templates: Path, specs: List[FileSpec]
@@ -149,11 +152,12 @@ class TestUpgradeWrite:
         manifest = ManifestFile().read(project)
         assert code == ExitCode.SUCCESS
         assert not (project / AGENT_PATH).exists()
-        assert not (project / ".claude").exists()
+        assert not (project / AGENT_PATH).parent.exists()
+        assert (project / RULES_PATH).is_file()
         assert (project / INSTRUCTIONS_PATH).read_bytes() == INSTRUCTIONS_TEXT
         assert (project / "notes.txt").read_bytes() == b"mine\n"
         assert manifest is not None
-        assert [entry.path for entry in manifest.files] == [INSTRUCTIONS_PATH]
+        assert sorted(entry.path for entry in manifest.files) == sorted([INSTRUCTIONS_PATH, RULES_PATH])
 
     def test_a_file_that_is_not_in_the_manifest_is_never_overwritten(
         self, roots: ScopeRoots, project: Path, templates: Path, specs: List[FileSpec]

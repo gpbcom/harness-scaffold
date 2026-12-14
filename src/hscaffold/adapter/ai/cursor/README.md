@@ -82,6 +82,7 @@ and the requirement that [Cursor is configured](../../../../../docs/specs/03-tec
   (`tool_folders()`), and it has no folder exception and no key-managed file. The editor's rule is
   `.cursor/rules/hscaffold.mdc`, from the template `cursor-rule-hscaffold`, and the command line's is
   `.grok/rules/hscaffold.md`.
+- **The rules reach Cursor in its own layout.** The rules of the harness are written into `.cursor/rules/index.mdc`, between the hscaffold rules markers, and the file declares no size limit ([BR-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md), [REQ-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).
 
 ## ⚙️ How it works
 
@@ -107,9 +108,17 @@ classDiagram
         +ADAPTER_ID = "cursor"
         +read(stdout, stderr, exit_code) AgentOutput
     }
+    class CursorRuleLayout {
+        +TOOL_ID = "cursor"
+        +PATH = ".cursor/rules/index.mdc"
+        +BYTES_MAX = None
+    }
     AiToolAdapter <|-- CursorAdapter
     CursorAdapter --> CursorOutputReader : output_reader
+    CursorRuleLayout ..> CursorAdapter : TOOL_ID
 ```
+
+The rules go into `.cursor/rules/index.mdc`. [`rule/layout.py`](rule/layout.py) names that path and the size limit of `CursorRuleLayout`, and the base class [`RuleLayout`](../../../module/rule/render/layout/layout.py) writes the block between the rules markers.
 
 The adapter runs in four steps, each one a method of [`cursor.py`](cursor.py):
 
@@ -167,6 +176,9 @@ src/hscaffold/adapter/ai/cursor/
 ├── output/                     # The reader of a headless run's output
 │   ├── __init__.py             # Package marker, no code
 │   └── output.py               # CursorOutputReader: the text, and the structured result when it is JSON
+├── rule/                       # The layout of the rules, where the tool reads them
+│   ├── __init__.py             # Package marker, no code
+│   └── layout.py               # CursorRuleLayout: the always-applied rule index, with no size limit
 └── templates/                  # The 13 files Cursor is given, and their catalogue
     ├── AGENTS.md               # The shared instructions, read by both surfaces
     ├── templates.yaml          # Each template: identifier, version, path, kind, scope and repository-only flag

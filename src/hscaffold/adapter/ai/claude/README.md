@@ -94,6 +94,7 @@ every project once.
 - **An agent never takes a forbidden action.** The adapter sets the actions an agent never takes, in its
   `FORBIDDEN_ACTIONS` constant, such as a commit, a merge, a push or a release. The base class returns them, and the
   adapter only declares them: nothing enforces the list yet, and enforcing it comes with T1.11, REQ-T08-04 or P5.
+- **The rules reach Claude Code in its own layout.** The rules of the harness are written into `.claude/rules/index.md`, between the hscaffold rules markers, and the file declares no size limit ([BR-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md), [REQ-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).
 
 ## ⚙️ How it works
 
@@ -132,14 +133,22 @@ classDiagram
     class Generation
     class ManifestFile
     class EntryPointScanner
+    class ClaudeCodeRuleLayout {
+        +TOOL_ID = "claude-code"
+        +PATH = ".claude/rules/index.md"
+        +BYTES_MAX = None
+    }
     AiToolAdapter <|-- ClaudeCodeAdapter
     ClaudeCodeAdapter --> ClaudeCodeOutputReader : output_reader
+    ClaudeCodeRuleLayout ..> ClaudeCodeAdapter : TOOL_ID
     ClaudeCodeAdapter ..> Template : lists the templates/ files
     TemplateRenderer ..> Template : renders each one
     Generation ..> TemplateRenderer : writes the batch
     Generation ..> ManifestFile : records what was written
     EntryPointScanner ..> ClaudeCodeAdapter : finds it by hscaffold.ai_tools
 ```
+
+The rules go into `.claude/rules/index.md`. [`rule/layout.py`](rule/layout.py) names that path and the size limit of `ClaudeCodeRuleLayout`, and the base class [`RuleLayout`](../../../module/rule/render/layout/layout.py) writes the block between the rules markers.
 
 The adapter works in four steps, in [`claude_code.py`](code.py) and the base class
 [`AiToolAdapter`](../tool.py):
@@ -282,6 +291,9 @@ src/hscaffold/adapter/ai/claude/
 ├── output/                     # The reader of the JSON output of claude -p
 │   ├── __init__.py             # Makes the package importable
 │   └── output.py               # ClaudeCodeOutputReader: the JSON object into an AgentOutput
+├── rule/                       # The layout of the rules, where Claude Code reads them
+│   ├── __init__.py             # Makes the package importable
+│   └── layout.py               # ClaudeCodeRuleLayout: the rule index, which Claude Code loads with CLAUDE.md, with no size limit
 └── templates/                  # The files written into a project or a global scope
     ├── settings.json           # The hooks, permissions and environment of the project scope
     ├── mcp.json                # The MCP servers of the project, empty in the template

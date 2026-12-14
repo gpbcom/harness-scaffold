@@ -104,7 +104,12 @@ The upgrade flow, in the order it runs:
    named by the template id. `ScopeRender._known` lists the templates whose file exists, the adapter's own first, and
    the renderer refuses an id that no listed template holds. Before this change only the file named by the template id
    was looked for, so an adapter that keeps its templates under other names could not render its files. Nothing is
-   written by the render.
+   written by the render. Like `init`, it places the rules of the project and of its chosen language packs in the
+   instruction file of each chosen tool before the overrides merge, at the project scope only, through
+   [`RuleRender`](../rule/render/render.py). The bytes match those that `init` writes, as
+   [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)
+   and [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
+   require.
 3. **Diff against the disk and the manifest.** [`UpgradeDiff`](upgrade/diff.py) compares the render with the
    files on disk and with the manifest, and classifies each path (see the table below). It only reads.
 4. **Preview.** [`PreviewScreen`](preview/screen.py), built with the name of the command, prints the header,

@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.02",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.02/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/adapter/ai/claude/code.py src/hscaffold/adapter/ai/claude/rule/__init__.py src/hscaffold/adapter/ai/claude/rule/layout.py src/hscaffold/adapter/ai/codex/codex.py src/hscaffold/adapter/ai/codex/rule/__init__.py src/hscaffold/adapter/ai/codex/rule/layout.py src/hscaffold/adapter/ai/cursor/cursor.py src/hscaffold/adapter/ai/cursor/rule/__init__.py src/hscaffold/adapter/ai/cursor/rule/layout.py src/hscaffold/adapter/ai/gemini/gemini.py src/hscaffold/adapter/ai/gemini/rule/__init__.py src/hscaffold/adapter/ai/gemini/rule/layout.py src/hscaffold/adapter/ai/tool.py src/hscaffold/model/rule/rendering/__init__.py src/hscaffold/model/rule/rendering/exception/__init__.py src/hscaffold/model/rule/rendering/exception/rule_rendering_exceptions.py src/hscaffold/model/rule/rendering/rendering.py src/hscaffold/module/lifecycle/upgrade/scope_render.py src/hscaffold/module/rule/render/__init__.py src/hscaffold/module/rule/render/layout/__init__.py src/hscaffold/module/rule/render/layout/layout.py src/hscaffold/module/rule/render/render.py src/hscaffold/module/rule/render/source/__init__.py src/hscaffold/module/rule/render/source/source.py src/hscaffold/module/setup/generation/step/render/render.py src/hscaffold/pack/python/python.py src/hscaffold/pack/python/rule/__init__.py src/hscaffold/pack/python/rule/catalog.py src/hscaffold/pack/typescript/pack.py src/hscaffold/pack/typescript/rule/__init__.py src/hscaffold/pack/typescript/rule/catalog.py tests/contract/ai/rule/test_layout.py tests/lifecycle/echo.py tests/lifecycle/upgrade/rule/test_rules.py tests/lifecycle/upgrade/test_scope_render.py tests/lifecycle/upgrade/upgrade/test_write.py tests/model/rule/rendering/test_rendering.py tests/module/rule/render/limited_layout.py tests/module/rule/render/stand_in_layout.py tests/module/rule/render/test_layout.py tests/module/rule/render/test_render.py tests/module/rule/render/test_source.py tests/pack/python/rule/conftest.py tests/pack/python/rule/test_catalog.py tests/pack/python/rule/test_suite.py tests/pack/python/test_other_operations.py tests/pack/python/test_skeleton.py tests/pack/typescript/pack/test_description.py tests/pack/typescript/rule/test_catalog.py tests/setup/generation/step/render/rule/test_rules.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.02/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/adapter/ai/claude/code.py src/hscaffold/adapter/ai/claude/rule/__init__.py src/hscaffold/adapter/ai/claude/rule/layout.py src/hscaffold/adapter/ai/codex/codex.py src/hscaffold/adapter/ai/codex/rule/__init__.py src/hscaffold/adapter/ai/codex/rule/layout.py src/hscaffold/adapter/ai/cursor/cursor.py src/hscaffold/adapter/ai/cursor/rule/__init__.py src/hscaffold/adapter/ai/cursor/rule/layout.py src/hscaffold/adapter/ai/gemini/gemini.py src/hscaffold/adapter/ai/gemini/rule/__init__.py src/hscaffold/adapter/ai/gemini/rule/layout.py src/hscaffold/adapter/ai/tool.py src/hscaffold/model/rule/rendering/__init__.py src/hscaffold/model/rule/rendering/exception/__init__.py src/hscaffold/model/rule/rendering/exception/rule_rendering_exceptions.py src/hscaffold/model/rule/rendering/rendering.py src/hscaffold/module/lifecycle/upgrade/scope_render.py src/hscaffold/module/rule/render/__init__.py src/hscaffold/module/rule/render/layout/__init__.py src/hscaffold/module/rule/render/layout/layout.py src/hscaffold/module/rule/render/render.py src/hscaffold/module/rule/render/source/__init__.py src/hscaffold/module/rule/render/source/source.py src/hscaffold/module/setup/generation/step/render/render.py src/hscaffold/pack/python/python.py src/hscaffold/pack/python/rule/__init__.py src/hscaffold/pack/python/rule/catalog.py src/hscaffold/pack/typescript/pack.py src/hscaffold/pack/typescript/rule/__init__.py src/hscaffold/pack/typescript/rule/catalog.py tests/contract/ai/rule/test_layout.py tests/lifecycle/echo.py tests/lifecycle/upgrade/rule/test_rules.py tests/lifecycle/upgrade/test_scope_render.py tests/lifecycle/upgrade/upgrade/test_write.py tests/model/rule/rendering/test_rendering.py tests/module/rule/render/limited_layout.py tests/module/rule/render/stand_in_layout.py tests/module/rule/render/test_layout.py tests/module/rule/render/test_render.py tests/module/rule/render/test_source.py tests/pack/python/rule/conftest.py tests/pack/python/rule/test_catalog.py tests/pack/python/rule/test_suite.py tests/pack/python/test_other_operations.py tests/pack/python/test_skeleton.py tests/pack/typescript/pack/test_description.py tests/pack/typescript/rule/test_catalog.py tests/setup/generation/step/render/rule/test_rules.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.02/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.02/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1300005-lu_3_9qw-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.02/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.02/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.02",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.02/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.02",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.02/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

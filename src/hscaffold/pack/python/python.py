@@ -24,6 +24,7 @@ from hscaffold.model.language.pack.settings.setting import PackSetting
 from hscaffold.model.language.pack.skeleton.file.file import SkeletonFile
 from hscaffold.model.language.pack.toolchain.command.command import ToolchainCommand
 from hscaffold.pack.pack import LanguagePack
+from hscaffold.pack.python.rule.catalog import PythonRuleCatalog
 
 
 class PythonPack(LanguagePack):
@@ -42,10 +43,13 @@ class PythonPack(LanguagePack):
         TEST_TEMPLATE (ClassVar[str]): The template of the first test.
         TEST_FILE (ClassVar[str]): The path of the first test, in a folder.
         PACKAGE_FALLBACK (ClassVar[str]): The package name when the project name leaves nothing usable.
+        catalog(PythonRuleCatalog): The rules of the pack and the convention suite that enforces them.
         logger (Logger): Logger instance.
 
     Notes:
-        - Adoption, checks, hooks, CI steps, settings, rules, instructions and scans come in later tickets: their
+        - The rules come from the catalogue ``rule/rules.yaml``, and the convention suite is written into every
+          project folder of the skeleton.
+        - Adoption, checks, hooks, CI steps, settings, instructions and scans come in later tickets: their
           operations return nothing here.
     """
 
@@ -87,6 +91,7 @@ class PythonPack(LanguagePack):
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         super().__init__()
+        self.catalog = PythonRuleCatalog()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -160,7 +165,8 @@ class PythonPack(LanguagePack):
             toolchain (str): The toolchain, one of those of ``describe``.
 
         Returns:
-            List[SkeletonFile]: Three files per folder, in the order of the folders.
+            List[SkeletonFile]: Per folder, in the order of the folders: ``pyproject.toml``,
+                the package's ``__init__.py``, the first test, then the files of the convention suite.
 
         Raises:
             SELanguagePackToolchainUnknownError: When the toolchain is not declared.
@@ -191,6 +197,7 @@ class PythonPack(LanguagePack):
                 )
             )
             files.append(SkeletonFile(target_path=prefix + self.TEST_FILE, template=self.TEST_TEMPLATE))
+            files.extend(self.catalog.files(prefix))
         self.logger.debug("Listed %d skeleton files for the %s toolchain.", len(files), toolchain)
         return files
 
@@ -278,9 +285,9 @@ class PythonPack(LanguagePack):
         """List the rules the pack enforces.
 
         Returns:
-            List[PackRule]: Always empty here.
+            List[PackRule]: The rules of the catalogue.
         """
-        return []
+        return self.catalog.rules()
 
     def agent_instructions(self, kind: str) -> List[str]:
         """List the instructions the pack gives to an agent.

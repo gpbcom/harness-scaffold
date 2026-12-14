@@ -10,6 +10,7 @@ import pytest
 # First-party imports
 from hscaffold.model.config.harness.config.config import HarnessConfig
 from hscaffold.pack.python.python import PythonPack
+from hscaffold.pack.python.rule.catalog import PythonRuleCatalog
 
 
 class TestPythonPackOtherOperations:
@@ -60,9 +61,10 @@ class TestPythonPackOtherOperations:
         assert pack.config_files() == []
         assert pack.config_files() == pack.config_files()
 
-    def test_rules_give_nothing(self) -> None:
+    def test_rules_are_those_of_the_catalogue(self) -> None:
         pack = PythonPack()
-        assert pack.rules() == []
+        assert pack.rules() == PythonRuleCatalog().rules()
+        assert pack.rules()
         assert pack.rules() == pack.rules()
 
     def test_read_settings_gives_nothing_for_a_file_that_does_not_exist(self, tmp_path: Path) -> None:

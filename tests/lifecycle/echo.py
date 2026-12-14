@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Sequence
 
 # First-party imports
+from hscaffold.adapter.ai.claude.rule.layout import ClaudeCodeRuleLayout
 from hscaffold.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.ai.availability.availability import ToolAvailability
 from hscaffold.model.ai.enums import AdapterCapability, FileKind
@@ -17,6 +18,7 @@ from hscaffold.model.config.harness.config.config import HarnessConfig
 from hscaffold.model.run.agent.enums import AgentTier
 from hscaffold.model.run.agent.output.output import AgentOutput
 from hscaffold.model.run.agent.request.request import AgentRequest
+from hscaffold.module.rule.render.layout.layout import RuleLayout
 
 
 class EchoAdapter(AiToolAdapter):
@@ -70,6 +72,9 @@ class EchoAdapter(AiToolAdapter):
             ScopeSpec(name=AiToolScope.PROJECT, root=".", kinds=project_kinds),
             ScopeSpec(name=AiToolScope.GLOBAL, root="~", kinds=global_kinds),
         ]
+
+    def rule_layout(self) -> Optional[RuleLayout]:
+        return ClaudeCodeRuleLayout()
 
     def instruction_files(self, root: Path) -> List[Path]:
         return []

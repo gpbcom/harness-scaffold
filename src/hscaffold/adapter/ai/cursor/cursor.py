@@ -6,6 +6,7 @@ from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
 
 # First-party imports
 from hscaffold.adapter.ai.cursor.output.output import CursorOutputReader
+from hscaffold.adapter.ai.cursor.rule.layout import CursorRuleLayout
 from hscaffold.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.ai.headless.command.command import HeadlessCommand
@@ -13,6 +14,7 @@ from hscaffold.model.ai.scope.spec.spec import ScopeSpec
 from hscaffold.model.config.ai.tool.enums import AiToolScope
 from hscaffold.model.run.agent.enums import AgentTier
 from hscaffold.model.run.agent.request.request import AgentRequest
+from hscaffold.module.rule.render.layout.layout import RuleLayout
 
 
 class CursorAdapter(AiToolAdapter[CursorOutputReader]):
@@ -231,3 +233,15 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
             Optional[str]: Always ``None``.
         """
         return None
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def rule_layout(self) -> Optional[RuleLayout]:
+        """Give the layout of the rules of the tool.
+
+        Returns:
+            Optional[RuleLayout]: A new ``CursorRuleLayout``.
+        """
+        return CursorRuleLayout()

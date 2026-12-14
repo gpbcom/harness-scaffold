@@ -113,6 +113,7 @@ temporary tree) fails it exactly once and names the file.
 | `british-english` | Prose: docstrings and comments in British English | `scanner/prose/british_spelling.py` | `fixtures/british-english/` |
 | `print-call` | Logging: nothing in `src/` uses `print` | `scanner/style/print.py` | `fixtures/print-call/` |
 | `pytest-files` | Tests: one `Test<Subject>` class per `test_*.py`, no `__init__.py` in `tests/` | `scanner/style/pytest_file.py` | `fixtures/pytest-files/` |
+| `async-test` | Tests: a coroutine is called through `asyncio.run`, never an `async def test_`, a `pytest_pyfunc_call` hook or `pytest_asyncio` | `scanner/lifecycle/async_test.py` | `fixtures/async-test/` |
 
 **Kept by review**, as no test can judge them (LV-P0-01): `_key` fields hold no secret (a value is not in the code),
 data goes in YAML catalogues and `match`/`case` branches on enums (judgements), and classes that share a public method

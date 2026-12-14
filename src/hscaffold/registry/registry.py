@@ -3,12 +3,16 @@ from __future__ import annotations
 # Standard library imports
 from importlib.metadata import EntryPoint
 from logging import Logger, getLogger
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.model.registry.contract.contract import RegistryContract
 from hscaffold.model.registry.entry.entry import RegistryEntry
 from hscaffold.model.registry.enums import RegistryKind
+from hscaffold.model.registry.source.enums import PackKind
+from hscaffold.model.registry.source.pin.pin import PackPin
+from hscaffold.model.registry.source.preview.preview import PackPreview
 from hscaffold.registry.contract import ContractVerifier
 from hscaffold.registry.entry_point import EntryPointScanner
 from hscaffold.registry.exception import (
@@ -16,6 +20,7 @@ from hscaffold.registry.exception import (
     SERegistryImportError,
     SERegistryUnknownNameError,
 )
+from hscaffold.registry.source.source import PackSource
 
 
 class Registry:
@@ -25,6 +30,7 @@ class Registry:
         contracts (Dict[RegistryKind, RegistryContract]): The contract of each kind.
         scanner (EntryPointScanner): Reader of the entry points.
         verifier (ContractVerifier): Checker of a loaded class against its contract.
+        packs (PackSource): Fetches, installs and pins the packs of a Git repository.
         entries (Optional[Dict[RegistryKind, List[RegistryEntry]]]): The entries read, ``None`` until the first need.
         logger (Logger): Logger instance.
 
@@ -39,6 +45,7 @@ class Registry:
         contracts: Optional[List[RegistryContract]] = None,
         scanner: Optional[EntryPointScanner] = None,
         verifier: Optional[ContractVerifier] = None,
+        packs: Optional[PackSource] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the registry, reading nothing.
@@ -47,6 +54,7 @@ class Registry:
             contracts (Optional[List[RegistryContract]]): Contracts by kind. A kind with none gets the default one.
             scanner (Optional[EntryPointScanner]): Entry point reader. ``None`` means a default scanner.
             verifier (Optional[ContractVerifier]): Contract checker. ``None`` means a default verifier.
+            packs (Optional[PackSource]): Pack source. ``None`` means one on the working folder, which reads nothing.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when it is ``None``.
         """
         self.contracts: Dict[RegistryKind, RegistryContract] = {
@@ -56,6 +64,7 @@ class Registry:
             self.contracts[contract.kind] = contract
         self.scanner = scanner if scanner else EntryPointScanner()
         self.verifier = verifier if verifier else ContractVerifier()
+        self.packs = packs if packs else PackSource(Path.cwd())
         self.entries: Optional[Dict[RegistryKind, List[RegistryEntry]]] = None
         self.logger = logger if logger else getLogger(__name__)
 
@@ -227,3 +236,28 @@ class Registry:
         self.entries = None
         self._read()
         self.logger.info("Reloaded the entry points.")
+
+    def pins(self) -> List[PackPin]:
+        """List the packs pinned in the lock.
+
+        Returns:
+            List[PackPin]: The pins, sorted by kind then name.
+        """
+        pins = self.packs.pinned()
+        self.logger.debug("Listed %d pins.", len(pins))
+        return pins
+
+    async def fetch(self, kind: PackKind, source: str, version: Optional[str] = None) -> PackPreview:
+        """Fetch a pack from a Git source into a temporary folder, installing nothing.
+
+        Args:
+            kind (PackKind): The kind of pack.
+            source (str): The Git source.
+            version (Optional[str]): The tag. ``None`` means the newest one that fits the engine.
+
+        Returns:
+            PackPreview: What installing the pack would pin and write.
+        """
+        preview = await self.packs.preview(kind, source, version)
+        self.logger.info("Fetched a %s pack.", kind.value)
+        return preview

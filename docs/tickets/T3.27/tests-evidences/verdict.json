@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.27",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.27/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/registry/source/__init__.py src/hscaffold/model/registry/source/enums.py src/hscaffold/model/registry/source/lock/__init__.py src/hscaffold/model/registry/source/lock/exception/__init__.py src/hscaffold/model/registry/source/lock/exception/pack_lock_exceptions.py src/hscaffold/model/registry/source/lock/lock.py src/hscaffold/model/registry/source/manifest/__init__.py src/hscaffold/model/registry/source/manifest/exception/__init__.py src/hscaffold/model/registry/source/manifest/exception/pack_manifest_exceptions.py src/hscaffold/model/registry/source/manifest/manifest.py src/hscaffold/model/registry/source/pin/__init__.py src/hscaffold/model/registry/source/pin/exception/__init__.py src/hscaffold/model/registry/source/pin/exception/pack_pin_exceptions.py src/hscaffold/model/registry/source/pin/pin.py src/hscaffold/model/registry/source/preview/__init__.py src/hscaffold/model/registry/source/preview/exception/__init__.py src/hscaffold/model/registry/source/preview/exception/pack_preview_exceptions.py src/hscaffold/model/registry/source/preview/preview.py src/hscaffold/model/registry/source/range/__init__.py src/hscaffold/model/registry/source/range/exception/__init__.py src/hscaffold/model/registry/source/range/exception/engine_range_exceptions.py src/hscaffold/model/registry/source/range/range.py src/hscaffold/model/registry/source/vendor/__init__.py src/hscaffold/model/registry/source/vendor/exception/__init__.py src/hscaffold/model/registry/source/vendor/exception/vendor_catalog_exceptions.py src/hscaffold/model/registry/source/vendor/vendor.py src/hscaffold/registry/registry.py src/hscaffold/registry/source/__init__.py src/hscaffold/registry/source/digest/__init__.py src/hscaffold/registry/source/digest/digest.py src/hscaffold/registry/source/exception/__init__.py src/hscaffold/registry/source/exception/pack_source_errors.py src/hscaffold/registry/source/git/__init__.py src/hscaffold/registry/source/git/repository.py src/hscaffold/registry/source/git/signature.py src/hscaffold/registry/source/lock/__init__.py src/hscaffold/registry/source/lock/file.py src/hscaffold/registry/source/manifest/__init__.py src/hscaffold/registry/source/manifest/file.py src/hscaffold/registry/source/neutral/__init__.py src/hscaffold/registry/source/neutral/check.py src/hscaffold/registry/source/source.py src/hscaffold/registry/source/store/__init__.py src/hscaffold/registry/source/store/store.py tests/model/registry/source/lock/test_lock.py tests/model/registry/source/manifest/test_manifest.py tests/model/registry/source/pin/test_pin.py tests/model/registry/source/preview/test_preview.py tests/model/registry/source/range/test_range.py tests/model/registry/source/test_enums.py tests/model/registry/source/vendor/test_vendor.py tests/registry/source/conftest.py tests/registry/source/digest/test_digest.py tests/registry/source/exception/test_pack_source_errors.py tests/registry/source/git/test_repository.py tests/registry/source/git/test_signature.py tests/registry/source/local_source.py tests/registry/source/lock/test_file.py tests/registry/source/manifest/test_file.py tests/registry/source/neutral/test_check.py tests/registry/source/store/test_store.py tests/registry/source/test_source.py tests/registry/test_registry.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.27/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/registry/source/__init__.py src/hscaffold/model/registry/source/enums.py src/hscaffold/model/registry/source/lock/__init__.py src/hscaffold/model/registry/source/lock/exception/__init__.py src/hscaffold/model/registry/source/lock/exception/pack_lock_exceptions.py src/hscaffold/model/registry/source/lock/lock.py src/hscaffold/model/registry/source/manifest/__init__.py src/hscaffold/model/registry/source/manifest/exception/__init__.py src/hscaffold/model/registry/source/manifest/exception/pack_manifest_exceptions.py src/hscaffold/model/registry/source/manifest/manifest.py src/hscaffold/model/registry/source/pin/__init__.py src/hscaffold/model/registry/source/pin/exception/__init__.py src/hscaffold/model/registry/source/pin/exception/pack_pin_exceptions.py src/hscaffold/model/registry/source/pin/pin.py src/hscaffold/model/registry/source/preview/__init__.py src/hscaffold/model/registry/source/preview/exception/__init__.py src/hscaffold/model/registry/source/preview/exception/pack_preview_exceptions.py src/hscaffold/model/registry/source/preview/preview.py src/hscaffold/model/registry/source/range/__init__.py src/hscaffold/model/registry/source/range/exception/__init__.py src/hscaffold/model/registry/source/range/exception/engine_range_exceptions.py src/hscaffold/model/registry/source/range/range.py src/hscaffold/model/registry/source/vendor/__init__.py src/hscaffold/model/registry/source/vendor/exception/__init__.py src/hscaffold/model/registry/source/vendor/exception/vendor_catalog_exceptions.py src/hscaffold/model/registry/source/vendor/vendor.py src/hscaffold/registry/registry.py src/hscaffold/registry/source/__init__.py src/hscaffold/registry/source/digest/__init__.py src/hscaffold/registry/source/digest/digest.py src/hscaffold/registry/source/exception/__init__.py src/hscaffold/registry/source/exception/pack_source_errors.py src/hscaffold/registry/source/git/__init__.py src/hscaffold/registry/source/git/repository.py src/hscaffold/registry/source/git/signature.py src/hscaffold/registry/source/lock/__init__.py src/hscaffold/registry/source/lock/file.py src/hscaffold/registry/source/manifest/__init__.py src/hscaffold/registry/source/manifest/file.py src/hscaffold/registry/source/neutral/__init__.py src/hscaffold/registry/source/neutral/check.py src/hscaffold/registry/source/source.py src/hscaffold/registry/source/store/__init__.py src/hscaffold/registry/source/store/store.py tests/model/registry/source/lock/test_lock.py tests/model/registry/source/manifest/test_manifest.py tests/model/registry/source/pin/test_pin.py tests/model/registry/source/preview/test_preview.py tests/model/registry/source/range/test_range.py tests/model/registry/source/test_enums.py tests/model/registry/source/vendor/test_vendor.py tests/registry/source/conftest.py tests/registry/source/digest/test_digest.py tests/registry/source/exception/test_pack_source_errors.py tests/registry/source/git/test_repository.py tests/registry/source/git/test_signature.py tests/registry/source/local_source.py tests/registry/source/lock/test_file.py tests/registry/source/manifest/test_file.py tests/registry/source/neutral/test_check.py tests/registry/source/store/test_store.py tests/registry/source/test_source.py tests/registry/test_registry.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.27/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.27/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1065898-bpkn4yrx-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.27/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.27/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.27",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.27/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.27",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.27/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

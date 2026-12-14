@@ -1,0 +1,22 @@
+providers:
+  - anthropic
+  - openai
+  - mistral
+  - deepseek
+tools:
+  - claude-code
+  - codex
+  - cursor
+  - copilot
+  - aider
+  - antigravity
+  - gemini-cli
+models:
+  - claude
+  - opus
+  - sonnet
+  - haiku
+  - gpt
+  - gemini
+  - llama
+  - codestral

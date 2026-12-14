@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+from asyncio import run
 from pathlib import Path
 from typing import Callable
 
@@ -11,6 +12,7 @@ import pytest
 from hscaffold.exception.enums import ExitCode
 from hscaffold.model.registry.contract.contract import RegistryContract
 from hscaffold.model.registry.enums import RegistryKind
+from hscaffold.model.registry.source.enums import PackKind
 from hscaffold.registry.entry_point import EntryPointScanner
 from hscaffold.registry.exception import (
     SERegistryContractError,
@@ -19,6 +21,8 @@ from hscaffold.registry.exception import (
     SERegistryUnknownNameError,
 )
 from hscaffold.registry.registry import Registry
+from hscaffold.registry.source.source import PackSource
+from tests.registry.source.local_source import LocalSource
 from tests.registry.throw_away_package import ThrowAwayPackage
 
 
@@ -166,3 +170,30 @@ class TestRegistry:
         install_package("reg-two").declare(kind.group, "same", "m:B").install()
         with pytest.raises(SERegistryDuplicateNameError):
             registry.reload()
+
+    def test_pins_is_empty_when_there_is_no_lock(self, site: Path, tmp_path: Path) -> None:
+        packs = PackSource(tmp_path / "project", engine_version="0.5.0")
+        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]), packs=packs)
+        assert registry.pins() == []
+
+    def test_kinds_still_lists_the_four_kinds_beside_a_pack_source(self, site: Path, tmp_path: Path) -> None:
+        packs = PackSource(tmp_path / "project", engine_version="0.5.0")
+        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]), packs=packs)
+        assert registry.kinds() == [
+            RegistryKind.LANGUAGE_PACK,
+            RegistryKind.GIT_HOST,
+            RegistryKind.PM_TOOL,
+            RegistryKind.AI_TOOL,
+        ]
+
+    def test_fetch_returns_the_preview_and_install_makes_the_pack_a_pin(self, site: Path, tmp_path: Path) -> None:
+        origin = LocalSource(tmp_path / "sources" / "origin").with_manifest("rule", "demo", ">=0.4,<0.6")
+        origin.with_file("rules/one.md", "one\n").tag("1.0.0", "none")
+        packs = PackSource(tmp_path / "project", engine_version="0.5.0")
+        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]), packs=packs)
+        preview = run(registry.fetch(PackKind.RULE, origin.url))
+        assert preview.pin.name == "demo"
+        assert preview.pin.version == "1.0.0"
+        assert registry.pins() == []
+        pin = packs.install(preview, trusted_name="demo")
+        assert registry.pins() == [pin]

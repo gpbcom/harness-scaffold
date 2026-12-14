@@ -1,0 +1,279 @@
+from __future__ import annotations
+
+from typing import Dict, Type, Union
+
+import pytest
+from pydantic import ValidationError
+
+from hscaffold.exception import SEInvalidModelException
+from hscaffold.exception.enums import ExitCode
+from hscaffold.model.registry.source.enums import PackKind
+from hscaffold.model.registry.source.pin.exception import (
+    SEInvalidPackPinException,
+    SEPackPinInvalidEngine,
+    SEPackPinInvalidHash,
+    SEPackPinInvalidKind,
+    SEPackPinInvalidName,
+    SEPackPinInvalidPrevious,
+    SEPackPinInvalidSignature,
+    SEPackPinInvalidSource,
+    SEPackPinInvalidVersion,
+)
+from hscaffold.model.registry.source.pin.pin import PackPin
+
+HASH = "sha256:" + "ab" * 32
+
+Values = Dict[str, Union[str, int, bool, PackKind, None]]
+
+
+class TestPackPin:
+    @pytest.fixture
+    def values(self) -> Values:
+        return {
+            "kind": "rule",
+            "name": "strict-typing",
+            "source": "https://example.com/team/packs.git",
+            "version": "1.2.0",
+            "engine": ">=0.4,<0.6",
+            "signature": "unsigned",
+            "hash": HASH,
+        }
+
+    def test_defaults(self, values: Values) -> None:
+        pin = PackPin.model_validate(values)
+        assert pin.previous is None
+
+    @pytest.mark.parametrize("missing", ["kind", "name", "source", "version", "engine", "signature", "hash"])
+    def test_a_missing_required_field_is_refused(self, values: Values, missing: str) -> None:
+        del values[missing]
+        with pytest.raises(ValidationError):
+            PackPin.model_validate(values)
+
+    def test_full_valid_construction(self) -> None:
+        pin = PackPin.model_validate(
+            {
+                "kind": "workflow",
+                "name": " ci-flow ",
+                "source": " git@host:team/x.git ",
+                "version": "v2.0",
+                "engine": ">= 0.4 , < 0.6",
+                "signature": "ssh:SHA256:abc",
+                "hash": HASH,
+                "previous": "1.9.0",
+            }
+        )
+        assert pin.kind is PackKind.WORKFLOW
+        assert pin.name == "ci-flow"
+        assert pin.source == "git@host:team/x.git"
+        assert pin.version == "v2.0"
+        assert pin.engine == ">=0.4,<0.6"
+        assert pin.signature == "ssh:SHA256:abc"
+        assert pin.hash == HASH
+        assert pin.previous == "1.9.0"
+
+    def test_a_kind_given_as_an_enum_member_is_kept(self, values: Values) -> None:
+        values["kind"] = PackKind.AGENT
+        assert PackPin.model_validate(values).kind is PackKind.AGENT
+
+    def test_none_becomes_the_default(self, values: Values) -> None:
+        values["previous"] = None
+        assert PackPin.model_validate(values).previous is None
+
+    @pytest.mark.parametrize(
+        ("field", "value", "exception"),
+        [
+            ("kind", "unknown", SEPackPinInvalidKind),
+            ("kind", "", SEPackPinInvalidKind),
+            ("kind", 3, SEPackPinInvalidKind),
+            ("kind", None, SEPackPinInvalidKind),
+            ("name", "", SEPackPinInvalidName),
+            ("name", "Upper", SEPackPinInvalidName),
+            ("name", "snake_case", SEPackPinInvalidName),
+            ("name", "-lead", SEPackPinInvalidName),
+            ("name", "two--dashes", SEPackPinInvalidName),
+            ("name", 7, SEPackPinInvalidName),
+            ("name", True, SEPackPinInvalidName),
+            ("source", "", SEPackPinInvalidSource),
+            ("source", "   ", SEPackPinInvalidSource),
+            ("source", "https://host/a b", SEPackPinInvalidSource),
+            ("source", 7, SEPackPinInvalidSource),
+            ("source", True, SEPackPinInvalidSource),
+            ("source", None, SEPackPinInvalidSource),
+            ("version", "latest", SEPackPinInvalidVersion),
+            ("version", ">=1.0", SEPackPinInvalidVersion),
+            ("version", "1.*", SEPackPinInvalidVersion),
+            ("version", "^1.0", SEPackPinInvalidVersion),
+            ("version", "", SEPackPinInvalidVersion),
+            ("version", "1.0.", SEPackPinInvalidVersion),
+            ("version", 1, SEPackPinInvalidVersion),
+            ("version", None, SEPackPinInvalidVersion),
+            ("engine", "", SEPackPinInvalidEngine),
+            ("engine", "nonsense", SEPackPinInvalidEngine),
+            ("engine", 7, SEPackPinInvalidEngine),
+            ("engine", None, SEPackPinInvalidEngine),
+            ("signature", "", SEPackPinInvalidSignature),
+            ("signature", "ssh", SEPackPinInvalidSignature),
+            ("signature", "ssh:", SEPackPinInvalidSignature),
+            ("signature", "SSH:abc", SEPackPinInvalidSignature),
+            ("signature", "ssh:a b", SEPackPinInvalidSignature),
+            ("signature", 7, SEPackPinInvalidSignature),
+            ("signature", None, SEPackPinInvalidSignature),
+            ("hash", "", SEPackPinInvalidHash),
+            ("hash", "ab" * 32, SEPackPinInvalidHash),
+            ("hash", "sha256:abc", SEPackPinInvalidHash),
+            ("hash", "sha256:" + "AB" * 32, SEPackPinInvalidHash),
+            ("hash", "sha1:" + "ab" * 20, SEPackPinInvalidHash),
+            ("hash", 7, SEPackPinInvalidHash),
+            ("hash", None, SEPackPinInvalidHash),
+            ("previous", "", SEPackPinInvalidPrevious),
+            ("previous", "latest", SEPackPinInvalidPrevious),
+            ("previous", ">=1.0", SEPackPinInvalidPrevious),
+            ("previous", 1, SEPackPinInvalidPrevious),
+        ],
+    )
+    def test_rejects_bad_values(
+        self,
+        values: Values,
+        field: str,
+        value: Union[str, int, bool, None],
+        exception: Type[SEInvalidPackPinException],
+    ) -> None:
+        values[field] = value
+        with pytest.raises(exception):
+            PackPin.model_validate(values)
+
+    def test_rejects_unknown_keys(self, values: Values) -> None:
+        values["colour"] = "red"
+        with pytest.raises(ValidationError):
+            PackPin.model_validate(values)
+
+    def test_round_trip(self, values: Values) -> None:
+        values["previous"] = "1.1.0"
+        pin = PackPin.model_validate(values)
+        assert PackPin.model_validate(pin.model_dump()) == pin
+
+    def test_the_model_is_frozen(self, values: Values) -> None:
+        pin = PackPin.model_validate(values)
+        with pytest.raises(ValidationError):
+            pin.name = "other"
+
+    @pytest.mark.parametrize("version", ["1.2.0", "v2.0", "3", "1.0.0-rc.1", "1.0.0+build5"])
+    def test_an_exact_version_is_accepted(self, values: Values, version: str) -> None:
+        values["version"] = version
+        assert PackPin.model_validate(values).version == version
+
+    @pytest.mark.parametrize("version", ["latest", ">=1.0", "1.*", "~1.2", "main"])
+    def test_a_range_or_latest_is_refused_as_a_version(self, values: Values, version: str) -> None:
+        values["version"] = version
+        with pytest.raises(SEPackPinInvalidVersion):
+            PackPin.model_validate(values)
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "https://user:token@host/x",
+            "https://token@host/x",
+            "http://user:pw@host/x",
+            "ssh://git:pw@host/x",
+        ],
+    )
+    def test_a_source_holding_a_credential_is_refused(self, values: Values, source: str) -> None:
+        values["source"] = source
+        with pytest.raises(SEPackPinInvalidSource):
+            PackPin.model_validate(values)
+
+    @pytest.mark.parametrize(
+        ("source", "secrets"),
+        [
+            ("https://alice:token@host/x", ["alice", "token"]),
+            ("https://sekrettoken@host/x", ["sekrettoken"]),
+            ("ssh://gitman:hunter2@host/x", ["gitman", "hunter2"]),
+        ],
+    )
+    def test_the_message_of_a_refused_credential_never_quotes_it(
+        self, values: Values, source: str, secrets: list
+    ) -> None:
+        values["source"] = source
+        with pytest.raises(SEPackPinInvalidSource) as caught:
+            PackPin.model_validate(values)
+        text = f"{caught.value.cause} {caught.value.action} {caught.value}"
+        for secret in secrets:
+            assert secret not in text
+        assert caught.value.cause == "Invalid source: it holds a credential."
+        assert caught.value.action.startswith("Must be a URL without a user name or a password")
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "ssh://git@host/x",
+            "git@host:team/x.git",
+            "file:///srv/packs/x.git",
+            "https://host/team/x.git",
+        ],
+    )
+    def test_a_source_without_a_credential_is_accepted(self, values: Values, source: str) -> None:
+        values["source"] = source
+        assert PackPin.model_validate(values).source == source
+
+    @pytest.mark.parametrize("signature", ["unsigned", "ssh:SHA256:abc", "gpg:0123ABCD"])
+    def test_a_signature_is_unsigned_or_a_scheme_and_a_fingerprint(self, values: Values, signature: str) -> None:
+        values["signature"] = signature
+        assert PackPin.model_validate(values).signature == signature
+
+    @pytest.mark.parametrize(("signature", "signed"), [("unsigned", False), ("ssh:SHA256:abc", True)])
+    def test_signed_tells_whether_the_pin_carries_a_signature(
+        self, values: Values, signature: str, signed: bool
+    ) -> None:
+        values["signature"] = signature
+        assert PackPin.model_validate(values).signed is signed
+
+    def test_the_unsigned_marker_is_the_word_unsigned(self) -> None:
+        assert PackPin.UNSIGNED == "unsigned"
+
+    def test_previous_keeps_an_exact_version(self, values: Values) -> None:
+        values["previous"] = " v1.0 "
+        assert PackPin.model_validate(values).previous == "v1.0"
+
+    def test_an_engine_is_kept_as_the_range_normalises_it(self, values: Values) -> None:
+        values["engine"] = " >=0.4 , <0.6 "
+        assert PackPin.model_validate(values).engine == ">=0.4,<0.6"
+
+    @pytest.mark.parametrize(
+        "exception",
+        [
+            SEPackPinInvalidEngine,
+            SEPackPinInvalidHash,
+            SEPackPinInvalidKind,
+            SEPackPinInvalidName,
+            SEPackPinInvalidPrevious,
+            SEPackPinInvalidSignature,
+            SEPackPinInvalidSource,
+            SEPackPinInvalidVersion,
+        ],
+    )
+    def test_every_field_exception_is_a_usage_error_of_the_model(
+        self, exception: Type[SEInvalidPackPinException]
+    ) -> None:
+        error = exception("Invalid field: 'x'.", "Must be valid.")
+        assert isinstance(error, SEInvalidPackPinException)
+        assert error.exit_code == ExitCode.USAGE
+
+    def test_the_model_exception_subclasses_the_invalid_model_root(self) -> None:
+        assert issubclass(SEInvalidPackPinException, SEInvalidModelException)
+
+    @pytest.mark.parametrize(
+        ("field", "value", "exception"),
+        [
+            ("name", "Bad_Name", SEPackPinInvalidName),
+            ("version", "latest", SEPackPinInvalidVersion),
+            ("hash", "nope", SEPackPinInvalidHash),
+        ],
+    )
+    def test_a_field_error_names_the_value_and_what_is_required(
+        self, values: Values, field: str, value: str, exception: Type[SEInvalidPackPinException]
+    ) -> None:
+        values[field] = value
+        with pytest.raises(exception) as caught:
+            PackPin.model_validate(values)
+        assert caught.value.cause == f"Invalid {field}: {value!r}."
+        assert caught.value.action.startswith("Must be")

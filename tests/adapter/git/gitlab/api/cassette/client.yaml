@@ -1,0 +1,54 @@
+interactions:
+  - method: GET
+    path: /api/v4/projects/hscaffold%2Fdemo
+    responses:
+      - status: 200
+        body: {id: 1, path_with_namespace: hscaffold/demo}
+  - method: GET
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests
+    query: {state: opened, target_branch: develop}
+    responses:
+      - status: 200
+        body: [{iid: 5}]
+  - method: POST
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests
+    responses:
+      - status: 201
+        body: {iid: 6, title: Add a thing}
+  - method: PUT
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests/6
+    responses:
+      - status: 200
+        body: {iid: 6, state: closed}
+  - method: DELETE
+    path: /api/v4/projects/hscaffold%2Fdemo/repository/branches/old
+    responses:
+      - status: 204
+  - method: GET
+    path: /api/v4/projects/hscaffold%2Fdemo/pipelines
+    query: {ref: main, per_page: "100", page: "1"}
+    responses:
+      - status: 200
+        headers: {X-Next-Page: "2"}
+        body: [{id: 1}, {id: 2}]
+  - method: GET
+    path: /api/v4/projects/hscaffold%2Fdemo/pipelines
+    query: {ref: main, per_page: "100", page: "2"}
+    responses:
+      - status: 200
+        headers: {X-Next-Page: ""}
+        body: [{id: 3}]
+  - method: GET
+    path: /api/v4/limited
+    responses:
+      - status: 429
+        headers: {Retry-After: "0"}
+        body: {message: Slow down}
+      - status: 200
+        body: {ok: true}
+  - method: GET
+    path: /api/v4/throttled
+    responses:
+      - status: 429
+        headers: {Retry-After: "0"}
+        body: {message: Slow down}

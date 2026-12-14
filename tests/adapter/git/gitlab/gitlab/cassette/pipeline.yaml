@@ -1,0 +1,58 @@
+interactions:
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/pipelines"
+    query: {ref: feature-a, order_by: id, sort: desc}
+    responses:
+      - status: 200
+        body:
+          - {id: 601, status: success, ref: feature-a}
+          - {id: 600, status: failed, ref: feature-a}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/pipelines/601/jobs"
+    responses:
+      - status: 200
+        body:
+          - {id: 20, name: test, status: failed, web_url: "http://gitlab.example/hscaffold/demo/-/jobs/20", created_at: "2026-01-02T09:00:00.000Z", finished_at: "2026-01-02T09:05:00.000Z"}
+          - {id: 21, name: test, status: success, web_url: "http://gitlab.example/hscaffold/demo/-/jobs/21", created_at: "2026-01-02T09:10:00.000Z", finished_at: "2026-01-02T09:15:00.000Z"}
+          - {id: 22, name: lint, status: success, web_url: "http://gitlab.example/hscaffold/demo/-/jobs/22", created_at: "2026-01-02T09:00:00.000Z", finished_at: "2026-01-02T09:02:00.000Z"}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/pipelines"
+    query: {sha: "cccccccccccccccccccccccccccccccccccccccc", order_by: id, sort: desc}
+    responses:
+      - status: 200
+        body:
+          - {id: 602, status: failed}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/pipelines/602/jobs"
+    responses:
+      - status: 200
+        body:
+          - {id: 30, name: build, status: failed, web_url: "http://gitlab.example/hscaffold/demo/-/jobs/30", created_at: "2026-01-02T09:00:00.000Z", finished_at: "2026-01-02T09:05:00.000Z"}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests/7/pipelines"
+    responses:
+      - status: 200
+        body:
+          - {id: 603, status: running}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/pipelines/603/jobs"
+    responses:
+      - status: 200
+        body:
+          - {id: 40, name: deploy, status: running, web_url: "http://gitlab.example/hscaffold/demo/-/jobs/40", created_at: "2026-01-02T09:00:00.000Z", finished_at: null}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/pipelines"
+    query: {ref: feature-empty, order_by: id, sort: desc}
+    responses:
+      - status: 200
+        body: []
+  - method: POST
+    path: "/api/v4/projects/hscaffold%2Fdemo/pipeline"
+    responses:
+      - status: 201
+        body: {id: 700, status: created, ref: main, web_url: "http://gitlab.example/hscaffold/demo/-/pipelines/700"}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/pipelines/701"
+    responses:
+      - status: 200
+        body: {id: 701, status: success, ref: main, web_url: "http://gitlab.example/hscaffold/demo/-/pipelines/701"}

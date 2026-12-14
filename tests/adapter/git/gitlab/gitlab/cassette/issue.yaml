@@ -1,0 +1,52 @@
+interactions:
+  - method: POST
+    path: "/api/v4/projects/hscaffold%2Fdemo/issues"
+    responses:
+      - status: 201
+        body: {id: 90, iid: 12, web_url: "http://gitlab.example/hscaffold/demo/-/issues/12"}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/milestones"
+    query: {state: active}
+    responses:
+      - status: 200
+        body:
+          - {id: 3, title: v1, state: active}
+          - {id: 4, title: v2, state: active}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/milestones"
+    query: {title: v1}
+    responses:
+      - status: 200
+        body:
+          - {id: 3, title: v1, state: active}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/milestones"
+    query: {title: nope}
+    responses:
+      - status: 200
+        body: []
+  - method: PUT
+    path: "/api/v4/projects/hscaffold%2Fdemo/milestones/3"
+    responses:
+      - status: 200
+        body: {id: 3, title: v1, state: closed}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/protected_branches/develop"
+    responses:
+      - status: 200
+        body: {id: 1, name: develop, allow_force_push: false}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo"
+    responses:
+      - status: 200
+        body: {id: 9, path_with_namespace: "hscaffold/demo", only_allow_merge_if_pipeline_succeeds: false}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/approval_rules"
+    responses:
+      - status: 404
+        body: {message: "404 Not Found"}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/push_rule"
+    responses:
+      - status: 403
+        body: {message: "403 Forbidden"}

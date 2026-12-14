@@ -193,6 +193,16 @@ the drift check, and returns a `Diagnostic` of checks. It writes nothing. Its ch
 the global scope, the drift, and the files that both scopes manage (the project file wins). An orphan override and a
 hand-edited file are failures, a missing adapter on the machine is a warning.
 
+The Git host section is the token-scope check of
+[REQ-T08-05](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md).
+`Doctor` reads the account and the scopes of the token through the adapter's `check_access()`, once, and compares them
+with the scopes the adapter declares. For GitLab, the declared scope is `api`, as
+[the GitLab adapter](../../adapter/git/gitlab/README.md) and its
+[technical page](../../../../docs/technical/adapters/gitlab.md) list. The lines are under the subject of the host
+(`gitlab`): an OK line with the account when every needed scope is held, a WARN line naming the missing scopes, and an
+INFO line for the scopes in excess. When the host does not give its scopes, the line is an INFO "not read", and the
+doctor guesses nothing. A refused credential is a FAIL, and no token value is ever written.
+
 `diagnose()` and `doctor()` are coroutines, unlike the public methods of `Upgrade` and `Uninstall`: the check of each
 adapter awaits its `check_available()`, which reads the tool's version through a `ToolVersionProbe`, an
 `AsyncRunnable` of [`adapter/ai/version/`](../../adapter/ai/version/probe.py). The `doctor` command runs them with

@@ -1,0 +1,20 @@
+interactions:
+  - method: GET
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests
+    query: {source_branch: feature, state: opened}
+    responses:
+      - status: 200
+        headers: {X-Next-Page: ''}
+        body: [{iid: 1}]
+  - method: POST
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests
+    responses:
+      - status: 201
+        body: {iid: 2}
+  - method: GET
+    path: /api/v4/projects/hscaffold%2Fdemo/pipelines/7
+    responses:
+      - status: 200
+        body: {status: running}
+      - status: 200
+        body: {status: success}

@@ -1,0 +1,80 @@
+interactions:
+  - method: GET
+    path: /api/v4/failure/401
+    responses:
+      - status: 401
+        body: {message: 401 Unauthorized}
+  - method: GET
+    path: /api/v4/failure/scope
+    responses:
+      - status: 403
+        body: {error: insufficient_scope, scope: read_repository}
+  - method: GET
+    path: /api/v4/failure/scope-default
+    responses:
+      - status: 403
+        body: {error: insufficient_scope}
+  - method: GET
+    path: /api/v4/failure/403
+    responses:
+      - status: 403
+        body: {message: 403 Forbidden}
+  - method: GET
+    path: /api/v4/failure/404
+    query: {secret: query-value}
+    responses:
+      - status: 404
+        body: {message: 404 Not Found}
+  - method: GET
+    path: /api/v4/failure/400
+    responses:
+      - status: 400
+        body: {message: Bad branch name}
+  - method: GET
+    path: /api/v4/failure/405
+    responses:
+      - status: 405
+        body: {message: Method not allowed}
+  - method: GET
+    path: /api/v4/failure/406
+    responses:
+      - status: 406
+        body: {message: Not acceptable}
+  - method: GET
+    path: /api/v4/failure/409
+    responses:
+      - status: 409
+        body: {message: Branch already exists}
+  - method: GET
+    path: /api/v4/failure/422
+    responses:
+      - status: 422
+        body: {message: Unprocessable}
+  - method: GET
+    path: /api/v4/failure/list
+    responses:
+      - status: 400
+        body: {message: [source branch is invalid]}
+  - method: GET
+    path: /api/v4/failure/dict
+    responses:
+      - status: 400
+        body: {message: {base: [cannot merge]}}
+  - method: GET
+    path: /api/v4/failure/error
+    responses:
+      - status: 400
+        body: {error: title is missing}
+  - method: GET
+    path: /api/v4/failure/bare
+    responses:
+      - status: 409
+  - method: GET
+    path: /api/v4/failure/500
+    responses:
+      - status: 500
+        body: {message: Boom}
+  - method: GET
+    path: /api/v4/failure/502
+    responses:
+      - status: 502

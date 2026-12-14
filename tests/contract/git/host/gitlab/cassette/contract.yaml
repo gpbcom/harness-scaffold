@@ -1,0 +1,152 @@
+# The GitLab REST API v4 answers the contract suite of the Git host adapter meets, written after the GitLab documentation.
+interactions:
+  - method: GET
+    path: /api/v4/user
+    responses:
+      - status: 200
+        body:
+          id: 7
+          username: demo-bot
+          name: Demo Bot
+          state: active
+          web_url: http://gitlab.example/demo-bot
+          avatar_url: http://gitlab.example/uploads/avatar.png
+  - method: GET
+    path: /api/v4/personal_access_tokens/self
+    responses:
+      - status: 200
+        body:
+          id: 3
+          name: hscaffold
+          revoked: false
+          active: true
+          user_id: 7
+          scopes: [api]
+          created_at: "2026-01-01T00:00:00.000Z"
+          expires_at: "2027-01-01"
+  - method: GET
+    path: /api/v4/users
+    query:
+      username: stranger
+    responses:
+      - status: 401
+        body:
+          message: 401 Unauthorized
+  - method: GET
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests
+    query:
+      source_branch: feature
+      state: opened
+    responses:
+      - status: 200
+        body: []
+      - status: 200
+        body:
+          - &merge_request
+            id: 101
+            iid: 1
+            project_id: 5
+            title: title
+            description: body
+            state: opened
+            draft: false
+            work_in_progress: false
+            merged_at: null
+            created_at: "2026-01-01T00:00:00.000Z"
+            updated_at: "2026-01-01T00:00:00.000Z"
+            source_branch: feature
+            target_branch: main
+            labels: []
+            sha: 0123456789abcdef0123456789abcdef01234567
+            merge_status: can_be_merged
+            has_conflicts: false
+            head_pipeline: null
+            web_url: http://gitlab.example/hscaffold/demo/-/merge_requests/1
+            author:
+              id: 7
+              username: demo-bot
+              name: Demo Bot
+              state: active
+              web_url: http://gitlab.example/demo-bot
+  - method: POST
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests
+    responses:
+      - status: 201
+        body: *merge_request
+  - method: PUT
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests/1/merge
+    responses:
+      - status: 200
+        body:
+          id: 101
+          iid: 1
+          project_id: 5
+          title: title
+          description: body
+          state: merged
+          draft: false
+          merged_at: "2026-01-02T00:00:00.000Z"
+          created_at: "2026-01-01T00:00:00.000Z"
+          updated_at: "2026-01-02T00:00:00.000Z"
+          source_branch: feature
+          target_branch: main
+          labels: []
+          sha: 0123456789abcdef0123456789abcdef01234567
+          merge_status: can_be_merged
+          has_conflicts: false
+          head_pipeline: null
+          web_url: http://gitlab.example/hscaffold/demo/-/merge_requests/1
+          author:
+            id: 7
+            username: demo-bot
+            name: Demo Bot
+            state: active
+            web_url: http://gitlab.example/demo-bot
+  - method: GET
+    path: /api/v4/projects/hscaffold%2Fdemo/protected_branches/feature
+    responses:
+      - status: 404
+        body:
+          message: 404 Protected Branch Not Found
+  - method: POST
+    path: /api/v4/projects/hscaffold%2Fdemo/protected_branches
+    responses:
+      - status: 201
+        body:
+          id: 11
+          name: feature
+          allow_force_push: false
+          push_access_levels:
+            - access_level: 40
+              access_level_description: Maintainers
+          merge_access_levels:
+            - access_level: 40
+              access_level_description: Maintainers
+          code_owner_approval_required: false
+  - method: POST
+    path: /api/v4/projects/hscaffold%2Fdemo/pipeline
+    responses:
+      - status: 201
+        body:
+          id: 31
+          iid: 4
+          project_id: 5
+          status: created
+          source: api
+          ref: feature
+          sha: 0123456789abcdef0123456789abcdef01234567
+          web_url: http://gitlab.example/hscaffold/demo/-/pipelines/31
+          created_at: "2026-01-01T00:00:00.000Z"
+          updated_at: "2026-01-01T00:00:00.000Z"
+  - method: POST
+    path: /api/v4/projects/hscaffold%2Fdemo/releases
+    responses:
+      - status: 201
+        body:
+          name: v1
+          tag_name: v1
+          description: notes
+          created_at: "2026-01-01T00:00:00.000Z"
+          released_at: "2026-01-01T00:00:00.000Z"
+          _links:
+            self: http://gitlab.example/hscaffold/demo/-/releases/v1

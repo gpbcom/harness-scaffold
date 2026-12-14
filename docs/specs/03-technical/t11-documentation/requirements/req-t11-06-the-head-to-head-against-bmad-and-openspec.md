@@ -36,7 +36,7 @@ Must.
 
 ## Tests
 
-`tests/e2e/head_to_head/` holds the scripts and the sample projects, run with stand-in agents in CI for the harness part, and in full with the real tools by the maintainer before 1.0 ([P9](../../../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md), ticket T9.15).
+`tests/e2e/benchmark/` holds the scripts and the sample projects, run with stand-in agents in CI for the harness part, and in full with the real tools by the maintainer before 1.0 ([P9](../../../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md), ticket T9.15).
 
 ## Open questions
 

@@ -243,7 +243,8 @@ flowchart LR
    registry lists and loads it with `LanguagePack.CONTRACT`, and refuses a pack missing `scan`.
 10. **The Git hosts under test are collected.** `pytest_generate_tests` in
     [`git/host/conftest.py`](git/host/conftest.py) runs every test that takes `adapter_class` once for `FakeGitHost`,
-    once for `LimitedGitHost`, then once for each Git host the `Registry` lists under the `hscaffold.git_hosts` group.
+    once for `LimitedGitHost`, then once for each Git host the `Registry` lists under the `hscaffold.git_hosts` group,
+    but for a first-party host that has a suite of its own (see the next point).
 11. **Each Git host check is one method.** [`contract.py`](git/host/contract.py)
     (`GitHostContract`) has a `check_*` method per rule: the operations, the interface version, the description, the
     degradations of a missing capability, the reserved operations, the marking of the operations apart and the idempotent
@@ -266,6 +267,7 @@ flowchart LR
     [`pm/conftest.py`](pm/conftest.py) runs every test that takes `adapter_class` once for
     `FakePmToolAdapter`, then once for each adapter the `Registry` lists under the `hscaffold.pm_tools` group. The
     `none` entry point, `NoToolAdapter`, is one of them. Each adapter is built with the column mapping of the fixtures.
+    A first-party adapter that calls a real tool is left out when it has a suite of its own, as the next part says.
 17. **Each project-management check is one method.** [`contract.py`](pm/contract.py)
     (`PmAdapterContract`) has a `check_*` method per rule, and `check_all` runs them all on a fresh adapter.
     [`test_contract.py`](pm/test_contract.py) calls each of them on the adapter class.
@@ -354,6 +356,14 @@ A project-management adapter follows the same steps: it is written in `src/hscaf
 `ProjectToolAdapter` of [`project_tool.py`](../../src/hscaffold/adapter/pm/project_tool.py) with its `ID`, and it is
 registered under the `hscaffold.pm_tools` group of its package's entry points. The suite then checks it with the others.
 
+A first-party Git host or project-management adapter that calls a real service runs the contract against its own
+recording instead, in the test folder that mirrors its package: `hscaffold.adapter.pm.jira.adapter` runs in
+`pm/jira/`, and `hscaffold.adapter.pm.github.project.adapter` in `pm/github/project/`. That folder's `conftest.py`
+builds the adapter on its recording, and its tests call the checks of the contract. `AdapterSuite` of
+[`suite.py`](suite.py) finds that `conftest.py`, and the generic `conftest.py` then leaves the adapter out, so that it
+never builds it without its recording and never reaches the real service. An adapter of another package, or one with
+no such folder, such as `NoToolAdapter`, stays in the generic suite.
+
 ## 🕸️ Code graph
 
 ![graphify graph of tests/contract](.graphify/graph.svg)
@@ -373,6 +383,8 @@ python3 .claude/scripts/docs/readmes.py graph --folder tests/contract
 ```text
 tests/contract/
 ├── README.md                     # This page
+├── suite.py                      # AdapterSuite: tells whether an adapter runs the contract in a folder of its own
+├── test_suite.py                 # TestAdapterSuite: the folder it mirrors and the conftest it looks for
 ├── interview/
 │   └── skill/
 │       ├── conftest.py           # Parametrises interview_case over the six tool and scope cases
@@ -394,7 +406,7 @@ tests/contract/
 ├── git/
 │   └── host/
 │       ├── contract.py           # GitHostContract: the checks, one check_* per rule
-│       ├── conftest.py           # Parametrises adapter_class over the fakes and the hscaffold.git_hosts group
+│       ├── conftest.py           # Parametrises adapter_class over the fakes and the hosts with no suite of their own
 │       ├── test_contract.py      # TestGitHostContract: runs every check on every Git host
 │       ├── test_failures.py      # TestGitHostContractFailures: the incomplete hosts must fail, naming the operation
 │       ├── test_registration.py  # TestGitHostRegistration: the entry-point registration
@@ -404,7 +416,7 @@ tests/contract/
 │           └── incomplete_git_host.py
 ├── pm/
 │   ├── contract.py               # PmAdapterContract: the checks, one check_* per rule
-│   ├── conftest.py               # Parametrises adapter_class over the fake and the hscaffold.pm_tools group
+│   ├── conftest.py               # Parametrises adapter_class over the fake and the adapters with no suite of their own
 │   ├── test_contract.py          # TestPmAdapterContract: runs every check on every adapter
 │   ├── test_failures.py          # TestPmAdapterContractFailures: the broken stand-ins must fail
 │   ├── test_registration.py      # TestPmAdapterRegistration: the entry-point registration

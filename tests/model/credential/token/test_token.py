@@ -101,6 +101,11 @@ class TestCredentialToken:
             (CredentialName.GITHUB, "HSCAFFOLD_GITHUB_TOKEN"),
             (CredentialName.GITLAB, "HSCAFFOLD_GITLAB_TOKEN"),
             (CredentialName.JIRA, "HSCAFFOLD_JIRA_TOKEN"),
+            (CredentialName.LINEAR, "HSCAFFOLD_LINEAR_TOKEN"),
+            (CredentialName.NOTION, "HSCAFFOLD_NOTION_TOKEN"),
+            (CredentialName.SHORTCUT, "HSCAFFOLD_SHORTCUT_TOKEN"),
+            (CredentialName.TRELLO, "HSCAFFOLD_TRELLO_TOKEN"),
+            (CredentialName.TRELLO_KEY, "HSCAFFOLD_TRELLO_KEY_TOKEN"),
         ],
     )
     def test_the_variable_of_a_name_is_hscaffold_name_token(self, name: CredentialName, variable: str) -> None:

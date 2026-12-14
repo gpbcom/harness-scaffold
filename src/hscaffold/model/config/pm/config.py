@@ -57,7 +57,7 @@ class ProjectManagementConfig(HarnessSection):
                 pass
         raise SEProjectManagementConfigInvalidTool(
             f"Invalid project-management.tool: {value!r}.",
-            "Use one of: github-projects, jira, gitlab, none.",
+            f"Use one of: {', '.join(tool.value for tool in ProjectManagementTool)}.",
         )
 
     @field_validator("site", mode="before")

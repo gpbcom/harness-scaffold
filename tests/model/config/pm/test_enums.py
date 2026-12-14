@@ -13,6 +13,10 @@ class TestEnums:
             ("GITHUB_PROJECTS", "github-projects"),
             ("JIRA", "jira"),
             ("GITLAB", "gitlab"),
+            ("LINEAR", "linear"),
+            ("NOTION", "notion"),
+            ("SHORTCUT", "shortcut"),
+            ("TRELLO", "trello"),
             ("NONE", "none"),
         ]
 

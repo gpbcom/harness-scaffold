@@ -15,6 +15,7 @@ from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.registry.enums import RegistryKind
 from hscaffold.registry.registry import Registry
 from tests.contract.pm.fake.tool import FakePmToolAdapter
+from tests.contract.suite import AdapterSuite
 from tests.registry.throw_away_package import ThrowAwayPackage
 
 
@@ -23,7 +24,9 @@ def pytest_generate_tests(metafunc: Metafunc) -> None:
         return
     registry = Registry(contracts=[ProjectToolAdapter.CONTRACT])
     classes: List[Type[ProjectToolAdapter]] = [FakePmToolAdapter]
-    classes.extend(registry.get(RegistryKind.PM_TOOL, name) for name in registry.names(RegistryKind.PM_TOOL))
+    suite = AdapterSuite("hscaffold.adapter.pm", Path(__file__).parent)
+    registered = (registry.get(RegistryKind.PM_TOOL, name) for name in registry.names(RegistryKind.PM_TOOL))
+    classes.extend(adapter for adapter in registered if not suite.has_own(adapter))
     metafunc.parametrize("adapter_class", classes, ids=[adapter.__name__ for adapter in classes])
 
 

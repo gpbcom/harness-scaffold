@@ -19,6 +19,11 @@ class TestEnums:
             (CredentialName.GITHUB, "github"),
             (CredentialName.GITLAB, "gitlab"),
             (CredentialName.JIRA, "jira"),
+            (CredentialName.LINEAR, "linear"),
+            (CredentialName.NOTION, "notion"),
+            (CredentialName.SHORTCUT, "shortcut"),
+            (CredentialName.TRELLO, "trello"),
+            (CredentialName.TRELLO_KEY, "trello-key"),
         ],
     )
     def test_each_credential_name_has_its_kebab_case_value(self, member: CredentialName, value: str) -> None:
@@ -36,8 +41,8 @@ class TestEnums:
         assert member.value == value
         assert CredentialSource(value) is member
 
-    def test_the_credential_name_has_four_members(self) -> None:
-        assert len(list(CredentialName)) == 4
+    def test_the_credential_name_has_nine_members(self) -> None:
+        assert len(list(CredentialName)) == 9
 
     def test_the_credential_source_has_two_members(self) -> None:
         assert len(list(CredentialSource)) == 2

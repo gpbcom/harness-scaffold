@@ -60,7 +60,7 @@ class CredentialToken(BaseModel):
                 pass
         raise SECredentialTokenInvalidName(
             f"Invalid name: {value!r}.",
-            "Use one of: bitbucket, github, gitlab, jira.",
+            f"Use one of: {', '.join(name.value for name in CredentialName)}.",
         )
 
     @field_validator("source", mode="before")

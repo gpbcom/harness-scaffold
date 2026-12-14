@@ -8,6 +8,10 @@ class SEInvalidGitConfigException(SEInvalidHarnessConfigException):
     """Base class of every exception raised while validating the git section of harness.yaml."""
 
 
+class SEGitConfigInvalidAutomergeLabel(SEInvalidGitConfigException):
+    """Raised when the ``git.automerge-label`` of harness.yaml is invalid."""
+
+
 class SEGitConfigInvalidDevelopmentBranch(SEInvalidGitConfigException):
     """Raised when the ``git.development-branch`` of harness.yaml is invalid."""
 
@@ -18,6 +22,14 @@ class SEGitConfigInvalidHost(SEInvalidGitConfigException):
 
 class SEGitConfigInvalidMainBranch(SEInvalidGitConfigException):
     """Raised when the ``git.main-branch`` of harness.yaml is invalid."""
+
+
+class SEGitConfigInvalidRepository(SEInvalidGitConfigException):
+    """Raised when the ``git.repository`` of harness.yaml is invalid."""
+
+
+class SEGitConfigInvalidSite(SEInvalidGitConfigException):
+    """Raised when the ``git.site`` of harness.yaml is invalid."""
 
 
 class SEGitConfigSameBranches(SEInvalidGitConfigException):

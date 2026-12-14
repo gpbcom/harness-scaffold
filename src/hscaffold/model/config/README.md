@@ -118,7 +118,10 @@ The fields, their values and their defaults:
 | `git` | `host` | One of `github`, `gitlab`, `bitbucket`, `plain` | none, required |
 | `git` | `main-branch` | A valid branch name, the branch that holds the releases | `main` |
 | `git` | `development-branch` | A valid branch name, different from `main-branch`, that integrates the work | `develop` |
-| `project-management` | `tool` | One of `github-projects`, `jira`, `gitlab`, `none` | none, required |
+| `git` | `site` | An `http` or `https` address of a self-hosted instance, with no space; a trailing `/` is dropped | none |
+| `git` | `repository` | Two or more non-empty segments joined by `/`, such as `owner/name`, with no `..`, space or `.git` ending | none |
+| `git` | `automerge-label` | A non-empty label with no comma, the label that asks for a merge once the checks pass | none |
+| `project-management` | `tool` | One of `github-projects`, `jira`, `gitlab`, `linear`, `notion`, `shortcut`, `trello`, `none` | none, required |
 | `project-management` | `site` | An `http` or `https` address with no space | none |
 | `project-management` | `project` | The name of the project in the tool, with no space at its ends | none |
 | `languages` item | `id`, `toolchain` | A bare pack id, or a mapping with `id` and an optional `toolchain`, a non-empty name the pack declares ([D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | none, `toolchain` defaults to the pack's first |

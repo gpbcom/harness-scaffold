@@ -36,6 +36,7 @@ from tests.convention.scanner.importing.group import ImportGroupScanner
 from tests.convention.scanner.importing.placement import ImportPlacementScanner
 from tests.convention.scanner.layout.layer_import import LayerImportScanner
 from tests.convention.scanner.layout.pack_adapter_import import PackAdapterImportScanner
+from tests.convention.scanner.lifecycle.async_test import AsyncTestScanner
 from tests.convention.scanner.lifecycle.process import ProcessScanner
 from tests.convention.scanner.lifecycle.runnable import RunnableScanner
 from tests.convention.scanner.lifecycle.runnable_factory import RunnableFactoryScanner
@@ -126,6 +127,7 @@ class RuleCatalog:
             ConventionRule("unit-names", UnitNameScanner, "timeout is a duration or a size without its unit"),
             ConventionRule("print-call", PrintScanner, "calls print"),
             ConventionRule("pytest-files", PytestFileScanner, "tests/test_something.py"),
+            ConventionRule("async-test", AsyncTestScanner, "test_fetch.py:5 test_the_answer_is_read is an async test"),
         ]
 
     def rule_ids(self) -> List[str]:

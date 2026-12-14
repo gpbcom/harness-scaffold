@@ -1,0 +1,6 @@
+from __future__ import annotations
+
+
+class TestFetch:
+    async def test_the_answer_is_read(self) -> None:
+        assert True

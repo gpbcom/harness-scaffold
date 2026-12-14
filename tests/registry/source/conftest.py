@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
-from asyncio import run
-from inspect import iscoroutinefunction
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable
 
 # Third-party imports
 import pytest
@@ -42,12 +40,3 @@ def local_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[s
         return LocalSource(tmp_path / "sources" / name)
 
     return build
-
-
-@pytest.hookimpl(tryfirst=True)
-def pytest_pyfunc_call(pyfuncitem: pytest.Function) -> Optional[bool]:
-    if not iscoroutinefunction(pyfuncitem.obj):
-        return None
-    names = pyfuncitem._fixtureinfo.argnames
-    run(pyfuncitem.obj(**{name: pyfuncitem.funcargs[name] for name in names}))
-    return True

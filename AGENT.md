@@ -49,11 +49,9 @@ and never hands it to `super().__init__`: its base makes its own, so each class 
 **Exceptions:** the roots of the hierarchy, `SEException`, `SEError` and `SEInvalidModelException`, are the only
 exceptions that fit no grouped file, in `src/hscaffold/exception/base_exceptions.py` only.
 
-**The convention tests and their broken fixtures** are in `tests/convention/`, and run with
-`uv run pytest tests/convention -n 2`. Each rule's scanner in `tests/convention/scanner/` reads every Python file of
-`src/hscaffold/` and `tests/`, so a new package is covered unchanged. Its broken fixture (`*.py.txt` files, copied as `.py` into a
-temporary tree) fails it exactly once and names the file.
-`tests/convention/fixtures/clean/` and a new empty package pass every rule.
+**The convention tests** are in `tests/convention/` (`uv run pytest tests/convention -n 2`). Each rule's scanner reads
+every Python file of `src/hscaffold/` and `tests/`, so a new package is covered unchanged. Its broken fixture (`*.py.txt`,
+copied as `.py`) fails it exactly once and names the file. `fixtures/clean/` and a new empty package pass every rule.
 
 | Rule | What it enforces | Scanner, in `tests/convention/` | Broken fixture, in `tests/convention/` |
 | --- | --- | --- | --- |
@@ -113,10 +111,11 @@ temporary tree) fails it exactly once and names the file.
 | `british-english` | Prose: docstrings and comments in British English | `scanner/prose/british_spelling.py` | `fixtures/british-english/` |
 | `print-call` | Logging: nothing in `src/` uses `print` | `scanner/style/print.py` | `fixtures/print-call/` |
 | `pytest-files` | Tests: one `Test<Subject>` class per `test_*.py`, no `__init__.py` in `tests/` | `scanner/style/pytest_file.py` | `fixtures/pytest-files/` |
+| `async-test` | Tests: a coroutine runs through `asyncio.run`, no async test or runner | `scanner/lifecycle/async_test.py` | `fixtures/async-test/` |
 
 **Kept by review**, as no test can judge them (LV-P0-01): `_key` fields hold no secret (a value is not in the code),
-data goes in YAML catalogues and `match`/`case` branches on enums (judgements), and classes that share a public method
-name share a base class (a design choice).
+data goes in YAML catalogues and `match`/`case` branches on enums, and classes that share a public method
+name share a base class.
 
 ---
 

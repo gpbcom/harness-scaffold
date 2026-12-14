@@ -1,0 +1,7 @@
+- method: GET
+  path: /repositories/acme/demo/branch-restrictions
+  status: 403
+  body:
+    type: error
+    error:
+      message: You may not have access to this resource.

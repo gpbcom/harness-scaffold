@@ -1,0 +1,87 @@
+{
+ "ticket": "T4.05",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.05/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/adapter/git/bitbucket/account/__init__.py src/hscaffold/adapter/git/bitbucket/account/account.py src/hscaffold/adapter/git/bitbucket/api/__init__.py src/hscaffold/adapter/git/bitbucket/api/api.py src/hscaffold/adapter/git/bitbucket/bitbucket.py src/hscaffold/adapter/git/bitbucket/branch/__init__.py src/hscaffold/adapter/git/bitbucket/branch/branch.py src/hscaffold/adapter/git/bitbucket/pull/__init__.py src/hscaffold/adapter/git/bitbucket/pull/pull.py src/hscaffold/adapter/git/bitbucket/restriction/__init__.py src/hscaffold/adapter/git/bitbucket/restriction/restriction.py src/hscaffold/adapter/git/bitbucket/status/__init__.py src/hscaffold/adapter/git/bitbucket/status/status.py tests/contract/git/host/bitbucket/access/test_access.py tests/contract/git/host/bitbucket/branch/test_branch.py tests/contract/git/host/bitbucket/conftest.py tests/contract/git/host/bitbucket/degradation/test_degradation.py tests/contract/git/host/bitbucket/failure/test_failure.py tests/contract/git/host/bitbucket/fake/adapter/adapter.py tests/contract/git/host/bitbucket/fake/handler/handler.py tests/contract/git/host/bitbucket/fake/server/server.py tests/contract/git/host/bitbucket/pull/test_pull.py tests/contract/git/host/bitbucket/restriction/test_restriction.py tests/contract/git/host/bitbucket/status/test_status.py tests/contract/git/host/bitbucket/test_contract.py tests/contract/git/host/bitbucket/test_registration.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.05/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/adapter/git/bitbucket/account/__init__.py src/hscaffold/adapter/git/bitbucket/account/account.py src/hscaffold/adapter/git/bitbucket/api/__init__.py src/hscaffold/adapter/git/bitbucket/api/api.py src/hscaffold/adapter/git/bitbucket/bitbucket.py src/hscaffold/adapter/git/bitbucket/branch/__init__.py src/hscaffold/adapter/git/bitbucket/branch/branch.py src/hscaffold/adapter/git/bitbucket/pull/__init__.py src/hscaffold/adapter/git/bitbucket/pull/pull.py src/hscaffold/adapter/git/bitbucket/restriction/__init__.py src/hscaffold/adapter/git/bitbucket/restriction/restriction.py src/hscaffold/adapter/git/bitbucket/status/__init__.py src/hscaffold/adapter/git/bitbucket/status/status.py tests/contract/git/host/bitbucket/access/test_access.py tests/contract/git/host/bitbucket/branch/test_branch.py tests/contract/git/host/bitbucket/conftest.py tests/contract/git/host/bitbucket/degradation/test_degradation.py tests/contract/git/host/bitbucket/failure/test_failure.py tests/contract/git/host/bitbucket/fake/adapter/adapter.py tests/contract/git/host/bitbucket/fake/handler/handler.py tests/contract/git/host/bitbucket/fake/server/server.py tests/contract/git/host/bitbucket/pull/test_pull.py tests/contract/git/host/bitbucket/restriction/test_restriction.py tests/contract/git/host/bitbucket/status/test_status.py tests/contract/git/host/bitbucket/test_contract.py tests/contract/git/host/bitbucket/test_registration.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.05/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.05/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2283681-ivnjl409-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.05/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2283681-ivnjl409-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.05/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.05/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T4.05",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.05/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T4.05",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.05/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

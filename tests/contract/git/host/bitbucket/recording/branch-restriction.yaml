@@ -1,0 +1,134 @@
+- method: GET
+  path: /repositories/acme/demo/branch-restrictions
+  query:
+    pattern: main
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    size: 6
+    values:
+    - type: branchrestriction
+      id: 1
+      kind: require_approvals_to_merge
+      branch_match_kind: glob
+      pattern: main
+      users: []
+      groups: []
+      links:
+        self:
+          href: '{site}/repositories/acme/demo/branch-restrictions/1'
+      value: 1
+    - type: branchrestriction
+      id: 2
+      kind: require_approvals_to_merge
+      branch_match_kind: glob
+      pattern: main
+      users: []
+      groups: []
+      links:
+        self:
+          href: '{site}/repositories/acme/demo/branch-restrictions/2'
+      value: 2
+    - type: branchrestriction
+      id: 3
+      kind: force
+      branch_match_kind: glob
+      pattern: main
+      users: []
+      groups: []
+      links:
+        self:
+          href: '{site}/repositories/acme/demo/branch-restrictions/3'
+    - type: branchrestriction
+      id: 4
+      kind: require_passing_builds_to_merge
+      branch_match_kind: glob
+      pattern: main
+      users: []
+      groups: []
+      links:
+        self:
+          href: '{site}/repositories/acme/demo/branch-restrictions/4'
+      value: 2
+    - type: branchrestriction
+      id: 5
+      kind: push
+      branch_match_kind: glob
+      pattern: main
+      users: []
+      groups: []
+      links:
+        self:
+          href: '{site}/repositories/acme/demo/branch-restrictions/5'
+    - type: branchrestriction
+      id: 6
+      kind: delete
+      branch_match_kind: glob
+      pattern: main
+      users: []
+      groups: []
+      links:
+        self:
+          href: '{site}/repositories/acme/demo/branch-restrictions/6'
+- method: GET
+  path: /repositories/acme/demo/branch-restrictions
+  query:
+    pattern: develop
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    size: 0
+    values: []
+- method: GET
+  path: /repositories/acme/demo/branch-restrictions
+  query:
+    pattern: release
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    size: 1
+    values:
+    - type: branchrestriction
+      id: 7
+      kind: require_approvals_to_merge
+      branch_match_kind: glob
+      pattern: release
+      users: []
+      groups: []
+      links:
+        self:
+          href: '{site}/repositories/acme/demo/branch-restrictions/7'
+      value: 1
+- method: PUT
+  path: /repositories/acme/demo/branch-restrictions/7
+  status: 200
+  body:
+    type: branchrestriction
+    id: 7
+    kind: require_approvals_to_merge
+    branch_match_kind: glob
+    pattern: release
+    users: []
+    groups: []
+    links:
+      self:
+        href: '{site}/repositories/acme/demo/branch-restrictions/7'
+    value: 2
+- method: POST
+  path: /repositories/acme/demo/branch-restrictions
+  status: 201
+  body:
+    type: branchrestriction
+    id: 8
+    kind: require_passing_builds_to_merge
+    branch_match_kind: glob
+    pattern: release
+    users: []
+    groups: []
+    links:
+      self:
+        href: '{site}/repositories/acme/demo/branch-restrictions/8'
+    value: 1

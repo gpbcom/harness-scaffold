@@ -1,0 +1,7 @@
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  status: 401
+  body:
+    type: error
+    error:
+      message: Bad credentials

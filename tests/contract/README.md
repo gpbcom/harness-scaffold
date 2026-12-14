@@ -290,6 +290,12 @@ flowchart LR
     runs the Git host checks on `GitHubAdapter` and asserts that no call went unmatched. [`test_secret.py`](git/host/github/test_secret.py)
     checks that the token is in no log record, no answer and no error. The `AdapterSuite` finds that `conftest.py`, so
     the generic Git host suite leaves `GitHubAdapter` out.
+20. **The Bitbucket adapter runs against its recording.** [`bitbucket/conftest.py`](git/host/bitbucket/conftest.py)
+    starts a local stand-in server on `127.0.0.1` that replays the YAML recordings of [`bitbucket/recording/`](git/host/bitbucket/recording/)
+    (`RecordedBitbucketServer`), and gives the adapter a token from the environment. [`test_contract.py`](git/host/bitbucket/test_contract.py)
+    runs the Git host checks on `BitbucketAdapter`, with the failure, degradation, access and per-operation tests beside
+    it, on Windows, macOS and Linux. The `AdapterSuite` finds that `conftest.py`, so the generic Git host suite leaves
+    `BitbucketAdapter` out.
 
 ### The headless suite
 
@@ -380,8 +386,8 @@ no such folder, such as `NoToolAdapter`, stays in the generic suite.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `FakeGitHost` (35 edges), `FakePmToolAdapter` (32), `PmAdapterContract` (22),
-`AiAdapterContract` (18), `GitHostContract` (18) and `FakeLanguagePack` (18); the
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `RecordedBitbucketServer` (60 edges), `FakeGitHost` (35), `FakePmToolAdapter` (28),
+`GitHubReplay` (20), `PmAdapterContract` (19) and `AiAdapterContract` (18); the
 [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash

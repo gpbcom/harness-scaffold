@@ -1,0 +1,7 @@
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  status: 503
+  body:
+    type: error
+    error:
+      message: Service unavailable.

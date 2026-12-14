@@ -13,12 +13,22 @@ class CredentialName(StrEnum):
         GITHUB: The GitHub token.
         GITLAB: The GitLab token.
         JIRA: The Jira token.
+        LINEAR: The Linear token.
+        NOTION: The Notion integration token.
+        SHORTCUT: The Shortcut token.
+        TRELLO: The Trello token.
+        TRELLO_KEY: The Trello API key, which Trello asks for beside its token.
     """
 
     BITBUCKET = "bitbucket"
     GITHUB = "github"
     GITLAB = "gitlab"
     JIRA = "jira"
+    LINEAR = "linear"
+    NOTION = "notion"
+    SHORTCUT = "shortcut"
+    TRELLO = "trello"
+    TRELLO_KEY = "trello-key"
 
 
 @unique

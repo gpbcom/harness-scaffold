@@ -61,7 +61,7 @@ The technical chapter of the capability is [T8](../../../docs/specs/03-technical
   never logged, and is registered with the log masks, so that a log line shows `********` in its place
   ([REQ-T08-03](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
-The four credentials and their variables are **Proposed**:
+The credentials and their variables are **Proposed**:
 
 | Credential | Variable (Proposed) | Keyring entry |
 | --- | --- | --- |
@@ -69,8 +69,13 @@ The four credentials and their variables are **Proposed**:
 | `gitlab` | `HSCAFFOLD_GITLAB_TOKEN` | service `hscaffold`, username `gitlab` |
 | `bitbucket` | `HSCAFFOLD_BITBUCKET_TOKEN` | service `hscaffold`, username `bitbucket` |
 | `jira` | `HSCAFFOLD_JIRA_TOKEN` | service `hscaffold`, username `jira` |
+| `linear` | `HSCAFFOLD_LINEAR_TOKEN` | service `hscaffold`, username `linear` |
+| `notion` | `HSCAFFOLD_NOTION_TOKEN` | service `hscaffold`, username `notion` |
+| `shortcut` | `HSCAFFOLD_SHORTCUT_TOKEN` | service `hscaffold`, username `shortcut` |
+| `trello` | `HSCAFFOLD_TRELLO_TOKEN` | service `hscaffold`, username `trello` |
+| `trello-key` | `HSCAFFOLD_TRELLO_KEY_TOKEN` | service `hscaffold`, username `trello-key` |
 
-The variable of a credential is `HSCAFFOLD_`, then the name in capitals, then `_TOKEN`. An empty variable gives a
+The variable of a credential is `HSCAFFOLD_`, then the name in capitals with each `-` as `_`, then `_TOKEN`. An empty variable gives a
 warning and the keyring is read instead. Both are **Proposed**.
 
 ## ⚙️ How it works

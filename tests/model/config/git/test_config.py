@@ -12,9 +12,12 @@ from hscaffold.exception import SEInvalidModelException
 from hscaffold.model.config.git.config import GitConfig
 from hscaffold.model.config.git.enums import GitHost
 from hscaffold.model.config.git.exception import (
+    SEGitConfigInvalidAutomergeLabel,
     SEGitConfigInvalidDevelopmentBranch,
     SEGitConfigInvalidHost,
     SEGitConfigInvalidMainBranch,
+    SEGitConfigInvalidRepository,
+    SEGitConfigInvalidSite,
     SEGitConfigSameBranches,
     SEInvalidGitConfigException,
 )
@@ -31,6 +34,9 @@ class TestGitConfig:
         assert config.host is GitHost.GITHUB
         assert config.main_branch == "main"
         assert config.development_branch == "develop"
+        assert config.site is None
+        assert config.repository is None
+        assert config.automerge_label is None
         assert GitConfig.SECTION == "git"
 
     def test_full_valid_construction(self) -> None:
@@ -151,4 +157,72 @@ class TestGitConfig:
 
     def test_a_dump_writes_kebab_case_keys(self) -> None:
         config = GitConfig.model_validate({"host": "github", "main-branch": "trunk"})
-        assert list(config.model_dump(mode="json")) == ["host", "main-branch", "development-branch"]
+        assert list(config.model_dump(mode="json")) == [
+            "host",
+            "main-branch",
+            "development-branch",
+            "site",
+            "repository",
+            "automerge-label",
+        ]
+
+    def test_the_optional_keys_are_left_out_of_a_dump_without_none(self) -> None:
+        config = GitConfig.model_validate({"host": "github"})
+        assert list(config.model_dump(mode="json", exclude_none=True)) == ["host", "main-branch", "development-branch"]
+
+    def test_the_optional_keys_are_read(self) -> None:
+        config = GitConfig.model_validate(
+            {
+                "host": "github",
+                "site": " https://github.example.com/ ",
+                "repository": " octo/demo ",
+                "automerge-label": " automerge ",
+            }
+        )
+        assert config.site == "https://github.example.com"
+        assert config.repository == "octo/demo"
+        assert config.automerge_label == "automerge"
+
+    @pytest.mark.parametrize("site", ["https://gitlab.example.com", "http://git.local:8080", "https://h.example.com/a"])
+    def test_a_good_site_is_accepted(self, site: str) -> None:
+        assert GitConfig.model_validate({"host": "gitlab", "site": site}).site == site
+
+    @pytest.mark.parametrize("repository", ["octo/demo", "group/subgroup/name", "a-b/c.d"])
+    def test_a_good_repository_is_accepted(self, repository: str) -> None:
+        assert GitConfig.model_validate({"host": "gitlab", "repository": repository}).repository == repository
+
+    @pytest.mark.parametrize(
+        ("field", "error", "value"),
+        [
+            ("site", SEGitConfigInvalidSite, ""),
+            ("site", SEGitConfigInvalidSite, "  "),
+            ("site", SEGitConfigInvalidSite, "github.com"),
+            ("site", SEGitConfigInvalidSite, "ftp://host"),
+            ("site", SEGitConfigInvalidSite, "https://"),
+            ("site", SEGitConfigInvalidSite, "https://a b.com"),
+            ("site", SEGitConfigInvalidSite, True),
+            ("site", SEGitConfigInvalidSite, 5),
+            ("site", SEGitConfigInvalidSite, ["https://a.com"]),
+            ("repository", SEGitConfigInvalidRepository, ""),
+            ("repository", SEGitConfigInvalidRepository, "demo"),
+            ("repository", SEGitConfigInvalidRepository, "/octo/demo"),
+            ("repository", SEGitConfigInvalidRepository, "octo/demo/"),
+            ("repository", SEGitConfigInvalidRepository, "octo//demo"),
+            ("repository", SEGitConfigInvalidRepository, "octo/../demo"),
+            ("repository", SEGitConfigInvalidRepository, "octo/demo.git"),
+            ("repository", SEGitConfigInvalidRepository, "octo/my demo"),
+            ("repository", SEGitConfigInvalidRepository, True),
+            ("repository", SEGitConfigInvalidRepository, 5),
+            ("automerge-label", SEGitConfigInvalidAutomergeLabel, ""),
+            ("automerge-label", SEGitConfigInvalidAutomergeLabel, "  "),
+            ("automerge-label", SEGitConfigInvalidAutomergeLabel, "a,b"),
+            ("automerge-label", SEGitConfigInvalidAutomergeLabel, False),
+            ("automerge-label", SEGitConfigInvalidAutomergeLabel, ["automerge"]),
+        ],
+    )
+    def test_rejects_bad_optional_keys(
+        self, field: str, error: Type[SEInvalidModelException], value: JsonValue
+    ) -> None:
+        with pytest.raises(error) as raised:
+            GitConfig.model_validate({"host": "github", field: value})
+        assert f"git.{field}" in raised.value.cause

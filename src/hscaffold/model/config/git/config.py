@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, Tuple
+from typing import ClassVar, Optional, Tuple
+from urllib.parse import urlsplit
 
 # Third-party imports
 from pydantic import Field, JsonValue, field_validator, model_validator
@@ -9,9 +10,12 @@ from pydantic import Field, JsonValue, field_validator, model_validator
 # First-party imports
 from hscaffold.model.config.git.enums import GitHost
 from hscaffold.model.config.git.exception import (
+    SEGitConfigInvalidAutomergeLabel,
     SEGitConfigInvalidDevelopmentBranch,
     SEGitConfigInvalidHost,
     SEGitConfigInvalidMainBranch,
+    SEGitConfigInvalidRepository,
+    SEGitConfigInvalidSite,
     SEGitConfigSameBranches,
 )
 from hscaffold.model.config.harness_section import HarnessSection
@@ -28,6 +32,13 @@ class GitConfig(HarnessSection):
         host (GitHost): The Git host.
         main_branch (str): The branch that holds the releases.
         development_branch (str): The branch that integrates the work.
+        site (Optional[str]): The address of a self-hosted instance of the Git host, if the project has one.
+        repository (Optional[str]): The repository on the host, as ``owner/name`` or ``group/subgroup/name``.
+        automerge_label (Optional[str]): The label that asks the host to merge a pull request once its checks pass.
+
+    Notes:
+        - ``site``, ``repository`` and ``automerge_label`` default to None, so a harness.yaml written without them is
+          loaded and written back unchanged.
     """
 
     SECTION: ClassVar[str] = "git"
@@ -38,6 +49,15 @@ class GitConfig(HarnessSection):
     host: GitHost = Field(description="The Git host.")
     main_branch: str = Field(default="main", description="The branch that holds the releases.")
     development_branch: str = Field(default="develop", description="The branch that integrates the work.")
+    site: Optional[str] = Field(
+        default=None, description="The address of a self-hosted instance of the Git host, such as GitHub Enterprise."
+    )
+    repository: Optional[str] = Field(
+        default=None, description="The repository on the host, as owner/name, or group/subgroup/name on GitLab."
+    )
+    automerge_label: Optional[str] = Field(
+        default=None, description="The label that asks the host to merge a pull request once its checks pass."
+    )
 
     @field_validator("host", mode="before")
     def validate_host(cls, value: JsonValue) -> GitHost:
@@ -105,6 +125,75 @@ class GitConfig(HarnessSection):
             "Give a valid Git branch name, with no space and none of ~ ^ : ? * [ or a backslash.",
         )
 
+    @field_validator("site", mode="before")
+    def validate_site(cls, value: JsonValue) -> Optional[str]:
+        """Check the address of the host's instance.
+
+        Args:
+            value (JsonValue): The raw address, or None.
+
+        Returns:
+            Optional[str]: The stripped address without its trailing slashes, or None.
+
+        Raises:
+            SEGitConfigInvalidSite: If it is not an http or https address that names a host.
+        """
+        if value is None:
+            return None
+        if isinstance(value, str):
+            site = value.strip().rstrip("/")
+            parts = urlsplit(site)
+            if parts.scheme in ("http", "https") and parts.netloc and not any(c.isspace() for c in site):
+                return site
+        raise SEGitConfigInvalidSite(
+            f"Invalid git.site: {value!r}.",
+            "Give the address of the host's instance, such as https://gitlab.example.com.",
+        )
+
+    @field_validator("repository", mode="before")
+    def validate_repository(cls, value: JsonValue) -> Optional[str]:
+        """Check the repository on the host.
+
+        Args:
+            value (JsonValue): The raw repository, or None.
+
+        Returns:
+            Optional[str]: The stripped repository, or None.
+
+        Raises:
+            SEGitConfigInvalidRepository: If it is not two or more non-empty segments joined by a slash.
+        """
+        if value is None:
+            return None
+        if isinstance(value, str) and GitConfig._is_repository(value.strip()):
+            return value.strip()
+        raise SEGitConfigInvalidRepository(
+            f"Invalid git.repository: {value!r}.",
+            "Give the repository as owner/name, or group/subgroup/name on GitLab.",
+        )
+
+    @field_validator("automerge_label", mode="before")
+    def validate_automerge_label(cls, value: JsonValue) -> Optional[str]:
+        """Check the automerge label.
+
+        Args:
+            value (JsonValue): The raw label, or None.
+
+        Returns:
+            Optional[str]: The stripped label, or None.
+
+        Raises:
+            SEGitConfigInvalidAutomergeLabel: If it is empty or holds a comma.
+        """
+        if value is None:
+            return None
+        if isinstance(value, str) and value.strip() and "," not in value:
+            return value.strip()
+        raise SEGitConfigInvalidAutomergeLabel(
+            f"Invalid git.automerge-label: {value!r}.",
+            "Give a label name that is not empty and holds no comma, such as automerge.",
+        )
+
     @model_validator(mode="after")
     def validate_branches(self) -> GitConfig:  # noqa: N804
         """Check that the two branches differ.
@@ -125,6 +214,22 @@ class GitConfig(HarnessSection):
     ############################
     # Internal Helpers Methods #
     ############################
+
+    @staticmethod
+    def _is_repository(name: str) -> bool:
+        """Tell whether a stripped string is a repository path on a host.
+
+        Args:
+            name (str): The stripped string.
+
+        Returns:
+            bool: ``True`` when it is two or more segments joined by ``/``, none empty or ``..``, with no whitespace
+            and no ``.git`` ending.
+        """
+        segments = name.split("/")
+        if len(segments) < 2 or name.endswith(".git") or any(c.isspace() for c in name):
+            return False
+        return all(segment and segment != ".." for segment in segments)
 
     @staticmethod
     def _is_branch_name(name: str) -> bool:

@@ -45,7 +45,9 @@ class TestProjectManagementConfig:
         assert config.site == "https://example.atlassian.net"
         assert config.project == "PROJ"
 
-    @pytest.mark.parametrize("tool", ["github-projects", "jira", "gitlab", "none"])
+    @pytest.mark.parametrize(
+        "tool", ["github-projects", "jira", "gitlab", "linear", "notion", "shortcut", "trello", "none"]
+    )
     def test_every_listed_tool_is_accepted(self, tool: str) -> None:
         assert ProjectManagementConfig.model_validate({"tool": tool}).tool.value == tool
 
@@ -89,7 +91,8 @@ class TestProjectManagementConfig:
         with pytest.raises(SEProjectManagementConfigInvalidTool) as error:
             ProjectManagementConfig.model_validate({"tool": "svn"})
         assert "project-management.tool" in error.value.cause
-        assert "github-projects, jira, gitlab, none" in error.value.action
+        tools = "github-projects, jira, gitlab, linear, notion, shortcut, trello, none"
+        assert error.value.action == f"Use one of: {tools}."
 
     def test_a_refused_site_is_never_echoed(self) -> None:
         with pytest.raises(SEProjectManagementConfigInvalidSite) as error:

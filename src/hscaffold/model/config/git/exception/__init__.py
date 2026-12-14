@@ -1,17 +1,23 @@
 from __future__ import annotations
 
 from hscaffold.model.config.git.exception.git_config_exceptions import (
+    SEGitConfigInvalidAutomergeLabel,
     SEGitConfigInvalidDevelopmentBranch,
     SEGitConfigInvalidHost,
     SEGitConfigInvalidMainBranch,
+    SEGitConfigInvalidRepository,
+    SEGitConfigInvalidSite,
     SEGitConfigSameBranches,
     SEInvalidGitConfigException,
 )
 
 __all__ = [
+    "SEGitConfigInvalidAutomergeLabel",
     "SEGitConfigInvalidDevelopmentBranch",
     "SEGitConfigInvalidHost",
     "SEGitConfigInvalidMainBranch",
+    "SEGitConfigInvalidRepository",
+    "SEGitConfigInvalidSite",
     "SEGitConfigSameBranches",
     "SEInvalidGitConfigException",
 ]

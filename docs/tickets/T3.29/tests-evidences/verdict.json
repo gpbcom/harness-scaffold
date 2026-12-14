@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.29",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.29/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/managed/override/merge/merge.py src/hscaffold/managed/three/__init__.py src/hscaffold/managed/three/way/__init__.py src/hscaffold/managed/three/way/merge/__init__.py src/hscaffold/managed/three/way/merge/base/__init__.py src/hscaffold/managed/three/way/merge/base/folder.py src/hscaffold/managed/three/way/merge/exception/__init__.py src/hscaffold/managed/three/way/merge/exception/merge_errors.py src/hscaffold/managed/three/way/merge/merge.py src/hscaffold/model/managed/merge/__init__.py src/hscaffold/model/managed/merge/enums.py src/hscaffold/model/managed/merge/exception/__init__.py src/hscaffold/model/managed/merge/exception/file_merge_exceptions.py src/hscaffold/model/managed/merge/hunk/__init__.py src/hscaffold/model/managed/merge/hunk/exception/__init__.py src/hscaffold/model/managed/merge/hunk/exception/merge_hunk_exceptions.py src/hscaffold/model/managed/merge/hunk/hunk.py src/hscaffold/model/managed/merge/merge.py src/hscaffold/model/managed/override/enums.py src/hscaffold/module/lifecycle/preview/merge.py src/hscaffold/module/lifecycle/upgrade/merge/__init__.py src/hscaffold/module/lifecycle/upgrade/merge/merge.py src/hscaffold/module/lifecycle/upgrade/scope_render.py src/hscaffold/module/lifecycle/upgrade/upgrade.py tests/lifecycle/preview/test_merge.py tests/lifecycle/upgrade/merge/test_merge.py tests/lifecycle/upgrade/test_scope_render.py tests/lifecycle/upgrade/upgrade/test_merge.py tests/managed/override/merge/override/merge/test_three_way.py tests/managed/three/way/merge/base/test_folder.py tests/managed/three/way/merge/exception/test_merge_errors.py tests/managed/three/way/merge/test_merge.py tests/model/managed/merge/hunk/test_hunk.py tests/model/managed/merge/test_enums.py tests/model/managed/merge/test_merge.py tests/model/managed/override/test_enums.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.29/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/managed/override/merge/merge.py src/hscaffold/managed/three/__init__.py src/hscaffold/managed/three/way/__init__.py src/hscaffold/managed/three/way/merge/__init__.py src/hscaffold/managed/three/way/merge/base/__init__.py src/hscaffold/managed/three/way/merge/base/folder.py src/hscaffold/managed/three/way/merge/exception/__init__.py src/hscaffold/managed/three/way/merge/exception/merge_errors.py src/hscaffold/managed/three/way/merge/merge.py src/hscaffold/model/managed/merge/__init__.py src/hscaffold/model/managed/merge/enums.py src/hscaffold/model/managed/merge/exception/__init__.py src/hscaffold/model/managed/merge/exception/file_merge_exceptions.py src/hscaffold/model/managed/merge/hunk/__init__.py src/hscaffold/model/managed/merge/hunk/exception/__init__.py src/hscaffold/model/managed/merge/hunk/exception/merge_hunk_exceptions.py src/hscaffold/model/managed/merge/hunk/hunk.py src/hscaffold/model/managed/merge/merge.py src/hscaffold/model/managed/override/enums.py src/hscaffold/module/lifecycle/preview/merge.py src/hscaffold/module/lifecycle/upgrade/merge/__init__.py src/hscaffold/module/lifecycle/upgrade/merge/merge.py src/hscaffold/module/lifecycle/upgrade/scope_render.py src/hscaffold/module/lifecycle/upgrade/upgrade.py tests/lifecycle/preview/test_merge.py tests/lifecycle/upgrade/merge/test_merge.py tests/lifecycle/upgrade/test_scope_render.py tests/lifecycle/upgrade/upgrade/test_merge.py tests/managed/override/merge/override/merge/test_three_way.py tests/managed/three/way/merge/base/test_folder.py tests/managed/three/way/merge/exception/test_merge_errors.py tests/managed/three/way/merge/test_merge.py tests/model/managed/merge/hunk/test_hunk.py tests/model/managed/merge/test_enums.py tests/model/managed/merge/test_merge.py tests/model/managed/override/test_enums.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.29/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.29/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2082337-vrfn636a-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.29/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.29/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.29",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.29/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.29",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.29/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

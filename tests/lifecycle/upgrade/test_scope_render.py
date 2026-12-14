@@ -105,3 +105,18 @@ class TestScopeRender:
     def test_the_rules_are_rendered_to_the_same_bytes_twice(self, tmp_path: Path) -> None:
         render = self._render(tmp_path, [self._spec("CLAUDE.md", "greeting.tpl")], RuleRender())
         assert render.render(self._config())[0] == render.render(self._config())[0]
+
+    def test_the_raw_render_has_the_same_paths_as_the_render(self, tmp_path: Path) -> None:
+        specs = [self._spec("CLAUDE.md", "greeting.tpl"), self._spec("mid/beta.md", "plain.tpl")]
+        render = self._render(tmp_path, specs, RuleRender())
+        files, _ = render.render(self._config())
+        raw = render.render_raw(self._config())
+        assert sorted(raw) == [managed.path for managed, _ in files]
+
+    def test_the_raw_render_ignores_an_override_that_the_render_merges(self, tmp_path: Path) -> None:
+        render = self._render(tmp_path, [self._spec("CLAUDE.md", "greeting.tpl")])
+        overrides = tmp_path / "scope" / ".hscaffold" / "overrides"
+        overrides.mkdir(parents=True)
+        (overrides / "CLAUDE.md").write_bytes(b"mine\n")
+        assert render.render_raw(self._config())["CLAUDE.md"] == "Hello acme-api\n"
+        assert render.render(self._config())[0][0][1] == b"mine\n"

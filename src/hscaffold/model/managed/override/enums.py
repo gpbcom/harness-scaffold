@@ -26,7 +26,9 @@ class OverrideMode(StrEnum):
     Attributes:
         EXTEND: The override extends the generated text.
         REPLACE: The override replaces the generated text.
+        THREE_WAY: The override is the team's whole file, merged three ways with the engine's new render at upgrade.
     """
 
     EXTEND = "extend"
     REPLACE = "replace"
+    THREE_WAY = "three-way"

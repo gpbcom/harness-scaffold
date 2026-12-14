@@ -97,22 +97,18 @@ class ScopeRender:
         self.logger.debug("Found %d templates for %s.", len(existing), spec_template)
         return existing
 
-    ############################
-    # Publicly Exposed Methods #
-    ############################
-
-    def render(
-        self, config: HarnessConfig, chosen: Optional[AiToolScope] = None
-    ) -> Tuple[List[Tuple[ManagedFile, bytes]], OverrideReport]:
-        """Render every managed file of the scope and merge the overrides.
+    def _raw(
+        self, config: HarnessConfig, chosen: Optional[AiToolScope]
+    ) -> Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]:
+        """Render every managed file of the scope, before any override is merged.
 
         Args:
             config (HarnessConfig): The validated ``harness.yaml``.
             chosen (Optional[AiToolScope]): The scope the person chose, if any.
 
         Returns:
-            Tuple[List[Tuple[ManagedFile, bytes]], OverrideReport]: Each managed file with its final content, sorted
-                by path, and the report of the merge.
+            Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]: The text of each path, and the tool,
+                template id and kind it comes from.
         """
         texts: Dict[str, str] = {}
         origins: Dict[str, Tuple[str, str, ManagedFileKind]] = {}
@@ -132,6 +128,43 @@ class ScopeRender:
                 texts[rendering.path] = rendering.text
                 origins.setdefault(rendering.path, (adapter.ID, RuleRender.TEMPLATE_ID, ManagedFileKind.RULE))
                 self.logger.debug("Placed the rules in %s for %s.", rendering.path, adapter.ID)
+        return texts, origins
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def render_raw(self, config: HarnessConfig, chosen: Optional[AiToolScope] = None) -> Dict[str, str]:
+        """Render every managed file of the scope, before any override is merged.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            chosen (Optional[AiToolScope]): The scope the person chose, if any.
+
+        Returns:
+            Dict[str, str]: The rendered text of each managed file, by path.
+
+        Notes:
+            - Nothing is written.
+        """
+        texts, _ = self._raw(config, chosen)
+        self.logger.debug("Rendered %d raw files for scope %s.", len(texts), self.scope.value)
+        return texts
+
+    def render(
+        self, config: HarnessConfig, chosen: Optional[AiToolScope] = None
+    ) -> Tuple[List[Tuple[ManagedFile, bytes]], OverrideReport]:
+        """Render every managed file of the scope and merge the overrides.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            chosen (Optional[AiToolScope]): The scope the person chose, if any.
+
+        Returns:
+            Tuple[List[Tuple[ManagedFile, bytes]], OverrideReport]: Each managed file with its final content, sorted
+                by path, and the report of the merge.
+        """
+        texts, origins = self._raw(config, chosen)
         report = OverrideFolder(self.scope_root).merge_all(texts)
         files: List[Tuple[ManagedFile, bytes]] = []
         for path in sorted(origins):

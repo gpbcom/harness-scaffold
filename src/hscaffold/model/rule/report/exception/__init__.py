@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from hscaffold.model.rule.report.exception.rule_report_exceptions import (
     SEInvalidRuleReportException,
+    SERuleReportInvalidDefinitions,
     SERuleReportInvalidEntries,
     SERuleReportInvalidFindings,
     SERuleReportInvalidPageCount,
+    SERuleReportInvalidQuestions,
     SERuleReportInvalidRegistry,
     SERuleReportInvalidRegistryPath,
     SERuleReportInvalidStatementLinesMax,
@@ -12,9 +14,11 @@ from hscaffold.model.rule.report.exception.rule_report_exceptions import (
 
 __all__ = [
     "SEInvalidRuleReportException",
+    "SERuleReportInvalidDefinitions",
     "SERuleReportInvalidEntries",
     "SERuleReportInvalidFindings",
     "SERuleReportInvalidPageCount",
+    "SERuleReportInvalidQuestions",
     "SERuleReportInvalidRegistry",
     "SERuleReportInvalidRegistryPath",
     "SERuleReportInvalidStatementLinesMax",

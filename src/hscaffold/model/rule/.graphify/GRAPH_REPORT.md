@@ -1,121 +1,151 @@
 # Graph Report - rule
 
 ## Corpus Check
-- 44 files · ~6,710 words
+- 70 files · ~11,281 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 359 nodes · 476 edges · 42 communities (10 shown, 32 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 8 edges (avg confidence: 0.95)
+- 593 nodes · 798 edges · 60 communities (16 shown, 44 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 14 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- EnforcementRegistry
-- RuleEntry
+- RuleReport
+- RuleDefinition
+- Enforcer
 - hscaffold_exception
 - EnforcerKind
-- RuleReport
-- RuleFinding
-- RulePage
-- HookEvent
+- EnforcerCommand
+- RuleEntry
+- SEInvalidEnforcerException
+- EnforcerPattern
 - SEInvalidRuleReportException
+- RulePage
+- SEInvalidEnforcerCommandException
+- HookEvent
 - RuleRendering
+- SEInvalidRuleDefinitionException
 - SEInvalidRuleEntryException
 - SEInvalidRuleFindingException
 - SEInvalidHookEventException
+- SEInvalidRulePageException
 - SEInvalidRuleRenderingException
 - GapChange
-- SEInvalidGapChangeException
-- SEInvalidEnforcerException
-- HookDecision
-- SEInvalidHookDecisionException
+- EnforcerOutcome
+- SEInvalidEnforcerPatternException
+- SEInvalidRuleExamplesException
+- SEInvalidRuleScopeException
 
 ## God Nodes (most connected - your core abstractions)
-1. `RuleEntry` - 16 edges
-2. `RuleReport` - 14 edges
-3. `RuleFinding` - 12 edges
-4. `EnforcementRegistry` - 12 edges
-5. `Enforcer` - 11 edges
-6. `RulePage` - 9 edges
-7. `SEInvalidRuleReportException` - 9 edges
-8. `SEInvalidRuleEntryException` - 8 edges
-9. `SEInvalidRuleFindingException` - 8 edges
-10. `GapChange` - 8 edges
+1. `Enforcer` - 19 edges
+2. `RuleReport` - 19 edges
+3. `RuleEntry` - 17 edges
+4. `RuleDefinition` - 16 edges
+5. `RuleFinding` - 13 edges
+6. `EnforcerCommand` - 12 edges
+7. `SEInvalidEnforcerException` - 12 edges
+8. `EnforcementRegistry` - 12 edges
+9. `SEInvalidRuleReportException` - 11 edges
+10. `SEInvalidEnforcerCommandException` - 9 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Enforcer` --uses--> `EnforcerKind`  [INFERRED]
-  enforcer/enforcer.py → enums.py
+- `RuleDefinition` --uses--> `Enforcer`  [INFERRED]
+  definition/definition.py → enforcer/enforcer.py
+- `RuleDefinition` --uses--> `RuleEntry`  [INFERRED]
+  definition/definition.py → entry/entry.py
+- `RuleReport` --uses--> `RuleDefinition`  [INFERRED]
+  report/report.py → definition/definition.py
 - `GapChange` --uses--> `RuleEntry`  [INFERRED]
   gap/change.py → entry/entry.py
 - `EnforcementRegistry` --uses--> `RuleEntry`  [INFERRED]
   registry/registry.py → entry/entry.py
-- `RuleReport` --uses--> `RuleEntry`  [INFERRED]
-  report/report.py → entry/entry.py
-- `RuleFinding` --uses--> `FindingKind`  [INFERRED]
-  finding/finding.py → enums.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (42 total, 32 thin omitted)
+## Communities (60 total, 44 thin omitted)
 
-### Community 3 - "hscaffold_exception"
-Cohesion: 0.12
-Nodes (8): SEInvalidRulePageException, SERulePageInvalidCheck, SERulePageInvalidId, SERulePageInvalidRule, SERulePageInvalidTitle, SERulePageInvalidWhy, SEEnforcementRegistryInvalidRules, SEInvalidEnforcementRegistryException
+### Community 2 - "RuleDefinition"
+Cohesion: 0.07
+Nodes (3): RuleDefinition, RuleExamples, RuleScope
 
-### Community 4 - "EnforcerKind"
+### Community 4 - "hscaffold_exception"
+Cohesion: 0.07
+Nodes (13): SEEnforcerOutcomeInvalidFailed, SEEnforcerOutcomeInvalidFiles, SEInvalidEnforcerOutcomeException, SEGapChangeInvalidFixPaths, SEGapChangeInvalidRuleIds, SEGapChangeInvalidTestPaths, SEGapChangeInvalidTestsPassingWithoutFix, SEInvalidGapChangeException (+5 more)
+
+### Community 5 - "EnforcerKind"
+Cohesion: 0.07
+Nodes (6): EnforcerKind, FindingKind, RuleSeverity, HookDecision, HookName, HookVerdict
+
+### Community 8 - "SEInvalidEnforcerException"
 Cohesion: 0.13
-Nodes (4): EnforcerKind, FindingKind, HookName, HookVerdict
+Nodes (10): SEEnforcerInvalidCommand, SEEnforcerInvalidKind, SEEnforcerInvalidPath, SEEnforcerInvalidPattern, SEEnforcerInvalidWhat, SEEnforcerMisplacedField, SEEnforcerNoCommand, SEEnforcerNoPath (+2 more)
 
-### Community 9 - "SEInvalidRuleReportException"
+### Community 9 - "EnforcerPattern"
+Cohesion: 0.14
+Nodes (3): PatternPresence, PatternTarget, EnforcerPattern
+
+### Community 10 - "SEInvalidRuleReportException"
+Cohesion: 0.14
+Nodes (9): SEInvalidRuleReportException, SERuleReportInvalidDefinitions, SERuleReportInvalidEntries, SERuleReportInvalidFindings, SERuleReportInvalidPageCount, SERuleReportInvalidQuestions, SERuleReportInvalidRegistry, SERuleReportInvalidRegistryPath (+1 more)
+
+### Community 12 - "SEInvalidEnforcerCommandException"
 Cohesion: 0.17
-Nodes (7): SEInvalidRuleReportException, SERuleReportInvalidEntries, SERuleReportInvalidFindings, SERuleReportInvalidPageCount, SERuleReportInvalidRegistry, SERuleReportInvalidRegistryPath, SERuleReportInvalidStatementLinesMax
+Nodes (7): SEEnforcerCommandInvalidFileKey, SEEnforcerCommandInvalidFilePattern, SEEnforcerCommandInvalidLine, SEEnforcerCommandInvalidOutput, SEEnforcerCommandNoFileKey, SEEnforcerCommandNoFilePattern, SEInvalidEnforcerCommandException
 
-### Community 11 - "SEInvalidRuleEntryException"
+### Community 15 - "SEInvalidRuleDefinitionException"
+Cohesion: 0.20
+Nodes (6): SEInvalidRuleDefinitionException, SERuleDefinitionInvalidEnforcers, SERuleDefinitionInvalidExamples, SERuleDefinitionInvalidId, SERuleDefinitionInvalidScope, SERuleDefinitionInvalidSeverity
+
+### Community 16 - "SEInvalidRuleEntryException"
 Cohesion: 0.20
 Nodes (6): SEInvalidRuleEntryException, SERuleEntryInvalidId, SERuleEntryInvalidLine, SERuleEntryInvalidRetired, SERuleEntryInvalidStatement, SERuleEntryInvalidTitle
 
-### Community 12 - "SEInvalidRuleFindingException"
+### Community 17 - "SEInvalidRuleFindingException"
 Cohesion: 0.20
 Nodes (6): SEInvalidRuleFindingException, SERuleFindingInvalidFile, SERuleFindingInvalidKind, SERuleFindingInvalidLine, SERuleFindingInvalidRuleId, SERuleFindingInvalidSubject
 
-### Community 13 - "SEInvalidHookEventException"
+### Community 18 - "SEInvalidHookEventException"
 Cohesion: 0.20
 Nodes (6): SEHookEventInvalidAgentId, SEHookEventInvalidCwd, SEHookEventInvalidName, SEHookEventInvalidPaths, SEHookEventInvalidTool, SEInvalidHookEventException
 
-### Community 14 - "SEInvalidRuleRenderingException"
+### Community 19 - "SEInvalidRulePageException"
+Cohesion: 0.20
+Nodes (6): SEInvalidRulePageException, SERulePageInvalidCheck, SERulePageInvalidId, SERulePageInvalidRule, SERulePageInvalidTitle, SERulePageInvalidWhy
+
+### Community 20 - "SEInvalidRuleRenderingException"
 Cohesion: 0.20
 Nodes (6): SEInvalidRuleRenderingException, SERuleRenderingInvalidBytesMax, SERuleRenderingInvalidCut, SERuleRenderingInvalidPath, SERuleRenderingInvalidText, SERuleRenderingInvalidTool
 
-### Community 16 - "SEInvalidGapChangeException"
-Cohesion: 0.23
-Nodes (5): SEGapChangeInvalidFixPaths, SEGapChangeInvalidRuleIds, SEGapChangeInvalidTestPaths, SEGapChangeInvalidTestsPassingWithoutFix, SEInvalidGapChangeException
-
-### Community 17 - "SEInvalidEnforcerException"
+### Community 23 - "SEInvalidEnforcerPatternException"
 Cohesion: 0.27
-Nodes (4): SEEnforcerInvalidKind, SEEnforcerInvalidPath, SEEnforcerInvalidWhat, SEInvalidEnforcerException
+Nodes (4): SEEnforcerPatternInvalidExpression, SEEnforcerPatternInvalidPresence, SEEnforcerPatternInvalidTarget, SEInvalidEnforcerPatternException
 
-### Community 19 - "SEInvalidHookDecisionException"
+### Community 24 - "SEInvalidRuleExamplesException"
+Cohesion: 0.27
+Nodes (4): SEInvalidRuleExamplesException, SERuleExamplesInvalidBroken, SERuleExamplesInvalidClean, SERuleExamplesSamePath
+
+### Community 25 - "SEInvalidRuleScopeException"
 Cohesion: 0.32
-Nodes (3): SEHookDecisionInvalidMessages, SEHookDecisionInvalidVerdict, SEInvalidHookDecisionException
+Nodes (3): SEInvalidRuleScopeException, SERuleScopeInvalidLanguages, SERuleScopeInvalidPaths
 
 ## Knowledge Gaps
-- **32 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **44 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `RuleReport` connect `RuleReport` to `pydantic`, `EnforcementRegistry`, `RuleEntry`, `RuleFinding`?**
-  _High betweenness centrality (0.170) - this node is a cross-community bridge._
-- **Are the 3 inferred relationships involving `RuleEntry` (e.g. with `GapChange` and `EnforcementRegistry`) actually correct?**
-  _`RuleEntry` has 3 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `RuleDefinition` connect `RuleDefinition` to `pydantic`, `RuleReport`, `Enforcer`, `RuleEntry`?**
+  _High betweenness centrality (0.153) - this node is a cross-community bridge._
+- **Are the 4 inferred relationships involving `Enforcer` (e.g. with `RuleDefinition` and `EnforcerCommand`) actually correct?**
+  _`Enforcer` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `pydantic` be split into smaller, more focused modules?**
-  _Cohesion score 0.09655172413793103 - nodes in this community are weakly interconnected._
-- **Why does `EnforcementRegistry` connect `EnforcementRegistry` to `pydantic`, `RuleEntry`, `RuleReport`?**
-  _High betweenness centrality (0.147) - this node is a cross-community bridge._
-- **Are the 3 inferred relationships involving `RuleReport` (e.g. with `RuleEntry` and `RuleFinding`) actually correct?**
-  _`RuleReport` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **Should `EnforcementRegistry` be split into smaller, more focused modules?**
-  _Cohesion score 0.10153846153846154 - nodes in this community are weakly interconnected._
-- **Why does `RuleEntry` connect `RuleEntry` to `pydantic`, `EnforcementRegistry`, `RuleReport`, `GapChange`?**
-  _High betweenness centrality (0.133) - this node is a cross-community bridge._
+  _Cohesion score 0.0636734693877551 - nodes in this community are weakly interconnected._
+- **Why does `Enforcer` connect `Enforcer` to `pydantic`, `EnforcerPattern`, `RuleDefinition`, `EnforcerCommand`?**
+  _High betweenness centrality (0.126) - this node is a cross-community bridge._
+- **Are the 4 inferred relationships involving `RuleReport` (e.g. with `RuleDefinition` and `RuleEntry`) actually correct?**
+  _`RuleReport` has 4 INFERRED edges - model-reasoned connections that need verification._
+- **Should `RuleReport` be split into smaller, more focused modules?**
+  _Cohesion score 0.07781649245063879 - nodes in this community are weakly interconnected._
+- **Why does `RuleReport` connect `RuleReport` to `pydantic`, `RuleDefinition`, `Enforcer`, `RuleEntry`?**
+  _High betweenness centrality (0.116) - this node is a cross-community bridge._

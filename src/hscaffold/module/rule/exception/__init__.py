@@ -8,8 +8,10 @@ from hscaffold.module.rule.exception.hook_errors import (
 )
 from hscaffold.module.rule.exception.rule_errors import (
     SERuleConfigRefusedError,
+    SERuleDefinitionUnreadableError,
     SERuleEnforcerKindUnknownError,
     SERuleEnforcerPathMissingError,
+    SERuleEnforcerRunError,
     SERuleError,
     SERuleFileUnreadableError,
     SERuleFileUnwritableError,
@@ -29,8 +31,10 @@ __all__ = [
     "SEHookSetUnreadableError",
     "SEHookUnknownError",
     "SERuleConfigRefusedError",
+    "SERuleDefinitionUnreadableError",
     "SERuleEnforcerKindUnknownError",
     "SERuleEnforcerPathMissingError",
+    "SERuleEnforcerRunError",
     "SERuleError",
     "SERuleFileUnreadableError",
     "SERuleFileUnwritableError",

@@ -9,6 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.exception import SEInvalidModelException
+from hscaffold.model.rule.definition.definition import RuleDefinition
 from hscaffold.model.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.rule.entry.entry import RuleEntry
 from hscaffold.model.rule.enums import EnforcerKind, FindingKind
@@ -16,9 +17,11 @@ from hscaffold.model.rule.finding.finding import RuleFinding
 from hscaffold.model.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.rule.report.exception import (
     SEInvalidRuleReportException,
+    SERuleReportInvalidDefinitions,
     SERuleReportInvalidEntries,
     SERuleReportInvalidFindings,
     SERuleReportInvalidPageCount,
+    SERuleReportInvalidQuestions,
     SERuleReportInvalidRegistry,
     SERuleReportInvalidRegistryPath,
     SERuleReportInvalidStatementLinesMax,
@@ -34,6 +37,20 @@ def a_finding(rule_id: str = "RULE-1", kind: FindingKind = FindingKind.UNENFORCE
     return RuleFinding(kind=kind, rule_id=rule_id)
 
 
+def a_question(rule_id: str = "RULE-1") -> RuleFinding:
+    return RuleFinding(kind=FindingKind.EXAMPLES_MISSING, rule_id=rule_id)
+
+
+def a_definition(rule_id: str = "RULE-1") -> RuleDefinition:
+    return RuleDefinition.model_validate(
+        {
+            "id": rule_id,
+            "examples": {"broken": "a.py", "clean": "b.py"},
+            "enforcers": [{"kind": "pattern", "what": "forbids it", "pattern": "TODO"}],
+        }
+    )
+
+
 class TestRuleReport:
     def test_defaults(self) -> None:
         report = RuleReport(registry_path="docs/rules/enforcement.json")
@@ -44,6 +61,8 @@ class TestRuleReport:
         assert report.registry == EnforcementRegistry()
         assert report.statement_lines_max == 3
         assert report.findings == []
+        assert report.questions == []
+        assert report.definitions == []
 
     def test_full_valid_construction(self) -> None:
         registry = EnforcementRegistry(
@@ -56,6 +75,8 @@ class TestRuleReport:
             registry=registry,
             statement_lines_max=5,
             findings=[a_finding("RULE-2")],
+            questions=[a_question("RULE-1")],
+            definitions=[a_definition("RULE-3")],
         )
 
         assert [entry.id for entry in report.entries] == ["RULE-1", "RULE-2"]
@@ -64,6 +85,8 @@ class TestRuleReport:
         assert report.registry == registry
         assert report.statement_lines_max == 5
         assert report.findings == [a_finding("RULE-2")]
+        assert report.questions == [a_question("RULE-1")]
+        assert report.definitions == [a_definition("RULE-3")]
 
     def test_none_becomes_the_default(self) -> None:
         report = RuleReport.model_validate(
@@ -74,6 +97,8 @@ class TestRuleReport:
                 "registry": None,
                 "statement_lines_max": None,
                 "findings": None,
+                "questions": None,
+                "definitions": None,
             }
         )
 
@@ -82,6 +107,8 @@ class TestRuleReport:
         assert report.registry == EnforcementRegistry()
         assert report.statement_lines_max == 3
         assert report.findings == []
+        assert report.questions == []
+        assert report.definitions == []
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -111,6 +138,14 @@ class TestRuleReport:
             ("findings", 5, SERuleReportInvalidFindings),
             ("findings", [5], SERuleReportInvalidFindings),
             ("findings", [{"kind": "nope"}], SERuleReportInvalidFindings),
+            ("questions", "x", SERuleReportInvalidQuestions),
+            ("questions", 5, SERuleReportInvalidQuestions),
+            ("questions", [5], SERuleReportInvalidQuestions),
+            ("questions", [{"kind": "nope"}], SERuleReportInvalidQuestions),
+            ("definitions", "x", SERuleReportInvalidDefinitions),
+            ("definitions", 5, SERuleReportInvalidDefinitions),
+            ("definitions", [5], SERuleReportInvalidDefinitions),
+            ("definitions", [{"id": "bad"}], SERuleReportInvalidDefinitions),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
@@ -127,9 +162,11 @@ class TestRuleReport:
     @pytest.mark.parametrize(
         "exception",
         [
+            SERuleReportInvalidDefinitions,
             SERuleReportInvalidEntries,
             SERuleReportInvalidFindings,
             SERuleReportInvalidPageCount,
+            SERuleReportInvalidQuestions,
             SERuleReportInvalidRegistry,
             SERuleReportInvalidRegistryPath,
             SERuleReportInvalidStatementLinesMax,
@@ -159,6 +196,8 @@ class TestRuleReport:
             ),
             statement_lines_max=4,
             findings=[RuleFinding(kind=FindingKind.PAGE_MISSING, rule_id="RULE-1", file="docs/a.md", line=3)],
+            questions=[a_question()],
+            definitions=[a_definition()],
         )
 
         assert RuleReport.model_validate(report.model_dump()) == report
@@ -183,3 +222,54 @@ class TestRuleReport:
         report = RuleReport(registry_path="r.json", findings=[a_finding("RULE-1")])
 
         assert report.findings_of("RULE-9") == []
+
+    def test_questions_and_definitions_are_read_from_mappings(self) -> None:
+        report = RuleReport.model_validate(
+            {
+                "registry_path": "r.json",
+                "questions": [{"kind": "examples-missing", "rule_id": "RULE-1"}],
+                "definitions": [a_definition("RULE-2").model_dump()],
+            }
+        )
+
+        assert report.questions == [a_question("RULE-1")]
+        assert report.definitions == [a_definition("RULE-2")]
+
+    def test_questions_of_a_rule_keep_their_order(self) -> None:
+        first = a_question("RULE-1")
+        other = a_question("RULE-2")
+        second = RuleFinding(kind=FindingKind.EXAMPLES_MISSING, rule_id="RULE-1", file="docs/a.md")
+        report = RuleReport(registry_path="r.json", questions=[first, other, second])
+
+        assert report.questions_of("RULE-1") == [first, second]
+        assert report.questions_of("RULE-2") == [other]
+
+    def test_questions_of_a_rule_without_questions_is_empty(self) -> None:
+        report = RuleReport(registry_path="r.json", questions=[a_question("RULE-1")])
+
+        assert report.questions_of("RULE-9") == []
+
+    def test_questions_are_not_findings(self) -> None:
+        report = RuleReport(registry_path="r.json", questions=[a_question("RULE-1")])
+
+        assert report.findings_of("RULE-1") == []
+
+    def test_definition_of_a_rule_is_found_by_its_id(self) -> None:
+        report = RuleReport(registry_path="r.json", definitions=[a_definition("RULE-1"), a_definition("RULE-2")])
+
+        assert report.definition_of("RULE-2") == a_definition("RULE-2")
+
+    def test_definition_of_an_unknown_rule_is_none(self) -> None:
+        report = RuleReport(registry_path="r.json", definitions=[a_definition("RULE-1")])
+
+        assert report.definition_of("RULE-9") is None
+
+    def test_a_report_with_only_questions_passed(self) -> None:
+        report = RuleReport(registry_path="r.json", questions=[a_question("RULE-1"), a_question("RULE-2")])
+
+        assert report.passed is True
+
+    def test_a_report_with_questions_and_a_finding_did_not_pass(self) -> None:
+        report = RuleReport(registry_path="r.json", questions=[a_question()], findings=[a_finding()])
+
+        assert report.passed is False

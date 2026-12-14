@@ -28,6 +28,16 @@ class SERuleConfigRefusedError(SERuleError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
 
 
+class SERuleDefinitionUnreadableError(SERuleError):
+    """Raised when a rule file cannot be read, parsed or validated, or its ID is not its file name.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
 class SERuleEnforcerKindUnknownError(SERuleError):
     """Raised when an enforcer kind is not one of the known kinds.
 
@@ -40,6 +50,16 @@ class SERuleEnforcerKindUnknownError(SERuleError):
 
 class SERuleEnforcerPathMissingError(SERuleError):
     """Raised when the path of an enforcer does not exist.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
+class SERuleEnforcerRunError(SERuleError):
+    """Raised when an enforcer cannot run on a file.
 
     Attributes:
         EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.FAILURE``.

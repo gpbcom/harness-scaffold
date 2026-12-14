@@ -3,16 +3,19 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import List, Optional, Set
+from typing import List, Optional, Set, Tuple
 
 # First-party imports
 from hscaffold.model.config.rule.config import RulesConfig
+from hscaffold.model.rule.definition.definition import RuleDefinition
+from hscaffold.model.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.rule.entry.entry import RuleEntry
 from hscaffold.model.rule.enums import FindingKind
 from hscaffold.model.rule.finding.finding import RuleFinding
 from hscaffold.model.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.rule.report.report import RuleReport
-from hscaffold.module.rule.exception import SERuleUnknownError
+from hscaffold.module.rule.definition.file import RuleDefinitionFile
+from hscaffold.module.rule.exception import SERuleDefinitionUnreadableError, SERuleUnknownError
 from hscaffold.module.rule.index.file import RuleIndexFile
 from hscaffold.module.rule.index.page_file import RulePageFile
 from hscaffold.module.rule.registry.file import EnforcementRegistryFile
@@ -27,9 +30,11 @@ class RuleCheck:
         pages (RulePageFile): The reader of the pages.
         registry (EnforcementRegistryFile): The reader of the enforcement registry.
         text (RuleText): The reader of the files.
+        definitions (RuleDefinitionFile): The reader of the rule files.
         logger (Logger): The logger of the class.
 
     Notes:
+        - A rule of today's format with no rule file gets a question, never a finding.
         - **It reads files only**: no enforcer runs and nothing is written.
         - Each file is read once per run, so that 200 rules stay fast.
         - **No rule text is logged**, only paths, IDs and counts.
@@ -41,6 +46,7 @@ class RuleCheck:
         pages: Optional[RulePageFile] = None,
         registry: Optional[EnforcementRegistryFile] = None,
         text: Optional[RuleText] = None,
+        definitions: Optional[RuleDefinitionFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the check.
@@ -50,12 +56,14 @@ class RuleCheck:
             pages (Optional[RulePageFile]): The page reader, a new one when ``None``.
             registry (Optional[EnforcementRegistryFile]): The registry reader, a new one when ``None``.
             text (Optional[RuleText]): The file reader, a new one when ``None``.
+            definitions (Optional[RuleDefinitionFile]): The rule file reader, one on ``text`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.text = text if text else RuleText()
         self.index = index if index else RuleIndexFile(self.text)
         self.pages = pages if pages else RulePageFile(self.text)
         self.registry = registry if registry else EnforcementRegistryFile(self.text)
+        self.definitions = definitions if definitions else RuleDefinitionFile(self.text)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -95,8 +103,57 @@ class RuleCheck:
             for part in parts
         ]
 
+    def _definition_findings(
+        self, entry: RuleEntry, root: Path, settings: RulesConfig
+    ) -> Tuple[List[RuleFinding], List[RuleFinding], Optional[RuleDefinition]]:
+        """Read the rule file of one rule.
+
+        Args:
+            entry (RuleEntry): The rule.
+            root (Path): The project root.
+            settings (RulesConfig): The settings of the rules.
+
+        Returns:
+            Tuple[List[RuleFinding], List[RuleFinding], Optional[RuleDefinition]]: The findings, the questions and
+                the definition, which is ``None`` when the file is missing or invalid.
+        """
+        relative = f"{settings.pages_dir}/{entry.id}{self.definitions.SUFFIX}"
+        path = self.definitions.definition_path(root.joinpath(*settings.pages_dir.split("/")), entry.id)
+        try:
+            definition = self.definitions.read(path)
+        except SERuleDefinitionUnreadableError:
+            self.logger.warning("The rule file of %s is invalid.", entry.id)
+            return (
+                [RuleFinding(kind=FindingKind.RULE_FILE_INVALID, rule_id=entry.id, subject=relative, file=relative)],
+                [],
+                None,
+            )
+        if definition is None:
+            self.logger.debug("The rule %s has no rule file.", entry.id)
+            question = RuleFinding(
+                kind=FindingKind.EXAMPLES_MISSING,
+                rule_id=entry.id,
+                subject="no examples, add them?",
+                file=relative,
+            )
+            return [], [question], None
+        paths = [definition.examples.broken, definition.examples.clean]
+        paths.extend(item.path for item in definition.enforcers if item.path is not None)
+        findings = [
+            RuleFinding(kind=FindingKind.PATH_NOT_FOUND, rule_id=entry.id, subject=item, file=relative)
+            for item in paths
+            if item and not root.joinpath(*item.split("/")).exists()
+        ]
+        return findings, [], definition
+
     def _enforcer_findings(
-        self, entry: RuleEntry, root: Path, settings: RulesConfig, registry: EnforcementRegistry
+        self,
+        entry: RuleEntry,
+        root: Path,
+        settings: RulesConfig,
+        registry: EnforcementRegistry,
+        extra: List[Enforcer],
+        invalid: bool = False,
     ) -> List[RuleFinding]:
         """Find the gaps of the enforcers of one rule.
 
@@ -105,28 +162,37 @@ class RuleCheck:
             root (Path): The project root.
             settings (RulesConfig): The settings of the rules.
             registry (EnforcementRegistry): The enforcers of every rule.
+            extra (List[Enforcer]): The enforcers of the rule file, which count with the registry's.
+            invalid (bool): Whether the rule file is invalid, so that its enforcers are unknown.
 
         Returns:
             List[RuleFinding]: The findings, ``UNENFORCED`` alone when there is no enforcer.
         """
-        enforcers = registry.enforcers(entry.id)
-        if not enforcers:
+        enforcers = [*registry.enforcers(entry.id), *extra]
+        if not enforcers and not invalid:
             self.logger.warning("The rule %s has no enforcer.", entry.id)
             return [RuleFinding(kind=FindingKind.UNENFORCED, rule_id=entry.id)]
         findings = [
             RuleFinding(
                 kind=FindingKind.PATH_NOT_FOUND, rule_id=entry.id, subject=item.path, file=settings.registry_path
             )
-            for item in enforcers
-            if not root.joinpath(*item.path.split("/")).exists()
+            for item in registry.enforcers(entry.id)
+            if item.path is not None and not root.joinpath(*item.path.split("/")).exists()
         ]
-        if all(item.kind.is_reading for item in enforcers):
+        if enforcers and all(item.kind.is_reading for item in enforcers):
             self.logger.warning("The rule %s is enforced by an agent's reading only.", entry.id)
             findings.append(RuleFinding(kind=FindingKind.READING_ONLY, rule_id=entry.id))
         return findings
 
     def _entry_findings(
-        self, entry: RuleEntry, root: Path, settings: RulesConfig, listed: Set[str], registry: EnforcementRegistry
+        self,
+        entry: RuleEntry,
+        root: Path,
+        settings: RulesConfig,
+        listed: Set[str],
+        registry: EnforcementRegistry,
+        questions: List[RuleFinding],
+        definitions: List[RuleDefinition],
     ) -> List[RuleFinding]:
         """Find every gap of one rule, none when it is retired.
 
@@ -136,6 +202,8 @@ class RuleCheck:
             settings (RulesConfig): The settings of the rules.
             listed (Set[str]): The IDs of the pages that exist.
             registry (EnforcementRegistry): The enforcers of every rule.
+            questions (List[RuleFinding]): The questions, to which the rule's are added.
+            definitions (List[RuleDefinition]): The definitions, to which the rule's is added.
 
         Returns:
             List[RuleFinding]: The findings of the rule, in order.
@@ -154,7 +222,14 @@ class RuleCheck:
                     line=entry.line,
                 )
             )
-        findings.extend(self._enforcer_findings(entry, root, settings, registry))
+        gaps, asked, definition = self._definition_findings(entry, root, settings)
+        questions.extend(asked)
+        if definition is not None:
+            definitions.append(definition)
+        extra = definition.enforcers if definition is not None else []
+        invalid = any(gap.kind is FindingKind.RULE_FILE_INVALID for gap in gaps)
+        findings.extend(self._enforcer_findings(entry, root, settings, registry, extra, invalid))
+        findings.extend(gaps)
         return findings
 
     ############################
@@ -170,7 +245,7 @@ class RuleCheck:
             only (Optional[str]): The one rule to keep, every rule when ``None``.
 
         Returns:
-            RuleReport: The entries read and the gaps found.
+            RuleReport: The entries read, the gaps found, the questions asked and the rule files read.
 
         Raises:
             SERuleIndexMalformedError: If the index is malformed.
@@ -183,8 +258,10 @@ class RuleCheck:
         listed = set(page_ids)
         known = {entry.id for entry in entries}
         findings: List[RuleFinding] = []
+        questions: List[RuleFinding] = []
+        definitions: List[RuleDefinition] = []
         for entry in entries:
-            findings.extend(self._entry_findings(entry, root, settings, listed, registry))
+            findings.extend(self._entry_findings(entry, root, settings, listed, registry, questions, definitions))
         for page_id in page_ids:
             if page_id not in known:
                 findings.append(
@@ -207,6 +284,8 @@ class RuleCheck:
                 raise SERuleUnknownError(f"The rule {only} is not in the index.", "Choose a rule of the index.")
             entries = [entry for entry in entries if entry.id == only]
             findings = [finding for finding in findings if finding.rule_id == only]
+            questions = [question for question in questions if question.rule_id == only]
+            definitions = [definition for definition in definitions if definition.id == only]
         self.logger.info("Checked %d rules and found %d gaps.", len(entries), len(findings))
         return RuleReport(
             entries=entries,
@@ -215,4 +294,6 @@ class RuleCheck:
             registry=registry,
             statement_lines_max=settings.statement_lines_max,
             findings=findings,
+            questions=questions,
+            definitions=definitions,
         )

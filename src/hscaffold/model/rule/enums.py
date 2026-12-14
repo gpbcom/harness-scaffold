@@ -11,7 +11,10 @@ class EnforcerKind(StrEnum):
     Attributes:
         AGENT: An agent's reading of the rule, which is no enforcement on its own.
         CI: A continuous integration job.
+        COMMAND: A tool the engine runs on each file, whose findings it reads.
         HOOK: A hook that runs by itself.
+        PATTERN: A text or path pattern that must not, or must, appear.
+        REVIEW: A review by a person or an agent, which is only a reading.
         SCRIPT: A script that fails when the rule is broken.
         TEST: A test that fails when the rule is broken.
         WORKFLOW: A workflow that applies the rule.
@@ -19,7 +22,10 @@ class EnforcerKind(StrEnum):
 
     AGENT = "agent"
     CI = "ci"
+    COMMAND = "command"
     HOOK = "hook"
+    PATTERN = "pattern"
+    REVIEW = "review"
     SCRIPT = "script"
     TEST = "test"
     WORKFLOW = "workflow"
@@ -29,9 +35,26 @@ class EnforcerKind(StrEnum):
         """Tell whether this kind is only an agent's reading.
 
         Returns:
-            bool: ``True`` for ``AGENT`` only.
+            bool: ``True`` for ``AGENT`` and ``REVIEW`` only.
         """
-        return self is EnforcerKind.AGENT
+        match self:
+            case EnforcerKind.AGENT | EnforcerKind.REVIEW:
+                return True
+            case _:
+                return False
+
+    @property
+    def needs_path(self) -> bool:
+        """Tell whether an enforcer of this kind names a file.
+
+        Returns:
+            bool: ``False`` for ``COMMAND`` and ``PATTERN``, ``True`` for every other kind.
+        """
+        match self:
+            case EnforcerKind.COMMAND | EnforcerKind.PATTERN:
+                return False
+            case _:
+                return True
 
 
 @unique
@@ -39,13 +62,18 @@ class FindingKind(StrEnum):
     """Kind of gap that the check of the rules reports.
 
     Attributes:
+        BROKEN_EXAMPLE_PASSES: A broken example of a rule passes its enforcer.
+        CLEAN_EXAMPLE_FLAGGED: A clean example of a rule is flagged by its enforcer.
+        ENFORCER_UNRUNNABLE: An enforcer cannot be run.
         ENTRY_UNKNOWN: An enforcement entry names a rule that the index does not hold.
+        EXAMPLES_MISSING: A rule has no broken and clean examples.
         FIX_MISSING: A gap was closed without its fix recorded.
         PAGE_MISSING: A rule has no page.
         PAGE_PART_MISSING: A rule's page lacks its Rule, Why or Check part.
         PAGE_UNLISTED: A page matches no entry of the index.
         PATH_NOT_FOUND: An enforcer's path does not exist.
         READING_ONLY: A rule is enforced by an agent's reading only.
+        RULE_FILE_INVALID: A rule file cannot be read as a rule.
         RULE_MISSING: A rule has no entry in the enforcement file.
         STATEMENT_TOO_LONG: An entry's statement runs past its limit.
         TEST_MISSING: A rule has no test among its enforcers.
@@ -54,13 +82,18 @@ class FindingKind(StrEnum):
         UNENFORCED: A rule has no enforcer.
     """
 
+    BROKEN_EXAMPLE_PASSES = "broken-example-passes"
+    CLEAN_EXAMPLE_FLAGGED = "clean-example-flagged"
+    ENFORCER_UNRUNNABLE = "enforcer-unrunnable"
     ENTRY_UNKNOWN = "entry-unknown"
+    EXAMPLES_MISSING = "examples-missing"
     FIX_MISSING = "fix-missing"
     PAGE_MISSING = "page-missing"
     PAGE_PART_MISSING = "page-part-missing"
     PAGE_UNLISTED = "page-unlisted"
     PATH_NOT_FOUND = "path-not-found"
     READING_ONLY = "reading-only"
+    RULE_FILE_INVALID = "rule-file-invalid"
     RULE_MISSING = "rule-missing"
     STATEMENT_TOO_LONG = "statement-too-long"
     TEST_MISSING = "test-missing"
@@ -76,3 +109,25 @@ class FindingKind(StrEnum):
             str: The value with each hyphen replaced by a space.
         """
         return self.value.replace("-", " ")
+
+    @property
+    def is_question(self) -> bool:
+        """Tell whether this finding asks for something to be written.
+
+        Returns:
+            bool: ``True`` for ``EXAMPLES_MISSING`` only.
+        """
+        return self is FindingKind.EXAMPLES_MISSING
+
+
+@unique
+class RuleSeverity(StrEnum):
+    """How serious a broken rule is.
+
+    Attributes:
+        ERROR: A break that fails the check.
+        WARNING: A break that is reported and does not fail the check.
+    """
+
+    ERROR = "error"
+    WARNING = "warning"

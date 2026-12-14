@@ -3,6 +3,9 @@ from __future__ import annotations
 import io
 from typing import Dict, List, Optional, Tuple
 
+from pydantic import JsonValue
+
+from hscaffold.model.rule.definition.definition import RuleDefinition
 from hscaffold.model.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.rule.entry.entry import RuleEntry
 from hscaffold.model.rule.enums import EnforcerKind, FindingKind
@@ -42,14 +45,44 @@ class TestRuleReportScreen:
         rules: Dict[str, List[Tuple[EnforcerKind, str]]],
         findings: List[RuleFinding],
         page_count: int = 0,
+        questions: Optional[List[RuleFinding]] = None,
+        definitions: Optional[List[RuleDefinition]] = None,
     ) -> RuleReport:
         return RuleReport(
+            questions=questions or [],
+            definitions=definitions or [],
             entries=entries,
             page_count=page_count,
             registry_path=self.REGISTRY,
             registry=self.registry(rules),
             findings=findings,
         )
+
+    @staticmethod
+    def question(rule_id: str) -> RuleFinding:
+        return RuleFinding(
+            kind=FindingKind.EXAMPLES_MISSING,
+            rule_id=rule_id,
+            subject="no examples, add them?",
+            file=f".harness/rules/pages/{rule_id}.yaml",
+        )
+
+    @staticmethod
+    def definition(rule_id: str, kinds: List[str]) -> RuleDefinition:
+        raw: Dict[str, JsonValue] = {
+            "id": rule_id,
+            "examples": {"broken": "e/broken.txt", "clean": "e/clean.txt"},
+            "enforcers": [
+                {
+                    "kind": kind,
+                    "path": "docs/r.md" if kind == "review" else None,
+                    "what": "Proves it.",
+                    **({"pattern": "forbidden"} if kind == "pattern" else {}),
+                }
+                for kind in kinds
+            ],
+        }
+        return RuleDefinition.model_validate(raw)
 
     def show(self, report: RuleReport, project: str = "acme-shop") -> str:
         stream = io.StringIO()
@@ -200,3 +233,79 @@ class TestRuleReportScreen:
             ],
         )
         assert self.lines(self.show(report))[-1] == "2 findings in rules, 1 in the index. Exit code 1."
+
+    def test_a_rule_with_a_question_is_asked(self) -> None:
+        report = self.report(
+            [self.entry("RULE-1")],
+            {"RULE-1": [(EnforcerKind.TEST, "t.py")]},
+            [],
+            questions=[self.question("RULE-1")],
+        )
+        assert self.row(self.show(report), "RULE-1").endswith("ASK no examples, add them?")
+        assert RuleReportScreen.ASK == "ASK no examples, add them?"
+
+    def test_a_failure_wins_over_a_question(self) -> None:
+        report = self.report(
+            [self.entry("RULE-4")],
+            {},
+            [self.finding(FindingKind.UNENFORCED, "RULE-4")],
+            questions=[self.question("RULE-4")],
+        )
+        row = self.row(self.show(report), "RULE-4")
+        assert row.endswith("FAIL unenforced")
+        assert "ASK" not in row
+
+    def test_a_retired_rule_stays_retired_whatever_the_questions(self) -> None:
+        report = self.report([self.entry("RULE-8", retired=True)], {}, [], questions=[self.question("RULE-8")])
+        assert self.row(self.show(report), "RULE-8").endswith("retired")
+
+    def test_one_question_is_added_to_the_done_line(self) -> None:
+        report = self.report(
+            [self.entry("RULE-1")],
+            {"RULE-1": [(EnforcerKind.TEST, "t.py")]},
+            [],
+            questions=[self.question("RULE-1")],
+        )
+        assert self.lines(self.show(report))[-1] == "All 1 rules are enforced. 1 question."
+
+    def test_two_questions_are_added_to_the_done_line(self) -> None:
+        report = self.report(
+            [self.entry("RULE-1"), self.entry("RULE-2")],
+            {"RULE-1": [(EnforcerKind.TEST, "t.py")], "RULE-2": [(EnforcerKind.TEST, "t.py")]},
+            [],
+            questions=[self.question("RULE-1"), self.question("RULE-2")],
+        )
+        assert self.lines(self.show(report))[-1] == "All 2 rules are enforced. 2 questions."
+
+    def test_questions_are_added_to_the_failed_line(self) -> None:
+        report = self.report(
+            [self.entry("RULE-1"), self.entry("RULE-4")],
+            {"RULE-1": [(EnforcerKind.TEST, "t.py")]},
+            [self.finding(FindingKind.UNENFORCED, "RULE-4")],
+            questions=[self.question("RULE-1")],
+        )
+        assert self.lines(self.show(report))[-1] == "1 findings in rules, 0 in the index. Exit code 1. 1 question."
+
+    def test_no_question_adds_nothing_to_the_last_line(self) -> None:
+        report = self.report([self.entry("RULE-1")], {"RULE-1": [(EnforcerKind.TEST, "t.py")]}, [])
+        assert "question" not in self.lines(self.show(report))[-1]
+
+    def test_the_enforcers_of_the_rule_file_follow_the_registry_ones(self) -> None:
+        report = self.report(
+            [self.entry("RULE-1")],
+            {"RULE-1": [(EnforcerKind.TEST, "t.py")]},
+            [],
+            definitions=[self.definition("RULE-1", ["pattern", "review"])],
+        )
+        assert "test, pattern, review" in self.row(self.show(report), "RULE-1")
+
+    def test_a_rule_file_enforcer_whose_path_is_not_found_is_written_with_its_path(self) -> None:
+        report = self.report(
+            [self.entry("RULE-1")],
+            {},
+            [self.finding(FindingKind.PATH_NOT_FOUND, "RULE-1", "docs/r.md", ".harness/rules/pages/RULE-1.yaml")],
+            definitions=[self.definition("RULE-1", ["pattern", "review"])],
+        )
+        row = self.row(self.show(report), "RULE-1")
+        assert "pattern, review docs/r.md" in row
+        assert row.endswith("FAIL path not found")

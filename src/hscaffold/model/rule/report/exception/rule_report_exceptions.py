@@ -7,6 +7,10 @@ class SEInvalidRuleReportException(SEInvalidModelException):
     """Exception raised when an invalid RuleReport is provided."""
 
 
+class SERuleReportInvalidDefinitions(SEInvalidRuleReportException):
+    """Exception raised when an invalid ``definitions`` is provided."""
+
+
 class SERuleReportInvalidEntries(SEInvalidRuleReportException):
     """Exception raised when an invalid ``entries`` is provided."""
 
@@ -17,6 +21,10 @@ class SERuleReportInvalidFindings(SEInvalidRuleReportException):
 
 class SERuleReportInvalidPageCount(SEInvalidRuleReportException):
     """Exception raised when an invalid ``page_count`` is provided."""
+
+
+class SERuleReportInvalidQuestions(SEInvalidRuleReportException):
+    """Exception raised when an invalid ``questions`` is provided."""
 
 
 class SERuleReportInvalidRegistry(SEInvalidRuleReportException):

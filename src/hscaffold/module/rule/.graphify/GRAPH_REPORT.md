@@ -1,85 +1,94 @@
 # Graph Report - rule
 
 ## Corpus Check
-- 38 files · ~13,389 words
+- 48 files · ~17,557 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 488 nodes · 763 edges · 30 communities (2 shown, 28 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 21 edges (avg confidence: 0.95)
+- 625 nodes · 999 edges · 39 communities (3 shown, 36 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 26 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- rule_errors.py
+- touched.py
 - RuleLayout
 - RuleText
-- touched.py
+- rule_errors.py
 - CheckTouchedHook
-- RuleReportScreen
-- RulesFlow
-- HookFlow
-- RuleIndexFile
+- RulePageFile
 - RuleCheck
+- RuleReportScreen
+- hook_errors.py
+- CommandOutputReader
+- RuleProof
+- RuleIndexFile
+- EnforcerCommandRun
 - FormatEditedHook
 - EnforcementRegistryFile
+- EnforcerJudge
 - HookSetFile
+- RulesFlow
 - .review
 - FixRound
 
 ## God Nodes (most connected - your core abstractions)
-1. `SERuleError` - 16 edges
-2. `RuleIndexFile` - 16 edges
-3. `RuleText` - 15 edges
-4. `CheckTouchedHook` - 14 edges
-5. `RulePageFile` - 14 edges
-6. `RuleCheck` - 13 edges
-7. `RuleLayout` - 13 edges
-8. `EnforcementRegistryFile` - 12 edges
-9. `RuleReportScreen` - 11 edges
-10. `FormatEditedHook` - 11 edges
+1. `RuleText` - 19 edges
+2. `SERuleError` - 18 edges
+3. `RuleIndexFile` - 16 edges
+4. `RuleCheck` - 15 edges
+5. `EnforcerJudge` - 14 edges
+6. `RulePageFile` - 14 edges
+7. `CommandOutputReader` - 13 edges
+8. `CheckTouchedHook` - 13 edges
+9. `RuleLayout` - 13 edges
+10. `EnforcementRegistryFile` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `RuleCheck` --uses--> `RuleDefinitionFile`  [INFERRED]
+  check/check.py → definition/file.py
 - `RuleCheck` --uses--> `RulePageFile`  [INFERRED]
   check/check.py → index/page_file.py
 - `RuleCheck` --uses--> `RuleText`  [INFERRED]
   check/check.py → text.py
 - `RuleEnforcement` --uses--> `RuleCheck`  [INFERRED]
   registry/enforcement.py → check/check.py
-- `RuleCreation` --uses--> `RuleText`  [INFERRED]
-  index/creation.py → text.py
-- `RuleIndexFile` --uses--> `RuleText`  [INFERRED]
-  index/file.py → text.py
+- `RuleCheckFlow` --uses--> `RuleProof`  [INFERRED]
+  check/flow.py → enforcer/proof.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (30 total, 28 thin omitted)
-
-### Community 1 - "rule_errors.py"
-Cohesion: 0.07
-Nodes (18): SEHookError, SEHookEventUnreadableError, SEHookSetUnreadableError, SEHookUnknownError, SERuleConfigRefusedError, SERuleEnforcerKindUnknownError, SERuleEnforcerPathMissingError, SERuleError (+10 more)
+## Communities (39 total, 36 thin omitted)
 
 ### Community 2 - "RuleLayout"
-Cohesion: 0.07
+Cohesion: 0.06
 Nodes (3): RuleLayout, RuleRender, RuleSource
 
+### Community 4 - "rule_errors.py"
+Cohesion: 0.09
+Nodes (16): SERuleConfigRefusedError, SERuleDefinitionUnreadableError, SERuleEnforcerKindUnknownError, SERuleEnforcerPathMissingError, SERuleEnforcerRunError, SERuleError, SERuleFileUnreadableError, SERuleFileUnwritableError (+8 more)
+
+### Community 9 - "hook_errors.py"
+Cohesion: 0.10
+Nodes (5): SEHookError, SEHookEventUnreadableError, SEHookSetUnreadableError, SEHookUnknownError, HookEventReader
+
 ## Knowledge Gaps
-- **28 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **36 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `RuleIndexFile` connect `RuleIndexFile` to `typing`, `RuleText`, `RuleReportScreen`, `RulesFlow`?**
+- **Why does `RuleText` connect `RuleText` to `typing`, `RulePageFile`, `RuleCheck`, `RuleIndexFile`, `EnforcementRegistryFile`, `EnforcerJudge`?**
   _High betweenness centrality (0.120) - this node is a cross-community bridge._
+- **Are the 7 inferred relationships involving `RuleText` (e.g. with `RuleCheck` and `RuleDefinitionFile`) actually correct?**
+  _`RuleText` has 7 INFERRED edges - model-reasoned connections that need verification._
 - **Should `typing` be split into smaller, more focused modules?**
-  _Cohesion score 0.08007013442431327 - nodes in this community are weakly interconnected._
-- **Why does `CheckTouchedHook` connect `CheckTouchedHook` to `HookFlow`, `touched.py`, `HookSetFile`, `FixRound`?**
-  _High betweenness centrality (0.107) - this node is a cross-community bridge._
-- **Should `rule_errors.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.06736353077816493 - nodes in this community are weakly interconnected._
-- **Why does `RuleCheck` connect `RuleCheck` to `typing`, `RuleText`, `RuleReportScreen`?**
-  _High betweenness centrality (0.087) - this node is a cross-community bridge._
+  _Cohesion score 0.06329113924050633 - nodes in this community are weakly interconnected._
+- **Why does `EnforcerJudge` connect `EnforcerJudge` to `typing`, `RuleText`, `CommandOutputReader`, `RuleProof`, `EnforcerCommandRun`?**
+  _High betweenness centrality (0.102) - this node is a cross-community bridge._
+- **Should `touched.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.05429864253393665 - nodes in this community are weakly interconnected._
+- **Why does `RuleIndexFile` connect `RuleIndexFile` to `typing`, `RuleLayout`, `RuleText`, `RulePageFile`, `RuleReportScreen`?**
+  _High betweenness centrality (0.094) - this node is a cross-community bridge._
 - **Should `RuleLayout` be split into smaller, more focused modules?**
-  _Cohesion score 0.07179487179487179 - nodes in this community are weakly interconnected._
-- **Should `RuleText` be split into smaller, more focused modules?**
-  _Cohesion score 0.06025641025641026 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06342494714587738 - nodes in this community are weakly interconnected._

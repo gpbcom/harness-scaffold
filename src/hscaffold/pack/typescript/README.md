@@ -33,6 +33,7 @@
 - [📏 Rules](#-rules)
 - [⚙️ How it works](#️-how-it-works)
 - [🧭 Interview fragment](#-interview-fragment)
+- [🪝 Hooks](#-hooks)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🚀 Usage](#-usage)
@@ -65,6 +66,10 @@ the second pack that proves the interface is not Python's.
   supersedes [D22](../../../../docs/specs/06-decisions/product/d22-one-default-toolchain-per-pack.md)).
 - **Formatting is not a debate.** Prettier formats every file and ESLint reports every error, through the hooks that run
   on each edited file.
+- **Edited front-end code is formatted at once.** Each edit of a TypeScript or Vue file is formatted with Prettier, so
+  that style never reaches the person's review (UC-F7-04, [Hooks](#-hooks)).
+- **Light checks come back to the worker.** ESLint, the Prettier check and the typecheck run when a worker stops, and
+  at most twice for each task. A missing Prettier or `package.json` is reported and never fails the task (BR-F7-03).
 - **TypeScript's options join the questions only when TypeScript is chosen.** The pack's interview fragment adds the
   toolchain, the back-end frameworks and the front-end frameworks of TypeScript to the requirements interview, and a
   project that does not use TypeScript never sees them (see [Interview fragment](#-interview-fragment)).
@@ -149,6 +154,7 @@ flowchart LR
     pack --> skeleton[TypeScriptSkeleton]
     pack --> toolchain[TypeScriptToolchain]
     pack --> rules[TypeScriptRuleCatalog]
+    pack --> hooks[(hook/hook-set.yaml)]
     rules --> ruleyaml[(rule/rules.yaml)]
     pack --> readers[Setting readers]
     pack --> scanner[TypeScriptCodeItemScanner]
@@ -195,6 +201,36 @@ The folders work as follows:
 - [`settings/`](settings/) reads ESLint, Prettier and TypeScript configuration files.
 - [`code/item/`](code/item/) scans source files for their classes, functions and routes.
 
+## 🪝 Hooks
+
+The pack declares its hooks as data, in [`hook/hook-set.yaml`](hook/hook-set.yaml), beside its module. The engine reads
+that file, so a hook is added to TypeScript without any change to the engine (REQ-T02-01). The hooks are catalogued once
+for every AI coding tool, and run through `hscaffold hook <name>` (REQ-T13-01).
+
+| Kind | Name | Pattern on the path | Command | Files it needs | Cost class |
+| --- | --- | --- | --- | --- | --- |
+| Formatter | `prettier` | `\.(ts\|tsx\|mts\|cts\|vue)$` | `pnpm exec prettier --write {file}` | `package.json`, `node_modules/.bin/prettier` | Not applicable |
+| Check | `eslint` | `\.(ts\|tsx\|mts\|cts\|vue)$` | `pnpm exec eslint {files}` | `package.json` | Light |
+| Check | `prettier check` | `\.(ts\|tsx\|mts\|cts\|vue)$` | `pnpm exec prettier --check {files}` | `package.json`, `node_modules/.bin/prettier` | Light |
+| Check | `typecheck` | `\.(ts\|tsx\|mts\|cts\|vue)$` | `pnpm run typecheck` | `package.json` | Light |
+
+How the hooks run:
+
+1. **The formatter runs on the edited file only.** The `format-edited` hook finds the Prettier entry whose pattern matches
+   the path, checks that `package.json` and the local Prettier binary exist, and runs `prettier --write` on that file
+   (UC-F7-04, main flow 2 to 3).
+2. **The checks run when a worker stops.** The `check-touched` hook runs ESLint, the Prettier check and the typecheck in
+   the worker's own worktree. Their failures go back to the worker, at most twice (`rules.hooks.max-fix-rounds`).
+3. **A missing `needs` file is a note.** When `package.json` or the local Prettier binary, `node_modules/.bin/prettier`,
+   is missing, the hook adds a note naming that file and runs nothing for that check (BR-F7-03). ESLint needs only
+   `package.json`, so when ESLint is not installed in the project, `pnpm exec eslint` exits non-zero, and the hook sends
+   that failure back to the worker. Installing the dependencies is the person's step, not the worker's.
+4. **Heavy work waits.** Every check here is light, so none waits for a heavy-work slot. A test run is not a hook: the
+   verifier's done check runs it (UC-F7-04, alternative 6b).
+
+The `{file}` item of the formatter is replaced by the edited path, and the `{files}` items of the checks by the changed
+paths. Each command is a list of arguments run in the project root, never a shell line.
+
 ## 🕸️ Code graph
 
 ![graphify graph of typescript](.graphify/graph.svg)
@@ -216,6 +252,8 @@ typescript/
 ├── __init__.py                 # The package
 ├── pack.py                     # TypeScriptPack, the facade the engine calls
 ├── interview.yaml              # The pack's options for the requirements interview
+├── hook/                       # The hooks of the pack
+│   └── hook-set.yaml           # One formatter and three checks: pattern, command, needs, cost class
 ├── rule/                       # The rules of the pack
 │   ├── catalog.py              # TypeScriptRuleCatalog: reads rules.yaml
 │   └── rules.yaml              # The five quality gates, with their enforcers

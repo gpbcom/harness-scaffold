@@ -19,7 +19,8 @@
 > **Status:** T3.01 writes the models of the rules: a rule's index entry and its page, the enforcers of a rule and the
 > registry that names them, the findings and the report of the check, and the change that closes a gap, with their
 > enums and their exceptions. T3.02 adds `RuleRendering`, the text of the rules for one AI coding tool, with its
-> exceptions. The reader that loads the index and the pages, the writer of a rule and the check that
+> exceptions. T3.03 adds the contract of a hook: `HookEvent`, what an AI coding tool sends to a hook, and
+> `HookDecision`, the verdict the hook returns, with the enums `HookName` and `HookVerdict`. The reader that loads the index and the pages, the writer of a rule and the check that
 > produces a report come with the tickets that use these models. The rules are specified by
 > [E-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md) and
 > [E-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md).
@@ -51,10 +52,12 @@ one folder per entity (D580) rule asks:
 | [`finding/`](finding/) | `RuleFinding` | One gap that the check of the rules reports |
 | [`report/`](report/) | `RuleReport` | The report of the check: what was read and the gaps found |
 | [`gap/`](gap/) | `GapChange` | A change that claims to close a harness gap: its fix, its tests and the rules it concerns |
+| [`hook/`](hook/) | `HookEvent`, `HookDecision` | The contract of a hook: the event a tool sends and the decision the hook returns |
 | [`rendering/`](rendering/) | `RuleRendering` | The rules rendered for one AI coding tool: its file, the text of that file, the rules left out and its limit |
 
 [`enums.py`](enums.py) holds `EnforcerKind` and `FindingKind`, the two enums of the folder, each sorted by name and
-marked `@unique`. It is the only file of this folder about no entity.
+marked `@unique`. It is the only file of this folder about no entity. [`hook/enums.py`](hook/enums.py) holds
+`HookName` and `HookVerdict`, the two enums of the hook contract.
 
 The models deliver the following specifications:
 
@@ -66,6 +69,8 @@ The models deliver the following specifications:
 | The findings and the report of the check of the rules | [S-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md) |
 | The change that closes a harness gap, with its fix and its tests | [UC-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md) |
 | A rule written with its page and its index entry, its id never reused | [UC-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md) |
+| The hook contract: the names of the hooks, their events and their decisions | [I-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md) |
+| A hook run after an edit, which formats or checks the edited files | [UC-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
 | The layer rule of the models | [D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 
 ## 💼 Business logic
@@ -106,6 +111,12 @@ The fields, their values and their rules:
 | `RuleReport` | `page_count` | An integer from 0 | `0` |
 | `RuleReport` | `statement_lines_max` | An integer from 1 | `3` |
 | `GapChange` | `fix_paths`, `test_paths`, `rule_ids`, `tests_passing_without_fix` | Lists of non-empty values | empty lists |
+| `HookEvent` | `name` | A `HookName`, such as `format-edited` | none, required |
+| `HookEvent` | `tool`, `cwd` | Non-empty strings: the AI tool's id and the working folder it sent | none, required |
+| `HookEvent` | `paths` | The paths relative to `cwd`, as POSIX strings | empty list |
+| `HookEvent` | `agent_id` | The agent that sent the event, if any | `None` |
+| `HookDecision` | `verdict` | One of `allow`, `refuse` and `report` | `allow` |
+| `HookDecision` | `messages` | The lines or blocks printed to the tool | empty list |
 | `RuleRendering` | `tool` | A non-empty adapter ID, stripped, such as `claude-code` | none, required |
 | `RuleRendering` | `path` | A relative POSIX path inside the project: no absolute path, drive letter, backslash or `..` segment | none, required |
 | `RuleRendering` | `text` | A string, kept byte for byte | none, required |
@@ -188,6 +199,28 @@ classDiagram
         +rule_ids list
         +tests_passing_without_fix list
     }
+    class HookEvent {
+        +name HookName
+        +tool str
+        +cwd str
+        +paths list
+        +agent_id str
+    }
+    class HookName {
+        <<enumeration>>
+        CHECK_TOUCHED
+        FORMAT_EDITED
+    }
+    class HookDecision {
+        +verdict HookVerdict
+        +messages list
+    }
+    class HookVerdict {
+        <<enumeration>>
+        ALLOW
+        REFUSE
+        REPORT
+    }
     class RuleRendering {
         +tool str
         +path str
@@ -196,6 +229,8 @@ classDiagram
         +bytes_max int
     }
     Enforcer --> EnforcerKind
+    HookEvent --> HookName
+    HookDecision --> HookVerdict
     EnforcementRegistry *-- Enforcer
     RuleFinding --> FindingKind
     RuleReport *-- RuleEntry
@@ -236,7 +271,12 @@ The mechanism, in the order it runs:
    absolute, holds a backslash or a `..` segment or starts with a drive letter, a text that is no string, a `cut` that is
    no list of keys, and a `bytes_max` that is a boolean or below 1. It is frozen, so the text the layout built is the
    text the render returns ([`rendering/rendering.py`](rendering/rendering.py)).
-10. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
+10. **A hook event and its decision are checked for their shape.** `HookEvent` turns its `name` into a `HookName` and
+    refuses an empty tool or working folder, and `HookDecision` turns its `verdict` into a `HookVerdict`, which defaults
+    to `allow`. The models decide nothing about a missing tool: the hook that runs it does, as
+    [BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)
+    says ([`hook/event/event.py`](hook/event/event.py), [`hook/decision/decision.py`](hook/decision/decision.py)).
+11. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
    ([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
    only `hscaffold.model` and `hscaffold.exception`, and no `@classmethod` is written: validators take `cls` as the
    first argument of `field_validator`, which the project's ruff configuration allows.
@@ -280,6 +320,12 @@ rule/
 ├── gap/                        # GapChange, a change that claims to close a gap
 │   ├── change.py               # Fix paths, test paths, rule ids and tests passing without the fix
 │   └── exception/              # The errors of a gap change
+├── hook/                       # The contract of a hook: its event and its decision
+│   ├── enums.py                # HookName and HookVerdict, the hooks and their verdicts
+│   ├── event/                  # HookEvent, what a tool sends to a hook
+│   │   └── exception/          # The errors of an event
+│   └── decision/               # HookDecision, what a hook answers
+│       └── exception/          # The errors of a decision
 └── rendering/                  # RuleRendering, the rules rendered for one AI coding tool
     ├── rendering.py            # Tool, path, text, rules left out and limit
     └── exception/              # The errors of a rendering

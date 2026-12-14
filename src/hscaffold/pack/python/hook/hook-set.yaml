@@ -1,0 +1,27 @@
+pack: python
+formatters:
+  - name: ruff format
+    pattern: '\.py$'
+    command: [uv, run, ruff, format, "{file}"]
+    needs: [pyproject.toml]
+checks:
+  - name: ruff check
+    pattern: '\.py$'
+    command: [uv, run, ruff, check, "{files}"]
+    needs: [pyproject.toml]
+    cost-class: light
+  - name: ruff format check
+    pattern: '\.py$'
+    command: [uv, run, ruff, format, --check, "{files}"]
+    needs: [pyproject.toml]
+    cost-class: light
+  - name: mypy
+    pattern: '\.py$'
+    command: [uv, run, mypy, "{files}"]
+    needs: [pyproject.toml]
+    cost-class: heavy
+  - name: pytest collect
+    pattern: '(^|/)tests/.+\.py$'
+    command: [uv, run, pytest, --collect-only, -q, "{files}"]
+    needs: [pyproject.toml]
+    cost-class: heavy

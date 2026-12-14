@@ -30,6 +30,7 @@
 - [⚙️ How it works](#️-how-it-works)
 - [📏 Rules and convention suite](#-rules-and-convention-suite)
 - [🧭 Interview fragment](#-interview-fragment)
+- [🪝 Hooks](#-hooks)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [✅ Testing](#-testing)
@@ -52,6 +53,10 @@ only the engine's own models and its base class, `LanguagePack`. No other pack o
 | The Python pack ships the rules of SimpleERP's `AGENT.md` and their tests | [D21](../../../../docs/specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md) |
 | The toolchain is chosen per pack in the wizard | [D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) |
 | Language packs as a means of supporting several languages | [D3](../../../../docs/specs/06-decisions/product/d3-language-packs.md) |
+| The edited file is formatted, and the worker's change is checked, through hooks | [UC-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
+| A hook never fails on a missing tool | [BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md) |
+| The hooks are one catalogue, run through `hscaffold hook` | [REQ-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md) |
+| A language is added by a pack, never by changing the engine | [REQ-T02-01](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md) |
 
 ## 💼 Business logic
 
@@ -68,6 +73,13 @@ only the engine's own models and its base class, `LanguagePack`. No other pack o
   names the toolchains it does declare, so a typing mistake never produces a half-set project (I-T02-01).
 - **Nothing is written without a plan.** The skeleton is only listed. The engine decides what to write, and the pack
   only says which files a Python project needs (I-T02-01).
+- **Edited Python code is formatted at once.** Each edit of a `.py` file is formatted with `ruff format`, so that style
+  never reaches the person's review (UC-F7-04).
+- **Light checks come back to the worker, heavy ones to the verifier.** Ruff's lint and format checks run when a worker
+  stops, and at most twice for each task. Mypy and the test collection are heavy and are left to the verifier's done
+  check, so a worker is not held up by a slow run (UC-F7-04, [Hooks](#-hooks)).
+- **A missing tool never fails a task.** When `ruff` or the project's `pyproject.toml` is missing, the hook reports it
+  and exits successfully, and the done check decides (BR-F7-03).
 - **Python's options join the questions only when Python is chosen.** The pack's interview fragment adds its options
   to the questions of the requirements interview, and a project that does not use Python never sees them (see
   [Interview fragment](#-interview-fragment)).
@@ -81,6 +93,7 @@ flowchart LR
     pack --> skel["skeleton and toolchain_skeleton"]
     pack --> cmds["commands(toolchain): five per toolchain"]
     pack --> rules["rules(): PythonRuleCatalog"]
+    pack --> hooks["hook/hook-set.yaml: one formatter, four checks"]
     skel --> tpl["templates/: pyproject, package __init__, first test"]
     skel --> conv["templates/convention/: scanners, fixtures, two tests"]
     rules --> yaml["rule/rules.yaml: forty rules"]
@@ -204,6 +217,39 @@ The fragment is read by the interview, not by the pack: the pack only ships the 
 [I-T02-01, the language pack interface](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md),
 with [D3, the language packs](../../../../docs/specs/06-decisions/product/d3-language-packs.md) as the decision behind them.
 
+## 🪝 Hooks
+
+The pack declares its hooks as data, in [`hook/hook-set.yaml`](hook/hook-set.yaml), beside its module. The engine
+reads that file, so adding a hook to Python needs no change to the engine (REQ-T02-01). The hook set is catalogued
+once for every AI coding tool, and run through `hscaffold hook <name>` (REQ-T13-01).
+
+| Kind | Name | Pattern on the path | Command | Files it needs | Cost class |
+| --- | --- | --- | --- | --- | --- |
+| Formatter | `ruff format` | `\.py$` | `uv run ruff format {file}` | `pyproject.toml` | Not applicable |
+| Check | `ruff check` | `\.py$` | `uv run ruff check {files}` | `pyproject.toml` | Light |
+| Check | `ruff format check` | `\.py$` | `uv run ruff format --check {files}` | `pyproject.toml` | Light |
+| Check | `mypy` | `\.py$` | `uv run mypy {files}` | `pyproject.toml` | Heavy |
+| Check | `pytest collect` | `(^|/)tests/.+\.py$` | `uv run pytest --collect-only -q {files}` | `pyproject.toml` | Heavy |
+
+How the hooks run:
+
+1. **The formatter runs on the edited file only.** The `format-edited` hook finds the formatter whose pattern matches the
+   path, checks that `pyproject.toml` exists, and runs `ruff format` on that one file (UC-F7-04, main flow 2 to 3).
+2. **The light checks run when a worker stops.** The `check-touched` hook matches each check's pattern against the
+   worker's changed paths, and runs `ruff check` and `ruff format --check` on the matching files, in the worker's own
+   worktree. Their failures go back to the worker, which fixes them, at most twice (`rules.hooks.max-fix-rounds`).
+3. **The heavy checks are left to the verifier.** `mypy` and `pytest collect` are heavy, so the hook never runs them. It
+   adds the note `<name> left to the verifier: no heavy-work slot for hooks.` and the verifier's done check runs them
+   (UC-F7-04, alternative 6b).
+4. **A missing `needs` file is a note.** When `pyproject.toml` is missing, the hook adds the note
+   `<name> skipped: pyproject.toml is missing.` and runs nothing for that check (BR-F7-03).
+5. **A missing `uv` is a note, and any other failure is reported.** When `uv` is not installed, the hook adds the note
+   `uv is not installed, <name> was not run.` A tool that `uv` cannot start, such as `ruff` missing from the project
+   environment, makes the command exit non-zero, and the hook reports that failure to the worker.
+
+The `{file}` item of the formatter is replaced by the edited path, and the `{files}` items of the checks by the matched
+paths. The command is a list of arguments run in the project root, never a shell line.
+
 ## 🕸️ Code graph
 
 ![graphify graph of python](.graphify/graph.svg)
@@ -226,6 +272,8 @@ python/
 ├── __init__.py                     # Empty: the package of the pack
 ├── python.py                       # PythonPack: the toolchains, the skeleton, the commands and the rules
 ├── interview.yaml                  # The pack's options for the requirements interview
+├── hook/                           # The hooks of the pack
+│   └── hook-set.yaml               # One formatter and four checks: pattern, command, needs, cost class
 ├── rule/                           # The rules of the pack
 │   ├── catalog.py                  # PythonRuleCatalog: reads the rules, lists the convention suite
 │   ├── rules.yaml                  # The forty rules: name, family and statement

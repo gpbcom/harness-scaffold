@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from hscaffold.model.config.rule.exception.rules_config_exceptions import (
     SEInvalidRulesConfigException,
+    SERulesConfigInvalidHooks,
     SERulesConfigInvalidIdPrefix,
     SERulesConfigInvalidIndexPath,
     SERulesConfigInvalidPagesDir,
@@ -11,6 +12,7 @@ from hscaffold.model.config.rule.exception.rules_config_exceptions import (
 
 __all__ = [
     "SEInvalidRulesConfigException",
+    "SERulesConfigInvalidHooks",
     "SERulesConfigInvalidIdPrefix",
     "SERulesConfigInvalidIndexPath",
     "SERulesConfigInvalidPagesDir",

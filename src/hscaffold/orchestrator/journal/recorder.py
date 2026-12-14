@@ -40,7 +40,8 @@ class JournalRecorder:
         logger (Logger): The logger of the recorder.
 
     Notes:
-        - Each transition reads the journal from disk, changes it and saves it atomically before it returns.
+        - Each transition reads the journal from disk,
+          changes it and saves it atomically before it returns.
         - **A killed run loses at most the task being integrated.**
     """
 

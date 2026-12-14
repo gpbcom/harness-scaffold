@@ -1,0 +1,112 @@
+interactions:
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests"
+    query: {source_branch: feature-a, state: opened}
+    responses:
+      - status: 200
+        body:
+          - {iid: 7, web_url: "http://gitlab.example/hscaffold/demo/-/merge_requests/7", source_branch: feature-a, target_branch: develop, state: opened, draft: false, labels: [automerge]}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests"
+    query: {source_branch: feature-none, state: opened}
+    responses:
+      - status: 200
+        body: []
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests"
+    query: {source_branch: feature-b, state: opened}
+    responses:
+      - status: 200
+        body: []
+  - method: POST
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests"
+    responses:
+      - status: 201
+        body: {iid: 8, web_url: "http://gitlab.example/hscaffold/demo/-/merge_requests/8", source_branch: feature-b, target_branch: "release/1", state: opened, draft: false, labels: [], head_pipeline: null}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests"
+    query: {state: opened}
+    responses:
+      - status: 200
+        body:
+          - {iid: 11, web_url: "http://gitlab.example/hscaffold/demo/-/merge_requests/11", source_branch: feature-l, target_branch: develop, state: opened, draft: false, labels: []}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests"
+    query: {state: merged}
+    responses:
+      - status: 200
+        body:
+          - {iid: 12, web_url: "http://gitlab.example/hscaffold/demo/-/merge_requests/12", source_branch: feature-m, target_branch: develop, state: merged, draft: false, labels: []}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests"
+    query: {state: closed}
+    responses:
+      - status: 200
+        body:
+          - {iid: 13, web_url: "http://gitlab.example/hscaffold/demo/-/merge_requests/13", source_branch: feature-c, target_branch: develop, state: closed, draft: false, labels: []}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests/7"
+    responses:
+      - status: 200
+        body: {iid: 7, web_url: "http://gitlab.example/hscaffold/demo/-/merge_requests/7", source_branch: feature-a, target_branch: develop, state: opened, draft: false, labels: [automerge, size-s], head_pipeline: {id: 501, status: running}}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/pipelines/501/jobs"
+    responses:
+      - status: 200
+        body:
+          - {id: 11, name: lint, status: success, web_url: "http://gitlab.example/hscaffold/demo/-/jobs/11", created_at: "2026-01-02T09:00:00.000Z", finished_at: "2026-01-02T09:05:00.000Z"}
+          - {id: 12, name: test, status: running, web_url: "http://gitlab.example/hscaffold/demo/-/jobs/12", created_at: "2026-01-02T09:00:00.000Z", finished_at: null}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests/7/notes"
+    responses:
+      - status: 200
+        body:
+          - {id: 1, system: true, body: "approved this merge request", author: {id: 1, username: alice, name: "Alice Ng"}, created_at: "2026-01-02T09:10:00.000Z"}
+          - {id: 2, system: false, body: "Looks good to me.", author: {id: 3, username: carol, name: "Carol"}, created_at: "2026-01-02T09:20:00.000Z"}
+          - {id: 3, system: true, body: "added ~1 label", author: {id: 3, username: carol, name: "Carol"}, created_at: "2026-01-02T09:30:00.000Z"}
+          - {id: 4, system: true, body: "approved this merge request", author: {id: 2, username: bob, name: "Bob Li"}, created_at: "2026-01-02T09:40:00.000Z"}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests/8"
+    responses:
+      - status: 200
+        body: {iid: 8, web_url: "http://gitlab.example/hscaffold/demo/-/merge_requests/8", source_branch: feature-b, target_branch: "release/1", state: opened, draft: false, labels: [], head_pipeline: null}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests/8/notes"
+    responses:
+      - status: 200
+        body: []
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/labels/automerge"
+    responses:
+      - status: 200
+        body: {id: 1, name: automerge, color: "#00ff00"}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/labels/needs%20review"
+    responses:
+      - status: 404
+        body: {message: "404 Label Not Found"}
+  - method: POST
+    path: "/api/v4/projects/hscaffold%2Fdemo/labels"
+    responses:
+      - status: 201
+        body: {id: 2, name: needs review, color: "#ff0000"}
+  - method: PUT
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests/7"
+    responses:
+      - status: 200
+        body: {iid: 7, web_url: "http://gitlab.example/hscaffold/demo/-/merge_requests/7", source_branch: feature-a, target_branch: develop, state: opened, labels: [automerge, size-s]}
+  - method: PUT
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests/6/merge"
+    responses:
+      - status: 200
+        body: {iid: 6, web_url: "http://gitlab.example/hscaffold/demo/-/merge_requests/6", source_branch: feature-k, target_branch: develop, state: opened, merge_when_pipeline_succeeds: true, labels: []}
+  - method: PUT
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests/9/merge"
+    responses:
+      - status: 403
+        body: {message: "403 Forbidden"}
+  - method: PUT
+    path: "/api/v4/projects/hscaffold%2Fdemo/merge_requests/7/merge"
+    responses:
+      - status: 200
+        body: {iid: 7, web_url: "http://gitlab.example/hscaffold/demo/-/merge_requests/7", source_branch: feature-a, target_branch: develop, state: merged, draft: false, labels: []}

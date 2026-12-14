@@ -1,0 +1,17 @@
+interactions:
+- method: GET
+  path: /api/v4/user
+  responses:
+  - status: 200
+    body:
+      id: 42
+      username: demo
+- method: GET
+  path: /api/v4/personal_access_tokens/self
+  responses:
+  - status: 200
+    body:
+      id: 7
+      name: hscaffold
+      active: true
+      scopes: [api, read_user]

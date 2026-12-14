@@ -1,0 +1,130 @@
+# 🦊 GitLab adapter
+
+The GitLab adapter is the Git host adapter of Harness-Scaffold for GitLab, on gitlab.com or a self-managed instance. It
+implements the Git host interface of
+[I-T03-01](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md) on the
+GitLab REST API, as [REQ-T03-03](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)
+states. Its code is in `src/hscaffold/adapter/git/gitlab/`, and its least-privilege token scopes are listed below, as
+[REQ-T08-05](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
+asks.
+
+## What the adapter does
+
+GitLab names its objects differently from GitHub, and the adapter hides the difference behind the interface:
+
+| Harness-Scaffold concept | GitLab object |
+| --- | --- |
+| Pull request | Merge request |
+| Automerge | Merge when the pipeline succeeds, set on the merge request |
+| Check of a pull request | Job of the latest pipeline of the merge request, branch or commit |
+| Branch protection | Protected branch, with the approval rules and push rules of the project |
+| Issue form | Markdown issue template, with no form fields |
+
+The adapter opens, reads and lists merge requests, applies labels, sets automerge, reads the jobs of the latest
+pipeline as checks, and reads and writes the protection of a branch. Pushes go through Git, and the branch deletions
+and the merges go through the REST API.
+
+It works with gitlab.com and with a self-managed instance: the same calls go to the address of the instance.
+
+## Configuration
+
+| Key | Value | Use |
+| --- | --- | --- |
+| `git.host` | `gitlab` | Selects this adapter. Proposed. |
+| `git.site` | The address of the instance, such as `https://gitlab.com` | Where the calls go. Proposed. |
+| `git.repository` | The project path, such as `group/name` | The project the calls act on. Proposed. |
+
+The REST calls go below the site, to its `/api/v4` path. A project is named by its path, percent-encoded in the
+address. The trailing slash of the site is ignored.
+
+## Credential
+
+The adapter reads the token `gitlab` of the credential store, which holds it in the operating system keyring
+([D19](../../specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md)).
+
+- Set it with `hscaffold credentials set gitlab`.
+- The environment variable `HSCAFFOLD_GITLAB_TOKEN` overrides the keyring when it is set.
+- The same token serves the GitLab project-management adapter of
+  [REQ-T04-04](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md),
+  so one token needs the scopes of both adapters.
+- The token is never written to a configuration file or to a log, and never appears in an answer or an error
+  ([REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+
+## Token scopes
+
+The adapter declares `NEEDED_SCOPES = ("api",)`. The scope `api` is the one GitLab scope that covers the write calls
+of the adapter: opening and merging merge requests, setting protected branches, and deleting branches. A token with
+`read_api` can read every feature below, but it cannot change any of them, so the engine cannot work with it.
+
+| Feature | Scope | Project role | Why |
+| --- | --- | --- | --- |
+| Pull requests (merge requests): open, read, list, merge | `api` | Developer | Opening, reading and merging the merge requests of the tickets. |
+| Labels: ensure, apply to a merge request | `api` | Developer | Labelling the merge requests, such as the automerge label. |
+| Automerge: merge when the pipeline succeeds | `api` | Developer | Setting `merge_when_pipeline_succeeds` on a merge request. |
+| Check status: jobs of the latest pipeline | `api` | Reporter | Reading the pipelines and jobs of a merge request, branch or commit. |
+| Branch protection: read | `api` | Maintainer | Reading the protected branch and the project's approval and push rules. |
+| Branch protection: set | `api` | Maintainer | Writing the protected branch. GitLab keeps this to maintainers. A protected branch is read, then changed in place with a `PATCH` of the force push rule, so its access levels and code owner approval are kept. An unprotected branch is protected with a `POST`. The protection is never deleted. |
+| Issues: create, milestones | `api` | Reporter | Creating issues and reading or closing milestones. |
+| Workflows: start a pipeline, follow it | `api` | Developer | Creating a pipeline and reading its status. |
+| Releases: create | `api` | Developer | Creating a release for a tag. |
+| Accounts: current account, find an account, approvals | `api` | Reporter | Reading the account of the token, other accounts and the approvals of a merge request. |
+
+The project role is the least role assumed for the feature, on the project named by `git.repository`. Read-only
+features need a role of Reporter or above. The roles are the engine's reading of GitLab's default permissions, and
+they are not yet confirmed against a recorded API.
+
+The scope list is checked against the adapter's declaration by a test, so a change to `NEEDED_SCOPES` changes this
+page.
+
+## What `hscaffold doctor` reports
+
+`hscaffold doctor` calls `check_access` once: it reads the account of the token and the scopes of the token from the
+GitLab API, and compares them with `NEEDED_SCOPES`. Its lines are in the Git host section, under the subject `gitlab`:
+
+- **OK:** `account <login>, every needed scope held`.
+- **WARN, missing:** `missing scopes: <names>`, a needed scope the token does not hold. The feature that needs it is
+  refused until the scope is added.
+- **INFO, in excess:** `scopes in excess: <names>`, a scope the token holds and the adapter does not need, reported so
+  that the person can remove it.
+- **INFO, not read:** `not read: <reason> <instead>`, when GitLab did not give the scopes. `doctor` guesses nothing.
+- **FAIL:** GitLab refused the token (401). The token itself is never printed.
+
+## Degradations
+
+A degradation is a result the adapter returns in place of the answer, when GitLab cannot give it or lacks the
+feature. The adapter makes no network call for a degradation that it always has. Each degradation below is reported
+with its reason and the step a person takes instead.
+
+| Operation | When it degrades | What a person does instead |
+| --- | --- | --- |
+| `check_access` | GitLab does not give the scopes of the token, because the token cannot read its own scopes. | Give the `gitlab` token the scope `api`, and check the scopes on GitLab. |
+| `delete_branch` | GitLab refuses to delete the branch. The branch is already gone, and that is not a degradation. | Delete the branch on GitLab by hand. |
+| `enable_automerge` | GitLab refuses to merge the merge request when its pipeline succeeds. | Merge the merge request by hand once its pipeline succeeds. |
+| `issue_form_files` | Always: GitLab issue templates are Markdown and have no form fields. The Markdown templates in `.gitlab/issue_templates/` stand in, and the fields of the form are lost. | Keep the Markdown templates, and check the fields by hand. |
+| `pipeline_files` | Always: the GitLab pipeline template is not shipped yet. | Write `.gitlab-ci.yml` by hand. |
+| `read_branch_protection` | The token may not read the protection, or GitLab refuses the read. A branch that is not protected is no degradation. | Read the protection in the project's settings on GitLab. |
+| `set_branch_protection` | GitLab does not set the required checks, the required approvals or the signed commits of a protected branch. The force push rule is set, and the branch's other settings are kept. | Set them in the project's merge request approvals and push rules on GitLab. |
+
+### Notes of `read_branch_protection`
+
+The protection the adapter returns carries the same fields as GitHub's: required checks, required approvals, force
+push and signed commits. Each field GitLab lacks is reported in the notes of the protection, and the person reads it
+there:
+
+- **Required checks:** GitLab names no required checks. When a pipeline must succeed before a merge, the note says the
+  whole pipeline must succeed instead. When no pipeline is required, the note says so.
+- **Required approvals:** when GitLab gives no approval rules for the project, the note says so. The approvals are
+  then read in the project's merge request settings.
+- **Signed commits:** when GitLab gives no push rule for the project, the note says so. The signed commits are then
+  read in the project's push rules on GitLab.
+- **Not protected:** a branch that is not protected gets a note that says it is not protected on GitLab.
+
+## Tests
+
+The contract tests replay a recorded GitLab API. The page is checked by
+`tests/contract/git/host/gitlab/test_documentation.py`, which fails when a scope of `NEEDED_SCOPES` or an operation of
+`DEGRADED_OPERATIONS` is missing from this page.
+
+## Open questions
+
+None for this page. The configuration keys and the project role of each feature are Proposed in the specifications.

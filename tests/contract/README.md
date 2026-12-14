@@ -378,7 +378,8 @@ recording instead, in the test folder that mirrors its package: `hscaffold.adapt
 builds the adapter on its recording, and its tests call the checks of the contract. `AdapterSuite` of
 [`suite.py`](suite.py) finds that `conftest.py`, and the generic `conftest.py` then leaves the adapter out, so that it
 never builds it without its recording and never reaches the real service. An adapter of another package, or one with
-no such folder, such as `NoToolAdapter`, stays in the generic suite.
+no such folder, such as `NoToolAdapter`, stays in the generic suite. The GitLab adapter, `hscaffold.adapter.git.gitlab.gitlab`,
+is an example: it runs in [`git/host/gitlab/`](git/host/gitlab/), against the recorded GitLab API of that folder.
 
 ## 🕸️ Code graph
 

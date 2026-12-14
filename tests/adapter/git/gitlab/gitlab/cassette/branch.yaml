@@ -1,0 +1,89 @@
+interactions:
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/repository/branches"
+    responses:
+      - status: 200
+        body:
+          - {name: develop, commit: {id: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
+          - {name: "feature/x", commit: {id: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
+  - method: DELETE
+    path: "/api/v4/projects/hscaffold%2Fdemo/repository/branches/fix%2Ftypo"
+    responses:
+      - status: 204
+  - method: DELETE
+    path: "/api/v4/projects/hscaffold%2Fdemo/repository/branches/gone"
+    responses:
+      - status: 404
+        body: {message: "404 Branch Not Found"}
+  - method: DELETE
+    path: "/api/v4/projects/hscaffold%2Fdemo/repository/branches/kept"
+    responses:
+      - status: 403
+        body: {message: "403 Forbidden"}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/protected_branches/develop"
+    responses:
+      - status: 200
+        body: {id: 1, name: develop, allow_force_push: false}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/protected_branches/open-branch"
+    responses:
+      - status: 404
+        body: {message: "404 Protected Branch Not Found"}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/protected_branches/locked"
+    responses:
+      - status: 403
+        body: {message: "403 Forbidden"}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo"
+    responses:
+      - status: 200
+        body: {id: 9, path_with_namespace: "hscaffold/demo", only_allow_merge_if_pipeline_succeeds: true}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/approval_rules"
+    responses:
+      - status: 200
+        body:
+          - {id: 1, name: All Members, approvals_required: 2}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/push_rule"
+    responses:
+      - status: 200
+        body: {id: 1, reject_unsigned_commits: true}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/protected_branches/release"
+    responses:
+      - status: 404
+        body: {message: "404 Protected Branch Not Found"}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/protected_branches/guarded"
+    responses:
+      - status: 200
+        body:
+          id: 3
+          name: guarded
+          allow_force_push: true
+          push_access_levels: [{access_level: 40}]
+          merge_access_levels: [{access_level: 40}]
+          code_owner_approval_required: true
+  - method: PATCH
+    path: "/api/v4/projects/hscaffold%2Fdemo/protected_branches/guarded"
+    responses:
+      - status: 200
+        body: {id: 3, name: guarded, allow_force_push: false}
+  - method: GET
+    path: "/api/v4/projects/hscaffold%2Fdemo/protected_branches/broken"
+    responses:
+      - status: 200
+        body: {id: 4, name: broken, allow_force_push: false}
+  - method: PATCH
+    path: "/api/v4/projects/hscaffold%2Fdemo/protected_branches/broken"
+    responses:
+      - status: 500
+        body: {message: "500 Internal Server Error"}
+  - method: POST
+    path: "/api/v4/projects/hscaffold%2Fdemo/protected_branches"
+    responses:
+      - status: 201
+        body: {id: 2, name: release, allow_force_push: false}

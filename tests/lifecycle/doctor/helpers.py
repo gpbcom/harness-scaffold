@@ -86,7 +86,7 @@ def held_resolver(site: Path) -> HostResolver:
     sys.modules[module.__name__] = module
     ThrowAwayPackage(site, "held-git-host").declare(
         RegistryKind.GIT_HOST.group, "github", "doctor_held_git_host:Host"
-    ).install()
+    ).declare(RegistryKind.GIT_HOST.group, "gitlab", "hscaffold.adapter.git.gitlab.gitlab:GitLabAdapter").install()
     return HostResolver(Registry(contracts=[GitHostAdapter.CONTRACT], scanner=EntryPointScanner(paths=[str(site)])))
 
 

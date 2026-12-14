@@ -10,8 +10,8 @@ and filled from P9 of the [roadmap](../specs/00-vision/roadmap/README.md) on. Th
 adapters that exist already.
 
 > [!NOTE]
-> **Status:** the GitHub adapter is documented. The other adapters, the engine's architecture and the guides for pack
-> and adapter authors come with their phases of the roadmap.
+> **Status:** the GitHub and GitLab adapters are documented. The other adapters, the engine's architecture and the guides
+> for pack and adapter authors come with their phases of the roadmap.
 
 ## 📑 Table of contents
 
@@ -72,10 +72,12 @@ docs/technical/
 ├── README.md          # this page
 ├── index.md           # the entry point of the technical documentation
 └── adapters/
-    └── github.md      # the GitHub adapter and its least-privilege token scopes
+    ├── github.md      # the GitHub adapter and its least-privilege token scopes
+    └── gitlab.md      # the GitLab adapter, its token scopes and its degradations
 ```
 
 ## 📄 Pages
 
 - [index.md](index.md): the entry point of the technical documentation.
 - [adapters/github.md](adapters/github.md): the GitHub adapter and its least-privilege token scopes.
+- [adapters/gitlab.md](adapters/gitlab.md): the GitLab adapter, its least-privilege token scopes and its degradations.

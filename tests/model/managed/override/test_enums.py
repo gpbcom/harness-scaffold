@@ -20,6 +20,7 @@ class TestEnums:
     def test_the_modes_have_their_values(self) -> None:
         assert OverrideMode.EXTEND.value == "extend"
         assert OverrideMode.REPLACE.value == "replace"
+        assert OverrideMode.THREE_WAY.value == "three-way"
 
     def test_the_formats_are_sorted_by_name(self) -> None:
         names: List[str] = [member.name for member in OverrideFormat]
@@ -29,7 +30,7 @@ class TestEnums:
     def test_the_modes_are_sorted_by_name(self) -> None:
         names: List[str] = [member.name for member in OverrideMode]
         assert names == sorted(names)
-        assert len(names) == 2
+        assert len(names) == 3
 
     @pytest.mark.parametrize("enum", [OverrideFormat, OverrideMode])
     def test_every_value_is_kebab_case(self, enum: Type[StrEnum]) -> None:
@@ -50,6 +51,7 @@ class TestEnums:
     def test_a_member_is_built_from_its_value(self) -> None:
         assert OverrideMode("extend") is OverrideMode.EXTEND
         assert OverrideFormat("yaml") is OverrideFormat.YAML
+        assert OverrideMode("three-way") is OverrideMode.THREE_WAY
 
     def test_an_unknown_value_is_refused(self) -> None:
         with pytest.raises(ValueError, match="merge"):

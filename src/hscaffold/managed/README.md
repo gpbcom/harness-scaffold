@@ -32,6 +32,9 @@
 > T4.16 adds the scan of skills and hooks before they are written: `SafetyScan` looks for commands, network access and
 > secrets, `ScanPatternFile` reads its catalogue, `ScanReview` asks the person about each finding, and `ScanQuestionView`
 > prints it. `Generation` runs the review before it writes a batch. Their refusals are the `SEScanPatternFileError` family.
+> T3.29 adds the three-way merge of an overridden file: `ThreeWayMerge` merges the team's override and the engine's new
+> render over the engine's previous render, the base, kept by `MergeBaseFolder` in `.hscaffold/bases/`. An overlap is
+> never hidden. Their refusals are the `SEMergeError` family.
 > The models the folder reads are in [`model/managed/`](../model/managed/README.md).
 
 ## 📑 Table of contents
@@ -61,6 +64,8 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 | [`scan/`](scan/) | `SafetyScan`, `ScanPatternFile`, `ScanQuestionView`, `ScanReview` | Scans the skills and hooks for commands, network access and secrets before they are written, and asks the person about each finding |
 | [`pack/claim/`](pack/claim/) | `PackClaim` | Checks a batch of several language packs before `Generation` writes it: overlapping folders, clashing paths and files outside their pack's folders |
 | [`override/`](override/) | `OverrideFolder`, `OverrideMerge` | Reads the project's overrides folder and merges each override into the text rendered for its target |
+| [`three/way/merge/`](three/way/merge/) | `ThreeWayMerge` | Merges the team's override and the engine's new render over the previous render, line by line, and lists each overlap, in memory |
+| [`three/way/merge/base/`](three/way/merge/base/) | `MergeBaseFolder` | Reads and writes the base of each overridden file in `.hscaffold/bases/`, refusing any path that leaves that folder |
 | [`drift/`](drift/) | `DriftCheck`, `DriftReportPrinter` | Compares each managed file with its hash in the manifest, and writes nothing, then prints `No drift.` or each drifted, missing or unreadable file with its reason and fix |
 | [`settings/`](settings/) | `SettingsFile` | Reads, upgrades key by key, uninstalls and checks a JSON settings file, with the harness's part hashed and the team's keys never touched |
 | [`settings/merge/`](settings/merge/) | `SettingsMerge` | Merges, removes and compares the harness's part of a settings document in memory, and writes nothing |
@@ -81,6 +86,8 @@ beside [`config/`](../config/README.md), and delivers the following specificatio
 | Managed files plus overrides, the decision behind the folder | [D15](../../../docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md) |
 | The layout of the template and override folders | [I-T07-01](../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
 | Overrides merged at every generation, never lost | [REQ-T07-03](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md) |
+| An overridden managed file is merged three ways, and an overlap is never resolved silently | [BR-F3-10](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md) |
+| The three-way merge of an overridden managed file | [REQ-T07-07](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md) |
 | An override is never overwritten | [BR-F3-02](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md) |
 | Customise a managed file through an override | [UC-F3-02](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md) |
 | The drift check: a managed file edited by hand is reported, never overwritten silently | [REQ-T07-04](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md) |
@@ -379,6 +386,59 @@ flowchart TD
 
 The same inputs give the same bytes, and the merge never reads the disk outside the overrides folder.
 
+### 🔀 Merging an overridden file three ways
+
+An override that starts with the three-way header is the team's whole file, and it is merged against the engine's
+previous render, the base, when the engine's template changed too. The merge is a pure function of four texts: it reads
+and writes no file.
+
+```mermaid
+flowchart TD
+    header{first line is the three-way header?} -->|no| replace[OverrideMerge: replace, as before]
+    header -->|yes| base[MergeBaseFolder.read: the base of the target]
+    base -->|no base| replace
+    base --> merge[ThreeWayMerge.merge: base, team and engine, line by line]
+    merge --> regions{each region of change}
+    regions -->|only one side changed| kept[the changed side's lines are kept]
+    regions -->|both sides changed, the same| kept
+    regions -->|both sides changed, differently| overlap[overlap: both versions listed]
+    overlap --> choice{the person's choice}
+    choice -->|team| team[the team's lines]
+    choice -->|engine| engine[the engine's lines]
+    kept --> resolved[ThreeWayMerge.resolve: the text to write]
+    team --> resolved
+    engine --> resolved
+```
+
+1. **Read the base.** [`MergeBaseFolder.read`](three/way/merge/base/folder.py) returns the engine's previous render of
+   the target, kept in `.hscaffold/bases/<path>` (the path of the target, relative to the scope root, with `/`). It
+   returns `None` when no base exists, and refuses a path that is absolute, holds a `..` segment or resolves outside the
+   bases folder with `SEMergeBaseUnreadable`. A base that is not UTF-8 is refused the same way. The base's byte order
+   mark is removed on read. [`MergeBaseFolder.save`](three/way/merge/base/folder.py) writes a base and never touches the
+   overrides folder. It is called only by [`UpgradeMerge.save_missing_bases`](../module/lifecycle/upgrade/merge/merge.py),
+   once, when a three-way override has no base, at a confirmed upgrade write. An existing base is never rewritten.
+2. **Read the override.** The override is recognised by its first line, the three-way header of its type:
+   `<!-- hscaffold-override: three-way -->` in Markdown, HTML and XML, `// hscaffold-override: three-way` in JSON,
+   JavaScript and TypeScript, and `# hscaffold-override: three-way` otherwise. The header is recognised in
+   [`OverrideMerge.parse`](override/merge/merge.py), which keeps the rest of the file as the team's text. A file without
+   the header is a replace or extend override, as before.
+3. **Merge line by line.** [`ThreeWayMerge.merge`](three/way/merge/merge.py) normalises the line ends of the three
+   texts, compares the base with each side, and groups the regions that overlap or touch. A region changed by one side
+   only keeps that side's change. A region changed by both sides the same way is kept once. A region changed by both
+   sides differently is an **overlap**, a hunk of kind `OVERLAP` that holds the team's lines and the engine's lines side
+   by side.
+4. **Never resolve an overlap silently.** An overlap is listed in the merge, and it is never hidden by the code.
+   [`ThreeWayMerge.resolve`](three/way/merge/merge.py) applies the choice that the person gave for each overlap, in
+   order, and rejects more choices than overlaps with `SEMergeChoicesInvalid`. When no choice is given, the team's lines
+   stay in place and the overlap remains in the merge report, so that it is shown to the person and never lost.
+5. **Write nothing on the override.** The override file is never rewritten by the merge: the merged text is what is
+   written for the managed file, and the override keeps its content and its header for the next generation.
+
+> [!IMPORTANT]
+> `hscaffold upgrade` runs the three-way merge through [`UpgradeMerge`](../module/lifecycle/upgrade/merge/merge.py).
+> The generation is not merged: [`OverrideMerge`](override/merge/merge.py), in `Generation` and init, still writes a
+> three-way override as a replace, as before.
+
 ### 🩺 Checking for drift
 
 ```mermaid
@@ -514,6 +574,10 @@ The refusals of the folder come in seven families, all derived from `SEError`, s
   refusals of several packs: `SEGenerationPackFolderClash` and `SEGenerationPackClash`, both exit code `2` (usage), and
   `SEGenerationPackOutsideFolders`, exit code `1`.
 
+- [`SEMergeError`](three/way/merge/exception/merge_errors.py) covers the three-way merge: `SEMergeBaseUnreadable` (a base
+  that leaves its folder, cannot be read or is not UTF-8), `SEMergeBaseUnwritable` (a base that leaves its folder or
+  cannot be written) and `SEMergeChoicesInvalid` (more choices than overlaps).
+
 - [`SEScanPatternFileError`](scan/exception/scan_pattern_file_errors.py) covers the scan catalogue:
   `SEScanPatternFileUnparsable` (not a valid catalogue) and `SEScanPatternFileUnreadable` (missing, a folder, unreadable
   or not UTF-8).
@@ -526,7 +590,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
 The largest hub is `ScanReview`, which asks about each finding of the scan before a batch is written, and `SafetyScan`,
 `ScanPatternFile` and `ScanQuestionView` form its community. `OverrideMerge` comes next, as it merges each override into
-its target. `Generation` follows: it calls `ManifestFile` to read and save the manifest, and `ContentDigest` to hash each file. The review runs in `Generation` before the write. `ManifestFile` to read and save the manifest, and `ContentDigest` to hash each file. `ManifestFile` is the only reader and
+its target. `Generation` follows: it calls `ManifestFile` to read and save the manifest, and `ContentDigest` to hash each file. The review runs in `Generation` before the write. `ManifestFile` is the only reader and
 writer of `manifest.json`. `TemplateRenderer` reads through `TextFile`, the only reader and writer of text. `DriftCheck`
 hashes the files of the manifest with the same `ContentDigest`, so a drift check and a generation agree on every digest.
 `SettingsFile` comes second in the graph: it calls `SettingsMerge` to merge and remove the harness's keys, `TextFile` to read
@@ -604,6 +668,17 @@ src/hscaffold/managed/
 ├── text/                                # The reading and the writing of text files
 │   ├── __init__.py                      # Makes the package importable
 │   └── file.py                          # TextFile: read, normalise and write UTF-8 text
+├── three/
+│   └── way/
+│       └── merge/                       # The three-way merge of an overridden file, and its base
+│           ├── __init__.py              # Makes the package importable
+│           ├── merge.py                 # ThreeWayMerge: merge the team's, the engine's and the base texts line by line
+│           ├── base/                    # The base of each overridden file
+│           │   ├── __init__.py          # Makes the package importable
+│           │   └── folder.py            # MergeBaseFolder: read and write .hscaffold/bases/, inside the folder only
+│           └── exception/               # The three-way merge error family
+│               ├── __init__.py          # Re-exports the errors through a sorted __all__
+│               └── merge_errors.py      # SEMergeError and its three refusals
 └── tool/
     └── folder/                          # The files of an AI tool's folders that nothing manages
         ├── __init__.py                  # Makes the package importable

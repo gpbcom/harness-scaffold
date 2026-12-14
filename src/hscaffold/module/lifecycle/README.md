@@ -12,13 +12,15 @@
 <p align="center">
   <b>The lifecycle</b> of an installed harness: <b>upgrade</b> the engine and its managed files, <b>diagnose</b> the
   installation with <code>doctor</code>, and <b>uninstall</b> it from one scope, without ever touching a file it did not
-  write. Every write is previewed first, and a file edited by hand is never overwritten silently.
+  write. Every write is previewed first, and a file edited by hand is never overwritten silently, nor is a team's
+  override lost in a three-way merge.
 </p>
 
 > [!NOTE]
 > **Status:** the flows of the lifecycle exist and are covered by their tests, built by the ticket that fills this
-> folder (`T1.10`). The commands that call them are wired in the command layer. What comes next: the rest of the
-> engine's roadmap, in the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
+> folder (`T1.10`), with the three-way merge at upgrade built by `T3.29`. The commands that call them are wired in the
+> command layer. What comes next: the rest of the engine's roadmap, in the
+> [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -48,11 +50,12 @@ person chose, the console and the logger, the constants they all use (`harness.y
 scopes), and the steps they repeated: loading `harness.yaml` (refused with an `SELifecycleConfigRefused`), reading the
 manifest of a scope (refused with an `SELifecycleManifestUnreadable`), and naming a new backup folder. Each flow keeps
 its own public method, `upgrade()`, `uninstall()` or `doctor()`, which its command calls. The screens it prints,
-`PreviewScreen` and `DiagnosticPrinter`, are `TerminalView`s of the terminal kit, each with one `display()`.
+`PreviewScreen`, `MergeScreen` and `DiagnosticPrinter`, are `TerminalView`s of the terminal kit, each with one `display()`.
 
 | Delivers | Specification |
 | --- | --- |
 | Upgrade the engine and its managed files, after a preview | [UC-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) |
+| Merge an overridden managed file three ways, instead of overwriting it | [BR-F3-10](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md), [REQ-T07-07](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md) |
 | Diagnose an installation, and write nothing | [UC-F3-05](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 | Show every change before it is written | [REQ-T07-06](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md) |
@@ -63,9 +66,20 @@ its own public method, `upgrade()`, `uninstall()` or `doctor()`, which its comma
 - **Nothing is written without a preview.** An upgrade lists what it will add, change, remove or leave alone, then asks
   (or waits for `--yes`). The preview is the screen of [S-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md)
   and follows [BR-F3-07](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md).
+  Nothing is written without the person's approval either ([BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)).
 - **A hand-edited file is never overwritten silently.** A managed file whose content no longer matches the manifest is
   reported as drifted. It is replaced only when the person confirms that file, and a copy of it is saved first in the
   backups folder. This is [BR-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md).
+- **An override that opts in is merged three ways.** An override that carries the `hscaffold-override: three-way`
+  header is not replaced whole by the engine's render. The upgrade merges the two: the base the engine last wrote, the
+  team's override and the engine's new render ([BR-F3-10](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md),
+  [REQ-T07-07](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md)).
+  A change of the engine that does not touch the team's lines is kept. Where both sides changed the same lines, the
+  person chooses, and the team's text is recommended. A replace or extend override still wins whole, as before.
+- **When in doubt, the engine asks.** Where the engine cannot tell whether a change is safe to apply, it keeps today's
+  behaviour and asks the person ([D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+  With `--yes`, the team's text is kept at every overlap, the file is named, and the upgrade exits with `1`. Without a
+  terminal, nothing is written and the unmerged changes are listed.
 - **Uninstall removes only what the manifest lists.** A file the engine did not write stays, even inside the scope. A
   file edited by hand is kept unless the person confirms its removal, and the overrides folder is kept unless asked
   for ([BR-F3-06](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-06-uninstall-removes-only-the-files-of-the-manifest.md)).
@@ -81,14 +95,20 @@ its own public method, `upgrade()`, `uninstall()` or `doctor()`, which its comma
 ```mermaid
 flowchart TD
     cmd[Upgrade command] --> cfg[HarnessConfigFile]
-    cfg --> render[ScopeRender]
-    render --> toolset[Toolset]
+    cfg --> render[ScopeRender.render]
+    cfg --> raw[ScopeRender.render_raw]
     render --> diff[UpgradeDiff]
+    raw --> merge[UpgradeMerge]
+    merge --> offer{Already taken on disk?}
+    offer -- yes, no overlap --> diff
+    offer -- no, offered --> screen[MergeScreen: Merged three ways]
     diff --> preview[PreviewScreen]
-    preview --> ask{Confirmed?}
-    ask -- no --> stop[Nothing written]
-    ask -- yes --> backup[BackupFolder]
-    backup --> write[Write and remove managed files]
+    preview --> screen
+    screen --> ask{Confirmed?}
+    ask -- no, or no terminal --> stop[Nothing written, unmerged changes listed]
+    ask -- yes --> questions[Per file, then per overlap: team recommended]
+    questions --> backup[BackupFolder]
+    backup --> write[Write, remove and save the base]
     write --> manifest[(Manifest)]
 ```
 
@@ -97,30 +117,46 @@ The upgrade flow, in the order it runs:
 1. **Read the configuration.** [`Upgrade`](upgrade/upgrade.py) loads `harness.yaml` through `HarnessConfigFile`, with
    `LifecycleFlow._load_config`. A missing or invalid file stops the flow with an `SELifecycleConfigRefused`.
 2. **Render the scope.** [`ScopeRender`](upgrade/scope_render.py) renders every managed file of the scope from its
-   templates, and merges the overrides of `.hscaffold/overrides/` on top. The adapters come from
-   [`Toolset`](toolset/toolset.py), which loads each AI tool adapter through the registry and refuses a class that is no
-   adapter (`SELifecycleAdapterInvalid`). A template is found where its adapter keeps it: through the adapter's own
-   `templates()` when it has one, through the `templates.yaml` of its templates folder, or as the file of its folder
-   named by the template id. `ScopeRender._known` lists the templates whose file exists, the adapter's own first, and
-   the renderer refuses an id that no listed template holds. Before this change only the file named by the template id
-   was looked for, so an adapter that keeps its templates under other names could not render its files. Nothing is
-   written by the render. Like `init`, it places the rules of the project and of its chosen language packs in the
-   instruction file of each chosen tool before the overrides merge, at the project scope only, through
-   [`RuleRender`](../rule/render/render.py). The bytes match those that `init` writes, as
-   [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)
+   templates, and merges the overrides of `.hscaffold/overrides/` on top with `render`. `render_raw` renders the same
+   files before any override is merged, and returns the text of each one by path: it is the new render that the
+   three-way merge needs. The adapters come from [`Toolset`](toolset/toolset.py), which loads each AI tool adapter
+   through the registry and refuses a class that is no adapter (`SELifecycleAdapterInvalid`). A template is found where
+   its adapter keeps it: through the adapter's own `templates()` when it has one, through the `templates.yaml` of its
+   templates folder, or as the file of its folder named by the template id. Nothing is written by the render. At the
+   project scope only, the rules of the project and of its chosen language packs are placed in the instruction file of
+   each chosen tool before the overrides merge, through [`RuleRender`](../rule/render/render.py). The bytes match those
+   that `init` writes, as [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)
    and [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
    require.
 3. **Diff against the disk and the manifest.** [`UpgradeDiff`](upgrade/diff.py) compares the render with the
    files on disk and with the manifest, and classifies each path (see the table below). It only reads.
-4. **Preview.** [`PreviewScreen`](preview/screen.py), built with the name of the command, prints the header,
-   the pending changes, the orphans and the drifted files through the terminal console, in `display(preview)`.
-5. **Confirm.** The person answers the question, or `--yes` answers it. A file edited by hand is asked about on its own,
-   and `--yes` skips every such file.
-6. **Back up.** [`BackupFolder`](backup/folder.py) copies each hand-edited file, byte for byte, under
+4. **Merge the overrides three ways.** [`UpgradeMerge`](upgrade/merge/merge.py) takes each overridden managed file, reads
+   its base (the raw render saved by `UpgradeMerge.save_missing_bases` at the first confirmed write, never rewritten
+   after), and merges the team's override with the new raw render through `ThreeWayMerge`. Only an override whose mode
+   is three-way is merged, and a plain override is never merged. A file whose base already equals the new render has
+   nothing to merge, and a file edited by hand (`drifted`) is skipped. A merge that only applies the engine's change
+   and has no overlap is taken without a question when its resolution is already on disk, and otherwise offered like
+   any other merge. Every offered merge, overlap or not, is asked about in the confirmation (`MERGE_QUESTION`).
+5. **Preview.** [`PreviewScreen`](preview/screen.py), built with the name of the command, prints the header, the pending
+   changes, the orphans and the drifted files through the terminal console, in `display(preview)`. Then
+   [`MergeScreen`](preview/merge.py) prints the **Merged three ways** block, in `display(offered)`: each engine change
+   kept with the team's text, each overlap with both sides (the team's text first), and each engine change a declined
+   merge leaves out.
+6. **Confirm, per file, then per overlap.** Without `--yes`, the person is asked first about each drifted file, then
+   about the merged files, one question per file, and then about each overlap of a file, with `team` recommended. The
+   last question is whether to write the changes. `--yes` skips every question: the team's text is kept at each overlap,
+   the file is named, and the exit code is `1`.
+7. **Back up.** [`BackupFolder`](backup/folder.py) copies each hand-edited file, byte for byte, under
    `.hscaffold/backups/<UTC stamp>/` before it is replaced or removed. The backup is created only when there is
    something to copy.
-7. **Write.** The added and changed files are written, the removed files are deleted, the orphans are left alone, and the manifest is
-   updated. Each step logs paths and counts, never a file's content.
+8. **Write.** The added and changed files are written, the merged files are written with the resolved text, the removed
+   files are deleted, the orphans are left alone, and the manifest is updated. The base of each three-way override that
+   has none is recorded with the first confirmed write, never before. Each step logs paths and counts, never a file's
+   content.
+
+A declined write, and a run without a terminal, write nothing: the unmerged changes are listed by the **Merged three
+ways** block (and by each declined merge), and the flow ends with a message that says so. A plain override, one that is
+not three-way, is never merged and behaves as before: it is kept, and the engine's change to it is not applied.
 
 ### The kinds of change
 
@@ -180,7 +216,8 @@ Every error of this module is an `SELifecycleError`, and its `EXIT_CODE` is the 
 | `SELifecycleScopeMissing` | An uninstall is asked for without `--scope` | `USAGE` (2) |
 
 The errors are grouped in [`exception/lifecycle_errors.py`](exception/lifecycle_errors.py). The doctor does not raise
-them: it reports them as failures and its exit code is `SUCCESS` (0) only for a healthy installation.
+them: it reports them as failures and its exit code is `SUCCESS` (0) only for a healthy installation. The upgrade exits
+with `FAILURE` (1) when it kept the team's text at an overlap under `--yes`, or when a drifted file was skipped.
 
 ## 🕸️ Code graph
 
@@ -188,8 +225,8 @@ them: it reports them as failures and its exit code is `SUCCESS` (0) only for a 
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `Uninstall` (18 edges), `Upgrade`
-(15), `Toolset` (13), `Doctor` (12) and `SELifecycleError` (9). The [graph report](.graphify/GRAPH_REPORT.md) lists its
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are `Upgrade` (20 edges), `Uninstall`
+(18), `Doctor` (14), `Toolset` (13) and `LifecycleFlow` (12). The [graph report](.graphify/GRAPH_REPORT.md) lists its
 communities.
 
 ```bash
@@ -203,16 +240,19 @@ lifecycle/
 ├── README.md                   # This page
 ├── lifecycle.py                # LifecycleFlow: the base of the three flows, with what they share
 ├── upgrade/                    # The upgrade flow, the diff of changes and the render of a scope
-│   ├── upgrade.py              # Upgrade: preview, confirm, back up, write
+│   ├── upgrade.py              # Upgrade: preview, merge, confirm, back up, write
 │   ├── diff.py                 # UpgradeDiff: classifies every path
-│   └── scope_render.py         # ScopeRender: renders a scope, overrides merged, templates found where each adapter keeps them
+│   ├── scope_render.py         # ScopeRender: renders a scope, raw or with overrides merged
+│   └── merge/
+│       └── merge.py            # UpgradeMerge: merges each three-way override with its base and the new render
+├── preview/
+│   ├── screen.py               # PreviewScreen: the preview of a change
+│   └── merge.py                # MergeScreen: the "Merged three ways" block and its overlaps
 ├── uninstall/
 │   └── uninstall.py            # Uninstall: one scope, manifest files only
 ├── doctor/                     # The doctor run and its report
 │   ├── doctor.py               # Doctor: diagnoses, writes nothing
 │   └── diagnostic.py           # DiagnosticPrinter: the doctor report
-├── preview/
-│   └── screen.py               # PreviewScreen: the preview of a change
 ├── toolset/
 │   └── toolset.py              # Toolset: the AI tool adapters of the config
 ├── backup/
@@ -232,8 +272,8 @@ from hscaffold.module.lifecycle.upgrade.upgrade import Upgrade
 exit_code = Upgrade(roots, engine_version, dry_run=True).upgrade()
 ```
 
-`dry_run=True` shows the preview and writes nothing. `assume_yes=True` writes without asking, and keeps every file
-edited by hand.
+`dry_run=True` shows the preview and the merges, and writes nothing. `assume_yes=True` writes without asking: it keeps
+every file edited by hand, and keeps the team's text at each overlap, naming the file and exiting with `1`.
 
 ## ✅ Testing
 
@@ -247,6 +287,7 @@ uv run --package hscaffold pytest tests/lifecycle -n 2
   and business rules of the lifecycle.
 - [t07-templates-and-managed-files](../../../../docs/specs/03-technical/t07-templates-and-managed-files/README.md): the
   templates and the managed files that the upgrade writes.
-- [Roadmap](../../../../docs/specs/00-vision/roadmap/README.md): the ticket `T1.10` that builds this module.
+- [Roadmap](../../../../docs/specs/00-vision/roadmap/README.md): the ticket `T1.10` that builds this module, and `T3.29`
+  that adds the three-way merge at upgrade.
 
 <p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, the generic engine of the harness of SimpleERP · Apache-2.0</sub></p>

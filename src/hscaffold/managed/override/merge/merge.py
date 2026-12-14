@@ -22,6 +22,7 @@ class OverrideMerge:
 
     Attributes:
         HEADER_TEXT (ClassVar[str]): The text of the header that makes an override extend its target.
+        THREE_WAY_TEXT (ClassVar[str]): The text of the header that makes an override merge three ways.
         JSON_SUFFIXES (ClassVar[FrozenSet[str]]): The suffixes of the JSON targets.
         YAML_SUFFIXES (ClassVar[FrozenSet[str]]): The suffixes of the YAML targets.
         MARKUP_SUFFIXES (ClassVar[FrozenSet[str]]): The suffixes whose comments are written ``<!-- -->``.
@@ -34,6 +35,7 @@ class OverrideMerge:
     """
 
     HEADER_TEXT: ClassVar[str] = "hscaffold-override: extend"
+    THREE_WAY_TEXT: ClassVar[str] = "hscaffold-override: three-way"
     JSON_SUFFIXES: ClassVar[FrozenSet[str]] = frozenset({".json"})
     YAML_SUFFIXES: ClassVar[FrozenSet[str]] = frozenset({".yaml", ".yml"})
     MARKUP_SUFFIXES: ClassVar[FrozenSet[str]] = frozenset({".md", ".markdown", ".html", ".xml"})
@@ -205,6 +207,24 @@ class OverrideMerge:
         separator = "\n" if generated and not generated.endswith("\n") else ""
         return generated + separator + override.content
 
+    def _comment(self, path: str, text: str) -> str:
+        """Wrap a header text in the comment of a target's type.
+
+        Args:
+            path (str): The target path.
+            text (str): The header text.
+
+        Returns:
+            str: The header, with no line end.
+        """
+        suffix = self._suffix(path)
+        self.logger.debug("Choosing the header of a target with the suffix %r.", suffix)
+        if suffix in self.MARKUP_SUFFIXES:
+            return f"<!-- {text} -->"
+        if suffix in self.SLASH_SUFFIXES:
+            return f"// {text}"
+        return f"# {text}"
+
     def _replace(self, override: Override, target: OverrideFormat) -> str:
         """Replace a target, checking structured content first.
 
@@ -254,13 +274,18 @@ class OverrideMerge:
         Returns:
             str: The header, with no line end.
         """
-        suffix = self._suffix(path)
-        self.logger.debug("Choosing the header of a target with the suffix %r.", suffix)
-        if suffix in self.MARKUP_SUFFIXES:
-            return f"<!-- {self.HEADER_TEXT} -->"
-        if suffix in self.SLASH_SUFFIXES:
-            return f"// {self.HEADER_TEXT}"
-        return f"# {self.HEADER_TEXT}"
+        return self._comment(path, self.HEADER_TEXT)
+
+    def three_way_header(self, path: str) -> str:
+        """Return the three-way header line of a target's type.
+
+        Args:
+            path (str): The target path.
+
+        Returns:
+            str: The header, with no line end.
+        """
+        return self._comment(path, self.THREE_WAY_TEXT)
 
     def parse(self, path: str, text: str) -> Override:
         """Turn the text of an override file into an override.
@@ -270,7 +295,7 @@ class OverrideMerge:
             text (str): The text of the override file.
 
         Returns:
-            Override: An extend override when the first line is the header, a replace one otherwise.
+            Override: An extend or three-way override when the first line is its header, a replace one otherwise.
 
         Raises:
             SEOverrideInvalid: If the override is not valid.
@@ -282,6 +307,9 @@ class OverrideMerge:
             if first.rstrip() == self.header(path):
                 self.logger.debug("The override of %s extends its target.", path)
                 return Override(path=path, mode=OverrideMode.EXTEND, content=rest if separator else "")
+            if first.rstrip() == self.three_way_header(path):
+                self.logger.debug("The override of %s is merged three ways.", path)
+                return Override(path=path, mode=OverrideMode.THREE_WAY, content=rest if separator else "")
             self.logger.debug("The override of %s replaces its target.", path)
             return Override(path=path, mode=OverrideMode.REPLACE, content=normalised)
         except SEInvalidOverrideException as error:
@@ -306,7 +334,7 @@ class OverrideMerge:
         target = self.target_format(override.path)
         self.logger.debug("Merging the override of %s as %s.", override.path, target.value)
         match override.mode:
-            case OverrideMode.REPLACE:
+            case OverrideMode.REPLACE | OverrideMode.THREE_WAY:
                 return self._replace(override, target)
             case OverrideMode.EXTEND:
                 match target:

@@ -26,7 +26,9 @@
 > one language pack owns in a generation, with its three exceptions. T4.16 adds the safety scan models in
 > [`safety/scan/`](safety/scan/): the enums `SafetyScanKind` and `SafetyScanAnswer`, `SafetyScanFinding`,
 > `SafetyScanPattern` and `SafetyScanQuestion`, with their exceptions. The scan itself is run by the tickets that use
-> these models.
+> these models. T3.29 adds the three-way merge models `FileMerge` and `MergeHunk`, the enums `MergeHunkKind` and
+> `OverlapChoice`, the override mode `OverrideMode.THREE_WAY`, and their exceptions. The merge itself is run by the
+> tickets that use these models.
 
 ## 📑 Table of contents
 
@@ -51,14 +53,15 @@ drift. This folder holds the models that describe it, one entity or one operatio
 | [`file/`](file/) | `ManagedFile` | One file the tool generates in a scope: its path, tool, kind, template and override |
 | [`manifest/`](manifest/) | `Manifest`, `ManifestEntry` | The managed files of one scope, with the engine version and the manifest version, and in [`entry/`](manifest/entry/) each managed file with the `sha256:` hash of its content |
 | [`override/`](override/) | `Override`, `OverrideReport` | One override of a generated file, and the outcome of merging the overrides of one generation |
+| [`merge/`](merge/) | `FileMerge`, `MergeHunk` | The three-way merge of one overridden managed file, with its base, team and engine texts, and in [`hunk/`](merge/hunk/) each hunk of the merge |
 | [`drift/`](drift/) | `DriftFinding`, `DriftReport` | One managed file that failed the drift check, with its path, its state and the system's reason, and the verdict of one drift check of one scope, with its findings sorted by path |
 | [`pack/ownership/`](pack/ownership/) | `PackOwnership` | The folders one language pack owns in a generation, relative to the root, defaulting to `.` (the whole root), and whether it owns a path or overlaps another pack |
 | [`safety/scan/`](safety/scan/) | `SafetyScanFinding`, `SafetyScanPattern`, `SafetyScanQuestion` | One thing that looks fishy in a skill or a hook, one line pattern of the catalogue, and the question asked about a finding, with its options and the recommended one first |
 
 The enum of the folder, `ManagedFileKind`, is in [`enums.py`](enums.py), and the enums of the overrides,
 `OverrideFormat` and `OverrideMode`, are in [`override/enums.py`](override/enums.py). The state of a drift finding,
-`DriftState`, is in [`drift/finding/enums.py`](drift/finding/enums.py). The models deliver the following
-specifications:
+`DriftState`, is in [`drift/finding/enums.py`](drift/finding/enums.py). The enums of the merge, `MergeHunkKind` and
+`OverlapChoice`, are in [`merge/enums.py`](merge/enums.py). The models deliver the following specifications:
 
 | Delivers | Specification |
 | --- | --- |
@@ -70,6 +73,8 @@ specifications:
 | Overrides merged at every generation | [REQ-T07-03](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md) |
 | An override is never overwritten | [BR-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md) |
 | The override file of a project | [E-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-02-override.md) |
+| An overridden managed file is merged three ways, and its hunks are kept or flagged | [BR-F3-10](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md) |
+| The three-way merge of an overridden managed file | [REQ-T07-07](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md) |
 | The drift check of the managed files, its findings and its exit code | [REQ-T07-04](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md) |
 | The hand-edited managed files of a project, found by the check | [UC-F3-04](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md) |
 | A hand-edited managed file fails the check and is never overwritten silently | [BR-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md) |
@@ -93,7 +98,7 @@ specifications:
 - **A template with no id or no version is refused.** Both are needed to name a template in the manifest, so an empty
   one never reaches a file.
 - **An override stays inside its folder.** The `Override` path is relative to the scope root, with no leading slash,
-  no drive letter and no `..` segment, and its mode is `replace` by default or `extend`.
+  no drive letter and no `..` segment, and its mode is `replace` by default, `extend` or `three-way`.
 - **A report never contradicts itself.** `OverrideReport` refuses an applied path that is not merged and a skipped path
   that is merged, so a skipped file is never written by mistake.
 - **The text is kept byte for byte.** A rendered file is written as the template produced it, so the drift check
@@ -103,6 +108,12 @@ specifications:
   ([REQ-T07-04](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)).
   The check reports it, and a managed file is never overwritten silently
   ([BR-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)).
+- **An overridden file is merged three ways.** An override in the `three-way` mode is the team's whole file. At upgrade
+  the engine compares the team's text with its previous render (the base) and its new render, and keeps each change
+  that one side made. Where both sides changed the same lines differently, the hunk is an overlap, and the person
+  chooses the text ([BR-F3-10](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md)).
+  A `FileMerge` holds the three texts and its hunks, so the choice is always visible before a file is written
+  ([REQ-T07-07](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md)).
 - **A project of several packs owns each folder once.** `PackOwnership` lists the folders one language pack owns. A
   single-pack project keeps the default `.`, which owns the whole root, so it is unchanged. Two packs never own
   overlapping folders, and `PackOwnership.overlaps` finds the first clash
@@ -172,6 +183,34 @@ classDiagram
     ManagedFile --> ManagedFileKind
     Override --> OverrideMode
     note for OverrideReport "Holds paths and texts only, not Override models"
+    class FileMerge {
+        +str path
+        +str base_text
+        +str team_text
+        +str engine_text
+        +List~MergeHunk~ hunks
+        +merged_hunks()
+        +overlaps()
+        +has_overlap()
+        +engine_changes()
+    }
+    class MergeHunk {
+        +MergeHunkKind kind
+        +int start_line
+        +List~str~ base_lines
+        +List~str~ team_lines
+        +List~str~ engine_lines
+        +kept_lines()
+        +is_engine_change()
+    }
+    class MergeHunkKind {
+        <<enumeration>>
+    }
+    class OverlapChoice {
+        <<enumeration>>
+    }
+    FileMerge o-- MergeHunk
+    MergeHunk --> MergeHunkKind
     class SafetyScanKind {
         <<enumeration>>
     }
@@ -300,10 +339,11 @@ manifest that lists one path twice is refused with `SEManifestDuplicatePath`. Th
 | Field | Rule | Exception when refused |
 | --- | --- | --- |
 | `path` | The target's path relative to the scope root, with `/` separators, no leading slash, no drive letter and no `..` | `SEOverrideInvalidPath` |
-| `mode` | An `OverrideMode`, `replace` by default, or `extend` | `SEOverrideInvalidMode` |
+| `mode` | An `OverrideMode`, `replace` by default, `extend` or `three-way` | `SEOverrideInvalidMode` |
 | `content` | A string, kept as it is | `SEOverrideInvalidContent` |
 
-The enums are in [`override/enums.py`](override/enums.py). `OverrideMode` holds `extend` and `replace`, and
+The enums are in [`override/enums.py`](override/enums.py). `OverrideMode` holds `extend`, `replace` and `three-way`, the
+last one the team's whole file, merged three ways at upgrade ([E-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-02-override.md)), and
 `OverrideFormat` holds `json`, `text` and `yaml`, the format of the text an override holds. The exceptions are in
 [`override/exception/override_exceptions.py`](override/exception/override_exceptions.py), with
 `SEInvalidOverrideException` as their base.
@@ -323,6 +363,54 @@ overrides of one generation.
 A path that is applied must be in `merged`, and a path that is skipped must not be. The exceptions are in
 [`override/exception/override_report_exceptions.py`](override/exception/override_report_exceptions.py), with
 `SEInvalidOverrideReportException` as their base.
+
+### 🧩 `FileMerge`
+
+[`merge/merge.py`](merge/merge.py) holds `FileMerge`, the three-way merge of one overridden managed file. It keeps the
+three texts it merged, the engine's previous render (`base_text`), the team's override (`team_text`) and the engine's
+new render (`engine_text`), and the hunks that came out of the merge, sorted by start line.
+
+| Field | Rule | Exception when refused |
+| --- | --- | --- |
+| `path` | A non-empty relative path with `/` separators, no drive letter, no leading slash and no `..` segment. A backslash is read as a separator | `SEFileMergeInvalidPath` |
+| `base_text` | A string, `""` for `None` | `SEFileMergeInvalidBaseText` |
+| `team_text` | A string, `""` for `None` | `SEFileMergeInvalidTeamText` |
+| `engine_text` | A string, `""` for `None` | `SEFileMergeInvalidEngineText` |
+| `hunks` | A list of `MergeHunk`, or of their dictionaries, `[]` for `None`, sorted by `start_line` | `SEFileMergeInvalidHunks` |
+
+Its properties split the hunks: `merged_hunks` are those that merged cleanly, `overlaps` are those where both sides changed
+the same lines, `has_overlap` tells whether any hunk is an overlap, and `engine_changes` are those the engine changed.
+
+The exceptions are in [`merge/exception/file_merge_exceptions.py`](merge/exception/file_merge_exceptions.py), with
+`SEInvalidFileMergeException` as their base.
+
+### 🧩 `MergeHunk`
+
+[`merge/hunk/hunk.py`](merge/hunk/hunk.py) holds `MergeHunk`, one hunk of a three-way merge: the lines of the base, the
+team and the engine at one place of the file. Its `kind` is a `MergeHunkKind` from [`merge/enums.py`](merge/enums.py):
+`merged`, when one side changed the lines or both made the same change, and `overlap`, when both sides changed the same
+lines differently.
+
+| Field | Rule | Exception when refused |
+| --- | --- | --- |
+| `kind` | A `MergeHunkKind` or its value | `SEMergeHunkInvalidKind` |
+| `start_line` | An int of at least `START_LINE_MIN`, which is `1`; a `bool` is refused. It is the line of the base where the hunk starts, or one past the end for an insertion | `SEMergeHunkInvalidStartLine` |
+| `base_lines` | A list of strings, each with its newline, `[]` for `None` | `SEMergeHunkInvalidBaseLines` |
+| `team_lines` | A list of strings, each with its newline, `[]` for `None` | `SEMergeHunkInvalidTeamLines` |
+| `engine_lines` | A list of strings, each with its newline, `[]` for `None` | `SEMergeHunkInvalidEngineLines` |
+
+`kept_lines` is the text the merge keeps for the hunk: the engine's lines when one side changed cleanly and the team's
+lines are the base, and the team's lines otherwise. `is_engine_change` tells whether the engine changed these lines from
+the base.
+
+The exceptions are in [`merge/hunk/exception/merge_hunk_exceptions.py`](merge/hunk/exception/merge_hunk_exceptions.py),
+with `SEInvalidMergeHunkException` as their base.
+
+`OverlapChoice`, the other enum of the merge, holds `engine` and `team`: the text kept where both sides overlap, with
+`team` the recommended choice. No model field uses it yet, so the choice is made by the code that merges the files.
+
+The merge models validate and raise, and never log. They import only `hscaffold.model` and `hscaffold.exception`
+([D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
 
 ### 🧩 `PackOwnership`
 
@@ -475,6 +563,13 @@ managed/
 │   └── entry/                  # ManifestEntry, a managed file with its hash
 │       ├── entry.py            # The hash, checked against the sha256 form
 │       └── exception/          # SEInvalidManifestEntryException and SEManifestEntryInvalidHash
+├── merge/                      # FileMerge and MergeHunk, the three-way merge of an overridden file
+│   ├── enums.py                # MergeHunkKind and OverlapChoice
+│   ├── merge.py                # Path and the three texts, with their validators and the hunk properties
+│   ├── exception/              # SEInvalidFileMergeException and its field errors
+│   └── hunk/                   # MergeHunk, one hunk of the merge
+│       ├── hunk.py             # Kind, start line and the three line lists, with their validators and properties
+│       └── exception/          # SEInvalidMergeHunkException and its field errors
 ├── pack/
 │   └── ownership/              # PackOwnership, the folders one language pack owns
 │       ├── ownership.py        # Pack and folders, with their validators, owns and overlaps

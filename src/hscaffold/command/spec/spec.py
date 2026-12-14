@@ -9,6 +9,7 @@ import typer
 
 # First-party imports
 from hscaffold.command.spec.init import SpecInitCommand
+from hscaffold.command.spec.new import SpecNewCommand
 from hscaffold.terminal.package_version import PackageVersion
 
 
@@ -47,5 +48,6 @@ class SpecCommand:
         """
         group = typer.Typer(name=self.NAME, help=self.HELP, no_args_is_help=True)
         SpecInitCommand(version=self.version).register(group)
+        SpecNewCommand().register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)

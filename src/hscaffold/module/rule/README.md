@@ -21,8 +21,11 @@
 > runs it yet. T3.02 built the rendering of the rules for each AI coding tool (`RuleRender`, with `RuleSource` and the
 > `RuleLayout` of each tool), which builds the texts and writes no file yet. T3.03 built the two hooks that format
 > edited files and check the touched parts (`hook/`), run by `hscaffold hook format-edited` and
-> `hscaffold hook check-touched`. What comes next: the byte budget of what every session loads (T3.04), and the rules
-> in any language with their proofs and enforcer kinds (T3.23 to T3.26).
+> `hscaffold hook check-touched`. T3.23 reads the rule files of the new format (`RuleDefinitionFile`), runs the
+> provable enforcers of a rule on its examples (`enforcer/`: `EnforcerCommandRun`, its factory, `CommandOutputReader`,
+> `EnforcerJudge` and `RuleProof`), and makes `rule check` ask for the missing examples without changing its exit code.
+> `rule check` now runs its coroutine once with `asyncio.run`. What comes next: the byte budget of what every session
+> loads (T3.04), the structural rules (T3.24), a rule added from the chat (T3.25) and the rule packs (T3.26).
 
 ## 📑 Table of contents
 
@@ -54,6 +57,8 @@ command group.
 | --- | --- |
 | Write a rule with its page and its index entry | [UC-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md) |
 | Name the enforcers of a rule, and remove one | [UC-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md) |
+| A rule file of the new format, beside its page, in any language | [D45](../../../../docs/specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md), [BR-F7-07](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md) |
+| Every rule proves itself on its broken and clean examples | [BR-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md), [UC-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md) |
 | Every rule has an enforcer that is not only an agent's reading | [BR-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md) |
 | The report of the rules check | [S-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md) |
 | Close a harness gap with a fix, a proving test and an enforced rule | [UC-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md), [FL-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/flows/fl-f7-01-from-a-gap-to-an-enforced-rule.md) |
@@ -71,6 +76,13 @@ command group.
   what is required, why it matters and how it is verified ([UC-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md)).
 - **A rule holds only when something enforces it.** Every rule needs at least one enforcer, and an agent's reading of the
   rule does not count on its own ([BR-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)).
+- **A rule proves itself on its examples.** A rule file names a broken example, which its enforcers must fail, and a clean
+  one, which they must pass. `rule check` runs each provable enforcer on both, and a broken example that passes, or a
+  clean one that is flagged, is a gap ([BR-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)).
+- **A missing example is asked about, never refused.** A rule with no examples gets a question, and a question never
+  changes the exit code of `rule check` ([D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+- **Only an enforcer that runs by itself is run.** An agent's reading or a review is never run on an example, so a rule
+  enforced by a reading alone is still a gap ([BR-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)).
 - **A gap in the harness closes in one change.** The fix, a test that fails without it and the enforcers of the rule
   arrive together, or the gap stays open ([UC-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md)).
 - **A refusal changes no file.** A rule that cannot be written, or an enforcer that cannot be named, leaves the index, the
@@ -112,7 +124,16 @@ flowchart LR
     check --> index
     check --> pages
     check --> registry
-    check --> report[RuleReportScreen]
+    check --> defs[RuleDefinitionFile]
+    defs --> rulefiles[(pages/RULE-n.yaml)]
+    check --> report[RuleReport]
+    flow --> proof[RuleProof]
+    proof --> judge[EnforcerJudge]
+    judge --> run[EnforcerCommandRun]
+    judge --> reader[CommandOutputReader]
+    proof --> report
+    flow --> screen[RuleReportScreen]
+    report --> screen
     gap[GapCheck] -. reads the registry .-> registry
     render[RuleRender] --> source[RuleSource]
     render --> layout[RuleLayout]
@@ -140,30 +161,44 @@ flowchart LR
    `hook`, `script`, `test` or `workflow`, in [`EnforcerKind`](../../model/rule/enums.py)), a `path` and a `what`.
 6. **The enforcement.** [`RuleEnforcement`](registry/enforcement.py) validates the kind and the path before
    anything is written: the path must be an existing path below the project root. It adds or removes one enforcer,
-   writes the registry only when its bytes change, then runs the check on that rule and prints its report.
-7. **The check.** [`RuleCheck`](check/check.py) reads the index, the pages and the registry, and returns a report of
-   findings, each with a kind from `FindingKind`. For each rule that is not retired, it reports the missing page, the
-   missing parts of a page, a statement over the limit, a rule with no enforcer (`unenforced`), an enforcer whose path
-   does not exist (`path-not-found`), and a rule whose enforcers are all agent readings (`reading-only`). It also reports
-   the pages no index lists (`page-unlisted`) and the registry rules the index does not know (`entry-unknown`).
-8. **The check flow.** [`RuleCheckFlow`](check/flow.py) runs the check, for every rule or for the one named by
-   `--only`, and passes the report to [`RuleReportScreen`](check/report_screen.py), which prints it as the
+   writes the registry only when its bytes change, then runs the check on that rule and prints its report. The kinds
+   `command` and `pattern` are refused here, as they are written in a rule file beside the page, not in the registry.
+7. **The rule files.** [`RuleDefinitionFile`](definition/file.py) reads the rule file of each rule, `<rules.pages-dir>/<ID>.yaml`,
+   as a `RuleDefinition`. It only reads: a missing file gives a question, and a file that is not a valid rule gives the
+   finding `rule-file-invalid`. Each path the rule file names (its examples and the paths of its enforcers) must exist,
+   or it gives `path-not-found`. The text of a file is never logged, only its path.
+8. **The check.** [`RuleCheck`](check/check.py) reads the index, the pages, the registry and the rule files, and returns a
+   report of findings, each with a kind from `FindingKind`. For each rule that is not retired, it reports the missing page,
+   the missing parts of a page, a statement over the limit, a rule with no enforcer (`unenforced`), an enforcer whose path
+   does not exist (`path-not-found`), and a rule whose enforcers are all readings (`reading-only`). It also reports
+   the pages no index lists (`page-unlisted`) and the registry rules the index does not know (`entry-unknown`). A rule of
+   today's format with no rule file gets a question (`examples-missing`), which goes to `questions`, never to `findings`.
+9. **The proof.** [`RuleProof`](enforcer/proof.py) runs each provable enforcer of each rule file on its broken and its
+   clean example. A broken example that passes is `broken-example-passes`, a clean one that is flagged is
+   `clean-example-flagged`, and an enforcer that cannot run is `enforcer-unrunnable`. A `pattern` enforcer runs in the
+   process, and a `command` or `test` enforcer runs through an `EnforcerCommandRun` built by its factory, which gives
+   the file in the environment variable `HSCAFFOLD_RULE_FILE`. [`EnforcerJudge`](enforcer/judge.py) decides each run and
+   [`CommandOutputReader`](enforcer/command/reader.py) reads the files a tool's output names. A `review` or an `agent`
+   enforcer is never run. The proof returns a copy of the report, and changes no file.
+10. **The check flow.** [`RuleCheckFlow`](check/flow.py) runs the check and then the proof, for every rule or for the one
+   named by `--only`, and passes the report to [`RuleReportScreen`](check/report_screen.py), which prints it as the
    [S-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md)
-   report. The flow returns success when the report passed, and failure otherwise.
-9. **The gap check.** [`GapCheck`](gap/check.py) reads a `GapChange`, which names the fix paths, the test paths,
+   report. The flow returns success when the report passed, and failure otherwise. Questions are printed and never change
+   that result. [`rule check`](../../command/rule/rule.py) runs the coroutine `check` once with `asyncio.run`.
+11. **The gap check.** [`GapCheck`](gap/check.py) reads a `GapChange`, which names the fix paths, the test paths,
    the rule IDs, and the tests that already pass without the fix. It refuses the change with a finding when there is no fix,
    no test, no rule, a test that passes without the fix, or a rule whose registered enforcers do not include one of its
    tests. It reads, runs and writes nothing: the caller measures which tests pass without the fix.
-10. **The source of the rule lines.** [`RuleSource`](render/source/source.py) lists the lines of the project's own rules
+12. **The source of the rule lines.** [`RuleSource`](render/source/source.py) lists the lines of the project's own rules
     from the index, skipping the retired ones, each as a bold ID and title, its statement and a pointer to its page, when
     `modules.rules` is on and the index exists. It then lists the rules of each chosen language pack, keyed by the pack
     ID and the rule name, so a pack rule and an own rule never share a key.
-11. **The rendering of each tool.** [`RuleRender`](render/render.py) builds the block of the rules for each chosen tool,
+13. **The rendering of each tool.** [`RuleRender`](render/render.py) builds the block of the rules for each chosen tool,
     from the start marker to the end marker and under the heading `## Rules`. It renders the file of the tool and the
     files of the other chosen tools that exist, sorted by path. For each one it drops the last rules, one at a time,
     until the text fits the byte limit of the tool, and the block names every rule left out. It writes no file: it
     returns a [`RuleRendering`](../../model/rule/rendering/rendering.py) for each file.
-12. **The layout of each tool.** [`RuleLayout`](render/layout/layout.py) is the base of one layout per tool. Each adapter
+14. **The layout of each tool.** [`RuleLayout`](render/layout/layout.py) is the base of one layout per tool. Each adapter
     owns its layout, for [Claude Code](../../adapter/ai/claude/rule/layout.py),
     [Codex](../../adapter/ai/codex/rule/layout.py), [Cursor](../../adapter/ai/cursor/rule/layout.py) and
     [Gemini](../../adapter/ai/gemini/rule/layout.py), which the adapter gives through its `rule_layout()`: `RuleRender`
@@ -243,10 +278,10 @@ flowchart TD
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `RuleIndexFile`, the error
-family `SERuleError`, `RuleCheck` and `RuleText`, with `CheckTouchedHook`, `FormatEditedHook` and `HookSetFile` among
-the most connected of the hooks; the
-[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `RuleText`, the error family
+`SERuleError`, `RuleIndexFile`, `RuleCheck`, `EnforcerJudge`, `RulePageFile` and `CommandOutputReader`, with
+`CheckTouchedHook` among the most connected of the hooks; the [graph report](.graphify/GRAPH_REPORT.md) lists its
+communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/rule
@@ -260,6 +295,11 @@ rule/
 ├── README.md                   # This page
 ├── text.py                     # Atomic UTF-8 reads and writes of the rule files
 ├── flow.py                     # What every rules command shares: root, configuration, paths
+├── definition/                 # RuleDefinitionFile, the reader of the rule file of each rule (<ID>.yaml)
+├── enforcer/                   # The proof of each rule on its examples: the judge, the command run and its output reader
+│   ├── judge.py                # EnforcerJudge, which runs one enforcer on one file
+│   ├── proof.py                # RuleProof, which proves each rule file on its broken and clean examples
+│   └── command/                # The command enforcer: EnforcerCommandRun, its factory and CommandOutputReader
 ├── render/                     # The rules rendered for each AI coding tool: the source, the render and the layouts
 ├── check/                      # rule check: the report of every rule, its flow and its screen
 ├── hook/                       # The hooks of the AI coding tools: format-edited and check-touched, and their flow
@@ -284,6 +324,37 @@ hscaffold rule check
 instead. `rule enforce ID --remove PATH` removes an enforcer. `rule check --only ID` checks one rule. The commands
 print through the terminal kit, and their logs go to stderr.
 
+**Rule files.** A rule of the new format has a rule file beside its page, `<rules.pages-dir>/<ID>.yaml`, which names its
+examples and its enforcers. A `command` or a `pattern` enforcer is written here, not with `rule enforce`, which refuses
+those two kinds. The file below is an example of the shape that `RuleDefinitionFile` reads:
+
+```yaml
+id: RULE-2
+scope:
+  paths: ["src/**"]
+  languages: [python]
+severity: error
+examples:
+  broken: tests/examples/RULE-2/broken/print_call.py
+  clean: tests/examples/RULE-2/clean/logging_call.py
+enforcers:
+  - kind: pattern
+    what: Forbids a print call in the source.
+    pattern:
+      expression: "\\bprint\\("
+      presence: forbidden
+      target: text
+  - kind: command
+    what: Runs the linter on each file.
+    command:
+      line: "ruff check {file}"
+      output: exit-code
+```
+
+`rule check` then proves each provable enforcer on the two examples: the broken example must fail and the clean one must
+pass. A rule with no rule file is asked about, with the question `examples-missing`, and that question never changes the
+exit code of the check.
+
 **Hooks.** An AI coding tool calls the hooks through the `hscaffold` command, with the event on standard input:
 
 ```bash
@@ -297,7 +368,8 @@ which runs the hook named by `<name>` and returns its exit code. A hook writes i
 `0` lets it go on, and `2` sends the messages back to the tool. The hooks never fail on a missing tool
 ([BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
 
-**Exit codes.** A passing check, a written rule and a changed registry exit with `0`. A failing check exits with `1`. A
+**Exit codes.** A passing check, a written rule and a changed registry exit with `0`. A question of `rule check`, such as a
+missing example, never changes the code. A failing check exits with `1`. A
 refused input, configuration, unknown rule, unknown enforcer kind or statement over the limit exits with `2`, and an
 unreadable or unwritable file, a malformed index, a registry that names a rule the index does not know, or a page that
 already exists exits with `1`. Each error says what to do.

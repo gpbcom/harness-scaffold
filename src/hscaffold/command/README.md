@@ -276,6 +276,8 @@ flowchart LR
      [`module/rule/registry/`](../module/rule/registry/enforcement.py) (UC-F7-02);
    - `check`, with `--only ID`, calls `RuleCheckFlow` of [`module/rule/check/`](../module/rule/check/flow.py),
      which prints the report of [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md).
+     `RuleCheckFlow.check` is a coroutine, as it proves each rule on its examples through the async enforcer runs, so the
+     command runs it once with `asyncio.run`, as `doctor` and `init` do.
 
    Each method passes the project root (`_roots().project`) to its module and ends with `_leave()`, which logs the
    returned code at `INFO` and exits with it. The exit codes are `0` for a rule written, an enforcer named or a passing

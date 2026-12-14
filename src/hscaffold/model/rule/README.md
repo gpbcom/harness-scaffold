@@ -20,10 +20,14 @@
 > registry that names them, the findings and the report of the check, and the change that closes a gap, with their
 > enums and their exceptions. T3.02 adds `RuleRendering`, the text of the rules for one AI coding tool, with its
 > exceptions. T3.03 adds the contract of a hook: `HookEvent`, what an AI coding tool sends to a hook, and
-> `HookDecision`, the verdict the hook returns, with the enums `HookName` and `HookVerdict`. The reader that loads the index and the pages, the writer of a rule and the check that
-> produces a report come with the tickets that use these models. The rules are specified by
-> [E-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md) and
-> [E-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md).
+> `HookDecision`, the verdict the hook returns, with the enums `HookName` and `HookVerdict`. T3.23 adds the rule file
+> of the new format (`RuleDefinition`, with its `RuleScope`, `RuleExamples` and `RuleSeverity`), the enforcer kinds
+> `command` and `pattern` (`EnforcerCommand` and `EnforcerPattern`), the outcome of one enforcer on one file
+> (`EnforcerOutcome`), and the questions and rule files of `RuleReport`. The reader that loads the index and the pages,
+> the writer of a rule and the check that produces a report come with the tickets that use these models. The rules are
+> specified by [E-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md) and
+> [E-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md), and the rule files
+> of any language by [D45](../../../../docs/specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md).
 
 ## 📑 Table of contents
 
@@ -47,23 +51,35 @@ one folder per entity (D580) rule asks:
 | --- | --- | --- |
 | [`entry/`](entry/) | `RuleEntry` | One rule of the index: its id, its title, its statement and whether it is retired |
 | [`page/`](page/) | `RulePage` | The page of one rule: its Rule, its Why and its Check |
-| [`enforcer/`](enforcer/) | `Enforcer` | One thing that enforces a rule: its kind, its path and what it does |
+| [`definition/`](definition/) | `RuleDefinition` | The rule file of the new format, beside the page: its id, its scope, its severity, its examples and its enforcers |
+| [`scope/`](scope/) | `RuleScope` | The globs of the files a rule covers and the languages it applies to |
+| [`example/`](example/) | `RuleExamples` | The broken and the clean example of a rule, each a project-relative path |
+| [`enforcer/`](enforcer/) | `Enforcer` | One thing that enforces a rule: its kind, its path, what it does, and its `command` or `pattern` when it runs one |
+| [`enforcer/command/`](enforcer/command/) | `EnforcerCommand` | The tool a `command` enforcer runs on each file, and the format of its findings |
+| [`enforcer/pattern/`](enforcer/pattern/) | `EnforcerPattern` | The regular expression a `pattern` enforcer looks for, and whether it must or must not appear |
+| [`enforcer/outcome/`](enforcer/outcome/) | `EnforcerOutcome` | What one enforcer gave on one file: whether it failed, and the files it named |
 | [`registry/`](registry/) | `EnforcementRegistry` | The enforcers of each rule, keyed by rule id |
 | [`finding/`](finding/) | `RuleFinding` | One gap that the check of the rules reports |
-| [`report/`](report/) | `RuleReport` | The report of the check: what was read and the gaps found |
+| [`report/`](report/) | `RuleReport` | The report of the check: what was read, the gaps found, the questions asked and the rule files read |
 | [`gap/`](gap/) | `GapChange` | A change that claims to close a harness gap: its fix, its tests and the rules it concerns |
 | [`hook/`](hook/) | `HookEvent`, `HookDecision` | The contract of a hook: the event a tool sends and the decision the hook returns |
 | [`rendering/`](rendering/) | `RuleRendering` | The rules rendered for one AI coding tool: its file, the text of that file, the rules left out and its limit |
 
-[`enums.py`](enums.py) holds `EnforcerKind` and `FindingKind`, the two enums of the folder, each sorted by name and
-marked `@unique`. It is the only file of this folder about no entity. [`hook/enums.py`](hook/enums.py) holds
-`HookName` and `HookVerdict`, the two enums of the hook contract.
+[`enums.py`](enums.py) holds `EnforcerKind`, `FindingKind` and `RuleSeverity`, the enums of the folder, each sorted by
+name and marked `@unique`. It is the only file of this folder about no entity. [`hook/enums.py`](hook/enums.py) holds
+`HookName` and `HookVerdict`, the two enums of the hook contract, and [`enforcer/pattern/enums.py`](enforcer/pattern/enums.py)
+holds `PatternPresence` and `PatternTarget`. [`enforcer/command/enums.py`](enforcer/command/enums.py) holds `OutputFormat`,
+the format in which a command reports its findings.
 
 The models deliver the following specifications:
 
 | Delivers | Specification |
 | --- | --- |
 | A rule: its id, its title, its statement, its page and its enforcers | [E-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md) |
+| A rule file of the new format, beside the page, with its examples and its scope, in any language | [D45](../../../../docs/specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md), [BR-F7-07](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md) |
+| Every rule proves itself on its broken and clean examples | [BR-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md) |
+| The examples of a rule, each a file the enforcer runs on | [E-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md) |
+| An enforcer that is a `command` or a `pattern`, and what it gave on one file | [E-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md) |
 | The same rules rendered into the instruction file of each chosen AI coding tool | [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md) |
 | An enforcer: its kind, its path and what it does | [E-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md) |
 | The findings and the report of the check of the rules | [S-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md) |
@@ -77,7 +93,17 @@ The models deliver the following specifications:
 
 - **Every rule has an enforcer that is not only an agent's reading** ([BR-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)).
   A rule that only an agent reads can be forgotten, so the registry lists what proves it, and the check reports a rule
-  that has no enforcer or only a reading. The kind `agent` is the only one that is a reading alone.
+  that has no enforcer or only a reading. The kinds `agent` and `review` are the ones that are a reading alone, so
+  `EnforcerKind.is_reading` is true for them only.
+- **A rule proves itself on its examples.** A rule file names a broken example, which its enforcers must refuse, and a
+  clean one, which they must accept. `RuleExamples` refuses the same path for both
+  ([BR-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)).
+- **A rule file may be written in any language.** Its `scope` names the globs and the languages it covers, and its
+  enforcers may be a `command` that runs a tool or a `pattern` that searches the text or the path, so a rule need not be
+  written in Python ([BR-F7-07](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)).
+- **A new rule on existing code is marked as a warning.** `RuleSeverity` gives `error` by default and `warning` for a
+  rule whose backlog is not yet done. The model only records the severity: `RuleReport.passed` counts every finding
+  ([BR-F7-08](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)).
 - **A rule's page explains it.** A page holds the three parts a reader needs: the **Rule**, the **Why** (the past failure
   or the choice behind it) and the **Check** (the tests and commands that prove it). A page missing one of them is a gap.
 - **An ID is never reused.** A retired rule keeps its page and its ID, so a reference to it stays true
@@ -100,14 +126,32 @@ The fields, their values and their rules:
 | `RuleEntry` | `line` | A line of the index, from 1 | none |
 | `RulePage` | `id`, `title` | As in `RuleEntry` | none, required |
 | `RulePage` | `rule`, `why`, `check` | Non-empty Markdown, its line ends normalised | none, required |
-| `Enforcer` | `kind` | One of `agent`, `ci`, `hook`, `script`, `test`, `workflow` | none, required |
-| `Enforcer` | `path` | A relative path, stripped, with forward slashes | none, required |
+| `Enforcer` | `kind` | One of the nine kinds of `EnforcerKind`: `agent`, `ci`, `command`, `hook`, `pattern`, `review`, `script`, `test`, `workflow` | none, required |
+| `Enforcer` | `path` | A relative path, stripped, with forward slashes. Required for every kind but `command` and `pattern` | `None` |
 | `Enforcer` | `what` | One non-empty line | none, required |
+| `Enforcer` | `command` | An `EnforcerCommand`, the tool a `command` enforcer runs | `None` |
+| `Enforcer` | `pattern` | An `EnforcerPattern`, the pattern a `pattern` enforcer looks for | `None` |
+| `EnforcerCommand` | `line` | One non-empty line that splits into arguments, with the placeholder `{file}` for the file | none, required |
+| `EnforcerCommand` | `output` | One of `exit-code`, `json`, `line` and `sarif` (`OutputFormat`) | `exit-code` |
+| `EnforcerCommand` | `file-pattern`, `file-key` | For `line`, a regular expression with a `file` group; for `json`, the key that names the file | `None` |
+| `EnforcerPattern` | `expression` | A non-blank Python regular expression that compiles | none, required |
+| `EnforcerPattern` | `presence` | `forbidden` or `required` (`PatternPresence`) | `forbidden` |
+| `EnforcerPattern` | `target` | `text` or `path` (`PatternTarget`) | `text` |
+| `EnforcerOutcome` | `failed` | A boolean | `false` |
+| `EnforcerOutcome` | `files` | Non-blank strings, with forward slashes and no duplicate | empty list |
 | `EnforcementRegistry` | `rules` | A mapping from rule id to its enforcers | empty mapping |
-| `RuleFinding` | `kind` | One of the thirteen finding kinds of `FindingKind` | none, required |
+| `RuleDefinition` | `id` | As in `RuleEntry`, stripped | `""` |
+| `RuleDefinition` | `scope` | A `RuleScope`, or `None` for the default | the whole project |
+| `RuleDefinition` | `severity` | A `RuleSeverity`: `error` or `warning` | `error` |
+| `RuleDefinition` | `examples` | A `RuleExamples` | empty examples |
+| `RuleDefinition` | `enforcers` | A list of `Enforcer` | empty list |
+| `RuleScope` | `paths` | A non-empty list of relative globs, with no drive letter, backslash or `..` segment | `["**"]` |
+| `RuleScope` | `languages` | A list of language names in lower case, such as `python` | empty list, every language |
+| `RuleExamples` | `broken`, `clean` | Project-relative paths, with forward slashes and no `..`. The two must differ | `""` |
+| `RuleFinding` | `kind` | One of the eighteen finding kinds of `FindingKind` | none, required |
 | `RuleFinding` | `rule_id`, `subject`, `file` | Non-empty strings, paths with forward slashes | `None` |
 | `RuleFinding` | `line` | An integer from 1 | `None` |
-| `RuleReport` | `entries`, `findings` | Lists | empty lists |
+| `RuleReport` | `entries`, `findings`, `questions`, `definitions` | Lists | empty lists |
 | `RuleReport` | `page_count` | An integer from 0 | `0` |
 | `RuleReport` | `statement_lines_max` | An integer from 1 | `3` |
 | `GapChange` | `fix_paths`, `test_paths`, `rule_ids`, `tests_passing_without_fix` | Lists of non-empty values | empty lists |
@@ -151,20 +195,63 @@ classDiagram
         +check str
         +anchor() str
     }
+    class RuleDefinition {
+        +id str
+        +scope RuleScope
+        +severity RuleSeverity
+        +examples RuleExamples
+        +enforcers list
+        +provable_enforcers() list
+    }
+    class RuleScope {
+        +paths list
+        +languages list
+    }
+    class RuleExamples {
+        +broken str
+        +clean str
+    }
+    class RuleSeverity {
+        <<enumeration>>
+        ERROR
+        WARNING
+    }
     class Enforcer {
         +kind EnforcerKind
         +path str
         +what str
+        +command EnforcerCommand
+        +pattern EnforcerPattern
     }
     class EnforcerKind {
         <<enumeration>>
         AGENT
         CI
+        COMMAND
         HOOK
+        PATTERN
+        REVIEW
         SCRIPT
         TEST
         WORKFLOW
         +is_reading() bool
+        +needs_path() bool
+    }
+    class EnforcerCommand {
+        +line str
+        +output OutputFormat
+        +file_pattern str
+        +file_key str
+    }
+    class EnforcerPattern {
+        +expression str
+        +presence PatternPresence
+        +target PatternTarget
+    }
+    class EnforcerOutcome {
+        +failed bool
+        +files list
+        +names(relative) bool
     }
     class EnforcementRegistry {
         +rules dict
@@ -190,8 +277,12 @@ classDiagram
         +registry EnforcementRegistry
         +statement_lines_max int
         +findings list
-        +is_clean() bool
+        +questions list
+        +definitions list
+        +passed() bool
         +findings_of(rule_id) list
+        +questions_of(rule_id) list
+        +definition_of(rule_id) RuleDefinition
     }
     class GapChange {
         +fix_paths list
@@ -229,6 +320,12 @@ classDiagram
         +bytes_max int
     }
     Enforcer --> EnforcerKind
+    Enforcer *-- EnforcerCommand
+    Enforcer *-- EnforcerPattern
+    RuleDefinition *-- RuleScope
+    RuleDefinition *-- RuleExamples
+    RuleDefinition --> RuleSeverity
+    RuleDefinition *-- Enforcer
     HookEvent --> HookName
     HookDecision --> HookVerdict
     EnforcementRegistry *-- Enforcer
@@ -236,6 +333,7 @@ classDiagram
     RuleReport *-- RuleEntry
     RuleReport *-- EnforcementRegistry
     RuleReport *-- RuleFinding
+    RuleReport *-- RuleDefinition
 ```
 
 The mechanism, in the order it runs:
@@ -253,18 +351,38 @@ The mechanism, in the order it runs:
    `statement_lines` counts the lines, which the check compares with `rules.statement-lines-max`. `RulePage` keeps the
    three Markdown parts as they are written, after the same normalisation ([`page/page.py`](page/page.py)).
 4. **An enforcer names a path and a kind.** `Enforcer.validate_kind` accepts an `EnforcerKind` or its value, and
-   `Enforcer.validate_path` refuses an absolute path, a drive letter or a `..` segment, and turns backslashes into forward slashes. `EnforcerKind.is_reading`
-   tells the one reading-only kind, `agent`, from the enforcers that run by themselves ([`enforcer/enforcer.py`](enforcer/enforcer.py),
+   `Enforcer.validate_path` refuses an absolute path, a drive letter or a `..` segment, and turns backslashes into forward
+   slashes. A `command` and a `pattern` enforcer need no path: `EnforcerKind.needs_path` is false for them. `EnforcerKind.is_reading`
+   tells the two readings, `agent` and `review`, from the enforcers that run by themselves ([`enforcer/enforcer.py`](enforcer/enforcer.py),
    [`enums.py`](enums.py)).
+4a. **A command enforcer says what to run.** `EnforcerCommand.line` is split with POSIX rules, so it is checked to split
+    and to be one line, and `{file}` stands for the file it runs on. `output` tells how the tool reports its findings:
+    an `exit-code` alone, a `json` document whose entries name the files by `file-key`, a `line` per finding read by
+    `file-pattern`, or a `sarif` document. `EnforcerPattern` compiles its `expression` and holds whether the pattern must
+    be `forbidden` or `required`, and whether it is searched in the `text` or in the `path`. `EnforcerOutcome` is what
+    one enforcer gave on one file: whether it `failed`, and the files it named, with forward slashes and no duplicate
+    ([`enforcer/command/command.py`](enforcer/command/command.py), [`enforcer/pattern/pattern.py`](enforcer/pattern/pattern.py),
+    [`enforcer/outcome/outcome.py`](enforcer/outcome/outcome.py)).
+4b. **A rule file is checked for its shape.** `RuleDefinition` reads the rule file of the new format, beside the page. Its
+    `id` matches `RuleEntry.ID_PATTERN`, and its `scope` is a `RuleScope`, whose globs may not be absolute, have a drive
+    letter, a backslash or a `..` segment. `RuleExamples` gives a broken and a clean path, which must differ and be
+    relative. `RuleSeverity` is `error` by default. `provable_enforcers` returns the enforcers that can be run on the
+    examples, in order ([`definition/definition.py`](definition/definition.py), [`scope/scope.py`](scope/scope.py),
+    [`example/example.py`](example/example.py)).
 5. **The registry is a copy, never edited in place.** `EnforcementRegistry.rule_ids` sorts the ids by prefix, then by
    number, so `RULE-2` comes before `RULE-10`. `with_enforcer` and `without_path` return a new registry, and
    the one passed in does not change ([`registry/registry.py`](registry/registry.py)).
 6. **The report collects what the check found.** `RuleReport` holds the entries, the page count, the registry, the
    statement limit and the findings, in the order they were found. `is_clean` tells whether there is no finding, and
    `findings_of` returns those of one rule ([`report/report.py`](report/report.py)).
-7. **A finding names its kind.** `FindingKind` lists the thirteen gaps the check reports, such as `page-missing`,
-   `unenforced` or `reading-only`. Its `words` property gives the kind as words for a report
+7. **A finding names its kind.** `FindingKind` lists the eighteen gaps the check reports, such as `page-missing`,
+   `unenforced`, `reading-only`, `broken-example-passes` or `examples-missing`. `examples-missing` is the one question:
+   `is_question` is true for it alone, and a question is kept apart from the findings in `RuleReport.questions`, so it
+   never fails the check. Its `words` property gives the kind as words for a report
    ([`finding/finding.py`](finding/finding.py)).
+7a. **The report keeps the rule files it read.** `RuleReport.definitions` holds each `RuleDefinition` read, and
+    `definition_of` returns the one of a rule, or `None` when it has none. `questions_of` and `findings_of` return the
+    questions and the findings of one rule ([`report/report.py`](report/report.py)).
 8. **A gap change is checked for its shape.** `GapChange` takes four lists, and each list defaults to empty when it is
    `None` ([`gap/change.py`](gap/change.py)).
 9. **A rendering is checked for its file and its limit.** `RuleRendering` refuses a tool that is empty, a path that is
@@ -298,7 +416,16 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/rule
 ```text
 rule/
 ├── __init__.py                 # Package marker, no code
-├── enums.py                    # EnforcerKind and FindingKind, the kinds of enforcer and of gap
+├── enums.py                    # EnforcerKind, FindingKind and RuleSeverity, the kinds of enforcer and of gap, and the severities
+├── definition/                 # RuleDefinition, the rule file of the new format
+│   ├── definition.py           # Id, scope, severity, examples and enforcers
+│   └── exception/              # The errors of a rule file
+├── scope/                      # RuleScope, the globs and the languages of a rule
+│   ├── scope.py                # Paths and languages
+│   └── exception/              # The errors of a scope
+├── example/                    # RuleExamples, the broken and the clean example of a rule
+│   ├── example.py              # Broken and clean paths
+│   └── exception/              # The errors of the examples
 ├── entry/                      # RuleEntry, one rule of the index
 │   ├── entry.py                # Id, title, statement, retired flag and line
 │   └── exception/              # The errors of an index entry
@@ -306,7 +433,18 @@ rule/
 │   ├── page.py                 # Id, title and the Rule, Why and Check parts
 │   └── exception/              # The errors of a rule page
 ├── enforcer/                   # Enforcer, one thing that enforces a rule
-│   ├── enforcer.py             # Kind, path and what it does
+│   ├── enforcer.py             # Kind, path, what it does, and its command or pattern
+│   ├── command/                # EnforcerCommand, the tool a command enforcer runs
+│   │   ├── command.py          # Command line, output format, file pattern and file key
+│   │   ├── enums.py            # OutputFormat, the format of a tool's findings
+│   │   └── exception/          # The errors of a command enforcer
+│   ├── pattern/                # EnforcerPattern, the text or path a pattern enforcer searches
+│   │   ├── pattern.py          # Expression, presence and target
+│   │   ├── enums.py            # PatternPresence and PatternTarget
+│   │   └── exception/          # The errors of a pattern enforcer
+│   ├── outcome/                # EnforcerOutcome, what one enforcer gave on one file
+│   │   ├── outcome.py          # Failed flag and the files named
+│   │   └── exception/          # The errors of an outcome
 │   └── exception/              # The errors of an enforcer
 ├── registry/                   # EnforcementRegistry, the enforcers of each rule
 │   ├── registry.py             # The copies that add or remove an enforcer

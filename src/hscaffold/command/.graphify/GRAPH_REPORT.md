@@ -1,11 +1,11 @@
 # Graph Report - command
 
 ## Corpus Check
-- 20 files · ~5,055 words
+- 20 files · ~5,057 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 299 nodes · 373 edges · 22 communities (0 shown, 22 thin omitted)
+- 299 nodes · 374 edges · 22 communities (0 shown, 22 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 11 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
@@ -66,7 +66,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `.enforce` be split into smaller, more focused modules?**
   _Cohesion score 0.06825396825396825 - nodes in this community are weakly interconnected._
 - **Why does `LifecycleCommand` connect `LifecycleCommand` to `.enforce`, `.interview`, `.new`, `.hook`, `.upgrade`, `.init`, `.doctor`, `.uninstall`, `.init`?**
-  _High betweenness centrality (0.350) - this node is a cross-community bridge._
+  _High betweenness centrality (0.349) - this node is a cross-community bridge._
 - **Should `logging` be split into smaller, more focused modules?**
   _Cohesion score 0.1310483870967742 - nodes in this community are weakly interconnected._
 - **Why does `RuleCommand` connect `.enforce` to `LifecycleCommand`, `HscaffoldCommand`?**

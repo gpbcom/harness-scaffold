@@ -98,6 +98,13 @@ class RuleEnforcement(RulesFlow):
                 f"The enforcer kind {kind!r} is unknown.",
                 f"Use one of: {', '.join(kinds)}.",
             )
+        if not EnforcerKind(kind).needs_path:
+            self.logger.error("The enforcer kind %s is written in a rule file.", kind)
+            allowed = [item.value for item in EnforcerKind if item.needs_path]
+            raise SERuleEnforcerKindUnknownError(
+                f"The enforcer kind {kind!r} is written in a rule file.",
+                f"Write it in the rule file beside the page, or use one of: {', '.join(allowed)}.",
+            )
         if path is None or not path.strip():
             self.logger.error("The option --path is missing.")
             raise SERuleInputMissingError("The option --path is missing.", "Give the path of the enforcer.")

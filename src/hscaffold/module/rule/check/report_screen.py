@@ -19,7 +19,11 @@ class RuleReportScreen:
         EMPTY (ClassVar[str]): The last line when the index holds no rule.
         DONE (ClassVar[str]): The last line when every rule is enforced.
         FAILED (ClassVar[str]): The last line when the check found gaps.
+        ASK (ClassVar[str]): The verdict of a rule that has a question.
+        QUESTION (ClassVar[str]): The end of the last line for one question.
+        QUESTIONS (ClassVar[str]): The end of the last line for several questions.
         INDEX_KINDS (ClassVar[Tuple[FindingKind, ...]]): The kinds of finding listed under the index.
+        PROOF_KINDS (ClassVar[Tuple[FindingKind, ...]]): The kinds of finding that name a file under the table.
         HEADERS (ClassVar[Tuple[str, str, str]]): The column headers of the table.
         console (TerminalConsole): The console that writes.
         logger (Logger): The logger of the class.
@@ -33,10 +37,18 @@ class RuleReportScreen:
     EMPTY: ClassVar[str] = "No rules in the index. Add one with hscaffold rule new."
     DONE: ClassVar[str] = "All {count} rules are enforced."
     FAILED: ClassVar[str] = "{rules} findings in rules, {index} in the index. Exit code 1."
+    ASK: ClassVar[str] = "ASK no examples, add them?"
+    QUESTION: ClassVar[str] = " 1 question."
+    QUESTIONS: ClassVar[str] = " {count} questions."
     INDEX_KINDS: ClassVar[Tuple[FindingKind, ...]] = (
         FindingKind.STATEMENT_TOO_LONG,
         FindingKind.PAGE_UNLISTED,
         FindingKind.ENTRY_UNKNOWN,
+    )
+    PROOF_KINDS: ClassVar[Tuple[FindingKind, ...]] = (
+        FindingKind.BROKEN_EXAMPLE_PASSES,
+        FindingKind.CLEAN_EXAMPLE_FLAGGED,
+        FindingKind.ENFORCER_UNRUNNABLE,
     )
     HEADERS: ClassVar[Tuple[str, str, str]] = ("RULE", "ENFORCERS", "VERDICT")
 
@@ -67,10 +79,9 @@ class RuleReportScreen:
         missing = {
             finding.subject for finding in report.findings_of(entry.id) if finding.kind == FindingKind.PATH_NOT_FOUND
         }
-        names = [
-            f"{item.kind.value} {item.path}" if item.path in missing else item.kind.value
-            for item in report.registry.enforcers(entry.id)
-        ]
+        definition = report.definition_of(entry.id)
+        enforcers = [*report.registry.enforcers(entry.id), *(definition.enforcers if definition else [])]
+        names = [f"{item.kind.value} {item.path}" if item.path in missing else item.kind.value for item in enforcers]
         self.logger.debug("The rule %s has %d enforcers.", entry.id, len(names))
         return ", ".join(names) if names else "none"
 
@@ -82,13 +93,17 @@ class RuleReportScreen:
             entry (RuleEntry): The rule.
 
         Returns:
-            str: ``retired``, ``ok``, or ``FAIL`` and the words of its findings.
+            str: ``retired``, ``FAIL`` and the words of its findings, ``ASK`` or ``ok``.
         """
         if entry.retired:
             return "retired"
         words = [finding.kind.words for finding in report.findings_of(entry.id) if finding.kind not in self.INDEX_KINDS]
         self.logger.debug("The rule %s has %d failing findings.", entry.id, len(words))
-        return f"FAIL {', '.join(words)}" if words else "ok"
+        if words:
+            return f"FAIL {', '.join(words)}"
+        if report.questions_of(entry.id):
+            return self.ASK
+        return "ok"
 
     def _index_line(self, kind: FindingKind, rule_id: Optional[str], subject: Optional[str]) -> str:
         """Write the line of one finding under the index.
@@ -139,10 +154,16 @@ class RuleReportScreen:
         indexed = [finding for finding in report.findings if finding.kind in self.INDEX_KINDS]
         for finding in indexed:
             self.console.text(self._index_line(finding.kind, finding.rule_id, finding.subject))
+        for finding in report.findings:
+            if finding.kind in self.PROOF_KINDS:
+                self.console.text(f"Proof  {finding.rule_id}: {finding.kind.words}: {finding.subject}  FAIL")
+        count = len(report.questions)
+        ending = "" if not count else self.QUESTION if count == 1 else self.QUESTIONS.format(count=count)
         if not report.entries:
             self.console.text(self.EMPTY)
         elif report.passed:
-            self.console.text(self.DONE.format(count=len(report.entries)))
+            self.console.text(self.DONE.format(count=len(report.entries)) + ending)
         else:
-            self.console.text(self.FAILED.format(rules=len(report.findings) - len(indexed), index=len(indexed)))
+            failed = self.FAILED.format(rules=len(report.findings) - len(indexed), index=len(indexed))
+            self.console.text(failed + ending)
         self.logger.info("Printed the report of %d rules.", len(report.entries))

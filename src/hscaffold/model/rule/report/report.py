@@ -1,20 +1,23 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import List
+from typing import List, Optional
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator
 
 # First-party imports
 from hscaffold.exception import SEInvalidModelException
+from hscaffold.model.rule.definition.definition import RuleDefinition
 from hscaffold.model.rule.entry.entry import RuleEntry
 from hscaffold.model.rule.finding.finding import RuleFinding
 from hscaffold.model.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.rule.report.exception import (
+    SERuleReportInvalidDefinitions,
     SERuleReportInvalidEntries,
     SERuleReportInvalidFindings,
     SERuleReportInvalidPageCount,
+    SERuleReportInvalidQuestions,
     SERuleReportInvalidRegistry,
     SERuleReportInvalidRegistryPath,
     SERuleReportInvalidStatementLinesMax,
@@ -31,6 +34,8 @@ class RuleReport(BaseModel):
         registry (EnforcementRegistry): The enforcers of each rule.
         statement_lines_max (int): The most lines a statement may have.
         findings (List[RuleFinding]): The gaps found, in order.
+        questions (List[RuleFinding]): The clarification questions, which never fail the check.
+        definitions (List[RuleDefinition]): The rule files read.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -45,6 +50,10 @@ class RuleReport(BaseModel):
     )
     statement_lines_max: int = Field(default=3, description="The most lines a statement may have.")
     findings: List[RuleFinding] = Field(default_factory=list, description="The gaps found, in order.")
+    questions: List[RuleFinding] = Field(
+        default_factory=list, description="The clarification questions, which never fail the check."
+    )
+    definitions: List[RuleDefinition] = Field(default_factory=list, description="The rule files read.")
 
     ############################
     # Publicly Exposed Methods #
@@ -180,6 +189,60 @@ class RuleReport(BaseModel):
                 raise SERuleReportInvalidFindings(f"Invalid finding: {item!r}.", "Must be a finding.") from error
         return findings
 
+    @field_validator("questions", mode="before")
+    def validate_questions(cls, value: JsonValue) -> List[RuleFinding]:
+        """Check that ``questions`` is a list of findings, ``None`` giving an empty list.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            List[RuleFinding]: The questions.
+
+        Raises:
+            SERuleReportInvalidQuestions: If the value is no list or an item is no finding.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise SERuleReportInvalidQuestions(f"Invalid questions: {value!r}.", "Must be a list of findings.")
+        questions: List[RuleFinding] = []
+        for item in value:
+            try:
+                questions.append(RuleFinding.model_validate(item))
+            except (SEInvalidModelException, ValidationError) as error:
+                raise SERuleReportInvalidQuestions(f"Invalid question: {item!r}.", "Must be a finding.") from error
+        return questions
+
+    @field_validator("definitions", mode="before")
+    def validate_definitions(cls, value: JsonValue) -> List[RuleDefinition]:
+        """Check that ``definitions`` is a list of rule definitions, ``None`` giving an empty list.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            List[RuleDefinition]: The definitions.
+
+        Raises:
+            SERuleReportInvalidDefinitions: If the value is no list or an item is no definition.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise SERuleReportInvalidDefinitions(
+                f"Invalid definitions: {value!r}.", "Must be a list of rule definitions."
+            )
+        definitions: List[RuleDefinition] = []
+        for item in value:
+            try:
+                definitions.append(RuleDefinition.model_validate(item))
+            except (SEInvalidModelException, ValidationError) as error:
+                raise SERuleReportInvalidDefinitions(
+                    f"Invalid definition: {item!r}.", "Must be a rule definition."
+                ) from error
+        return definitions
+
     @property
     def passed(self) -> bool:
         """Tell whether the check found no gap.
@@ -199,3 +262,28 @@ class RuleReport(BaseModel):
             List[RuleFinding]: The findings of that rule, in order.
         """
         return [finding for finding in self.findings if finding.rule_id == rule_id]
+
+    def questions_of(self, rule_id: str) -> List[RuleFinding]:
+        """Return the questions of one rule.
+
+        Args:
+            rule_id (str): The rule's id.
+
+        Returns:
+            List[RuleFinding]: The questions of that rule, in order.
+        """
+        return [question for question in self.questions if question.rule_id == rule_id]
+
+    def definition_of(self, rule_id: str) -> Optional[RuleDefinition]:
+        """Return the definition of one rule.
+
+        Args:
+            rule_id (str): The rule's id.
+
+        Returns:
+            Optional[RuleDefinition]: The definition whose id is ``rule_id``, ``None`` when there is none.
+        """
+        for definition in self.definitions:
+            if definition.id == rule_id:
+                return definition
+        return None

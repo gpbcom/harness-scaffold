@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from typing import Annotated, Callable, ClassVar, Optional
 
@@ -148,5 +149,5 @@ class RuleCommand(LifecycleCommand):
             only (Optional[str]): Id of the one rule to check, every rule when ``None``.
         """
         self.logger.debug("Rule check, only %s.", only)
-        code = RuleCheckFlow(self._roots().project).check(only)
+        code = asyncio.run(RuleCheckFlow(self._roots().project).check(only))
         self._leave(ctx, code)

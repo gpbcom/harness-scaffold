@@ -80,7 +80,10 @@ class TestRuleEnforcement:
         ]
         report = RuleCheck().inspect(tmp_path, RulesConfig(), only="RULE-3")
         assert report.passed
-        assert "ok" in stream.getvalue()
+        rows = [line for line in stream.getvalue().splitlines() if line.startswith("RULE-3")]
+        assert len(rows) == 1
+        assert "FAIL" not in rows[0]
+        assert " ".join(rows[0].split()).endswith("ASK no examples, add them?")
 
     def test_a_second_identical_run_changes_no_byte(self, tmp_path: Path) -> None:
         flow, _ = self.flow(tmp_path)
@@ -199,3 +202,36 @@ class TestRuleEnforcement:
 
         with pytest.raises(SERuleRegistryUnreadableError):
             flow.enforce("RULE-3", kind="test", path="tests/rules/test_index.py", what="x")
+
+    @pytest.mark.parametrize("kind", ["command", "pattern"])
+    def test_a_kind_of_the_rule_file_is_refused_and_nothing_is_written(self, tmp_path: Path, kind: str) -> None:
+        flow, _ = self.flow(tmp_path)
+
+        with pytest.raises(SERuleEnforcerKindUnknownError) as caught:
+            flow.enforce("RULE-3", kind=kind, path="tests/rules/test_index.py", what="x")
+
+        assert kind in caught.value.cause
+        assert "rule file" in caught.value.cause
+        assert not (tmp_path / REGISTRY).exists()
+
+    def test_a_review_with_an_existing_path_is_written_and_fails_when_alone(self, tmp_path: Path) -> None:
+        flow, stream = self.flow(tmp_path)
+
+        code = flow.enforce("RULE-3", kind="review", path=".claude/agents/reviewer.md", what="a person reads")
+
+        registry = EnforcementRegistryFile().load(tmp_path / REGISTRY)
+        assert [(item.kind.value, item.path) for item in registry.enforcers("RULE-3")] == [
+            ("review", ".claude/agents/reviewer.md")
+        ]
+        assert code == ExitCode.FAILURE
+        assert "reading only" in stream.getvalue()
+        report = RuleCheck().inspect(tmp_path, RulesConfig(), only="RULE-3")
+        assert [finding.kind for finding in report.findings] == [FindingKind.READING_ONLY]
+
+    def test_a_review_beside_a_test_passes(self, tmp_path: Path) -> None:
+        flow, _ = self.flow(tmp_path)
+        flow.enforce("RULE-3", kind="review", path=".claude/agents/reviewer.md", what="a person reads")
+
+        code = flow.enforce("RULE-3", kind="test", path="tests/rules/test_index.py", what="checked")
+
+        assert code == ExitCode.SUCCESS

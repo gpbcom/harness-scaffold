@@ -23,7 +23,8 @@
 > built by T2.05, starts the setup wizard of the same module, and its `--config` option, built by T2.08, replays a
 > saved `harness.yaml` with no question. The sub-group `rule`, built by T3.01, writes and checks the rules of a
 > project: `rule new`, `rule enforce` and `rule check`, in [`rule/`](rule/rule.py). The sub-group `spec`, built by T3.05,
-> creates the specifications folder from its templates with `spec init`, in [`spec/`](spec/spec.py). The sub-group
+> creates the specifications folder from its templates with `spec init`, and a page with its next free ID with `spec new`,
+> in [`spec/`](spec/spec.py). The sub-group
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
 > [`credential/`](credential/credentials.py). Its command name and its actions are Proposed, and may change before
 > the roadmap settles them. The sub-commands
@@ -71,6 +72,7 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 | Set up a new project, from the welcome screen to the generated project | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
 | Replay a saved setup with `--config harness.yaml`, asking no question | [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md), [UC-F1-08](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), [BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md) |
 | Non-interactive mode asks nothing, and a folder that holds a project is refused | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md), [BR-F1-04](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md) |
+| Create a specification page with its next free ID, or none at all when a step fails | [UC-F4-02](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md), [BR-F4-01](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md), [BR-F4-02](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md) |
 | Create the specifications folder from its templates, and refuse a folder that holds foreign files | [UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md) |
 | Start the requirements interview from the command line | [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
 | Resume, review or revisit an interview, and report its coverage | [UC-F11-04](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md), [UC-F11-05](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md), [UC-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md), [S-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md) |
@@ -195,8 +197,11 @@ flowchart LR
 
    A non-interactive run that needs an answer exits with `1` (UC-F3-01 A4, UC-F3-06 A4), and follows [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
 13. **The spec group.** [`SpecCommand`](spec/spec.py) is not a `LifecycleCommand`: it holds no logic, and its method
-   `add_to` builds a Typer group named `spec` with its help, registers `SpecInitCommand` in it, and adds the group to the
-   application ([`spec.py`](spec/spec.py)). Its one sub-command, `init`, is [`SpecInitCommand`](spec/init.py),
+   `add_to` builds a Typer group named `spec` with its help, registers `SpecInitCommand` and `SpecNewCommand` in it, and
+   adds the group to the application ([`spec.py`](spec/spec.py)). Its sub-command `new`, [`SpecNewCommand`](spec/new.py),
+   takes the argument `<kind>` and the options `--owner`, `--title`, `--batch` and `--folder`. Its method `new` calls
+   `SpecPageCreation` in [`module/spec/page/`](../module/spec/page/creation.py) and prints each created page as
+   `<ID> <path>`, and `_leave()` ends the command with the code it returns. Its sub-command `init`, [`SpecInitCommand`](spec/init.py),
    which takes the option `--folder PATH` (`docs/specs` when omitted) and the option `--yes`, which writes without asking.
    Its method `init` calls `SpecFolder` in [`module/spec/folder/`](../module/spec/folder/folder.py) with the
    project roots, the version, the folder and the `--yes` flag, then `_leave()` ends the command with the code it returns.
@@ -294,8 +299,9 @@ flowchart LR
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `HscaffoldCommand`, which
-links the three lifecycle commands, and `PackageVersion`, which every command reads, `RuleCommand`, the rule group, and `InitCommand` and `InterviewCommand`, the newest sub-commands;
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (16 edges), the base of
+the lifecycle commands, `HscaffoldCommand` (14), which registers the application, `RuleCommand` (10), the rule group, and
+`CredentialsCommand` (8);
 the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -322,7 +328,8 @@ src/hscaffold/command/
 ├── spec/                       # The spec group, in its own folder
 │   ├── __init__.py             # Makes the folder a package
 │   ├── spec.py                 # SpecCommand: the spec group, which registers its sub-commands on the application
-│   └── init.py                 # SpecInitCommand: the spec init sub-command, with --folder and --yes
+│   ├── init.py                 # SpecInitCommand: the spec init sub-command, with --folder and --yes
+│   └── new.py                  # SpecNewCommand: the spec new sub-command, with <kind>, --owner, --title, --batch and --folder
 ├── credential/                 # The credentials group, in its own folder, as commands/ holds five files
 │   ├── __init__.py             # Makes the folder a package
 │   └── credentials.py          # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
@@ -348,6 +355,8 @@ uv run hscaffold interview --review
 uv run hscaffold interview --topic FT-09
 uv run hscaffold spec init
 uv run hscaffold spec init --folder docs/specs --yes
+uv run hscaffold spec new br --owner F4 --title "Retry a failed write"
+uv run hscaffold spec new --batch pages.json
 uv run hscaffold credentials set github
 uv run hscaffold credentials show github
 uv run hscaffold credentials remove github
@@ -357,6 +366,16 @@ HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 `spec init` creates the specifications folder, `docs/specs` when `--folder` is omitted, and asks before it writes unless
 `--yes` is given or no terminal is attached. Its exit codes are `0` when the folder is created or nothing is to do, `1` for a failed or refused
 write, and `2` for a missing or invalid `harness.yaml`, an invalid folder or a usage error.
+
+`spec new <kind> --owner <owner> --title "<title>" [--batch <file.json>] [--folder <path>]` creates one page of the kind
+`<kind>` (`uc`, `fl`, `br`, `e`, `s`, `req`, `i`, `d` or `q`) under its owner, `F<n>` or `T<nn>`, with the next free ID of
+that kind and owner. `--owner` is omitted for `d` and `q`. `--batch` names a JSON file of one object per page (kind, owner,
+title), relative to the project root, and takes no `<kind>` or `--title`. `--folder` names the specifications folder,
+`docs/specs` when omitted. On success it prints one line per page, `<ID> <path>`, the path relative to the project root
+with `/` separators, and exits with `0`. Its exit codes are `2` for an unknown kind, an invalid owner or a missing owner
+folder, a missing title, a bad batch file or an invalid folder, and `1` for a module that is off, a page that already exists, a failed write, a
+README or navigation that cannot be read or parsed, an unreadable record or a timed-out ID lock. A failed run writes no
+file and takes no ID.
 
 `credentials` stores the token of one tool, `github`, `gitlab`, `bitbucket` or `jira`, in the keyring of the system.
 `set` asks for the token with no echo, and the token is never an option or an argument. `show` prints it masked, with its
@@ -399,6 +418,9 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
 - [module/lifecycle](../module/lifecycle/README.md), the modules that the three lifecycle commands call.
 - [UC-F4-01, create the specifications folder](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md),
   the use case that `hscaffold spec init` delivers, and [module/spec](../module/spec/README.md), the folder module it calls.
+- [UC-F4-02, create a page with its next free ID](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md),
+  the use case that `hscaffold spec new` delivers, with [BR-F4-01](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
+  and [BR-F4-02](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md).
 - [module/setup](../module/setup/README.md), the setup launch, wizard and replay that `hscaffold init` starts, with
   [UC-F1-08](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md)
   for `--config`, and

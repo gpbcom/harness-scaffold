@@ -1,0 +1,73 @@
+kinds:
+  - code: uc
+    prefix: UC
+    template: use-case
+    icon: "📝"
+    section: 02-functional
+    folder: use-cases
+    owner: functional
+    digits: 2
+  - code: fl
+    prefix: FL
+    template: flow
+    icon: "🔀"
+    section: 02-functional
+    folder: flows
+    owner: functional
+    digits: 2
+  - code: br
+    prefix: BR
+    template: business-rule
+    icon: "📏"
+    section: 02-functional
+    folder: business-rules
+    owner: functional
+    digits: 2
+  - code: e
+    prefix: E
+    template: entity
+    icon: "🗃️"
+    section: 02-functional
+    folder: data
+    owner: functional
+    digits: 2
+  - code: s
+    prefix: S
+    template: screen
+    icon: "🖥️"
+    section: 02-functional
+    folder: screens
+    owner: functional
+    digits: 2
+  - code: req
+    prefix: REQ
+    template: requirement
+    icon: "📌"
+    section: 03-technical
+    folder: requirements
+    owner: technical
+    digits: 2
+  - code: i
+    prefix: I
+    template: interface
+    icon: "🔌"
+    section: 03-technical
+    folder: interfaces
+    owner: technical
+    digits: 2
+  - code: d
+    prefix: D
+    template: decision
+    icon: "📜"
+    section: 06-decisions
+    folder: null
+    owner: none
+    digits: 1
+  - code: q
+    prefix: Q
+    template: question
+    icon: "❓"
+    section: 07-questions
+    folder: null
+    owner: none
+    digits: 1

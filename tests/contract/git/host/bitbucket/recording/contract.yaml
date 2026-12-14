@@ -1,0 +1,150 @@
+- method: GET
+  path: /user
+  status: 200
+  headers:
+    X-OAuth-Scopes: "account, pullrequest:write, repository:write"
+  body:
+    type: user
+    nickname: demo-user
+    display_name: Demo User
+    uuid: "{11111111-1111-1111-1111-111111111111}"
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    size: 0
+    values: []
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    size: 1
+    values:
+      - type: pullrequest
+        id: 1
+        title: title
+        description: body
+        state: OPEN
+        draft: false
+        source:
+          branch:
+            name: feature
+        destination:
+          branch:
+            name: main
+        participants: []
+        links:
+          html:
+            href: "{site}/acme/demo/pull-requests/1"
+- method: POST
+  path: /repositories/acme/demo/pullrequests
+  status: 201
+  body:
+    type: pullrequest
+    id: 1
+    title: title
+    description: body
+    state: OPEN
+    draft: false
+    source:
+      branch:
+        name: feature
+    destination:
+      branch:
+        name: main
+    participants: []
+    links:
+      html:
+        href: "{site}/acme/demo/pull-requests/1"
+- method: GET
+  path: /repositories/acme/demo/pullrequests/1
+  status: 200
+  body:
+    type: pullrequest
+    id: 1
+    title: title
+    description: body
+    state: OPEN
+    draft: false
+    source:
+      branch:
+        name: feature
+    destination:
+      branch:
+        name: main
+    participants: []
+    links:
+      html:
+        href: "{site}/acme/demo/pull-requests/1"
+- method: GET
+  path: /repositories/acme/demo/pullrequests/1/statuses
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    values: []
+- method: POST
+  path: /repositories/acme/demo/pullrequests/1/merge
+  status: 200
+  body:
+    type: pullrequest
+    id: 1
+    title: title
+    description: body
+    state: MERGED
+    draft: false
+    source:
+      branch:
+        name: feature
+    destination:
+      branch:
+        name: main
+    participants: []
+    links:
+      html:
+        href: "{site}/acme/demo/pull-requests/1"
+- method: GET
+  path: /repositories/acme/demo/refs/branches
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    values:
+      - name: main
+        target:
+          hash: "1111111111111111111111111111111111111111"
+- method: GET
+  path: /repositories/acme/demo/refs/branches/feature
+  status: 200
+  body:
+    name: feature
+    target:
+      hash: "2222222222222222222222222222222222222222"
+- method: GET
+  path: /repositories/acme/demo/commit/2222222222222222222222222222222222222222/statuses
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    values: []
+- method: GET
+  path: /repositories/acme/demo/branch-restrictions
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    values: []
+- method: POST
+  path: /repositories/acme/demo/branch-restrictions
+  status: 201
+  body:
+    type: branchrestriction
+    id: 1
+    kind: require_approvals_to_merge
+    branch_match_kind: glob
+    pattern: feature
+    value: 1

@@ -1,0 +1,27 @@
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  status: 429
+  headers:
+    Retry-After: "0"
+  body:
+    type: error
+    error:
+      message: Rate limit for this resource has been exceeded.
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  status: 429
+  headers:
+    Retry-After: "0"
+  body:
+    type: error
+    error:
+      message: Rate limit for this resource has been exceeded.
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  status: 429
+  headers:
+    Retry-After: "0"
+  body:
+    type: error
+    error:
+      message: Rate limit for this resource has been exceeded.

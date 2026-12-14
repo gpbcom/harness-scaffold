@@ -1,0 +1,37 @@
+- method: GET
+  path: /repositories/acme/demo/refs/branches
+  query:
+    page: "2"
+  status: 200
+  body:
+    pagelen: 2
+    page: 2
+    size: 3
+    values:
+      - type: branch
+        name: feature/b
+        target:
+          type: commit
+          hash: "3333333333333333333333333333333333333333"
+- method: GET
+  path: /repositories/acme/demo/refs/branches
+  status: 200
+  body:
+    pagelen: 2
+    page: 1
+    size: 3
+    next: "{site}/repositories/acme/demo/refs/branches?page=2"
+    values:
+      - type: branch
+        name: main
+        target:
+          type: commit
+          hash: "1111111111111111111111111111111111111111"
+      - type: branch
+        name: feature/a
+        target:
+          type: commit
+          hash: "2222222222222222222222222222222222222222"
+- method: DELETE
+  path: /repositories/acme/demo/refs/branches/feature/a
+  status: 204

@@ -1,0 +1,435 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Union
+
+# First-party imports
+from hscaffold.adapter.git.bitbucket.account.account import BitbucketAccounts
+from hscaffold.adapter.git.bitbucket.api.api import BitbucketApi
+from hscaffold.adapter.git.bitbucket.branch.branch import BitbucketBranches
+from hscaffold.adapter.git.bitbucket.pull.pull import BitbucketPullRequests
+from hscaffold.adapter.git.bitbucket.restriction.restriction import BitbucketRestrictions
+from hscaffold.adapter.git.bitbucket.status.status import BitbucketStatuses
+from hscaffold.adapter.git.host import GitHostAdapter
+from hscaffold.model.config.git.config import GitConfig
+from hscaffold.model.config.harness.config.config import HarnessConfig
+from hscaffold.model.git.access.access import GitAccess
+from hscaffold.model.git.account.account import GitAccount
+from hscaffold.model.git.approval.approval import Approval
+from hscaffold.model.git.branch.branch import GitBranch
+from hscaffold.model.git.degradation.degradation import Degradation
+from hscaffold.model.git.enums import GitCaller, GitHostCapability, PullRequestState
+from hscaffold.model.git.exception import SEGitHostUnauthorizedError
+from hscaffold.model.git.issue.issue import GitIssue
+from hscaffold.model.git.pipeline.file.file import PipelineFile
+from hscaffold.model.git.protection.protection import BranchProtection
+from hscaffold.model.git.pull.request.request import PullRequest
+from hscaffold.model.git.run.check.run import CheckRun
+from hscaffold.model.git.run.workflow.run import WorkflowRun
+
+
+class BitbucketAdapter(GitHostAdapter):
+    """Git host adapter for Bitbucket Cloud (I-T03-01, REQ-T03-04).
+
+    Attributes:
+        ID (ClassVar[str]): The ``git.host`` value of the adapter.
+        CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Accounts, branch protection, check status and pull
+            requests.
+        REASONS (ClassVar[Dict[str, str]]): Why Bitbucket cannot do each degraded operation.
+        INSTEAD (ClassVar[Dict[str, str]]): What is done instead of each degraded operation.
+        api (BitbucketApi): The HTTP client of the Bitbucket Cloud REST API.
+        accounts (BitbucketAccounts): The accounts of the host.
+        branches (BitbucketBranches): The branches of the repository.
+        pulls (BitbucketPullRequests): The pull requests of the repository.
+        statuses (BitbucketStatuses): The build statuses of the repository.
+        restrictions (BitbucketRestrictions): The branch restrictions of the repository.
+        logger (Logger): Logger of the adapter.
+
+    Notes:
+        - **The adapter only composes its helpers, and the token never appears in a log, an answer or an error.**
+        - A degradation makes no network call.
+    """
+
+    ID: ClassVar[str] = "bitbucket"
+    CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(
+        {
+            GitHostCapability.ACCOUNTS,
+            GitHostCapability.BRANCH_PROTECTION,
+            GitHostCapability.CHECK_STATUS,
+            GitHostCapability.PULL_REQUESTS,
+        }
+    )
+    REASONS: ClassVar[Dict[str, str]] = {
+        "push_branch": "The Bitbucket API takes no push.",
+        "ensure_label": "Bitbucket pull requests have no labels.",
+        "label_pull_request": "Bitbucket pull requests have no labels.",
+        "enable_automerge": "Bitbucket has no automerge of a pull request through its API.",
+        "milestones": "Bitbucket has no milestones.",
+        "close_milestone": "Bitbucket has no milestones.",
+        "create_issue": "Bitbucket reads no issue form.",
+        "issue_form_files": "Bitbucket reads no issue form.",
+        "pipeline_files": "This adapter does not render bitbucket-pipelines.yml.",
+        "start_workflow": "This adapter starts no pipeline.",
+        "follow_run": "This adapter starts no pipeline.",
+        "create_release": "Bitbucket has no releases.",
+        "read_branch_protection": "The token may not read the branch restrictions.",
+        "set_branch_protection": "Bitbucket Cloud has no signed-commit restriction.",
+    }
+    INSTEAD: ClassVar[Dict[str, str]] = {
+        "push_branch": "Run git push --set-upstream origin {branch}.",
+        "ensure_label": "The pull request will not merge by itself.",
+        "label_pull_request": "The pull request will not merge by itself.",
+        "enable_automerge": "The pipeline of the project or a person merges once the checks pass.",
+        "milestones": "The project-management tool keeps them.",
+        "close_milestone": "The project-management tool keeps them.",
+        "create_issue": "The issue goes to the project-management tool.",
+        "issue_form_files": "The issue goes to the project-management tool.",
+        "pipeline_files": "The bitbucket-pipelines.yml of the project is kept as it is.",
+        "start_workflow": "A person starts the pipeline in Bitbucket.",
+        "follow_run": "A person follows the pipeline in Bitbucket.",
+        "create_release": "A person tags the release in Bitbucket.",
+        "read_branch_protection": "A person reads the restrictions in the repository settings.",
+        "set_branch_protection": "The other restrictions are set, and commits are not required to be signed.",
+    }
+
+    def __init__(
+        self,
+        config: GitConfig,
+        caller: GitCaller = GitCaller.AGENT,
+        api: Optional[BitbucketApi] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the adapter.
+
+        Args:
+            config (GitConfig): The Git configuration.
+            caller (GitCaller): Who calls the adapter.
+            api (Optional[BitbucketApi]): The HTTP client, one built from the configuration when ``None``.
+            logger (Optional[Logger]): Logger to use, a default one when ``None``.
+        """
+        super().__init__(config, caller)
+        self.logger = logger if logger else getLogger(__name__)
+        self.api = api if api else BitbucketApi(repository=config.repository, site=config.site)
+        self.accounts = BitbucketAccounts(self.api)
+        self.branches = BitbucketBranches(self.api)
+        self.pulls = BitbucketPullRequests(self.api)
+        self.statuses = BitbucketStatuses(self.api)
+        self.restrictions = BitbucketRestrictions(self.api)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _degraded(self, operation: str, branch: str = "") -> Degradation:
+        """Build the degradation of one operation, with no network call.
+
+        Args:
+            operation (str): The operation that degrades.
+            branch (str): The branch the text of the alternative names, when it does.
+
+        Returns:
+            Degradation: The degradation, reported through ``degrade``.
+        """
+        return self.degrade(operation, self.REASONS[operation], self.INSTEAD[operation].format(branch=branch))
+
+    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+        """Report that the API takes no push.
+
+        Args:
+            branch (str): The branch to push.
+
+        Returns:
+            Union[GitBranch, Degradation]: The degradation.
+        """
+        return self._degraded("push_branch", branch)
+
+    def _delete_branch(self, name: str) -> Optional[Degradation]:
+        """Delete one branch.
+
+        Args:
+            name (str): The branch to delete.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done.
+        """
+        self.branches.remove(name)
+        self.logger.info("Deleted the branch %s.", name)
+        return None
+
+    def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        """Merge one pull request.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[PullRequest, Degradation]: The pull request after the merge.
+        """
+        return self.pulls.merge(number)
+
+    def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+        """Write the restrictions of one branch.
+
+        Args:
+            branch (str): The branch.
+            rules (BranchProtection): The rules to set.
+
+        Returns:
+            Optional[Degradation]: The degradation when signed commits are asked for, else ``None``.
+        """
+        self.restrictions.write_rules(branch, rules)
+        self.logger.info("Set the restrictions of the branch %s.", branch)
+        if rules.signed_commits:
+            return self._degraded("set_branch_protection")
+        return None
+
+    def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+        """Report that the adapter starts no pipeline.
+
+        Args:
+            name (str): The workflow name.
+            ref (str): The reference to run it on.
+            inputs (Dict[str, str]): The workflow inputs.
+
+        Returns:
+            Union[WorkflowRun, Degradation]: The degradation.
+        """
+        return self._degraded("start_workflow")
+
+    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+        """Report that Bitbucket has no releases.
+
+        Args:
+            tag (str): The tag of the release.
+            notes (str): The release notes.
+
+        Returns:
+            Optional[Degradation]: The degradation.
+        """
+        return self._degraded("create_release")
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def check_access(self) -> Union[GitAccess, Degradation]:
+        """Check the access the token gives.
+
+        Returns:
+            Union[GitAccess, Degradation]: The account, the scopes of the token and the scopes needed.
+        """
+        return self.accounts.access()
+
+    def current_account(self) -> Union[GitAccount, Degradation]:
+        """Give the account the token belongs to.
+
+        Returns:
+            Union[GitAccount, Degradation]: The account.
+        """
+        return self.accounts.me()
+
+    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+        """Find an account by its handle.
+
+        Args:
+            handle (str): The handle to look for.
+
+        Returns:
+            Optional[Union[GitAccount, Degradation]]: The account, or ``None`` when Bitbucket has none.
+        """
+        return self.accounts.look_up(handle)
+
+    def list_branches(self) -> Union[List[GitBranch], Degradation]:
+        """List the branches of the repository.
+
+        Returns:
+            Union[List[GitBranch], Degradation]: The branches.
+        """
+        return self.branches.branches()
+
+    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+        """Find the open pull request of a branch.
+
+        Args:
+            branch (str): The head branch.
+
+        Returns:
+            Optional[Union[PullRequest, Degradation]]: The pull request, or ``None`` when none is open.
+        """
+        return self.pulls.find_open(branch)
+
+    def open_pull_request(
+        self, branch: str, base: str, title: str, body: str, draft: bool = False
+    ) -> Union[PullRequest, Degradation]:
+        """Open a pull request, or give the open one of the branch.
+
+        Args:
+            branch (str): The head branch.
+            base (str): The base branch.
+            title (str): The title.
+            body (str): The description.
+            draft (bool): Whether it opens as a draft.
+
+        Returns:
+            Union[PullRequest, Degradation]: The pull request.
+        """
+        return self.pulls.open_once(branch, base, title, body, draft)
+
+    def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        """Read one pull request with its build statuses.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[PullRequest, Degradation]: The pull request, with its checks.
+        """
+        pull = self.pulls.read(number)
+        checks = self.statuses.of_pull_request(number)
+        self.logger.debug("Read %d checks of the pull request %d.", len(checks), number)
+        return pull.model_copy(update={"checks": checks})
+
+    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+        """List the pull requests in one state.
+
+        Args:
+            state (PullRequestState): The state to list.
+
+        Returns:
+            Union[List[PullRequest], Degradation]: The pull requests.
+        """
+        return self.pulls.in_state(state)
+
+    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+        """Report that Bitbucket pull requests have no labels.
+
+        Args:
+            name (str): The label name.
+            colour (str): The label colour.
+
+        Returns:
+            Optional[Degradation]: The degradation.
+        """
+        return self._degraded("ensure_label")
+
+    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+        """Report that Bitbucket pull requests have no labels.
+
+        Args:
+            number (int): The number of the pull request.
+            label (str): The label name.
+
+        Returns:
+            Optional[Degradation]: The degradation.
+        """
+        return self._degraded("label_pull_request")
+
+    def enable_automerge(self, number: int) -> Optional[Degradation]:
+        """Report that Bitbucket has no automerge, and name the mechanism left.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Optional[Degradation]: The degradation.
+        """
+        return self._degraded("enable_automerge")
+
+    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+        """Read the build statuses of a reference.
+
+        Args:
+            ref (str): The branch or the commit.
+
+        Returns:
+            Union[List[CheckRun], Degradation]: The checks.
+        """
+        return self.statuses.of_ref(ref)
+
+    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+        """Read the restrictions of a branch.
+
+        Args:
+            branch (str): The branch.
+
+        Returns:
+            Union[BranchProtection, Degradation]: The protection, or the degradation when the token may not read it.
+        """
+        try:
+            return self.restrictions.read_rules(branch)
+        except SEGitHostUnauthorizedError:
+            return self._degraded("read_branch_protection")
+
+    def approvals(self, number: int) -> Union[List[Approval], Degradation]:
+        """List the approvals of a pull request.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[List[Approval], Degradation]: The approvals.
+        """
+        return self.pulls.approvals_of(number)
+
+    def milestones(self) -> Union[List[str], Degradation]:
+        """Report that Bitbucket has no milestones.
+
+        Returns:
+            Union[List[str], Degradation]: The degradation.
+        """
+        return self._degraded("milestones")
+
+    def close_milestone(self, name: str) -> Optional[Degradation]:
+        """Report that Bitbucket has no milestones.
+
+        Args:
+            name (str): The milestone name.
+
+        Returns:
+            Optional[Degradation]: The degradation.
+        """
+        return self._degraded("close_milestone")
+
+    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+        """Report that the issue goes to the project-management tool.
+
+        Args:
+            title (str): The title.
+            body (str): The description.
+            labels (List[str]): The labels to put on it.
+
+        Returns:
+            Union[GitIssue, Degradation]: The degradation.
+        """
+        return self._degraded("create_issue")
+
+    def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
+        """Report that Bitbucket reads no issue form.
+
+        Returns:
+            Union[List[PipelineFile], Degradation]: The degradation.
+        """
+        return self._degraded("issue_form_files")
+
+    def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
+        """Report that this adapter renders no pipeline file.
+
+        Args:
+            config (HarnessConfig): The harness configuration.
+
+        Returns:
+            Union[List[PipelineFile], Degradation]: The degradation.
+        """
+        return self._degraded("pipeline_files")
+
+    def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
+        """Report that this adapter starts no pipeline.
+
+        Args:
+            run (WorkflowRun): The run to follow.
+
+        Returns:
+            Union[WorkflowRun, Degradation]: The degradation.
+        """
+        return self._degraded("follow_run")

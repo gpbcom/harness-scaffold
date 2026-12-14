@@ -1,0 +1,68 @@
+- method: GET
+  path: /repositories/acme/demo/refs/branches/feature
+  status: 200
+  body:
+    name: feature
+    target:
+      hash: abc123
+- method: GET
+  path: /repositories/acme/demo/refs/branches/deadbeef
+  status: 404
+  body:
+    type: error
+    error:
+      message: No branch named deadbeef.
+- method: GET
+  path: /repositories/acme/demo/commit/abc123/statuses
+  query:
+    page: "2"
+  status: 200
+  body:
+    pagelen: 3
+    page: 2
+    values:
+      - key: unit
+        name: unit
+        state: SUCCESSFUL
+        url: https://ci.example.com/builds/unit-2
+        updated_on: "2024-05-01T11:00:00.000000+00:00"
+      - key: deploy
+        name: Deploy
+        state: STOPPED
+        url: https://ci.example.com/builds/deploy-1
+        updated_on: "2024-05-01T10:30:00.000000+00:00"
+      - key: lint
+        name: ""
+        state: SUCCESSFUL
+        url: https://ci.example.com/builds/lint-1
+        updated_on: "2024-05-01T10:15:00.000000+00:00"
+- method: GET
+  path: /repositories/acme/demo/commit/abc123/statuses
+  status: 200
+  body:
+    pagelen: 3
+    page: 1
+    next: "{site}/repositories/acme/demo/commit/abc123/statuses?page=2"
+    values:
+      - key: unit
+        name: unit
+        state: FAILED
+        url: https://ci.example.com/builds/unit-1
+        updated_on: "2024-05-01T10:00:00.000000+00:00"
+      - key: build
+        name: Build
+        state: INPROGRESS
+        url: https://ci.example.com/builds/build-1
+        updated_on: "2024-05-01T10:45:00.000000+00:00"
+- method: GET
+  path: /repositories/acme/demo/commit/deadbeef/statuses
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    values:
+      - key: unit
+        name: unit
+        state: SUCCESSFUL
+        url: https://ci.example.com/builds/dead-1
+        updated_on: "2024-04-01T09:00:00.000000+00:00"

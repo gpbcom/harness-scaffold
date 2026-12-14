@@ -1,0 +1,6 @@
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  status: 200
+  body:
+    values: []
+    next: http://evil.invalid/repositories/acme/demo/pullrequests?page=2

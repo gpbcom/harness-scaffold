@@ -1,0 +1,50 @@
+- method: GET
+  path: /user
+  status: 200
+  headers:
+    Content-Type: application/json
+    X-OAuth-Scopes: account, pullrequest:write, repository:write
+  body:
+    type: user
+    nickname: ada
+    display_name: Ada Lovelace
+    account_id: "557058:ada"
+- method: GET
+  path: /user
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    type: user
+    nickname: ada
+    display_name: Ada Lovelace
+    account_id: "557058:ada"
+- method: GET
+  path: /users/ada
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    type: user
+    nickname: ada
+    display_name: Ada Lovelace
+    account_id: "557058:ada"
+- method: GET
+  path: /users/bot
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    type: team
+    nickname: bot
+    display_name: Build Bot
+    account_id: "557058:bot"
+- method: GET
+  path: /users/ghost
+  status: 404
+  headers:
+    Content-Type: application/json
+  body:
+    type: error
+    error:
+      message: No account found.

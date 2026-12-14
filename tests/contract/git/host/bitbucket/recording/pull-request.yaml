@@ -1,0 +1,197 @@
+# Bitbucket Cloud REST API 2.0, pull request calls of workspace acme, repository demo.
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  query:
+    q: source.branch.name="feature/x" AND state="OPEN"
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    size: 0
+    values: []
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  query:
+    q: source.branch.name="feature/x" AND state="OPEN"
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    size: 1
+    values:
+      - type: pullrequest
+        id: 1
+        title: Title
+        description: Body
+        state: OPEN
+        draft: false
+        source:
+          branch:
+            name: feature/x
+        destination:
+          branch:
+            name: develop
+        links:
+          html:
+            href: https://bitbucket.org/acme/demo/pull-requests/1
+        participants: []
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  query:
+    q: source.branch.name="feature/y" AND state="OPEN"
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    size: 0
+    values: []
+- method: POST
+  path: /repositories/acme/demo/pullrequests
+  status: 201
+  body:
+    type: pullrequest
+    id: 1
+    title: Title
+    description: Body
+    state: OPEN
+    draft: false
+    source:
+      branch:
+        name: feature/x
+    destination:
+      branch:
+        name: develop
+    links:
+      html:
+        href: https://bitbucket.org/acme/demo/pull-requests/1
+    participants: []
+- method: POST
+  path: /repositories/acme/demo/pullrequests
+  status: 400
+  body:
+    type: error
+    error:
+      message: source branch feature/y does not exist
+- method: GET
+  path: /repositories/acme/demo/pullrequests/1
+  status: 200
+  body:
+    type: pullrequest
+    id: 1
+    title: Title
+    description: Body
+    state: OPEN
+    draft: true
+    source:
+      branch:
+        name: feature/x
+    destination:
+      branch:
+        name: develop
+    links:
+      html:
+        href: https://bitbucket.org/acme/demo/pull-requests/1
+    participants:
+      - type: participant
+        role: REVIEWER
+        approved: true
+        participated_on: "2025-03-02T10:15:00.000000+00:00"
+        user:
+          type: user
+          nickname: ada
+          display_name: Ada Lovelace
+      - type: participant
+        role: REVIEWER
+        approved: false
+        participated_on: null
+        user:
+          type: user
+          nickname: grace
+          display_name: Grace Hopper
+- method: GET
+  path: /repositories/acme/demo/pullrequests/1/statuses
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    values:
+      - key: build
+        name: Build
+        state: FAILED
+        url: https://bitbucket.org/acme/demo/pipelines/results/1
+        updated_on: "2025-03-02T09:00:00.000000+00:00"
+      - key: build
+        name: Build
+        state: SUCCESSFUL
+        url: https://bitbucket.org/acme/demo/pipelines/results/2
+        updated_on: "2025-03-02T10:00:00.000000+00:00"
+      - key: lint
+        name: ""
+        state: INPROGRESS
+        url: https://bitbucket.org/acme/demo/pipelines/results/3
+        updated_on: "2025-03-02T10:05:00.000000+00:00"
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  query:
+    state: DECLINED
+  status: 200
+  body:
+    pagelen: 1
+    page: 1
+    next: "{site}/repositories/acme/demo/pullrequests?state=DECLINED&page=2"
+    values:
+      - type: pullrequest
+        id: 2
+        state: DECLINED
+        draft: false
+        source:
+          branch:
+            name: feature/old
+        destination:
+          branch:
+            name: develop
+        links:
+          html:
+            href: https://bitbucket.org/acme/demo/pull-requests/2
+        participants: []
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  query:
+    state: DECLINED
+    page: "2"
+  status: 200
+  body:
+    pagelen: 1
+    page: 2
+    values:
+      - type: pullrequest
+        id: 3
+        state: SUPERSEDED
+        source:
+          branch:
+            name: feature/older
+        destination:
+          branch:
+            name: develop
+        links:
+          html:
+            href: https://bitbucket.org/acme/demo/pull-requests/3
+        participants: []
+- method: POST
+  path: /repositories/acme/demo/pullrequests/1/merge
+  status: 200
+  body:
+    type: pullrequest
+    id: 1
+    state: MERGED
+    draft: false
+    source:
+      branch:
+        name: feature/x
+    destination:
+      branch:
+        name: develop
+    links:
+      html:
+        href: https://bitbucket.org/acme/demo/pull-requests/1
+    participants: []

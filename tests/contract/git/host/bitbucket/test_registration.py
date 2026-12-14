@@ -1,0 +1,41 @@
+from __future__ import annotations
+
+# Standard library imports
+import tomllib
+from pathlib import Path
+from typing import Dict
+
+# Third-party imports
+from pydantic import JsonValue
+
+# First-party imports
+from hscaffold.adapter.git.bitbucket.bitbucket import BitbucketAdapter
+from hscaffold.adapter.git.host import GitHostAdapter
+from hscaffold.adapter.git.host_resolver import HostResolver
+from hscaffold.model.config.harness.config.config import HarnessConfig
+from hscaffold.model.registry.enums import RegistryKind
+from hscaffold.registry.registry import Registry
+
+
+class TestBitbucketRegistration:
+    def test_the_installed_registry_loads_the_bitbucket_adapter(self) -> None:
+        registry = Registry(contracts=[GitHostAdapter.CONTRACT])
+
+        assert registry.get(RegistryKind.GIT_HOST, "bitbucket") is BitbucketAdapter
+
+    def test_the_resolver_gives_the_bitbucket_adapter_for_the_bitbucket_host(self) -> None:
+        data: Dict[str, JsonValue] = {
+            "project": {"name": "demo"},
+            "languages": ["fake"],
+            "git": {"host": "bitbucket"},
+            "project-management": {"tool": "none"},
+            "ai-tools": [{"id": "claude-code", "scope": "project"}],
+        }
+
+        assert HostResolver().adapter_class(HarnessConfig.model_validate(data)) is BitbucketAdapter
+
+    def test_pyproject_declares_the_adapter_in_the_git_hosts_group(self) -> None:
+        path = Path(__file__).resolve().parents[5] / "pyproject.toml"
+        declared = tomllib.loads(path.read_text(encoding="utf-8"))["project"]["entry-points"]["hscaffold.git_hosts"]
+
+        assert declared["bitbucket"] == "hscaffold.adapter.git.bitbucket.bitbucket:BitbucketAdapter"

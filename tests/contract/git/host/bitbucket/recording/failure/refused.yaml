@@ -1,0 +1,12 @@
+- method: GET
+  path: /repositories/acme/demo/pullrequests
+  status: 200
+  body:
+    values: []
+- method: POST
+  path: /repositories/acme/demo/pullrequests
+  status: 400
+  body:
+    type: error
+    error:
+      message: There are no changes to be pulled

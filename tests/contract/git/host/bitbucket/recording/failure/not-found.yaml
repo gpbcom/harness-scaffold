@@ -1,0 +1,7 @@
+- method: GET
+  path: /repositories/acme/demo/pullrequests/99
+  status: 404
+  body:
+    type: error
+    error:
+      message: No pull request matches the given query.

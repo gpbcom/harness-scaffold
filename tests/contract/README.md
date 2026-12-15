@@ -26,7 +26,8 @@
 > contract suite, built by ticket `T4.02` (`git/host/`), checks every Git host adapter. The project-management
 > contract suite, built by ticket `T4.08` (`pm/`), checks every project-management adapter. The headless contract
 > suite, built by ticket `T5.02` (`ai_adapters/headless/`), runs each AI coding tool end to end against a stand-in
-> executable. The other kinds of
+> executable. The plain Git adapter's suite, built by ticket `T4.06` (`git/host/plain/`), runs its checks on local
+> repositories, offline. The other kinds of
 > adapter come with their phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
@@ -200,6 +201,11 @@ flowchart LR
     gh_replay[(GitHubReplay, recording/contract.json)] --> gh_conftest
     gh_conftest -->|builds GitHubAdapter on its replay| gh_adapter[GitHubAdapter]
     gh_contract[GitHostContract] -->|checks| gh_adapter
+    plain_suite[TestPlainGitContract and the plain test classes] --> plain_conftest[plain/conftest.py]
+    plain_bare[(bare, local remote)] --> plain_conftest
+    plain_clone[(clone, main and develop)] --> plain_conftest
+    plain_conftest -->|builds PlainGitAdapter offline| plain_adapter[PlainGitAdapter]
+    plain_contract[GitHostContract] -->|checks| plain_adapter
 
     skill_suite[Test classes] --> skill_conftest[conftest.py]
     skill_conftest -->|parametrises interview_case| skill_suite
@@ -297,6 +303,22 @@ flowchart LR
     it, on Windows, macOS and Linux. The `AdapterSuite` finds that `conftest.py`, so the generic Git host suite leaves
     `BitbucketAdapter` out.
 
+21. **The plain Git adapter runs on local repositories, offline.** [`plain/conftest.py`](git/host/plain/conftest.py)
+    builds the `HarnessConfig` of a project with `git.host` set to `plain`, and gives four fixtures: `bare` is an empty
+    bare repository in `tmp_path`, which stands in for the remote; `clone` is a clone of `bare` with a `main` and a
+    `develop` branch, both pushed; `lonely` is a repository with no remote; and `offline` makes any socket connection an
+    error, so that no test can reach a network. [`test_contract.py`](git/host/plain/test_contract.py) runs every Git host
+    check on `PlainGitAdapter` and checks that each hosting call answers off, with the feature named.
+    [`test_branches.py`](git/host/plain/test_branches.py) checks the branch listing from the remote, from the local
+    branches when there is no remote, or when the remote's address is broken, and the deletion of a branch on the
+    remote. [`test_push.py`](git/host/plain/test_push.py) checks that a push puts the branch in the remote, that a push
+    with no remote degrades without raising, that an open pull request answers off with the merge instructions, and
+    that a non-fast-forward push is refused. [`test_done.py`](git/host/plain/test_done.py) checks the base branch, which
+    is `develop` when it exists locally or on the remote and `main` otherwise, the refusal when neither exists, and
+    `is_merged` before and after a `--no-ff` merge and after a fast-forward. The plain adapter is registered as `plain`
+    in the `hscaffold.git_hosts` group, and the generic suite leaves it out, as it does GitHub and Bitbucket, because
+    its folder has a `conftest.py`: its checks run here, in its own folder, on the three systems of the CI matrix.
+
 ### The headless suite
 
 [`ai/headless/`](ai/headless/) runs each AI coding tool adapter through an `AgentRun`, built by
@@ -387,8 +409,9 @@ is an example: it runs in [`git/host/gitlab/`](git/host/gitlab/), against the re
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `RecordedBitbucketServer` (60 edges), `FakeGitHost` (35), `FakePmToolAdapter` (28),
-`GitHubReplay` (20), `PmAdapterContract` (19) and `AiAdapterContract` (18); the
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are
+`RecordedBitbucketServer` (61 edges), `body` (40), `FakeGitHost` (35), `FakePmToolAdapter` (28), `RecordedGitLab`
+(27) and `GitHubReplay` (20); the
 [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -440,6 +463,12 @@ tests/contract/
 │           │   └── server.py
 │           └── recording/
 │               └── contract.json  # The recorded GitHub exchanges the replay serves
+│       └── plain/                 # The plain Git adapter, run on local repositories, offline
+│           ├── conftest.py        # Builds PlainGitAdapter on bare, clone and lonely repositories, with the offline fixture
+│           ├── test_contract.py   # TestPlainGitContract: runs the Git host checks, and the hosting calls answer off
+│           ├── test_branches.py   # TestPlainGitBranches: the branch listing and the deletion on the remote
+│           ├── test_push.py       # TestPlainGitPush: the push, the no-remote answer and the refused push
+│           └── test_done.py       # TestPlainGitDone: the base branch and the merged check from Git alone
 ├── pm/
 │   ├── contract.py               # PmAdapterContract: the checks, one check_* per rule
 │   ├── conftest.py               # Parametrises adapter_class over the fake and the adapters with no suite of their own
@@ -485,6 +514,11 @@ The headless suite alone runs with `uv run pytest tests/contract/ai/headless -n 
 subprocesses, so it is the one part of the suite that depends on the operating system: the launcher is a `sh`
 script on Linux and macOS and a `.cmd` file on Windows, and the suite runs on all three.
 
+The plain Git suite alone runs with `uv run pytest tests/contract/git/host/plain -n 2`. It makes no network call: its
+repositories are local, under `tmp_path`, and the `offline` fixture turns any socket connection into an error. Its
+`bare` remote and `clone` are built with the `git` command, so Git must be installed; the suite runs in the CI matrix
+on Linux, Windows and macOS.
+
 The failure tests check the contract itself: a contract that passes a broken adapter, host or pack would be a gap in the
 suite, not in the adapter.
 
@@ -506,6 +540,10 @@ suite, not in the adapter.
 - [I-T03-01, the Git host adapter interface](../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
 - [REQ-T08-04, agents never take the actions reserved to a person](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 - [D5, the Git hosts of the first release](../../docs/specs/06-decisions/product/d5-git-hosts-of-the-first-release.md)
+- [REQ-T03-05, plain Git with the hosting features off](../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)
+- [REQ-T03-06, the CI pipeline of each host](../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
+- [UC-F6-04, publish a branch with its automerge pull request](../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md)
+- [UC-F5-05, verify a ticket](../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)
 - [I-T02-01, the language pack interface](../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 - [REQ-T02-01, a language is added by a pack](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)
 - [I-T01-03, the registry of packs and adapters](../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)

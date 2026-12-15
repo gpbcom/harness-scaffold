@@ -44,7 +44,10 @@ class TestGitHostStep:
 
     @pytest.mark.parametrize("host", list(GitHost))
     def test_a_host_without_an_adapter_is_still_taken(self, host: GitHost) -> None:
-        step, probe = self.a_step(f"{host.value}\n\n\n")
+        registry = Registry()
+        registry.entries = {kind: [] for kind in RegistryKind}
+        probe = TtyProbe(answers=f"{host.value}\n\n\n")
+        step = GitHostStep(TerminalConsole(probe=probe), registry)
         assert self.section(step.answer(WizardAnswers())).host == host
         assert "later release" in probe.output.getvalue()
 

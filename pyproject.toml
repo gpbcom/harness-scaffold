@@ -22,6 +22,7 @@ antigravity = "hscaffold.adapter.ai.antigravity.antigravity:AntigravityAdapter"
 github = "hscaffold.adapter.git.github.github:GitHubAdapter"
 bitbucket = "hscaffold.adapter.git.bitbucket.bitbucket:BitbucketAdapter"
 gitlab = "hscaffold.adapter.git.gitlab.gitlab:GitLabAdapter"
+plain = "hscaffold.adapter.git.plain.plain:PlainGitAdapter"
 
 [project.entry-points."hscaffold.language_packs"]
 python = "hscaffold.pack.python.python:PythonPack"

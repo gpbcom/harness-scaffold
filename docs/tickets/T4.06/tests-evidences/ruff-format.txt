@@ -1,0 +1,5 @@
+$ uv run ruff format --check src/hscaffold/adapter/git/plain/plain.py src/hscaffold/adapter/git/plain/repository/__init__.py src/hscaffold/adapter/git/plain/repository/repository.py tests/adapter/git/plain/repository/conftest.py tests/adapter/git/plain/repository/test_repository.py tests/adapter/git/plain/test_plain.py tests/contract/git/host/plain/conftest.py tests/contract/git/host/plain/test_branches.py tests/contract/git/host/plain/test_contract.py tests/contract/git/host/plain/test_done.py tests/contract/git/host/plain/test_offline.py tests/contract/git/host/plain/test_push.py tests/setup/wizard/step/git/test_step.py
+(cwd ., on the ticket's own files only)
+
+13 files already formatted
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead

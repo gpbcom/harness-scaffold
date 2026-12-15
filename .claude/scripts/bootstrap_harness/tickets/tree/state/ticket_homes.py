@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import re
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Optional
@@ -19,12 +20,13 @@ class TicketHomes:
         TICKETS_SUFFIX (str): The suffix of the folder of the tickets' own worktrees, beside the main checkout.
         SHARED_BRANCH (str): The branch every running ticket shares (TKT-16).
         WORKTREE_BRANCH_PREFIX (str): The prefix of a worker worktree's branch.
+        TICKET_BRANCH (re.Pattern[str]): The branch of a ticket that has its own worktree.
         git (TicketGit): Runs git.
         logger (Logger): Logger instance.
 
     Notes:
-        - Since TKT-16 every ticket lives in the main checkout, on ``feature/tickets``. A ticket started before keeps
-          its own worktree on ``feature/<ID>`` (or ``ticket/<ID>``) until it is merged.
+        - A ticket lives in the main checkout, on ``feature/tickets``. One that shares a mergeable file with another
+          open ticket has its own worktree on ``feature/<ID>`` until it is merged (``OwnHome``, TKT-16).
         - A worker worktree is a linked worktree on a ``worktree-`` branch: its work is handed off, never integrated
           in place.
     """
@@ -34,6 +36,7 @@ class TicketHomes:
     TICKETS_SUFFIX: ClassVar[str] = "-tickets"
     SHARED_BRANCH: ClassVar[str] = "feature/tickets"
     WORKTREE_BRANCH_PREFIX: ClassVar[str] = "worktree-"
+    TICKET_BRANCH: ClassVar[re.Pattern[str]] = re.compile(r"^feature/T\d{1,2}\.\d{2}$")
 
     def __init__(self, git: Optional[TicketGit] = None, logger: Optional[Logger] = None) -> None:
         """Create the access to the homes.
@@ -87,6 +90,33 @@ class TicketHomes:
             Path: The main checkout, shared by every running ticket (TKT-16), or the ticket's legacy worktree.
         """
         return self.find_home(top, ticket) or self.git.main_checkout(top)
+
+    def checkout_of(self, top: Path) -> Path:
+        """Return the checkout whose branch follows ``develop``: a ticket's own worktree, or the main checkout.
+
+        Args:
+            top (Path): A checkout of the repository.
+
+        Returns:
+            Path: ``top`` when it is a worktree on ``feature/<ID>``, else the main checkout.
+        """
+        branch = self.git.current_branch(top)
+        own = self.git.is_linked_worktree(top) and bool(self.TICKET_BRANCH.match(branch))
+        self.logger.debug("%s on %s is a ticket's own worktree: %s.", top, branch, own)
+        return top if own else self.git.main_checkout(top)
+
+    def follows_develop(self, home: Path) -> bool:
+        """Tell whether a checkout is on a branch the harness moves to ``develop``.
+
+        Args:
+            home (Path): The checkout.
+
+        Returns:
+            bool: True on the shared branch, or on ``feature/<ID>``.
+        """
+        branch = self.git.current_branch(home)
+        self.logger.debug("%s is on %s.", home, branch)
+        return branch == self.SHARED_BRANCH or bool(self.TICKET_BRANCH.match(branch))
 
     def tickets_root(self, top: Path) -> Path:
         """Return the folder of the tickets' own worktrees, beside the main checkout.

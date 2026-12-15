@@ -11,7 +11,7 @@ from tests.harness.tickets.helpers import DONE, make_repo, write_plan
 HELM = "T9.05"
 PACKS = "T9.06"
 DOCS = "T9.07"
-LOCK = "uv.lock"
+LOCK = "pnpm-lock.yaml"
 TICKETS = {
     DONE: {"deps": [], "external": [], "area": "backend/sales", "size": "S"},
     HELM: {"deps": [DONE], "external": [], "area": "infra/helm", "size": "S"},

@@ -809,6 +809,21 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/tickets/file_lock/test_tickets_file_lock_mergeable.py",
+    "what": "a ticket that shares only mergeable files with an open ticket starts; any other shared file, or a prerequisite not merged, still holds it"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/own_home/test_ticket_tree_own_home.py",
+    "what": "such a ticket has its own worktree and branch, its folder linked from the main checkout, and its commit keeps the lines of both tickets"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/layout/test_mergeable_files.py",
+    "what": "which files merge by themselves, and that a line both sides changed is left to a person"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/checks/gaps/test_checks_structure_across_tickets.py",
     "what": "two open tickets crowding one folder past the limit fail on this ticket's files; folders expanded, deletions and __init__/conftest not counted; not applicable alone"
    },

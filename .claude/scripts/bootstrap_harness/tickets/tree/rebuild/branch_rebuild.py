@@ -93,7 +93,27 @@ class BranchRebuild:
             bool: ``True`` for a lock file or a derived file.
         """
         locks = [lock for lock, _, _ in self.locks.LOCK_FILES]
-        return name in locks or self.shared.derived.is_derived(name, containers)
+        generated = name in locks or self.shared.mergeable.is_generated(name)
+        return generated or self.shared.derived.is_derived(name, containers)
+
+    def _merge_list(self, worktree: Path, name: str) -> bool:
+        """Resolve a conflicting file both sides only added lines to, and stage it.
+
+        Args:
+            worktree (Path): The temporary worktree.
+            name (str): The file, relative to the repository.
+
+        Returns:
+            bool: True when it merged, False when a person must merge it.
+        """
+        stages = [self.trees.blob(worktree, "", f"{stage}:{name}") for stage in (1, 2, 3)]
+        merged = self.shared.mergeable.merge(name, stages[0], stages[2], stages[1])
+        if merged is None:
+            self.logger.debug("%s does not merge by itself.", name)
+            return False
+        (worktree / name).write_bytes(merged)
+        self.git.command(worktree, "add", "--", name)
+        return True
 
     def _take_base(self, worktree: Path, name: str) -> None:
         """Resolve a conflicting generated file with the new base's version.
@@ -129,7 +149,8 @@ class BranchRebuild:
         ]
         if self.git.command(worktree, "cherry-pick", "--no-commit", commit, check=False)[0] != 0:
             unmerged = self.git.command(worktree, "diff", "--name-only", "--diff-filter=U")[1].splitlines()
-            others = [name for name in unmerged if not self._is_generated(name, containers)]
+            lists = [name for name in unmerged if not self._is_generated(name, containers)]
+            others = [name for name in lists if not self._merge_list(worktree, name)]
             if others or not unmerged:
                 self.logger.error("Refused the rebuild: %s conflicts.", commit)
                 raise SETicketTreeError(
@@ -138,7 +159,7 @@ class BranchRebuild:
                     f"Merge them by hand, then run again. "
                     f"Nothing was changed."
                 )
-            for name in unmerged:
+            for name in set(unmerged) - set(lists):
                 self._take_base(worktree, name)
         rebuilt, notes = self.locks.rebuilt_locks(worktree, [name for name in paths.splitlines() if name])
         self.notes.extend(f"note: {note}" for note in notes)
@@ -184,7 +205,7 @@ class BranchRebuild:
             of its head. It never raises.
         """
         try:
-            if self.git.current_branch(home) != self.homes.SHARED_BRANCH or not self.git.has_remote(home):
+            if not self.homes.follows_develop(home) or not self.git.has_remote(home):
                 return False
             target = self.shared.shared_start(home)
             if target != f"{self.git.REMOTE}/{self.git.DEVELOP}":
@@ -225,9 +246,9 @@ class BranchRebuild:
                 that is not generated, when a merge commit is among the own commits, when a lock cannot be rebuilt, or
                 when the running tickets' work conflicts. Nothing is changed.
         """
-        home = self.git.main_checkout(top)
+        home = self.homes.checkout_of(top)
         shared = self.homes.SHARED_BRANCH
-        if self.git.current_branch(home) != shared:
+        if not self.homes.follows_develop(home):
             self.logger.error("Refused the rebuild: the main checkout is not on %s.", shared)
             raise SETicketTreeError(f"The main checkout is not on {shared}: there is no shared branch to rebuild.")
         if not self.behind(home):
@@ -284,7 +305,7 @@ class BranchRebuild:
         Returns:
             JsonTypes.Object: The result of ``rebuild``.
         """
-        home = self.git.main_checkout(top)
+        home = self.homes.checkout_of(top)
         lock_path = self.git.common_dir(home) / self.states.STATE_FOLDER / self.FINISH_LOCK
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         with lock_path.open("w", encoding="utf-8") as lock:

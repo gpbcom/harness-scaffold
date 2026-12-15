@@ -201,7 +201,7 @@ class TicketFinisher:
         return commit
 
     def _cleanup_ticket(self, home: Path, ticket: str) -> None:
-        """Remove a finished ticket's state and the worktrees of its hand-offs (TKT-27).
+        """Remove a finished ticket's state, the worktrees of its hand-offs and the link to its folder (TKT-27).
 
         Args:
             home (Path): The ticket's home.
@@ -212,6 +212,9 @@ class TicketFinisher:
         for meta_path in sorted(pending.glob("*.json")) if pending.is_dir() else []:
             self.integrator.remove_worktree(home, json.loads(meta_path.read_text(encoding="utf-8")))
         shutil.rmtree(folder, ignore_errors=True)
+        link = self.git.main_checkout(home) / self.states.ticket_folder(ticket).rstrip("/")
+        if link.is_symlink():
+            link.unlink()
         self.logger.debug("Removed the state of %s.", ticket)
 
     def _unpublished_commit(self, home: Path, ticket: str) -> str:

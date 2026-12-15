@@ -140,6 +140,19 @@ class TicketLedger:
                 found[legacy] = path
         return dict(sorted(found.items(), key=lambda item: self.key(item[0])))
 
+    def home_of(self, main: Path, ticket: str) -> Path:
+        """Return the checkout a ticket runs in: its own worktree, or the main checkout.
+
+        Args:
+            main (Path): The main checkout.
+            ticket (str): The ticket ID.
+
+        Returns:
+            Path: The checkout.
+        """
+        self.logger.debug("Home of: main %s, ticket %s.", main, ticket)
+        return self.open_tickets(main).get(ticket, main)
+
     def folder_of(self, main: Path, ticket: str) -> Path:
         """Return the documents folder of a ticket, in the worktree it runs in or the main checkout.
 
@@ -151,5 +164,4 @@ class TicketLedger:
             Path: Its ``docs/tickets/<ID>/`` folder.
         """
         self.logger.debug("Folder of: main %s, ticket %s.", main, ticket)
-        home = self.open_tickets(main).get(ticket, main)
-        return home / "docs" / "tickets" / ticket
+        return self.home_of(main, ticket) / "docs" / "tickets" / ticket

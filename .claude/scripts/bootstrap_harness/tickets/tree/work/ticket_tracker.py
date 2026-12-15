@@ -111,6 +111,8 @@ class TicketTracker:
                 continue
             held = self.rule.plans.held_files(main, other) | {self.states.ticket_folder(other)}
             shared = self.rule.shared_files(mine, held)
+            if self.homes.home_of(main, other) != home:
+                shared = self.rule.mergeable.locking(shared)
             if shared:
                 found[other] = shared
         self.logger.debug("%d other open tickets hold one of the %d files.", len(found), len(names))

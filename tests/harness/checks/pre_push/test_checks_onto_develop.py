@@ -149,6 +149,14 @@ class TestChecksOntoDevelop:
         assert read_log(log) == []
         assert leftover_trees(tmp_path) == []
 
+    def test_lines_the_ticket_and_develop_both_added_to_a_manifest_are_checked_together(self, tmp_path: Path) -> None:
+        upstream, main, tools, _ = a_ticket_on_a_stale_shared_branch(tmp_path)
+        commit(upstream, {"tests/README.md": "# Tests\n\n- theirs\n"}, "develop adds its line")
+        (main / "tests" / "README.md").write_text("# Tests\n\n- mine\n", encoding="utf-8")
+        _, verdict = verify(main, tools)
+        assert ("onto develop", "tests/README.md") not in failures(verdict)
+        assert leftover_trees(tmp_path) == []
+
     def test_a_verdict_made_on_an_older_develop_is_not_reused_once_develop_moves(self, tmp_path: Path) -> None:
         upstream, main, tools, log = a_ticket_on_a_stale_shared_branch(tmp_path)
         commit(upstream, {"README.md": "# Upstream\n"}, "develop moves")

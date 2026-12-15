@@ -2,8 +2,8 @@
 
 A change to a module of ``erp_models`` reaches every package that imports it (``backend/models/importers.yaml``), so it
 locks their areas. ``importers.yaml`` and the graphs of the container folders are written again by ``integrate`` and
-``finish``: no plan holds them, so two tickets never wait for each other on them. A service folder of either layout
-holds ``uv.lock``.
+``finish``: no plan holds them, so two tickets never wait for each other on them. The graph of any README folder and
+``uv.lock`` do not hold a plan either: the second ticket has its own worktree.
 """
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ class TestTicketsFileLockDerived:
         result = run(main, "check", "--ticket", MODELS)
         assert result.returncode == 0, result.stdout
 
-    def test_the_graph_of_a_package_still_holds_its_plan(self, tmp_path: Path) -> None:
+    def test_the_graph_of_a_package_holds_no_plan_either(self, tmp_path: Path) -> None:
         main = a_repository(tmp_path)
         (main / "backend/sales/README.md").write_text("# Sales\n", encoding="utf-8")
         graph = "backend/sales/.graphify/graph.svg"
@@ -101,14 +101,12 @@ class TestTicketsFileLockDerived:
         open_ticket(main, OTHER)
         write_plan_with_files(main, MODELS, APPROVED, ["backend/models/src/erp_models/money/money.py", graph])
         result = run(main, "check", "--ticket", MODELS)
-        assert result.returncode == 1
-        assert any(graph in line and "(file lock)" in line for line in lines(result)), result.stdout
+        assert result.returncode == 0, result.stdout
 
-    def test_a_service_folder_holds_the_uv_lock(self, tmp_path: Path) -> None:
+    def test_a_service_folder_shares_the_uv_lock_without_waiting(self, tmp_path: Path) -> None:
         main = a_repository(tmp_path)
         write_plan_with_files(main, OTHER, APPROVED, ["backend/stock/"])
         open_ticket(main, OTHER)
         write_plan_with_files(main, MODELS, APPROVED, ["uv.lock"])
         result = run(main, "check", "--ticket", MODELS)
-        assert result.returncode == 1
-        assert any("changes uv.lock" in line and "(file lock)" in line for line in lines(result)), result.stdout
+        assert result.returncode == 0, result.stdout

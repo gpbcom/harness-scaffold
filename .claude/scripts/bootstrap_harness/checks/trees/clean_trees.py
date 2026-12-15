@@ -8,13 +8,14 @@ import tempfile
 import time
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.checks.check_commands import CheckCommands
 from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.checks.models.check_base import CheckBase
 from bootstrap_harness.checks.models.exceptions import SECleanTreeError, SEDevelopConflictError
+from bootstrap_harness.layout.mergeable_files import MergeableFiles
 
 
 class CleanTrees:
@@ -26,8 +27,10 @@ class CleanTrees:
         UNNAMED_TREE_STALE_S (int): How long a tree whose name carries no process id may stay untouched.
         PYTEST_SUFFIX (str): The end of the name of the folder, beside a tree, where pytest keeps its files.
         GIT_WITHOUT_LFS (Tuple[str, ...]): git with its LFS filter turned off.
+        BLOB_MODE (str): The mode of a merged file in the index.
         runner (CheckCommands): Runs git.
         repository (CheckRepository): Finds the main checkout.
+        mergeable (MergeableFiles): Merges the files two tickets may both change.
         logger (Logger): Logger instance.
 
     Notes:
@@ -45,6 +48,7 @@ class CleanTrees:
     CHECKS_FOLDER_SUFFIX: ClassVar[str] = "-erp-checks"
     UNNAMED_TREE_STALE_S: ClassVar[int] = 3600
     PYTEST_SUFFIX: ClassVar[str] = "-pytest"
+    BLOB_MODE: ClassVar[str] = "100644"
     GIT_WITHOUT_LFS: ClassVar[Tuple[str, ...]] = (
         "git",
         "-c",
@@ -70,6 +74,7 @@ class CleanTrees:
         """
         self.runner = runner if runner else CheckCommands()
         self.repository = repository if repository else CheckRepository(self.runner)
+        self.mergeable = MergeableFiles()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -99,6 +104,48 @@ class CleanTrees:
             folder.rmdir()
             self.logger.debug("Removed the empty folder %s from the clean tree.", folder.relative_to(tree))
             folder = folder.parent
+
+    def _resolved(
+        self, merged: str, conflicts: List[str], own: str, base: CheckBase, where: Path
+    ) -> Tuple[List[str], str]:
+        """Merge the conflicting files two tickets may both change, as ``finish`` will (TKT-16).
+
+        Args:
+            merged (str): The merged tree, which holds the conflicts.
+            conflicts (List[str]): The conflicting files.
+            own (str): The tree of the ticket's changes.
+            base (CheckBase): The commits merged onto.
+            where (Path): The checkout the changes are in.
+
+        Returns:
+            Tuple[List[str], str]: The conflicts left for a person, and the tree without the others.
+        """
+        contents: Dict[str, bytes] = {}
+        for name in conflicts:
+            versions = [self.mergeable.version(where, tree, name) for tree in (base.merge_base, own, base.develop)]
+            content = self.mergeable.merge(name, *versions)
+            if content is not None:
+                contents[name] = content
+        left = [name for name in conflicts if name not in contents]
+        if left:
+            self.logger.debug("%d conflicts are left for a person.", len(left))
+            return left, merged
+        with tempfile.TemporaryDirectory(dir=self.checks_folder(where)) as folder:
+            env = {"GIT_INDEX_FILE": str(Path(folder) / "index")}
+            self.runner.run(["git", "read-tree", merged], where, env)
+            for name, content in contents.items():
+                blob = Path(folder) / "blob"
+                blob.write_bytes(content)
+                code, sha = self.runner.run(["git", "hash-object", "-w", str(blob)], where)
+                if code == 0:
+                    entry = f"{self.BLOB_MODE},{sha.strip()},{name}"
+                    code, _ = self.runner.run(["git", "update-index", "--add", "--cacheinfo", entry], where, env)
+                if code != 0:
+                    self.logger.warning("git could not write the merge of %s.", name)
+                    return [name], merged
+            code, tree = self.runner.run(["git", "write-tree"], where, env)
+        self.logger.info("Merged %d files both sides added lines to.", len(contents))
+        return ([], tree.strip()) if code == 0 else (conflicts, merged)
 
     def _merged_tree(self, changed: List[str], base: CheckBase, where: Path) -> str:
         """Return the git tree of ``HEAD`` with the given changes, merged onto ``origin/develop``.
@@ -138,7 +185,9 @@ class CleanTrees:
         )
         lines = [line.strip() for line in out.splitlines() if line.strip()]
         if code == 1:
-            conflicts = sorted(set(lines[1:]))
+            conflicts, merged = self._resolved(lines[0], sorted(set(lines[1:])), own, base, where)
+            if not conflicts:
+                return merged
             self.logger.error("The ticket's changes conflict with origin/develop in %d files.", len(conflicts))
             raise SEDevelopConflictError(
                 f"The ticket's changes do not merge onto origin/develop {base.develop[:12]}: {', '.join(conflicts)}.",

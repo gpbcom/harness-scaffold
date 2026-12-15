@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 from typing import ClassVar, List, Optional, Set
 
 # First-party imports
+from bootstrap_harness.layout.mergeable_files import MergeableFiles
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.plans.models.exceptions import SEPlanError
 from bootstrap_harness.plans.rendering.plan_reader import PlanReader
@@ -26,6 +27,7 @@ class TaskScope:
         states (TicketStates): Reads the tickets' states and folders.
         reader (PlanReader): Reads the task graph of a ``PLAN.md``.
         plans (Optional[TicketPlans]): The files the other open tickets hold, made when first needed.
+        mergeable (MergeableFiles): Says which files two tickets in two worktrees may both change.
         logger (Logger): Logger instance.
 
     Notes:
@@ -75,6 +77,7 @@ class TaskScope:
         self.states = states if states else TicketStates(self.git)
         self.reader = reader if reader else PlanReader()
         self.plans = plans
+        self.mergeable = MergeableFiles()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -179,7 +182,8 @@ class TaskScope:
             if other == ticket:
                 continue
             held = self.plans.held_files(main, other) | {self.states.ticket_folder(other)}
-            if any(self._covers(a, b) or self._covers(b, a) for a in mine for b in held):
+            names = set(self.mergeable.locking(mine)) if self.plans.ledger.home_of(main, other) != top else mine
+            if any(self._covers(a, b) or self._covers(b, a) for a in names for b in held):
                 return other
         return ""
 

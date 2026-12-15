@@ -1,0 +1,181 @@
+from __future__ import annotations
+
+# Standard library imports
+import subprocess
+import tempfile
+from logging import Logger, getLogger
+from pathlib import Path, PurePosixPath
+from typing import ClassVar, Iterable, List, Optional, Tuple
+
+# First-party imports
+from bootstrap_harness.docs.readme_sources import ReadmeSources
+
+
+class MergeableFiles:
+    """The files two open tickets may both change, each in its own worktree, and how their versions merge (TKT-16).
+
+    Attributes:
+        LISTS (Tuple[str, ...]): The names of the files each ticket adds its own lines to.
+        LOCKS (Tuple[str, ...]): The lock files, rebuilt from their manifest.
+        OURS (bytes): The start of the line that opens a conflict.
+        BASE (bytes): The start of the line that opens the base version in a conflict.
+        THEIRS (bytes): The line that opens the other version in a conflict.
+        END (bytes): The start of the line that closes a conflict.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - A **list** (``pyproject.toml``, ``mkdocs.yml``, a ``README.md``) merges when, wherever the two versions
+          conflict, both only added lines: the lines of both are kept, those of ``develop`` first. A conflict on a
+          line one of them changed or removed stays a conflict, for a person.
+        - A **generated** file (``uv.lock``, the files of a ``.graphify/`` folder) takes ``develop``'s version, and is
+          generated again afterwards.
+        - Any other file two tickets share keeps the second one waiting (the file lock).
+    """
+
+    LISTS: ClassVar[Tuple[str, ...]] = ("pyproject.toml", "mkdocs.yml", "README.md")
+    LOCKS: ClassVar[Tuple[str, ...]] = ("uv.lock",)
+    OURS: ClassVar[bytes] = b"<<<<<<< "
+    BASE: ClassVar[bytes] = b"||||||| "
+    THEIRS: ClassVar[bytes] = b"======="
+    END: ClassVar[bytes] = b">>>>>>> "
+
+    def __init__(self, logger: Optional[Logger] = None) -> None:
+        """Create the mergeable files.
+
+        Args:
+            logger (Optional[Logger]): Logger instance.
+        """
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _conflicted(self, base: bytes, ours: bytes, theirs: bytes) -> Optional[bytes]:
+        """Return the merge of two versions, its conflicts written with the base version of their lines.
+
+        Args:
+            base (bytes): The version both started from.
+            ours (bytes): The ticket's version.
+            theirs (bytes): The version of ``develop``.
+
+        Returns:
+            Optional[bytes]: The merge, or ``None`` when git cannot merge the file, such as a binary one.
+        """
+        with tempfile.TemporaryDirectory(prefix="erp-merge-") as folder:
+            paths = [Path(folder) / name for name in ("ours", "base", "theirs")]
+            for path, content in zip(paths, (ours, base, theirs), strict=True):
+                path.write_bytes(content)
+            command = ["git", "merge-file", "-p", "--diff3", *map(str, paths)]
+            result = subprocess.run(command, capture_output=True, check=False)
+        self.logger.debug("git merge-file exited with %d.", result.returncode)
+        return result.stdout if 0 <= result.returncode < 128 else None
+
+    def _keep_both(self, merged: bytes) -> Optional[bytes]:
+        """Resolve the conflicts where both versions only added lines, by keeping the lines of both.
+
+        Args:
+            merged (bytes): The merge, its conflicts written with their base version.
+
+        Returns:
+            Optional[bytes]: The resolved content, or ``None`` when a conflict changes or removes a line of the base.
+        """
+        kept: List[bytes] = []
+        ours: List[bytes] = []
+        theirs: List[bytes] = []
+        target = kept
+        for line in merged.splitlines(keepends=True):
+            if target is kept and line.startswith(self.OURS):
+                ours, theirs = [], []
+                target = ours
+            elif target is ours and line.startswith(self.BASE):
+                target = []
+            elif target is not kept and target is not theirs and line.rstrip(b"\r\n") == self.THEIRS:
+                if target:
+                    self.logger.debug("Both versions changed the same lines: the conflict stays.")
+                    return None
+                target = theirs
+            elif target is theirs and line.startswith(self.END):
+                kept += theirs + [added for added in ours if added not in theirs]
+                target = kept
+            else:
+                target.append(line)
+        return b"".join(kept)
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def is_generated(self, name: str) -> bool:
+        """Tell whether a file is written again from others, so that ``develop``'s version wins a conflict.
+
+        Args:
+            name (str): The file or folder, relative to the repository.
+
+        Returns:
+            bool: True for a lock file, or a file of a graph folder.
+        """
+        path = PurePosixPath(name)
+        return str(path) in self.LOCKS or ReadmeSources.GRAPH_FOLDER in path.parts
+
+    def is_mergeable(self, name: str) -> bool:
+        """Tell whether two tickets in two worktrees may both change a file.
+
+        Args:
+            name (str): The file, relative to the repository.
+
+        Returns:
+            bool: True for a generated file, or a list each ticket adds its lines to.
+        """
+        return self.is_generated(name) or PurePosixPath(name).name in self.LISTS
+
+    def locking(self, names: Iterable[str]) -> List[str]:
+        """Return the files that still keep a ticket waiting.
+
+        Args:
+            names (Iterable[str]): The files two tickets share.
+
+        Returns:
+            List[str]: Those that are not mergeable, in the given order.
+        """
+        found = [name for name in names if not self.is_mergeable(name)]
+        self.logger.debug("%d shared files are not mergeable.", len(found))
+        return found
+
+    def merge(
+        self, name: str, base: Optional[bytes], ours: Optional[bytes], theirs: Optional[bytes]
+    ) -> Optional[bytes]:
+        """Merge the ticket's version of a mergeable file with the version of ``develop``.
+
+        Args:
+            name (str): The file, relative to the repository.
+            base (Optional[bytes]): The version both started from, ``None`` when neither had it.
+            ours (Optional[bytes]): The ticket's version, ``None`` when it deleted the file.
+            theirs (Optional[bytes]): The version of ``develop``, ``None`` when it deleted the file.
+
+        Returns:
+            Optional[bytes]: The merged content, or ``None`` when a person must merge it.
+        """
+        if theirs is None or ours is None or not self.is_mergeable(name):
+            self.logger.debug("%s is not merged by itself.", name)
+            return None
+        if self.is_generated(name):
+            return theirs
+        merged = self._conflicted(base or b"", ours, theirs)
+        return None if merged is None else self._keep_both(merged)
+
+    def version(self, checkout: Path, tree: str, name: str) -> Optional[bytes]:
+        """Return a file's content in a tree.
+
+        Args:
+            checkout (Path): A checkout of the repository.
+            tree (str): The tree or commit.
+            name (str): The file, relative to the repository.
+
+        Returns:
+            Optional[bytes]: The content, or ``None`` when the tree does not hold the file.
+        """
+        command = ["git", "-C", str(checkout), "show", f"{tree}:{name}"]
+        result = subprocess.run(command, capture_output=True, check=False)
+        self.logger.debug("git show of %s exited with %d.", name, result.returncode)
+        return result.stdout if result.returncode == 0 else None

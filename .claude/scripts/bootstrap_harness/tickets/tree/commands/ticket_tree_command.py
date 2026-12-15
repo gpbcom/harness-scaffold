@@ -21,6 +21,7 @@ from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
 from bootstrap_harness.tickets.tree.rebuild.branch_rebuild import BranchRebuild
+from bootstrap_harness.tickets.tree.state.own_home import OwnHome
 from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
 from bootstrap_harness.tickets.tree.work.shared_branch import SharedBranch
@@ -41,7 +42,8 @@ class TicketTreeCommand(HarnessCommand):
         trees (GitTrees): Writes the trees and patches.
         states (TicketStates): Reads and writes the tickets' states.
         homes (TicketHomes): Finds the tickets' homes.
-        shared (SharedBranch): Prepares the ticket and follows ``develop``.
+        shared (SharedBranch): Follows ``develop``.
+        own_home (OwnHome): Prepares the ticket, in its own worktree when it shares a file with another one.
         rebuild (BranchRebuild): Replays the shared branch's own commits on ``origin/develop``.
         reads (TicketReads): Reads the status and the diff.
         worker (WorkerTree): Starts a worker and hands its work off.
@@ -93,13 +95,14 @@ Usage (any command but start and handoff may run from the main checkout or from 
     python3 .claude/scripts/tickets/ticket_tree.py finish    --ticket T0.07 [--no-pull-request]
     python3 .claude/scripts/tickets/ticket_tree.py fixup     --ticket T0.07 --subject <what it fixes> --path <file> [--path ...]
 
-Every ticket lives in its own worktree, its *home*: ``<repository>-tickets/<ID>/`` beside the main checkout, on the
-GitFlow branch ``feature/<ID>`` (TKT-15). The main checkout stays on ``develop``, so several tickets run at once
-(TKT-16). Nothing is committed before ``finish``: the ticket's work stays uncommitted in its home. Instead of commits,
+A ticket lives in the main checkout, on ``feature/tickets``, which the running tickets share. One that shares only
+mergeable files (``pyproject.toml``, ``uv.lock``, ``mkdocs.yml``, a README, a graph) with a ticket not merged yet lives
+in its own worktree, ``<repository>-tickets/<ID>/`` beside the main checkout, on ``feature/<ID>`` (TKT-15, TKT-16). Nothing is committed before ``finish``: the ticket's work stays uncommitted in its home. Instead of commits,
 the script uses git *trees* (``git write-tree`` on a temporary index), which never appear in the history:
 
-- ``prepare`` creates the home from ``origin/develop`` (``develop`` without a remote) and moves the ticket's folder
-  ``docs/tickets/<ID>/`` into it from the checkout it runs in. Run again, it keeps the home and its work.
+- ``prepare`` puts the main checkout on ``feature/tickets``, or creates the ticket's own worktree from
+  ``origin/develop`` and moves its folder ``docs/tickets/<ID>/`` there, a link left in the main checkout until
+  ``finish``. Run again, it keeps the home and its work, and moves an own worktree to ``origin/develop``.
 - ``home`` prints the home's path. ``status`` prints the integrated tasks, the last integrated tree and the ticket's
   own files; with ``--brief``, as ``prepare --brief``, it prints their number (``path_count``) instead of the list.
 - ``start`` copies the home's uncommitted work into a fresh worker worktree, and records the tree it starts from in
@@ -206,6 +209,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
         self.states = TicketStates(self.git)
         self.homes = TicketHomes(self.git)
         self.shared = SharedBranch(self.git, self.trees, self.states, self.homes)
+        self.own_home = OwnHome(self.shared)
         self.rebuild = BranchRebuild(self.notes, self.git, self.trees, self.states, self.homes, shared=self.shared)
         self.reads = TicketReads(self.git, self.trees, self.states, self.homes)
         self.worker = WorkerTree(self.git, self.trees, self.states, self.homes)
@@ -330,11 +334,11 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
         ticket = str(args.ticket)
         match args.command:
             case "prepare":
-                return self._shown(self.shared.prepare(top, ticket), args.brief), 0
+                return self._shown(self.own_home.prepare(top, ticket), args.brief), 0
             case "follow-develop":
-                return self.shared.follow_develop(top, args.resolved), 0
+                return self.shared.follow_develop(self.homes.home_of(top, ticket), args.resolved), 0
             case "refresh":
-                return self.rebuild.refresh(top, args.resolved), 0
+                return self.rebuild.refresh(self.homes.home_of(top, ticket), args.resolved), 0
             case "home":
                 return {"home": str(self.homes.home_of(top, ticket))}, 0
             case "status":

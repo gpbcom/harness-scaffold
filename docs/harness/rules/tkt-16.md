@@ -7,8 +7,17 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 
 - Every running ticket lives in the **main checkout**, on the shared branch `feature/tickets` (TKT-5), with its
   documents in `docs/tickets/<ID>/`. `/ticket-plan` and `/ticket-run` of several tickets run at the same time; each
-  touches only its own files, recorded in `.git/erp/<ID>/state.json`, and commits only those when it finishes. A
-  ticket started before this rule keeps its own worktree on `feature/<ID>` until it is merged.
+  touches only its own files, recorded in `.git/erp/<ID>/state.json`, and commits only those when it finishes.
+- **A ticket that shares only mergeable files with a ticket not merged yet works in its own worktree**,
+  `<repository>-tickets/<ID>/` beside the main checkout, on `feature/<ID>`, with its own commit and its own pull
+  request, and does not wait. The mergeable files (`MergeableFiles`) are `pyproject.toml`, `mkdocs.yml` and every
+  `README.md`, where each ticket adds its own lines, and the files written again from others: `uv.lock` and the graphs
+  (`.graphify/`). `ticket_tree.py prepare` decides (`OwnHome`), one ticket at a time: it creates the worktree from
+  `origin/develop`, moves `docs/tickets/<ID>/` there and leaves a link to it in the main checkout until `finish`, so
+  the person still opens and approves `PLAN.md` there. `prepare`, the checks and `finish` merge such a file with
+  `develop`: lines both sides only added are all kept, those of `develop` first, a generated file takes `develop`'s
+  version and is written again, and a line both changed is left to a person. When another merge leaves the pull request
+  in conflict, `finish` run again rebuilds its commit on `develop` and pushes it.
 - **Start rule**, checked by `python3 .claude/scripts/tickets/tickets.py check --ticket <ID>` at the gate of `/ticket-run`:
   - every prerequisite of the ticket in `docs/specs/00-vision/roadmap/phases/gantt/ticket-graph.json` is **done**: merged on
     `origin/develop` (its `EXPLAIN.md` is there), or committed on `feature/tickets` (finished, its pull request open),
@@ -29,7 +38,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     shared file and the other ticket. `tickets.py next` never returns a ticket held by a file lock, nor two tickets
     whose plans share a file. **A manifest holds its lock file**, named in the plan or not: a `pyproject.toml` (or a
     Python package folder of the layout) holds `uv.lock`, a `package.json` (or a front-end folder) `pnpm-lock.yaml`,
-    so that a lock file has one owner and the shared checkout's lock never holds two tickets' packages;
+    so that a lock file has one owner and the shared checkout's lock never holds two tickets' packages. **A mergeable
+    file holds nothing**, since the second ticket has its own worktree, unless one of its prerequisites is only
+    committed on `feature/tickets`: a worktree of `develop` would lack it, so it waits;
   - a ticket whose acceptance needs an external item (a partner, a real company, a certification), and whose work
     only exists once that item has happened (its `field` entry in the graph), waits for it.
 
@@ -114,7 +125,9 @@ two tickets verifying, the load reached 100 to 150 on 22 cores and the memory an
 new `.venv`, ran mypy cold and the repository suite, and a verifier relaunched `nohup checks.py` on top of a run that
 was killed. The e2e lock only serialised Playwright; the whole heavy work now waits in one queue. On 2026-12-03 the fixers of T1.45 merged `develop`'s version
 of four files into the ticket's, as CI asked: from the old base, the three-way merge still saw both sides change the
-same lines, so `follow-develop` refused for good and the checks kept failing on those four files.
+same lines, so `follow-develop` refused for good and the checks kept failing on those four files. On 2026-12-15 the
+project-management adapters (T4.09, T4.10, T4.12 to T4.15), which need nothing of each other, waited one for the other
+only because each adds one entry point to `pyproject.toml` and one line to a README.
 
 **Check:** the tests of `tests/harness/tickets/` and `tests/harness/ticket_tree/` pass, among them
 `tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py` (a manifest holds its lock file),
@@ -131,7 +144,11 @@ moved stays behind, a ticket's own files untouched, a file named resolved keeps 
 conflict marker),
 `tests/harness/tickets/start_rule/test_tickets_next_agrees_with_check.py` (`next`, `watch` and `check` agree on every
 ticket of a fixture graph and of the real ticket graph), `tests/harness/tickets/file_lock/test_tickets_file_lock_derived.py`
-(a model module locks the areas of its importers, a derived file holds no plan, a service folder of either layout holds
-`uv.lock`), `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py` (`integrate`, `finish` and
+(a model module locks the areas of its importers, a derived file, a graph and `uv.lock` hold no plan),
+`tests/harness/tickets/file_lock/test_tickets_file_lock_mergeable.py` (a ticket that shares only mergeable files starts,
+any other shared file or a prerequisite not merged still holds it),
+`tests/harness/ticket_tree/own_home/test_ticket_tree_own_home.py` (the second ticket's own worktree, the link to its
+folder, and its commit holding the lines of both), `tests/harness/layout/test_mergeable_files.py` (what merges, and what
+is left to a person), `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py` (`integrate`, `finish` and
 `follow-develop` on a derived file), `tests/harness/layout/` (both layouts, the importers' areas, the container
 folders) and `tests/ci/models/test_model_importers.py` (`importers.yaml` matches the imports).

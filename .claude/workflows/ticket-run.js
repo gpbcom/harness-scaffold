@@ -292,13 +292,18 @@ async function limited(items, n, fn) {
 }
 
 const progress = []
-// TKT-16: every running ticket shares the main checkout (its home) and the branch feature/tickets; each touches only its
-// own files and docs/tickets/<ID>/, so that
-// several tickets run at once. Every agent but the workers works there.
+// TKT-16: the running tickets share the main checkout (their home) and the branch feature/tickets, each touching only its
+// own files and docs/tickets/<ID>/. A ticket that shares a mergeable file (pyproject.toml, a README...) with another one
+// has its own worktree on feature/<ID>: prepare reports the home and the branch. Every agent but the workers works there.
 let HOME = ''
+let BRANCH = 'feature/tickets'
+function homeText() {
+  return BRANCH === 'feature/tickets' ? `the main checkout ${HOME || 'on feature/tickets'} (branch feature/tickets, shared with the other running tickets)`
+    : `the ticket's own worktree ${HOME} (branch ${BRANCH}, this ticket's alone)`
+}
 function inHome(text) {
   return HOME
-    ? `Work in the main checkout ${HOME} (branch feature/tickets, shared with the other running tickets): run every command from there (cd ${HOME}), ` +
+    ? `Work in ${homeText()}: run every command from there (cd ${HOME}), ` +
       `and change only this ticket's files and docs/tickets/${ID}/, never another ticket's uncommitted work. ${text}`
     : text
 }
@@ -335,7 +340,7 @@ async function recordEvents(rows, after, opts) {
 }
 
 function workerPrompt(t, extra) {
-  return `Ticket ${ID}, task ${t.id}: ${t.title}.\nThe ticket's work lives uncommitted in the main checkout ${HOME || 'on feature/tickets'} (TKT-5, TKT-16), not in yours. ` +
+  return `Ticket ${ID}, task ${t.id}: ${t.title}.\nThe ticket's work lives uncommitted in ${homeText()} (TKT-5, TKT-16), not in yours. ` +
     `First run python3 .claude/scripts/tickets/ticket_tree.py start --ticket ${ID} at the root of your worktree: it moves your worktree to the ticket's commit and copies that work in.\n` +
     `Files you may change: ${t.files.join(', ')}.\n` +
     (!/^K\d{2}$/.test(t.id)
@@ -524,7 +529,7 @@ async function adoptUnowned(stuck, label) {
 // problem, and the change the person approves and records before /ticket-run again (TKT-11).
 function planChangeOf(where, unowned, others) {
   const files = [...new Set(unowned.map(u => u.file))]
-  const kept = `The integrated work stays uncommitted in ${HOME} on feature/tickets`
+  const kept = `The integrated work stays uncommitted in ${HOME} on ${BRANCH}`
   return {
     blockedBy: unowned,
     stopped: `${where}: blocked by file(s) no task of the approved plan owns, not retried (TKT-19): ` +
@@ -564,7 +569,7 @@ async function integrate(results, label) {
     const stopped = ran ? `It stopped with exit code ${ran.exit_code} and printed: ${JSON.stringify(ran.problems)}.` : 'The runner did not report what it printed.'
     log(`Integrate (${label}): ticket_tree.py integrate did not finish, the integrator takes over`)
     merge = await agent(inHome(
-      `Ticket ${ID}: integrate the hand-offs of these tasks into the main checkout, in this order: ${command}. ${stopped} ` +
+      `Ticket ${ID}: integrate the hand-offs of these tasks into ${homeText()}, in this order: ${command}. ${stopped} ` +
       `First run python3 .claude/scripts/tickets/ticket_tree.py status --ticket ${ID}: a task it lists as integrated is done, never integrate it again. ` +
       `Resolve each conflict as your definition says (the .rej files by hand, then --resolved), then integrate the remaining tasks in order. ` +
       `ticket_tree.py prints a list "refused": the files another open ticket owns, never applied (TKT-16). Put every entry of it in blocked, as "<file> (owned by <owner>)". ` +
@@ -990,7 +995,8 @@ if (!prepared || !prepared.home) {
 }
 if (gate.board.exit_code !== 0) log(`board.py move did not move the card (exit ${gate.board.exit_code}): the run goes on`)
 HOME = String(prepared.home)
-log(`Ticket ${ID} works in ${HOME} on feature/tickets`)
+BRANCH = String(prepared.branch || BRANCH)
+log(`Ticket ${ID} works in ${HOME} on ${BRANCH}`)
 if (/^[0-9a-f]{7,40}$/.test(String(prepared.tree || ''))) currentTree = String(prepared.tree)
 
 // Waves --------------------------------------------------------------------------------------------------------
@@ -1133,7 +1139,7 @@ for (let w = 1; w <= waveCount; w++) {
     note(`Stopped in wave ${w}: ${stoppedIds.join(', ')} not done`, 'workflow', '❌')
     await recordEvents(progress, [{ name: 'timings', command: TIMINGS }], { phase: 'Waves', label: `events ${ID}` })
     const others = failed.filter(f => !held.has(f.task.id))
-    const kept = `The integrated work stays uncommitted in ${HOME} on feature/tickets`
+    const kept = `The integrated work stays uncommitted in ${HOME} on ${BRANCH}`
     if (!unowned.length) {
       return { ticket: ID, stopped: `Wave ${w}: ${failed.map(f => f.task.id).join(', ')} not done after one retry`, assumptions,
         next: `${kept}; /ticket-run ${ID} continues from wave ${w} (TKT-11).` }
@@ -1247,7 +1253,7 @@ if (!done) {
     ? verdict.failures.map(f => `${f.check} ${f.file}: ${f.detail}`)
     : blocking.map(f => `${f.file}: ${f.change}`)
   note(`Stopped: ${reason}${open.length ? `. Open: ${open.map(o => o.slice(0, 300)).join('; ')}` : ''}`, 'workflow', '❌')
-  note(`Work left uncommitted in ${HOME} on feature/tickets; /ticket-run ${ID} continues it`, 'workflow', '⚠️')
+  note(`Work left uncommitted in ${HOME} on ${BRANCH}; /ticket-run ${ID} continues it`, 'workflow', '⚠️')
 }
 await recordEvents(progress, done ? [] : [{ name: 'timings', command: TIMINGS }], { phase: 'Finish', label: `events ${ID}` })
 // The scribe keeps what needs writing rather than appending: TICKET.md's status, PLAN.md's Push line, REVIEW.md, the
@@ -1276,7 +1282,7 @@ if (done) {
     await Promise.all([
       scribeWork,
       agent(inHome(
-        `Ticket ${ID} is done; its work is uncommitted in the main checkout on feature/tickets (python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID} shows only its own files). Write docs/tickets/${ID}/EXPLAIN.md and ` +
+        `Ticket ${ID} is done; its work is uncommitted in ${homeText()} (python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID} shows only its own files). Write docs/tickets/${ID}/EXPLAIN.md and ` +
         `docs/tickets/${ID}/IMPLEMENTATION.md following your instructions and the templates of .claude/skills/ticket/templates/. ` +
         `Decisions reported by the agents: ${JSON.stringify(decisions)}. ` +
         `Assumptions accepted by the reviewer: ${JSON.stringify(review.assumptions_accepted)}. ` +
@@ -1306,8 +1312,8 @@ if (done) {
   if (pushOnly) {
     finished = await agent(inHome(
       `Ticket ${ID} is done and the person reviewed its code and approved the push (TKT-18). First run ${TIMINGS}, ` +
-      `then python3 .claude/scripts/tickets/ticket_tree.py finish --ticket ${ID}: the ticket's single commit on feature/tickets, holding only its own files ` +
-      `(the other running tickets stay uncommitted), pushed, with the pull request of feature/tickets to develop opened or updated (Closes its issue, ` +
+      `then python3 .claude/scripts/tickets/ticket_tree.py finish --ticket ${ID}: the ticket's single commit on ${BRANCH}, holding only its own files ` +
+      `(the other running tickets stay uncommitted), pushed, with the pull request of ${BRANCH} to develop opened or updated (Closes its issue, ` +
       `label automerge); GitHub merges it once CI passes (TKT-15). ` +
       `Never push or merge yourself. Put anything that stops it in blocked, the commit in tree, and the pull request's URL in pull_request.`),
       { agentType: 'integrator', schema: MERGE, phase: 'Finish', label: `integrator finish ${ID}` },
@@ -1345,14 +1351,14 @@ return {
   ...(planChange ? { blockedBy: planChange.blockedBy, stopped: planChange.stopped } : {}),
   next: planChange ? planChange.next
     : awaitingReview
-    ? `Review the code before anything is committed or pushed (TKT-18): it is uncommitted in ${HOME} on feature/tickets ` +
+    ? `Review the code before anything is committed or pushed (TKT-18): it is uncommitted in ${HOME} on ${BRANCH} ` +
       `(python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID} shows only this ticket's files; VS Code's Source Control shows every running ticket), explained file by file in ` +
       `${HOME}/docs/tickets/${ID}/EXPLAIN.md. When it suits you, change "${PUSH_AWAITING}" to "${PUSH_APPROVED}" in ` +
       `${HOME}/docs/tickets/${ID}/PLAN.md and run /ticket-run ${ID}: it checks the code again, then commits and pushes it with its pull request.`
     : merged ? (pullRequest
       ? `Pull request ${pullRequest}: GitHub merges it into develop once CI passes, the issue closes and the card moves to 🏁 Done. Once every running ticket is merged, python3 .claude/scripts/tickets/tickets.py prune puts the main checkout back on develop.`
-      : `One commit on feature/tickets, merged into develop locally (no remote).`)
+      : `One commit on ${BRANCH}, merged into develop locally (no remote).`)
     : done ? `The documents are written but the commit or the merge stopped: ${finished ? finished.blocked.join('; ') : 'the integrator did not report'}`
     : environmentFailure ? `Fix the environment (see the failing checks in ${HOME}/docs/tickets/${ID}/PROGRESS.md), then run /ticket-run ${ID} again. The work stays uncommitted in ${HOME}.`
-    : `See ${HOME}/docs/tickets/${ID}/PROGRESS.md. The work stays uncommitted in ${HOME} on feature/tickets.`,
+    : `See ${HOME}/docs/tickets/${ID}/PROGRESS.md. The work stays uncommitted in ${HOME} on ${BRANCH}.`,
 }

@@ -20,6 +20,7 @@ class TicketStates:
         STATE_FOLDER (str): The folder of the states, in the common git directory.
         STATE_FILE (str): The state of one ticket, in its folder.
         PATHS_KEY (str): The key of the state that lists the ticket's own files.
+        HOME_KEY (str): The key of the checkout the ticket lives in.
         PENDING (str): The folder of the hand-offs not integrated yet.
         APPLIED (str): The folder of the hand-offs integrated.
         REFUSED (str): The folder of the hand-offs refused as a whole, with a path out of their task's scope.
@@ -39,6 +40,7 @@ class TicketStates:
     STATE_FOLDER: ClassVar[str] = "erp"
     STATE_FILE: ClassVar[str] = "state.json"
     PATHS_KEY: ClassVar[str] = "paths"
+    HOME_KEY: ClassVar[str] = "home"
     PENDING: ClassVar[str] = "pending"
     APPLIED: ClassVar[str] = "applied"
     REFUSED: ClassVar[str] = "refused"
@@ -131,6 +133,24 @@ class TicketStates:
             if self.TICKET_PATTERN.match(path.name) and (path / self.STATE_FILE).is_file()
         )
 
+    def states_in(self, home: Path) -> List[str]:
+        """Return the open tickets that live in a checkout (TKT-16).
+
+        Args:
+            home (Path): The main checkout, or a ticket's own worktree.
+
+        Returns:
+            List[str]: The ticket IDs, sorted; a state that records no home lives in the main checkout.
+        """
+        main = str(self.git.main_checkout(home))
+        found = [
+            ticket
+            for ticket in self.open_states(home)
+            if str(self.load_state(home, ticket).get(self.HOME_KEY) or main) == str(home)
+        ]
+        self.logger.debug("%d open tickets live in %s.", len(found), home)
+        return found
+
     def ticket_paths(self, state: JsonTypes.Object, ticket: str) -> List[str]:
         """Return the ticket's own files: its folder and every file its tasks changed.
 
@@ -148,7 +168,7 @@ class TicketStates:
         return sorted({str(path) for path in recorded} | {self.ticket_folder(ticket)})
 
     def owners_of_files(self, top: Path, ticket: str) -> Dict[str, str]:
-        """Return every file or folder another open ticket owns, with that ticket (TKT-16).
+        """Return every file or folder another open ticket of the same home owns, with that ticket (TKT-16).
 
         Args:
             top (Path): A checkout of the repository.
@@ -156,9 +176,14 @@ class TicketStates:
 
         Returns:
             Dict[str, str]: Each file or folder with its owner, the states written before TKT-16 left out.
+
+        Notes:
+            A ticket in its own worktree shares its files with nobody: its changes meet the others' on ``develop``.
         """
         owners: Dict[str, str] = {}
-        for other in self.open_states(top):
+        main = self.git.main_checkout(top)
+        home = Path(str(self.load_state(top, ticket).get(self.HOME_KEY) or main))
+        for other in self.states_in(home):
             if other == ticket:
                 continue
             state = self.load_state(top, other)

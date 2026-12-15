@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Set
 
 # First-party imports
+from bootstrap_harness.layout.mergeable_files import MergeableFiles
 from bootstrap_harness.layout.model_importer_areas import ModelImporterAreas
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.reports.phases.phase_gate import PhaseGate
@@ -29,6 +30,7 @@ class StartRule:
         gate (PhaseGate): Holds a later phase until the harness-efficiency report of a done phase is valid (TKT-30).
         workflows (LiveWorkflows): Reads the ``ticket-run`` workflows live now, whose tickets are not recorded yet.
         model_areas (ModelImporterAreas): The areas a change to a module of ``erp_models`` reaches.
+        mergeable (MergeableFiles): Says which files two tickets in two worktrees may both change.
         logger (Logger): Logger instance.
 
     Notes:
@@ -37,6 +39,9 @@ class StartRule:
           for an open ticket that changes one of the same areas (area
           lock), for a ticket open or committed and not merged yet whose plan changes one of the files of its plan
           (file lock), and for the external item its ``field`` entry follows.
+        - **A mergeable file does not lock** (``MergeableFiles``: ``pyproject.toml``, ``uv.lock``, ``mkdocs.yml``, a
+          README, a graph): the second ticket starts in its own worktree (``OwnHome``). It still waits while one of its
+          prerequisites is committed on ``feature/tickets`` only, since a worktree of ``develop`` would lack it.
         - A ticket committed and not merged yet no longer locks its areas, but still locks the files of its plan.
         - A ticket whose ``ticket-run`` is live but not recorded yet (at its gate) locks its areas and the files of its
           plan as an open ticket does. **``problems`` is the one decision of ``check``, ``next``, ``resolve`` and
@@ -75,6 +80,7 @@ class StartRule:
         self.gate = gate if gate else PhaseGate()
         self.workflows = workflows if workflows else LiveWorkflows()
         self.model_areas = ModelImporterAreas()
+        self.mergeable = MergeableFiles()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -147,13 +153,70 @@ class StartRule:
             {b if self.covers(a, b) else a for a in mine for b in theirs if self.covers(a, b) or self.covers(b, a)}
         )
 
-    def file_problems(self, main: Path, ticket: str, holders: Dict[str, str]) -> List[str]:
+    def builds_on_merged(self, main: Path, ticket: str, finished: Optional[Set[str]] = None) -> bool:
+        """Tell whether every prerequisite of a ticket is merged, so that a worktree of ``develop`` holds them all.
+
+        Args:
+            main (Path): The main checkout.
+            ticket (str): The ticket.
+            finished (Optional[Set[str]]): The tickets of ``done_tickets()``, computed when not given.
+
+        Returns:
+            bool: True when the ticket may live in its own worktree.
+        """
+        deps = self.graph_file.deps_of(self.graph_file.graph(main), ticket)
+        merged = set(self.done.done_tickets(main)) if finished is None and deps else finished or set()
+        self.logger.debug("%s has %d prerequisites.", ticket, len(deps))
+        return all(dep in merged for dep in deps)
+
+    def locking_files(
+        self, main: Path, ticket: str, shared: List[str], finished: Optional[Set[str]] = None
+    ) -> List[str]:
+        """Return the shared files that keep a ticket waiting (TKT-16).
+
+        Args:
+            main (Path): The main checkout.
+            ticket (str): The ticket that would start.
+            shared (List[str]): The files it shares with another ticket.
+            finished (Optional[Set[str]]): The tickets of ``done_tickets()``, computed when not given.
+
+        Returns:
+            List[str]: The files that are not mergeable, or every shared file while a prerequisite is not merged: the
+            ticket then cannot have its own worktree.
+        """
+        self.logger.debug("Locking files of %s: %d shared.", ticket, len(shared))
+        if not shared or len(self.mergeable.locking(shared)) == len(shared):
+            return shared
+        return self.mergeable.locking(shared) if self.builds_on_merged(main, ticket, finished) else shared
+
+    def sharers(self, main: Path, ticket: str) -> Dict[str, str]:
+        """Return the tickets that are not merged yet and change a file of this ticket's plan too.
+
+        Args:
+            main (Path): The main checkout.
+            ticket (str): The ticket.
+
+        Returns:
+            Dict[str, str]: The first shared file, by ticket.
+        """
+        ref = self.ledger.develop_ref(main)
+        merged = self.ledger.merged_tickets(main, ref)
+        others = (set(self.ledger.open_tickets(main)) | self.ledger.finished_tickets(main, ref)) - merged - {ticket}
+        mine = self.plans.plan_files(main, ticket)
+        shared = {other: self.shared_files(mine, self.plans.held_files(main, other)) for other in sorted(others)}
+        self.logger.debug("%s is weighed against %d tickets.", ticket, len(others))
+        return {other: names[0] for other, names in shared.items() if names}
+
+    def file_problems(
+        self, main: Path, ticket: str, holders: Dict[str, str], finished: Optional[Set[str]] = None
+    ) -> List[str]:
         """Return, for each ticket of ``holders`` (with where it is), the files of ``ticket``'s plan it changes too.
 
         Args:
             main (Path): The main checkout.
             ticket (str): The ticket that would start.
             holders (Dict[str, str]): The other tickets that hold files, each with where it is.
+            finished (Optional[Set[str]]): The tickets of ``done_tickets()``, computed when not given.
 
         Returns:
             List[str]: One sentence per ticket that holds a file of the plan.
@@ -163,6 +226,7 @@ class StartRule:
         found: List[str] = []
         for other, where in holders.items():
             shared = self.shared_files(mine, self.plans.held_files(main, other)) if mine and other != ticket else []
+            shared = self.locking_files(main, ticket, shared, finished)
             if shared:
                 found.append(f"{other} is {where} and changes {', '.join(shared)} too: wait for it (file lock).")
         return found
@@ -229,7 +293,7 @@ class StartRule:
         holders = {other: f"open in {home}" for other, home in running.items() if other not in merged}
         for other in sorted(done - merged - set(holders), key=self.ledger.key):
             holders[other] = f"committed on {shared_branch}, not merged yet,"
-        found.extend(self.file_problems(main, ticket, holders))
+        found.extend(self.file_problems(main, ticket, holders, finished))
         starting = self.workflows.starting_tickets(main, set(running)) if starting is None else starting
         found.extend(self.starting_overlaps(main, ticket, starting - done - set(running)))
         self.logger.debug("%s has %d problems with the start rule.", ticket, len(found))
@@ -252,6 +316,7 @@ class StartRule:
         if self.shared_areas(self.areas_of(main, tickets, ticket), self.areas_of(main, tickets, other)):
             return self.SAME_AREA
         shared = self.shared_files(self.plans.plan_files(main, ticket), self.plans.plan_files(main, other))
+        shared = self.locking_files(main, ticket, shared)
         return f"{', '.join(shared)} too" if shared else ""
 
     def starting_overlaps(self, main: Path, ticket: str, starting: Set[str]) -> List[str]:

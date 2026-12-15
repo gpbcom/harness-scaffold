@@ -19,6 +19,7 @@ What a language pack gives the engine: the one interface every pack implements, 
 | `checks(changed_paths)` | The changed paths of a ticket | The checks that apply to them: name, command, cost class (light or heavy, [BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)) for the done check ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)) | None |
 | `hook_commands(path)` | One edited file | The command that formats it and the command that checks it, or none for a file it does not own ([F7](../../../02-functional/f07-rules-and-enforcement/README.md)) | None |
 | `ci_steps(config)` | The configuration | Neutral steps (name, command, tool versions needed, working folder) that a Git host adapter renders into its pipeline ([REQ-T03-06](../../../03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)) | None |
+| `mergeable_files()` (Proposed) | None | The files two tickets may both change, by name pattern, each a `list` (the lines both sides added are kept) or `generated` (the development branch's version, then written again by the command named). Optional, empty by default ([D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md), [BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)) | None |
 | `config_files()` | None | The configuration files of the pack's tools by name pattern (`ruff.toml`, `eslint.config.*`) | None |
 | `read_settings(file)` | One configuration file | The settings that make rules, each with its file and line and the command that enforces it ([UC-F2-03](../../../02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md)) | A file it cannot parse: the file and the line |
 | `rules()` | None | The rules the pack ships, as rule files with their enforcers: the ecosystem's usual tools (the formatter, the standard linter, the type checker) as `command` rules and, as today, the convention tests, which stay on by default ([BR-F7-05](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md), [D45](../../../06-decisions/product/d45-rules-in-any-language-and-rule-packs.md)) ([F7](../../../02-functional/f07-rules-and-enforcement/README.md)) | None |
@@ -35,6 +36,7 @@ The pack holds no state and calls no network. Every operation is a pure function
 | `PackDescription` | Id, name, extensions, interface version, toolchain names |
 | `ToolchainCommand` | Name, command line, working folder, cost class |
 | `SkeletonFile` | Target path, template name, kind of managed file |
+| `MergeableFile` (Proposed) | Name pattern, kind (`list` or `generated`), the command that writes a generated one again |
 | `PackSetting` | Rule statement, source file and line, enforcing command |
 | `CodeItem` | Kind, name, file, line |
 
@@ -54,7 +56,7 @@ The interface carries a version, which a pack declares in `describe()`. A new op
 
 ## Tests
 
-`tests/contract/` runs one suite on every registered pack: each operation exists and returns its model; `skeleton` writes only inside the pack's folders; `commands` names the five commands; two calls give the same answer; a fake pack that misses an operation fails by name. Pack-specific tests generate the skeleton in a temporary folder and run the commands. All run on Windows, macOS and Linux.
+`tests/contract/` runs one suite on every registered pack: each operation exists and returns its model; `skeleton` writes only inside the pack's folders; `commands` names the five commands; every command `mergeable_files` names is one the toolchain declares (Proposed); two calls give the same answer; a fake pack that misses an operation fails by name. Pack-specific tests generate the skeleton in a temporary folder and run the commands. All run on Windows, macOS and Linux.
 
 ## Open questions
 

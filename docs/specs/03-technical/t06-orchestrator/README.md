@@ -16,7 +16,7 @@ The engine runs the task graph itself (D13): waves with file ownership, worker a
 
 ## Decisions
 
-[D13](../../06-decisions/technical/d13-engine-orchestrator.md), [D41](../../06-decisions/technical/d41-one-credit-check-shared-by-every-session.md), [D43](../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [D48](../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)
+[D13](../../06-decisions/technical/d13-engine-orchestrator.md), [D41](../../06-decisions/technical/d41-one-credit-check-shared-by-every-session.md), [D43](../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [D48](../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md), [D52](../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)
 
 ## Contents
 

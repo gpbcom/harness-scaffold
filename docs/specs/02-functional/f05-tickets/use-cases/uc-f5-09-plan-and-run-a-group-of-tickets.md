@@ -16,7 +16,7 @@ A group of tickets (one ticket, an epic, a phase, or several) is planned at once
 
 ## Goal
 
-Several tickets progress in parallel with no two on the same files, and the person reads the plans and approves them once.
+Several tickets progress in parallel with no two on the same files but the mergeable ones, and the person reads the plans and approves them once.
 
 ## Trigger
 
@@ -43,7 +43,7 @@ Once per epic or phase, and again for tickets that wait for prerequisites.
 3. It plans every ticket with no `PLAN.md` at once, then stops. While the plans are written, it reports each as `plan being written`.
 4. The person reads the plans, then runs `hscaffold ticket approve E1.1`: every plan awaiting approval that passes its check is approved, and the person confirms.
 5. The team lead types `hscaffold ticket run E1.1`.
-6. The engine starts each approved ticket the start rule allows, and each other one as soon as its prerequisites are done ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)). The tickets share the main checkout, each with its own files.
+6. The engine starts each approved ticket the start rule allows, and each other one as soon as its prerequisites are done ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)). The tickets share the main checkout, each with its own files, but a ticket that shares only mergeable files with a ticket not merged yet runs in its own worktree, on its own branch ([D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
 7. It reports every two minutes until the group is merged or held ([UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)).
 
 ## Alternative flows
@@ -57,7 +57,7 @@ Once per epic or phase, and again for tickets that wait for prerequisites.
 
 1. A reference is unknown (step 2): the engine names it and starts nothing.
 2. A plan fails its check (step 4): it is not approved and is named.
-3. Two tickets of the group share a file (step 6): the second waits for the first, and the report names the file.
+3. Two tickets of the group share a file that is not mergeable (step 6): the second waits for the first, and the report names the file.
 4. A prerequisite outside the group is not done: the dependent ticket is held with that prerequisite named.
 5. The machine is over its limits: no new ticket starts until it drops ([BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
 
@@ -118,10 +118,12 @@ flowchart TD
     K -->|"prerequisite not done"| L["Hold with the reason"]
     K -->|"file or area held"| L
     K -->|"machine over its limits"| L
-    K -->|"yes"| M["Start the ticket"]
+    K -->|"yes"| M["Start the ticket in the main checkout"]
+    K -->|"yes, only mergeable files shared"| P["Start it in its own worktree"]
     L --> N["Wait for a ticket to finish"]
     N --> K
     M --> O{"Tickets left?"}
+    P --> O
     O -->|"yes"| K
     O -->|"no"| Z["Group finished"]
 ```
@@ -149,11 +151,12 @@ sequenceDiagram
 
 ## Acceptance criteria
 
-1. Given a sample roadmap and a group of five tickets with two on the same file, when the group runs, then the two are never running together.
+1. Given a sample roadmap and a group of five tickets with two on the same source file, when the group runs, then the two are never running together.
 2. Given a ticket whose prerequisite is not done, when the group runs, then it is held with the prerequisite named, and starts when the prerequisite is done.
 3. Given a done ticket in the group, when the group is planned and run, then it is skipped.
 4. Given the same references, when the commands run again, then no plan is written and no ticket is started twice.
 5. Given a group of tickets, when `hscaffold ticket approve <refs>` runs, then only plans that pass their check are approved, after the person confirms.
+6. Given two tickets of the group that share only `pyproject.toml`, when the group runs, then both run at once, the second in its own worktree, each ends in its own commit and pull request, and once both are merged `pyproject.toml` holds the lines of both.
 
 ## Non-functional notes
 

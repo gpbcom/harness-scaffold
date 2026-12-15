@@ -36,4 +36,4 @@ The owner, on 2026-12-11, accepting the recommended option.
 
 ---
 
-⬅️ [D49 Nothing is written without the person's approval, nor into the engine's own repository](d49-nothing-written-without-the-person-s-approval.md) · ⬆️ [Up](README.md)
+⬅️ [D49 Nothing is written without the person's approval, nor into the engine's own repository](d49-nothing-written-without-the-person-s-approval.md) · ⬆️ [Up](README.md) · ➡️ [D52 Tickets that share only mergeable files run at once](d52-tickets-that-share-only-mergeable-files-run-at-once.md)

@@ -42,7 +42,7 @@ At every start of a ticket: a few times a day per person.
 3. It asks the project-management adapter for every item that is Planned, Running or In review, with its claimant.
 4. It asks the Git host adapter for every open pull request, with its changed files.
 5. For each other person's ticket, it reads the areas and plan files they published (see step 8) and the files of their pull request.
-6. It compares them with this ticket's areas and plan files, and its prerequisites.
+6. It compares them with this ticket's areas and plan files, the mergeable files left out ([D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)), and its prerequisites.
 7. It finds no overlap and every prerequisite done.
 8. It publishes this ticket's areas and plan files on its item, as a comment (Proposed), and the run starts.
 
@@ -137,7 +137,7 @@ sequenceDiagram
 1. Given two clones and a stand-in host, when Ana has a ticket open on a folder and Ben starts a ticket on the same folder, then Ben's start is refused and names Ana.
 2. Given Ben's ticket is on another folder, when it starts, then it is allowed.
 3. Given the host is unreachable, when a start is attempted, then it is refused with the reason.
-4. Given Ana's pull request changes a file in Ben's plan, when Ben starts, then the file lock names her pull request.
+4. Given Ana's pull request changes a file in Ben's plan, when Ben starts, then the file lock names her pull request. Given the only such files are mergeable, then Ben's ticket starts.
 5. Given `--force`, when Ben starts on Ana's folder, then the run starts, the problems are logged and Ana's item has a comment.
 6. Given the same fixtures on Windows, macOS and Linux, then the verdicts are the same.
 

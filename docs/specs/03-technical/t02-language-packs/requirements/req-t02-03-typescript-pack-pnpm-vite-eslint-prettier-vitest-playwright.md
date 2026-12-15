@@ -21,6 +21,7 @@ The TypeScript pack must generate a TypeScript project and give the engine its t
 5. Given a file the hook formats, when `hook format` runs on a `.ts` or `.vue` file, then Prettier runs on that file only.
 6. Given the pack's CI steps, when a Git host adapter renders its pipeline, then the steps run with a Node and pnpm version the pack states ([REQ-T03-06](../../../03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)).
 7. Given the `npm` or the `jest` toolchain is chosen, when the skeleton is generated, then its install, lint, test and build commands pass with npm, or with Jest in place of Vitest, and the engine gets those commands for it ([REQ-T02-05](req-t02-05-variants-of-a-pack-for-other-tools.md)).
+8. Given the pack, when the engine asks for its mergeable files, then it gets `package.json` as a list and the toolchain's lock file (`pnpm-lock.yaml`, or `package-lock.json`) as generated (Proposed, [D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
 
 ## Measure
 

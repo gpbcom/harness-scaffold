@@ -36,7 +36,7 @@ At least once per run, and once more after each fix round and after the person's
 
 ## Main flow
 
-1. The engine fetches the development branch and builds a clean tree beside the main checkout: the shared work branch's commit holding only the ticket's own changes, merged onto the current development branch.
+1. The engine fetches the development branch and builds a clean tree beside the main checkout: the work branch's commit holding only the ticket's own changes, merged onto the current development branch, its mergeable files included ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
 2. It lists the checks that apply to the changed paths, from each language pack: for a Python project the linter, formatter check, type check and tests; for TypeScript the lint, type check and tests of the changed packages.
 3. It runs them as fixed commands, one gate in one batch, and keeps each output in `docs/tickets/<ID>/tests-evidences/` ([REQ-T06-03](../../../03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md)).
 4. Every check whose target does not exist yet is marked not applicable, never failed.

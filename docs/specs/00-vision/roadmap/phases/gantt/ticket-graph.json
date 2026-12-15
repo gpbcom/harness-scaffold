@@ -1199,7 +1199,7 @@
         "T5.07"
       ],
       "external": [],
-      "area": "src/hscaffold/module/ticket/group/, src/hscaffold/module/ticket/start/rule/, src/hscaffold/command/ticket.py, tests/module/ticket/group/, tests/module/ticket/start/rule/",
+      "area": "src/hscaffold/module/ticket/group/, src/hscaffold/module/ticket/start/rule/, src/hscaffold/command/ticket.py, src/hscaffold/pack/pack.py, src/hscaffold/pack/python/python.py, src/hscaffold/pack/typescript/pack.py, tests/module/ticket/group/, tests/module/ticket/start/rule/, tests/contract/language/pack/",
       "size": "M",
       "sprint": "S16"
     },

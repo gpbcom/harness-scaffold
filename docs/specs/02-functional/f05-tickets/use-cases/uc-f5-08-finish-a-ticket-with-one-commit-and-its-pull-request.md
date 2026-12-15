@@ -49,13 +49,14 @@ Once per ticket. A run again on a finished ticket does nothing.
 1. The host is plain Git ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)): the branch is pushed and no pull request is opened. The run says so.
 2. The push failed on an earlier run: the commit is on the work branch, so the run pushes it and opens the pull request without a second commit.
 3. The host deleted the remote branch after an automatic merge: the push is tried again after a fetch, making the branch again.
-4. At step 3, the rebuild meets a conflict: the `integrator` agent resolves it before the commit, and the checks run again.
+4. At step 3, another ticket merged meanwhile also changed a mergeable file: the lines both added are kept and the generated files are written again, with no agent ([D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
+5. At step 3, the rebuild meets any other conflict: the `integrator` agent resolves it before the commit, and the checks run again.
 
 ## Error flows
 
 1. The line says awaiting (step 1): nothing is committed.
 2. A file outside the ticket's list is modified in the checkout (step 2): it is not committed, and the run names it.
-3. Another running ticket's file is in the list (step 2): the run refuses, since a file has one owner ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
+3. Another running ticket's file is in the list (step 2): the run refuses, since a file has one owner, but a mergeable one held in another worktree ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
 4. The credential is missing or refused (step 4): the commit stays, the error says which variable or keyring entry to set, and no secret is printed.
 5. The pull request cannot be opened: the branch stays pushed and the run says how to open it. No agent merges, ever ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 

@@ -36,6 +36,7 @@ One file per decision.
 | 📜 | D48 | [Each ticket names its real prerequisites](d48-each-ticket-names-its-real-prerequisites.md) | ✅ |
 | 📜 | D49 | [Nothing is written without the person's approval, nor into the engine's own repository](d49-nothing-written-without-the-person-s-approval.md) | ✅ |
 | 📜 | D50 | [Telemetry, opt-in and off by default](d50-telemetry-opt-in-and-off-by-default.md) | ✅ |
+| 📜 | D52 | [Tickets that share only mergeable files run at once](d52-tickets-that-share-only-mergeable-files-run-at-once.md) | ✅ |
 
 ---
 

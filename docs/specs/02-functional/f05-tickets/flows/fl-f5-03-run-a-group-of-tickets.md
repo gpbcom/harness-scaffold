@@ -64,7 +64,7 @@ sequenceDiagram
 ## Errors
 
 - A ticket that stops does not stop the others, but the tickets that need it stay held.
-- Two plans on one file never run together: the second waits.
+- Two plans on one file never run together: the second waits. A mergeable file holds no one: the second ticket runs in its own worktree ([D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
 - A limit reached delays new starts, never kills a running agent ([BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
 
 ## Open questions

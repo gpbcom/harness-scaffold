@@ -21,6 +21,7 @@ The Python pack must generate a Python project and give the engine its toolchain
 5. Given `hscaffold adopt` on a Python project, when the pack reads its configuration, then ruff, mypy and pytest settings become rules with their source file and line ([UC-F2-03](../../../02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md)).
 6. Given a file the hook formats, when `hook format` runs on a `.py` file, then the pack's formatter runs on that file only ([F7](../../../02-functional/f07-rules-and-enforcement/README.md)).
 7. Given the `poetry` toolchain is chosen, when the skeleton is generated, then `poetry install`, `poetry run ruff check`, `poetry run mypy` and `poetry run pytest` pass, and the engine gets those commands for it ([REQ-T02-05](req-t02-05-variants-of-a-pack-for-other-tools.md)).
+8. Given the pack, when the engine asks for its mergeable files, then it gets `pyproject.toml` and `mkdocs.yml` as lists and the toolchain's lock file (`uv.lock`, or `poetry.lock`) as generated (Proposed, [D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
 
 ## Measure
 

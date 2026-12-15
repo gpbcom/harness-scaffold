@@ -25,7 +25,7 @@ A ticket's prerequisites are **the tickets that build what it uses**: an interfa
 - **When unsure whether a ticket needs another, it keeps it** as a prerequisite. This is the conservative option (TKT-8), so no ticket starts on what is not built.
 - A prerequisite may be in a later phase. The P5 ticket that needs the claim (T5.23) depends on T6.08 and T6.09, and nothing holds T6.09 until P5 is done. This has the effect of moving the team features before the ticket commands, with no renumbering: the board issues keep their IDs.
 - **Areas name the narrowest folder or file** a ticket changes, so the start rule keeps apart only tickets that really share one.
-- The start rule is otherwise unchanged. It still keeps apart tickets that share an area or a file, still wants every prerequisite done, and still holds a later phase while an earlier DONE phase lacks its efficiency report (TKT-30).
+- The start rule is otherwise unchanged. It still keeps apart tickets that share an area or a file (but a mergeable one since [D52](d52-tickets-that-share-only-mergeable-files-run-at-once.md)), still wants every prerequisite done, and still holds a later phase while an earlier DONE phase lacks its efficiency report (TKT-30).
 
 D33's "a sprint is an ordering group" is read as "a sprint groups tickets for reading", and its other consequences stand: as many tickets at once as the start rule and the limits allow, the cap set by the team.
 

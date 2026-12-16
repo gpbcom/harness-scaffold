@@ -28,3 +28,16 @@ class SECredentialKeyringError(SECredentialError):
 
 class SECredentialMissingError(SECredentialError):
     """Raised when neither the variable nor the keyring holds the credential."""
+
+
+class SECredentialUnusableError(SECredentialMissingError):
+    """Raised when a token is found or given, but cannot be sent in a request.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a usage error.
+
+    Notes:
+        - It is a missing credential for an adapter, which then raises its own unauthorised error.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE

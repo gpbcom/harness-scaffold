@@ -5,6 +5,7 @@ from hscaffold.credential.exception.credential_errors import (
     SECredentialError,
     SECredentialKeyringError,
     SECredentialMissingError,
+    SECredentialUnusableError,
 )
 
 __all__ = [
@@ -12,4 +13,5 @@ __all__ = [
     "SECredentialError",
     "SECredentialKeyringError",
     "SECredentialMissingError",
+    "SECredentialUnusableError",
 ]

@@ -90,7 +90,7 @@ class CredentialToken(BaseModel):
 
     @field_validator("value", mode="before")
     def validate_value(cls, value: JsonValue) -> Union[JsonValue, SecretStr]:
-        """Check that the token is a non-empty string, and strip it.
+        """Check that the token is a non-empty string of printable ASCII characters, and strip it.
 
         Args:
             value (JsonValue): The raw token, a string or a ``SecretStr``.
@@ -99,7 +99,11 @@ class CredentialToken(BaseModel):
             Union[JsonValue, SecretStr]: The stripped token as a ``SecretStr``.
 
         Raises:
-            SECredentialTokenInvalidValue: If the value is not a string, or is empty.
+            SECredentialTokenInvalidValue: If the value is not a string, is empty, or holds a line break, a control
+                character or a character outside ASCII.
+
+        Notes:
+            - **A token with a line break is refused here, as the HTTP library quotes such a header in its error.**
         """
         if isinstance(value, SecretStr):
             text = value.get_secret_value().strip()
@@ -114,6 +118,11 @@ class CredentialToken(BaseModel):
             raise SECredentialTokenInvalidValue(
                 "Invalid value: an empty token.",
                 "Give a token that holds at least one character.",
+            )
+        if not (text.isascii() and text.isprintable()):
+            raise SECredentialTokenInvalidValue(
+                "Invalid value: a token with a line break, a control character or a character outside ASCII.",
+                "Give the token on one line, exactly as it was created.",
             )
         return SecretStr(text)
 

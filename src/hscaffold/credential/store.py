@@ -16,8 +16,10 @@ from hscaffold.credential.exception import (
     SECredentialEmptyError,
     SECredentialKeyringError,
     SECredentialMissingError,
+    SECredentialUnusableError,
 )
 from hscaffold.model.credential.enums import CredentialName, CredentialSource
+from hscaffold.model.credential.token.exception import SECredentialTokenInvalidValue
 from hscaffold.model.credential.token.token import CredentialToken
 from hscaffold.terminal.console.console import TerminalConsole
 from hscaffold.terminal.log_setup import LogSetup
@@ -132,6 +134,30 @@ class CredentialStore:
             f"Run {self.SET_COMMAND} {name.value} on a machine with a keyring, or set {variable}.",
         )
 
+    def _token(self, name: CredentialName, source: CredentialSource, value: str) -> CredentialToken:
+        """Build one token, refusing one that cannot be sent in a request.
+
+        Args:
+            name (CredentialName): The credential.
+            source (CredentialSource): Where the token is read from, or stored.
+            value (str): The stripped token.
+
+        Returns:
+            CredentialToken: The token.
+
+        Raises:
+            SECredentialUnusableError: If the token holds a line break, a control or a non-ASCII character.
+        """
+        try:
+            return CredentialToken(name=name, source=source, value=value)  # type: ignore[arg-type]
+        except SECredentialTokenInvalidValue as error:
+            variable = CredentialToken.variable_of(name)
+            self.logger.error("The %s token of the %s holds an unusable character.", name.value, source.value)
+            raise SECredentialUnusableError(
+                f"The {name.value} token of the {source.value} holds a line break or a character that is not printable ASCII.",  # noqa: E501
+                f"Run {self.SET_COMMAND} {name.value}, or set {variable}, with the token on one line.",
+            ) from error
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -147,6 +173,7 @@ class CredentialStore:
 
         Raises:
             SECredentialMissingError: If neither the variable nor the keyring holds it.
+            SECredentialUnusableError: If the token holds a line break, a control or a non-ASCII character.
             SECredentialKeyringError: If the keyring is unavailable or fails.
         """
         variable = CredentialToken.variable_of(name)
@@ -154,7 +181,7 @@ class CredentialStore:
         if raw is not None and raw.strip():
             self._register(raw.strip())
             self.logger.info("Read the %s token from the environment variable %s.", name.value, variable)
-            return CredentialToken(name=name, source=CredentialSource.ENVIRONMENT, value=raw.strip())  # type: ignore[arg-type]
+            return self._token(name, CredentialSource.ENVIRONMENT, raw.strip())
         if raw is not None:
             self.logger.warning("The variable %s is empty: reading the keyring instead.", variable)
         else:
@@ -172,7 +199,7 @@ class CredentialStore:
             )
         self._register(stored.strip())
         self.logger.info("Read the %s token from the keyring.", name.value)
-        return CredentialToken(name=name, source=CredentialSource.KEYRING, value=stored.strip())  # type: ignore[arg-type]
+        return self._token(name, CredentialSource.KEYRING, stored.strip())
 
     def save_token(self, name: CredentialName, token: str) -> None:
         """Store one token in the keyring.
@@ -183,6 +210,7 @@ class CredentialStore:
 
         Raises:
             SECredentialEmptyError: If the token is empty or whitespace-only.
+            SECredentialUnusableError: If the token holds a line break, a control or a non-ASCII character.
             SECredentialKeyringError: If the keyring is unavailable or fails.
         """
         variable = CredentialToken.variable_of(name)
@@ -194,6 +222,7 @@ class CredentialStore:
                 f"Run {self.SET_COMMAND} {name.value} with a token, or set {variable}.",
             )
         self._register(value)
+        self._token(name, CredentialSource.KEYRING, value)
         try:
             self._backend().set_password(self.SERVICE, name.value, value)
         except KeyringError as error:
@@ -235,6 +264,7 @@ class CredentialStore:
 
         Raises:
             SECredentialEmptyError: If the token is empty or whitespace-only.
+            SECredentialUnusableError: If the token holds a line break, a control or a non-ASCII character.
             SECredentialKeyringError: If the keyring is unavailable or fails.
         """
         self.logger.debug("Setting the %s token.", name.value)
@@ -250,6 +280,7 @@ class CredentialStore:
 
         Raises:
             SECredentialMissingError: If neither the variable nor the keyring holds it.
+            SECredentialUnusableError: If the token holds a line break, a control or a non-ASCII character.
             SECredentialKeyringError: If the keyring is unavailable or fails.
         """
         self.logger.debug("Showing the %s token.", name.value)

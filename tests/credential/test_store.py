@@ -12,6 +12,7 @@ from hscaffold.credential.exception import (
     SECredentialEmptyError,
     SECredentialKeyringError,
     SECredentialMissingError,
+    SECredentialUnusableError,
 )
 from hscaffold.credential.store import CredentialStore
 from hscaffold.exception.enums import ExitCode
@@ -28,6 +29,7 @@ class TestCredentialStore:
     TOKEN = "ghp_" + "a1" * 18
     OTHER = "ghp_" + "b2" * 18
     VARIABLE = "HSCAFFOLD_GITHUB_TOKEN"
+    BROKEN = "first-part\nsecond-part"
 
     @pytest.fixture
     def hscaffold_logger_cleanup(self) -> Iterator[logging.Logger]:
@@ -157,6 +159,34 @@ class TestCredentialStore:
         with pytest.raises(SECredentialEmptyError) as raised:
             store.save_token(CredentialName.GITHUB, empty)
         assert raised.value.exit_code == ExitCode.USAGE
+        assert keyring.calls == []
+
+    @pytest.mark.parametrize("source", [CredentialSource.KEYRING, CredentialSource.ENVIRONMENT])
+    def test_reading_a_token_with_a_line_break_is_refused_and_never_quoted(
+        self, source: CredentialSource, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        keyring = StandInKeyring()
+        keyring.entries[("hscaffold", "github")] = self.BROKEN
+        environment = {self.VARIABLE: self.BROKEN} if source == CredentialSource.ENVIRONMENT else {}
+        store = CredentialStore(environment=environment, backend=keyring, masks=[])
+        with caplog.at_level(logging.DEBUG), pytest.raises(SECredentialUnusableError) as raised:
+            store.read_token(CredentialName.GITHUB)
+        message = str(raised.value)
+        assert raised.value.exit_code == ExitCode.USAGE
+        assert source.value in message
+        assert "hscaffold credentials set github" in message
+        assert self.VARIABLE in message
+        assert "second-part" not in message + str(raised.value.__cause__) + caplog.text
+
+    def test_an_unusable_token_is_handled_as_a_missing_one_by_the_adapters(self) -> None:
+        assert issubclass(SECredentialUnusableError, SECredentialMissingError)
+
+    def test_saving_a_token_with_a_line_break_is_refused_before_the_keyring_is_called(self) -> None:
+        keyring = StandInKeyring()
+        store = CredentialStore(environment={}, backend=keyring, masks=[])
+        with pytest.raises(SECredentialUnusableError) as raised:
+            store.save_token(CredentialName.GITHUB, self.BROKEN)
+        assert "second-part" not in str(raised.value)
         assert keyring.calls == []
 
     def test_removing_a_token_twice_returns_true_then_false(self) -> None:

@@ -11,6 +11,7 @@ import pytest
 from hscaffold.adapter.ai.cursor.cursor import CursorAdapter
 from hscaffold.model.ai.enums import AdapterCapability
 from hscaffold.model.ai.exception import SEAdapterOutputUnreadable
+from hscaffold.model.catalog.enums import ReasoningLevel
 from hscaffold.model.run.agent.enums import AgentTier
 
 
@@ -42,6 +43,8 @@ class TestCursorAdapterLacks:
             AdapterCapability.STRUCTURED_OUTPUT,
             AdapterCapability.TIERS,
             AdapterCapability.TOOL_LIMITS,
+            AdapterCapability.REASONING_LEVELS,
+            AdapterCapability.TURN_LIMIT,
         ]
         assert all(lack.replacement.strip() and lack.message.strip() for lack in lacks)
         assert all("Cursor" in lack.message for lack in lacks)
@@ -72,6 +75,13 @@ class TestCursorAdapterLacks:
     @pytest.mark.parametrize("tier", list(AgentTier))
     def test_every_tier_runs_on_the_default_model(self, tier: AgentTier) -> None:
         assert CursorAdapter().model_for_tier(tier) == "default"
+
+    def test_the_catalogue_provider_is_cursor(self) -> None:
+        assert CursorAdapter.CATALOG_PROVIDER == "cursor"
+
+    @pytest.mark.parametrize("level", list(ReasoningLevel))
+    def test_cursor_has_no_setting_for_any_reasoning_level(self, level: ReasoningLevel) -> None:
+        assert CursorAdapter().setting_for_reasoning(level) is None
 
     def test_an_empty_folder_has_no_instruction_files(self, tmp_path: Path) -> None:
         assert CursorAdapter().instruction_files(tmp_path) == []

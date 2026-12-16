@@ -9,9 +9,12 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.exception import SEInvalidModelException
+from hscaffold.model.catalog.enums import ReasoningLevel
 from hscaffold.model.run.agent.enums import AgentTier, AgentTool
 from hscaffold.model.run.agent.request.exception import (
+    SEAgentRequestInvalidMaxTurns,
     SEAgentRequestInvalidPrompt,
+    SEAgentRequestInvalidReasoning,
     SEAgentRequestInvalidTaskId,
     SEAgentRequestInvalidTier,
     SEAgentRequestInvalidTimeout,
@@ -33,6 +36,9 @@ class TestAgentRequest:
         assert request.tools == []
         assert request.tier is AgentTier.MID
         assert AgentRequest.TIMEOUT_S_MIN == 1
+        assert AgentRequest.TURNS_MIN == 1
+        assert request.reasoning is None
+        assert request.max_turns is None
 
     def test_full_valid_construction(self) -> None:
         request = AgentRequest(
@@ -42,6 +48,8 @@ class TestAgentRequest:
             tools=[AgentTool.READ, AgentTool.EDIT],
             worktree=" /work/k01 ",
             timeout_s=900,
+            reasoning=ReasoningLevel.HIGH,
+            max_turns=30,
         )
 
         assert request.task_id == "K01"
@@ -50,11 +58,16 @@ class TestAgentRequest:
         assert request.tools == [AgentTool.READ, AgentTool.EDIT]
         assert request.worktree == "/work/k01"
         assert request.timeout_s == 900
+        assert request.reasoning is ReasoningLevel.HIGH
+        assert request.max_turns == 30
 
     def test_none_becomes_the_default(self) -> None:
-        data = {**valid(), "tools": None}
+        data = {**valid(), "tools": None, "reasoning": None, "max_turns": None}
+        request = AgentRequest.model_validate(data)
 
-        assert AgentRequest.model_validate(data).tools == []
+        assert request.tools == []
+        assert request.reasoning is None
+        assert request.max_turns is None
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -79,6 +92,14 @@ class TestAgentRequest:
             ("timeout_s", 0, SEAgentRequestInvalidTimeout),
             ("timeout_s", -1, SEAgentRequestInvalidTimeout),
             ("timeout_s", "10", SEAgentRequestInvalidTimeout),
+            ("reasoning", "extreme", SEAgentRequestInvalidReasoning),
+            ("reasoning", "", SEAgentRequestInvalidReasoning),
+            ("reasoning", 1, SEAgentRequestInvalidReasoning),
+            ("max_turns", 0, SEAgentRequestInvalidMaxTurns),
+            ("max_turns", -1, SEAgentRequestInvalidMaxTurns),
+            ("max_turns", True, SEAgentRequestInvalidMaxTurns),
+            ("max_turns", 2.5, SEAgentRequestInvalidMaxTurns),
+            ("max_turns", "10", SEAgentRequestInvalidMaxTurns),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
@@ -96,7 +117,9 @@ class TestAgentRequest:
     @pytest.mark.parametrize(
         "exception",
         [
+            SEAgentRequestInvalidMaxTurns,
             SEAgentRequestInvalidPrompt,
+            SEAgentRequestInvalidReasoning,
             SEAgentRequestInvalidTaskId,
             SEAgentRequestInvalidTier,
             SEAgentRequestInvalidTimeout,
@@ -134,6 +157,21 @@ class TestAgentRequest:
 
         assert request.tools == [AgentTool.SHELL, AgentTool.SEARCH]
 
+    def test_a_request_without_reasoning_and_turns_equals_one_with_them_unset(self) -> None:
+        assert AgentRequest.model_validate(valid()) == AgentRequest.model_validate(
+            {**valid(), "reasoning": None, "max_turns": None}
+        )
+
+    @pytest.mark.parametrize("level", [*ReasoningLevel, *(level.value for level in ReasoningLevel)])
+    def test_a_reasoning_level_member_or_value_is_accepted(self, level: ReasoningLevel) -> None:
+        request = AgentRequest.model_validate({**valid(), "reasoning": level})
+
+        assert request.reasoning is ReasoningLevel(level)
+
+    @pytest.mark.parametrize("turns", [1, 2, 100])
+    def test_a_turn_limit_of_one_or_more_is_accepted(self, turns: int) -> None:
+        assert AgentRequest.model_validate({**valid(), "max_turns": turns}).max_turns == turns
+
     def test_the_model_is_frozen(self) -> None:
         request = AgentRequest.model_validate(valid())
 
@@ -141,7 +179,9 @@ class TestAgentRequest:
             request.prompt = "Other."
 
     def test_round_trip(self) -> None:
-        request = AgentRequest.model_validate({**valid(), "tools": ["read", "write"]})
+        request = AgentRequest.model_validate(
+            {**valid(), "tools": ["read", "write"], "reasoning": "low", "max_turns": 5}
+        )
 
         assert AgentRequest.model_validate(request.model_dump()) == request
         assert AgentRequest.model_validate_json(request.model_dump_json()) == request

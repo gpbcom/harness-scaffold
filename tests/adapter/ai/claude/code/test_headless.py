@@ -14,6 +14,7 @@ import pytest
 # First-party imports
 from hscaffold.adapter.ai.claude.code import ClaudeCodeAdapter
 from hscaffold.model.ai.exception import SEAdapterHeadlessUnavailable
+from hscaffold.model.catalog.enums import ReasoningLevel
 from hscaffold.model.run.agent.enums import AgentTier, AgentTool
 from hscaffold.model.run.agent.request.request import AgentRequest
 
@@ -76,6 +77,71 @@ class TestClaudeCodeAdapterHeadless:
         assert command.environment == {}
         assert command.working_folder == str(tmp_path)
         assert command.stdin_text == "Write the tests."
+
+    def test_a_reasoning_level_and_a_turn_limit_come_after_the_output_format_and_before_the_tools(
+        self, stand_in_executable: str, tmp_path: Path
+    ) -> None:
+        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        request = AgentRequest(
+            task_id="K06",
+            tier=AgentTier.STRONG,
+            prompt="Write the tests.",
+            worktree=str(tmp_path),
+            timeout_s=60,
+            tools=[AgentTool.READ],
+            reasoning=ReasoningLevel.HIGH,
+            max_turns=5,
+        )
+
+        arguments = adapter.headless_command(request).arguments
+
+        assert arguments[1:] == [
+            "-p",
+            "--model",
+            "opus",
+            "--output-format",
+            "json",
+            "--effort",
+            "high",
+            "--max-turns",
+            "5",
+            "--allowedTools",
+            "Read",
+        ]
+
+    def test_a_reasoning_level_alone_adds_only_the_effort(self, stand_in_executable: str, tmp_path: Path) -> None:
+        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        request = AgentRequest(
+            task_id="K06",
+            tier=AgentTier.LIGHT,
+            prompt="Go.",
+            worktree=str(tmp_path),
+            timeout_s=60,
+            tools=[],
+            reasoning=ReasoningLevel.HIGH,
+        )
+
+        arguments = adapter.headless_command(request).arguments
+
+        assert arguments[1:] == ["-p", "--model", "haiku", "--output-format", "json", "--effort", "high"]
+        assert "--max-turns" not in arguments
+
+    def test_a_turn_limit_alone_adds_only_the_turns(self, stand_in_executable: str, tmp_path: Path) -> None:
+        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        request = AgentRequest(
+            task_id="K06",
+            tier=AgentTier.LIGHT,
+            prompt="Go.",
+            worktree=str(tmp_path),
+            timeout_s=60,
+            tools=[],
+            max_turns=5,
+        )
+
+        arguments = adapter.headless_command(request).arguments
+
+        assert arguments[1:] == ["-p", "--model", "haiku", "--output-format", "json", "--max-turns", "5"]
+        assert "--effort" not in arguments
 
     def test_the_editing_agent_gets_every_tool(self, stand_in_executable: str, tmp_path: Path) -> None:
         adapter = ClaudeCodeAdapter(executable=stand_in_executable)

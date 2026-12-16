@@ -19,6 +19,8 @@ class AdapterCapability(StrEnum):
         TIERS: The model tiers.
         TOOL_LIMITS: The limits on the tools of an agent.
         STRUCTURED_OUTPUT: The structured output.
+        REASONING_LEVELS: The levels of reasoning.
+        TURN_LIMIT: The limit on the turns of a run.
     """
 
     INSTRUCTIONS = "instructions"
@@ -31,6 +33,8 @@ class AdapterCapability(StrEnum):
     TIERS = "tiers"
     TOOL_LIMITS = "tool-limits"
     STRUCTURED_OUTPUT = "structured-output"
+    REASONING_LEVELS = "reasoning-levels"
+    TURN_LIMIT = "turn-limit"
 
 
 @unique

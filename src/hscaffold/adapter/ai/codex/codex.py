@@ -26,6 +26,9 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         DISPLAY_NAME (ClassVar[str]): ``Codex``.
         EXECUTABLE (ClassVar[str]): ``codex``.
         CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): The capabilities Codex implements.
+        CATALOG_PROVIDER (ClassVar[Optional[str]]): ``openai``, the catalogue that holds the models of the tiers.
+        REASONING_ARGUMENTS (ClassVar[Tuple[str, ...]]): ``-c`` and the ``model_reasoning_effort`` setting.
+        TURN_ARGUMENTS (ClassVar[Tuple[str, ...]]): Empty: Codex has no turn limit, so the base lists it as a lack.
         TEMPLATE_PREFIX (ClassVar[str]): The prefix of the template ids.
         PROJECT_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the project scope holds.
         INSTRUCTIONS_FILE (ClassVar[str]): The instructions file.
@@ -39,7 +42,6 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``AGENTS.md`` and ``.codex``.
         AGENT_TIERS (ClassVar[Dict[str, AgentTier]]): The tier of each agent.
         SKILL_NAMES (ClassVar[Tuple[str, ...]]): The names of the skills.
-        TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
         EXEC_COMMAND (ClassVar[str]): The sub-command of a headless run.
         MODEL_OPTION (ClassVar[str]): The option that sets the model.
@@ -56,6 +58,8 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
+        - The models of the tiers come from the ``openai`` catalogue, and the reasoning level is passed as
+          ``model_reasoning_effort``.
         - Codex has the project scope only, no folder exception and no file merged key by key: its
           ``config.toml`` is wholly managed.
     """
@@ -63,6 +67,9 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
     ID: ClassVar[str] = "codex"
     DISPLAY_NAME: ClassVar[str] = "Codex"
     EXECUTABLE: ClassVar[str] = "codex"
+    CATALOG_PROVIDER: ClassVar[Optional[str]] = "openai"
+    REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]] = ("-c", "model_reasoning_effort={value}")
+    TURN_ARGUMENTS: ClassVar[Tuple[str, ...]] = ()
     CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(
         {
             AdapterCapability.INSTRUCTIONS,
@@ -72,6 +79,7 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             AdapterCapability.PERMISSIONS,
             AdapterCapability.HEADLESS,
             AdapterCapability.TIERS,
+            AdapterCapability.REASONING_LEVELS,
         }
     )
     TEMPLATE_PREFIX: ClassVar[str] = "codex"
@@ -108,11 +116,6 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         "runner": AgentTier.LIGHT,
     }
     SKILL_NAMES: ClassVar[Tuple[str, ...]] = ("board", "interview", "release")
-    TIER_MODELS: ClassVar[Dict[AgentTier, str]] = {
-        AgentTier.STRONG: "gpt-5-codex",
-        AgentTier.MID: "gpt-5",
-        AgentTier.LIGHT: "gpt-5-codex-mini",
-    }
     FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]] = (
         "git-commit",
         "git-merge",
@@ -248,6 +251,8 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             self.SANDBOX_OPTION,
             sandbox,
             self.JSON_OPTION,
+            *self._reasoning_arguments(request),
+            *self._turn_arguments(request),
             self.STDIN_PROMPT,
         ]
         return self._headless(arguments, request, request.prompt)

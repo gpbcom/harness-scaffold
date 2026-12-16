@@ -11,7 +11,9 @@ import pytest
 from hscaffold.adapter.ai.codex.codex import CodexAdapter
 from hscaffold.model.ai.enums import AdapterCapability
 from hscaffold.model.ai.exception import SEAdapterOutputUnreadable
+from hscaffold.model.catalog.enums import ReasoningKind, ReasoningLevel
 from hscaffold.model.config.ai.tool.enums import AiToolScope
+from hscaffold.model.run.agent.enums import AgentTier
 
 
 class TestCodexAdapterLacks:
@@ -22,8 +24,36 @@ class TestCodexAdapterLacks:
             AdapterCapability.COMMANDS,
             AdapterCapability.STRUCTURED_OUTPUT,
             AdapterCapability.TOOL_LIMITS,
+            AdapterCapability.TURN_LIMIT,
         ]
         assert all(lack.replacement.strip() and lack.message.strip() for lack in lacks)
+
+    def test_the_turn_limit_lack_names_the_time_limit_as_its_replacement(self) -> None:
+        lack = CodexAdapter().lacks()[-1]
+
+        assert lack.capability == AdapterCapability.TURN_LIMIT
+        assert lack.replacement == "The engine's time limit, the timeout_s of the request, stands in for the turns."
+        assert lack.message == "Codex has no turn limit, so the engine's time limit stands in for it."
+
+    def test_reasoning_levels_are_a_capability(self) -> None:
+        assert AdapterCapability.REASONING_LEVELS in CodexAdapter.CAPABILITIES
+        assert AdapterCapability.TURN_LIMIT not in CodexAdapter.CAPABILITIES
+
+    def test_the_models_come_from_the_openai_catalogue(self) -> None:
+        adapter = CodexAdapter()
+
+        assert CodexAdapter.CATALOG_PROVIDER == "openai"
+        assert adapter.model_for_tier(AgentTier.STRONG) == "gpt-5-codex"
+        assert adapter.model_for_tier(AgentTier.MID) == "gpt-5"
+        assert adapter.model_for_tier(AgentTier.LIGHT) == "gpt-5-codex-mini"
+
+    @pytest.mark.parametrize("level", list(ReasoningLevel))
+    def test_each_reasoning_level_is_a_reasoning_effort_setting(self, level: ReasoningLevel) -> None:
+        setting = CodexAdapter().setting_for_reasoning(level)
+
+        assert setting is not None
+        assert setting.kind == ReasoningKind.REASONING_EFFORT
+        assert setting.value == level.value
 
     def test_the_commands_replacement_names_the_skills_folder(self) -> None:
         assert ".agents/skills" in CodexAdapter().lacks()[0].replacement

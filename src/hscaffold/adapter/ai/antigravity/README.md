@@ -55,7 +55,8 @@ A team that chooses Antigravity CLI gets the same harness as the other tools, wi
 - **Every surface is configured** ([REQ-T13-09](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
   Each file of the table below is listed in the project's manifest, so no chosen tool is left half configured.
 - **A lack is reported, never dropped** ([REQ-T05-07](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
-  Antigravity CLI has no commands folder, no project permissions file, no structured output and no tool list for one run.
+  Antigravity CLI has no commands folder, no project permissions file, no structured output, no tool list for one run,
+  and no setting for a reasoning level and no turn limit.
   Each lack names its replacement, listed under [How it works](#️-how-it-works).
 - **A broken run is a failed run.** A headless run whose output is lost, for example when it is piped, is reported as
   failed, never as done.
@@ -102,7 +103,8 @@ flowchart LR
 4. **Read the output.** `read_output()` hands the run to [`output/output.py`](output/output.py), a [`JsonEnvelopeReader`](../json_envelope.py) like the reader of the other Gemini-family tool,. An exit
    code other than zero, an empty output, an output that is not a JSON object, an error in the envelope or no text
    response raises `SEAdapterOutputUnreadable` with the advice to run the agent again.
-5. **Name the lacks.** `lacks()` lists four lacks, each with its replacement:
+5. **Name the lacks.** `lacks()` lists six lacks, each with its replacement: the four rows of `LACKS`, then the two
+   that the base class adds (the reasoning levels and the turn limit):
 
    | Lack | Replacement |
    | --- | --- |
@@ -110,6 +112,8 @@ flowchart LR
    | Permissions | The guards are hooks in `.agents/hooks.json` that refuse through their JSON answer, and the Git hooks that refuse the pushes to long-lived branches come later with the hook catalogue (REQ-T13-01, P3). |
    | Structured output | The orchestrator reads the JSON envelope and parses the answer text as the result. |
    | Tool limits | Each agent lists its tools, and the hand-back checks catch a change an agent was not allowed to make. |
+   | Reasoning levels | The tier's model alone, with the provider's default reasoning. |
+   | Turn limit | The engine's time limit, the `timeout_s` of the request, stands in for the turns. |
 
    `ci_lacks()` adds one lack for CI: Antigravity CLI has no documented sign-in for CI, so no agent of this tool is
    started there, and the pipeline runs its checks without it.

@@ -92,6 +92,8 @@ flowchart LR
     gemini --> base[AiToolAdapter: the interface and the logic it shares]
     gemini --> templates[(templates/: GEMINI.md, .gemini files with the interview skill, templates.yaml)]
     templates --> files[Files written by the engine]
+    gemini --> catalog[(catalog/data/google.yaml: model of each tier, thinking budgets with no option to pass them)]
+    catalog --> cmd
     gemini --> cmd[gemini -p command line]
     cmd --> tool[gemini CLI]
     tool --> reader[GeminiOutputReader]
@@ -115,7 +117,8 @@ The rules go into `GEMINI.md`. [`rule/layout.py`](rule/layout.py) names that pat
    mirrors `TEMPLATES` row for row: no engine code reads it yet. The tests of
    [`test_catalog.py`](../../../../../tests/adapter/ai/gemini/templates/test_catalog.py) check that the
    two agree, and that every file the catalogue names exists.
-4. **The model of each tier is fixed.** `TIER_MODELS` maps the strong tier to `gemini-2.5-pro`, the mid tier to
+4. **The model of each tier comes from the catalogue.** `CATALOG_PROVIDER` is `google`, and the tiers of
+   [`google.yaml`](../../../catalog/data/google.yaml) map the strong tier to `gemini-2.5-pro`, the mid tier to
    `gemini-2.5-flash` and the light tier to `gemini-2.5-flash-lite`. The base class's `_tier_models()` returns a copy.
 5. **The headless command is built.** `_headless_command()` makes `gemini -p <prompt> --model <model> --output-format json`,
    with the working folder of the worktree and nothing on the standard input. When the request names tools, the command
@@ -151,11 +154,22 @@ settings, because the hooks belong to the repository ([BR-F3-05](../../../../../
 5. The tokens are the `total` of each model under `stats.models`, keyed by the model's name. When no model reports
    tokens, the tokens are empty.
 
+### Models and reasoning
+
+The models of the tiers come from the `google` catalogue ([REQ-T05-10](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)). Its reasoning levels are
+thinking budgets, `1024` for `low`, `8192` for `medium` and `24576` for `high`, but the Gemini CLI has no option that
+passes one. The command line sets only the `--model` of the tier, so the reasoning level is one of the lacks below.
+The turn limit is not passed either, and the engine's time limit (`timeout_s`) stands in for the turns.
+
+The budgets are the catalogue's, as the owner confirms them.
+
 ### What Gemini CLI lacks
 
 | Capability | Lack | Replacement |
 | --- | --- | --- |
 | Structured output | Gemini CLI cannot hold its answer to a JSON schema | The orchestrator parses the answer text of the JSON envelope as the result |
+| Reasoning levels | Gemini CLI has no option for a thinking budget | The level is ignored, and the Gemini CLI uses its own default |
+| Turn limit | Gemini CLI has no turn-limit option | The engine's time limit, the `timeout_s` of the request, stands in for the turns |
 
 ## 🕸️ Code graph
 
@@ -203,6 +217,12 @@ of the tiers, the tool names, the options of the command line and the time allow
 themselves are the two of [D24](../../../../../docs/specs/06-decisions/product/d24-project-or-global-scope.md).
 
 ## 📖 Related documentation
+
+- [REQ-T05-10, one model catalogue per provider](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md), the models of the tiers and their reasoning levels.
+- [REQ-T05-07, what a tool lacks](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md), the capabilities this adapter reports as lacks.
+- [I-T05-01, the adapter interface](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), which every adapter implements.
+- [BR-F5-10, each agent kind runs on its tier](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md), the tier of each agent.
+- [D43, workflows as provider-neutral data](../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), why the tiers are not names of models.
 
 - [`ai/`](../README.md): the AI coding tool adapters, and the base class every adapter extends.
 - [`codex/`](../codex/README.md) and [`claude/`](../claude/README.md): the two adapters of the first release

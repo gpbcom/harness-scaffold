@@ -21,6 +21,8 @@ CAPABILITIES = [
     ("TIERS", "tiers"),
     ("TOOL_LIMITS", "tool-limits"),
     ("STRUCTURED_OUTPUT", "structured-output"),
+    ("REASONING_LEVELS", "reasoning-levels"),
+    ("TURN_LIMIT", "turn-limit"),
 ]
 KINDS = [
     ("INSTRUCTIONS", "instructions"),

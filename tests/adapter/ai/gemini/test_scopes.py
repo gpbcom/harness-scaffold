@@ -40,7 +40,16 @@ class TestGeminiAdapterScopes:
         assert description.name == "Gemini CLI"
         assert description.scopes == [AiToolScope.PROJECT, AiToolScope.GLOBAL]
         assert description.capabilities == sorted(
-            (capability for capability in AdapterCapability if capability != AdapterCapability.STRUCTURED_OUTPUT),
+            (
+                capability
+                for capability in AdapterCapability
+                if capability
+                not in {
+                    AdapterCapability.STRUCTURED_OUTPUT,
+                    AdapterCapability.REASONING_LEVELS,
+                    AdapterCapability.TURN_LIMIT,
+                }
+            ),
             key=lambda capability: capability.value,
         )
 

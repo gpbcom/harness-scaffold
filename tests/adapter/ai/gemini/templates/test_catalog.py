@@ -119,7 +119,7 @@ class TestTemplateCatalog:
         assert meta["name"] == template_id.removeprefix("gemini-agent-")
         assert isinstance(meta["description"], str)
         assert meta["description"]
-        assert meta["model"] == GeminiAdapter.TIER_MODELS[tier]
+        assert meta["model"] == GeminiAdapter().model_for_tier(tier)
         known = {name for names in GeminiAdapter.TOOL_NAMES.values() for name in names}
         tools = meta["tools"]
         assert isinstance(tools, list)

@@ -54,9 +54,14 @@ differently:
     (`tool_folders(scope)`, `folder_exceptions(scope)`, `key_managed_paths(scope)`);
   - `INSTRUCTION_PATHS` and `INSTRUCTION_GLOBS`, the instruction and agent files the tool already holds
     (`instruction_files(root)`);
-  - `LACKS` and `CI_LACKS`, what the tool lacks and what replaces it (`lacks()`, `ci_lacks()`);
-  - `TIER_MODELS`, `TOOL_NAMES` and `FORBIDDEN_ACTIONS`, the model of each tier, the tool's names of each generic
-    tool, and the actions an agent never takes;
+  - `LACKS` and `CI_LACKS`, what the tool lacks and what replaces it (`lacks()` returns the rows of `LACKS`, then adds
+    the reasoning-levels and turn-limit lacks by itself when the capability is not in `CAPABILITIES` and not already a
+    row; `ci_lacks()` returns the rows of `CI_LACKS`);
+  - `CATALOG_PROVIDER`, the provider whose catalogue gives the tier models and the reasoning settings (`anthropic`,
+    `openai`, `google` or `cursor`, the files of `src/hscaffold/catalog/data/`), `REASONING_ARGUMENTS` and
+    `TURN_ARGUMENTS`, the argument templates of a reasoning level and of a turn limit;
+  - `TIER_MODELS`, only for an adapter with no catalogue (Antigravity CLI), `TOOL_NAMES` and `FORBIDDEN_ACTIONS`, the
+    model of each tier, the tool's names of each generic tool, and the actions an agent never takes;
   - `VERSION_OPTION` and `VERSION_TIMEOUT_S`, the option that prints the version and the time allowed to read it (the
     defaults are `--version` and 30 seconds).
 - `AgentOutputReader[PayloadT]`, the reader of a headless run, in [`agent_output.py`](agent_output.py). Each adapter's
@@ -81,8 +86,10 @@ The adapters keep the harness the same whichever tool a team chooses, and keep e
 
 - **Every tool gets the same harness** ([REQ-T13-09](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
   Each adapter declares the files of every surface the tool has, so no chosen tool is left half configured.
-- **The model follows the tier.** Each adapter maps the strong, mid and light tiers to its own models, so the cost of a
-  run follows the work it does ([TKT-7](../../../../docs/harness/rules/tkt-7.md)).
+- **The model follows the tier.** Each adapter maps the strong, mid and light tiers to its own models: the models come
+  from its provider's catalogue ([REQ-T05-10](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)),
+  or from `TIER_MODELS` for an adapter with no catalogue. The cost of a run follows the work it does
+  ([TKT-7](../../../../docs/harness/rules/tkt-7.md)).
 - **An agent never takes a forbidden action.** Each adapter lists the actions an agent never takes, such as a commit, a
   merge, a push or a release, and the base class returns that list. Nothing enforces it yet.
 - **What belongs to one repository stays there** ([BR-F3-05](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)),
@@ -95,16 +102,31 @@ classDiagram
     class AiToolAdapter~OutputReaderT~ {
         <<abstract>>
         +ID, DISPLAY_NAME, EXECUTABLE
-        +TEMPLATES, TOOL_FOLDERS, LACKS
+        +TEMPLATES, TOOL_FOLDERS, LACKS, CATALOG_PROVIDER
         +output_reader OutputReaderT
         +scopes() List~ScopeSpec~
         +files(config, scope) List~FileSpec~
         +instruction_files(root) List~Path~
+        +catalog() ProviderCatalog
+        +model_for_tier(tier) str
+        +setting_for_reasoning(level) ReasoningSetting
+        +lacks() List~Lack~
+        +lacks_for(request) List~Lack~
         +headless_command(request) HeadlessCommand
         +read_output(stdout, stderr, exit_code) AgentOutput
         #_target_path(kind, name, scope)*
         #_headless_command(executable, request, model)*
     }
+    class ProviderCatalogFile {
+        +read(provider) ProviderCatalog
+    }
+    class ProviderCatalog {
+        +tiers, reasoning, models
+    }
+    class ReasoningSetting
+    AiToolAdapter --> ProviderCatalogFile : catalog()
+    ProviderCatalogFile --> ProviderCatalog : reads catalog/data/<provider>.yaml
+    ProviderCatalog --> ReasoningSetting : the value of each level
     class AgentOutputReader~PayloadT~ {
         <<abstract>>
         +read(stdout, stderr, exit_code) AgentOutput
@@ -142,8 +164,11 @@ The base classes work in four steps:
    the executable with `VERSION_OPTION` through `asyncio.create_subprocess_exec`, never a shell, waits at most
    `VERSION_TIMEOUT_S` seconds, and keeps in `version` the first non-empty line of the output, then of the error
    output. A non-zero exit code, a timeout (the process is killed) or a tool that cannot start leaves `version` at
-   `None`, with a warning, so a broken tool is reported and never raised. `model_for_tier()` and
-   `forbidden_actions()` read `TIER_MODELS` and `FORBIDDEN_ACTIONS`.
+   `None`, with a warning, so a broken tool is reported and never raised. `catalog()` reads the provider's catalogue
+   once per adapter, and `model_for_tier()` takes the model of the tier from it, or from `TIER_MODELS` for an adapter
+   with no catalogue. `setting_for_reasoning(level)` gives the provider's setting for the level, or `None`.
+   `lacks_for(request)` lists the lacks of what one request asks for and the tool cannot take.
+   `forbidden_actions()` reads `FORBIDDEN_ACTIONS`.
 4. **Read the run.** `read_output()` hands the output to the adapter's reader. `AgentOutputReader.read` checks the
    exit code (Claude Code only warns, as its object says whether the run failed), parses the payload, takes the text,
    the structured result and the tokens, and refuses an output that is no valid agent output. No content of the
@@ -182,6 +207,8 @@ src/hscaffold/adapter/ai/
 
 ## 📖 Related documentation
 
+- [`../../catalog/README.md`](../../catalog/README.md): the provider catalogues the adapters read their models and
+  reasoning settings from.
 - [`claude/`](claude/README.md): the Claude Code adapter.
 - [`codex/`](codex/README.md): the Codex adapter.
 - [`gemini/`](gemini/README.md): the Gemini CLI adapter.

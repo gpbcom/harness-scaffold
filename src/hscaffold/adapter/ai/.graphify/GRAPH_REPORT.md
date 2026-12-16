@@ -1,35 +1,37 @@
 # Graph Report - ai
 
 ## Corpus Check
-- 52 files · ~13,479 words
+- 52 files · ~14,438 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 431 nodes · 580 edges · 39 communities (4 shown, 35 thin omitted)
+- 450 nodes · 610 edges · 41 communities (3 shown, 38 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 4 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - AiToolAdapter
 - tool.py
-- ClaudeCodeAdapter
 - AgentOutputReader
+- ClaudeCodeAdapter
 - CodexOutputReader
 - ToolVersionProbe
-- JsonEnvelopeReader
 - CodexAdapter
 - CursorAdapter
 - ClaudeCodeOutputReader
 - GeminiAdapter
+- AntigravityAdapter
+- JsonEnvelopeReader
 - AntigravityRuleCheck
 - templates
 - templates
 - templates
-- CursorRuleLayout
+- ClaudeCodeRuleLayout
+- CodexRuleLayout
 - GeminiRuleLayout
 
 ## God Nodes (most connected - your core abstractions)
-1. `AiToolAdapter` - 42 edges
+1. `AiToolAdapter` - 48 edges
 2. `AgentOutputReader` - 17 edges
 3. `ClaudeCodeAdapter` - 14 edges
 4. `ToolVersionProbe` - 12 edges
@@ -55,15 +57,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (39 total, 35 thin omitted)
-
-### Community 6 - "JsonEnvelopeReader"
-Cohesion: 0.08
-Nodes (4): AntigravityAdapter, AntigravityOutputReader, GeminiOutputReader, JsonEnvelopeReader
-
-### Community 14 - "templates"
-Cohesion: 0.22
-Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
+## Communities (41 total, 38 thin omitted)
 
 ### Community 15 - "templates"
 Cohesion: 0.22
@@ -73,23 +67,27 @@ Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
+### Community 17 - "templates"
+Cohesion: 0.22
+Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
+
 ## Knowledge Gaps
-- **35 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **38 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AiToolAdapter` connect `AiToolAdapter` to `tool.py`, `ClaudeCodeAdapter`, `ToolVersionProbe`, `JsonEnvelopeReader`, `CodexAdapter`, `CursorAdapter`, `GeminiAdapter`, `.headless_command`, `._lacks_of`?**
-  _High betweenness centrality (0.408) - this node is a cross-community bridge._
+- **Why does `AiToolAdapter` connect `AiToolAdapter` to `tool.py`, `ClaudeCodeAdapter`, `ToolVersionProbe`, `.headless_command`, `CodexAdapter`, `CursorAdapter`, `GeminiAdapter`, `._derived_lack`, `AntigravityAdapter`?**
+  _High betweenness centrality (0.440) - this node is a cross-community bridge._
 - **Should `AiToolAdapter` be split into smaller, more focused modules?**
   _Cohesion score 0.05143191116306254 - nodes in this community are weakly interconnected._
-- **Why does `ClaudeCodeAdapter` connect `ClaudeCodeAdapter` to `AiToolAdapter`, `tool.py`?**
-  _High betweenness centrality (0.138) - this node is a cross-community bridge._
+- **Why does `ClaudeCodeAdapter` connect `ClaudeCodeAdapter` to `AiToolAdapter`, `tool.py`, `ClaudeCodeRuleLayout`?**
+  _High betweenness centrality (0.134) - this node is a cross-community bridge._
 - **Should `tool.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.07547169811320754 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06641604010025062 - nodes in this community are weakly interconnected._
 - **Why does `AgentOutputReader` connect `AgentOutputReader` to `ClaudeCodeOutputReader`, `CodexOutputReader`, `JsonEnvelopeReader`?**
-  _High betweenness centrality (0.115) - this node is a cross-community bridge._
-- **Should `ClaudeCodeAdapter` be split into smaller, more focused modules?**
-  _Cohesion score 0.06116642958748222 - nodes in this community are weakly interconnected._
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
 - **Should `AgentOutputReader` be split into smaller, more focused modules?**
   _Cohesion score 0.08870967741935484 - nodes in this community are weakly interconnected._
+- **Should `ClaudeCodeAdapter` be split into smaller, more focused modules?**
+  _Cohesion score 0.07459677419354839 - nodes in this community are weakly interconnected._

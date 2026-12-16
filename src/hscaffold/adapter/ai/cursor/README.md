@@ -114,6 +114,9 @@ classDiagram
         +BYTES_MAX = None
     }
     AiToolAdapter <|-- CursorAdapter
+    CursorAdapter ..> ProviderCatalogFile : catalog() of CATALOG_PROVIDER, "cursor"
+    ProviderCatalogFile ..> ProviderCatalog : reads catalog/data/cursor.yaml, one model for every tier
+    ProviderCatalog ..> ReasoningSetting : none, so the reasoning level is a lack
     CursorAdapter --> CursorOutputReader : output_reader
     CursorRuleLayout ..> CursorAdapter : TOOL_ID
 ```
@@ -142,15 +145,25 @@ The output of the run is read by [`CursorOutputReader`](output/output.py). It re
 plain text, and never logs or quotes the standard output or the error output, as they may hold secrets. When the text
 is one JSON object, it becomes the structured result; otherwise there is none.
 
-### The three lacks
+### Models and reasoning
+
+The `cursor` catalogue, [`cursor.yaml`](../../../catalog/data/cursor.yaml), maps the strong, mid and light tiers all to
+`default`, and holds no reasoning setting ([REQ-T05-10](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)). The command line passes neither a reasoning
+level nor a turn limit, so the base class reports both as lacks, and the engine's time limit (`timeout_s`) stands in
+for the turns.
+
+### What Cursor lacks
 
 | Lack | What replaces it |
 | --- | --- |
 | Structured output: Cursor cannot hold its answer to a JSON schema while its command line is not settled ([Q9](../../../../../docs/specs/07-questions/q9-cursor-headless-runs.md)). | The orchestrator reads the answer text and parses it as the result when it is one JSON object. |
 | Tiers: Cursor has no model per tier in the harness while its model names are not settled ([BR-F5-10](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)). | Every tier runs on the model chosen in Cursor itself (`default`). |
 | Tool limits: Cursor has no tool list per agent or per run. | The permissions of `.grok/config.toml` and the guard hooks refuse the forbidden actions, and the checks at hand-back catch the rest. |
+| Reasoning levels: Cursor has no reasoning option on its command line. | The level is ignored, and Cursor uses the model's own default. |
+| Turn limit: Cursor has no turn-limit option on its command line. | The engine's time limit, the `timeout_s` of the request, stands in for the turns. |
 
-These lacks are declared in `LACKS` and returned by `lacks()`, so the engine reports them to the person.
+The first three lacks are declared in `LACKS`. The reasoning and turn-limit lacks are added by the base class, because
+`CAPABILITIES` leaves those two out. `lacks()` returns all five, so the engine reports them to the person.
 
 ## 🕸️ Code graph
 
@@ -204,6 +217,12 @@ src/hscaffold/adapter/ai/cursor/
 ```
 
 ## 📖 Related documentation
+
+- [REQ-T05-10, one model catalogue per provider](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md), the models of the tiers and their reasoning levels.
+- [REQ-T05-07, what a tool lacks](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md), the capabilities this adapter reports as lacks.
+- [I-T05-01, the adapter interface](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), which every adapter implements.
+- [BR-F5-10, each agent kind runs on its tier](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md), the tier of each agent.
+- [D43, workflows as provider-neutral data](../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), why the tiers are not names of models.
 
 - [AI coding tool adapters](../README.md): the folder holding every adapter and the base class `AiToolAdapter`.
 - [UC-F5-04](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md): running a ticket in waves,

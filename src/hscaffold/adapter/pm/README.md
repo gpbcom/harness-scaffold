@@ -17,8 +17,8 @@
 
 > [!NOTE]
 > **Status:** the interface ``ProjectToolAdapter``, the lookup ``PmToolLookup`` and the ``none`` adapter are built, with
-> their tests, by ticket `T4.08`. The first-release adapters for GitHub Projects, Jira and GitLab come next, with
-> `T4.09` to `T4.11`.
+> their tests, by ticket `T4.08`. The Jira adapter is built by `T4.10`. The first-release adapters for GitHub Projects and
+> GitLab come next, with `T4.09` and `T4.11`.
 
 ## 📑 Table of contents
 
@@ -124,7 +124,7 @@ The steps, in the order they run:
 | --- | --- | --- | --- |
 | No tool | `none` | [`none/`](none/README.md) | Built: every call is a no-op that says so |
 | GitHub Projects | `github-projects` | [`github/project/`](github/project/README.md) | Comes with `T4.09` |
-| Jira | `jira` | [`jira/`](jira/README.md) | Comes with `T4.10` |
+| Jira | `jira` | [`jira/`](jira/README.md) | Built by `T4.10`: Jira Cloud, tested on a recorded stand-in |
 | GitLab | `gitlab` | [`gitlab/`](gitlab/README.md) | Comes with `T4.11` |
 
 The three first-release tools are the ones of [D6](../../../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md).
@@ -153,7 +153,7 @@ pm/
 ├── none/                       # The "no tool" adapter, entry point none
 ├── github/
 │   └── project/                # GitHub Projects adapter (T4.09)
-├── jira/                       # Jira adapter (T4.10)
+├── jira/                       # Jira adapter (T4.10), its README in jira/
 └── gitlab/                     # GitLab adapter (T4.11)
 ```
 

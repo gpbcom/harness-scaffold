@@ -24,7 +24,8 @@
 > contract suite exists too, built by ticket `T2.01` (`language/pack/`). The interview skill contract, built by
 > ticket `T2.11` (`interview/skill/`), checks the `interview` skill that each AI coding tool receives. The Git host
 > contract suite, built by ticket `T4.02` (`git/host/`), checks every Git host adapter. The project-management
-> contract suite, built by ticket `T4.08` (`pm/`), checks every project-management adapter. The headless contract
+> contract suite, built by ticket `T4.08` (`pm/`), checks every project-management adapter, and the Jira adapter's
+> run of it, built by ticket `T4.10` (`pm/jira/`), runs against a recorded Jira Cloud stand-in. The headless contract
 > suite, built by ticket `T5.02` (`ai_adapters/headless/`), runs each AI coding tool end to end against a stand-in
 > executable. The plain Git adapter's suite, built by ticket `T4.06` (`git/host/plain/`), runs its checks on local
 > repositories, offline. The other kinds of
@@ -410,8 +411,8 @@ is an example: it runs in [`git/host/gitlab/`](git/host/gitlab/), against the re
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are
-`RecordedBitbucketServer` (61 edges), `body` (40), `FakeGitHost` (35), `FakePmToolAdapter` (28), `RecordedGitLab`
-(27) and `GitHubReplay` (20); the
+`RecordedJiraApi` (104 edges), `RecordedBitbucketServer` (61), `body` (40), `FakeGitHost` (35), `TestJiraBoard` (32)
+and `FakePmToolAdapter` (28); the
 [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -475,10 +476,23 @@ tests/contract/
 │   ├── test_contract.py          # TestPmAdapterContract: runs every check on every adapter
 │   ├── test_failures.py          # TestPmAdapterContractFailures: the broken stand-ins must fail
 │   ├── test_registration.py      # TestPmAdapterRegistration: the entry-point registration
-│   └── fake/                     # The reference and forgetful adapters, and the builder of incomplete ones
+│   ├── fake/                     # The reference and forgetful adapters, and the builder of incomplete ones
 │       ├── tool.py
 │       ├── forgetful_pm_tool.py
 │       └── incomplete_pm_tool.py
+│   └── jira/                     # The Jira adapter, run against its recorded Jira Cloud stand-in
+│       ├── conftest.py           # Builds JiraAdapter on the stand-in, with the credential and the configuration of one project
+│       ├── test_contract.py      # TestJiraContract: runs the project-management checks on JiraAdapter
+│       ├── test_board.py         # TestJiraBoard: items, links, versions, labels, accounts and the claim
+│       ├── test_workflow.py      # TestJiraWorkflow: the moves on the open and the linear workflows
+│       ├── test_credential.py    # TestJiraCredential: the permissions and the credential, never leaked
+│       ├── test_registration.py  # TestJiraRegistration: the entry-point registration
+│       ├── api/                  # The recorded Jira Cloud stand-in: the server and its handler
+│       │   ├── handler.py
+│       │   ├── server.py
+│       │   └── test_server.py    # TestRecordedJiraApi: the stand-in answers as the recording says
+│       └── recording/
+│           └── project.json      # The recorded Jira Cloud project, its statuses, types and users
 └── language/
     └── pack/
         ├── contract.py           # LanguagePackContract: the checks, one check_* per rule
@@ -518,6 +532,9 @@ The plain Git suite alone runs with `uv run pytest tests/contract/git/host/plain
 repositories are local, under `tmp_path`, and the `offline` fixture turns any socket connection into an error. Its
 `bare` remote and `clone` are built with the `git` command, so Git must be installed; the suite runs in the CI matrix
 on Linux, Windows and macOS.
+
+The Jira run alone runs with `uv run pytest tests/contract/pm/jira -n 2`. It calls no live site: its stand-in answers
+from the recording, and the `no_proxy` fixture clears the proxy variables, so the calls reach that stand-in only.
 
 The failure tests check the contract itself: a contract that passes a broken adapter, host or pack would be a gap in the
 suite, not in the adapter.

@@ -1,12 +1,12 @@
 # Graph Report - pm
 
 ## Corpus Check
-- 23 files · ~15,866 words
+- 29 files · ~22,216 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 530 nodes · 1006 edges · 38 communities (0 shown, 38 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 6 edges (avg confidence: 0.95)
+- 701 nodes · 1396 edges · 49 communities (0 shown, 49 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 6 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -16,23 +16,26 @@
 - IssueFields
 - LinearIssueReader
 - LinearGraphqlClient
-- JiraClient
-- TransitionWalk
-- ProjectToolAdapter
+- ShortcutStoryReader
 - JiraAdapter
+- ShortcutRestClient
+- JiraClient
+- ProjectToolAdapter
+- TransitionWalk
+- ShortcutAdapter
 - PmToolLookup
 
 ## God Nodes (most connected - your core abstractions)
-1. `JiraAdapter` - 45 edges
-2. `LinearAdapter` - 44 edges
-3. `ProjectToolAdapter` - 32 edges
-4. `NoToolAdapter` - 25 edges
-5. `IssueFields` - 24 edges
-6. `LinearIssueReader` - 13 edges
-7. `JiraClient` - 12 edges
-8. `LinearGraphqlClient` - 12 edges
-9. `TransitionWalk` - 7 edges
-10. `PmToolLookup` - 5 edges
+1. `ShortcutAdapter` - 51 edges
+2. `JiraAdapter` - 45 edges
+3. `LinearAdapter` - 44 edges
+4. `ProjectToolAdapter` - 33 edges
+5. `NoToolAdapter` - 25 edges
+6. `IssueFields` - 24 edges
+7. `LinearIssueReader` - 13 edges
+8. `JiraClient` - 12 edges
+9. `LinearGraphqlClient` - 12 edges
+10. `ShortcutStoryReader` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `JiraAdapter` --inherits--> `ProjectToolAdapter`  [EXTRACTED]
@@ -41,33 +44,33 @@
   linear/linear.py → project_tool.py
 - `NoToolAdapter` --inherits--> `ProjectToolAdapter`  [EXTRACTED]
   none/no_tool.py → project_tool.py
+- `ShortcutAdapter` --inherits--> `ProjectToolAdapter`  [EXTRACTED]
+  shortcut/shortcut.py → project_tool.py
 - `JiraAdapter` --uses--> `JiraClient`  [INFERRED]
   jira/jira.py → jira/client/client.py
-- `JiraAdapter` --uses--> `IssueFields`  [INFERRED]
-  jira/jira.py → jira/issue/fields.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (38 total, 38 thin omitted)
+## Communities (49 total, 49 thin omitted)
 
 ## Knowledge Gaps
-- **38 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **49 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ProjectToolAdapter` connect `ProjectToolAdapter` to `LinearAdapter`, `NoToolAdapter`, `jira.py`, `Degradation`, `BoardItem`, `JiraAdapter`, `PmToolLookup`, `.__init__`, `.assign`, `.file_issue`, `.link`, `.check_access`, `.ensure_project`?**
-  _High betweenness centrality (0.550) - this node is a cross-community bridge._
+- **Why does `ProjectToolAdapter` connect `ProjectToolAdapter` to `LinearAdapter`, `NoToolAdapter`, `jira.py`, `.check_access`, `.describe`, `JiraAdapter`, `Degradation`, `BoardItem`, `ShortcutAdapter`, `PmToolLookup`, `.__init__`, `.assign`, `.link`?**
+  _High betweenness centrality (0.547) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `JiraAdapter` (e.g. with `JiraClient` and `IssueFields`) actually correct?**
   _`JiraAdapter` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `LinearAdapter` be split into smaller, more focused modules?**
   _Cohesion score 0.05207835642618251 - nodes in this community are weakly interconnected._
-- **Why does `JiraAdapter` connect `JiraAdapter` to `jira.py`, `IssueFields`, `JiraClient`, `._call`, `._walk_to`, `TransitionWalk`, `ProjectToolAdapter`, `._text`, `.create_item`, `._unsupported`, `.file_issue`, `.__init__`?**
-  _High betweenness centrality (0.470) - this node is a cross-community bridge._
+- **Why does `JiraAdapter` connect `JiraAdapter` to `jira.py`, `IssueFields`, `JiraClient`, `._walk_to`, `.file_issue`, `ProjectToolAdapter`, `TransitionWalk`, `._reader`, `.__init__`, `.create_item`, `._unsupported`?**
+  _High betweenness centrality (0.373) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `LinearAdapter` (e.g. with `LinearQuery` and `LinearIssueReader`) actually correct?**
   _`LinearAdapter` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `NoToolAdapter` be split into smaller, more focused modules?**
   _Cohesion score 0.05875706214689266 - nodes in this community are weakly interconnected._
-- **Why does `LinearAdapter` connect `LinearAdapter` to `jira.py`, `ProjectToolAdapter`, `LinearIssueReader`, `LinearGraphqlClient`?**
-  _High betweenness centrality (0.389) - this node is a cross-community bridge._
+- **Why does `LinearAdapter` connect `LinearAdapter` to `ProjectToolAdapter`, `jira.py`, `LinearIssueReader`, `LinearGraphqlClient`?**
+  _High betweenness centrality (0.303) - this node is a cross-community bridge._

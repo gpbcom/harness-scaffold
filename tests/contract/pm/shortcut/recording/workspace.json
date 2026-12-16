@@ -1,0 +1,122 @@
+{
+  "member": {
+    "id": "member-viewer",
+    "name": "Stand-in Viewer",
+    "mention_name": "viewer",
+    "workspace2": {
+      "url_slug": "stand-in"
+    }
+  },
+  "groups": [
+    {
+      "id": "group-eng",
+      "name": "Engineering",
+      "mention_name": "eng",
+      "workflow_ids": [
+        500
+      ],
+      "archived": false
+    }
+  ],
+  "workflows": [
+    {
+      "id": 500,
+      "name": "Engineering",
+      "states": [
+        {
+          "id": 501,
+          "name": "Backlog",
+          "type": "unstarted",
+          "position": 1
+        },
+        {
+          "id": 502,
+          "name": "Ready",
+          "type": "unstarted",
+          "position": 2
+        },
+        {
+          "id": 503,
+          "name": "Planned",
+          "type": "unstarted",
+          "position": 3
+        },
+        {
+          "id": 504,
+          "name": "Running",
+          "type": "started",
+          "position": 4
+        },
+        {
+          "id": 505,
+          "name": "In review",
+          "type": "started",
+          "position": 5
+        },
+        {
+          "id": 506,
+          "name": "Done",
+          "type": "done",
+          "position": 6
+        }
+      ]
+    }
+  ],
+  "members": [
+    {
+      "id": "member-viewer",
+      "disabled": false,
+      "profile": {
+        "name": "Stand-in Viewer",
+        "mention_name": "viewer",
+        "email_address": "viewer@example.com",
+        "deactivated": false
+      }
+    },
+    {
+      "id": "account-a",
+      "disabled": false,
+      "profile": {
+        "name": "Account A",
+        "mention_name": "account-a",
+        "email_address": "account-a@example.com",
+        "deactivated": false
+      }
+    },
+    {
+      "id": "account-b",
+      "disabled": false,
+      "profile": {
+        "name": "Account B",
+        "mention_name": "account-b",
+        "email_address": "account-b@example.com",
+        "deactivated": false
+      }
+    },
+    {
+      "id": "member-alice",
+      "disabled": false,
+      "profile": {
+        "name": "Alice Martin",
+        "mention_name": "alice",
+        "email_address": "alice.martin@example.com",
+        "deactivated": false
+      }
+    },
+    {
+      "id": "member-gone",
+      "disabled": true,
+      "profile": {
+        "name": "Gone Member",
+        "mention_name": "gone",
+        "email_address": "gone@example.com",
+        "deactivated": true
+      }
+    }
+  ],
+  "labels": [],
+  "stories": [],
+  "epics": [],
+  "objectives": [],
+  "story_links": []
+}

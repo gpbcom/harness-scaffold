@@ -30,6 +30,7 @@
 > executable. The plain Git adapter's suite, built by ticket `T4.06` (`git/host/plain/`), runs its checks on local
 > repositories, offline. The other kinds of
 > adapter come with their phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
+> The Shortcut suite, built by ticket `T4.15` (`pm/shortcut/`), checks the Shortcut adapter against a recorded REST API.
 
 ## 📑 Table of contents
 
@@ -79,6 +80,7 @@ never the other way round.
 | One interface for every project-management tool | [REQ-T04-01](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md) |
 | The project-management adapter interface | [I-T04-01](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md) |
 | No tool is the roadmap: the roadmap stays in files | [REQ-T04-06](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md) |
+| Shortcut, a project-management tool of the Shortcut REST API | [REQ-T04-11](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md) |
 | The assignees of the board items | [REQ-T04-07](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) |
 | The project-management tools of the first release | [D6](../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md) |
 | A verified assignee before a ticket is planned or run | [D44](../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md) |
@@ -231,6 +233,15 @@ flowchart LR
     linear_tools[RecordedTools] -->|builds the adapter on the stand-in| linear_conftest
     linear_conftest -->|builds LinearAdapter over the stand-in| linear_adapter[LinearAdapter]
     linear_contract[PmAdapterContract] -->|checks| linear_adapter
+    sc_suite[TestShortcutContract and the Shortcut test classes] --> sc_conftest[pm/shortcut/conftest.py]
+    sc_recording[(recording/workspace.json)] --> sc_workspace[ShortcutWorkspace]
+    sc_conftest -->|starts on 127.0.0.1| sc_stand[ShortcutStandIn]
+    sc_stand -->|serves through| sc_handler[ShortcutStandInHandler]
+    sc_handler -->|answers from| sc_workspace
+    sc_conftest -->|builds ShortcutAdapter on its client| sc_adapter[ShortcutAdapter]
+    sc_adapter -->|calls over HTTP| sc_stand
+    sc_contract[PmAdapterContract] -->|checks| sc_adapter
+    sc_suite -->|scripted failures, forbidden moves, refused objectives| sc_stand
 ```
 
 1. **The adapters under test are collected.** `pytest_generate_tests` in
@@ -343,6 +354,17 @@ flowchart LR
     and [I-T04-01, the project-management adapter interface](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
     (its Tests section).
 
+23. **The Shortcut adapter runs against a recorded REST API.** [`pm/shortcut/`](pm/shortcut/) starts a stand-in server on
+    `127.0.0.1` that answers in the shapes of Shortcut's REST API v3, from [`recording/workspace.json`](pm/shortcut/recording/workspace.json).
+    [`fake/server.py`](pm/shortcut/fake/server.py) (`ShortcutStandIn`) runs the server, with its scripted failures (`fail_next`),
+    its workflow that forbids a move (`forbid`) and its refused objectives (`refuse_objectives`). The handler
+    ([`fake/handler.py`](pm/shortcut/fake/handler.py)) passes each request to the workspace
+    ([`fake/workspace.py`](pm/shortcut/fake/workspace.py), `ShortcutWorkspace`), which keeps the stories, epics, objectives,
+    labels and links of the recording in memory. [`conftest.py`](pm/shortcut/conftest.py) gives the token from the
+    environment, and builds `ShortcutAdapter` on the stand-in. [`test_contract.py`](pm/shortcut/test_contract.py) runs the
+    project-management checks on it, and [`test_board.py`](pm/shortcut/test_board.py), [`test_move.py`](pm/shortcut/test_move.py),
+    [`test_assignee.py`](pm/shortcut/test_assignee.py) and [`test_token.py`](pm/shortcut/test_token.py) check the board items,
+    the moves, the assignees and the token, with the refusals and the rate limits of the stand-in.
 ### The headless suite
 
 [`ai/headless/`](ai/headless/) runs each AI coding tool adapter through an `AgentRun`, built by
@@ -518,6 +540,19 @@ tests/contract/
 │   │   │   └── workspace.py      # LinearWorkspace: the in-memory workspace and its GraphQL operations
 │   │   └── recording/            # Linear's recorded workspace
 │   │       └── workspace.json    # The recorded Linear API the stand-in answers from
+│   ├── shortcut/                 # The Shortcut adapter, run against a recorded REST API, on a local stand-in server
+│   │   ├── conftest.py           # Starts the stand-in and builds ShortcutAdapter on its client, with the token
+│   │   ├── test_contract.py      # TestShortcutContract: runs the project-management checks on ShortcutAdapter
+│   │   ├── test_board.py         # TestShortcutBoard: the items, the epics, the links, the labels and the issues
+│   │   ├── test_move.py          # TestShortcutMove: the columns, the moves, the forbidden moves and the closing
+│   │   ├── test_assignee.py      # TestShortcutAssignee: the members, the claims and the owners
+│   │   ├── test_token.py         # TestShortcutToken: the token, the refusals and the rate limits
+│   │   ├── fake/                 # The stand-in server, its handler and its workspace
+│   │   │   ├── server.py         # ShortcutStandIn: the server, its scripted failures and its refusals
+│   │   │   ├── handler.py        # ShortcutStandInHandler: routes each request to the workspace
+│   │   │   └── workspace.py      # ShortcutWorkspace: the stories, epics, objectives and labels in memory
+│   │   └── recording/            # Shortcut's recorded workspace
+│   │       └── workspace.json    # The recorded workspace the stand-in answers from
 │   └── jira/                     # The Jira adapter, run against its recorded Jira Cloud stand-in
 │       ├── conftest.py           # Builds JiraAdapter on the stand-in, with the credential and the configuration of one project
 │       ├── test_contract.py      # TestJiraContract: runs the project-management checks on JiraAdapter
@@ -574,6 +609,11 @@ repositories are local, under `tmp_path`, and the `offline` fixture turns any so
 `bare` remote and `clone` are built with the `git` command, so Git must be installed; the suite runs in the CI matrix
 on Linux, Windows and macOS.
 
+The Shortcut suite alone runs with `uv run pytest tests/contract/pm/shortcut -n 2`. It makes no network call: the
+stand-in server listens on `127.0.0.1` and answers from [`recording/workspace.json`](pm/shortcut/recording/workspace.json),
+so the suite runs on Windows, macOS and Linux ([Platforms](../../docs/specs/05-non-functional/platforms.md)). Its token
+comes from the environment or from the keyring stand-in, never from a file.
+
 The Jira run alone runs with `uv run pytest tests/contract/pm/jira -n 2`. It calls no live site: its stand-in answers
 from the recording, and the `no_proxy` fixture clears the proxy variables, so the calls reach that stand-in only.
 
@@ -582,6 +622,7 @@ suite, not in the adapter.
 
 ## 📖 Related documentation
 
+- [REQ-T04-11, Shortcut](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md)
 - [I-T04-01, the project-management adapter interface](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 - [REQ-T04-01, one interface for every project-management tool](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
 - [REQ-T04-06, no tool: the roadmap stays in files](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)

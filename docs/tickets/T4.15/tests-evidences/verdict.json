@@ -1,0 +1,87 @@
+{
+ "ticket": "T4.15",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.15/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/adapter/pm/shortcut/__init__.py src/hscaffold/adapter/pm/shortcut/rest/__init__.py src/hscaffold/adapter/pm/shortcut/rest/client.py src/hscaffold/adapter/pm/shortcut/shortcut.py src/hscaffold/adapter/pm/shortcut/story/__init__.py src/hscaffold/adapter/pm/shortcut/story/reader.py tests/adapter/pm/shortcut/rest/test_client.py tests/adapter/pm/shortcut/story/test_reader.py tests/adapter/pm/shortcut/test_shortcut.py tests/contract/pm/shortcut/conftest.py tests/contract/pm/shortcut/fake/handler.py tests/contract/pm/shortcut/fake/server.py tests/contract/pm/shortcut/fake/workspace.py tests/contract/pm/shortcut/test_assignee.py tests/contract/pm/shortcut/test_board.py tests/contract/pm/shortcut/test_contract.py tests/contract/pm/shortcut/test_move.py tests/contract/pm/shortcut/test_token.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.15/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/adapter/pm/shortcut/__init__.py src/hscaffold/adapter/pm/shortcut/rest/__init__.py src/hscaffold/adapter/pm/shortcut/rest/client.py src/hscaffold/adapter/pm/shortcut/shortcut.py src/hscaffold/adapter/pm/shortcut/story/__init__.py src/hscaffold/adapter/pm/shortcut/story/reader.py tests/adapter/pm/shortcut/rest/test_client.py tests/adapter/pm/shortcut/story/test_reader.py tests/adapter/pm/shortcut/test_shortcut.py tests/contract/pm/shortcut/conftest.py tests/contract/pm/shortcut/fake/handler.py tests/contract/pm/shortcut/fake/server.py tests/contract/pm/shortcut/fake/workspace.py tests/contract/pm/shortcut/test_assignee.py tests/contract/pm/shortcut/test_board.py tests/contract/pm/shortcut/test_contract.py tests/contract/pm/shortcut/test_move.py tests/contract/pm/shortcut/test_token.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.15/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.15/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.15/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.15/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T4.15",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.15/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T4.15",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.15/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

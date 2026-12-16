@@ -17,8 +17,8 @@
 
 > [!NOTE]
 > **Status:** the interface ``ProjectToolAdapter``, the lookup ``PmToolLookup`` and the ``none`` adapter are built, with
-> their tests, by ticket `T4.08`. The Jira adapter is built by `T4.10`. The first-release adapters for GitHub Projects and
-> GitLab come next, with `T4.09` and `T4.11`.
+> their tests, by ticket `T4.08`. The Jira adapter is built by `T4.10` and the GitHub Projects adapter by `T4.09`. The
+> first-release adapter for GitLab comes next, with `T4.11`.
 
 ## 📑 Table of contents
 
@@ -51,6 +51,7 @@ It delivers:
 | Assignees of the board items | [REQ-T04-07](../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) |
 | The adapters are found through the registry | [REQ-T01-05](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) |
 | The adapter interface | [I-T04-01](../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md) |
+| GitHub Projects, one project with an issue for each roadmap item | [REQ-T04-02](../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-02-github-projects.md) |
 | The registry of packs and adapters | [I-T01-03](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) |
 | The Notion adapter, one database | [REQ-T04-10](../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md) |
 
@@ -124,7 +125,7 @@ The steps, in the order they run:
 | Adapter | ID | Folder | State |
 | --- | --- | --- | --- |
 | No tool | `none` | [`none/`](none/README.md) | Built: every call is a no-op that says so |
-| GitHub Projects | `github-projects` | [`github/project/`](github/project/README.md) | Comes with `T4.09` |
+| GitHub Projects | `github-projects` | [`github/project/`](github/project/README.md) | Built by `T4.09`: one project, tested on a recorded stand-in |
 | Jira | `jira` | [`jira/`](jira/README.md) | Built by `T4.10`: Jira Cloud, tested on a recorded stand-in |
 | GitLab | `gitlab` | [`gitlab/`](gitlab/README.md) | Comes with `T4.11` |
 | Notion | `notion` | [`notion/`](notion/README.md) | Built by `T4.14`: one database, read and written through its API |

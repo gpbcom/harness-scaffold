@@ -1,0 +1,47 @@
+query Issue($id: ID!) {
+  node(id: $id) {
+    ... on Issue {
+      id
+      number
+      title
+      url
+      body
+      closed
+      assignees(first: 10) {
+        nodes {
+          id
+          login
+          name
+        }
+      }
+      labels(first: 100) {
+        nodes {
+          id
+          name
+        }
+      }
+      milestone {
+        id
+        title
+        number
+      }
+      parent {
+        id
+        title
+      }
+      projectItems(first: 20) {
+        nodes {
+          id
+          project {
+            id
+          }
+          fieldValueByName(name: "Status") {
+            ... on ProjectV2ItemFieldSingleSelectValue {
+              name
+            }
+          }
+        }
+      }
+    }
+  }
+}

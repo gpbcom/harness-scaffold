@@ -1,0 +1,36 @@
+mutation AddAssignees($assignableId: ID!, $assigneeIds: [ID!]!) {
+  addAssigneesToAssignable(input: {assignableId: $assignableId, assigneeIds: $assigneeIds}) {
+    assignable {
+      ... on Issue {
+        id
+        number
+        title
+        url
+        body
+        closed
+        assignees(first: 10) {
+          nodes {
+            id
+            login
+            name
+          }
+        }
+        labels(first: 100) {
+          nodes {
+            id
+            name
+          }
+        }
+        milestone {
+          id
+          title
+          number
+        }
+        parent {
+          id
+          title
+        }
+      }
+    }
+  }
+}

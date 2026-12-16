@@ -247,6 +247,12 @@ flowchart LR
     nt_stand -->|answers recorded JSON from recording/| nt_adapter[NotionAdapter]
     nt_conftest -->|builds on the stand-in URL| nt_adapter
     nt_adapter -->|checked by| pm_contract
+    gp_suite[TestGitHubProjectContract and the GitHub Projects test classes] --> gp_conftest[github/project/conftest.py]
+    gp_recorded[(RecordedGitHubApi, 127.0.0.1)] --> gp_conftest
+    gp_store[CredentialStore, token from the environment] --> gp_conftest
+    gp_conftest -->|builds GitHubProjectAdapter on the recording| gp_adapter[GitHubProjectAdapter]
+    gp_recorded -->|answers GraphQL and REST| gp_client[GitHubApiClient]
+    gp_client --> gp_adapter
 ```
 
 1. **The adapters under test are collected.** `pytest_generate_tests` in
@@ -381,6 +387,23 @@ flowchart LR
     [NFR-PLAT-01](../../docs/specs/05-non-functional/platforms.md) requires. The adapter is specified by
     [I-T04-01](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
     and [REQ-T04-10](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md).
+25. **The GitHub Projects adapter runs against a recorded API.** [`github/project/conftest.py`](pm/github/project/conftest.py)
+    starts `RecordedGitHubApi`, a stand-in for the GitHub GraphQL and REST APIs on `127.0.0.1`, built on the standard
+    library only, and gives the adapter a token from the environment, through a `CredentialStore` with a stand-in keyring.
+    The fixtures are `recorded_api`, `credential_store`, `github_client`, `project_config` and the adapter itself. The
+    board is the in-memory state of [`recording/board.py`](pm/github/project/recording/board.py) (`RepositoryBoard`), and
+    [`recording/answers.json`](pm/github/project/recording/answers.json) holds its canned answers by name. Each test file
+    checks one part of the adapter: [`test_contract.py`](pm/github/project/test_contract.py) runs every check of the
+    contract on `GitHubProjectAdapter`, [`test_board.py`](pm/github/project/test_board.py) checks the project, the items
+    and the idempotent creation, [`test_move.py`](pm/github/project/test_move.py) checks the columns, the three requests
+    of a move and the assignee kept through a move, [`test_link.py`](pm/github/project/test_link.py) checks the sub-issue,
+    its task list fallback and the blocked-by mentions, and [`test_token.py`](pm/github/project/test_token.py) checks that
+    the token is sent as a bearer token, never printed, and that the scopes are reported.
+    [`api/test_client.py`](pm/github/project/api/test_client.py) checks the retries, the failures and the errors of the
+    client, [`query/test_library.py`](pm/github/project/query/test_library.py) checks that each `.graphql` document
+    declares its operation, and [`scope/test_page.py`](pm/github/project/scope/test_page.py) checks the scope page against
+    the scopes the adapter declares. The `AdapterSuite` finds that `conftest.py`, so the generic project-management suite
+    leaves `GitHubProjectAdapter` out.
 ### The headless suite
 
 [`ai/headless/`](ai/headless/) runs each AI coding tool adapter through an `AgentRun`, built by
@@ -578,6 +601,25 @@ tests/contract/
 │   │   ├── test_registration.py  # TestNotionRegistration: the entry-point registration
 │   │   ├── recording/            # Notion's recorded JSON answers, one file per response
 │   │   └── server/               # NotionStandIn and its request handler
+│   ├── github/                   # The adapters of GitHub's own tools
+│   │   └── project/              # The GitHub Projects adapter, run against its recorded API
+│   │       ├── conftest.py       # Builds GitHubProjectAdapter on the recording, with the token and the config of one project
+│   │       ├── test_contract.py  # TestGitHubProjectContract: runs the project-management checks on the adapter
+│   │       ├── test_board.py     # TestGitHubProjectBoard: the project, the items and the idempotent creation
+│   │       ├── test_move.py      # TestGitHubProjectMove: the columns, the three requests and the assignee kept
+│   │       ├── test_link.py      # TestGitHubProjectLink: the sub-issue, the task list and the blocked-by mentions
+│   │       ├── test_token.py     # TestGitHubProjectToken: the bearer token, the scopes and the secrecy of the token
+│   │       ├── api/
+│   │       │   └── test_client.py    # TestGitHubApiClient: the retries, the failures and the errors of the client
+│   │       ├── query/
+│   │       │   └── test_library.py   # TestQueryLibrary: one document per operation, read by name
+│   │       ├── scope/
+│   │       │   └── test_page.py      # TestGitHubProjectScopePage: the scope page matches the declared scopes
+│   │       └── recording/
+│   │           ├── api.py            # RecordedGitHubApi: the stand-in GitHub API on 127.0.0.1
+│   │           ├── board.py          # RepositoryBoard: the in-memory state of one repository
+│   │           ├── handler.py        # ApiRequestHandler: answers each request of the stand-in
+│   │           └── answers.json      # The recorded answers of the stand-in, by operation
 │   └── jira/                     # The Jira adapter, run against its recorded Jira Cloud stand-in
 │       ├── conftest.py           # Builds JiraAdapter on the stand-in, with the credential and the configuration of one project
 │       ├── test_contract.py      # TestJiraContract: runs the project-management checks on JiraAdapter
@@ -642,6 +684,10 @@ comes from the environment or from the keyring stand-in, never from a file.
 The Jira run alone runs with `uv run pytest tests/contract/pm/jira -n 2`. It calls no live site: its stand-in answers
 from the recording, and the `no_proxy` fixture clears the proxy variables, so the calls reach that stand-in only.
 
+The GitHub Projects suite runs with `uv run pytest tests/contract/pm/github/project -n 2`. It calls no real service: the
+stand-in is `RecordedGitHubApi`, on `127.0.0.1`, and the token is a fixture that the tests check never reaches a log record,
+an answer or an error.
+
 The failure tests check the contract itself: a contract that passes a broken adapter, host or pack would be a gap in the
 suite, not in the adapter.
 
@@ -662,6 +708,7 @@ suite, not in the adapter.
 - [E-F3-03, installation scope](../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)
 - [BR-F3-05, what belongs to one repository never goes to the global scope](../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)
 - [REQ-T03-01, one interface for every Git host](../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md)
+- [GitHub Projects adapter: least-privilege scopes](../../docs/technical/adapters/github-projects.md)
 - [I-T03-01, the Git host adapter interface](../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
 - [REQ-T08-04, agents never take the actions reserved to a person](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 - [D5, the Git hosts of the first release](../../docs/specs/06-decisions/product/d5-git-hosts-of-the-first-release.md)

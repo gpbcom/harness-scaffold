@@ -1,0 +1,18 @@
+mutation CreateProject($ownerId: ID!, $repositoryId: ID!, $title: String!) {
+  createProjectV2(input: {ownerId: $ownerId, repositoryId: $repositoryId, title: $title}) {
+    projectV2 {
+      id
+      title
+      url
+      field(name: "Status") {
+            ... on ProjectV2SingleSelectField {
+              id
+              options {
+                id
+                name
+              }
+            }
+          }
+    }
+  }
+}

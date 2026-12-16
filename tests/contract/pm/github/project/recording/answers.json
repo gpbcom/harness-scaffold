@@ -1,0 +1,38 @@
+{
+  "issue": {
+    "id": "",
+    "number": 0,
+    "title": "",
+    "url": "",
+    "body": "",
+    "closed": false,
+    "assignees": {"nodes": []},
+    "labels": {"nodes": []},
+    "milestone": null,
+    "parent": null
+  },
+  "user": {"id": "", "login": "", "name": ""},
+  "project": {
+    "id": "",
+    "title": "",
+    "url": "",
+    "field": {"id": "", "options": []}
+  },
+  "milestone": {"url": "", "number": 0, "title": "", "state": "open", "node_id": ""},
+  "known-users": [
+    {"id": "viewer-1", "login": "octocat", "name": "The Octocat"},
+    {"id": "account-a", "login": "account-a", "name": "Account A"},
+    {"id": "account-b", "login": "account-b", "name": "Account B"}
+  ],
+  "not-found": {"type": "NOT_FOUND", "path": [], "message": "Could not resolve to a node with the global id of '{id}'."},
+  "user-not-found": {"type": "NOT_FOUND", "path": ["user"], "message": "Could not resolve to a User with the login of '{id}'."},
+  "label-exists": {"type": "UNPROCESSABLE", "path": ["createLabel"], "message": "Name already exists on this repository."},
+  "sub-issues-off": {"type": "UNPROCESSABLE", "path": ["addSubIssue"], "message": "Sub-issues are not enabled for this repository."},
+  "unknown-operation": {"message": "Problems parsing JSON", "documentation_url": "https://docs.github.com/graphql"},
+  "rest-not-found": {"message": "Not Found", "documentation_url": "https://docs.github.com/rest"},
+  "milestone-exists": {
+    "message": "Validation Failed",
+    "errors": [{"resource": "Milestone", "code": "already_exists", "field": "title"}],
+    "documentation_url": "https://docs.github.com/rest/issues/milestones"
+  }
+}

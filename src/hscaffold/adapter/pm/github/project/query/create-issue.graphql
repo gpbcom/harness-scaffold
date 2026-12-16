@@ -1,0 +1,34 @@
+mutation CreateIssue($repositoryId: ID!, $title: String!, $body: String, $labelIds: [ID!], $milestoneId: ID) {
+  createIssue(input: {repositoryId: $repositoryId, title: $title, body: $body, labelIds: $labelIds, milestoneId: $milestoneId}) {
+    issue {
+      id
+      number
+      title
+      url
+      body
+      closed
+      assignees(first: 10) {
+        nodes {
+          id
+          login
+          name
+        }
+      }
+      labels(first: 100) {
+        nodes {
+          id
+          name
+        }
+      }
+      milestone {
+        id
+        title
+        number
+      }
+      parent {
+        id
+        title
+      }
+    }
+  }
+}

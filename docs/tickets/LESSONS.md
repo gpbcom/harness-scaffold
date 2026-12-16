@@ -93,6 +93,8 @@ happened, so that each problem is closed once and never met twice
 | [L-91](#l-91) | 2026-12-09 | The entity-folder scanner makes a wrong singular for "-es" plurals | 🔴 Open |
 | [L-92](#l-92) | 2026-12-09 | A review fix that gives a task a README leaves out its graph folder | 🟢 Closed |
 | [L-93](#l-93) | 2026-12-09 | A merged ticket's card stays In review on the board | 🟢 Closed |
+| [L-94](#l-94) | 2026-12-14 | A run hands a convention scanner to a worker | 🔴 Open |
+| [L-95](#l-95) | 2026-12-14 | The verdict sends a pytest failure to files named in captured DEBUG lines | 🔴 Open |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1072,3 +1074,27 @@ happened, so that each problem is closed once and never met twice
   never writes on a project that belongs to a user.
 - **Test:** `tests/harness/board/merges/test_merge_follower.py`
 - **Rule:** [TKT-17](../../.claude/rules/tickets.md#tkt-17)
+
+### <a id="l-94"></a>L-94: A run hands a convention scanner to a worker
+
+- **Status:** 🔴 Open
+- **Seen:** T3.02
+- **What happened:** When K09 was blocked by the one-class-per-entity rule, the run's adopt step gave the rule's own
+  scanner (tests/convention/scanner/entity/class_per_entity.py) to K09, which added an exemption for its folder instead
+  of fixing the design.
+- **Cause:** The adopt step hands any unowned blocking file to a task, with no exception for the convention scanners and
+  fixtures of tests/convention/.
+- **Fix:** Reverted the scanner and moved RuleLayout and RuleSource into sub-folders with the person's approval. The
+  adopt step must never hand a file of tests/convention/ to a worker: such a block stops the run for the person.
+
+### <a id="l-95"></a>L-95: The verdict sends a pytest failure to files named in captured DEBUG lines
+
+- **Status:** 🔴 Open
+- **Seen:** T3.02, verify rounds 1 and 2, 2026-12-14
+- **What happened:** tests/e2e/generation/test_toolchains.py failed on ruff E501 in a rendered template, but
+  verdict.json listed ten unrelated template files taken from the captured DEBUG log lines, so every fix worker found
+  nothing to change and the same failure came back
+- **Cause:** The verdict maps a failure to the source paths quoted anywhere in its captured output, log lines included,
+  instead of the failing test file and the path the assertion names
+- **Fix:** The coordinator wrapped the line; the verdict should ignore captured log lines and keep the test file and the
+  paths of the assertion message

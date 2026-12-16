@@ -12,6 +12,7 @@ from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
 from bootstrap_harness.commands.harness_command import HarnessCommand
+from bootstrap_harness.github.board.merges.merge_follower import MergeFollower
 from bootstrap_harness.github.branches.sync.branch_sync import BranchSync
 from bootstrap_harness.reports.progress.report.progress_report import ProgressReport
 from bootstrap_harness.tickets.claims.claim_rule import ClaimRule
@@ -42,6 +43,7 @@ class TicketsCommand(HarnessCommand):
         pruner (TicketPruner): The cleanup of the worktrees and of ``develop``.
         branches (BranchVerdicts): The verdicts of the branches (TKT-25).
         syncer (BranchSync): The sync of the local branches with ``origin/develop`` (TKT-25).
+        merges (MergeFollower): Starts the sync of the board after a merge (TKT-17).
         claims (ClaimRule): The verified assignee of a ticket, read and written on the tracker (TKT-36).
         logger (Logger): Logger instance.
 
@@ -101,7 +103,8 @@ class TicketsCommand(HarnessCommand):
             group is merged or waits for the person. A ticket whose
             ``ticket-plan`` workflow still runs is 🛠️ plan being written, read from the workflows' journals, and
             keeps the
-            watch going while ``/issue-plan`` plans the group.
+            watch going while ``/issue-plan`` plans the group. After each report, when a merged ticket is not on the
+            board yet, it starts ``board.py sync`` in the background and prints one 📌 line (``MergeFollower``).
         - ``branches`` gives every branch, local and on GitHub, its verdict against ``origin/develop`` (TKT-25): 🔒
           protected (``master`` changes only through a release pull request), 🔄 open, 🧹 merged, integrated or
           superseded
@@ -120,7 +123,8 @@ class TicketsCommand(HarnessCommand):
           the branch of the main checkout and a rebase that conflicts (aborted) are left, each with a line. It never
           pushes, and never touches ``develop``, ``master`` or ``feature/tickets``. The ``SessionStart`` hook
           ``.claude/hooks/session/sync_branches.py`` starts it in the background at every session start.
-          ``--dry-run`` changes nothing. See ``BranchSync``.
+          ``--dry-run`` changes nothing. See ``BranchSync``. It then starts the sync of the board, as ``watch`` does,
+          for the tickets merged while no watch ran.
         - ``claim`` prints one line on the assignee of a ticket on the tracker (TKT-36): it exits 0 only when the
           verified account (``gh api user``, never git config) is the ticket's assignee, and 1 otherwise. An
           unassigned ticket is assigned to that account only with ``--yes``, which the person gives in the chat; a
@@ -155,6 +159,7 @@ class TicketsCommand(HarnessCommand):
         self.pruner = TicketPruner(self.rule.ledger)
         self.branches = BranchVerdicts(self.rule.done)
         self.syncer = BranchSync(self.branches)
+        self.merges = MergeFollower(self.rule.done)
         self.claims = ClaimRule()
 
     ############################
@@ -298,7 +303,8 @@ class TicketsCommand(HarnessCommand):
 
         Notes:
             The report is the one template of ``ProgressReport`` (TKT-9), the same as ``progress.py watch``. The
-            references are checked once first, so that an unknown one ends the command instead of a ⚠️ line.
+            references are checked once first, so that an unknown one ends the command instead of a ⚠️ line. The report
+            fetches ``develop``, so the merges are followed right after it, its last one included.
         """
         self.logger.debug("Watch: main %s, %d refs.", main, len(refs))
         self.groups.members(main, refs)
@@ -307,9 +313,21 @@ class TicketsCommand(HarnessCommand):
             snapshot = report.render(main, refs)
             self._flush_notes()
             print(snapshot.text, flush=True)
+            self._follow_merges(main)
             if once or snapshot.group_ended:
                 return 0
             time.sleep(every_s)
+
+    def _follow_merges(self, main: Path) -> None:
+        """Start the sync of the board when a merged ticket is missing from it, and say so on one line (TKT-17).
+
+        Args:
+            main (Path): The main checkout.
+        """
+        self.logger.debug("Follow merges: main %s.", main)
+        line = self.merges.follow(main)
+        if line is not None:
+            print(f"\n{line}", flush=True)
 
     def _list(self, main: Path) -> None:
         """Print the open tickets with the files each owns and its areas.
@@ -397,7 +415,10 @@ class TicketsCommand(HarnessCommand):
             case "prune":
                 self._prune(main, args.dry_run)
             case "sync":
-                return self.syncer.sync(top, args.dry_run)
+                code = self.syncer.sync(top, args.dry_run)
+                if code == 0 and not args.dry_run:
+                    self._follow_merges(main)
+                return code
             case _:
                 self._setup(main)
         return 0

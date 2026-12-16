@@ -108,9 +108,10 @@ echo '{{"data": {{}}}}'
 
 
 def _requests(calls: Path) -> List[Tuple[float, Dict[str, Dict[str, str]]]]:
+    """Return the time and body of each request, those without a body (a list of pull requests) left out."""
     if not calls.is_file():
         return []
-    lines = [line for line in calls.read_text(encoding="utf-8").splitlines() if line.strip()]
+    lines = [line for line in calls.read_text(encoding="utf-8").splitlines() if "{" in line]
     return [(float(line.split(" ", 1)[0]), json.loads(line.split(" ", 1)[1])) for line in lines]
 
 

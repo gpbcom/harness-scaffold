@@ -2,14 +2,17 @@ from __future__ import annotations
 
 # Standard library imports
 import argparse
-from logging import Logger
+import sys
+from logging import Logger, getLogger
 from typing import ClassVar, List, Optional
 
 # First-party imports
+from bootstrap_harness.checks.models.exceptions import SESlotWaitError
 from bootstrap_harness.commands.harness_command import HarnessCommand
 from bootstrap_harness.github.board.board import Board
 from bootstrap_harness.github.board.board_config import BoardConfig
 from bootstrap_harness.github.board.board_view import BoardView
+from bootstrap_harness.github.board.state.board_lock import BoardLock
 from bootstrap_harness.reports.gantt.models.exceptions import SERoadmapError
 
 
@@ -18,6 +21,8 @@ class BoardCommand(HarnessCommand):
 
     Attributes:
         DESCRIPTION (str): What the command's help says it does.
+        WAIT_LIMIT_S (float): How long a command waits for the one that writes the board.
+        lock (BoardLock): One command writes the board at a time on the machine.
         logger (Logger): Logger instance.
 
     Notes:
@@ -38,7 +43,8 @@ class BoardCommand(HarnessCommand):
         step is recorded in ``.claude/github.json`` as soon as it is done, so a stop (GitHub throttles content creation)
         is resumed by running it again. ``move`` sets one ticket's column, and a move to Done also moves to Ready each
         ticket it unblocked. ``sync`` recomputes Ready, the parents' columns and the closed issues from the tickets
-        merged on ``develop``, repairs any missed or hand-moved card and empties the pending moves. ``refresh`` brings
+        merged on ``develop``, repairs any missed or hand-moved card and empties the pending moves; ``MergeFollower``
+        starts it after each merge (L-93). ``refresh`` brings
         GitHub in line after the roadmap or the specifications changed (new issues and links created, changed titles,
         bodies, roadmap labels and milestone dates updated), and ``show`` prints the board from the local cache
         ``.git/erp/board.json``.
@@ -50,6 +56,10 @@ class BoardCommand(HarnessCommand):
         command but ``show`` stops with a clear message while the roadmap has no phase page or no ticket graph yet.
         ``HS_REPOSITORY`` names another repository to read the roadmap and the tickets from (the tests use it).
 
+        **One command writes the board at a time** (``BoardLock``). A command waits ``WAIT_LIMIT_S`` for the one that
+        runs; then ``move`` goes on without the lock, since a workflow's card must move, and any other command stops
+        with exit code 1 and changes nothing. ``show`` and a dry run take no lock.
+
         **A roadmap that cannot be read stops the command with its message** (a missing phase page, a graph that
         differs from the pages): it is printed on stderr and the exit code is 1, as the command always did.
     """
@@ -57,14 +67,17 @@ class BoardCommand(HarnessCommand):
     DESCRIPTION: ClassVar[str] = (
         'Mirror the roadmap on GitHub: issues, sub-issues, "blocked by" links and the Kanban project (TKT-15).'
     )
+    WAIT_LIMIT_S: ClassVar[float] = 60.0
 
-    def __init__(self, logger: Optional[Logger] = None) -> None:
+    def __init__(self, lock: Optional[BoardLock] = None, logger: Optional[Logger] = None) -> None:
         """Create the command.
 
         Args:
+            lock (Optional[BoardLock]): One command at a time. Defaults to the lock of the repository.
             logger (Optional[Logger]): Logger instance.
         """
-        super().__init__(logger)
+        super().__init__(logger if logger else getLogger(__name__))
+        self.lock = lock if lock else BoardLock()
 
     ############################
     # Internal Helpers Methods #
@@ -94,14 +107,36 @@ class BoardCommand(HarnessCommand):
         self.logger.debug("Built the parser of the five sub-commands.")
         return parser
 
+    def _work(self, config: BoardConfig, args: argparse.Namespace) -> None:
+        """Read the board, then run the sub-command that changes it.
+
+        Args:
+            config (BoardConfig): Where the board lives.
+            args (argparse.Namespace): The parsed command line.
+        """
+        board = Board(dry_run=getattr(args, "dry_run", False), config=config)
+        self.logger.debug("Read the board for %s.", args.command)
+        match args.command:
+            case "bootstrap":
+                board.bootstrap()
+            case "refresh":
+                board.refresh()
+            case "move":
+                board.move(args.ticket, args.status)
+            case _:
+                board.place()
+
     def _run(self, argv: List[str]) -> int:
-        """Parse the command line and run its sub-command.
+        """Parse the command line and run its sub-command, under the lock when it writes.
 
         Args:
             argv (List[str]): The arguments, without the program name.
 
         Returns:
-            int: The exit code, 0.
+            int: The exit code: 0, or 1 when another command kept the board for ``WAIT_LIMIT_S``.
+
+        Notes:
+            The board is read once the lock is held, so that a command sees what the one before it wrote.
         """
         config = BoardConfig()
         args = self._parser(config).parse_args(argv)
@@ -109,15 +144,20 @@ class BoardCommand(HarnessCommand):
         if args.command == "show":
             BoardView(config).show(args.all)
             return 0
-        board = Board(dry_run=getattr(args, "dry_run", False), config=config)
-        if args.command == "bootstrap":
-            board.bootstrap()
-        elif args.command == "refresh":
-            board.refresh()
-        elif args.command == "move":
-            board.move(args.ticket, args.status)
-        else:
-            board.place()
+        if getattr(args, "dry_run", False):
+            self._work(config, args)
+            return 0
+        try:
+            with self.lock.held(config.main, f"board.py {args.command}", wait_limit_s=self.WAIT_LIMIT_S):
+                self._work(config, args)
+        except SESlotWaitError as error:
+            if args.command == "move":
+                self.logger.warning("Moving the card of %s without the board lock: %s", args.ticket, error)
+                self._work(config, args)
+                return 0
+            self.logger.info("Another command writes the board: %s changes nothing.", args.command)
+            print(f"note: another board.py writes the board: run {args.command} again later.", file=sys.stderr)
+            return 1
         return 0
 
     ############################
@@ -131,7 +171,7 @@ class BoardCommand(HarnessCommand):
             argv (List[str]): The arguments of the command line, without the program name.
 
         Returns:
-            int: The exit code, 0.
+            int: The exit code: 0, or 1 when another command kept the board.
 
         Raises:
             SystemExit: With the message of a roadmap that cannot be read.

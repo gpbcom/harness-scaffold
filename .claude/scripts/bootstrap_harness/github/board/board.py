@@ -456,6 +456,33 @@ class Board:
         self.logger.info("Closed the milestone of %s.", phase)
         self._step(f"🏆 closed the milestone of {phase}")
 
+    def _record_placed(self) -> None:
+        """Record the done tickets every card now follows, so that no other sync is due until the next merge (L-93)."""
+        done = sorted(self.done, key=self.text.key)
+        if done != self.state.placed:
+            self.state.placed[:] = done
+            self.state.save()
+        self.logger.debug("The cards follow %d done tickets.", len(done))
+
+    def _held(self, statuses: Dict[str, str]) -> Dict[str, str]:
+        """Return the column each card really has on GitHub, or its computed one when it was never moved.
+
+        Args:
+            statuses (Dict[str, str]): The computed column of each card.
+
+        Returns:
+            Dict[str, str]: The column of each card.
+
+        Notes:
+            A move changes a few cards only: the others keep the column GitHub shows, so that ``board.py show`` and the
+            status line never show a card where it is not (L-93).
+        """
+        if not self.state.has_project():
+            self.logger.debug("The board has no project: the computed columns are kept.")
+            return statuses
+        moved = {ident: item["status"] for ident, item in self.state.items.items() if "status" in item}
+        return statuses | {ident: column for ident, column in moved.items() if ident in statuses}
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -525,7 +552,11 @@ class Board:
         self.logger.info("Refreshed the board of %s.", repo)
 
     def place(self) -> None:
-        """Move every card to the column the repository gives it, close what is done and write the local cache."""
+        """Move every card to the column the repository gives it, close what is done and write the local cache.
+
+        Notes:
+            The done tickets are recorded last, once every card is placed: a sync cut off half-way is still due.
+        """
         statuses = self.judge.statuses()
         for ident, status in statuses.items():
             if self.dry_run:
@@ -540,6 +571,7 @@ class Board:
             if self.state.pending:
                 self.state.pending.clear()
                 self.state.save()
+            self._record_placed()
         self._write_cache(statuses)
         self.logger.info("Placed %d cards.", len(statuses))
 
@@ -601,7 +633,7 @@ class Board:
                 self._follow(moves)
                 for ident, column in moves:
                     statuses[ident] = column
-        self._write_cache(statuses)
+        self._write_cache(self._held(statuses))
         name = {k: n for k, n, _, _ in self.config.STATUSES}[status]
         self.logger.info("Moved %s to %s.", ticket, status)
         self.printer.out(f"{self.config.ICON[status]} {ticket} → {name}")

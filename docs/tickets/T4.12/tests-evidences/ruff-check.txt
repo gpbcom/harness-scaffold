@@ -1,0 +1,9 @@
+$ uv run ruff check src/hscaffold/adapter/pm/linear/__init__.py src/hscaffold/adapter/pm/linear/graphql/__init__.py src/hscaffold/adapter/pm/linear/graphql/client.py src/hscaffold/adapter/pm/linear/graphql/query.py src/hscaffold/adapter/pm/linear/issue/__init__.py src/hscaffold/adapter/pm/linear/issue/reader.py src/hscaffold/adapter/pm/linear/linear.py tests/adapter/pm/linear/graphql/test_client.py tests/adapter/pm/linear/issue/test_reader.py tests/adapter/pm/linear/test_linear.py tests/contract/pm/linear/conftest.py tests/contract/pm/linear/fake/graphql_selection.py tests/contract/pm/linear/fake/handler.py tests/contract/pm/linear/fake/server.py tests/contract/pm/linear/fake/workspace.py tests/contract/pm/linear/test_assignee.py tests/contract/pm/linear/test_board.py tests/contract/pm/linear/test_contract.py tests/contract/pm/linear/test_move.py tests/contract/pm/linear/test_token.py tests/contract/pm/recorded/tools.py
+(cwd ., on the main checkout)
+
+All checks passed!
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/harness-scaffold-tickets/T4.12
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/harness-scaffold-tickets/T4.12
+Uninstalled 1 package in 0.80ms
+Installed 1 package in 1ms

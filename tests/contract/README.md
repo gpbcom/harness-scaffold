@@ -225,6 +225,12 @@ flowchart LR
     pm_contract -->|checks| pm_adapter[ProjectToolAdapter]
     pm_fake -->|subclasses| pm_adapter
     pm_forgetful -->|subclasses| pm_fake
+    linear_suite[Test classes] --> linear_conftest[linear/conftest.py]
+    linear_recording[(workspace.json recording)] --> linear_stand[LinearStandIn]
+    linear_stand -->|answers GraphQL from the recording| linear_workspace[LinearWorkspace]
+    linear_tools[RecordedTools] -->|builds the adapter on the stand-in| linear_conftest
+    linear_conftest -->|builds LinearAdapter over the stand-in| linear_adapter[LinearAdapter]
+    linear_contract[PmAdapterContract] -->|checks| linear_adapter
 ```
 
 1. **The adapters under test are collected.** `pytest_generate_tests` in
@@ -319,6 +325,23 @@ flowchart LR
     `is_merged` before and after a `--no-ff` merge and after a fast-forward. The plain adapter is registered as `plain`
     in the `hscaffold.git_hosts` group, and the generic suite leaves it out, as it does GitHub and Bitbucket, because
     its folder has a `conftest.py`: its checks run here, in its own folder, on the three systems of the CI matrix.
+
+22. **The Linear adapter runs against its recorded API.** [`linear/conftest.py`](pm/linear/conftest.py) starts
+    `LinearStandIn` ([`server.py`](pm/linear/fake/server.py)), a local HTTP stand-in that answers Linear's GraphQL
+    operations from [`recording/workspace.json`](pm/linear/recording/workspace.json), through the in-memory
+    [`LinearWorkspace`](pm/linear/fake/workspace.py) and its handler ([`handler.py`](pm/linear/fake/handler.py)). The
+    stand-in can fail the next calls with scripted errors, forbid a move between two states and refuse projects.
+    [`recorded/tools.py`](pm/recorded/tools.py) (`RecordedTools`) builds the adapter on that stand-in, so the
+    `recorded_tools` and `adapter` fixtures never reach the network. [`test_contract.py`](pm/linear/test_contract.py)
+    runs the project-management checks on `LinearAdapter`, [`test_board.py`](pm/linear/test_board.py) checks the
+    items, links, milestones, labels and the access check, [`test_move.py`](pm/linear/test_move.py) the columns and
+    the refused moves, [`test_assignee.py`](pm/linear/test_assignee.py) the accounts and the assignee, and
+    [`test_token.py`](pm/linear/test_token.py) the token, its sources, its retries and its masking. The suite runs on
+    Windows, macOS and Linux, as [the platforms](../../docs/specs/05-non-functional/platforms.md) list. The
+    generic project-management suite leaves `LinearAdapter` out, because its folder holds a `conftest.py`. The
+    adapter is specified by [REQ-T04-08, Linear](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md)
+    and [I-T04-01, the project-management adapter interface](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
+    (its Tests section).
 
 ### The headless suite
 
@@ -480,6 +503,21 @@ tests/contract/
 │       ├── tool.py
 │       ├── forgetful_pm_tool.py
 │       └── incomplete_pm_tool.py
+│   ├── recorded/                 # The adapters built on the recorded API of their tool
+│   │   └── tools.py              # RecordedTools: builds adapters on the recorded API of their tool
+│   ├── linear/                   # The Linear adapter, run against its recorded API
+│   │   ├── conftest.py           # Builds LinearAdapter on the stand-in, with the client, the token and the fixtures
+│   │   ├── test_contract.py      # TestLinearContract: runs the project-management checks on LinearAdapter
+│   │   ├── test_board.py         # TestLinearBoard: items, links, milestones, labels and the access check
+│   │   ├── test_move.py          # TestLinearMove: the columns and the refused moves
+│   │   ├── test_assignee.py      # TestLinearAssignee: the accounts and the assignee across moves
+│   │   ├── test_token.py         # TestLinearToken: the token sources, retries, errors and masking
+│   │   ├── fake/                 # Linear's stand-in server, its handler and its workspace
+│   │   │   ├── server.py         # LinearStandIn: a local HTTP stand-in that answers from the recording
+│   │   │   ├── handler.py        # LinearStandInHandler: answers one POST of the stand-in
+│   │   │   └── workspace.py      # LinearWorkspace: the in-memory workspace and its GraphQL operations
+│   │   └── recording/            # Linear's recorded workspace
+│   │       └── workspace.json    # The recorded Linear API the stand-in answers from
 │   └── jira/                     # The Jira adapter, run against its recorded Jira Cloud stand-in
 │       ├── conftest.py           # Builds JiraAdapter on the stand-in, with the credential and the configuration of one project
 │       ├── test_contract.py      # TestJiraContract: runs the project-management checks on JiraAdapter
@@ -528,6 +566,9 @@ The headless suite alone runs with `uv run pytest tests/contract/ai/headless -n 
 subprocesses, so it is the one part of the suite that depends on the operating system: the launcher is a `sh`
 script on Linux and macOS and a `.cmd` file on Windows, and the suite runs on all three.
 
+The Linear suite alone runs with `uv run pytest tests/contract/pm/linear -n 2`. It makes no network call: its
+stand-in answers from the recording on a local port, and the suite runs on Windows, macOS and Linux.
+
 The plain Git suite alone runs with `uv run pytest tests/contract/git/host/plain -n 2`. It makes no network call: its
 repositories are local, under `tmp_path`, and the `offline` fixture turns any socket connection into an error. Its
 `bare` remote and `clone` are built with the `git` command, so Git must be installed; the suite runs in the CI matrix
@@ -544,6 +585,7 @@ suite, not in the adapter.
 - [I-T04-01, the project-management adapter interface](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 - [REQ-T04-01, one interface for every project-management tool](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
 - [REQ-T04-06, no tool: the roadmap stays in files](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)
+- [REQ-T04-08, Linear](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md)
 - [REQ-T04-07, assignees of the board items](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
 - [D6, the project-management tools of the first release](../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md)
 - [D44, a verified assignee before a ticket is planned or run](../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)

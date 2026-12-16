@@ -21,6 +21,7 @@ class TicketStates:
         STATE_FILE (str): The state of one ticket, in its folder.
         PATHS_KEY (str): The key of the state that lists the ticket's own files.
         HOME_KEY (str): The key of the checkout the ticket lives in.
+        UNREFRESHED_KEY (str): The key of the tasks applied whose derived files are not written again yet (TKT-11).
         PENDING (str): The folder of the hand-offs not integrated yet.
         APPLIED (str): The folder of the hand-offs integrated.
         REFUSED (str): The folder of the hand-offs refused as a whole, with a path out of their task's scope.
@@ -41,6 +42,7 @@ class TicketStates:
     STATE_FILE: ClassVar[str] = "state.json"
     PATHS_KEY: ClassVar[str] = "paths"
     HOME_KEY: ClassVar[str] = "home"
+    UNREFRESHED_KEY: ClassVar[str] = "unrefreshed"
     PENDING: ClassVar[str] = "pending"
     APPLIED: ClassVar[str] = "applied"
     REFUSED: ClassVar[str] = "refused"

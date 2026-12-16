@@ -1,0 +1,49 @@
+{
+  "GET /1/members/me": {"id": "account-a", "fullName": "Account A", "username": "accounta"},
+  "GET /1/tokens/{token}": {
+    "id": "token-1",
+    "permissions": [{"idModel": "*", "modelType": "Board", "read": true, "write": true}]
+  },
+  "GET /1/members/me/boards": [
+    {"id": "board-1", "name": "Harness roadmap", "url": "https://trello.com/b/board1/harness-roadmap", "closed": false}
+  ],
+  "POST /1/boards": {
+    "id": "board-1",
+    "name": "Harness roadmap",
+    "url": "https://trello.com/b/board1/harness-roadmap",
+    "closed": false
+  },
+  "GET /1/boards/{id}/lists": [{"id": "list-1", "name": "Backlog", "closed": false, "idBoard": "board-1"}],
+  "GET /1/boards/{id}/labels": [{"id": "label-1", "name": "phase-0", "color": "green", "idBoard": "board-1"}],
+  "POST /1/boards/{id}/labels": {"id": "label-1", "name": "phase-0", "color": "green", "idBoard": "board-1"},
+  "GET /1/boards/{id}/members": [{"id": "account-a", "fullName": "Account A", "username": "accounta"}],
+  "GET /1/boards/{id}/cards/all": [
+    {
+      "id": "card-1",
+      "name": "T0.01",
+      "desc": "",
+      "idList": "list-1",
+      "idBoard": "board-1",
+      "closed": false,
+      "dueComplete": false,
+      "idMembers": [],
+      "idLabels": [],
+      "url": "https://trello.com/c/card-1"
+    }
+  ],
+  "GET /1/cards/{id}": {
+    "id": "card-1",
+    "name": "T0.01",
+    "desc": "",
+    "idList": "list-1",
+    "idBoard": "board-1",
+    "closed": false,
+    "dueComplete": false,
+    "idMembers": [],
+    "idLabels": [],
+    "url": "https://trello.com/c/card-1"
+  },
+  "POST /1/cards/{id}/idMembers": [{"id": "account-a", "fullName": "Account A", "username": "accounta"}],
+  "GET /1/cards/{id}/attachments": [{"id": "attachment-1", "name": "pull request", "url": "https://example.test/pr/1"}],
+  "POST /1/cards/{id}/attachments": {"id": "attachment-1", "name": "pull request", "url": "https://example.test/pr/1"}
+}

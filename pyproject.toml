@@ -34,6 +34,7 @@ jira = "hscaffold.adapter.pm.jira.jira:JiraAdapter"
 linear = "hscaffold.adapter.pm.linear.linear:LinearAdapter"
 shortcut = "hscaffold.adapter.pm.shortcut.shortcut:ShortcutAdapter"
 notion = "hscaffold.adapter.pm.notion.notion:NotionAdapter"
+github-projects = "hscaffold.adapter.pm.github.project.project:GitHubProjectAdapter"
 
 [project.urls]
 Repository = "https://github.com/gpbcom/harness-scaffold"

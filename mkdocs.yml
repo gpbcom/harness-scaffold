@@ -52,5 +52,6 @@ nav:
   - Technical documentation:
       - technical/index.md
       - Adapters:
+          - technical/adapters/github-projects.md
           - technical/adapters/github.md
           - technical/adapters/gitlab.md

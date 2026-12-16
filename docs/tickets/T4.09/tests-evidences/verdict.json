@@ -1,0 +1,87 @@
+{
+ "ticket": "T4.09",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.09/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/adapter/pm/github/project/api/__init__.py src/hscaffold/adapter/pm/github/project/api/client.py src/hscaffold/adapter/pm/github/project/project.py src/hscaffold/adapter/pm/github/project/query/__init__.py src/hscaffold/adapter/pm/github/project/query/library.py tests/contract/pm/github/project/api/test_client.py tests/contract/pm/github/project/conftest.py tests/contract/pm/github/project/query/test_library.py tests/contract/pm/github/project/recording/api.py tests/contract/pm/github/project/recording/board.py tests/contract/pm/github/project/recording/handler.py tests/contract/pm/github/project/scope/test_page.py tests/contract/pm/github/project/test_board.py tests/contract/pm/github/project/test_contract.py tests/contract/pm/github/project/test_link.py tests/contract/pm/github/project/test_move.py tests/contract/pm/github/project/test_token.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.09/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/adapter/pm/github/project/api/__init__.py src/hscaffold/adapter/pm/github/project/api/client.py src/hscaffold/adapter/pm/github/project/project.py src/hscaffold/adapter/pm/github/project/query/__init__.py src/hscaffold/adapter/pm/github/project/query/library.py tests/contract/pm/github/project/api/test_client.py tests/contract/pm/github/project/conftest.py tests/contract/pm/github/project/query/test_library.py tests/contract/pm/github/project/recording/api.py tests/contract/pm/github/project/recording/board.py tests/contract/pm/github/project/recording/handler.py tests/contract/pm/github/project/scope/test_page.py tests/contract/pm/github/project/test_board.py tests/contract/pm/github/project/test_contract.py tests/contract/pm/github/project/test_link.py tests/contract/pm/github/project/test_move.py tests/contract/pm/github/project/test_token.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.09/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.09/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.09/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.09/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.09/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T4.09",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.09/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T4.09",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.09/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+query RepositoryIssues($owner: String!, $name: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issues(first: 100, after: $after, states: [OPEN, CLOSED]) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        id
+        number
+        title
+        url
+        body
+        closed
+        assignees(first: 10) {
+          nodes {
+            id
+            login
+            name
+          }
+        }
+        labels(first: 100) {
+          nodes {
+            id
+            name
+          }
+        }
+        milestone {
+          id
+          title
+          number
+        }
+        parent {
+          id
+          title
+        }
+      }
+    }
+  }
+}

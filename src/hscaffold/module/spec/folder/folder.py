@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import re
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, Iterable, List, Optional, Tuple
@@ -23,10 +22,10 @@ from hscaffold.model.managed.manifest.manifest import Manifest
 from hscaffold.model.managed.override.report import OverrideReport
 from hscaffold.model.spec.template.enums import SpecTemplateKind
 from hscaffold.module.lifecycle.backup.folder import BackupFolder
-from hscaffold.module.lifecycle.lifecycle import LifecycleFlow
 from hscaffold.module.lifecycle.preview.screen import PreviewScreen
 from hscaffold.module.lifecycle.upgrade.diff import UpgradeDiff
-from hscaffold.module.spec.exception import SESpecFolderForeignFile, SESpecFolderInvalid, SESpecModuleOff
+from hscaffold.module.spec.exception import SESpecFolderForeignFile
+from hscaffold.module.spec.flow import SpecFlow
 from hscaffold.module.spec.template.section.check import TemplateSectionCheck
 from hscaffold.module.spec.template.set import SpecTemplateSet
 from hscaffold.terminal.console.console import TerminalConsole
@@ -35,13 +34,11 @@ from hscaffold.terminal.prompt.enums import ConfirmAnswer
 from hscaffold.terminal.theme.enums import LineKind
 
 
-class SpecFolder(LifecycleFlow):
+class SpecFolder(SpecFlow):
     """The specifications folder: scan it, render it and create it, the flow behind ``hscaffold spec init``.
 
     Attributes:
         COMMAND (ClassVar[str]): The name of the command.
-        DEFAULT_FOLDER (ClassVar[str]): The folder of the specifications, relative to the project root.
-        MODULE_KEY (ClassVar[str]): The key of ``harness.yaml`` that switches the module on.
         OVERRIDE_REASON (ClassVar[str]): The reason shown for a file whose content comes from an override.
         WRITE_QUESTION (ClassVar[str]): The question that asks to write the folder.
         REPLACE_QUESTION (ClassVar[str]): The question that asks to replace a file edited by hand.
@@ -49,9 +46,7 @@ class SpecFolder(LifecycleFlow):
         NEXT_STEP (ClassVar[str]): The sentence that says what to do next.
         SPEC_SUFFIXES (ClassVar[Tuple[str, ...]]): The lower-case suffixes of a specification file.
         TOOL (ClassVar[str]): The tool recorded as the owner of every managed file.
-        root (Path): The project root.
         engine_version (str): The version of the running engine.
-        folder (str): The specifications folder relative to the root, with ``/`` separators.
         assume_yes (bool): Whether to write without asking.
         template_set (SpecTemplateSet): The templates to render.
         section_check (TemplateSectionCheck): The check of an overriding page template.
@@ -64,8 +59,6 @@ class SpecFolder(LifecycleFlow):
     """
 
     COMMAND: ClassVar[str] = "spec init"
-    DEFAULT_FOLDER: ClassVar[str] = "docs/specs"
-    MODULE_KEY: ClassVar[str] = "modules.specs"
     OVERRIDE_REASON: ClassVar[str] = "override"
     WRITE_QUESTION: ClassVar[str] = "Write the specifications folder?"
     REPLACE_QUESTION: ClassVar[str] = "Replace {path}? A backup is saved to .hscaffold/backups/."
@@ -97,11 +90,9 @@ class SpecFolder(LifecycleFlow):
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
-        super().__init__(roots, AiToolScope.PROJECT, console)
+        super().__init__(roots, folder, console)
         self.logger = logger if logger else getLogger(__name__)
-        self.root = roots.project
         self.engine_version = engine_version
-        self.folder = folder if folder is not None else self.DEFAULT_FOLDER
         self.assume_yes = assume_yes
         self.template_set = template_set if template_set else SpecTemplateSet()
         self.section_check = section_check if section_check else TemplateSectionCheck()
@@ -109,37 +100,6 @@ class SpecFolder(LifecycleFlow):
     ############################
     # Internal Helpers Methods #
     ############################
-
-    def _normalised_folder(self, folder: str) -> str:
-        """Read the folder the person gave and refuse one outside the project.
-
-        Args:
-            folder (str): The folder as given.
-
-        Returns:
-            str: The folder with ``/`` separators and no trailing ``/``.
-
-        Raises:
-            SESpecFolderInvalid: When the folder is empty, absolute or holds a ``.`` or ``..`` segment.
-        """
-        text = folder.replace("\\", "/")
-        if text.endswith("/"):
-            text = text.rstrip("/") or "/"
-        segments = text.split("/")
-        if (
-            not text.strip()
-            or text.startswith("/")
-            or re.match(r"^[A-Za-z]:", text)
-            or "." in segments
-            or ".." in segments
-        ):
-            self.logger.error("The specifications folder %r is not usable.", folder)
-            raise SESpecFolderInvalid(
-                f"Invalid folder: {folder!r}.",
-                "Give a folder below the project root, such as docs/specs.",
-            )
-        self.logger.debug("Using the specifications folder %s.", text)
-        return text
 
     def _mark_overrides(self, preview: ChangePreview, applied: Iterable[str]) -> ChangePreview:
         """Give the reason ``OVERRIDE_REASON`` to every added or changed file that an override replaced.
@@ -312,13 +272,7 @@ class SpecFolder(LifecycleFlow):
             SELifecycleBackupFailed: When a backup cannot be saved.
             SEGenerationFileUnwritable: When a file cannot be written.
         """
-        config = self._load_config()
-        if not config.modules.specs:
-            self.logger.error("The module %s is off.", self.MODULE_KEY)
-            raise SESpecModuleOff(
-                f"The module {self.MODULE_KEY} is false in {self.CONFIG_FILE}.",
-                f"Set {self.MODULE_KEY} to true in {self.CONFIG_FILE}.",
-            )
+        config = self._spec_config()
         self.folder = self._normalised_folder(self.folder)
         manifest = self._read_manifest(self.root)
         files, report = self.render(config)

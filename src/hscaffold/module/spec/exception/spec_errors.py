@@ -9,7 +9,7 @@ from hscaffold.exception.enums import ExitCode
 
 
 class SESpecError(SEError):
-    """Base class for every error raised while creating the specifications folder and its pages.
+    """Base class for every error raised while creating and checking the specifications folder and its pages.
 
     Attributes:
         EXIT_CODE (ClassVar[ExitCode]): The exit code of a specifications failure, ``ExitCode.FAILURE``.
@@ -43,6 +43,16 @@ class SESpecFolderInvalid(SESpecError):
 
     Attributes:
         EXIT_CODE (ClassVar[ExitCode]): The exit code of an invalid folder, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
+class SESpecFolderMissing(SESpecError):
+    """Raised when the specifications folder to check does not exist.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a missing specifications folder, ``ExitCode.USAGE``.
     """
 
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
@@ -133,6 +143,16 @@ class SESpecPageRequestInvalid(SESpecError):
 
     Attributes:
         EXIT_CODE (ClassVar[ExitCode]): The exit code of an invalid page request, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
+class SESpecPageUnreadable(SESpecError):
+    """Raised when a page to check cannot be read as UTF-8 text.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of an unreadable page, ``ExitCode.USAGE``.
     """
 
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE

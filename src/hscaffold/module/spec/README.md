@@ -16,10 +16,11 @@
 </p>
 
 > [!NOTE]
-> **Status:** the creation of the folder (`T3.05`) and the creation of a page with its next free ID (`T3.06`) exist and
-> are covered by their tests. The folder is reached through `hscaffold spec init`, and a page through `hscaffold spec new`,
-> both wired in the command layer. What comes next: the checks of the specifications, in the
-> [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
+> **Status:** the creation of the folder (`T3.05`), the creation of a page with its next free ID (`T3.06`) and the
+> checks of the five structural rules (`T3.07`) exist and are covered by their tests. The folder is reached through
+> `hscaffold spec init`, a page through `hscaffold spec new` and the checks through `hscaffold spec check`, all wired in
+> the command layer. What comes next: the semantic checks of step 8 of [UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
+> which are not built yet, in the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -30,20 +31,24 @@
 - [📁 Structure](#-structure)
 - [🚀 Usage](#-usage)
 - [🧩 Overriding a template](#-overriding-a-template)
+- [📋 Known findings of this repository](#-known-findings-of-this-repository)
 - [✅ Testing](#-testing)
 - [📖 Related documentation](#-related-documentation)
 
 ## 🔭 Overview
 
-`spec/` is the module behind `hscaffold spec init` and `hscaffold spec new`. It creates the specifications folder of a project, `docs/specs/` by
+`spec/` is the module behind `hscaffold spec init`, `hscaffold spec new` and `hscaffold spec check`. It creates the specifications folder of a project, `docs/specs/` by
 default, in the layout of SimpleERP's specifications: a root README, one README per section (vision, users, functional,
 technical, decisions, questions) and a `_templates/` folder holding the page templates that the person copies to write a
 new page. The folder is a **flow**, not a store: it renders the shipped templates, shows what it would write, and writes
 only the files that differ from the disk and the manifest. `spec new` creates one page, or the pages of a batch file, each with the next free ID of its kind and owner, and writes it with the index row of its folder and the record of the IDs given.
+`spec check` reads every page of the folder and reports each breach of its five structural checks, with its page and its line, and writes no file.
 
-The module sits in the lifecycle of the harness. Its one class, [`SpecFolder`](folder/folder.py), extends the
-[`LifecycleFlow`](../lifecycle/lifecycle.py) base of [`module/lifecycle/`](../lifecycle/README.md), so it reads
-`harness.yaml`, writes its manifest and shows its preview through the same steps as `upgrade`. The templates are read
+The module sits in the lifecycle of the harness. Its flows share one base, [`SpecFlow`](flow.py), which extends the
+[`LifecycleFlow`](../lifecycle/lifecycle.py) base of [`module/lifecycle/`](../lifecycle/README.md) and holds the project
+root, the folder of the specifications and the switch of the module. [`SpecFolder`](folder/folder.py) (`spec init`),
+[`SpecPageCreation`](page/creation.py) (`spec new`) and [`SpecCheck`](check/check.py) (`spec check`) extend it. `spec init`
+reads `harness.yaml`, writes its manifest and shows its preview through the same steps as `upgrade`. The templates are read
 through [`SpecTemplateSet`](template/set.py), and the render of a page goes through the managed-file helpers of
 `hscaffold/managed/`.
 
@@ -57,6 +62,8 @@ through [`SpecTemplateSet`](template/set.py), and the render of a page goes thro
 | The record of a page and the ID it was given | [E-F4-01](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-01-specification-page.md), [E-F4-02](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md) |
 | A project may override the templates | [BR-F4-06](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md) |
 | Every use case and every flow has its flowchart | [BR-F4-07](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md) |
+| Check the specifications: sections, IDs, links, navigation and flowcharts, with the page and the line of each breach | [UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) |
+| The report of the check: one line per breach, and the exit code | [S-F4-01](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 | The templates are adapted to a developer tool | [D25](../../../../docs/specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md) |
 | The layout of the templates and of the overrides | [I-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
 | A manifest lists every managed file | [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md) |
@@ -92,7 +99,14 @@ through [`SpecTemplateSet`](template/set.py), and the render of a page goes thro
   override first, so the sections of a use case or a flow stay in order and none is left blank
   ([BR-F4-03](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md),
   [BR-F4-06](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)).
-- **The module must be on.** `spec init` and `spec new` refuse to run while `modules.specs` is `false` in `harness.yaml`.
+- **The checks read the folder and change nothing.** `spec check` reads every page once and prints each breach with its page,
+  its line and its check. A clean folder prints nothing in plain mode
+  ([UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)).
+- **A page keeps its sections, its IDs and its links.** The checks refuse a section that is missing, out of order, repeated or
+  blank, an ID that is duplicated or cited but unknown, and a relative link or anchor that resolves to nothing
+  ([BR-F4-03](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md),
+  [BR-F4-07](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)).
+- **The module must be on.** `spec init`, `spec new` and `spec check` refuse to run while `modules.specs` is `false` in `harness.yaml`.
 
 ## ⚙️ How it works
 
@@ -116,8 +130,8 @@ flowchart TD
 
 The creation flow, in the order it runs:
 
-1. **Read the configuration.** [`SpecFolder.init`](folder/folder.py) loads `harness.yaml` through `_load_config`, and
-   refuses the run with an `SESpecModuleOff` when `modules.specs` is `false`. The folder is then normalised by
+1. **Read the configuration.** [`SpecFolder.init`](folder/folder.py) reads `harness.yaml` through `SpecFlow._spec_config`,
+   which calls the `_load_config` of `LifecycleFlow`, and refuses the run with an `SESpecModuleOff` when `modules.specs` is `false`. The folder is then normalised by
    `_normalised_folder`: a path that is absolute, empty or holds a `.` or `..` segment is refused with an
    `SESpecFolderInvalid`.
 2. **Render the folder.** [`SpecFolder.render`](folder/folder.py) renders every entry of the template set. The entries
@@ -238,15 +252,69 @@ A use case and a flow each show a Mermaid flowchart. `TemplateSectionCheck` read
 template: it lists the level-two headings (`## `) outside code fences, and refuses an override that removes a section
 its kind needs. The check reads only the override's text, so it never judges the pages that already exist.
 
+### The check flow
+
+`spec check` runs the flow of [`SpecCheck`](check/check.py), which writes no file. It is the part of
+[UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) that reads
+the structure of the pages, and it leaves out the semantic checks of its step 8.
+
+```mermaid
+flowchart TD
+    cmd[spec check command] --> check[SpecCheck.check]
+    check --> cfg{modules.specs is true?}
+    cfg -- no --> off[SESpecModuleOff]
+    cfg -- yes --> read[SpecCheck.read: SpecTree of every page]
+    read -- folder missing or invalid --> missing[SESpecFolderMissing or SESpecFolderInvalid]
+    read -- page not UTF-8 --> unreadable[SESpecPageUnreadable]
+    read --> tpl[Sections of the template of each kind]
+    tpl --> five[Five structural checks]
+    five --> sort[Sort by page, line, check and message]
+    sort --> report[SpecCheckReport.write_report]
+    report --> result{Any finding?}
+    result -- no --> ok[ExitCode.SUCCESS]
+    result -- yes --> ko[ExitCode.FAILURE]
+```
+
+1. **Read the configuration.** `SpecCheck.check` reads `harness.yaml` through `SpecFlow._spec_config`, and refuses a
+   project whose `modules.specs` is `false`.
+2. **Read the folder.** `SpecCheck.read` normalises the folder with `SpecFlow._normalised_folder`, refuses a folder that
+   does not exist with `SESpecFolderMissing`, and builds the [`SpecTree`](check/tree/tree.py). The tree lists every `.md`
+   file below the folder, and it parses each page once into a [`SpecDocument`](check/document/document.py). A page that
+   cannot be read as UTF-8 raises `SESpecPageUnreadable`. A progress line is shown on a rich terminal only.
+3. **Read the templates.** `SpecCheck._templates` reads the sections of the template of each kind whose template is
+   shipped, through [`PageTemplateSource`](page/template.py) and [`TemplateSectionCheck`](template/section/check.py).
+4. **Run the five checks.** `SpecCheck.findings` runs each check on the tree, and each one is a subclass of
+   [`StructuralCheck`](check/base.py) that builds its findings with `_finding`:
+
+   | Check (`SpecCheckName`) | Class | Refuses |
+   | --- | --- | --- |
+   | `sections` | [`SpecSectionCheck`](check/structure/section.py) | A `##` section that the template lacks, that is out of order, that appears twice or that is blank, and a template section that the page is missing. A section holding only blank lines, comments or headings is blank, but a code fence counts as content, so a section holding only a code block is not blank. A page whose ID has no known kind, or whose kind has no shipped template, is reported as having no template. A page with no ID is not checked here |
+   | `ids` | [`SpecIdCheck`](check/structure/id.py) | A file name with no ID, an ID of the wrong form for its kind, a title that does not hold its ID, a second item in one page, an ID outside the folder of its kind and owner, an ID that two pages give, and an ID cited in a text that resolves to no page |
+   | `links` | [`SpecLinkCheck`](check/structure/link.py) | A relative link to a file that does not exist, and an anchor that the target page does not have |
+   | `navigation` | [`SpecNavigationCheck`](check/structure/navigation.py) | A page with no breadcrumb, no title, no status line or no footer, a page that its folder's README does not list in its Contents, and a folder with no README |
+   | `flowcharts` | [`SpecFlowchartCheck`](check/structure/flowchart.py) | A use case or a flow with no flowchart block, or with no sequence diagram block |
+
+   What is **left alone**: in the links and the cited IDs, the code of a page, its fenced blocks and its inline code are
+   skipped; a link with a scheme, such as a remote site, which is never fetched; the `_templates/` folder, which
+   `SpecTree.paths` skips with every folder whose name starts with a dot; the `ids.md` record of
+   [`RetiredIdRecord`](id/record.py), which is not a page; and the breadcrumb and the footer of a README, which is no page
+   and so needs neither a breadcrumb nor a footer.
+5. **Sort and report.** `SpecCheck.findings` sorts the findings by page, line, check in the order of the report, and
+   message. [`SpecCheckReport`](check/report/report.py) then prints them: in plain mode one line per finding,
+   `FAIL  <page>  line <line>  <check>  <message>`, which splits into two lines on a terminal narrower than 80 columns,
+   and nothing when there is none; on a rich terminal the findings grouped by page, the count of each check and the
+   result.
+6. **Exit.** `SpecCheck.check` returns `ExitCode.SUCCESS` with no finding and `ExitCode.FAILURE` with one or more.
+
 ## 🕸️ Code graph
 
 ![graphify graph of specs](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecPageCreation` (24 edges), the flow of
-`spec new`, `SESpecError` (19), `SpecFolder` (15) and `SpecTemplateSet` (11). The [graph report](.graphify/GRAPH_REPORT.md)
-lists its communities.
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (57 edges), the parsed page, `SpecTree` (43), the
+index of the pages, `SpecPageCreation` (22), the flow of `spec new`, `SESpecError` (21), `SpecCheck` (17), the flow of
+`spec check`, and `SpecIdCheck` (17). The [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/spec
@@ -258,9 +326,31 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/spec
 spec/
 ├── README.md                   # This page
 ├── __init__.py
+├── flow.py                     # SpecFlow: the base of the flows, the folder normalisation and the module switch
 ├── folder/
 │   ├── __init__.py
 │   └── folder.py               # SpecFolder: init, render, check, first_foreign, the flow of spec init
+├── check/
+│   ├── __init__.py
+│   ├── base.py                 # StructuralCheck: the base of a check that reads the parsed pages
+│   ├── check.py                # SpecCheck: the flow behind spec check, the five checks and the report
+│   ├── document/
+│   │   ├── __init__.py
+│   │   └── document.py         # SpecDocument: one page read once, with its code and comments masked
+│   ├── report/
+│   │   ├── __init__.py
+│   │   └── report.py           # SpecCheckReport: the plain and the rich report of the findings
+│   ├── structure/
+│   │   ├── __init__.py
+│   │   ├── flowchart.py        # SpecFlowchartCheck: the flowchart and the sequence diagram of a use case or a flow
+│   │   ├── id.py               # SpecIdCheck: the IDs of the pages and the IDs they cite
+│   │   ├── link.py             # SpecLinkCheck: the relative links and their anchors
+│   │   ├── navigation.py       # SpecNavigationCheck: the breadcrumb, title, status line, footer and Contents entry
+│   │   └── section.py          # SpecSectionCheck: the sections of a page, against its template
+│   └── tree/
+│       ├── __init__.py
+│       ├── kinds.yaml          # The persona kind, which the tree adds to the kinds of the catalogue
+│       └── tree.py             # SpecTree: the pages of the folder, each read and indexed once
 ├── id/
 │   ├── __init__.py
 │   ├── allocator.py            # SpecIdAllocator: the next free ID of a kind and owner, read only
@@ -302,6 +392,7 @@ The command `spec init` runs the flow in the project root, and writes the folder
 ```bash
 hscaffold spec init [--folder <path>] [--yes]
 hscaffold spec new <kind> --owner <owner> --title "<title>" [--batch <file.json>] [--folder <path>]
+hscaffold spec check [--folder <path>]
 ```
 
 `spec new` creates one page of the kind `<kind>` under the owner `<owner>` (`F<n>` or `T<nn>`, none for `d` and `q`), or
@@ -321,6 +412,11 @@ from hscaffold.module.spec.folder.folder import SpecFolder
 exit_code = SpecFolder(roots, engine_version, assume_yes=True).init()
 ```
 
+`spec check [--folder <path>]` checks the pages of the folder, `docs/specs` when `--folder` is omitted, and prints the
+breaches of the five checks of [the check flow](#the-check-flow). A clean folder prints nothing in plain mode. Its exit
+codes are `0` with no breach, `1` with one breach or more, or a module that is off, and `2` when the check cannot run: no
+usable `harness.yaml`, a folder that is missing or invalid, or a page that cannot be read as UTF-8.
+
 ## 🧩 Overriding a template
 
 A project changes a shipped template by writing a file at the same path under `.hscaffold/overrides/`. For a page
@@ -334,6 +430,17 @@ template, the file is `.hscaffold/overrides/docs/specs/_templates/use-case.md`, 
 
 The override is shown in the preview with the reason `override`, and `hscaffold doctor` reports an override that targets
 no managed file as an orphan. Removing the override file brings the shipped template back at the next `spec init`.
+
+## 📋 Known findings of this repository
+
+`spec check` on this repository's own `docs/specs/` reports 121 findings at the time of writing, which the list holds as
+119 entries. They are listed in
+[`known-findings.yaml`](../../../../tests/module/spec/check/repository/known-findings.yaml), one entry per distinct
+finding with its page, its check and its message, and no line number, so that an edit elsewhere in a page does not break
+the list. Two findings with the same page, check and message share an entry. A line goes once its page is fixed, and a
+new page adds none, because a new page passes the check.
+`test_every_finding_of_the_repository_is_listed` fails on a finding that the list does not hold, and
+`test_the_list_is_sorted_and_holds_no_double` keeps the list sorted and free of repeats.
 
 ## ✅ Testing
 
@@ -352,6 +459,9 @@ uv run --package hscaffold pytest tests/module/spec -n 2
 - [UC-F4-02, create a page with its next free ID](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md),
   and its business rules [BR-F4-01](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
   and [BR-F4-02](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md).
-- [Roadmap](../../../../docs/specs/00-vision/roadmap/README.md): the tickets `T3.05` and `T3.06` that build this module.
+- [UC-F4-03, check the specifications](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
+  with its report [S-F4-01](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)
+  and [BR-F4-03](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md).
+- [Roadmap](../../../../docs/specs/00-vision/roadmap/README.md): the tickets `T3.05`, `T3.06` and `T3.07` that build this module.
 
 <p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, the generic engine of the harness of SimpleERP · Apache-2.0</sub></p>

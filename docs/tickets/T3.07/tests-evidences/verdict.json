@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.07",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.07/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/spec/check.py src/hscaffold/command/spec/spec.py src/hscaffold/model/spec/check/__init__.py src/hscaffold/model/spec/check/enums.py src/hscaffold/model/spec/check/finding/__init__.py src/hscaffold/model/spec/check/finding/exception/__init__.py src/hscaffold/model/spec/check/finding/exception/spec_finding_exceptions.py src/hscaffold/model/spec/check/finding/finding.py src/hscaffold/module/spec/check/__init__.py src/hscaffold/module/spec/check/base.py src/hscaffold/module/spec/check/check.py src/hscaffold/module/spec/check/document/__init__.py src/hscaffold/module/spec/check/document/document.py src/hscaffold/module/spec/check/report/__init__.py src/hscaffold/module/spec/check/report/report.py src/hscaffold/module/spec/check/structure/__init__.py src/hscaffold/module/spec/check/structure/flowchart.py src/hscaffold/module/spec/check/structure/id.py src/hscaffold/module/spec/check/structure/link.py src/hscaffold/module/spec/check/structure/navigation.py src/hscaffold/module/spec/check/structure/section.py src/hscaffold/module/spec/check/tree/__init__.py src/hscaffold/module/spec/check/tree/tree.py src/hscaffold/module/spec/exception/__init__.py src/hscaffold/module/spec/exception/spec_errors.py src/hscaffold/module/spec/flow.py src/hscaffold/module/spec/folder/folder.py src/hscaffold/module/spec/page/creation.py tests/command/spec/test_check.py tests/command/spec/test_spec.py tests/model/spec/check/finding/test_finding.py tests/model/spec/check/test_enums.py tests/module/spec/check/document/test_document.py tests/module/spec/check/helpers.py tests/module/spec/check/report/test_report.py tests/module/spec/check/repository/test_repository.py tests/module/spec/check/structure/test_flowchart.py tests/module/spec/check/structure/test_id.py tests/module/spec/check/structure/test_link.py tests/module/spec/check/structure/test_navigation.py tests/module/spec/check/structure/test_section.py tests/module/spec/check/test_base.py tests/module/spec/check/test_check.py tests/module/spec/check/test_speed.py tests/module/spec/check/tree/test_tree.py tests/module/spec/test_flow.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.07/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/spec/check.py src/hscaffold/command/spec/spec.py src/hscaffold/model/spec/check/__init__.py src/hscaffold/model/spec/check/enums.py src/hscaffold/model/spec/check/finding/__init__.py src/hscaffold/model/spec/check/finding/exception/__init__.py src/hscaffold/model/spec/check/finding/exception/spec_finding_exceptions.py src/hscaffold/model/spec/check/finding/finding.py src/hscaffold/module/spec/check/__init__.py src/hscaffold/module/spec/check/base.py src/hscaffold/module/spec/check/check.py src/hscaffold/module/spec/check/document/__init__.py src/hscaffold/module/spec/check/document/document.py src/hscaffold/module/spec/check/report/__init__.py src/hscaffold/module/spec/check/report/report.py src/hscaffold/module/spec/check/structure/__init__.py src/hscaffold/module/spec/check/structure/flowchart.py src/hscaffold/module/spec/check/structure/id.py src/hscaffold/module/spec/check/structure/link.py src/hscaffold/module/spec/check/structure/navigation.py src/hscaffold/module/spec/check/structure/section.py src/hscaffold/module/spec/check/tree/__init__.py src/hscaffold/module/spec/check/tree/tree.py src/hscaffold/module/spec/exception/__init__.py src/hscaffold/module/spec/exception/spec_errors.py src/hscaffold/module/spec/flow.py src/hscaffold/module/spec/folder/folder.py src/hscaffold/module/spec/page/creation.py tests/command/spec/test_check.py tests/command/spec/test_spec.py tests/model/spec/check/finding/test_finding.py tests/model/spec/check/test_enums.py tests/module/spec/check/document/test_document.py tests/module/spec/check/helpers.py tests/module/spec/check/report/test_report.py tests/module/spec/check/repository/test_repository.py tests/module/spec/check/structure/test_flowchart.py tests/module/spec/check/structure/test_id.py tests/module/spec/check/structure/test_link.py tests/module/spec/check/structure/test_navigation.py tests/module/spec/check/structure/test_section.py tests/module/spec/check/test_base.py tests/module/spec/check/test_check.py tests/module/spec/check/test_speed.py tests/module/spec/check/tree/test_tree.py tests/module/spec/test_flow.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.07/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.07/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-324419-fl72xksj-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.07/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.07",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.07/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.07",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.07/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

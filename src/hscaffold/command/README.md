@@ -23,8 +23,8 @@
 > built by T2.05, starts the setup wizard of the same module, and its `--config` option, built by T2.08, replays a
 > saved `harness.yaml` with no question. The sub-group `rule`, built by T3.01, writes and checks the rules of a
 > project: `rule new`, `rule enforce` and `rule check`, in [`rule/`](rule/rule.py). The sub-group `spec`, built by T3.05,
-> creates the specifications folder from its templates with `spec init`, and a page with its next free ID with `spec new`,
-> in [`spec/`](spec/spec.py). The sub-group
+> creates the specifications folder from its templates with `spec init`, a page with its next free ID with `spec new`, and
+> checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). The sub-group
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
 > [`credential/`](credential/credentials.py). Its command name and its actions are Proposed, and may change before
 > the roadmap settles them. The sub-command `hook`, built by T3.03, runs one hook of the catalogue for an AI coding
@@ -75,6 +75,7 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 | Non-interactive mode asks nothing, and a folder that holds a project is refused | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md), [BR-F1-04](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md) |
 | Create a specification page with its next free ID, or none at all when a step fails | [UC-F4-02](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md), [BR-F4-01](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md), [BR-F4-02](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md) |
 | Create the specifications folder from its templates, and refuse a folder that holds foreign files | [UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md) |
+| Check the specifications: sections, IDs, links, navigation and flowcharts, with the line of each breach, and the exit code | [UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 | Run one hook of the catalogue for an AI coding tool, or list the hooks | [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md), [UC-F7-04](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
 | Start the requirements interview from the command line | [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
 | Resume, review or revisit an interview, and report its coverage | [UC-F11-04](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md), [UC-F11-05](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md), [UC-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md), [S-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md) |
@@ -129,6 +130,8 @@ flowchart LR
     app --> spec[SpecCommand.add_to, spec group]
     spec --> specinit[SpecInitCommand.init]
     specinit --> specfolder[SpecFolder.init in module/spec/folder]
+    spec --> speccheck[SpecCheckCommand.check]
+    speccheck --> specchk[SpecCheck.check in module/spec/check]
     app --> credentials[CredentialsCommand.register, credentials group]
     credentials --> credset[CredentialsCommand.set_credential]
     credentials --> credshow[CredentialsCommand.show_credential]
@@ -221,6 +224,16 @@ flowchart LR
    - `0`: the folder is created, or there is nothing to do;
    - `1`: a module that is off, a foreign file, a template error, a drifted file left unwritten, or a failed write;
    - `2`: a missing or invalid `harness.yaml`, an invalid folder, or a usage error.
+14. **The check command.** [`SpecCheckCommand`](spec/check.py) is registered by `SpecCommand.add_to` beside `init` and
+   `new`, and takes the option `--folder` (`docs/specs` when omitted). Its method `check` calls `SpecCheck` in
+   [`module/spec/check/`](../module/spec/check/check.py) with the project roots and the folder, then `_leave()` ends the
+   command with the code it returns. It prints nothing for a clean folder, and one line per breach otherwise, as the module
+   reports them ([UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
+   [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)). Its exit
+   codes are:
+   - `0`: no breach;
+   - `1`: one breach or more, or a module that is off;
+   - `2`: no usable `harness.yaml`, a folder that is missing or invalid, or an unreadable page.
 9. **The init command.** [`InitCommand`](init/init.py) subclasses `LifecycleCommand`, takes one optional argument,
    `FOLDER` (the current folder when omitted), and the option `--config FILE`. Its method `init` builds `SetupLaunch` in
    [`module/setup/flow/launch/`](../module/setup/flow/launch/launch.py) with the folder, the file and the version, and
@@ -311,9 +324,9 @@ flowchart LR
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (16 edges), the base of
-the lifecycle commands, `HscaffoldCommand` (14), which registers the application, `RuleCommand` (10), the rule group, and
-`CredentialsCommand` (8);
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (18 edges), the base of
+the lifecycle commands, `HscaffoldCommand` (15), which registers the application, `RuleCommand` (10), the rule group, and
+`CredentialsCommand` (8), with `SpecCheckCommand` (7) beside `SpecNewCommand` (7);
 the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -340,6 +353,7 @@ src/hscaffold/command/
 ├── spec/                       # The spec group, in its own folder
 │   ├── __init__.py             # Makes the folder a package
 │   ├── spec.py                 # SpecCommand: the spec group, which registers its sub-commands on the application
+│   ├── check.py                # SpecCheckCommand: the spec check sub-command, with --folder, calling SpecCheck
 │   ├── init.py                 # SpecInitCommand: the spec init sub-command, with --folder and --yes
 │   └── new.py                  # SpecNewCommand: the spec new sub-command, with <kind>, --owner, --title, --batch and --folder
 ├── credential/                 # The credentials group, in its own folder, as commands/ holds five files
@@ -372,6 +386,8 @@ uv run hscaffold spec init
 uv run hscaffold spec init --folder docs/specs --yes
 uv run hscaffold spec new br --owner F4 --title "Retry a failed write"
 uv run hscaffold spec new --batch pages.json
+uv run hscaffold spec check
+uv run hscaffold spec check --folder docs/specs
 uv run hscaffold credentials set github
 uv run hscaffold credentials show github
 uv run hscaffold credentials remove github
@@ -405,6 +421,12 @@ with `/` separators, and exits with `0`. Its exit codes are `2` for an unknown k
 folder, a missing title, a bad batch file or an invalid folder, and `1` for a module that is off, a page that already exists, a failed write, a
 README or navigation that cannot be read or parsed, an unreadable record or a timed-out ID lock. A failed run writes no
 file and takes no ID.
+
+`spec check [--folder <path>]` checks the pages of the specifications folder, `docs/specs` when `--folder` is omitted. It
+writes no file. Each breach is one line, `FAIL  <page>  line <line>  <check>  <message>`, and a clean folder prints
+nothing in plain mode. Its exit codes are `0` with no breach, `1` with one breach or more or a module that is off, and `2`
+when the check cannot run: no usable `harness.yaml`, a folder that is missing or invalid, or a page that cannot be read as
+UTF-8.
 
 `credentials` stores the token of one tool, `github`, `gitlab`, `bitbucket` or `jira`, in the keyring of the system.
 `set` asks for the token with no echo, and the token is never an option or an argument. `show` prints it masked, with its
@@ -472,6 +494,9 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
   [BR-F3-07](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md).
 - [D2, Python with Rich and Typer](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md) and
   [D16, the names Harness-Scaffold and hscaffold](../../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md).
+- [UC-F4-03, check the specifications](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
+  with its report [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md),
+  and [module/spec/check](../module/spec/check/check.py), the checks that `spec check` calls.
 - [Repository layout](../../../docs/specs/03-technical/repository-layout.md).
 
 <p align="center"><sub>Part of <a href="../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

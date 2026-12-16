@@ -1,0 +1,23 @@
+{
+  "organization": {"urlKey": "stand-in"},
+  "viewer": {"id": "viewer-1", "name": "Stand-in Viewer", "displayName": "viewer", "email": "viewer@example.com"},
+  "team": {"id": "team-eng", "key": "ENG", "name": "Engineering"},
+  "states": [
+    {"id": "state-backlog", "name": "Backlog", "type": "backlog"},
+    {"id": "state-ready", "name": "Ready", "type": "unstarted"},
+    {"id": "state-planned", "name": "Planned", "type": "unstarted"},
+    {"id": "state-running", "name": "Running", "type": "started"},
+    {"id": "state-in-review", "name": "In review", "type": "started"},
+    {"id": "state-done", "name": "Done", "type": "completed"},
+    {"id": "state-canceled", "name": "Canceled", "type": "canceled"}
+  ],
+  "labels": [],
+  "projects": [],
+  "issues": [],
+  "users": [
+    {"id": "viewer-1", "name": "Stand-in Viewer", "displayName": "viewer", "email": "viewer@example.com", "active": true},
+    {"id": "account-a", "name": "Account A", "displayName": "account-a", "email": "account-a@example.com", "active": true},
+    {"id": "account-b", "name": "Account B", "displayName": "account-b", "email": "account-b@example.com", "active": true},
+    {"id": "user-alice", "name": "Alice Martin", "displayName": "alice", "email": "alice.martin@example.com", "active": true}
+  ]
+}

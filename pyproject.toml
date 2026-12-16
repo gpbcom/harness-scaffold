@@ -31,6 +31,7 @@ typescript = "hscaffold.pack.typescript.pack:TypeScriptPack"
 [project.entry-points."hscaffold.pm_tools"]
 none = "hscaffold.adapter.pm.none.no_tool:NoToolAdapter"
 jira = "hscaffold.adapter.pm.jira.jira:JiraAdapter"
+linear = "hscaffold.adapter.pm.linear.linear:LinearAdapter"
 
 [project.urls]
 Repository = "https://github.com/gpbcom/harness-scaffold"

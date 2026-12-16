@@ -29,7 +29,7 @@ work on a project in parallel, safely and to the team's standards:
 built with**, every day, from its specifications and roadmap to its parallel ticket runs, verification and reviews:
 61 tickets merged in its first week, with one person, on Claude Code and GitHub. Its releases and its QA fleet are not
 proven yet, and SimpleERP moves onto the engine in the last phase to prove it again. The
-[benchmark](../../BENCHMARK.md) gives the evidence and its limits ([D26](../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md),
+project's benchmark gives the evidence and its limits ([D26](../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md),
 [D31](../06-decisions/distribution/d31-repository-description-and-topics.md)).
 
 The engine holds the logic once, tested once. Each project holds only the thin files generated for it: the agents,
@@ -85,7 +85,7 @@ What it adds is the method around the agents: specifications first, enforced rul
 approval of plans and code, and black-box QA.
 
 How it compares with the other spec-driven and agent-orchestration tools (BMAD Method, GitHub Spec Kit and others), and
-when to use which, is in the [benchmark](../../BENCHMARK.md).
+when to use which, is in the project's benchmark.
 
 ## V2
 

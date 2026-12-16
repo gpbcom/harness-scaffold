@@ -10,17 +10,18 @@
 </p>
 
 <p align="center">
-  <b>The models of the specification templates</b>: one <b>template entry</b> of a <b>templates.yaml</b>, with its
+  <b>The models of the specification templates and checks</b>: one <b>template entry</b> of a <b>templates.yaml</b>, with its
   <b>kind</b> of page, and a <b>Pydantic model</b> that <b>refuses</b> a bad field and says <b>which field</b> is wrong and
-  <b>what it must be</b>.
+  <b>what it must be</b>, and the <b>finding</b> of a check, one breach with its page and its line.
 </p>
 
 > [!NOTE]
 > **Status:** T3.05 writes the model `SpecTemplate`, the enum `SpecTemplateKind` and its exceptions, under
 > [`template/`](template/). T3.06 writes the models of the page creation: `SpecKind` with its enum `SpecOwnerKind`, under
 > [`kind/`](kind/), `SpecId`, under [`id/`](id/), and `SpecPageRequest`, under [`page/`](page/), each with its exceptions.
-> The reading of `templates.yaml` and of `kinds.yaml`, and the writing of the pages, are in the module
-> [`module/spec/`](../../../module/spec/README.md). The roadmap is in [the roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
+> T3.07 writes the models of the checks: `SpecFinding` and the enum `SpecCheckName`, under [`check/`](check/), each with its
+> exceptions. The reading of `templates.yaml` and of `kinds.yaml`, the writing of the pages and the checks themselves are in
+> the module [`module/spec/`](../../../module/spec/README.md). The roadmap is in [the roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -34,8 +35,8 @@
 
 ## 🔭 Overview
 
-Harness-Scaffold ships templates for the pages of its specifications, and a project may override them. This folder holds
-the models that describe them, one entity per folder, as the
+Harness-Scaffold ships templates for the pages of its specifications, and a project may override them. The checks of the
+specifications report what is wrong in them. This folder holds the models that describe both, one entity per folder, as the
 [one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md) rule asks:
 
 | Folder | Entity | Holds |
@@ -44,10 +45,12 @@ the models that describe them, one entity per folder, as the
 | [`kind/`](kind/) | `SpecKind` | One kind of page of `kinds.yaml`: its code, its ID prefix, its template, its icon, its section and folder, and the kind of its owner |
 | [`id/`](id/) | `SpecId` | One ID of a page, such as `BR-F4-07` or `D25`: its prefix, its owner, its number and its width |
 | [`page/`](page/) | `SpecPageRequest` | One page asked for by `spec new`: its kind, its owner and its title |
+| [`check/`](check/) | `SpecFinding` | One breach found by `spec check`: the page, the line, the check and the message |
 
 The enum of the template folder, `SpecTemplateKind`, is in [`template/enums.py`](template/enums.py), the enum of the kind
-folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), and the exceptions of each folder are in its
-`exception/` folder. The models deliver the following specifications:
+folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), the enum of the check folder, `SpecCheckName`, is in
+[`check/enums.py`](check/enums.py), and the exceptions of each folder are in its `exception/` folder. The models deliver
+the following specifications:
 
 | Delivers | Specification |
 | --- | --- |
@@ -59,6 +62,8 @@ folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), and the excepti
 | One page per item, with its ID | [BR-F4-01](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md) |
 | The ID of a page, the data of a specification ID | [E-F4-02](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md) |
 | The page of a specification, the data it holds | [E-F4-01](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-01-specification-page.md) |
+| Check the specifications, and report each breach with its page and its line | [UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) |
+| The report of the check: one line per breach, and the exit code | [S-F4-01](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 
 ## 💼 Business logic
 
@@ -80,6 +85,9 @@ folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), and the excepti
   ([BR-F4-02](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)).
 - **A page request holds one title on one line.** A request names the kind, the owner and the title of one page. A title
   that holds a line break is refused, so that the title fits the first line of the page and of its index row.
+- **A finding names one check and one place.** A finding names the check that found it, one of five names, and the page and
+  the line it is about. The page is a relative path with forward slashes that stays inside the specifications folder, and
+  the message is one non-empty line, so that a report prints each breach on one line.
 
 ## ⚙️ How it works
 
@@ -128,7 +136,7 @@ flowchart LR
     kind --> ksec{prefix, template, icon, section are valid?}
     kind --> kown{folder agrees with the owner kind?}
     req[spec new arguments] --> request[SpecPageRequest]
-    request --> rkind{kind is text, lower-cased}
+    request --> rkind{kind is text, lower-cased?}
     request --> rtitle{title is one line?}
     id[prefix, owner, number] --> sid[SpecId]
     sid --> text[The text: BR-F4-07, or D25 with no owner]
@@ -138,7 +146,7 @@ flowchart LR
    `template`, `icon`, `section`, `folder`, `owner` and `digits`. `code` is a lower-case word, `prefix` an upper-case word,
    and `template` a kebab-case id. `digits` is between `1` and `4`. A `folder` is refused when the owner is `none` and
    required otherwise, which `validate_owner_folder` checks across the fields. The kind of owner is a
-   [`SpecOwnerKind`](kind/enums.py): `functional`, `technical` or `none`. Each refusal raises an `SESpecKindInvalid...`
+   [`SpecOwnerKind`](kind/enums.py): `functional`, `technical` or `none`. Each refusal raises an `SESpecKind...`
    exception that names the field.
 2. **The ID is built.** [`SpecId`](id/id.py) holds a prefix, an optional owner, a number of at least `1` and a `digits`
    width. Its `text` joins the parts with dashes, and an ID with no owner has none, as `D25`. Its `slug` is the text in
@@ -150,15 +158,45 @@ flowchart LR
 The models do not check the owner against the catalogue: [`module/spec/`](../../../module/spec/README.md) does, because it
 knows the folders on disk.
 
+### The finding of a check
+
+```mermaid
+flowchart LR
+    check[A structural check] --> finding[SpecFinding]
+    finding --> page{page is a relative path with /?}
+    finding --> line{line is an integer of at least 1?}
+    finding --> name{check is one of the five names?}
+    finding --> text{message is one line?}
+    page -- no --> err[SE exception naming the field]
+    line -- no --> err
+    name -- no --> err
+    text -- no --> err
+    page -- yes --> ok[Frozen SpecFinding]
+    line -- yes --> ok
+    name -- yes --> ok
+    text -- yes --> ok
+```
+
+1. **The finding is read.** [`SpecFinding`](check/finding/finding.py) takes `page`, `line`, `check` and `message`, and its
+   model is frozen and forbids extra keys. Its `page` is a relative path below the specifications folder, with forward
+   slashes, and it is refused when it is empty, absolute, holds a drive letter, a backslash or an empty, `.` or `..` segment,
+   with `SESpecFindingInvalidPage`.
+2. **The line is checked.** `line` is an integer of at least `LINE_MIN`, which is `1`. A boolean is refused, because Python
+   reads it as an integer, with `SESpecFindingInvalidLine`.
+3. **The check is checked.** `check` is a [`SpecCheckName`](check/enums.py) or its value: `sections`, `ids`, `links`,
+   `navigation` or `flowcharts`. Any other value raises `SESpecFindingInvalidCheck`, which lists the allowed values.
+4. **The message is checked.** `message` is stripped and refused when it is empty or holds a line break, with
+   `SESpecFindingInvalidMessage`.
+
 ## 🕸️ Code graph
 
 ![graphify graph of specs](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecKind` (16 edges),
-`SEInvalidSpecKindException` (11), `SpecTemplate` (11) and `SpecId` (10); the
-[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecKind` (15 edges),
+`SEInvalidSpecKindException` (11), `SpecTemplate` (11), `SpecId` (10) and `SpecFinding` (8), the finding of a check, and
+`SpecCheckName` (6); the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/spec
@@ -169,13 +207,22 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/spec
 ```text
 spec/
 ├── __init__.py                          # The package of the specification models
-└── template/
-    ├── __init__.py                      # The package of the template model
-    ├── enums.py                         # SpecTemplateKind: page or readme
-    ├── template.py                      # SpecTemplate: one entry of templates.yaml
-    └── exception/
-        ├── __init__.py                  # Re-exports the exceptions, sorted
-        └── spec_template_exceptions.py  # The base exception and one per field
+├── check/
+│   ├── __init__.py                      # The package of the check models
+│   ├── enums.py                         # SpecCheckName: sections, ids, links, navigation or flowcharts
+│   └── finding/
+│       ├── __init__.py                  # The package of the finding model
+│       ├── finding.py                   # SpecFinding: one breach, with its page, its line, its check and its message
+│       └── exception/
+│           ├── __init__.py              # Re-exports the exceptions, sorted
+│           └── spec_finding_exceptions.py  # The base exception and one per field
+├── template/
+│   ├── __init__.py                      # The package of the template model
+│   ├── enums.py                         # SpecTemplateKind: page or readme
+│   ├── template.py                      # SpecTemplate: one entry of templates.yaml
+│   └── exception/
+│       ├── __init__.py                  # Re-exports the exceptions, sorted
+│       └── spec_template_exceptions.py  # The base exception and one per field
 ├── kind/
 │   ├── __init__.py                      # The package of the kind model
 │   ├── enums.py                         # SpecOwnerKind: functional, technical or none
@@ -206,6 +253,7 @@ uv run pytest tests/model/spec -n 2
 ## 📖 Related documentation
 
 - [UC-F4-02, create a page with its next free ID](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md), and [E-F4-02, the specification ID](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
+- [UC-F4-03, check the specifications](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), and its report [S-F4-01](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)
 - [I-T07-01, the template and override layout](../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)
 - [D25, the specification templates adapted to a developer tool](../../../../docs/specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)
 - [BR-F4-07, every use case and every flow has its flowchart](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)

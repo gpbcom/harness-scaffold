@@ -8,6 +8,7 @@ from typing import ClassVar, Optional
 import typer
 
 # First-party imports
+from hscaffold.command.spec.check import SpecCheckCommand
 from hscaffold.command.spec.init import SpecInitCommand
 from hscaffold.command.spec.new import SpecNewCommand
 from hscaffold.terminal.package_version import PackageVersion
@@ -24,7 +25,7 @@ class SpecCommand:
     """
 
     NAME: ClassVar[str] = "spec"
-    HELP: ClassVar[str] = "Create the specifications folder and its pages."
+    HELP: ClassVar[str] = "Create and check the specifications folder and its pages."
 
     def __init__(self, version: Optional[PackageVersion] = None, logger: Optional[Logger] = None) -> None:
         """Create the command.
@@ -49,5 +50,6 @@ class SpecCommand:
         group = typer.Typer(name=self.NAME, help=self.HELP, no_args_is_help=True)
         SpecInitCommand(version=self.version).register(group)
         SpecNewCommand().register(group)
+        SpecCheckCommand().register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)

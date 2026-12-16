@@ -1,0 +1,361 @@
+# The findings of `hscaffold spec check` on this repository's own docs/specs/, known on the day the check was first run.
+# A line goes once its page is fixed. No line is added for a new page: a new page passes the check.
+# The line number is left out, so that an edit elsewhere in a page does not break the test.
+findings:
+- page: "00-vision/glossary.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/01-p0-foundations.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/03-p2-language-packs-and-init.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/04-p3-rules-and-specifications.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/08-p7-project-adoption.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/09-p8-qa-persona-fleet.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/10-p9-distribution-and-documentation.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/11-p10-simpleerp-on-harness-scaffold.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/README.md"
+  check: navigation
+  message: "parallel-plan.md is not in the Contents."
+- page: "00-vision/roadmap/phases/parallel-plan.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "00-vision/roadmap/phases/parallel-plan.md"
+  check: navigation
+  message: "No breadcrumb. Start the page with the links from the home page down to its folder."
+- page: "00-vision/roadmap/phases/parallel-plan.md"
+  check: navigation
+  message: "No footer. End the page with a rule and a line that holds the up link."
+- page: "00-vision/roadmap/phases/parallel-plan.md"
+  check: navigation
+  message: "No status line. Write \"**Status:**\" below the title."
+- page: "02-functional/f11-requirements-interview/question-catalogue.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D120 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D121 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D122 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D123 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D124 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D146 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D147 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D148 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D189 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D240 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D241 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D373 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D375 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D376 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D377 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D388 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D405 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D406 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D407 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D408 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D409 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D410 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D411 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D412 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D413 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D414 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D415 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D416 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D417 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D419 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D420 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D421 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D422 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D423 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D424 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D425 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D426 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D438 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D440 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D443 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D444 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D446 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D447 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D450 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D451 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D483 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D484 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D485 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D486 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D487 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D488 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D489 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D490 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D491 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D492 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D493 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D494 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D495 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D496 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D497 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D498 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D500 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D501 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D502 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D516 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D53 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D55 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D569 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D573 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D574 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D576 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D577 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D578 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D579 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D580 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "D581 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T02-07 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T09-08 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-08 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-09 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-10 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-11 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-12 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-13 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-14 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-15 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-16 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-17 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-18 resolves to no page."
+- page: "02-functional/f11-requirements-interview/technical-coverage.md"
+  check: ids
+  message: "REQ-T12-19 resolves to no page."
+- page: "03-technical/repository-layout.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "05-non-functional/accessibility.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "05-non-functional/licences-of-dependencies.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "05-non-functional/maintainability.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "05-non-functional/performance.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "05-non-functional/platforms.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "05-non-functional/privacy.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "05-non-functional/reliability-and-repeatability.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "05-non-functional/security.md"
+  check: ids
+  message: "No ID in the file name. Start it with the ID of the page."
+- page: "06-decisions/product/d14-qa-fleet-module-built-with-it.md"
+  check: ids
+  message: "Q0 resolves to no page."

@@ -10,7 +10,7 @@ Do the first-release adapters of [D7](../06-decisions/product/d7-ai-coding-tools
 
 ## Why it matters
 
-The research for the [benchmark](../../BENCHMARK.md) (2026-12-03) found that Google announced Antigravity CLI on 2026-05-19 and ended Gemini CLI's consumer service on 2026-06-18, Gemini CLI staying for enterprise Code Assist and paid API keys, and that Cursor's documentation now reads "Cursor is now Grok Build". D7 was decided on names that have moved since: an adapter built for the old tool could serve fewer teams than planned.
+The research for the project's benchmark (2026-12-03) found that Google announced Antigravity CLI on 2026-05-19 and ended Gemini CLI's consumer service on 2026-06-18, Gemini CLI staying for enterprise Code Assist and paid API keys, and that Cursor's documentation now reads "Cursor is now Grok Build". D7 was decided on names that have moved since: an adapter built for the old tool could serve fewer teams than planned.
 
 ## Options
 

@@ -11,7 +11,6 @@ from pydantic import ValidationError
 
 # First-party imports
 from hscaffold.exception.enums import ExitCode
-from hscaffold.model.config.ai.tool.enums import AiToolScope
 from hscaffold.model.config.harness.config.config import HarnessConfig
 from hscaffold.model.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.spec.id.id import SpecId
@@ -19,16 +18,14 @@ from hscaffold.model.spec.kind.enums import SpecOwnerKind
 from hscaffold.model.spec.kind.kind import SpecKind
 from hscaffold.model.spec.page.exception import SEInvalidSpecPageRequestException
 from hscaffold.model.spec.page.request import SpecPageRequest
-from hscaffold.module.lifecycle.lifecycle import LifecycleFlow
 from hscaffold.module.spec.exception import (
     SESpecContentsUnparsable,
-    SESpecFolderInvalid,
-    SESpecModuleOff,
     SESpecOwnerFolderMissing,
     SESpecOwnerInvalid,
     SESpecPageRequestInvalid,
     SESpecPageUnwritable,
 )
+from hscaffold.module.spec.flow import SpecFlow
 from hscaffold.module.spec.id.allocator import SpecIdAllocator
 from hscaffold.module.spec.id.lock import IdAllocationLock
 from hscaffold.module.spec.id.record import RetiredIdRecord
@@ -42,17 +39,13 @@ from hscaffold.module.spec.page.transaction import SpecWriteTransaction
 from hscaffold.terminal.console.console import TerminalConsole
 
 
-class SpecPageCreation(LifecycleFlow):
+class SpecPageCreation(SpecFlow):
     """The creation of specification pages with their next free ID, the flow behind ``hscaffold spec new``.
 
     Attributes:
         COMMAND (ClassVar[str]): The name of the command.
-        DEFAULT_FOLDER (ClassVar[str]): The folder of the specifications, relative to the project root.
-        MODULE_KEY (ClassVar[str]): The key of ``harness.yaml`` that switches the module on.
         README (ClassVar[str]): The name of the README of a folder.
         OWNER_PATTERN (ClassVar[str]): The pattern of an owner, a capability or a technical capability.
-        root (Path): The project root.
-        folder (str): The specifications folder relative to the root, with ``/`` separators.
         lock_timeout_s (Optional[float]): The time to wait for the ID lock, its default when ``None``.
         catalog(SpecKindCatalog): The kinds of page.
         logger (Logger): Logger instance.
@@ -65,8 +58,6 @@ class SpecPageCreation(LifecycleFlow):
     """
 
     COMMAND: ClassVar[str] = "spec new"
-    DEFAULT_FOLDER: ClassVar[str] = "docs/specs"
-    MODULE_KEY: ClassVar[str] = "modules.specs"
     README: ClassVar[str] = "README.md"
     OWNER_PATTERN: ClassVar[str] = r"^(F[1-9][0-9]*|T[0-9]{2})$"
 
@@ -89,47 +80,14 @@ class SpecPageCreation(LifecycleFlow):
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
-        super().__init__(roots, AiToolScope.PROJECT, console)
+        super().__init__(roots, folder, console)
         self.logger = logger if logger else getLogger(__name__)
-        self.root = roots.project
-        self.folder = folder if folder is not None else self.DEFAULT_FOLDER
         self.lock_timeout_s = lock_timeout_s
         self.catalog = catalog if catalog else SpecKindCatalog()
 
     ############################
     # Internal Helpers Methods #
     ############################
-
-    def _normalised_folder(self, folder: str) -> str:
-        """Read the folder the person gave and refuse one outside the project.
-
-        Args:
-            folder (str): The folder as given.
-
-        Returns:
-            str: The folder with ``/`` separators and no trailing ``/``.
-
-        Raises:
-            SESpecFolderInvalid: When the folder is empty, absolute or holds a ``.`` or ``..`` segment.
-        """
-        text = folder.replace("\\", "/")
-        if text.endswith("/"):
-            text = text.rstrip("/") or "/"
-        segments = text.split("/")
-        if (
-            not text.strip()
-            or text.startswith("/")
-            or re.match(r"^[A-Za-z]:", text)
-            or "." in segments
-            or ".." in segments
-        ):
-            self.logger.error("The specifications folder %r is not usable.", folder)
-            raise SESpecFolderInvalid(
-                f"Invalid folder: {folder!r}.",
-                "Give a folder below the project root, such as docs/specs.",
-            )
-        self.logger.debug("Using the specifications folder %s.", text)
-        return text
 
     def _owner_problem(self, kind: SpecKind, owner: Optional[str]) -> Optional[str]:
         """Find what is wrong with an owner.
@@ -366,13 +324,7 @@ class SpecPageCreation(LifecycleFlow):
             SESpecIdRecordUnreadable: When the record cannot be read.
             SESpecPageUnwritable: When a page exists or a file cannot be written.
         """
-        config = self._load_config()
-        if not config.modules.specs:
-            self.logger.error("The module %s is off.", self.MODULE_KEY)
-            raise SESpecModuleOff(
-                f"The module {self.MODULE_KEY} is false in {self.CONFIG_FILE}.",
-                f"Set {self.MODULE_KEY} to true in {self.CONFIG_FILE}.",
-            )
+        config = self._spec_config()
         self.folder = self._normalised_folder(self.folder)
         planned: List[Tuple[SpecPageRequest, SpecKind, Path]] = []
         for request in requests:

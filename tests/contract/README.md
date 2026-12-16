@@ -242,6 +242,11 @@ flowchart LR
     sc_adapter -->|calls over HTTP| sc_stand
     sc_contract[PmAdapterContract] -->|checks| sc_adapter
     sc_suite -->|scripted failures, forbidden moves, refused objectives| sc_stand
+    nt_suite[TestNotionContract, TestNotionBoard, TestNotionFailures and TestNotionRegistration] --> nt_conftest[notion/conftest.py]
+    nt_conftest -->|starts| nt_stand[NotionStandIn]
+    nt_stand -->|answers recorded JSON from recording/| nt_adapter[NotionAdapter]
+    nt_conftest -->|builds on the stand-in URL| nt_adapter
+    nt_adapter -->|checked by| pm_contract
 ```
 
 1. **The adapters under test are collected.** `pytest_generate_tests` in
@@ -365,6 +370,17 @@ flowchart LR
     project-management checks on it, and [`test_board.py`](pm/shortcut/test_board.py), [`test_move.py`](pm/shortcut/test_move.py),
     [`test_assignee.py`](pm/shortcut/test_assignee.py) and [`test_token.py`](pm/shortcut/test_token.py) check the board items,
     the moves, the assignees and the token, with the refusals and the rate limits of the stand-in.
+24. **The Notion adapter runs against a local stand-in.** [`notion/conftest.py`](pm/notion/conftest.py) starts
+    `NotionStandIn`, a local server that answers Notion's recorded JSON from [`recording/`](pm/notion/recording/),
+    and gives the adapter a token from the environment. [`test_contract.py`](pm/notion/test_contract.py) runs the
+    project-management checks of `PmAdapterContract` on `NotionAdapter`, and [`test_board.py`](pm/notion/test_board.py),
+    [`test_failures.py`](pm/notion/test_failures.py) and [`test_registration.py`](pm/notion/test_registration.py)
+    add the board, failure and registration tests. The stand-in also serves a workflow that forbids a move, and a
+    database that lacks the relation properties, so that both refusals are tested. Nothing leaves the machine and no
+    real token is needed, so the folder runs on Windows, macOS and Linux, as the platform rule
+    [NFR-PLAT-01](../../docs/specs/05-non-functional/platforms.md) requires. The adapter is specified by
+    [I-T04-01](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
+    and [REQ-T04-10](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md).
 ### The headless suite
 
 [`ai/headless/`](ai/headless/) runs each AI coding tool adapter through an `AgentRun`, built by
@@ -442,7 +458,8 @@ registered under the `hscaffold.pm_tools` group of its package's entry points. T
 
 A first-party Git host or project-management adapter that calls a real service runs the contract against its own
 recording instead, in the test folder that mirrors its package: `hscaffold.adapter.pm.jira.adapter` runs in
-`pm/jira/`, and `hscaffold.adapter.pm.github.project.adapter` in `pm/github/project/`. That folder's `conftest.py`
+`pm/jira/`, `hscaffold.adapter.pm.github.project.adapter` in `pm/github/project/`, and
+`hscaffold.adapter.pm.notion.notion` in `pm/notion/`. That folder's `conftest.py`
 builds the adapter on its recording, and its tests call the checks of the contract. `AdapterSuite` of
 [`suite.py`](suite.py) finds that `conftest.py`, and the generic `conftest.py` then leaves the adapter out, so that it
 never builds it without its recording and never reaches the real service. An adapter of another package, or one with
@@ -553,6 +570,14 @@ tests/contract/
 │   │   │   └── workspace.py      # ShortcutWorkspace: the stories, epics, objectives and labels in memory
 │   │   └── recording/            # Shortcut's recorded workspace
 │   │       └── workspace.json    # The recorded workspace the stand-in answers from
+│   ├── notion/                   # The Notion adapter, run against a local stand-in server
+│   │   ├── conftest.py           # Starts NotionStandIn and builds NotionAdapter on it, with a token from the environment
+│   │   ├── test_contract.py      # TestNotionContract: runs the project-management checks on NotionAdapter
+│   │   ├── test_board.py         # TestNotionBoard: the board, its items and their links
+│   │   ├── test_failures.py      # TestNotionFailures: the forbidden move and the missing relation properties
+│   │   ├── test_registration.py  # TestNotionRegistration: the entry-point registration
+│   │   ├── recording/            # Notion's recorded JSON answers, one file per response
+│   │   └── server/               # NotionStandIn and its request handler
 │   └── jira/                     # The Jira adapter, run against its recorded Jira Cloud stand-in
 │       ├── conftest.py           # Builds JiraAdapter on the stand-in, with the credential and the configuration of one project
 │       ├── test_contract.py      # TestJiraContract: runs the project-management checks on JiraAdapter

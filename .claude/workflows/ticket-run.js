@@ -499,7 +499,11 @@ function holdUnowned(stuck, label) {
 // P0 stopped five times so, T0.06 and T0.07 on the README of a parent folder. A file another task owns, or another open
 // ticket holds, is refused and still stops the run; so does a file given once that blocks the same task again. A
 // derived file (a container's graph) blocks nothing: integrate redraws it. Returns the blockers that still stop the run.
+// TKT-29, L-92: adopt gives a README with its folder's graph files and checks the plan right after. A problem the plan
+// did not have before stops nothing now, but the push run's gate would refuse it after the person's review: it is noted
+// and handed back with the result, so that the plan is fixed before the push. T2.13 and T5.16 stopped at that gate.
 const given = new Set()
+const planProblems = []
 async function adoptUnowned(stuck, label) {
   const kept = stuck.filter(u => given.has(`${u.task}\n${u.file}`))
   const byTask = {}
@@ -519,6 +523,10 @@ async function adoptUnowned(stuck, label) {
     if (!printed || !Array.isArray(printed.adopted)) { kept.push(...byTask[id]); return }
     const refused = new Set((printed.refused || []).map(r => r.file))
     const derived = new Set(printed.derived || [])
+    for (const p of printed.problems || []) {
+      planProblems.push(p)
+      note(`${label}: PLAN.md fails check_plan.py since ${id} was given its files: ${p}`, 'ticket_tree.py', '⚠️')
+    }
     for (const a of printed.adopted) {
       const t = tasks.find(x => x.id === a.task)
       if (t && !t.files.includes(a.file)) t.files.push(a.file)
@@ -1359,9 +1367,13 @@ return {
   decisions: decisions.length,
   awaitingReview,
   ...(planChange ? { blockedBy: planChange.blockedBy, stopped: planChange.stopped } : {}),
+  ...(planProblems.length ? { planProblems } : {}),
   next: planChange ? planChange.next
     : awaitingReview
-    ? `Review the code before anything is committed or pushed (TKT-18): it is uncommitted in ${HOME} on ${BRANCH} ` +
+    ? (planProblems.length
+      ? `First fix ${PLAN_FILE}, which the push run's gate would refuse (check_plan.py): ${planProblems.join(' / ')} The person approves the change (TKT-11). `
+      : '') +
+      `Review the code before anything is committed or pushed (TKT-18): it is uncommitted in ${HOME} on ${BRANCH} ` +
       `(python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID} shows only this ticket's files; VS Code's Source Control shows every running ticket), explained file by file in ` +
       `${HOME}/docs/tickets/${ID}/EXPLAIN.md. When it suits you, change "${PUSH_AWAITING}" to "${PUSH_APPROVED}" in ` +
       `${HOME}/docs/tickets/${ID}/PLAN.md and run /ticket-run ${ID}: it checks the code again, then commits and pushes it with its pull request.`

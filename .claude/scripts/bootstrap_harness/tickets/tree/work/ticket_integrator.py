@@ -9,11 +9,13 @@ from typing import Dict, List, Optional, Tuple
 # First-party imports
 from bootstrap_harness.layout.derived_files import DerivedFiles
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.plans.plan_checker import PlanChecker
 from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
 from bootstrap_harness.tickets.tree.models.scope_verdict import ScopeVerdict
 from bootstrap_harness.tickets.tree.scope.plan_additions import PlanAdditions
+from bootstrap_harness.tickets.tree.scope.readme_graphs import ReadmeGraphs
 from bootstrap_harness.tickets.tree.scope.task_scope import TaskScope
 from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
@@ -31,6 +33,8 @@ class TicketIntegrator:
         derived (DerivedFiles): The files that belong to no ticket, redrawn after the hand-offs.
         scope (TaskScope): Judges the files of a hand-off that its task does not list.
         additions (PlanAdditions): Records the paths added to a task in ``PLAN.md`` and in 📝 Events.
+        graphs (ReadmeGraphs): Finds the graph files that go with a README given to a task.
+        checker (PlanChecker): Checks the plan before and after files are given to a task, as ``check_plan.py`` does.
         logger (Logger): Logger instance.
 
     Notes:
@@ -97,6 +101,8 @@ class TicketIntegrator:
         self.derived = derived if derived else DerivedFiles()
         self.scope = scope if scope else TaskScope(self.git, self.states)
         self.additions = additions if additions else PlanAdditions(self.states)
+        self.graphs = ReadmeGraphs(self.derived)
+        self.checker = PlanChecker()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -390,21 +396,36 @@ class TicketIntegrator:
 
         Returns:
             JsonTypes.Object: ``adopted`` (each file given, with its ``task``), ``refused`` (each file another task
-                or ticket holds, with its ``owner`` and ``reason``) and ``derived`` (the derived files, which block
-                nothing: ``integrate`` redraws them).
+                or ticket holds, with its ``owner`` and ``reason``), ``derived`` (the derived files, which block
+                nothing: ``integrate`` redraws them) and ``problems`` (what ``check_plan.py`` says of the plan now and
+                did not say before: the push run's gate would stop on it).
 
         Notes:
             - A file the task already lists is in none of them: it was the task's already.
             - Run again, it gives nothing twice (TKT-23).
+            - **A README is given with its folder's graph files, or not at all** (TKT-29, L-92).
         """
         names = sorted({name.strip().removeprefix("./") for name in paths if name.strip()})
         containers = self.derived.container_folders(top)
         derived = [name for name in names if self.derived.is_derived(name, containers)]
-        verdict = self.scope.adopt(top, ticket, task, [name for name in names if name not in derived])
+        asked = [name for name in names if name not in derived]
+        graphs = self.graphs.graphs_of(top, asked)
+        wanted = [*asked, *(name for files in graphs.values() for name in files)]
+        verdict = self.graphs.together(self.scope.adopt(top, ticket, task, wanted), graphs, asked)
+        plan = top / self.states.ticket_folder(ticket) / "PLAN.md"
+        before = self.checker.check_plan(plan, 1)
         adopted = self.additions.record(top, ticket, verdict.added, PlanAdditions.ADOPTED)
+        problems = [problem for problem in self.checker.check_plan(plan, 1) if problem not in before]
+        for problem in problems:
+            self.logger.warning("The plan of %s has a new problem after the adoption: %s", ticket, problem)
         refused: List[JsonTypes.Value] = [
             {"file": name, "owner": owner, "reason": verdict.reasons.get(name, "")}
             for name, owner in sorted(verdict.refused.items())
         ]
         self.logger.info("Gave %d files to %s of %s, %d refused.", len(adopted), task, ticket, len(refused))
-        return {"adopted": [dict(entry) for entry in adopted], "refused": refused, "derived": list(derived)}
+        return {
+            "adopted": [dict(entry) for entry in adopted],
+            "refused": refused,
+            "derived": list(derived),
+            "problems": list(problems),
+        }

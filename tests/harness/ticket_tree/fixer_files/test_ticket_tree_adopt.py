@@ -22,6 +22,7 @@ from tests.harness.ticket_tree.fixer_files.helpers import (
 from tests.harness.ticket_tree.helpers import OTHER, TICKET_FOLDER, git, run, run_json
 
 README = "backend/svc/README.md"
+GRAPH = ["backend/svc/.graphify/GRAPH_REPORT.md", "backend/svc/.graphify/graph.svg"]
 
 
 def readme_repo(tmp_path: Path) -> Path:
@@ -47,7 +48,7 @@ class TestTicketTreeAdopt:
     def test_a_file_no_task_owns_is_given_to_the_task_in_the_plan_with_an_event(self, tmp_path: Path) -> None:
         main = readme_repo(tmp_path)
         result = adopt(main, "K02", README)
-        assert result["adopted"] == [{"task": "K02", "file": README}]
+        assert result["adopted"] == [{"task": "K02", "file": name} for name in [*GRAPH, README]]
         assert result["refused"] == []
         assert README in plan_files(main, "K02")
         progress = (main / TICKET_FOLDER / "PROGRESS.md").read_text(encoding="utf-8")
@@ -80,7 +81,8 @@ class TestTicketTreeAdopt:
 
     def test_a_fix_task_of_several_tasks_gives_the_file_to_the_first(self, tmp_path: Path) -> None:
         main = readme_repo(tmp_path)
-        assert adopt(main, "FIX-K01+K02", README)["adopted"] == [{"task": "K01", "file": README}]
+        adopted = adopt(main, "FIX-K01+K02", README)["adopted"]
+        assert adopted == [{"task": "K01", "file": name} for name in [*GRAPH, README]]
 
     def test_a_ticket_with_no_plan_gives_nothing(self, tmp_path: Path) -> None:
         main = readme_repo(tmp_path)

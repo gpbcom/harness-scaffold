@@ -131,7 +131,7 @@ The fields, their values and their defaults:
 | `git` | `automerge-label` | A non-empty label with no comma, the label that asks for a merge once the checks pass | none |
 | `project-management` | `tool` | One of `github-projects`, `jira`, `gitlab`, `linear`, `notion`, `shortcut`, `trello`, `none` | none, required |
 | `project-management` | `site` | An `http` or `https` address with no space | none |
-| `project-management` | `project` | The name of the project in the tool, with no space at its ends | none |
+| `project-management` | `project` | The name of the project in the tool, with no space at its ends. For `notion`, the database the integration is shared with (Proposed, [REQ-T04-10](../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)) | none |
 | `languages` item | `id`, `toolchain` | A bare pack id, or a mapping with `id` and an optional `toolchain`, a non-empty name the pack declares ([D39](../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | none, `toolchain` defaults to the pack's first |
 | `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor`, and `antigravity` (Antigravity CLI, Proposed until [Q14](../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered, see [REQ-T05-08](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)) | none, required |
 | `ai-tools` item | `scope` | `project` (in the project) or `global` (in the user's home), as [E-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) sets them | none, required |

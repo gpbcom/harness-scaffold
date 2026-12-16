@@ -1,0 +1,6 @@
+{
+  "object": "error",
+  "status": 400,
+  "code": "validation_error",
+  "message": "The status change is refused: the workflow does not allow this move."
+}

@@ -52,6 +52,7 @@ It delivers:
 | The adapters are found through the registry | [REQ-T01-05](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) |
 | The adapter interface | [I-T04-01](../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md) |
 | The registry of packs and adapters | [I-T01-03](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) |
+| The Notion adapter, one database | [REQ-T04-10](../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md) |
 
 It applies [D6](../../../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md) (the
 project-management tools of the first release) and [D44](../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
@@ -126,6 +127,7 @@ The steps, in the order they run:
 | GitHub Projects | `github-projects` | [`github/project/`](github/project/README.md) | Comes with `T4.09` |
 | Jira | `jira` | [`jira/`](jira/README.md) | Built by `T4.10`: Jira Cloud, tested on a recorded stand-in |
 | GitLab | `gitlab` | [`gitlab/`](gitlab/README.md) | Comes with `T4.11` |
+| Notion | `notion` | [`notion/`](notion/README.md) | Built by `T4.14`: one database, read and written through its API |
 
 The three first-release tools are the ones of [D6](../../../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md).
 
@@ -135,8 +137,8 @@ The three first-release tools are the ones of [D6](../../../../docs/specs/06-dec
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are ``ProjectToolAdapter`` (30
-edges), ``NoToolAdapter`` (25 edges) and ``PmToolLookup`` (5 edges); the [graph report](.graphify/GRAPH_REPORT.md) lists
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are ``NotionAdapter`` (46
+edges), ``ProjectToolAdapter`` (31 edges), ``NotionPage`` (26 edges) and ``NoToolAdapter`` (25 edges); the [graph report](.graphify/GRAPH_REPORT.md) lists
 its communities.
 
 ```bash
@@ -151,6 +153,7 @@ pm/
 ├── project_tool.py             # ProjectToolAdapter: the interface of the 21 operations and the shared logic
 ├── tool_lookup.py              # PmToolLookup: the adapter of project-management.tool, found in the registry
 ├── none/                       # The "no tool" adapter, entry point none
+├── notion/                     # The Notion adapter, entry point notion
 ├── github/
 │   └── project/                # GitHub Projects adapter (T4.09)
 ├── jira/                       # Jira adapter (T4.10), its README in jira/

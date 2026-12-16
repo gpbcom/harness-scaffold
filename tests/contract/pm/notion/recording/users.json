@@ -1,0 +1,45 @@
+{
+  "object": "list",
+  "results": [
+    {
+      "object": "user",
+      "id": "account-a",
+      "type": "person",
+      "name": "Account A",
+      "person": {
+        "email": "a@example.com"
+      }
+    },
+    {
+      "object": "user",
+      "id": "account-b",
+      "type": "person",
+      "name": "Account B",
+      "person": {
+        "email": "b@example.com"
+      }
+    },
+    {
+      "object": "user",
+      "id": "c-person-id",
+      "type": "person",
+      "name": "Carol",
+      "person": {
+        "email": "carol@example.com"
+      }
+    },
+    {
+      "object": "user",
+      "id": "b0t00000-0000-4000-8000-000000000001",
+      "type": "bot",
+      "name": "Harness-Scaffold",
+      "bot": {
+        "owner": {
+          "type": "workspace",
+          "workspace": true
+        },
+        "workspace_name": "Harness-Scaffold"
+      }
+    }
+  ]
+}

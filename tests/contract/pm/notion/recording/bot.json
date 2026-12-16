@@ -1,0 +1,13 @@
+{
+  "object": "user",
+  "id": "b0t00000-0000-4000-8000-000000000001",
+  "type": "bot",
+  "name": "Harness-Scaffold",
+  "bot": {
+    "owner": {
+      "type": "workspace",
+      "workspace": true
+    },
+    "workspace_name": "Harness-Scaffold"
+  }
+}

@@ -1,0 +1,5 @@
+$ uv run ruff format --check src/hscaffold/adapter/pm/shortcut/__init__.py src/hscaffold/adapter/pm/shortcut/rest/__init__.py src/hscaffold/adapter/pm/shortcut/rest/client.py src/hscaffold/adapter/pm/shortcut/shortcut.py src/hscaffold/adapter/pm/shortcut/story/__init__.py src/hscaffold/adapter/pm/shortcut/story/reader.py tests/adapter/pm/shortcut/rest/test_client.py tests/adapter/pm/shortcut/story/test_reader.py tests/adapter/pm/shortcut/test_shortcut.py tests/contract/pm/shortcut/conftest.py tests/contract/pm/shortcut/fake/handler.py tests/contract/pm/shortcut/fake/server.py tests/contract/pm/shortcut/fake/workspace.py tests/contract/pm/shortcut/test_assignee.py tests/contract/pm/shortcut/test_board.py tests/contract/pm/shortcut/test_contract.py tests/contract/pm/shortcut/test_move.py tests/contract/pm/shortcut/test_token.py
+(cwd ., on the main checkout)
+
+18 files already formatted
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead

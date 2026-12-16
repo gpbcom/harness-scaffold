@@ -80,6 +80,7 @@ class TestCredentialToken:
             ("value", "", SECredentialTokenInvalidValue),
             ("value", "   ", SECredentialTokenInvalidValue),
             ("value", ["abc"], SECredentialTokenInvalidValue),
+            ("value", "abc\ndef", SECredentialTokenInvalidValue),
         ],
     )
     def test_rejects_bad_values(self, field: str, bad: JsonValue, exception: Type[SEInvalidModelException]) -> None:
@@ -138,6 +139,16 @@ class TestCredentialToken:
             a_token(value=bad)
         assert "value" in raised.value.cause
         assert FAKE_TOKEN not in raised.value.message
+
+    @pytest.mark.parametrize("separator", ["\n", "\r\n", "\r", "\t", "\0", "\x7f", "\u2028", "\u00e9"])
+    def test_a_token_that_cannot_travel_in_a_header_is_refused_and_never_quoted(self, separator: str) -> None:
+        with pytest.raises(SECredentialTokenInvalidValue) as raised:
+            a_token(value=f"first-part{separator}second-part")
+        assert "first-part" not in raised.value.message
+        assert "second-part" not in raised.value.message
+
+    def test_a_token_with_a_space_and_punctuation_is_kept(self) -> None:
+        assert a_token(value="me@example.com:a b/c+d=").secret() == "me@example.com:a b/c+d="
 
     @pytest.mark.parametrize("raw", [" github ", "github"])
     def test_a_name_is_stripped(self, raw: str) -> None:

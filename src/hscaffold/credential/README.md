@@ -109,9 +109,13 @@ sequenceDiagram
    `SECredentialMissingError`.
 4. **Every token is masked.** Each token read or stored is registered with the `SecretMask` filters of the log
    handlers, or with the masks given to the store.
-5. **Storing.** `save_token` strips the token, refuses an empty one with `SECredentialEmptyError`, and writes it to the
+5. **An unusable token is refused.** A token that holds a line break, a control character or a character outside ASCII
+   cannot be sent in a request, and the HTTP library would quote it whole in its error. `CredentialToken` refuses it,
+   and the store raises `SECredentialUnusableError`, which never quotes it, when it reads the token and before it
+   stores it. An adapter handles it as a missing credential.
+6. **Storing.** `save_token` strips the token, refuses an empty one with `SECredentialEmptyError`, and writes it to the
    keyring under the `hscaffold` service.
-6. **Printing.** `set_token` prints that the token is stored, and never the token itself. `show_token` prints the
+7. **Printing.** `set_token` prints that the token is stored, and never the token itself. `show_token` prints the
    masked token, its source and its variable. `remove_token` removes the keyring entry and leaves the variable alone:
    a second run prints that there was nothing to remove and does nothing else.
 
@@ -122,6 +126,7 @@ The errors, with their exit codes, are in [`credential_errors.py`](exception/cre
 | `SECredentialEmptyError` | 2, usage | A token to store that is empty or blank |
 | `SECredentialKeyringError` | 1, failure | The keyring that is unavailable or fails, with the kind of error |
 | `SECredentialMissingError` | 1, failure | The credential, its variable, and the command that stores it |
+| `SECredentialUnusableError` | 2, usage | The credential, where its token was read, its variable, and the command that stores it |
 
 The models are in [`model/credential/`](../model/credential/): `CredentialName` and `CredentialSource` in its
 `enums.py`, and `CredentialToken` in `tokens/token.py`. Its `value` is a `SecretStr`, which no `str` or `repr` shows.
@@ -132,8 +137,8 @@ The models are in [`model/credential/`](../model/credential/): `CredentialName` 
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected node is `CredentialStore`, then the
-three errors; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+and a dashed edge a link graphify inferred rather than read. Its most connected node is `CredentialStore`, then its
+errors; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/credential
@@ -148,7 +153,7 @@ credential/
 ├── store.py                    # CredentialStore: read, save, delete, set, show and remove a token
 └── exception/
     ├── __init__.py             # Re-exports the credential errors
-    └── credential_errors.py    # SECredentialError and its three subclasses
+    └── credential_errors.py    # SECredentialError and its four subclasses
 ```
 
 ## 🚀 Usage
@@ -171,7 +176,7 @@ HSCAFFOLD_REAL_KEYRING=1 uv run pytest tests/credential/real/keyring
 
 - `tests/credential/keyring/` holds a stand-in keyring and a refusing one, so the other tests never touch the real
   keyring of the machine.
-- `tests/credential/leak/` checks that no token reaches a log or a message.
+- `tests/credential/leak/` checks that no token reaches a log or a message, even one that an adapter cannot send.
 - `tests/credential/harness/file/` checks that no token reaches a file.
 - The real keyring round trip runs only when `HSCAFFOLD_REAL_KEYRING=1`, which the `keyring` job of the CI sets on
   each system it covers.

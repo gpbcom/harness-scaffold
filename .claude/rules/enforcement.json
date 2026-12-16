@@ -953,6 +953,11 @@
     "kind": "test",
     "path": "tests/harness/board/unblocking/test_unblocking_repair.py",
     "what": "a move never shows another card in a column GitHub does not hold (L-93)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/board/state/test_board_state.py",
+    "what": "the board's files are replaced in one step: a command reading one during a background sync never finds it empty or half written (L-93)"
    }
   ],
   "TKT-18": [

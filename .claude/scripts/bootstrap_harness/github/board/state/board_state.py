@@ -2,8 +2,10 @@ from __future__ import annotations
 
 # Standard library imports
 import json
+import os
 import time
 from logging import Logger, getLogger
+from pathlib import Path
 from typing import Dict, List, Optional, cast
 
 # First-party imports
@@ -29,6 +31,9 @@ class BoardState:
           in an older tracked state is read as the cache until the local one knows better.
         - The views (``issues``, ``items``...) are the objects of ``data`` itself: a change to one is a change to the
           state that ``save`` writes.
+        - **Each file is replaced in one step, never emptied then written**: since a sync runs in the background after
+          each merge (L-93), another command or the status line may read a file at any moment. On #335, CI read an empty
+          ``board-items.json`` and failed.
     """
 
     def __init__(self, config: Optional[BoardConfig] = None, logger: Optional[Logger] = None) -> None:
@@ -62,6 +67,25 @@ class BoardState:
         data["placed"] = list(local.get("placed", []))
         self.data = data
         self.logger.debug("Read the state of the board of %s.", self.config.repo)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _write(self, path: Path, text: str) -> None:
+        """Replace a file in one step: a reader finds the old text or the new one, never a part of it.
+
+        Args:
+            path (Path): The file.
+            text (str): Its new text.
+        """
+        temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        try:
+            temporary.write_text(text, encoding="utf-8")
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+        self.logger.debug("Replaced %s.", path)
 
     ############################
     # Publicly Exposed Methods #
@@ -168,12 +192,11 @@ class BoardState:
         tracked.pop("placed", None)
         tracked["items"] = {k: {f: v for f, v in item.items() if f != "status"} for k, item in items.items()}
         tracked["closed"] = []
-        self.config.state_file.write_text(
-            json.dumps(tracked, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8"
-        )
+        self._write(self.config.state_file, json.dumps(tracked, indent=1, ensure_ascii=False, sort_keys=True) + "\n")
         columns = {k: item["status"] for k, item in items.items() if isinstance(item, dict) and "status" in item}
         self.config.cache_dir.mkdir(parents=True, exist_ok=True)
-        self.config.items.write_text(
+        self._write(
+            self.config.items,
             json.dumps(
                 {
                     "items": columns,
@@ -185,7 +208,6 @@ class BoardState:
                 sort_keys=True,
             )
             + "\n",
-            encoding="utf-8",
         )
         self.logger.debug("Saved the state of the board.")
 
@@ -199,7 +221,8 @@ class BoardState:
         self.config.cache_dir.mkdir(parents=True, exist_ok=True)
         numbers = {k: v["number"] for k, v in cast(Dict[str, JsonTypes.Object], self.data.get("issues", {})).items()}
         project = cast(JsonTypes.Object, self.data.get("project", {}))
-        self.config.cache.write_text(
+        self._write(
+            self.config.cache,
             json.dumps(
                 {
                     "status": statuses,
@@ -210,6 +233,5 @@ class BoardState:
                 },
                 ensure_ascii=False,
             ),
-            encoding="utf-8",
         )
         self.logger.debug("Wrote the cache of the board.")

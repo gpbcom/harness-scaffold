@@ -72,3 +72,20 @@ class TestBoardState:
         cache = json.loads(config.items.read_text(encoding="utf-8"))
         assert cache["items"] == {"T1.01": "running"}
         assert cache["closed"] == ["T0.01"]
+
+    def test_a_reader_never_sees_a_file_half_written(self, tmp_path: Path) -> None:
+        config = a_config(tmp_path)
+        state = BoardState(config)
+        state.save()
+        state.write_cache({"T1.01": "ready"}, {})
+        files = [config.state_file, config.items, config.cache]
+        before = [path.read_text(encoding="utf-8") for path in files]
+        opened = [path.open(encoding="utf-8") for path in files]
+        state.pending["T1.02"] = "ready"
+        state.save()
+        state.write_cache({"T1.01": "done"}, {})
+        assert [reader.read() for reader in opened] == before
+        assert json.loads(config.items.read_text(encoding="utf-8"))["pending"] == {"T1.02": "ready"}
+        assert not [path for folder in {path.parent for path in files} for path in folder.glob(".*.tmp")]
+        for reader in opened:
+            reader.close()

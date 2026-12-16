@@ -1,0 +1,121 @@
+{
+  "object": "database",
+  "id": "6f1c9a2e-0000-4000-8000-00000000d001",
+  "url": "https://www.notion.so/6f1c9a2e000040008000000000000d001",
+  "title": [
+    {
+      "type": "text",
+      "text": {
+        "content": "Harness-Scaffold roadmap"
+      },
+      "plain_text": "Harness-Scaffold roadmap"
+    }
+  ],
+  "archived": false,
+  "properties": {
+    "Name": {
+      "id": "title",
+      "name": "Name",
+      "type": "title",
+      "title": {}
+    },
+    "Status": {
+      "id": "st01",
+      "name": "Status",
+      "type": "status",
+      "status": {
+        "options": [
+          {
+            "id": "opt-backlog",
+            "name": "Backlog",
+            "color": "default"
+          },
+          {
+            "id": "opt-ready",
+            "name": "Ready",
+            "color": "default"
+          },
+          {
+            "id": "opt-planned",
+            "name": "Planned",
+            "color": "default"
+          },
+          {
+            "id": "opt-running",
+            "name": "Running",
+            "color": "default"
+          },
+          {
+            "id": "opt-in-review",
+            "name": "In review",
+            "color": "default"
+          },
+          {
+            "id": "opt-done",
+            "name": "Done",
+            "color": "default"
+          }
+        ],
+        "groups": []
+      }
+    },
+    "Kind": {
+      "id": "kd01",
+      "name": "Kind",
+      "type": "select",
+      "select": {
+        "options": [
+          {
+            "id": "opt-phase",
+            "name": "phase",
+            "color": "default"
+          },
+          {
+            "id": "opt-epic",
+            "name": "epic",
+            "color": "default"
+          },
+          {
+            "id": "opt-ticket",
+            "name": "ticket",
+            "color": "default"
+          }
+        ]
+      }
+    },
+    "Labels": {
+      "id": "lb01",
+      "name": "Labels",
+      "type": "multi_select",
+      "multi_select": {
+        "options": []
+      }
+    },
+    "Assignee": {
+      "id": "as01",
+      "name": "Assignee",
+      "type": "people",
+      "people": {}
+    },
+    "Parent": {
+      "id": "pa01",
+      "name": "Parent",
+      "type": "relation",
+      "relation": {
+        "database_id": "6f1c9a2e-0000-4000-8000-00000000d001",
+        "type": "single_property",
+        "single_property": {}
+      }
+    },
+    "Blocked by": {
+      "id": "bl01",
+      "name": "Blocked by",
+      "type": "relation",
+      "relation": {
+        "database_id": "6f1c9a2e-0000-4000-8000-00000000d001",
+        "type": "single_property",
+        "single_property": {}
+      }
+    }
+  }
+}

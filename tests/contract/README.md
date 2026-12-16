@@ -31,6 +31,8 @@
 > repositories, offline. The other kinds of
 > adapter come with their phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
 > The Shortcut suite, built by ticket `T4.15` (`pm/shortcut/`), checks the Shortcut adapter against a recorded REST API.
+> The Trello contract run, built by ticket `T4.13` (`pm/trello/`), runs the project-management contract on Trello's
+> recorded API.
 
 ## 📑 Table of contents
 
@@ -253,6 +255,13 @@ flowchart LR
     gp_conftest -->|builds GitHubProjectAdapter on the recording| gp_adapter[GitHubProjectAdapter]
     gp_recorded -->|answers GraphQL and REST| gp_client[GitHubApiClient]
     gp_client --> gp_adapter
+    trello_suite[TestTrelloContract, TestTrelloRegistration, TestTrelloWorkflow and TestTrelloSecrets] --> trello_conftest[pm/trello/conftest.py]
+    trello_recording[(recording/trello-api.json)] --> trello_stand[TrelloStandIn, server/]
+    trello_stand -->|answers in the recorded shape| trello_conftest
+    trello_conftest -->|builds TrelloAdapter on TrelloApi| trello_adapter[TrelloAdapter]
+    trello_contract[PmAdapterContract] -->|checks| trello_adapter
+    trello_stand -.->|forbids a move, drops a list| trello_adapter
+    trello_registration[pm/trello/test_registration.py] -->|finds trello in hscaffold.pm_tools| pm_registry
 ```
 
 1. **The adapters under test are collected.** `pytest_generate_tests` in
@@ -404,6 +413,22 @@ flowchart LR
     declares its operation, and [`scope/test_page.py`](pm/github/project/scope/test_page.py) checks the scope page against
     the scopes the adapter declares. The `AdapterSuite` finds that `conftest.py`, so the generic project-management suite
     leaves `GitHubProjectAdapter` out.
+26. **The Trello adapter runs against a stand-in of its recorded API.** [`trello/conftest.py`](pm/trello/conftest.py)
+    starts `TrelloStandIn` on a local port: [`server/`](pm/trello/server/) answers each request in the shape of the
+    recorded Trello answers of [`recording/trello-api.json`](pm/trello/recording/trello-api.json), with the board
+    `Harness roadmap` and its six lists. It gives the adapter a key and a token from the store, and
+    [`test_contract.py`](pm/trello/test_contract.py) runs every `PmAdapterContract` check on `TrelloAdapter`, as the
+    generic suite does for the fake. [`test_workflow.py`](pm/trello/test_workflow.py) checks a workflow that forbids a
+    move to `Done`: the contract still passes its move check, and the forbidden move raises a transition error and
+    leaves the card in its list. It also checks that a board with no `In review` list is named by `check_columns`, and
+    that a move to that missing list raises a column error and creates no list. [`test_registration.py`](pm/trello/test_registration.py)
+    checks that the registry lists `trello` under `hscaffold.pm_tools` and that a `trello` configuration gives a
+    `TrelloAdapter` on the named board, with no network. [`test_secret.py`](pm/trello/test_secret.py) checks that
+    neither the key nor the token appears in a log line of the contract run, in a returned model, in a claim error, or
+    in a refused credentials error or log. The `AdapterSuite` finds that `conftest.py`, so the generic project-management
+    suite leaves `TrelloAdapter` out. The Trello tests run on Windows, macOS and Linux, as the platforms require
+    ([platforms](../../docs/specs/05-non-functional/platforms.md)). They cite [REQ-T04-09](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md),
+    and [REQ-T08-03](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md).
 ### The headless suite
 
 [`ai/headless/`](ai/headless/) runs each AI coding tool adapter through an `AgentRun`, built by
@@ -620,6 +645,18 @@ tests/contract/
 │   │           ├── board.py          # RepositoryBoard: the in-memory state of one repository
 │   │           ├── handler.py        # ApiRequestHandler: answers each request of the stand-in
 │   │           └── answers.json      # The recorded answers of the stand-in, by operation
+│   ├── trello/                   # The Trello adapter, run against a stand-in of its recorded API
+│   │   ├── conftest.py           # Starts TrelloStandIn and builds TrelloAdapter on TrelloApi, with the key and token of the store
+│   │   ├── test_contract.py      # TestTrelloContract: runs every check on TrelloAdapter
+│   │   ├── test_registration.py  # TestTrelloRegistration: the entry point, and a trello configuration
+│   │   ├── test_secret.py        # TestTrelloSecrets: neither the key nor the token in a log, answer or error
+│   │   ├── test_workflow.py      # TestTrelloWorkflow: a forbidden move, and a board with a missing list
+│   │   ├── recording/            # Trello's recorded answers
+│   │   │   └── trello-api.json   # The recorded Trello answers that the stand-in follows
+│   │   └── server/               # Trello's stand-in server and its handler
+│   │       ├── handler.py        # RecordedApiHandler: answers each request in the recorded shape
+│   │       ├── server.py         # TrelloStandIn: the board, its lists, its cards and the forbidden moves
+│   │       └── test_server.py    # TestTrelloStandIn: the stand-in answers in the recorded shape
 │   └── jira/                     # The Jira adapter, run against its recorded Jira Cloud stand-in
 │       ├── conftest.py           # Builds JiraAdapter on the stand-in, with the credential and the configuration of one project
 │       ├── test_contract.py      # TestJiraContract: runs the project-management checks on JiraAdapter
@@ -691,9 +728,15 @@ an answer or an error.
 The failure tests check the contract itself: a contract that passes a broken adapter, host or pack would be a gap in the
 suite, not in the adapter.
 
+The Trello suite alone runs with `uv run pytest tests/contract/pm/trello -n 2`. It talks to the local stand-in only, on
+`127.0.0.1`, with the key and token of `TrelloStandIn`, so it needs no Trello account and runs on Windows, macOS and
+Linux.
+
 ## 📖 Related documentation
 
 - [REQ-T04-11, Shortcut](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md)
+- [REQ-T04-09, the Trello adapter](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md)
+- [REQ-T08-03, no credential in a configuration file or a log](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
 - [I-T04-01, the project-management adapter interface](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 - [REQ-T04-01, one interface for every project-management tool](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
 - [REQ-T04-06, no tool: the roadmap stays in files](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)

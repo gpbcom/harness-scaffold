@@ -11,6 +11,7 @@ from typing import ClassVar, Dict, FrozenSet, Generic, List, Optional, Tuple, Ty
 # First-party imports
 from hscaffold.adapter.ai.agent_output import AgentOutputReader
 from hscaffold.adapter.ai.version.factory.factory import ToolVersionProbeFactory
+from hscaffold.catalog.provider.file import ProviderCatalogFile
 from hscaffold.model.ai.availability.availability import ToolAvailability
 from hscaffold.model.ai.description.description import AdapterDescription
 from hscaffold.model.ai.enums import AdapterCapability, FileKind
@@ -24,6 +25,9 @@ from hscaffold.model.ai.file.spec.spec import FileSpec
 from hscaffold.model.ai.headless.command.command import HeadlessCommand
 from hscaffold.model.ai.lack.lack import Lack
 from hscaffold.model.ai.scope.spec.spec import ScopeSpec
+from hscaffold.model.catalog.enums import ReasoningLevel
+from hscaffold.model.catalog.provider.provider import ProviderCatalog
+from hscaffold.model.catalog.setting.setting import ReasoningSetting
 from hscaffold.model.config.ai.tool.enums import AiToolScope
 from hscaffold.model.config.harness.config.config import HarnessConfig
 from hscaffold.model.run.agent.enums import AgentTier, AgentTool
@@ -44,7 +48,18 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         DISPLAY_NAME (ClassVar[str]): The name shown to people, set by each adapter.
         EXECUTABLE (ClassVar[str]): The executable name looked up on ``PATH``, set by each adapter.
         CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): The capabilities the adapter implements.
-        TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier, set by each adapter.
+        CATALOG_PROVIDER (ClassVar[Optional[str]]): The provider whose catalogue the adapter reads, ``None`` to
+            keep the adapter's own ``TIER_MODELS``.
+        CATALOG_FOLDER (ClassVar[Optional[Path]]): The folder of the catalogues, ``None`` for the packaged ones.
+        TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier, set only by an adapter with no
+            catalogue.
+        REASONING_ARGUMENTS (ClassVar[Tuple[str, ...]]): The templates of the arguments that pass a reasoning
+            setting, ``{value}`` standing for the setting's value.
+        TURN_ARGUMENTS (ClassVar[Tuple[str, ...]]): The templates of the arguments that pass the turn limit,
+            ``{value}`` standing for the number of turns.
+        REASONING_LACK (ClassVar[Tuple[str, str]]): The replacement and message of the missing reasoning levels,
+            ``{name}`` standing for the display name.
+        TURN_LACK (ClassVar[Tuple[str, str]]): The replacement and message of the missing turn limit.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes, set by each adapter.
         VERSION_OPTION (ClassVar[str]): The option that prints the version.
         VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
@@ -71,6 +86,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         output_reader (OutputReaderT): The reader of the output of a headless run, set by each adapter.
         executable (str): The executable name or path in use.
         logger (Logger): Logger of the adapter.
+        catalog_cache (Optional[ProviderCatalog]): The catalogue read once, ``None`` until it is first read.
 
     Notes:
         - **The adapter never writes a file and opens none**: it only says what to write and where.
@@ -84,7 +100,19 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
     DISPLAY_NAME: ClassVar[str]
     EXECUTABLE: ClassVar[str]
     CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]]
-    TIER_MODELS: ClassVar[Dict[AgentTier, str]]
+    CATALOG_PROVIDER: ClassVar[Optional[str]] = None
+    CATALOG_FOLDER: ClassVar[Optional[Path]] = None
+    TIER_MODELS: ClassVar[Dict[AgentTier, str]] = {}
+    REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]] = ()
+    TURN_ARGUMENTS: ClassVar[Tuple[str, ...]] = ()
+    REASONING_LACK: ClassVar[Tuple[str, str]] = (
+        "The tier's model alone, with the provider's default reasoning.",
+        "{name} has no setting for a reasoning level, so the level is ignored.",
+    )
+    TURN_LACK: ClassVar[Tuple[str, str]] = (
+        "The engine's time limit, the timeout_s of the request, stands in for the turns.",
+        "{name} has no turn limit, so the engine's time limit stands in for it.",
+    )
     FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]]
     VERSION_OPTION: ClassVar[str] = "--version"
     VERSION_TIMEOUT_S: ClassVar[int] = 30
@@ -114,6 +142,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         """
         self.executable: str = executable if executable else self.EXECUTABLE
         self.logger = logger if logger else getLogger(__name__)
+        self.catalog_cache: Optional[ProviderCatalog] = None
 
     ############################
     # Internal Helpers Methods #
@@ -282,9 +311,62 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         """Map each tier the tool knows to its model.
 
         Returns:
-            Dict[AgentTier, str]: A copy of the tier models.
+            Dict[AgentTier, str]: A copy of the catalogue's tiers, or of ``TIER_MODELS`` without a catalogue.
+
+        Raises:
+            SECatalogMissing: When the catalogue file does not exist.
+            SECatalogUnreadable: When the catalogue file cannot be read.
+            SECatalogUnparsable: When the catalogue file is not YAML.
+            SECatalogInvalid: When the catalogue file is not a valid catalogue.
         """
+        catalog = self.catalog()
+        if catalog is not None:
+            self.logger.debug("%s takes its tier models from the %s catalogue.", self.ID, self.CATALOG_PROVIDER)
+            return dict(catalog.tiers)
         return dict(self.TIER_MODELS)
+
+    def _reasoning_arguments(self, request: AgentRequest) -> List[str]:
+        """Give the arguments that pass the reasoning setting of a request.
+
+        Args:
+            request (AgentRequest): The request.
+
+        Returns:
+            List[str]: The templates of ``REASONING_ARGUMENTS`` filled in, empty when there is no setting to pass.
+        """
+        if request.reasoning is None or AdapterCapability.REASONING_LEVELS not in self.CAPABILITIES:
+            return []
+        setting = self.setting_for_reasoning(request.reasoning)
+        if setting is None:
+            return []
+        self.logger.debug("%s passes the reasoning level %s.", self.ID, request.reasoning.value)
+        return [template.format(value=setting.value) for template in self.REASONING_ARGUMENTS]
+
+    def _turn_arguments(self, request: AgentRequest) -> List[str]:
+        """Give the arguments that pass the turn limit of a request.
+
+        Args:
+            request (AgentRequest): The request.
+
+        Returns:
+            List[str]: The templates of ``TURN_ARGUMENTS`` filled in, empty when there is no limit to pass.
+        """
+        if request.max_turns is None or AdapterCapability.TURN_LIMIT not in self.CAPABILITIES:
+            return []
+        self.logger.debug("%s passes the turn limit %d.", self.ID, request.max_turns)
+        return [template.format(value=str(request.max_turns)) for template in self.TURN_ARGUMENTS]
+
+    def _derived_lack(self, capability: AdapterCapability, row: Tuple[str, str]) -> Lack:
+        """Build the lack of a capability from its replacement and message.
+
+        Args:
+            capability (AdapterCapability): The missing capability.
+            row (Tuple[str, str]): The replacement and the message, with ``{name}`` for the display name.
+
+        Returns:
+            Lack: The lack.
+        """
+        return Lack(capability=capability, replacement=row[0], message=row[1].format(name=self.DISPLAY_NAME))
 
     async def _version(self, executable: str) -> Optional[str]:
         """Read the version of the tool through a ``ToolVersionProbe``.
@@ -479,13 +561,86 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         """
         return None
 
+    def catalog(self) -> Optional[ProviderCatalog]:
+        """Give the model catalogue of the adapter's provider, read once.
+
+        Returns:
+            Optional[ProviderCatalog]: The catalogue, ``None`` when the adapter has no ``CATALOG_PROVIDER``.
+
+        Raises:
+            SECatalogMissing: When the catalogue file does not exist.
+            SECatalogUnreadable: When the catalogue file cannot be read.
+            SECatalogUnparsable: When the catalogue file is not YAML.
+            SECatalogInvalid: When the catalogue file is not a valid catalogue.
+        """
+        if self.CATALOG_PROVIDER is None:
+            return None
+        if self.catalog_cache is None:
+            self.logger.debug("Reading the %s catalogue.", self.CATALOG_PROVIDER)
+            self.catalog_cache = ProviderCatalogFile(self.CATALOG_FOLDER).read(self.CATALOG_PROVIDER)
+        return self.catalog_cache
+
+    def setting_for_reasoning(self, level: ReasoningLevel) -> Optional[ReasoningSetting]:
+        """Give the provider's own setting for a reasoning level.
+
+        Args:
+            level (ReasoningLevel): The level asked for.
+
+        Returns:
+            Optional[ReasoningSetting]: The setting, ``None`` when the catalogue has no setting for the level.
+
+        Raises:
+            SECatalogMissing: When the catalogue file does not exist.
+            SECatalogUnreadable: When the catalogue file cannot be read.
+            SECatalogUnparsable: When the catalogue file is not YAML.
+            SECatalogInvalid: When the catalogue file is not a valid catalogue.
+        """
+        catalog = self.catalog()
+        if catalog is None or catalog.reasoning_kind is None or level not in catalog.reasoning:
+            self.logger.warning("%s has no setting for the reasoning level %s.", self.ID, level.value)
+            return None
+        return ReasoningSetting(level=level, kind=catalog.reasoning_kind, value=catalog.reasoning[level])
+
     def lacks(self) -> List[Lack]:
         """List what the tool lacks and what replaces it.
 
         Returns:
-            List[Lack]: One lack per row of ``LACKS``.
+            List[Lack]: One lack per row of ``LACKS``, then the reasoning-levels and turn-limit lacks when the
+                capability is neither implemented nor already a row.
         """
-        return self._lacks_of(self.LACKS)
+        found = self._lacks_of(self.LACKS)
+        listed = {lack.capability for lack in found}
+        rows = (
+            (AdapterCapability.REASONING_LEVELS, self.REASONING_LACK),
+            (AdapterCapability.TURN_LIMIT, self.TURN_LACK),
+        )
+        for capability, row in rows:
+            if capability not in self.CAPABILITIES and capability not in listed:
+                self.logger.warning("The %s adapter lacks %s.", self.ID, capability.value)
+                found.append(self._derived_lack(capability, row))
+        return found
+
+    def lacks_for(self, request: AgentRequest) -> List[Lack]:
+        """List the lacks one request meets.
+
+        Args:
+            request (AgentRequest): The request.
+
+        Returns:
+            List[Lack]: The reasoning-levels lack when the level cannot be set, then the turn-limit lack when the
+                turns cannot be limited, empty for a request with neither.
+        """
+        found: List[Lack] = []
+        if request.reasoning is not None and (
+            AdapterCapability.REASONING_LEVELS not in self.CAPABILITIES
+            or self.setting_for_reasoning(request.reasoning) is None
+        ):
+            self.logger.warning("%s ignores the reasoning level %s.", self.ID, request.reasoning.value)
+            found.append(self._derived_lack(AdapterCapability.REASONING_LEVELS, self.REASONING_LACK))
+        if request.max_turns is not None and AdapterCapability.TURN_LIMIT not in self.CAPABILITIES:
+            self.logger.warning("%s has no turn limit, so %d turns are not passed.", self.ID, request.max_turns)
+            found.append(self._derived_lack(AdapterCapability.TURN_LIMIT, self.TURN_LACK))
+        return found
 
     def ci_lacks(self) -> List[Lack]:
         """List what the tool lacks in CI, apart from ``lacks``.

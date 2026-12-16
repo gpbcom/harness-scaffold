@@ -7,8 +7,16 @@ class SEInvalidAgentRequestException(SEInvalidModelException):
     """Exception raised when an invalid AgentRequest is provided."""
 
 
+class SEAgentRequestInvalidMaxTurns(SEInvalidAgentRequestException):
+    """Exception raised when an invalid ``max_turns`` is provided."""
+
+
 class SEAgentRequestInvalidPrompt(SEInvalidAgentRequestException):
     """Exception raised when an invalid ``prompt`` is provided."""
+
+
+class SEAgentRequestInvalidReasoning(SEInvalidAgentRequestException):
+    """Exception raised when an invalid ``reasoning`` is provided."""
 
 
 class SEAgentRequestInvalidTaskId(SEInvalidAgentRequestException):

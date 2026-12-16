@@ -3,24 +3,70 @@ from __future__ import annotations
 # Standard library imports
 from pathlib import Path
 
+# Third-party imports
+import pytest
+
 # First-party imports
 from hscaffold.adapter.ai.gemini.gemini import GeminiAdapter
 from hscaffold.model.ai.enums import AdapterCapability
+from hscaffold.model.catalog.enums import ReasoningKind, ReasoningLevel
+from hscaffold.model.run.agent.enums import AgentTier
 
 
 class TestGeminiAdapterLacks:
-    def test_gemini_lacks_only_structured_output_with_a_replacement_and_a_message(self) -> None:
+    def test_gemini_lacks_structured_output_reasoning_levels_and_the_turn_limit_in_order(self) -> None:
         lacks = GeminiAdapter().lacks()
 
-        assert [lack.capability for lack in lacks] == [AdapterCapability.STRUCTURED_OUTPUT]
-        assert lacks[0].replacement.strip()
-        assert lacks[0].message.strip()
+        assert [lack.capability for lack in lacks] == [
+            AdapterCapability.STRUCTURED_OUTPUT,
+            AdapterCapability.REASONING_LEVELS,
+            AdapterCapability.TURN_LIMIT,
+        ]
+        assert all(lack.replacement.strip() and lack.message.strip() for lack in lacks)
+
+    def test_the_derived_lacks_have_the_texts_of_the_interface(self) -> None:
+        reasoning, turns = GeminiAdapter().lacks()[1:]
+
+        assert reasoning.replacement == "The tier's model alone, with the provider's default reasoning."
+        assert reasoning.message == "Gemini CLI has no setting for a reasoning level, so the level is ignored."
+        assert turns.replacement == "The engine's time limit, the timeout_s of the request, stands in for the turns."
+        assert turns.message == "Gemini CLI has no turn limit, so the engine's time limit stands in for it."
+
+    def test_the_catalogue_provider_is_google(self) -> None:
+        assert GeminiAdapter.CATALOG_PROVIDER == "google"
+
+    @pytest.mark.parametrize(
+        ("tier", "model"),
+        [
+            (AgentTier.STRONG, "gemini-2.5-pro"),
+            (AgentTier.MID, "gemini-2.5-flash"),
+            (AgentTier.LIGHT, "gemini-2.5-flash-lite"),
+        ],
+    )
+    def test_each_tier_gives_its_model_from_the_catalogue(self, tier: AgentTier, model: str) -> None:
+        assert GeminiAdapter().model_for_tier(tier) == model
+
+    @pytest.mark.parametrize(
+        ("level", "value"),
+        [(ReasoningLevel.LOW, "1024"), (ReasoningLevel.MEDIUM, "8192"), (ReasoningLevel.HIGH, "24576")],
+    )
+    def test_the_provider_has_a_thinking_budget_for_each_level(self, level: ReasoningLevel, value: str) -> None:
+        setting = GeminiAdapter().setting_for_reasoning(level)
+
+        assert setting is not None
+        assert setting.kind == ReasoningKind.THINKING_BUDGET
+        assert setting.level == level
+        assert setting.value == value
 
     def test_no_capability_gap_is_left_unreported(self) -> None:
         assert GeminiAdapter().capability_gaps() == []
 
-    def test_the_capabilities_are_every_one_but_structured_output(self) -> None:
-        expected = frozenset(AdapterCapability) - {AdapterCapability.STRUCTURED_OUTPUT}
+    def test_the_capabilities_are_every_one_but_structured_output_reasoning_levels_and_the_turn_limit(self) -> None:
+        expected = frozenset(AdapterCapability) - {
+            AdapterCapability.STRUCTURED_OUTPUT,
+            AdapterCapability.REASONING_LEVELS,
+            AdapterCapability.TURN_LIMIT,
+        }
 
         assert expected == GeminiAdapter.CAPABILITIES
 

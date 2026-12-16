@@ -89,8 +89,8 @@ every project once.
 - **A missing tool is reported, never a crash.** When `claude` is not on the `PATH`, `check_available` reports the tool
   as not installed, and the headless command is refused with `SEAdapterHeadlessUnavailable`, which says to install Claude
   Code and sign in. The files of the install do not depend on the tool, so the install itself still runs.
-- **The model follows the tier.** The strong tier runs on `opus`, the mid tier on `sonnet` and the light tier on
-  `haiku`, so the cost of a run follows the work it does ([TKT-7](../../../../../docs/harness/rules/tkt-7.md)).
+- **The model follows the tier.** The tiers come from the `anthropic` catalogue ([REQ-T05-10](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)), where
+  the strong tier is `opus`, the mid tier `sonnet` and the light tier `haiku`, so the cost of a run follows the work it does ([TKT-7](../../../../../docs/harness/rules/tkt-7.md)).
 - **An agent never takes a forbidden action.** The adapter sets the actions an agent never takes, in its
   `FORBIDDEN_ACTIONS` constant, such as a commit, a merge, a push or a release. The base class returns them, and the
   adapter only declares them: nothing enforces the list yet, and enforcing it comes with T1.11, REQ-T08-04 or P5.
@@ -112,7 +112,9 @@ classDiagram
     }
     class ClaudeCodeAdapter {
         +ID = "claude-code"
-        +TIER_MODELS
+        +CATALOG_PROVIDER = "anthropic"
+        +REASONING_ARGUMENTS
+        +TURN_ARGUMENTS
         +FORBIDDEN_ACTIONS
         +TOOL_NAMES
         +HOOK_EVENTS
@@ -139,6 +141,10 @@ classDiagram
         +BYTES_MAX = None
     }
     AiToolAdapter <|-- ClaudeCodeAdapter
+    AiToolAdapter ..> ProviderCatalogFile : catalog() of CATALOG_PROVIDER
+    ProviderCatalogFile ..> ProviderCatalog : reads catalog/data/anthropic.yaml
+    ProviderCatalog ..> ReasoningSetting : the effort value of each level
+    ClaudeCodeAdapter ..> ReasoningSetting : --effort and --max-turns in the command
     ClaudeCodeAdapter --> ClaudeCodeOutputReader : output_reader
     ClaudeCodeRuleLayout ..> ClaudeCodeAdapter : TOOL_ID
     ClaudeCodeAdapter ..> Template : lists the templates/ files
@@ -207,6 +213,9 @@ Hooks, and the Claude Code event each one fires on:
 | `check-touched` | `SubagentStop` | `hscaffold hook check-touched` |
 | `sync-branches` | `SessionStart` | `hscaffold hook sync-branches` |
 
+The tier models come from the `anthropic` catalogue, as [the models and reasoning](#models-and-reasoning) section
+explains. The table below shows them with the tool names.
+
 Tier models and tool names:
 
 | Tier | Model | | Generic tool | Claude Code tool names |
@@ -219,6 +228,21 @@ Tier models and tool names:
 
 The output of a headless run is `json`. The version of the tool is read by the base class, with the default option
 `--version` and the default time limit of 30 seconds (`VERSION_TIMEOUT_S`), as [`ai/README.md`](../README.md) explains.
+
+### Models and reasoning
+
+The models of the tiers come from the `anthropic` catalogue, [`anthropic.yaml`](../../../catalog/data/anthropic.yaml),
+and not from a constant of the adapter ([REQ-T05-10](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)). The adapter reads it once, through
+`catalog()`, and `_tier_models()` returns its tiers: the strong tier runs on `opus`, the mid tier on `sonnet` and the
+light tier on `haiku`. The catalogue also gives each reasoning level its effort value: `low`, `medium` and `high`.
+
+- **The reasoning level** of a request is passed as `--effort <value>`, the value of the catalogue for that level, such
+  as `--effort high`. It is added only when the request sets a level.
+- **The turn limit** of a request is passed as `--max-turns <n>`. It is added only when the request sets one.
+- **The lacks.** Claude Code has every capability of the interface ([REQ-T05-07](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)), so the adapter
+  reports no lack.
+
+The effort values are the catalogue's, as the owner confirms them.
 
 ### Settings, permissions and hooks
 
@@ -317,6 +341,12 @@ The first command runs the tests of the adapter interface and of its Claude Code
 suite that every adapter must pass. Run them one folder at a time.
 
 ## 📖 Related documentation
+
+- [REQ-T05-10, one model catalogue per provider](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md), the models of the tiers and their reasoning levels.
+- [REQ-T05-07, what a tool lacks](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md), the capabilities this adapter reports as lacks.
+- [I-T05-01, the adapter interface](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), which every adapter implements.
+- [BR-F5-10, each agent kind runs on its tier](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md), the tier of each agent.
+- [D43, workflows as provider-neutral data](../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), why the tiers are not names of models.
 
 - [`../README.md`](../README.md): the AI coding tool adapters, one folder per tool.
 - [`../tool.py`](../tool.py): the abstract base class the adapter extends.

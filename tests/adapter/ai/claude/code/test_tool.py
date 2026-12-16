@@ -13,8 +13,11 @@ from pydantic import JsonValue
 from hscaffold.adapter.ai.claude.code import ClaudeCodeAdapter
 from hscaffold.model.ai.enums import AdapterCapability
 from hscaffold.model.ai.exception import SEAdapterOutputUnreadable
+from hscaffold.model.catalog.enums import ReasoningKind, ReasoningLevel
 from hscaffold.model.config.ai.tool.enums import AiToolScope
 from hscaffold.model.registry.enums import RegistryKind
+from hscaffold.model.run.agent.enums import AgentTier
+from hscaffold.model.run.agent.request.request import AgentRequest
 from hscaffold.registry.registry import Registry
 
 SECRET = "TOPSECRETCONTENT"
@@ -45,6 +48,40 @@ class TestClaudeCodeAdapterTool:
 
         assert adapter.lacks() == []
         assert adapter.capability_gaps() == []
+
+    def test_the_models_come_from_the_anthropic_catalogue(self) -> None:
+        assert ClaudeCodeAdapter.CATALOG_PROVIDER == "anthropic"
+        assert "TIER_MODELS" not in vars(ClaudeCodeAdapter)
+
+    @pytest.mark.parametrize(
+        ("tier", "model"),
+        [(AgentTier.STRONG, "opus"), (AgentTier.MID, "sonnet"), (AgentTier.LIGHT, "haiku")],
+    )
+    def test_the_catalogue_gives_each_tier_its_model(self, tier: AgentTier, model: str) -> None:
+        assert ClaudeCodeAdapter().model_for_tier(tier) == model
+
+    @pytest.mark.parametrize("level", list(ReasoningLevel))
+    def test_each_reasoning_level_is_an_effort_setting(self, level: ReasoningLevel) -> None:
+        setting = ClaudeCodeAdapter().setting_for_reasoning(level)
+
+        assert setting is not None
+        assert setting.kind == ReasoningKind.EFFORT
+        assert setting.level == level
+        assert setting.value == level.value
+
+    def test_a_request_with_reasoning_and_turns_lacks_nothing(self, tmp_path: Path) -> None:
+        request = AgentRequest(
+            task_id="K06",
+            tier=AgentTier.MID,
+            prompt="Go.",
+            tools=[],
+            worktree=str(tmp_path),
+            timeout_s=60,
+            reasoning=ReasoningLevel.HIGH,
+            max_turns=5,
+        )
+
+        assert ClaudeCodeAdapter().lacks_for(request) == []
 
     def test_the_forbidden_actions_are_the_class_constant(self) -> None:
         assert ClaudeCodeAdapter().forbidden_actions() == list(ClaudeCodeAdapter.FORBIDDEN_ACTIONS)

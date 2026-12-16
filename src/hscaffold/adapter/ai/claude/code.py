@@ -17,7 +17,7 @@ from hscaffold.model.ai.headless.command.command import HeadlessCommand
 from hscaffold.model.ai.scope.spec.spec import ScopeSpec
 from hscaffold.model.config.ai.tool.enums import AiToolScope
 from hscaffold.model.managed.template.template import Template
-from hscaffold.model.run.agent.enums import AgentTier, AgentTool
+from hscaffold.model.run.agent.enums import AgentTool
 from hscaffold.model.run.agent.request.request import AgentRequest
 from hscaffold.module.rule.render.layout.layout import RuleLayout
 
@@ -30,6 +30,9 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         DISPLAY_NAME (ClassVar[str]): ``Claude Code``.
         EXECUTABLE (ClassVar[str]): ``claude``.
         CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): Every capability.
+        CATALOG_PROVIDER (ClassVar[Optional[str]]): ``anthropic``, the catalogue that holds the models of the tiers.
+        REASONING_ARGUMENTS (ClassVar[Tuple[str, ...]]): ``--effort`` and its value.
+        TURN_ARGUMENTS (ClassVar[Tuple[str, ...]]): ``--max-turns`` and its value.
         TEMPLATE_PREFIX (ClassVar[str]): The prefix of the template ids.
         GLOBAL_ROOT (ClassVar[Optional[str]]): The root of the global scope.
         GLOBAL_FOLDER (ClassVar[str]): The folder of the global scope below the home folder.
@@ -51,7 +54,6 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         SKILL_NAMES (ClassVar[Tuple[str, ...]]): The names of the skills.
         HOOK_EVENTS (ClassVar[Dict[str, str]]): The Claude Code event of each hook.
         HOOK_COMMAND_PREFIX (ClassVar[str]): The start of every hook command.
-        TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier.
         TOOL_NAMES (ClassVar[Dict[AgentTool, Tuple[str, ...]]]): The tool names of each generic tool.
         OUTPUT_FORMAT (ClassVar[str]): The output format of a headless run.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
@@ -72,6 +74,9 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
     DISPLAY_NAME: ClassVar[str] = "Claude Code"
     EXECUTABLE: ClassVar[str] = "claude"
     CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(AdapterCapability)
+    CATALOG_PROVIDER: ClassVar[Optional[str]] = "anthropic"
+    REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]] = ("--effort", "{value}")
+    TURN_ARGUMENTS: ClassVar[Tuple[str, ...]] = ("--max-turns", "{value}")
     TEMPLATE_PREFIX: ClassVar[str] = "claude-code"
     GLOBAL_ROOT: ClassVar[Optional[str]] = "~/.claude"
     GLOBAL_FOLDER: ClassVar[str] = ".claude"
@@ -152,11 +157,6 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         "sync-branches": "SessionStart",
     }
     HOOK_COMMAND_PREFIX: ClassVar[str] = "hscaffold hook "
-    TIER_MODELS: ClassVar[Dict[AgentTier, str]] = {
-        AgentTier.STRONG: "opus",
-        AgentTier.MID: "sonnet",
-        AgentTier.LIGHT: "haiku",
-    }
     TOOL_NAMES: ClassVar[Dict[AgentTool, Tuple[str, ...]]] = {
         AgentTool.READ: ("Read",),
         AgentTool.SEARCH: ("Grep", "Glob"),
@@ -289,6 +289,8 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
             HeadlessCommand: The command, with the prompt on its standard input.
         """
         arguments = [executable, "-p", "--model", model, "--output-format", self.OUTPUT_FORMAT]
+        arguments.extend(self._reasoning_arguments(request))
+        arguments.extend(self._turn_arguments(request))
         names = self._tool_names(request)
         if names:
             arguments.extend(["--allowedTools", ",".join(names)])

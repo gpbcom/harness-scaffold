@@ -14,7 +14,9 @@ import pytest
 
 # First-party imports
 from hscaffold.adapter.ai.gemini.gemini import GeminiAdapter
+from hscaffold.model.ai.enums import AdapterCapability
 from hscaffold.model.ai.exception import SEAdapterHeadlessUnavailable, SEAdapterOutputUnreadable
+from hscaffold.model.catalog.enums import ReasoningLevel
 from hscaffold.model.run.agent.enums import AgentTier, AgentTool
 from hscaffold.model.run.agent.request.request import AgentRequest
 
@@ -31,9 +33,15 @@ def a_request(worktree: Path, tier: AgentTier, tools: List[AgentTool]) -> AgentR
 
 
 class TestGeminiAdapterHeadless:
+    MODELS = {
+        AgentTier.STRONG: "gemini-2.5-pro",
+        AgentTier.MID: "gemini-2.5-flash",
+        AgentTier.LIGHT: "gemini-2.5-flash-lite",
+    }
+
     @pytest.mark.parametrize("tier", list(AgentTier))
     def test_each_tier_gives_its_model(self, tier: AgentTier) -> None:
-        assert GeminiAdapter().model_for_tier(tier) == GeminiAdapter.TIER_MODELS[tier]
+        assert GeminiAdapter().model_for_tier(tier) == self.MODELS[tier]
 
     @pytest.mark.parametrize("tier", list(AgentTier))
     def test_each_tier_gives_the_prompt_command_line(
@@ -49,7 +57,7 @@ class TestGeminiAdapterHeadless:
             "-p",
             request.prompt,
             "--model",
-            GeminiAdapter.TIER_MODELS[tier],
+            self.MODELS[tier],
             "--output-format",
             "json",
             "--allowed-tools",
@@ -58,6 +66,43 @@ class TestGeminiAdapterHeadless:
         assert command.environment == {}
         assert command.working_folder == request.worktree
         assert command.stdin_text == ""
+
+    @pytest.mark.parametrize("level", list(ReasoningLevel))
+    def test_a_reasoning_level_and_a_turn_limit_change_no_argument(
+        self, level: ReasoningLevel, stand_in_executable: str, tmp_path: Path
+    ) -> None:
+        adapter = GeminiAdapter(executable=stand_in_executable)
+        plain = a_request(tmp_path, AgentTier.MID, [AgentTool.READ])
+        asking = AgentRequest(
+            task_id="K03",
+            tier=AgentTier.MID,
+            prompt="Write the tests.",
+            worktree=str(tmp_path),
+            timeout_s=60,
+            tools=[AgentTool.READ],
+            reasoning=level,
+            max_turns=5,
+        )
+
+        assert adapter.headless_command(asking).arguments == adapter.headless_command(plain).arguments
+
+    def test_a_request_with_a_reasoning_level_and_a_turn_limit_names_both_lacks(self, tmp_path: Path) -> None:
+        request = AgentRequest(
+            task_id="K03",
+            tier=AgentTier.MID,
+            prompt="Write the tests.",
+            worktree=str(tmp_path),
+            timeout_s=60,
+            reasoning=ReasoningLevel.HIGH,
+            max_turns=5,
+        )
+
+        lacks = GeminiAdapter().lacks_for(request)
+
+        assert [lack.capability for lack in lacks] == [AdapterCapability.REASONING_LEVELS, AdapterCapability.TURN_LIMIT]
+
+    def test_a_request_with_neither_has_no_lacks(self, agent_request: AgentRequest) -> None:
+        assert GeminiAdapter().lacks_for(agent_request) == []
 
     def test_the_editing_agent_gets_every_tool_name_in_request_order(
         self, stand_in_executable: str, tmp_path: Path

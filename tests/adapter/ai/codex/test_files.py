@@ -152,7 +152,7 @@ class TestCodexAdapterFiles:
     def test_an_agent_is_toml_with_its_name_model_and_description(self, name: str) -> None:
         data = tomllib.loads(self._render(f"codex-agent-{name}"))
         assert data["name"] == name
-        assert data["model"] == CodexAdapter.TIER_MODELS[CodexAdapter.AGENT_TIERS[name]]
+        assert data["model"] == CodexAdapter().model_for_tier(CodexAdapter.AGENT_TIERS[name])
         assert str(data["description"]).strip()
 
     @pytest.mark.parametrize("name", list(CodexAdapter.SKILL_NAMES))

@@ -11,7 +11,9 @@ import pytest
 
 # First-party imports
 from hscaffold.adapter.ai.codex.codex import CodexAdapter
+from hscaffold.model.ai.enums import AdapterCapability
 from hscaffold.model.ai.exception import SEAdapterHeadlessUnavailable
+from hscaffold.model.catalog.enums import ReasoningLevel
 from hscaffold.model.run.agent.enums import AgentTier, AgentTool
 from hscaffold.model.run.agent.request.request import AgentRequest
 
@@ -27,10 +29,17 @@ def a_request(worktree: Path, tier: AgentTier, tools: List[AgentTool]) -> AgentR
     )
 
 
+TIER_MODELS = {
+    AgentTier.STRONG: "gpt-5-codex",
+    AgentTier.MID: "gpt-5",
+    AgentTier.LIGHT: "gpt-5-codex-mini",
+}
+
+
 class TestCodexAdapterHeadless:
     @pytest.mark.parametrize("tier", list(AgentTier))
     def test_each_tier_gives_its_model(self, tier: AgentTier) -> None:
-        assert CodexAdapter().model_for_tier(tier) == CodexAdapter.TIER_MODELS[tier]
+        assert CodexAdapter().model_for_tier(tier) == TIER_MODELS[tier]
 
     @pytest.mark.parametrize("tier", list(AgentTier))
     def test_each_tier_gives_the_exec_command_line(
@@ -45,7 +54,7 @@ class TestCodexAdapterHeadless:
             shutil.which(stand_in_executable),
             "exec",
             "--model",
-            CodexAdapter.TIER_MODELS[tier],
+            TIER_MODELS[tier],
             "--sandbox",
             "read-only",
             "--json",
@@ -98,3 +107,56 @@ class TestCodexAdapterHeadless:
 
         assert raised.value.adapter_id == "codex"
         assert "Codex" in str(raised.value)
+
+    def test_a_reasoning_level_comes_just_before_the_final_dash(self, stand_in_executable: str, tmp_path: Path) -> None:
+        adapter = CodexAdapter(executable=stand_in_executable)
+        request = AgentRequest(
+            task_id="K06",
+            tier=AgentTier.MID,
+            prompt="Write the tests.",
+            worktree=str(tmp_path),
+            timeout_s=60,
+            tools=[AgentTool.READ],
+            reasoning=ReasoningLevel.MEDIUM,
+        )
+
+        arguments = adapter.headless_command(request).arguments
+
+        assert arguments[1:] == [
+            "exec",
+            "--model",
+            "gpt-5",
+            "--sandbox",
+            "read-only",
+            "--json",
+            "-c",
+            "model_reasoning_effort=medium",
+            "-",
+        ]
+
+    def test_a_turn_limit_adds_no_argument_and_is_a_lack(self, stand_in_executable: str, tmp_path: Path) -> None:
+        adapter = CodexAdapter(executable=stand_in_executable)
+        plain = a_request(tmp_path, AgentTier.MID, [AgentTool.READ])
+        limited = AgentRequest(
+            task_id="K06",
+            tier=AgentTier.MID,
+            prompt=plain.prompt,
+            worktree=str(tmp_path),
+            timeout_s=60,
+            tools=[AgentTool.READ],
+            max_turns=5,
+        )
+
+        assert adapter.headless_command(limited).arguments == adapter.headless_command(plain).arguments
+        assert [lack.capability for lack in adapter.lacks_for(limited)] == [AdapterCapability.TURN_LIMIT]
+
+    def test_a_request_without_the_keys_gives_the_command_as_before(
+        self, stand_in_executable: str, tmp_path: Path
+    ) -> None:
+        adapter = CodexAdapter(executable=stand_in_executable)
+        request = a_request(tmp_path, AgentTier.LIGHT, [AgentTool.READ])
+
+        arguments = adapter.headless_command(request).arguments
+
+        assert arguments[1:] == ["exec", "--model", "gpt-5-codex-mini", "--sandbox", "read-only", "--json", "-"]
+        assert adapter.lacks_for(request) == []

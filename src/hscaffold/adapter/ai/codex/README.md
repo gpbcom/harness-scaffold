@@ -79,6 +79,8 @@ flowchart LR
     codex --> reader[CodexOutputReader]
     codex --> templates[(templates/: AGENTS.md, agents, skills with interview, config, hooks, rules)]
     templates --> files[Files written in the repository]
+    codex --> catalog[(catalog/data/openai.yaml: model of each tier and effort setting)]
+    catalog --> cmd
     codex --> cmd[codex exec command line]
     cmd --> tool[codex CLI]
     tool --> reader
@@ -97,8 +99,10 @@ The rules go into `AGENTS.md`. [`rule/layout.py`](rule/layout.py) names that pat
    `_target_path()` turns each kind into its path, so the adapter never writes a file itself.
 3. **The templates are read in place.** `templates()` returns the template of each file from the
    [`templates/`](templates/) folder, at version `TEMPLATE_VERSION`.
-4. **The model of each tier is fixed.** `TIER_MODELS` maps the strong, mid and light tiers to a Codex model, and the
-   base class's `_tier_models()` returns it. The tier of each agent is in `AGENT_TIERS`.
+4. **The model of each tier comes from the catalogue.** `CATALOG_PROVIDER` is `openai`, and the tiers of
+   [`openai.yaml`](../../../catalog/data/openai.yaml) map the strong, mid and light tiers to a Codex model. The base
+   class's `_tier_models()` returns a copy of them, and `REASONING_ARGUMENTS` turns a reasoning level into its
+   `-c model_reasoning_effort=<value>` option. The tier of each agent is in `AGENT_TIERS`.
 5. **The headless command is built.** `_headless_command()` makes `codex exec --model <model> --sandbox <sandbox> --json -`,
    with the prompt on the standard input and the worktree as the working folder. The sandbox is `read-only` for a run
    that writes nothing, and `workspace-write` when the request asks for the `edit` or `write` tools.
@@ -107,6 +111,20 @@ The rules go into `AGENTS.md`. [`rule/layout.py`](rule/layout.py) names that pat
 7. **The version is checked.** The base class's `_version()` runs `codex --version`, the option of `VERSION_OPTION`,
    through a `ToolVersionProbe`, with the time limit of `VERSION_TIMEOUT_S` seconds that `CodexAdapter` sets to 10,
    and returns the first non-empty line, or nothing with a warning. The adapter only sets the two constants, as [`ai/README.md`](../README.md) explains.
+
+### Models and reasoning
+
+The models of the tiers come from the `openai` catalogue, [`openai.yaml`](../../../catalog/data/openai.yaml), and not
+from a constant of the adapter ([REQ-T05-10](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)). The strong tier runs on `gpt-5-codex`, the mid tier on
+`gpt-5` and the light tier on `gpt-5-codex-mini`, as the table below shows. The catalogue maps the levels `low`,
+`medium` and `high` to the same values.
+
+- **The reasoning level** of a request is passed as `-c model_reasoning_effort=<value>`, with the value of the
+  catalogue for that level. It is added only when the request sets a level.
+- **The turn limit** is not passed: `codex exec` has no option the adapter sets for it, so the turn limit is one
+  of the lacks below, and the engine's time limit (`timeout_s`) stands in for the turns.
+
+The values of the levels are the catalogue's, as the owner confirms them.
 
 ### Headless run
 
@@ -138,6 +156,7 @@ The rules go into `AGENTS.md`. [`rule/layout.py`](rule/layout.py) names that pat
 | Commands | Codex has no custom commands | Each command is a skill in `.agents/skills/` |
 | Structured output | Codex returns text only | A JSON object read from the last agent message |
 | Tool limits | Codex cannot limit the tools of one agent | The read-only or workspace-write sandbox, the checks at hand-back and the Git hooks |
+| Turn limit | The adapter passes no turn limit to `codex exec` | The engine's time limit, the `timeout_s` of the request, stands in for the turns |
 
 ### Files written in the repository
 
@@ -201,6 +220,12 @@ named, as [REQ-T05-06](../../../../../docs/specs/03-technical/t05-ai-coding-tool
 asks. The approval policy and the sandbox of Codex are written in `templates/config.toml`.
 
 ## 📖 Related documentation
+
+- [REQ-T05-10, one model catalogue per provider](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md), the models of the tiers and their reasoning levels.
+- [REQ-T05-07, what a tool lacks](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md), the capabilities this adapter reports as lacks.
+- [I-T05-01, the adapter interface](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), which every adapter implements.
+- [BR-F5-10, each agent kind runs on its tier](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md), the tier of each agent.
+- [D43, workflows as provider-neutral data](../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), why the tiers are not names of models.
 
 - [REQ-T05-03 Codex](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-03-codex.md),
   the requirement this adapter delivers.

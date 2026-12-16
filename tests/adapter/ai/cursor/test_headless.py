@@ -15,6 +15,7 @@ from hscaffold.adapter.ai.cursor.cursor import CursorAdapter
 from hscaffold.model.ai.availability.availability import ToolAvailability
 from hscaffold.model.ai.enums import AdapterCapability
 from hscaffold.model.ai.exception import SEAdapterHeadlessUnavailable
+from hscaffold.model.catalog.enums import ReasoningLevel
 from hscaffold.model.config.ai.tool.enums import AiToolScope
 from hscaffold.model.config.harness.config.config import HarnessConfig
 from hscaffold.model.run.agent.enums import AgentTier, AgentTool
@@ -50,6 +51,44 @@ class TestCursorAdapterHeadless:
         assert command.stdin_text == request.prompt
         assert [argument for argument in command.arguments if argument.startswith("-")] == ["-p"]
         assert "default" not in command.arguments
+
+    @pytest.mark.parametrize("level", list(ReasoningLevel))
+    def test_a_reasoning_level_and_a_turn_limit_leave_the_command_unchanged(
+        self, level: ReasoningLevel, stand_in_executable: str, tmp_path: Path
+    ) -> None:
+        adapter = CursorAdapter(executable=stand_in_executable)
+        plain = AgentRequest(
+            task_id="K01", tier=AgentTier.MID, prompt="Do the work.", worktree=str(tmp_path), timeout_s=60
+        )
+        asking = AgentRequest(
+            task_id="K01",
+            tier=AgentTier.MID,
+            prompt="Do the work.",
+            worktree=str(tmp_path),
+            timeout_s=60,
+            reasoning=level,
+            max_turns=5,
+        )
+
+        assert adapter.headless_command(asking) == adapter.headless_command(plain)
+
+    def test_a_request_with_a_reasoning_level_and_a_turn_limit_names_both_lacks(self, tmp_path: Path) -> None:
+        request = AgentRequest(
+            task_id="K01",
+            tier=AgentTier.MID,
+            prompt="Do the work.",
+            worktree=str(tmp_path),
+            timeout_s=60,
+            reasoning=ReasoningLevel.LOW,
+            max_turns=3,
+        )
+
+        lacks = CursorAdapter().lacks_for(request)
+
+        assert [lack.capability for lack in lacks] == [AdapterCapability.REASONING_LEVELS, AdapterCapability.TURN_LIMIT]
+
+    def test_a_request_with_neither_has_no_lacks(self, agent_request: AgentRequest) -> None:
+        assert CursorAdapter().lacks_for(agent_request) == []
 
     def test_a_missing_executable_refuses_a_headless_command_and_logs_an_error(
         self, missing_executable: str, agent_request: AgentRequest, caplog: pytest.LogCaptureFixture
@@ -88,11 +127,13 @@ class TestCursorAdapterHeadless:
 
         assert agent_request.prompt not in caplog.text
 
-    def test_cursor_still_lacks_structured_output_tiers_and_tool_limits(self) -> None:
+    def test_cursor_lacks_structured_output_tiers_tool_limits_reasoning_levels_and_the_turn_limit(self) -> None:
         lacking = {lack.capability for lack in CursorAdapter().lacks()}
 
         assert lacking == {
             AdapterCapability.STRUCTURED_OUTPUT,
             AdapterCapability.TIERS,
             AdapterCapability.TOOL_LIMITS,
+            AdapterCapability.REASONING_LEVELS,
+            AdapterCapability.TURN_LIMIT,
         }

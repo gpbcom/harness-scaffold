@@ -12,7 +12,6 @@ from hscaffold.model.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.ai.headless.command.command import HeadlessCommand
 from hscaffold.model.ai.scope.spec.spec import ScopeSpec
 from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.run.agent.enums import AgentTier
 from hscaffold.model.run.agent.request.request import AgentRequest
 from hscaffold.module.rule.render.layout.layout import RuleLayout
 
@@ -39,7 +38,7 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         INSTRUCTION_GLOBS (ClassVar[Tuple[Tuple[str, str], ...]]): The rules of ``.cursor``, the rules of ``.grok``
             and the agents.
         DEFAULT_MODEL (ClassVar[str]): The one model every tier maps to.
-        TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier.
+        CATALOG_PROVIDER (ClassVar[Optional[str]]): ``cursor``, whose catalogue maps every tier to the one model.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
         LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The capability, replacement and message
             of each lack.
@@ -47,6 +46,8 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
+        - The ``cursor`` catalogue holds one model for every tier and no reasoning setting, and the command line has
+          no option for a reasoning level or a turn limit, so the base reports both as lacks.
         - No folder exception and no file managed key by key.
         - The headless command line, ``grok -p`` with the prompt on stdin, is Proposed until Q9 is answered.
     """
@@ -55,6 +56,7 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
     DISPLAY_NAME: ClassVar[str] = "Cursor"
     EXECUTABLE: ClassVar[str] = "grok"
     PROMPT_OPTION: ClassVar[str] = "-p"
+    CATALOG_PROVIDER: ClassVar[Optional[str]] = "cursor"
     CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(
         {
             AdapterCapability.INSTRUCTIONS,
@@ -120,11 +122,6 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         (".cursor/agents", "*.md"),
     )
     DEFAULT_MODEL: ClassVar[str] = "default"
-    TIER_MODELS: ClassVar[Dict[AgentTier, str]] = {
-        AgentTier.STRONG: "default",
-        AgentTier.MID: "default",
-        AgentTier.LIGHT: "default",
-    }
     FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]] = (
         "git commit",
         "git merge",

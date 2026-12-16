@@ -1,11 +1,11 @@
 # Graph Report - adapter
 
 ## Corpus Check
-- 145 files · ~83,373 words
+- 145 files · ~84,332 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2677 nodes · 5064 edges · 231 communities (6 shown, 225 thin omitted)
+- 2696 nodes · 5094 edges · 230 communities (6 shown, 224 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 34 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
@@ -14,11 +14,10 @@
 - NoToolAdapter
 - NotionAdapter
 - GitHubApiClient
-- GitHubClient
 - IssueFields
+- GitHubClient
 - NotionPage
 - GitLabApi
-- JiraAdapter
 - TrelloApi
 - ClaudeCodeAdapter
 - BitbucketPullRequests
@@ -34,12 +33,14 @@
 - BitbucketApi
 - GitHubProjectAdapter
 - TrelloBoard
+- JiraAdapter
 - LinearGraphqlClient
 - CodexAdapter
 - BitbucketStatuses
 - JiraClient
 - PipelineJobReader
 - ShortcutRestClient
+- AiToolAdapter
 - CursorAdapter
 - bug-report.yml
 - feature-request.yml
@@ -52,7 +53,6 @@
 - BitbucketRestrictions
 - AgentOutputReader
 - CodexOutputReader
-- AiToolAdapter
 - BitbucketAdapter
 - BranchPush
 - TransitionWalk
@@ -77,11 +77,11 @@
 1. `GitHubProjectAdapter` - 56 edges
 2. `ShortcutAdapter` - 51 edges
 3. `GitHostAdapter` - 50 edges
-4. `NotionAdapter` - 45 edges
-5. `JiraAdapter` - 44 edges
-6. `LinearAdapter` - 44 edges
-7. `TrelloAdapter` - 43 edges
-8. `AiToolAdapter` - 42 edges
+4. `AiToolAdapter` - 48 edges
+5. `NotionAdapter` - 45 edges
+6. `JiraAdapter` - 44 edges
+7. `LinearAdapter` - 44 edges
+8. `TrelloAdapter` - 43 edges
 9. `GitHubAdapter` - 42 edges
 10. `GitLabAdapter` - 41 edges
 
@@ -100,48 +100,48 @@
 ## Import Cycles
 - None detected.
 
-## Communities (231 total, 225 thin omitted)
+## Communities (230 total, 224 thin omitted)
 
-### Community 18 - "JsonEnvelopeReader"
+### Community 17 - "JsonEnvelopeReader"
 Cohesion: 0.08
 Nodes (4): AntigravityAdapter, AntigravityOutputReader, GeminiOutputReader, JsonEnvelopeReader
 
-### Community 43 - "bug-report.yml"
+### Community 44 - "bug-report.yml"
 Cohesion: 0.12
 Nodes (16): description, label, options, value, body, attributes, id, type (+8 more)
 
-### Community 44 - "feature-request.yml"
+### Community 45 - "feature-request.yml"
 Cohesion: 0.12
 Nodes (16): description, label, options, value, body, attributes, id, type (+8 more)
 
-### Community 100 - "templates"
+### Community 104 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
-### Community 102 - "templates"
+### Community 106 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
-### Community 103 - "templates"
+### Community 107 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
 ## Knowledge Gaps
-- **225 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **224 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `GitHostAdapter` connect `GitHostAdapter` to `BitbucketAdapter`, `typing`, `.merge_pull_request`, `.pipeline_files`, `GitHubAdapter`, `.start_workflow`, `Degradation`, `GitLabAdapter`, `.delete_branch`, `HostResolver`, `.current_account`, `.__init__`, `PlainGitAdapter`, `.push_branch`, `.set_branch_protection`, `.check_access`, `.check_status`?**
-  _High betweenness centrality (0.138) - this node is a cross-community bridge._
+- **Why does `GitHostAdapter` connect `GitHostAdapter` to `typing`, `BitbucketAdapter`, `.merge_pull_request`, `.pipeline_files`, `GitHubAdapter`, `Degradation`, `.start_workflow`, `GitLabAdapter`, `.delete_branch`, `.current_account`, `.__init__`, `.set_branch_protection`, `HostResolver`, `PlainGitAdapter`, `.push_branch`, `.check_access`, `.check_status`?**
+  _High betweenness centrality (0.125) - this node is a cross-community bridge._
 - **Should `typing` be split into smaller, more focused modules?**
   _Cohesion score 0.051543624161073824 - nodes in this community are weakly interconnected._
-- **Why does `ProjectToolAdapter` connect `ProjectToolAdapter` to `typing`, `NoToolAdapter`, `NotionAdapter`, `.__init__`, `.describe`, `._error`, `.file_issue`, `ShortcutAdapter`, `JiraAdapter`, `PmToolLookup`, `LinearAdapter`, `BoardItem`, `TrelloAdapter`, `.assign`, `Degradation`, `.link`, `GitHubProjectAdapter`?**
-  _High betweenness centrality (0.128) - this node is a cross-community bridge._
+- **Why does `ProjectToolAdapter` connect `ProjectToolAdapter` to `typing`, `NoToolAdapter`, `NotionAdapter`, `.describe`, `._error`, `.__init__`, `.link`, `ShortcutAdapter`, `PmToolLookup`, `Degradation`, `TrelloAdapter`, `LinearAdapter`, `.assign`, `BoardItem`, `.file_issue`, `GitHubProjectAdapter`, `JiraAdapter`?**
+  _High betweenness centrality (0.119) - this node is a cross-community bridge._
 - **Should `GitHubAnswer` be split into smaller, more focused modules?**
   _Cohesion score 0.06778846153846153 - nodes in this community are weakly interconnected._
-- **Why does `GitHubProjectAdapter` connect `GitHubProjectAdapter` to `typing`, `._node`, `.file_issue`, `._graphql`, `._obj`, `._item_of`, `.__init__`, `ProjectToolAdapter`?**
-  _High betweenness centrality (0.097) - this node is a cross-community bridge._
+- **Why does `GitHubProjectAdapter` connect `GitHubProjectAdapter` to `typing`, `._node`, `.file_issue`, `._obj`, `._item_of`, `._graphql`, `.__init__`, `ProjectToolAdapter`?**
+  _High betweenness centrality (0.101) - this node is a cross-community bridge._
 - **Should `NoToolAdapter` be split into smaller, more focused modules?**
   _Cohesion score 0.05875706214689266 - nodes in this community are weakly interconnected._
 - **Should `NotionAdapter` be split into smaller, more focused modules?**

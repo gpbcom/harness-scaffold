@@ -1,0 +1,12 @@
+provider: cursor
+version: "1"
+tiers:
+  strong: default
+  mid: default
+  light: default
+models:
+- name: default
+  turn-limit: not-known
+  context-tokens: not-known
+  input-usd-per-token: not-known
+  output-usd-per-token: not-known

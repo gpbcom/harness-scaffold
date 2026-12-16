@@ -17,7 +17,7 @@ from hscaffold.model.config.harness.config.config import HarnessConfig
 
 
 class TestAntigravityAdapterLacks:
-    def test_the_four_lacks_are_listed_in_order_with_their_texts(self) -> None:
+    def test_the_six_lacks_are_listed_in_order_with_their_texts(self) -> None:
         assert AntigravityAdapter().lacks() == [
             Lack(
                 capability=AdapterCapability.COMMANDS,
@@ -50,6 +50,16 @@ class TestAntigravityAdapterLacks:
                     "catch a change an agent was not allowed to make."
                 ),
                 message="The agy -p command takes no documented tool list for one run.",
+            ),
+            Lack(
+                capability=AdapterCapability.REASONING_LEVELS,
+                replacement="The tier's model alone, with the provider's default reasoning.",
+                message="Antigravity CLI has no setting for a reasoning level, so the level is ignored.",
+            ),
+            Lack(
+                capability=AdapterCapability.TURN_LIMIT,
+                replacement="The engine's time limit, the timeout_s of the request, stands in for the turns.",
+                message="Antigravity CLI has no turn limit, so the engine's time limit stands in for it.",
             ),
         ]
 

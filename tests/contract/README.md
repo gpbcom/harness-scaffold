@@ -33,6 +33,8 @@
 > The Shortcut suite, built by ticket `T4.15` (`pm/shortcut/`), checks the Shortcut adapter against a recorded REST API.
 > The Trello contract run, built by ticket `T4.13` (`pm/trello/`), runs the project-management contract on Trello's
 > recorded API.
+> The catalog suite, built by ticket `T5.16` (`ai/catalog/`), checks the headless command of each adapter for every tier
+> and level against the same stand-in.
 
 ## 📑 Table of contents
 
@@ -64,6 +66,7 @@ never the other way round.
 | One interface for every AI coding tool | [REQ-T05-01](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md) |
 | The adapter interface, version 1 | [I-T05-01](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) |
 | Project and global scopes | [REQ-T05-06](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md) |
+| One model catalogue per provider | [REQ-T05-10](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md) |
 | A missing capability is degraded and reported | [REQ-T05-07](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) |
 | The installation scope of a file | [E-F3-03](../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) |
 | One interface for every Git host | [REQ-T03-01](../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md) |
@@ -466,6 +469,25 @@ flowchart LR
    checks that a missing executable raises `SEAgentUnavailable` before anything is recorded, naming the tool and
    `Install <tool> and sign in.`, and that Cursor's files are all listed without its agent.
 
+### The catalog suite
+
+[`ai/catalog/`](ai/catalog/) checks how each AI coding tool adapter uses its provider's model catalogue
+([`src/hscaffold/catalog/`](../../src/hscaffold/catalog/README.md)), with the same stand-in as the headless suite:
+
+1. **The adapters under test are collected.** [`conftest.py`](ai/catalog/conftest.py) runs each test once per adapter,
+   with its tier and level cases, and writes the launchers of the stand-in.
+2. **TestCatalog** ([`test_catalog.py`](ai/catalog/test_catalog.py)) checks that each adapter has the catalogue of its
+   provider, that a tier gives the model of today, that the models match the expected list of the case, and that every
+   tier's model has an entry whose unknown figures are `not-known`.
+3. **TestCommand** ([`test_command.py`](ai/catalog/test_command.py)) builds the headless command of each adapter for
+   every tier and level, and checks that a turn limit goes where the tool takes it. A request without the new keys
+   builds the command of today.
+4. **TestReasoning** ([`test_reasoning.py`](ai/catalog/test_reasoning.py)) checks that a level gives the setting of the
+   provider, that the levels are `low`, `medium` and `high` in that order, and that Cursor gives none for every level.
+5. **TestLack** ([`test_lack.py`](ai/catalog/test_lack.py)) checks that a level or a turn limit the tool has no setting
+   for is reported as a lack, in order, with the level first and then the turns, and that a request without the new
+   keys has no lack.
+
 ### The fakes
 
 The fakes are in [`ai/fake/`](ai/fake/), [`language/pack/fake/`](language/pack/fake/) and
@@ -550,6 +572,12 @@ tests/contract/
 │   │   ├── stand_in_tool.py      # StandInTool: records the call and prints a canned answer
 │   │   ├── test_contract.py      # TestHeadlessContract: the command line, the limits and the answer
 │   │   └── test_unavailable.py   # TestHeadlessUnavailable: a missing tool is refused with its fix
+│   ├── catalog/                  # The catalog suite: the command of each tier and level, and the lacks
+│   │   ├── conftest.py           # Parametrises the adapters and their tier and level cases
+│   │   ├── test_catalog.py       # TestCatalog: the catalogue of each provider and its models
+│   │   ├── test_command.py       # TestCommand: the headless command for every tier and level
+│   │   ├── test_lack.py          # TestLack: the levels and turn limits a tool lacks are reported
+│   │   └── test_reasoning.py     # TestReasoning: each level gives the provider's setting
 │   └── fake/                     # The reference, silent and project-only adapters
 │       ├── tool.py
 │       ├── silent_ai_tool.py
@@ -700,6 +728,8 @@ pack, never in the check.
 ```bash
 uv run pytest tests/contract -n 2
 ```
+
+The catalog suite alone runs with `uv run pytest tests/contract/ai/catalog -n 2`, and it uses the same stand-in.
 
 The headless suite alone runs with `uv run pytest tests/contract/ai/headless -n 2`. It starts real
 subprocesses, so it is the one part of the suite that depends on the operating system: the launcher is a `sh`

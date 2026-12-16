@@ -7,9 +7,12 @@ from typing import ClassVar, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 # First-party imports
+from hscaffold.model.catalog.enums import ReasoningLevel
 from hscaffold.model.run.agent.enums import AgentTier, AgentTool
 from hscaffold.model.run.agent.request.exception import (
+    SEAgentRequestInvalidMaxTurns,
     SEAgentRequestInvalidPrompt,
+    SEAgentRequestInvalidReasoning,
     SEAgentRequestInvalidTaskId,
     SEAgentRequestInvalidTier,
     SEAgentRequestInvalidTimeout,
@@ -23,12 +26,15 @@ class AgentRequest(BaseModel):
 
     Attributes:
         TIMEOUT_S_MIN (ClassVar[int]): The smallest timeout, in seconds.
+        TURNS_MIN (ClassVar[int]): The smallest number of turns.
         task_id (str): The identifier of the task the run is for.
         tier (AgentTier): The capability tier asked for.
         prompt (str): The instruction given to the agent.
         tools (List[AgentTool]): The generic tools the agent may use.
         worktree (str): The folder the agent works in.
         timeout_s (int): The time the run may take, in seconds.
+        reasoning (Optional[ReasoningLevel]): The level of reasoning asked for, or None for the tool's default.
+        max_turns (Optional[int]): The most turns the run may take, or None for no limit.
 
     Notes:
         - Only the subset of I-T06-01 that I-T05-01 pins is built now.
@@ -37,6 +43,7 @@ class AgentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     TIMEOUT_S_MIN: ClassVar[int] = 1
+    TURNS_MIN: ClassVar[int] = 1
 
     task_id: str = Field(description="The identifier of the task the run is for.")
     tier: AgentTier = Field(description="The capability tier asked for.")
@@ -44,6 +51,10 @@ class AgentRequest(BaseModel):
     tools: List[AgentTool] = Field(default_factory=list, description="The generic tools the agent may use.")
     worktree: str = Field(description="The folder the agent works in.")
     timeout_s: int = Field(description="The time the run may take, in seconds.")
+    reasoning: Optional[ReasoningLevel] = Field(
+        default=None, description="The level of reasoning asked for, or None for the tool's default."
+    )
+    max_turns: Optional[int] = Field(default=None, description="The most turns the run may take, or None for no limit.")
 
     @field_validator("task_id", mode="before")
     def validate_task_id(cls, value: JsonValue) -> str:
@@ -183,5 +194,49 @@ class AgentRequest(BaseModel):
             raise SEAgentRequestInvalidTimeout(
                 f"Invalid timeout_s: {value!r}.",
                 f"Must be an integer of at least {cls.TIMEOUT_S_MIN}.",
+            )
+        return value
+
+    @field_validator("reasoning", mode="before")
+    def validate_reasoning(cls, value: Optional[JsonValue]) -> Optional[ReasoningLevel]:
+        """Check that the reasoning is a ``ReasoningLevel``, its string value or None.
+
+        Args:
+            value (Optional[JsonValue]): The raw reasoning.
+
+        Returns:
+            Optional[ReasoningLevel]: The reasoning level, or None.
+
+        Raises:
+            SEAgentRequestInvalidReasoning: If the value is not a reasoning level.
+        """
+        if value is None or isinstance(value, ReasoningLevel):
+            return value
+        if isinstance(value, str) and value in {level.value for level in ReasoningLevel}:
+            return ReasoningLevel(value)
+        raise SEAgentRequestInvalidReasoning(
+            f"Invalid reasoning: {value!r}.",
+            f"Must be one of {', '.join(level.value for level in ReasoningLevel)}.",
+        )
+
+    @field_validator("max_turns", mode="before")
+    def validate_max_turns(cls, value: Optional[JsonValue]) -> Optional[int]:
+        """Check that the turn limit is an integer of at least ``TURNS_MIN`` or None.
+
+        Args:
+            value (Optional[JsonValue]): The raw turn limit.
+
+        Returns:
+            Optional[int]: The turn limit, or None.
+
+        Raises:
+            SEAgentRequestInvalidMaxTurns: If the value is not such an integer.
+        """
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, int) or value < cls.TURNS_MIN:
+            raise SEAgentRequestInvalidMaxTurns(
+                f"Invalid max_turns: {value!r}.",
+                f"Must be an integer of at least {cls.TURNS_MIN}.",
             )
         return value

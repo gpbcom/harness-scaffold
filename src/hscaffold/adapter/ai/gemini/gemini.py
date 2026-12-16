@@ -12,7 +12,7 @@ from hscaffold.model.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.ai.headless.command.command import HeadlessCommand
 from hscaffold.model.ai.scope.spec.spec import ScopeSpec
 from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.run.agent.enums import AgentTier, AgentTool
+from hscaffold.model.run.agent.enums import AgentTool
 from hscaffold.model.run.agent.request.request import AgentRequest
 from hscaffold.module.rule.render.layout.layout import RuleLayout
 
@@ -24,7 +24,8 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         ID (ClassVar[str]): ``gemini``.
         DISPLAY_NAME (ClassVar[str]): ``Gemini CLI``.
         EXECUTABLE (ClassVar[str]): ``gemini``.
-        CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): Every capability but the structured output.
+        CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): Every capability but the structured output, the
+            reasoning levels and the turn limit.
         GLOBAL_ROOT (ClassVar[Optional[str]]): The root of the global scope.
         TOOL_FOLDER (ClassVar[str]): The folder of the tool files at the project scope.
         INSTRUCTIONS_FILE (ClassVar[str]): The instructions file.
@@ -39,7 +40,7 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
             project scope.
         INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``GEMINI.md`` and ``.gemini/GEMINI.md``.
         INSTRUCTION_GLOBS (ClassVar[Tuple[Tuple[str, str], ...]]): The agents of ``.gemini/agents``.
-        TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier.
+        CATALOG_PROVIDER (ClassVar[Optional[str]]): ``google``, whose catalogue gives the model of each tier.
         TOOL_NAMES (ClassVar[Dict[AgentTool, Tuple[str, ...]]]): The Gemini CLI tools of each agent tool.
         PROMPT_OPTION (ClassVar[str]): The option that gives the prompt.
         MODEL_OPTION (ClassVar[str]): The option that sets the model.
@@ -48,16 +49,24 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         ALLOWED_TOOLS_OPTION (ClassVar[str]): The option that lists the allowed tools.
         VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
-        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The structured output.
+        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The structured output, the reasoning levels
+            and the turn limit.
         output_reader (GeminiOutputReader): The reader of the output of a headless run.
         logger (Logger): Logger instance.
+
+    Notes:
+        - The thinking budget of each reasoning level is in the ``google`` catalogue, but the Gemini CLI has no
+          option to pass it, nor a turn limit, so the base reports both as lacks.
     """
 
     ID: ClassVar[str] = "gemini"
     DISPLAY_NAME: ClassVar[str] = "Gemini CLI"
     EXECUTABLE: ClassVar[str] = "gemini"
+    CATALOG_PROVIDER: ClassVar[Optional[str]] = "google"
     CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(AdapterCapability) - {
-        AdapterCapability.STRUCTURED_OUTPUT
+        AdapterCapability.STRUCTURED_OUTPUT,
+        AdapterCapability.REASONING_LEVELS,
+        AdapterCapability.TURN_LIMIT,
     }
     GLOBAL_ROOT: ClassVar[Optional[str]] = "~/.gemini"
     TOOL_FOLDER: ClassVar[str] = ".gemini"
@@ -92,11 +101,6 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
     KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {AiToolScope.PROJECT: (".gemini/settings.json",)}
     INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]] = ("GEMINI.md", ".gemini/GEMINI.md")
     INSTRUCTION_GLOBS: ClassVar[Tuple[Tuple[str, str], ...]] = ((".gemini/agents", "*.md"),)
-    TIER_MODELS: ClassVar[Dict[AgentTier, str]] = {
-        AgentTier.STRONG: "gemini-2.5-pro",
-        AgentTier.MID: "gemini-2.5-flash",
-        AgentTier.LIGHT: "gemini-2.5-flash-lite",
-    }
     TOOL_NAMES: ClassVar[Dict[AgentTool, Tuple[str, ...]]] = {
         AgentTool.READ: ("read_file", "read_many_files", "list_directory"),
         AgentTool.SEARCH: ("glob", "search_file_content"),

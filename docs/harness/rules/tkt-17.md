@@ -21,6 +21,13 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   a phase takes its column from its children: 🏁 Done when all are, 🔄 Running while one is planned, running or in
   review or once some are done, ✅ Ready when one can start, 📥 Backlog otherwise; a parent whose children only wait
   never shows as Running.
+- **The board follows each merge by itself** (L-93). `automerge.yml` cannot move a card: its token never writes on a
+  project that belongs to a user. So `tickets.py watch`, after each report, and `tickets.py sync`, which every session
+  start runs (TKT-25), start `board.py sync` as soon as a done ticket is missing from the last complete sync, and print
+  one 📌 line. The sync runs in the background, its log in `.git/erp/board-sync.log`, so that a report never waits for
+  GitHub; one cut off half-way is started again, and none is started once the board is up to date. One `board.py`
+  writes at a time (`.git/erp/locks/board.lock`). The local cache shows each card where GitHub holds it: a move never
+  records a column for a card it did not move.
 - **What is done is closed on GitHub**, so that a phase never looks open once its work is merged: a merged ticket's
   issue, an epic whose tickets are all done, a phase whose epics are all done, and the milestone of a done phase.
   `automerge.yml` closes them at the merge (TKT-15); `board.py sync` closes whatever is still open, the milestones
@@ -41,6 +48,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 can start next, from GitHub, from VS Code and from the terminal alike.
 
 **Check:** the tests of `tests/harness/statusline/`, `tests/harness/board/test_board_sync.py` (the milestone of a
-done phase is closed, once) and `tests/harness/board/unblocking/` (the Done move's extra moves, their pacing and the
-pending writes) pass; `board.py bootstrap --dry-run` counts every phase, epic and ticket of the roadmap,
+done phase is closed, once), `tests/harness/board/merges/` (a merge is followed by the watch and by the sync of the
+branches, again after a cut, never twice, one write at a time) and `tests/harness/board/unblocking/` (the Done move's
+extra moves, their pacing, the pending writes, no card shown in a column GitHub does not hold) pass; `board.py bootstrap --dry-run` counts every phase, epic and ticket of the roadmap,
 on a fixture roadmap of eleven phases.

@@ -92,7 +92,7 @@ happened, so that each problem is closed once and never met twice
 | [L-90](#l-90) | 2026-12-08 | A test-writer hands off tests that break the convention rules, and the implementers pay for it | 🔴 Open |
 | [L-91](#l-91) | 2026-12-09 | The entity-folder scanner makes a wrong singular for "-es" plurals | 🔴 Open |
 | [L-92](#l-92) | 2026-12-09 | A review fix that gives a task a README leaves out its graph folder | 🔴 Open |
-| [L-93](#l-93) | 2026-12-09 | A merged ticket's card stays In review on the board | 🔴 Open |
+| [L-93](#l-93) | 2026-12-09 | A merged ticket's card stays In review on the board | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1056,7 +1056,7 @@ happened, so that each problem is closed once and never met twice
 
 ### <a id="l-93"></a>L-93: A merged ticket's card stays In review on the board
 
-- **Status:** 🔴 Open
+- **Status:** 🟢 Closed
 - **Seen:** P2
 - **What happened:** After P2's merges, 10 ticket cards (T2.03 to T2.12) stayed in 👀 In review on GitHub, with their
   issues closed, and E2.1 and E2.3 stayed in 🔄 Running. board.py show still printed all 13 as done, because it reads the
@@ -1064,7 +1064,9 @@ happened, so that each problem is closed once and never met twice
 - **Cause:** Only planned, running and review are moved by the workflows (plan approval, ticket-run prepare,
   ticket_tree.py finish). Nothing runs board.py sync after automerge merges a pull request, although ticket-run's next
   step says the card moves to Done.
-- **Fix:** Run board.py sync after each merge (in tickets.py watch when a ticket turns done, or in automerge.yml), and
-  have move write to the cache only the cards it really moved, so show never shows a column GitHub does not hold. For
-  now, board.py sync realigned the board on 2026-12-09.
+- **Fix:** tickets.py watch, after each report, and tickets.py sync, at each session start, run board.py sync in the
+  background as soon as a done ticket is missing from the last complete sync (MergeFollower). One board.py writes at a
+  time (BoardLock), and a move records in the cache only the columns GitHub holds. automerge.yml cannot do it: its token
+  never writes on a project that belongs to a user.
+- **Test:** `tests/harness/board/merges/test_merge_follower.py`
 - **Rule:** [TKT-17](../../.claude/rules/tickets.md#tkt-17)

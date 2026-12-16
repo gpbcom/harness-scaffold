@@ -47,3 +47,14 @@ class TestUnblockingRepair:
         assert ("T1.02", "ready") in card_moves(calls)
         assert ("T1.03", "ready") in card_moves(calls)
         assert board_columns(repo)["T1.02"] == "ready"
+
+    def test_a_move_never_shows_another_card_in_a_column_github_does_not_hold(self, tmp_path: Path) -> None:
+        repo = prepare(tmp_path, {"T1.01": "review", "T1.02": "backlog"})
+        merge_ticket(repo, "T1.01")
+        path, calls = recording_gh(tmp_path)
+        moved = run_script("github/board.py", repo, "move", "--ticket", "T0.02", "--status", "running", path=path)
+        assert moved.returncode == 0, moved.stderr
+        assert "T1.01" not in moved_cards(calls)
+        assert board_columns(repo)["T1.01"] == "review"
+        assert board_columns(repo)["T1.02"] == "backlog"
+        assert board_columns(repo)["T0.02"] == "running"

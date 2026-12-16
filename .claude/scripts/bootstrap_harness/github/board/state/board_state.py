@@ -22,6 +22,8 @@ class BoardState:
     Notes:
         - **The card moves kept pending after a refused write** (``pending``) live in the local cache only, beside the
           columns, and never in the tracked ``.claude/github.json``: a move never changes a tracked file (BR-F6-02).
+        - **The done tickets of the last complete sync** (``placed``) live in the local cache too: ``MergeFollower``
+          starts a sync when a ticket is done and not among them (L-93).
         - **The columns and the closed issues change with every ticket run**, so they live in the local cache
           ``.git/erp/board-items.json``, never in the tracked ``.claude/github.json`` (TKT-17). A column still written
           in an older tracked state is read as the cache until the local one knows better.
@@ -57,6 +59,7 @@ class BoardState:
         closed = cast(List[str], data.get("closed", []))
         data["closed"] = sorted(set(closed) | set(local.get("closed", [])))
         data["pending"] = dict(local.get("pending", {}))
+        data["placed"] = list(local.get("placed", []))
         self.data = data
         self.logger.debug("Read the state of the board of %s.", self.config.repo)
 
@@ -128,6 +131,15 @@ class BoardState:
         return cast(Dict[str, str], self.data["pending"])
 
     @property
+    def placed(self) -> List[str]:
+        """The tickets that were done when a sync last placed every card.
+
+        Returns:
+            List[str]: The ticket IDs, a view that ``save`` writes to the local cache.
+        """
+        return cast(List[str], self.data["placed"])
+
+    @property
     def project(self) -> JsonTypes.Object:
         """The project, with its ID, number, URL, Status field and Status options, empty before it exists.
 
@@ -148,11 +160,12 @@ class BoardState:
         """Write what exists on GitHub to ``.claude/github.json``, the columns and pending moves to the local cache.
 
         Notes:
-            - The tracked file never holds ``pending``, nor any column.
+            - The tracked file never holds ``pending`` nor ``placed``, nor any column.
         """
         items = self.items
         tracked = dict(self.data)
         tracked.pop("pending", None)
+        tracked.pop("placed", None)
         tracked["items"] = {k: {f: v for f, v in item.items() if f != "status"} for k, item in items.items()}
         tracked["closed"] = []
         self.config.state_file.write_text(
@@ -162,7 +175,12 @@ class BoardState:
         self.config.cache_dir.mkdir(parents=True, exist_ok=True)
         self.config.items.write_text(
             json.dumps(
-                {"items": columns, "closed": self.data.get("closed", []), "pending": self.pending},
+                {
+                    "items": columns,
+                    "closed": self.data.get("closed", []),
+                    "pending": self.pending,
+                    "placed": self.placed,
+                },
                 indent=1,
                 sort_keys=True,
             )

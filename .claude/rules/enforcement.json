@@ -933,6 +933,26 @@
     "kind": "test",
     "path": "tests/harness/board/test_board_sync.py",
     "what": "sync closes the milestone of a phase whose tickets are all done, once, and leaves the others open; an epic and a phase whose tickets only wait are Ready or Backlog, never Running"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/bootstrap_harness/github/board/merges/merge_follower.py",
+    "what": "starts board.py sync once a merged ticket is missing from the board, from tickets.py watch and tickets.py sync"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/board/merges/test_merge_follower.py",
+    "what": "the watch and the sync of the branches move a merged ticket's card to Done, start a sync cut off half-way again, and start none once the board is up to date (L-93)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/board/merges/test_board_lock.py",
+    "what": "one board.py writes the board at a time, and a workflow's move goes on when the board is not freed"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/board/unblocking/test_unblocking_repair.py",
+    "what": "a move never shows another card in a column GitHub does not hold (L-93)"
    }
   ],
   "TKT-18": [

@@ -34,7 +34,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 - **A runner step that reports nothing is retried once and never read as a verdict.** When the runner returns no
   result, an empty output, or lines without the marks of the steps the shell ran, `runSteps` gives the same command
   line to the same runner once more; silent again, the step is reported as not run (the gate stops with "The gate's
-  runner returned no output twice"), never as a failed check such as "Plan not approved".
+  runner returned no output twice"), never as a failed check such as "Plan not approved". A runner that ends without
+  its structured result, which makes the workflow's `agent()` throw, counts as silent: it never ends the run.
+- **A runner step waits for its command.** Every runner prompt gives its Bash call a timeout of 30 minutes
+  (`RUNNER_TIMEOUT_MS`), never in the background, as the runner's own file does, and `.claude/settings.json` gives
+  10 minutes (`BASH_DEFAULT_TIMEOUT_MS`) to any call that sets none. Claude Code's own default is 2 minutes: past it, the
+  command goes to the background and is stopped with the agent.
 - **A gate prints only what it reads.** The run gate runs `ticket_tree.py status --brief` and `prepare --brief`: the
   integrated tasks, the home and the tree, with the number of the ticket's own files (`path_count`) instead of their
   list. Every other caller keeps the full output.
@@ -53,7 +58,9 @@ the review. In P0 (`docs/tickets/HARNESS-EFFICIENCY-P0.md`, LV-P0-04 and LV-P0-0
 ended without a result twice. In T1.17 the gate printed the list of the ticket's
 90 files twice, from `status` and `prepare`, some 40 KB that overflowed the runner. In T1.39 the gate's runner
 returned `{"exit_code": 0, "output": []}` and the run stopped on "Plan not approved (no status line)" although the
-plan was approved: a relaunch passed the same gate.
+plan was approved: a relaunch passed the same gate. In T4.14 the runner of an integration set no timeout, although its
+file asked for one: the command went to the background after 2 minutes, the runner ended without a result, and both the
+integration and the run ended with it.
 
 **Check:** the tiers, reasoning levels and turn limits match the catalogue and the agent files, in
 `tests/harness/wiring/tiers/test_agent_tiers.py` and `tests/harness/wiring/turns/test_agent_turn_limits.py`; the
@@ -66,5 +73,5 @@ reasoning level, in `tests/harness/wiring/steps/test_step_records.py`. The token
 `prepare`, as `ticket-run.js` writes them, print under 2,000 bytes for a ticket of 90 files and still give the
 integrated tasks, the home and the tree (`gate_output/test_gate_output_size.py`), and the outline of a plan with long interfaces holds only the keys the gate
 reads and stays under 4,000 bytes, and the outline of 44 tasks and 300 long paths stays under the runner's 30,000-character limit because `plan.py outline` groups each task's files by folder (`tests/harness/plan/test_plan_outline.py`), which `ticket-run.js` expands again (`tests/harness/workflows/gate_output/test_grouped_outline.py`). A runner step that reports nothing is
-retried once and never read as a verdict, in both workflows
-(`tests/harness/workflows/unreported/test_unreported_runner_steps.py`).
+retried once and never read as a verdict, one that ends without a result included, and every runner prompt gives its
+time limit, in both workflows (`tests/harness/workflows/unreported/test_unreported_runner_steps.py`).

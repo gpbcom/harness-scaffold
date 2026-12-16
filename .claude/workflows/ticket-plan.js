@@ -91,12 +91,22 @@ function unreportedOf(parsed, steps) {
 // ran) did not report: that is never a verdict. A T1.39 gate got {"exit_code": 0, "output": []} and stopped on "Plan
 // not approved" although the plan was approved. Its step runs once more, the same command line for the same runner
 // (every harness command can run again, TKT-23), and null after a second silence, which each caller reports as such.
+// A runner that ends without its structured result makes agent() throw: that is a silence too, never the end of the
+// run. The prompt gives the Bash call its time limit: without one, Claude Code moves the command to the background
+// after two minutes, and stops it with the runner. T4.14's integration was cut off that way and its run ended.
+const RUNNER_TIMEOUT_MS = 1800000
 async function runSteps(dir, steps, opts) {
   const prompt =
     `Run exactly this one command line, in one Bash call, and nothing else: ${batchLine(dir, steps)}\n` +
+    `Give that Bash call timeout: ${RUNNER_TIMEOUT_MS}, never run_in_background, and wait for it to end: it may take many minutes.\n` +
     `Report every line it printed, in order, the ${STEP_MARK} and ${EXIT_MARK} lines included, and in exit_code the number after the last ${EXIT_MARK}.`
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const ran = await agent(prompt, { agentType: 'runner', schema: RUN, ...opts })
+    let ran = null
+    try {
+      ran = await agent(prompt, { agentType: 'runner', schema: RUN, ...opts })
+    } catch (error) {
+      log(`The runner of ${(opts && opts.label) || 'a step'} ended without a result: ${String((error && error.message) || error)}`)
+    }
     const lines = ran && Array.isArray(ran.output) ? ran.output : []
     const parsed = parseSteps(lines, steps.map(s => s.name), ran ? ran.exit_code : null)
     const missing = unreportedOf(parsed, steps)

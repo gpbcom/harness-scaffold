@@ -19,6 +19,7 @@ SILENT: List[JsonValue] = [
     {"exit_code": 0, "output": ["**Plan:** 🟢 Approved"]},
     None,
     TRUNCATED,
+    {"throws": "agent({schema}): subagent completed without calling StructuredOutput"},
 ]
 PLAN_ANSWERS: Dict[str, JsonValue] = {
     "ticket-writer": {"id": "T9.99", "title": "Demo", "criteria": 1, "specs": ["D438"], "assumptions": []},
@@ -79,6 +80,27 @@ class TestUnreportedRunnerSteps:
         ran = simulate(tmp_path, RUN, gate_commands(**{"grep -m1": status}), {})
         assert len(self.gate_calls(ran)) == 1
         assert "Plan not approved (**Plan:** 🟡 Awaiting approval)" in str(ran["result"]["stopped"])
+
+    def test_an_integration_whose_runner_ends_without_a_result_is_run_again_and_the_run_goes_on(
+        self, tmp_path: Path
+    ) -> None:
+        integrating = ["shell"] * 4 + [{"throws": "subagent completed without calling StructuredOutput"}]
+        ran = simulate(tmp_path, RUN, gate_commands(), {}, replies=list(integrating))
+        runners = [call["label"] for call in calls_of(ran, "runner")]
+        assert runners[4] == runners[5]
+        assert str(runners[4]).startswith("integrate ")
+        assert "error" not in ran
+        assert calls_of(ran, "integrator") == []
+        assert ran["result"]["awaitingReview"] is True
+
+    @pytest.mark.parametrize("workflow", [RUN, PLAN])
+    def test_every_runner_prompt_gives_its_bash_call_a_time_limit(self, tmp_path: Path, workflow: str) -> None:
+        commands = gate_commands() if workflow == RUN else {"tickets.py done": step([], 1)}
+        ran = simulate(tmp_path, workflow, commands, {} if workflow == RUN else PLAN_ANSWERS)
+        prompts = [str(call["prompt"]) for call in calls_of(ran, "runner")]
+        assert prompts
+        for prompt in prompts:
+            assert "Give that Bash call timeout: 1800000, never run_in_background" in prompt
 
     def test_every_runner_step_of_the_plan_workflow_is_retried_too(self, tmp_path: Path) -> None:
         commands = {

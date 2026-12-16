@@ -6,7 +6,7 @@ a batched command line as the shell would, step by step, from the outputs and ex
 step whose ``when`` guard names a step that failed. A command given a list of outputs answers with the next one at each
 run, then keeps the last. It returns the workflow's result, every agent call and every log.
 ``replies`` replaces the runner's first answers, one per runner call, so that a test can make a runner report nothing:
-``"shell"`` in it answers as the shell would.
+``"shell"`` in it answers as the shell would, and ``{"throws": "<message>"}`` ends the runner without a result.
 """
 
 from __future__ import annotations
@@ -60,6 +60,7 @@ async function agent(prompt, opts) {
   calls.push({ prompt, agentType: opts.agentType || '', label: opts.label || '', schema: opts.schema || null })
   if (opts.agentType === 'runner') {
     const reply = replies.length ? replies.shift() : 'shell'
+    if (reply && reply.throws) throw new Error(reply.throws)
     return reply === 'shell' ? runnerAnswer(prompt) : reply
   }
   const queue = given.answers[opts.agentType]

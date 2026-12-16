@@ -432,7 +432,12 @@
    {
     "kind": "test",
     "path": "tests/harness/workflows/unreported/test_unreported_runner_steps.py",
-    "what": "a runner step that reports nothing (no result, an empty output, or lines without the marks of the steps that ran) is retried once with the same command line and never read as a verdict; silent twice, the gate stops with that, never with Plan not approved (T1.39)"
+    "what": "a runner step that reports nothing (no result, an empty output, or lines without the marks of the steps that ran) is retried once with the same command line and never read as a verdict; silent twice, the gate stops with that, never with Plan not approved (T1.39); a runner that ends without a result counts as silent, and every runner prompt gives its Bash call a time limit (T4.14)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_agent_definitions.py",
+    "what": "the runner's file and both workflows give the same Bash timeout, and settings.json gives 10 minutes at least to a call that sets none"
    },
    {
     "kind": "test",
@@ -576,6 +581,11 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_fixer_files.py",
     "what": "a path a fixer added under its task's folders keeps PLAN.md passing check_plan.py and plan.py check, still approved, with no stop for a plan change"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/interrupted/test_ticket_tree_interrupted.py",
+    "what": "an integration killed while its derived files are written has recorded the task it applied, and runs again as it is without applying it twice (T4.14); --resolved skips the patch of the first task only"
    }
   ],
   "TKT-12": [

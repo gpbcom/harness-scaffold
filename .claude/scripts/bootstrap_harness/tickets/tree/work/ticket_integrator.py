@@ -57,6 +57,11 @@ class TicketIntegrator:
           patch kept in ``refused/``. In T1.12
           K27's router was applied without the module it imports, outside K27's files, and a fixer's edits to the
           importers of ``service/agent_run/`` without the renames that made that folder: the tree no longer loaded.
+        - **Each task is recorded as soon as it is applied** (TKT-11): the state is saved before the derived files are
+          written again, which takes minutes. An integration cut off there is run again as it is: the tasks it applied
+          are listed under ``unrefreshed`` in the state, so they are not applied twice, and their derived files are
+          written then. In T4.14 the runner's command was cut off while a graph was redrawn: K08 was applied, recorded
+          nowhere, and integrating it again refused with "No hand-off for K08".
     """
 
     def __init__(
@@ -195,6 +200,37 @@ class TicketIntegrator:
         )
         return {"task": task, "blocked_by": blocked_by}
 
+    def _unrefreshed(self, state: JsonTypes.Object) -> Dict[str, List[str]]:
+        """Return the tasks applied whose derived files are not written again yet, with the files each changed.
+
+        Args:
+            state (JsonTypes.Object): The ticket's state.
+
+        Returns:
+            Dict[str, List[str]]: Each task with its files, empty once an integration ended.
+        """
+        recorded = state.get(self.states.UNREFRESHED_KEY)
+        found: Dict[str, List[str]] = {}
+        for task, names in recorded.items() if isinstance(recorded, dict) else []:
+            found[str(task)] = [str(name) for name in names] if isinstance(names, list) else []
+        self.logger.debug("%d tasks applied have derived files to write again.", len(found))
+        return found
+
+    def _record(self, top: Path, ticket: str, state: JsonTypes.Object) -> None:
+        """Write the tree and the patch of the integrated work, then save the ticket's state.
+
+        Args:
+            top (Path): The ticket's home.
+            ticket (str): The ticket ID.
+            state (JsonTypes.Object): The ticket's state, whose ``base`` and ``tree`` are updated.
+        """
+        patch = self.states.state_dir(top, ticket) / self.states.INTEGRATED_PATCH
+        state["base"] = self.git.head(top)
+        state["tree"] = self.trees.snapshot(top)
+        self.trees.write_patch(top, str(state["base"]), str(state["tree"]), patch)
+        self.states.save_state(top, ticket, state)
+        self.logger.debug("Recorded the integrated work of %s.", ticket)
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -251,11 +287,17 @@ class TicketIntegrator:
         sent: List[JsonTypes.Value] = []
         remaining = list(tasks)
         containers = self.derived.container_folders(top)
-        applied_names: List[str] = []
+        unrefreshed = self._unrefreshed(state)
         while remaining:
             task = remaining[0]
             patch = folder / self.states.PENDING / f"{self.states.slug(task)}.patch"
             meta_path = patch.with_suffix(".json")
+            if not patch.is_file() and task in unrefreshed:
+                self.logger.warning("%s was applied by an integration that was cut off: not applied again.", task)
+                self.notes.append(f"note: {task} was already applied by an integration that was cut off.")
+                done.append(task)
+                remaining.pop(0)
+                continue
             if not patch.is_file():
                 self.logger.error("Refused integrate: %s has no hand-off.", task)
                 raise SETicketTreeError(f"No hand-off for {task}: the worker must run handoff --task {task}.")
@@ -280,6 +322,7 @@ class TicketIntegrator:
                 refused.extend(self._refusals(task, foreign, verdict))
                 blocked.append(self._block(top, folder, task, meta, verdict))
                 remaining.pop(0)
+                resolved = False
                 continue
             excluded = [f"--exclude={name}" for name in [*foreign, *derived, *verdict.sent]]
             if not resolved and patch.stat().st_size:
@@ -307,19 +350,22 @@ class TicketIntegrator:
             paths = state.get(self.states.PATHS_KEY)
             if isinstance(paths, list):
                 state[self.states.PATHS_KEY] = list(sorted({*(str(path) for path in paths), *kept}))
+            unrefreshed[task] = sorted({*unrefreshed.get(task, []), *kept})
+            state[self.states.UNREFRESHED_KEY] = {name: list(files) for name, files in unrefreshed.items()}
+            self._record(top, ticket, state)
             self.remove_worktree(top, meta)
-            applied_names += kept
             done.append(task)
             remaining.pop(0)
+            resolved = False
             self.logger.info("Integrated %s of %s.", task, ticket)
         written: List[str] = []
         if not conflicts:
-            written, notes = self.derived.refresh(top, applied_names)
+            written, notes = self.derived.refresh(
+                top, sorted({name for names in unrefreshed.values() for name in names})
+            )
             self.notes.extend(f"note: {note}" for note in notes)
-            state["base"] = self.git.head(top)
-            state["tree"] = self.trees.snapshot(top)
-            self.trees.write_patch(top, str(state["base"]), str(state["tree"]), folder / self.states.INTEGRATED_PATCH)
-        self.states.save_state(top, ticket, state)
+            state.pop(self.states.UNREFRESHED_KEY, None)
+            self._record(top, ticket, state)
         result: JsonTypes.Object = {
             "integrated": done,
             "conflicts": conflicts,

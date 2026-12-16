@@ -199,3 +199,16 @@ class TestAgentDefinitions:
         assert timeouts_ms
         assert limit_ms >= 3600000
         assert max(timeouts_ms) <= limit_ms
+
+    def test_a_bash_call_without_a_timeout_outlasts_a_wave_s_integration(self) -> None:
+        limits = json.loads(repo_text(".claude/settings.json"))["env"]
+        default_ms = int(limits["BASH_DEFAULT_TIMEOUT_MS"])
+        assert 600000 <= default_ms <= int(limits["BASH_MAX_TIMEOUT_MS"])
+
+    def test_the_runner_waits_for_its_command_with_the_timeout_the_workflows_give(self) -> None:
+        body = agent_body(agent_path("runner"))
+        timeouts_ms = re.findall(r"`(\d{6,})` ms", body)
+        assert len(timeouts_ms) == 1
+        assert "`run_in_background`" in body
+        for name in ("ticket-run", "ticket-plan"):
+            assert f"const RUNNER_TIMEOUT_MS = {timeouts_ms[0]}\n" in repo_text(f".claude/workflows/{name}.js"), name

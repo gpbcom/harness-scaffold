@@ -121,7 +121,8 @@ The verifier runs `checks.py` once, in the foreground, in one Bash call of at mo
 flagged `environment`, and the workflow stops the run for the person. The Bash tool's own limit is 10 minutes by default, less than one full gate
 (`pytest tests` alone took about 8 minutes on 2026-12-01, before any wait for a slot). `.claude/settings.json` raises it
 with `"env": {"BASH_MAX_TIMEOUT_MS": "7200000"}`, and the verifier's timeout matches it, so only a gate that runs
-past 2 hours, its wait for a slot included, stops the run.
+past 2 hours, its wait for a slot included, stops the run. The same `env` sets `BASH_DEFAULT_TIMEOUT_MS` to 600000 ms,
+for the calls that set no timeout (TKT-7).
 
 ## Settings
 

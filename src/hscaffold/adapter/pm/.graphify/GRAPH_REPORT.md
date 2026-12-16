@@ -1,53 +1,69 @@
 # Graph Report - pm
 
 ## Corpus Check
-- 9 files · ~2,833 words
+- 16 files · ~9,867 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 165 nodes · 247 edges · 28 communities (0 shown, 28 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.95)
+- 369 nodes · 648 edges · 32 communities (0 shown, 32 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 4 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- ProjectToolAdapter
-- PmToolLookup
 - NoToolAdapter
+- IssueFields
+- JiraClient
+- TransitionWalk
+- ProjectToolAdapter
+- JiraAdapter
+- PmToolLookup
 
 ## God Nodes (most connected - your core abstractions)
-1. `ProjectToolAdapter` - 30 edges
-2. `NoToolAdapter` - 25 edges
-3. `PmToolLookup` - 5 edges
-4. `The "no tool" project-management adapter, for a roadmap kept in files only…` - 1 edges
-5. `Create the adapter. Args: project (Optional[ProjectManagementConfig]): The…` - 1 edges
-6. `Say that an operation does nothing, and return its degradation. Args: operation…` - 1 edges
-7. `Report that no access can be checked. Returns: Union[AccessCheck, Degradation]:…` - 1 edges
-8. `Report that no board exists. Returns: Union[ProjectBoard, Degradation]: The…` - 1 edges
-9. `Report that no columns exist. Returns: Union[List[str], Degradation]: The…` - 1 edges
-10. `Report that no item is created. Args: kind (BoardItemKind): Ignored, as no tool…` - 1 edges
+1. `JiraAdapter` - 45 edges
+2. `ProjectToolAdapter` - 31 edges
+3. `NoToolAdapter` - 25 edges
+4. `IssueFields` - 24 edges
+5. `JiraClient` - 12 edges
+6. `TransitionWalk` - 7 edges
+7. `PmToolLookup` - 5 edges
+8. `Make the HTTP calls of the Jira adapter with the standard library. Attributes:…` - 1 edges
+9. `Create one client. Args: site (str): The address of the Jira site. email (str):…` - 1 edges
+10. `Log and build one adapter error. Args: error_type (type): The…` - 1 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `JiraAdapter` --inherits--> `ProjectToolAdapter`  [EXTRACTED]
+  jira/jira.py → project_tool.py
 - `NoToolAdapter` --inherits--> `ProjectToolAdapter`  [EXTRACTED]
   none/no_tool.py → project_tool.py
-- `PmToolLookup` --uses--> `ProjectToolAdapter`  [INFERRED]
-  tool_lookup.py → project_tool.py
+- `JiraAdapter` --uses--> `JiraClient`  [INFERRED]
+  jira/jira.py → jira/client/client.py
+- `JiraAdapter` --uses--> `IssueFields`  [INFERRED]
+  jira/jira.py → jira/issue/fields.py
+- `JiraAdapter` --uses--> `TransitionWalk`  [INFERRED]
+  jira/jira.py → jira/transition/walk.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (28 total, 28 thin omitted)
+## Communities (32 total, 32 thin omitted)
 
 ## Knowledge Gaps
-- **28 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **32 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ProjectToolAdapter` connect `ProjectToolAdapter` to `project_tool.py`, `Degradation`, `BoardItem`, `PmToolLookup`, `.__init__`, `NoToolAdapter`, `.assign`, `.file_issue`, `.link`, `.check_access`, `._error`?**
-  _High betweenness centrality (0.649) - this node is a cross-community bridge._
-- **Should `Degradation` be split into smaller, more focused modules?**
-  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `NoToolAdapter` connect `NoToolAdapter` to `project_tool.py`, `._no_op`, `ProjectToolAdapter`, `BoardItem`, `.check_columns`, `.assign`, `.file_issue`, `.link`, `.check_access`, `.create_item`, `.ensure_project`, `.close_item`?**
-  _High betweenness centrality (0.500) - this node is a cross-community bridge._
-- **Why does `PmToolLookup` connect `PmToolLookup` to `project_tool.py`, `ProjectToolAdapter`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+- **Why does `JiraAdapter` connect `JiraAdapter` to `IssueFields`, `jira.py`, `JiraClient`, `._call`, `._walk_to`, `TransitionWalk`, `ProjectToolAdapter`, `._text`, `.create_item`, `._unsupported`, `.file_issue`, `.__init__`?**
+  _High betweenness centrality (0.622) - this node is a cross-community bridge._
+- **Are the 3 inferred relationships involving `JiraAdapter` (e.g. with `JiraClient` and `IssueFields`) actually correct?**
+  _`JiraAdapter` has 3 INFERRED edges - model-reasoned connections that need verification._
+- **Should `NoToolAdapter` be split into smaller, more focused modules?**
+  _Cohesion score 0.05875706214689266 - nodes in this community are weakly interconnected._
+- **Why does `ProjectToolAdapter` connect `ProjectToolAdapter` to `NoToolAdapter`, `jira.py`, `Degradation`, `BoardItem`, `JiraAdapter`, `PmToolLookup`, `.__init__`, `.assign`, `.file_issue`, `.link`, `.check_access`, `.ensure_project`?**
+  _High betweenness centrality (0.521) - this node is a cross-community bridge._
+- **Should `IssueFields` be split into smaller, more focused modules?**
+  _Cohesion score 0.0786308973172988 - nodes in this community are weakly interconnected._
+- **Why does `NoToolAdapter` connect `NoToolAdapter` to `jira.py`, `ProjectToolAdapter`?**
+  _High betweenness centrality (0.274) - this node is a cross-community bridge._
+- **Should `jira.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.09523809523809523 - nodes in this community are weakly interconnected._

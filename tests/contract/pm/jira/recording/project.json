@@ -1,0 +1,29 @@
+{
+  "project": {"id": "10000", "key": "HS", "name": "Harness Scaffold"},
+  "issueTypes": [
+    {"id": "10001", "name": "Initiative", "hierarchyLevel": 2, "subtask": false},
+    {"id": "10002", "name": "Epic", "hierarchyLevel": 1, "subtask": false},
+    {"id": "10003", "name": "Task", "hierarchyLevel": 0, "subtask": false},
+    {"id": "10004", "name": "Bug", "hierarchyLevel": 0, "subtask": false},
+    {"id": "10005", "name": "Sub-task", "hierarchyLevel": -1, "subtask": true}
+  ],
+  "statuses": [
+    {"id": "30001", "name": "Backlog", "statusCategory": {"key": "new"}},
+    {"id": "30002", "name": "Selected for development", "statusCategory": {"key": "new"}},
+    {"id": "30003", "name": "Planned", "statusCategory": {"key": "indeterminate"}},
+    {"id": "30004", "name": "In progress", "statusCategory": {"key": "indeterminate"}},
+    {"id": "30005", "name": "In review", "statusCategory": {"key": "indeterminate"}},
+    {"id": "30006", "name": "Done", "statusCategory": {"key": "done"}}
+  ],
+  "users": [
+    {"accountId": "account-a", "displayName": "Account A", "accountType": "atlassian"},
+    {"accountId": "account-b", "displayName": "Account B", "accountType": "atlassian"},
+    {"accountId": "5f1c0a2b3c4d5e6f7a8b9c0d", "displayName": "Harness Bot", "accountType": "atlassian"}
+  ],
+  "myself": {
+    "accountId": "5f1c0a2b3c4d5e6f7a8b9c0d",
+    "displayName": "Harness Bot",
+    "emailAddress": "bot@example.com",
+    "accountType": "atlassian"
+  }
+}

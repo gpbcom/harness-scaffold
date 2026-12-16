@@ -1,0 +1,87 @@
+{
+ "ticket": "T4.10",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.10/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/adapter/pm/jira/client/__init__.py src/hscaffold/adapter/pm/jira/client/client.py src/hscaffold/adapter/pm/jira/issue/__init__.py src/hscaffold/adapter/pm/jira/issue/fields.py src/hscaffold/adapter/pm/jira/jira.py src/hscaffold/adapter/pm/jira/transition/__init__.py src/hscaffold/adapter/pm/jira/transition/walk.py tests/adapter/pm/jira/client/conftest.py tests/adapter/pm/jira/client/test_client.py tests/adapter/pm/jira/issue/test_fields.py tests/adapter/pm/jira/transition/test_walk.py tests/contract/pm/jira/api/handler.py tests/contract/pm/jira/api/server.py tests/contract/pm/jira/api/test_server.py tests/contract/pm/jira/conftest.py tests/contract/pm/jira/test_board.py tests/contract/pm/jira/test_contract.py tests/contract/pm/jira/test_credential.py tests/contract/pm/jira/test_registration.py tests/contract/pm/jira/test_workflow.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.10/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/adapter/pm/jira/client/__init__.py src/hscaffold/adapter/pm/jira/client/client.py src/hscaffold/adapter/pm/jira/issue/__init__.py src/hscaffold/adapter/pm/jira/issue/fields.py src/hscaffold/adapter/pm/jira/jira.py src/hscaffold/adapter/pm/jira/transition/__init__.py src/hscaffold/adapter/pm/jira/transition/walk.py tests/adapter/pm/jira/client/conftest.py tests/adapter/pm/jira/client/test_client.py tests/adapter/pm/jira/issue/test_fields.py tests/adapter/pm/jira/transition/test_walk.py tests/contract/pm/jira/api/handler.py tests/contract/pm/jira/api/server.py tests/contract/pm/jira/api/test_server.py tests/contract/pm/jira/conftest.py tests/contract/pm/jira/test_board.py tests/contract/pm/jira/test_contract.py tests/contract/pm/jira/test_credential.py tests/contract/pm/jira/test_registration.py tests/contract/pm/jira/test_workflow.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.10/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.10/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1606938-_bnygai7-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.10/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1606938-_bnygai7-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.10/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T4.10",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.10/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T4.10",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.10/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

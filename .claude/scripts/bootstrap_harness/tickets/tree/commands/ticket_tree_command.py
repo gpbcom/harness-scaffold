@@ -133,7 +133,9 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
 - ``adopt`` gives a task the files it needs that no task of ``PLAN.md`` owns (LV-P0-02): ``ticket-run.js`` runs it
   for a task blocked by such a file, then retries the task once, instead of stopping for a plan change. Each file is
   appended to the task's ``files`` and written in 📝 Events; a file another task owns or another open ticket holds is
-  listed under ``refused``, and a derived file under ``derived``.
+  listed under ``refused``, and a derived file under ``derived``. A README is given with its folder's graph files, or
+  refused when one of them is (TKT-29, L-92). The plan is checked right after, as ``check_plan.py`` does: each problem
+  it did not have before is listed under ``problems``.
 - ``track`` adds files the coordinator (the person's session, never a worker) changed in the home outside the plan,
   such as a backlog line in ``pyproject.toml``, to the ticket's own files, so that ``diff``, ``changes``, the
   verifier's clean tree and ``finish`` include them (TKT-5, TKT-19). It refuses a path that names no file, a worker

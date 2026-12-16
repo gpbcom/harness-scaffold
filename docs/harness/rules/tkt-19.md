@@ -39,7 +39,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   logged and left to the retry.
 - **A blocking file that no task of the plan owns is given to the task it blocks** (LV-P0-02): `ticket_tree.py adopt`
   appends it to that task's `files` in `PLAN.md` with a ➕ event, and the task, or the fixer of a verify or review
-  round, is retried once. P0 stopped five times for a plan change on such a file, T0.06 and T0.07 on the README of a
+  round, is retried once. A README is given with its folder's graph files, or refused when one of them is (TKT-29,
+  L-92), and the plan is checked right after, as `check_plan.py` does: a problem it did not have before is written in
+  📝 Events and named first in the run's `next`, so that it is fixed before the push is approved, not found by the push
+  run's gate. P0 stopped five times for a plan change on such a file, T0.06 and T0.07 on the README of a
   parent folder. A derived file (a container's graph) blocks nothing, since `integrate` redraws it, and the task is
   retried too.
 - **A blocking file that `adopt` refuses stops the run at once** (L-44): a file another open ticket holds, or one
@@ -102,6 +105,7 @@ not sent to the owner of its path before one retry, not stopped for a plan chang
 left out of an applied hand-off does not go to its owner without a retry;
 `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py` fails when `adopt` does not give a file no task
 owns to the task in `PLAN.md` with its event, gives it twice, or gives a file another task owns or another open ticket
-holds; and `tests/harness/workflows/blockers/test_adopted_blockers.py` fails when a task or a fixer blocked by a file
+holds; `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py` fails when a README is given without
+its graph, or a new problem of the plan is not reported; and `tests/harness/workflows/blockers/test_adopted_blockers.py` fails when a task or a fixer blocked by a file
 `adopt` gave it is not retried once, when a refused file or a file that blocks again does not stop the run, or when a
 derived file stops it.

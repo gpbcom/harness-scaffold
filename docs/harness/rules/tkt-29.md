@@ -27,6 +27,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   it redrawn from the ticket's own files. A ticket still updates a container's README text when its prose changes.
   **The same refresh redraws the stale graph of every README folder above the ticket's changes**, a leaf's too, and
   the git pre-commit hook does it for a commit made by hand (TKT-13), so a stale graph never costs a review round.
+- **The task that owns a project's README owns its graph too**, in the plan (`check_plan.py`) and at run time:
+  `ticket_tree.py adopt`, which gives a blocked task a README no task owns, gives it `.graphify/graph.svg` and
+  `.graphify/GRAPH_REPORT.md` of the same folder, and refuses the README when another task or another open ticket holds
+  one of them (L-92). A container's README is given alone, since its graph is derived.
 - **CI checks every graph outside the harness** (job `graphs` of `ci.yml`, on every run whatever changed):
   `readmes.py check` on every README, then `readmes.py verify --changed`, which redraws each graph the change reaches
   with the pinned graphify and compares it byte for byte with the committed one (`GraphVerifier`), and writes the
@@ -53,7 +57,8 @@ from 7 to 126 lines, some a single sentence: a new developer, an operator or a r
 could not tell what it did, nor why. A graph drawn by hand goes stale; one stamped with the digest of its sources tells
 when it has. A container's graph is drawn from the code of every package below it, so every ticket that changes code
 made it stale: owned by each ticket's `doc-writer`, it put the tickets of the shared checkout behind one file lock,
-and redrawn in the shared checkout it carried the other tickets' uncommitted code. On 2026-12-01 the Dependabot pull
+and redrawn in the shared checkout it carried the other tickets' uncommitted code. The push runs of T2.13 and T5.16
+stopped at their gate, after the person's review, because a review fix had been given a README without its graph. On 2026-12-01 the Dependabot pull
 requests #994 (`@types/node`) and #995 (TypeScript) failed the repository tests on the front-end graphs, made stale
 by a version range alone.
 
@@ -68,5 +73,6 @@ repository), `tests/harness/docs/test_readme_sources.py` (a deleted or moved REA
 and of `tests/harness/checks/gaps/test_checks_readmes.py` (the READMEs above a changed file are checked),
 `tests/harness/layout/test_derived_files.py` (the container folders, their graphs derived and redrawn when stale),
 `tests/harness/checks/derived/test_checks_derived.py` (`checks.py` writes them again in its clean tree)
+`tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py` (a README is given to a task with its graph)
 and `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py` (`integrate` and `finish` write the derived
 files) pass; `grep -n 'tkt-29' .claude/rules/tickets.md docs/harness/rules/tkt-29.md` finds the index entry and the heading.

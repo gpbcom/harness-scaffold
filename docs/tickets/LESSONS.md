@@ -91,7 +91,7 @@ happened, so that each problem is closed once and never met twice
 | [L-89](#l-89) | 2026-12-08 | A plan written before its prerequisite merged pins an interface the prerequisite delivered differently | 🔴 Open |
 | [L-90](#l-90) | 2026-12-08 | A test-writer hands off tests that break the convention rules, and the implementers pay for it | 🔴 Open |
 | [L-91](#l-91) | 2026-12-09 | The entity-folder scanner makes a wrong singular for "-es" plurals | 🔴 Open |
-| [L-92](#l-92) | 2026-12-09 | A review fix that gives a task a README leaves out its graph folder | 🔴 Open |
+| [L-92](#l-92) | 2026-12-09 | A review fix that gives a task a README leaves out its graph folder | 🟢 Closed |
 | [L-93](#l-93) | 2026-12-09 | A merged ticket's card stays In review on the board | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -1043,15 +1043,17 @@ happened, so that each problem is closed once and never met twice
 
 ### <a id="l-92"></a>L-92: A review fix that gives a task a README leaves out its graph folder
 
-- **Status:** 🔴 Open
+- **Status:** 🟢 Closed
 - **Seen:** T2.13
 - **What happened:** In review round 1 the workflow added src/hscaffold/commands/README.md to K12's files so that K12
   could fix it, but did not add src/hscaffold/commands/.graphify/. The push run then stopped at its gate, because
   check_plan.py refuses a task that owns a README but not its graph.
 - **Cause:** The step that adopts a blocking file into a task's files during a review fix adds only the file named in
   blocked_by, not the files check_plan.py ties to it.
-- **Fix:** When a README is adopted into a task, also adopt its folder's .graphify/, and run check_plan.py right after
-  the adoption, not only at the push gate.
+- **Fix:** ticket_tree.py adopt gives a README with its folder's two graph files, or refuses it when another task or
+  ticket holds one of them, and checks the plan right after: a new problem is written in Events and named first in the
+  run's next step. It happened again on T5.16 before this fix.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
 
 ### <a id="l-93"></a>L-93: A merged ticket's card stays In review on the board

@@ -83,3 +83,22 @@ class TestAdoptedBlockers:
         assert README in str(fixes[1]["prompt"])
         assert [c["label"] for c in calls_of(ran, "verifier")] == ["verifier round 1", "verifier round 2"]
         assert "blockedBy" not in ran["result"]
+
+    def test_the_graph_given_with_a_readme_is_the_retried_task_s_own(self, tmp_path: Path) -> None:
+        graph = "src/.graphify/graph.svg"
+        ran = simulate(tmp_path, RUN, adopt([graph, README], [], []), {"implementer": [blocked(README), DONE]})
+        assert graph in str(calls_of(ran, "implementer")[1]["prompt"])
+
+    def test_a_plan_the_adoption_made_wrong_is_named_before_the_person_approves_the_push(self, tmp_path: Path) -> None:
+        problem = "no task owns pkg/README.md, the README of a folder the plan changes."
+        printed = {
+            "adopted": [{"task": "K02", "file": "pkg/code.py"}],
+            "refused": [],
+            "derived": [],
+            "problems": [problem],
+        }
+        commands = gate_commands(**{"ticket_tree.py adopt": step([json.dumps(printed)])})
+        ran = simulate(tmp_path, RUN, commands, {"implementer": [blocked("pkg/code.py"), DONE]})
+        assert ran["result"]["planProblems"] == [problem]
+        assert str(ran["result"]["next"]).startswith("First fix docs/tickets/T9.99/PLAN.md")
+        assert problem in runner_prompts(ran)

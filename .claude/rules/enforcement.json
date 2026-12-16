@@ -1062,6 +1062,11 @@
     "kind": "test",
     "path": "tests/harness/workflows/blockers/test_adopted_blockers.py",
     "what": "a task or a fixer blocked by a file no task owns is given it and retried once; a refused file, or one that blocks again, still stops the run for a plan change (LV-P0-02)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py",
+    "what": "a problem the plan did not have before a file was given to a task is reported at once, not at the push gate (L-92)"
    }
   ],
   "TKT-20": [
@@ -1462,6 +1467,11 @@
     "kind": "test",
     "path": "tests/harness/docs/drawer/test_graph_drawer_environment.py",
     "what": "NumPy and OpenBLAS draw with their baseline kernels on one thread, so a laptop and CI draw the same bytes"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py",
+    "what": "a README no task owned is given to a blocked task with its folder's graph files, or refused when another task holds one of them; a container's README is given alone (L-92)"
    }
   ],
   "TKT-30": [

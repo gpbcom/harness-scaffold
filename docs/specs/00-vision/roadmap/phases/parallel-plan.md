@@ -7,16 +7,16 @@ markers below is written by `python3 .claude/scripts/reports/roadmap_gantt.py bu
 
 ## <a id="timeline"></a>📆 Timeline
 
-As of 16 Dec 2026: 71 of the 174 tickets are merged. The 103 software tickets left are scheduled in working days of 6 hours, without holidays. The [interactive Gantt chart](gantt/parallel-plan.html) shows every ticket.
+As of 16 Dec 2026: 71 of the 175 tickets are merged. The 104 software tickets left are scheduled in working days of 6 hours, without holidays. The [interactive Gantt chart](gantt/parallel-plan.html) shows every ticket.
 
 | Scenario | Lanes | Review time | Working days | Built by | Review load |
 | --- | --- | --- | --- | --- | --- |
-| One ticket at a time | 1 | full | 18 | 11 Jan 2027 | 47 % |
+| One ticket at a time | 1 | full | 19 | 11 Jan 2027 | 47 % |
 | 2 tickets at once | 2 | full | 9 | 29 Dec 2026 | 92 % |
 | 3 tickets at once | 3 | full | 9 | 28 Dec 2026 | 98 % |
 | 4 tickets at once | 4 | full | 9 | 28 Dec 2026 | 98 % |
-| 4 at once, lighter review | 4 | halved off the security-critical code | 5 | 23 Dec 2026 | 81 % |
-| 6 at once, lighter review | 6 | halved off the security-critical code | 5 | 23 Dec 2026 | 84 % |
+| 4 at once, lighter review | 4 | halved off the security-critical code | 5 | 23 Dec 2026 | 83 % |
+| 6 at once, lighter review | 6 | halved off the security-critical code | 5 | 23 Dec 2026 | 81 % |
 
 ```mermaid
 gantt
@@ -41,7 +41,7 @@ gantt
     P0 Foundations (4) :p0, 2026-12-23, 2026-12-24
     P3 Rules and specifications (19) :p3, 2026-12-16, 2026-12-25
     P4 Git hosts, project management and credentials (3) :p4, 2026-12-16, 2026-12-25
-    P5 Orchestrator and tickets (23) :p5, 2026-12-16, 2026-12-28
+    P5 Orchestrator and tickets (24) :p5, 2026-12-16, 2026-12-28
     P6 Board, GitFlow and release (16) :p6, 2026-12-17, 2026-12-28
     P7 Project adoption (11) :p7, 2026-12-18, 2026-12-23
     P8 QA persona fleet (7) :p8, 2026-12-17, 2026-12-28
@@ -90,7 +90,7 @@ T5.06 › T5.07 › T5.09 › T5.10 › T5.15 › T5.18 › T5.17 › T5.19 › 
 | --- | --- | --- |
 | 1 | T0.01 T0.02 T0.03 T0.04 T3.04 T3.08 T3.09 T3.13 T3.24 T3.25 T3.26 T3.28 T3.31 T3.32 T3.35 T3.37 T4.07 T4.11 T5.06 T5.26 T5.28 T6.05 T6.08 T7.01 T8.01 T9.14 | 26 |
 | 2 | T3.10 T3.30 T3.33 T3.34 T3.36 T4.17 T5.07 T5.08 T5.22 T5.30 T6.06 T6.09 T7.02 T7.03 T7.04 T7.05 T7.06 T8.02 T8.03 T8.04 T9.01 T9.02 T9.09 | 23 |
-| 3 | T3.11 T5.09 T5.11 T5.13 T7.07 T7.11 T8.05 T9.03 T9.04 T9.06 | 10 |
+| 3 | T3.11 T5.09 T5.11 T5.13 T5.31 T7.07 T7.11 T8.05 T9.03 T9.04 T9.06 | 11 |
 | 4 | T3.12 T5.10 T5.12 T5.23 T5.24 T5.29 T6.01 T6.11 T7.08 T9.05 | 10 |
 | 5 | T5.15 T5.25 T6.02 T6.04 T6.07 T6.10 T6.15 T7.09 T8.06 T9.07 | 10 |
 | 6 | T5.18 T5.20 T5.21 T6.03 T6.14 T6.16 T7.10 T8.07 | 8 |
@@ -114,7 +114,7 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %b %Y
     section Software
-    103 tickets, 4 at once :sw, 2026-12-16, 2026-12-28
+    104 tickets, 4 at once :sw, 2026-12-16, 2026-12-28
 ```
 
 | Item | Date | Tickets waiting for it | Tickets after it |

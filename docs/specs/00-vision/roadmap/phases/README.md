@@ -10,7 +10,7 @@ criteria, dependencies and risks.
 Each ticket of a phase names its real prerequisites, the tickets that build what it uses, in the ticket graph, and a sprint
 groups tickets for reading only: a ticket starts as soon as its own prerequisites are merged and the start rule allows
 it ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)). The phases hold 35 epics and
-174 tickets in all: P0 11, P1 12, P2 13, P3 37, P4 17, P5 30, P6 16, P7 11, P8 7, P9 15 and P10 5.
+175 tickets in all: P0 11, P1 12, P2 13, P3 37, P4 17, P5 31, P6 16, P7 11, P8 7, P9 15 and P10 5.
 
 ## Contents
 

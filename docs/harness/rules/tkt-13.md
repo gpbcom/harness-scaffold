@@ -9,7 +9,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   listed in `.claude/hooks/formatters.json`.
 - The SubagentStop hook `.claude/hooks/check_touched.py` runs, in a worker's worktree only, the checks of the layers the
   task touched (`.claude/hooks/layer-checks.json`). Failures go back to the agent at most twice; after that the verifier
-  decides.
+  decides. An agent that stops in the main checkout, in any of its sub-folders too, is no worker: nothing runs.
 - **The hook is a light, early check; the verifier's `checks.py` is the full gate (TKT-6).** It reuses `checks.py`'s
   functions, and runs:
   - in the **worker's own worktree**, never in a clean tree: the worktree keeps its `.venv` and `node_modules` from one
@@ -67,7 +67,8 @@ checks the worker's own parts in its worktree, queued, and the verifier keeps th
 **Check:** `tests/harness/tidy_staged/` (the pre-commit step formats and stages, refuses a partly staged file or a
 folder with unstaged code, and lets a missing tool through), `tests/harness/layout/test_derived_files.py`,
 `tests/harness/layout/test_finish_derived.py` and `tests/harness/ticket_tree/finish_modes/` (the refresh formats and
-redraws, `finish` commits them with their mode) pass; the tests of `tests/harness/check_touched/` pass: the selection (`test_check_touched_selection.py`,
+redraws, `finish` commits them with their mode) pass; the tests of `tests/harness/check_touched/` pass: the main
+checkout and its sub-folders left alone (`test_check_touched.py`), the selection (`test_check_touched_selection.py`,
 `test_check_touched_layout.py`), the loads of tests written first and the open tickets (`runs/`);
 `runs/test_check_touched_scope.py` fails when a documentation-only change (a `.claude/**/*.md` page among them) runs or
 lists a check, when a package or harness change lists the whole `tests` suite or another package's tests, or when

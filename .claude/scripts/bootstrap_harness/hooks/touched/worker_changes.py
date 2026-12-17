@@ -121,14 +121,18 @@ class WorkerChanges:
 
         Returns:
             Optional[WorkerWorktree]: Its top and its git directory, or ``None`` in a main checkout or outside git.
+
+        Notes:
+            Git gives the common directory relative to the folder it runs in, not to the top: it is asked for as an
+            absolute path, so that a sub-folder of the main checkout is not taken for a linked worktree.
         """
         code, top = self.git(cwd, "rev-parse", "--show-toplevel")
         if code != 0 or not top:
             return None
         _, git_dir = self.git(cwd, "rev-parse", "--absolute-git-dir")
-        _, common = self.git(cwd, "rev-parse", "--git-common-dir")
+        _, common = self.git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
         resolved_dir = Path(git_dir).resolve()
-        if resolved_dir == (Path(top) / common).resolve():
+        if resolved_dir == Path(common).resolve():
             self.logger.debug("%s is no linked worktree.", top)
             return None
         return WorkerWorktree(Path(top), resolved_dir)

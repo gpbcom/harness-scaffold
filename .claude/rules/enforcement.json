@@ -629,7 +629,7 @@
    {
     "kind": "test",
     "path": "tests/harness/check_touched/test_check_touched.py",
-    "what": "the stop hook"
+    "what": "the stop hook, which leaves the main checkout alone, its sub-folders included"
    },
    {
     "kind": "test",

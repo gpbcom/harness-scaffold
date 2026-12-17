@@ -1,86 +1,99 @@
 # Graph Report - module
 
 ## Corpus Check
-- 280 files · ~111,874 words
+- 314 files · ~124,962 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3194 nodes · 5272 edges · 294 communities (24 shown, 270 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 150 edges (avg confidence: 0.95)
+- 3625 nodes · 5971 edges · 336 communities (24 shown, 312 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 164 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - SetupStateFile
 - Upgrade
 - InterviewRecordFile
-- SetupSequence
 - SpecDocument
 - Doctor
-- InterviewKeyCarrier
-- SESetupError
+- AiToolStep
+- setup_errors.py
 - ManagementToolStep
 - SpecTree
 - HookEventReader
 - spec_errors.py
-- LanguageStep
+- ticket_errors.py
 - .confirm
 - SpecTemplateSet
 - rule_errors.py
-- AnswerRecorder
 - SpecIdAllocator
+- AnswerRecorder
 - Uninstall
 - interview/exception/interview_errors.py
 - SpecIdCheck
 - SpecFolder
 - RuleIndexFile
-- touched.py
 - selection.py
 - InterviewReportScreen
 - SpecPageCreation
+- TicketPlanning
 - UpgradeDiff
+- touched.py
+- Toolset
 - RepositoryInit
+- TicketPlanFile
 - CommandOutputReader
 - StepRender
+- InterviewRevisit
+- Roadmap
 - EnforcerCommandRun
+- InitFlow
+- InterviewKeyCarrier
 - FormatEditedHook
-- Toolset
 - UpgradeMerge
-- ScopeRender
 - RuleText
+- PlaceholderFile
+- GitHostStep
 - MachineCheck
 - RuleCheck
 - RuleProof
 - MachineProbe
 - SetupPlan
-- PerformedStepFactory
+- PlannerFacts
 - CheckTouchedHook
 - RulePageFile
 - EnforcementRegistryFile
 - InterviewResume
+- LanguageStep
 - SpecLinkCheck
+- SpecItemIndex
 - EnforcerJudge
 - RuleDefinitionFile
 - PackSet
-- AiToolStep
+- InterviewReview
+- TicketProgressFile
 - InterviewFile
+- ProjectStep
+- QuestionSource
 - RuleReportScreen
-- RuleRender
-- InitFlow
 - SetupGeneration
+- Interview
 - SpecNavigationCheck
+- TicketOpening
 - FragmentFile
+- lifecycle_errors.py
 - LifecycleFlow
+- ScopeRender
 - RuleLayout
 - setup/exception/interview_errors.py
 - StepPerformer
 - StepRun
 - topics
 - topics
+- InterviewReport
 - IdAllocationLock
+- SpecKindCatalog
 - SpecPageNavigation
-- GitHostStep
 - WorkerChange
-- SELifecycleError
 - PreviewScreen
 - QuestionScreen
 - RulesFlow
@@ -89,54 +102,63 @@
 - SetupPreview
 - SpecCheckReport
 - SpecFolderContents
+- PlanPage
+- TicketAgent
 - RuleCreation
+- RuleRender
 - ProposalScan
 - SetupReplay
+- SetupSequence
+- InterviewSkillInstall
 - CompletionScreen
 - UnattendedSummary
 - WizardStep
+- ToolchainQuestion
 - SpecSectionCheck
 - .review
 - .__init__
 - SetupVerification
+- SetupResume
 - ModuleStep
+- TicketFlow
+- PlanApprovalGate
 - CoverageFile
-- ProjectStep
 - FixRound
 - SetupInterruption
+- StepRunFactory
 - CatalogFile
-- SetupWizard
 - SpecFlow
 - PageBatchFile
-- SpecKindCatalog
-- QuestionSource
+- TicketCheck
+- PlanArrangement
+- TicketHolding
 - FolderCheck
 - SetupLaunch
 - SESetupReplayError
 - SESetupStateFileError
-- InterviewReport
-- InterviewRevisit
+- PerformedStep
 - WizardConfiguration
 - StructuralCheck
 - PageTemplateSource
+- PlanScreen
 - RuleCheckFlow
 - RuleSource
 - RegistryCheck
-- setup_resume_errors.py
-- Interview
-- InterviewSkillInstall
 - kinds
 - kinds
 - PageFileName
 - SpecWriteTransaction
+- SESetupResumeError
+- PerformedStepFactory
 - SummaryBuilder
 - BackupFolder
-- step_writer_errors.py
+- pack_set_errors.py
+- setup_sequence_errors.py
 - templates
-- SEPackSetError
-- SESetupSequenceError
 - SEAtomicWriteError
+- SEStepWriterError
 - rows
+- ResumeOutcome
 - SESetupVerificationError
 - SERepositoryInitError
 - markers
@@ -145,14 +167,14 @@
 ## God Nodes (most connected - your core abstractions)
 1. `SpecDocument` - 57 edges
 2. `SpecTree` - 43 edges
-3. `Toolset` - 35 edges
+3. `Toolset` - 37 edges
 4. `PackSet` - 26 edges
 5. `InterviewRecordFile` - 24 edges
 6. `SpecPageCreation` - 22 edges
-7. `SESpecError` - 21 edges
-8. `Upgrade` - 20 edges
-9. `StepPerformer` - 20 edges
-10. `RuleText` - 19 edges
+7. `TicketPlanFile` - 22 edges
+8. `SESpecError` - 21 edges
+9. `Upgrade` - 20 edges
+10. `StepPerformer` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `SpecFolder` --uses--> `BackupFolder`  [INFERRED]
@@ -169,25 +191,21 @@
 ## Import Cycles
 - None detected.
 
-## Communities (294 total, 270 thin omitted)
+## Communities (336 total, 312 thin omitted)
 
 ### Community 3 - "SetupStateFile"
 Cohesion: 0.06
 Nodes (3): AtomicWrite, SetupStateFile, StepWriter
 
-### Community 6 - "SetupSequence"
-Cohesion: 0.05
-Nodes (4): ResumeOutcome, SetupResume, SetupSequence, StepRunFactory
-
-### Community 11 - "SESetupError"
-Cohesion: 0.06
+### Community 9 - "setup_errors.py"
+Cohesion: 0.07
 Nodes (12): SESetupError, SESetupFolderAlreadySetUpError, SESetupFolderHoldsProjectError, SESetupFolderUnwritableError, SESetupGitMissingError, SESetupInterviewAnswerInvalidError, SESetupNoAiToolError, SESetupNoPackError (+4 more)
 
-### Community 12 - "ManagementToolStep"
+### Community 11 - "ManagementToolStep"
 Cohesion: 0.06
 Nodes (3): CredentialScan, TokenCheck, ManagementToolStep
 
-### Community 14 - "HookEventReader"
+### Community 13 - "HookEventReader"
 Cohesion: 0.06
 Nodes (6): SEHookError, SEHookEventUnreadableError, SEHookSetUnreadableError, SEHookUnknownError, HookEventReader, HookSetFile
 
@@ -195,7 +213,11 @@ Nodes (6): SEHookError, SEHookEventUnreadableError, SEHookSetUnreadableError, SE
 Cohesion: 0.07
 Nodes (19): SESpecContentsUnparsable, SESpecError, SESpecFolderForeignFile, SESpecFolderInvalid, SESpecFolderMissing, SESpecIdLockTimeout, SESpecIdRecordUnreadable, SESpecKindCatalogUnreadable (+11 more)
 
-### Community 22 - "rule_errors.py"
+### Community 17 - "ticket_errors.py"
+Cohesion: 0.08
+Nodes (18): SETicketAgentAnswerInvalid, SETicketCheckFailed, SETicketConfigRefused, SETicketError, SETicketIdInvalid, SETicketItemUnknown, SETicketModuleOff, SETicketPlaceholderMissing (+10 more)
+
+### Community 20 - "rule_errors.py"
 Cohesion: 0.09
 Nodes (16): SERuleConfigRefusedError, SERuleDefinitionUnreadableError, SERuleEnforcerKindUnknownError, SERuleEnforcerPathMissingError, SERuleEnforcerRunError, SERuleError, SERuleFileUnreadableError, SERuleFileUnwritableError (+8 more)
 
@@ -203,87 +225,87 @@ Nodes (16): SERuleConfigRefusedError, SERuleDefinitionUnreadableError, SERuleEnf
 Cohesion: 0.10
 Nodes (13): SEInterviewConfirmerMissing, SEInterviewError, SEInterviewMarkersUnreadable, SEInterviewOptionsConflict, SEInterviewOptionUnknown, SEInterviewReasonMissing, SEInterviewRecordConflicted, SEInterviewRecordMissing (+5 more)
 
-### Community 70 - "setup/exception/interview_errors.py"
+### Community 81 - "lifecycle_errors.py"
+Cohesion: 0.17
+Nodes (7): SELifecycleAdapterInvalid, SELifecycleBackupFailed, SELifecycleConfigRefused, SELifecycleError, SELifecycleManifestUnreadable, SELifecyclePathOutsideScope, SELifecycleScopeMissing
+
+### Community 85 - "setup/exception/interview_errors.py"
 Cohesion: 0.17
 Nodes (7): SEInterviewError, SEInterviewFileInvalid, SEInterviewFileMissing, SEInterviewFileUnparsable, SEInterviewFileUnreadable, SEInterviewFragmentRefused, SEInterviewVersionMismatch
 
-### Community 73 - "topics"
+### Community 88 - "topics"
 Cohesion: 0.12
 Nodes (15): label, recommended, condition, id, options, text, topics, becomes (+7 more)
 
-### Community 74 - "topics"
+### Community 89 - "topics"
 Cohesion: 0.12
 Nodes (15): label, recommended, id, options, text, topics, becomes, condition (+7 more)
 
-### Community 79 - "SELifecycleError"
-Cohesion: 0.13
-Nodes (7): SELifecycleAdapterInvalid, SELifecycleBackupFailed, SELifecycleConfigRefused, SELifecycleError, SELifecycleManifestUnreadable, SELifecyclePathOutsideScope, SELifecycleScopeMissing
-
-### Community 114 - "SESetupReplayError"
+### Community 137 - "SESetupReplayError"
 Cohesion: 0.18
 Nodes (5): SESetupReplayClashError, SESetupReplayConfigElsewhereError, SESetupReplayCredentialError, SESetupReplayError, SESetupReplayFileError
 
-### Community 115 - "SESetupStateFileError"
+### Community 138 - "SESetupStateFileError"
 Cohesion: 0.18
 Nodes (5): SESetupStateFileError, SESetupStateFileInvalid, SESetupStateFileUnparsable, SESetupStateFileUnreadable, SESetupStateFileUnwritable
 
-### Community 124 - "setup_resume_errors.py"
-Cohesion: 0.27
+### Community 147 - "kinds"
+Cohesion: 0.20
+Nodes (9): kinds, code, digits, folder, icon, owner, prefix, section (+1 more)
+
+### Community 148 - "kinds"
+Cohesion: 0.20
+Nodes (9): kinds, code, digits, folder, icon, owner, prefix, section (+1 more)
+
+### Community 151 - "SESetupResumeError"
+Cohesion: 0.22
 Nodes (4): SESetupResumeConfigChanged, SESetupResumeError, SESetupResumeFinished, SESetupResumeStateDamaged
 
-### Community 127 - "kinds"
-Cohesion: 0.20
-Nodes (9): kinds, code, digits, folder, icon, owner, prefix, section (+1 more)
-
-### Community 128 - "kinds"
-Cohesion: 0.20
-Nodes (9): kinds, code, digits, folder, icon, owner, prefix, section (+1 more)
-
-### Community 135 - "step_writer_errors.py"
+### Community 158 - "pack_set_errors.py"
 Cohesion: 0.32
-Nodes (3): SEStepWriterError, SEStepWriterUnmanagedFile, SEStepWriterUnwritable
+Nodes (3): SEPackSetError, SEPackSetPackInvalid, SEPackSetPackUnknown
 
-### Community 136 - "templates"
+### Community 159 - "setup_sequence_errors.py"
+Cohesion: 0.32
+Nodes (3): SESetupSequenceConfigUnreadable, SESetupSequenceError, SESetupSequenceStepFailed
+
+### Community 160 - "templates"
 Cohesion: 0.25
 Nodes (7): templates, file, id, kind, required-sections, target, version
 
-### Community 137 - "SEPackSetError"
-Cohesion: 0.29
-Nodes (3): SEPackSetError, SEPackSetPackInvalid, SEPackSetPackUnknown
-
-### Community 138 - "SESetupSequenceError"
-Cohesion: 0.29
-Nodes (3): SESetupSequenceConfigUnreadable, SESetupSequenceError, SESetupSequenceStepFailed
-
-### Community 139 - "SEAtomicWriteError"
+### Community 163 - "SEAtomicWriteError"
 Cohesion: 0.29
 Nodes (3): SEAtomicWriteError, SEAtomicWriteLeftoverStuck, SEAtomicWriteUnwritable
 
-### Community 140 - "rows"
+### Community 164 - "SEStepWriterError"
+Cohesion: 0.29
+Nodes (3): SEStepWriterError, SEStepWriterUnmanagedFile, SEStepWriterUnwritable
+
+### Community 165 - "rows"
 Cohesion: 0.29
 Nodes (6): checked-against, rows, covered-by, group, source, topic
 
-### Community 154 - "markers"
+### Community 174 - "markers"
 Cohesion: 0.40
 Nodes (4): markers, file, harness-key, value
 
 ## Knowledge Gaps
-- **270 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **312 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Toolset` connect `Toolset` to `upgrade.py`, `Upgrade`, `Doctor`, `.__init__`, `.__init__`, `.__init__`, `StepRender`, `ScopeRender`, `SetupPlan`, `RuleRender`, `InitFlow`, `SetupGeneration`, `StepPerformer`, `SetupPreview`, `SetupReplay`, `UnattendedSummary`, `SetupVerification`, `SetupInterruption`, `Interview`, `InterviewSkillInstall`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+- **Why does `Toolset` connect `Toolset` to `Upgrade`, `Doctor`, `folder/folder.py`, `.__init__`, `.__init__`, `StepRender`, `InitFlow`, `SetupPlan`, `SetupGeneration`, `Interview`, `ScopeRender`, `StepPerformer`, `SetupPreview`, `TicketAgent`, `SetupReplay`, `InterviewSkillInstall`, `UnattendedSummary`, `SetupVerification`, `SetupInterruption`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Are the 7 inferred relationships involving `SpecDocument` (e.g. with `StructuralCheck` and `SpecFlowchartCheck`) actually correct?**
   _`SpecDocument` has 7 INFERRED edges - model-reasoned connections that need verification._
-- **Should `upgrade.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.07548076923076923 - nodes in this community are weakly interconnected._
-- **Why does `Upgrade` connect `Upgrade` to `upgrade.py`, `BackupFolder`, `LifecycleFlow`, `UpgradeDiff`, `Toolset`, `ScopeRender`, `PreviewScreen`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
-- **Are the 11 inferred relationships involving `SpecTree` (e.g. with `StructuralCheck` and `SpecCheck`) actually correct?**
-  _`SpecTree` has 11 INFERRED edges - model-reasoned connections that need verification._
+- **Should `logging` be split into smaller, more focused modules?**
+  _Cohesion score 0.06436487638533675 - nodes in this community are weakly interconnected._
+- **Why does `SpecDocument` connect `SpecDocument` to `logging`, `SpecLinkCheck`, `SpecTree`, `StructuralCheck`, `SpecNavigationCheck`, `.__init__`, `SpecSectionCheck`, `SpecIdCheck`?**
+  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+- **Should `pathlib` be split into smaller, more focused modules?**
+  _Cohesion score 0.06564364876385337 - nodes in this community are weakly interconnected._
+- **Why does `Upgrade` connect `Upgrade` to `hscaffold_terminal_console_console`, `UpgradeDiff`, `Toolset`, `LifecycleFlow`, `ScopeRender`, `BackupFolder`, `PreviewScreen`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
 - **Should `hscaffold_terminal_console_console` be split into smaller, more focused modules?**
-  _Cohesion score 0.07231638418079096 - nodes in this community are weakly interconnected._
-- **Why does `SpecDocument` connect `SpecDocument` to `logging`, `SpecNavigationCheck`, `SpecTree`, `StructuralCheck`, `SpecLinkCheck`, `SpecIdCheck`, `.__init__`, `SpecSectionCheck`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+  _Cohesion score 0.06605222734254992 - nodes in this community are weakly interconnected._

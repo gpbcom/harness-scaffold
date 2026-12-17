@@ -63,6 +63,13 @@ class TestHscaffoldCommand:
         result = CliRunner().invoke(application, ["--help"], prog_name="hscaffold", env=self.ENV)
         assert "rule" in result.stdout
 
+    def test_the_ticket_group_is_registered_with_its_help_and_listed(self) -> None:
+        application = HscaffoldCommand().application()
+        groups = {group.name: group.help for group in application.registered_groups}
+        assert groups.get("ticket")
+        result = CliRunner().invoke(application, ["--help"], prog_name="hscaffold", env=self.ENV)
+        assert "ticket" in result.stdout
+
     def test_the_hook_command_is_registered_with_its_help(self) -> None:
         application = HscaffoldCommand().application()
         names = {info.name: info.help for info in application.registered_commands}

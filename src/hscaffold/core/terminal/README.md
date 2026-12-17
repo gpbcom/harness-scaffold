@@ -15,7 +15,7 @@
 </p>
 
 > [!NOTE]
-> **Status:** T0.05 adds `version_flag.py`, with `VersionFlag`, which writes the version for `hscaffold --version`.
+> **Status:** T0.05 adds `version/version.py`, with `PackageVersion`, which writes the version for `hscaffold --version`.
 > T0.08 adds the logging and error modules: `secret_mask.py` (`SecretMask`), `log_setup.py` (`LogSetup`) and
 > `error_report.py` (`ErrorReport`). T0.09 delivered the kit: one theme and one icon set, the console, the prompts, the
 > summaries and the progress tracker, with the rich or plain mode, the non-interactive mode and the narrow-terminal
@@ -103,10 +103,9 @@ flowchart LR
     guard -->|SE exception| report[ErrorReport.write]
     report -->|cause and action, masked| err[stderr]
     report -->|exit code| stop[Process ends]
-    flag[Root callback] -->|version flag| out[VersionFlag.show: stdout]
+    flag[Root callback] -->|version flag| out[PackageVersion.show: stdout]
     probe[ModeProbe] -->|plain or rich, interactive, width| console[TerminalConsole]
     theme[Theme] -->|styles, emoji or ASCII marker| console
-    console -->|wraps lines| wrapper[LineWrapper]
     console -->|header, lines, tables| summary[SummaryTable]
     text[TextPrompt, ChoicePrompt, MultipleChoicePrompt, ConfirmPrompt] -->|questions and answers| console
     text -->|nobody can answer| refuse[SETerminalNonInteractiveError]
@@ -125,8 +124,8 @@ flowchart LR
 3. **The console.** [`console/console.py`](output/console/console.py) `TerminalConsole` prints through rich when the output
    is not plain, and as plain writes otherwise. It writes a header with a rule, lines behind their badge, wrapped text
    and two-column tables. It replaces what the output encoding cannot hold, and never crashes on it.
-4. **The wrapping.** [`line/line.py`](output/console/line/line.py) `LineWrapper` wraps a text greedily on spaces to
-   the width, counting icons and wide letters as two columns.
+4. **The wrapping.** `TerminalConsole.wrap` wraps a text greedily on spaces to the width, counting icons and wide
+   letters as two columns, as `cell_width` measures them.
 5. **The prompts.** [`prompt/prompt.py`](prompt/prompt.py) `Prompt` asks a question until it is answered, and
    refuses with `SETerminalNonInteractiveError` when nobody can answer, and each prompt gives its `answer_from` option
    or key in that error. `TextPrompt` answers with text, and `ConfirmPrompt` with `ConfirmAnswer`, which answers
@@ -148,7 +147,8 @@ flowchart LR
 9. **The views.** [`view/view.py`](output/view/view.py) `TerminalView` is the generic base of every screen that prints one
    model: it holds the console and the logger, and its subclass writes `display(model)`. `PreviewScreen`
    (`TerminalView[ChangePreview]`) and `DiagnosticPrinter` (`TerminalView[Diagnostic]`) of the lifecycle module, and
-   `DriftReportPrinter` (`TerminalView[DriftReport]`) of the managed files, are its views.
+   `DriftCheck` (`TerminalView[DriftReport]`) and `SafetyScan` (`TerminalView[SafetyScanQuestion]`) of the managed
+   files, are its views.
 10. **The errors.** [`exception/terminal_errors.py`](exception/terminal_errors.py) holds the family `SETerminalError`
    and its three errors: a prompt with nobody to answer it, which exits with `2`, a misused progress step, and an icon
    asked for a command the set does not hold.
@@ -156,9 +156,9 @@ flowchart LR
    [`error_report.py`](error/report.py) are described in the status above. `LogSetup` reads `HSCAFFOLD_LOG_LEVEL`
    and puts one stderr handler on the `hscaffold` logger, `SecretMask` masks the registered secrets in every record, and
    `ErrorReport.guard` writes an `SEException` on stderr and returns its exit code.
-12. **The version.** [`version_flag.py`](version/flag/flag.py) writes `hscaffold <version>` to standard output when the flag is
+12. **The version.** [`PackageVersion.show`](version/version.py) writes `hscaffold <version>` to standard output when the flag is
     given, then calls the stop function, which ends the command with exit code `0`. When the flag is not given,
-    `VersionFlag.show` only logs a debug line and returns.
+    it only logs a debug line and returns.
 
 > [!NOTE]
 > `HscaffoldCommand.main` in [`command/`](../../command/hscaffold.py) builds the `SecretMask`, configures
@@ -170,9 +170,9 @@ flowchart LR
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. It shows the classes of the folder, from `VersionFlag`,
+and a dashed edge a link graphify inferred rather than read. It shows the classes of the folder, from `PackageVersion`,
 `SecretMask`, `LogSetup` and `ErrorReport` to the kit's `ModeProbe`, `TerminalConsole`, `Theme`,
-`LineWrapper`, the prompts, `SummaryTable` and `ProgressTracker`. The [graph report](.graphify/GRAPH_REPORT.md) lists
+the prompts, `SummaryTable` and `ProgressTracker`. The [graph report](.graphify/GRAPH_REPORT.md) lists
 its communities.
 
 ```bash
@@ -192,8 +192,7 @@ src/hscaffold/core/terminal/
 │   ├── mask.py       # SecretMask: log filter that masks registered secrets as ***
 │   └── setup.py      # LogSetup: one stderr handler on the hscaffold logger, at HSCAFFOLD_LOG_LEVEL
 ├── output/           # What is shown: console, mode, table, theme and view
-│   ├── console/      # TerminalConsole: the one place that writes headers, lines, tables and questions (T0.09)
-│   │   └── line/     # LineWrapper: wraps text to the width, counting wide characters (T0.09)
+│   ├── console/      # TerminalConsole: the one place that writes headers, lines, tables and questions, wrapped (T0.09)
 │   ├── mode/         # ModeProbe: plain or rich, interactive or not, and the width (T0.09)
 │   ├── table/        # SummaryTable: the answers and the files to write, before a write (T0.09)
 │   ├── theme/        # Theme (the rich theme, emoji and markers), LineKind and ThemeRole
@@ -203,9 +202,8 @@ src/hscaffold/core/terminal/
 ├── prompt/           # Prompt and its answers: text, confirm (T0.09)
 │   ├── enums.py      # ConfirmAnswer: yes, no or unattended
 │   └── choice/       # ChoicePrompt and MultipleChoicePrompt (T0.09)
-└── version/          # The installed version and its flag
-    ├── version.py    # PackageVersion: reads the installed version of harness-scaffold
-    └── flag/flag.py  # VersionFlag: writes the version for hscaffold --version
+└── version/          # The installed version
+    └── version.py    # PackageVersion: reads the installed version, and writes it for hscaffold --version
 ```
 
 ## 🚀 Usage

@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import ClassVar, List, Optional
 
 # First-party imports
-from hscaffold.core.file.text.rule.text import RuleText
+from hscaffold.core.file.text.exception import SETextFileUnreadable
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.rule.enforcer.command.command import EnforcerCommand
 from hscaffold.model.module.rule.enforcer.command.enums import OutputFormat
 from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
@@ -14,7 +15,7 @@ from hscaffold.model.module.rule.enforcer.outcome.outcome import EnforcerOutcome
 from hscaffold.model.module.rule.enums import EnforcerKind
 from hscaffold.module.rule.enforcer.command.factory.factory import EnforcerCommandRunFactory
 from hscaffold.module.rule.enforcer.command.reader import CommandOutputReader
-from hscaffold.module.rule.exception import SERuleEnforcerRunError, SERuleFileUnreadableError
+from hscaffold.module.rule.exception import SERuleEnforcerRunError
 
 
 class EnforcerJudge:
@@ -22,7 +23,7 @@ class EnforcerJudge:
 
     Attributes:
         ENVIRONMENT_VARIABLE (ClassVar[str]): The variable that holds the file a command runs on.
-        text (RuleText): Reads the files of the project.
+        text (TextFile): Reads the files of the project.
         reader (CommandOutputReader): Reads the files a tool's output names.
         logger (Logger): Logger instance.
 
@@ -35,18 +36,18 @@ class EnforcerJudge:
 
     def __init__(
         self,
-        text: Optional[RuleText] = None,
+        text: Optional[TextFile] = None,
         reader: Optional[CommandOutputReader] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the judge.
 
         Args:
-            text (Optional[RuleText]): Reader of the files, a new one by default.
+            text (Optional[TextFile]): Reader of the files, a new one by default.
             reader (Optional[CommandOutputReader]): Reader of the tools' output, a new one by default.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when omitted.
         """
-        self.text = text if text else RuleText()
+        self.text = text if text else TextFile()
         self.reader = reader if reader else CommandOutputReader()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -110,7 +111,7 @@ class EnforcerJudge:
             raise self._refuse(enforcer)
         try:
             text = self.text.read(root / relative)
-        except SERuleFileUnreadableError as error:
+        except SETextFileUnreadable as error:
             self.logger.error("Cannot read %s to judge the enforcer.", relative)
             raise SERuleEnforcerRunError(
                 f"Cannot read {relative}.",

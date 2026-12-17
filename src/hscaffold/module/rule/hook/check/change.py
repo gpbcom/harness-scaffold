@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 # First-party imports
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
-from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeGitFailedError
 
 
 class WorkerChange:
@@ -48,7 +48,7 @@ class WorkerChange:
         arguments = ["rev-parse", "--path-format=absolute", "--show-toplevel", "--absolute-git-dir", "--git-common-dir"]
         try:
             lines = (await self.git.call(arguments, cwd)).splitlines()
-        except SEWorktreeGitFailedError:
+        except SEGitError:
             self.logger.warning("Git cannot tell whether the folder is a linked worktree.")
             return None
         if len(lines) != 3:
@@ -71,7 +71,7 @@ class WorkerChange:
         """
         try:
             raw = await self.git.call(["status", "--porcelain", "-z", "--untracked-files=all"], top)
-        except SEWorktreeGitFailedError:
+        except SEGitError:
             self.logger.warning("Git cannot list the changed files.")
             return []
         entries = raw.split("\0")

@@ -1,11 +1,11 @@
 # Graph Report - typescript
 
 ## Corpus Check
-- 18 files · ~7,252 words
+- 18 files · ~7,295 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 258 nodes · 344 edges · 19 communities (3 shown, 16 thin omitted)
+- 259 nodes · 345 edges · 19 communities (3 shown, 16 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 8 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
@@ -13,8 +13,8 @@
 - TypeScriptPack
 - TypeScriptCodeItemScanner
 - EslintSettingReader
-- SettingReader
 - TypeScriptToolchain
+- SettingReader
 - TsconfigSettingReader
 - checks
 - TypeScriptSkeleton
@@ -70,8 +70,8 @@ Nodes (4): rules, enforcers, name, statement
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TypeScriptPack` connect `TypeScriptPack` to `typescript.py`, `TypeScriptCodeItemScanner`, `EslintSettingReader`, `SettingReader`, `TypeScriptToolchain`, `TsconfigSettingReader`, `TypeScriptSkeleton`, `PrettierSettingReader`, `TypeScriptRuleCatalog`?**
-  _High betweenness centrality (0.578) - this node is a cross-community bridge._
+- **Why does `TypeScriptPack` connect `TypeScriptPack` to `typescript.py`, `TypeScriptCodeItemScanner`, `EslintSettingReader`, `TypeScriptToolchain`, `SettingReader`, `TsconfigSettingReader`, `TypeScriptSkeleton`, `PrettierSettingReader`, `TypeScriptRuleCatalog`?**
+  _High betweenness centrality (0.576) - this node is a cross-community bridge._
 - **Are the 8 inferred relationships involving `TypeScriptPack` (e.g. with `TypeScriptCodeItemScanner` and `TypeScriptRuleCatalog`) actually correct?**
   _`TypeScriptPack` has 8 INFERRED edges - model-reasoned connections that need verification._
 - **Should `TypeScriptPack` be split into smaller, more focused modules?**
@@ -79,8 +79,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `TypeScriptCodeItemScanner` connect `TypeScriptCodeItemScanner` to `TypeScriptPack`, `typescript.py`?**
   _High betweenness centrality (0.175) - this node is a cross-community bridge._
 - **Should `typescript.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.09815078236130868 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09615384615384616 - nodes in this community are weakly interconnected._
 - **Why does `EslintSettingReader` connect `EslintSettingReader` to `TypeScriptPack`, `typescript.py`, `SettingReader`?**
-  _High betweenness centrality (0.133) - this node is a cross-community bridge._
+  _High betweenness centrality (0.132) - this node is a cross-community bridge._
 - **Should `TypeScriptCodeItemScanner` be split into smaller, more focused modules?**
   _Cohesion score 0.10582010582010581 - nodes in this community are weakly interconnected._

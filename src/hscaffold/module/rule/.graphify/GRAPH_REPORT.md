@@ -1,27 +1,27 @@
 # Graph Report - rule
 
 ## Corpus Check
-- 47 files · ~16,667 words
+- 47 files · ~16,632 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 608 nodes · 962 edges · 41 communities (2 shown, 39 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 24 edges (avg confidence: 0.95)
+- 605 nodes · 959 edges · 41 communities (2 shown, 39 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 24 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- rule_errors.py
 - CheckTouchedHook
 - RulePageFile
 - .renderings
 - RuleCheck
 - RuleReportScreen
+- rule_errors.py
 - CommandOutputReader
 - RuleIndexFile
 - Hook
+- HookEventReader
 - RuleProof
 - EnforcementRegistryFile
-- HookEventReader
 - EnforcerCommandRun
 - FormatEditedHook
 - .__init__
@@ -33,7 +33,7 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `RuleIndexFile` - 19 edges
-2. `SERuleError` - 18 edges
+2. `SERuleError` - 16 edges
 3. `RuleCheck` - 15 edges
 4. `CommandOutputReader` - 13 edges
 5. `EnforcerJudge` - 13 edges
@@ -60,12 +60,12 @@
 
 ## Communities (41 total, 39 thin omitted)
 
-### Community 1 - "rule_errors.py"
-Cohesion: 0.09
-Nodes (16): SERuleConfigRefusedError, SERuleDefinitionUnreadableError, SERuleEnforcerKindUnknownError, SERuleEnforcerPathMissingError, SERuleEnforcerRunError, SERuleError, SERuleFileUnreadableError, SERuleFileUnwritableError (+8 more)
+### Community 7 - "rule_errors.py"
+Cohesion: 0.10
+Nodes (14): SERuleConfigRefusedError, SERuleDefinitionUnreadableError, SERuleEnforcerKindUnknownError, SERuleEnforcerPathMissingError, SERuleEnforcerRunError, SERuleError, SERuleIndexMalformedError, SERuleInputMissingError (+6 more)
 
-### Community 13 - "HookEventReader"
-Cohesion: 0.09
+### Community 11 - "HookEventReader"
+Cohesion: 0.10
 Nodes (5): HookEventReader, SEHookError, SEHookEventUnreadableError, SEHookSetUnreadableError, SEHookUnknownError
 
 ## Knowledge Gaps
@@ -75,16 +75,16 @@ Nodes (5): HookEventReader, SEHookError, SEHookEventUnreadableError, SEHookSetUn
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `RuleIndexFile` connect `RuleIndexFile` to `typing`, `RulePageFile`, `.renderings`, `RuleCheck`, `RuleReportScreen`, `.__init__`?**
-  _High betweenness centrality (0.124) - this node is a cross-community bridge._
+  _High betweenness centrality (0.125) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `RuleIndexFile` (e.g. with `RuleCheck` and `RuleEnforcement`) actually correct?**
   _`RuleIndexFile` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `typing` be split into smaller, more focused modules?**
-  _Cohesion score 0.06493506493506493 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06773211567732115 - nodes in this community are weakly interconnected._
 - **Why does `RuleCheck` connect `RuleCheck` to `typing`, `RulePageFile`, `RuleReportScreen`, `RuleIndexFile`, `EnforcementRegistryFile`, `.__init__`?**
-  _High betweenness centrality (0.102) - this node is a cross-community bridge._
-- **Should `rule_errors.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.0855614973262032 - nodes in this community are weakly interconnected._
-- **Why does `RuleProof` connect `RuleProof` to `typing`, `EnforcerJudge`, `RuleCheck`?**
-  _High betweenness centrality (0.085) - this node is a cross-community bridge._
+  _High betweenness centrality (0.103) - this node is a cross-community bridge._
 - **Should `CheckTouchedHook` be split into smaller, more focused modules?**
   _Cohesion score 0.08021390374331551 - nodes in this community are weakly interconnected._
+- **Why does `RuleProof` connect `RuleProof` to `typing`, `EnforcerJudge`, `RuleCheck`?**
+  _High betweenness centrality (0.085) - this node is a cross-community bridge._
+- **Should `RulePageFile` be split into smaller, more focused modules?**
+  _Cohesion score 0.07130124777183601 - nodes in this community are weakly interconnected._

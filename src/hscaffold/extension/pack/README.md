@@ -52,7 +52,9 @@ and never another pack or adapter.
 - **A new language costs one folder.** A team that needs Go or Rust adds a pack, and the engine, its wizard and its
   hooks pick it up through the registry, so that no tested engine code changes for a language (REQ-T02-01).
 - **A pack says everything about its language.** Its formatter, its checks, its rules and its commands are written in the
-  pack, so that a reader finds a language's behaviour in one place (I-T02-01).
+  pack, so that a reader finds a language's behaviour in one place (I-T02-01). Its description also declares how a
+  comment is written in each of its file types, which is how the engine reads and writes the header of an override
+  without knowing the language.
 - **A hook never fails a task for a missing tool.** A pack's formatter or check names the files it needs. When one is
   missing the hook reports it and exits successfully, and the done check decides (BR-F7-03).
 - **Light checks are fast enough for every worker, heavy ones are not.** Each check states its cost class. A light check

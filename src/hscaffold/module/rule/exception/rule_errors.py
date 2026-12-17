@@ -68,26 +68,6 @@ class SERuleEnforcerRunError(SERuleError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
-class SERuleFileUnreadableError(SERuleError):
-    """Raised when a rules file cannot be read as UTF-8.
-
-    Attributes:
-        EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.FAILURE``.
-    """
-
-    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
-
-
-class SERuleFileUnwritableError(SERuleError):
-    """Raised when a rules file cannot be written or removed.
-
-    Attributes:
-        EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.FAILURE``.
-    """
-
-    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
-
-
 class SERuleIndexMalformedError(SERuleError):
     """Raised when the index of the rules is not in the expected shape.
 

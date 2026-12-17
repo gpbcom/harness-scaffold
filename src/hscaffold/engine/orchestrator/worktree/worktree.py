@@ -11,8 +11,8 @@ from types import TracebackType
 from typing import Callable, ClassVar, List, Optional, Tuple, Type
 
 # First-party imports
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
-from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeGitFailedError
 from hscaffold.model.engine.orchestrator.worktree.worktree import Worktree
 
 
@@ -218,7 +218,7 @@ class WorktreeFolder:
             Worktree: The worktree, with its starting commit and its base tree.
 
         Raises:
-            SEWorktreeGitFailedError: If Git fails or a file cannot be copied. The partial worktree is removed.
+            SEGitError: If Git fails or a file cannot be copied. The partial worktree is removed.
         """
         target = self.worktree_path(task)
         if target.exists() or target.resolve() in (await self._listed()):
@@ -232,10 +232,10 @@ class WorktreeFolder:
             await self.git.call(["add", "-A"], target)
             start_commit = (await self.git.call(["rev-parse", "HEAD"], target)).strip()
             base_tree = (await self.git.call(["write-tree"], target)).strip()
-        except (SEWorktreeGitFailedError, OSError) as error:
+        except (SEGitError, OSError) as error:
             self.logger.error("Cannot create the worktree %s (%s).", target, type(error).__name__)
             await self._discard(target)
-            raise SEWorktreeGitFailedError(
+            raise SEGitError(
                 f"Cannot create the worktree {target}.",
                 self.ACTION,
             ) from error

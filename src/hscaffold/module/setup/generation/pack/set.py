@@ -2,12 +2,13 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.module.setup.generation.pack.exception import SEPackSetPackInvalid, SEPackSetPackUnknown
 
@@ -99,6 +100,24 @@ class PackSet:
             f"The configuration lists no language pack {pack_id!r}.",
             "Use one of the languages of harness.yaml.",
         )
+
+    def comment_styles(self, config: HarnessConfig) -> Dict[str, CommentStyle]:
+        """Give the comment style of each file type of the languages of a configuration.
+
+        Args:
+            config (HarnessConfig): The configuration.
+
+        Returns:
+            Dict[str, CommentStyle]: The style of each extension.
+
+        Raises:
+            SEPackSetPackInvalid: When a registered class is no language pack.
+        """
+        styles: Dict[str, CommentStyle] = {}
+        for pack in self.packs(config):
+            styles.update(pack.describe().comment_styles)
+        self.logger.debug("Read the comment style of %d extensions.", len(styles))
+        return styles
 
     def toolchain(self, config: HarnessConfig, pack: LanguagePack) -> str:
         """Give the toolchain of a pack, the default one for a bare id.

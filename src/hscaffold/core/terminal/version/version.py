@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
+import sys
 from importlib.metadata import version
 from logging import Logger, getLogger
-from typing import ClassVar, Optional
+from typing import Callable, ClassVar, NoReturn, Optional
 
 
 class PackageVersion:
-    """Read the installed version of harness-scaffold.
+    """The installed version of harness-scaffold, read and printed.
 
     Attributes:
         DISTRIBUTION (str): Name of the installed distribution to read.
@@ -40,3 +41,17 @@ class PackageVersion:
         installed = version(self.DISTRIBUTION)
         self.logger.debug("Read version %s of %s.", installed, self.DISTRIBUTION)
         return installed
+
+    def show(self, name: str, given: bool, stop: Callable[[], NoReturn]) -> None:
+        """Write the name and the version of the command line and stop, when its flag is given.
+
+        Args:
+            name (str): Name of the command line.
+            given (bool): Whether ``--version`` was given.
+            stop (Callable[[], NoReturn]): Called after the line is written, to end the command.
+        """
+        if given:
+            self.logger.info("Showing the version of %s.", name)
+            sys.stdout.write(f"{name} {self.read()}\n")
+            stop()
+        self.logger.debug("Version flag not given.")

@@ -52,7 +52,7 @@ runs it from a terminal; the engine's modules do the work behind it. The folder 
 [repository layout](../../../docs/specs/03-technical/repository-layout.md), and the package is described in its
 [README](../README.md).
 
-It imports the terminal kit's [`VersionFlag`](../core/terminal/version/flag/flag.py), [`ErrorReport`](../core/terminal/error/report.py),
+It imports the terminal kit's [`ErrorReport`](../core/terminal/error/report.py),
 [`LogSetup`](../core/terminal/log/setup.py), [`SecretMask`](../core/terminal/log/mask.py) and
 [`PackageVersion`](../core/terminal/version/version.py), and the lifecycle modules of [`module/lifecycle/`](../module/lifecycle/README.md)
 that the three lifecycle commands call. Nothing imports it except the console script declared in
@@ -194,11 +194,10 @@ flowchart LR
    written to stderr by `ErrorReport.write`, which returns its exit code: `1` for a failed run or check, `2` for a
    usage or configuration error ([`error_report.py`](../core/terminal/error/report.py)).
 5. **The root callback.** `_root` declares the `--version` option, eager so that it is handled first, and hands its
-   value to `VersionFlag.show`, in [`hscaffold.py`](hscaffold.py). `VersionFlag.show` writes
-   `hscaffold <version>` to standard output and ends the command, in [`version_flag.py`](../core/terminal/version/flag/flag.py).
+   value to `PackageVersion.show`, in [`hscaffold.py`](hscaffold.py). `PackageVersion.show` writes
+   `hscaffold <version>` to standard output and ends the command, in [`version.py`](../core/terminal/version/version.py).
 6. **The version.** `PackageVersion.read` returns the version of the installed `harness-scaffold` distribution from
-   its metadata, in [`package_version.py`](../core/terminal/version/version.py). It is no command, so it sits in the
-   terminal kit beside `VersionFlag`.
+   its metadata, in the same class. It is no command, so it sits in the terminal kit.
 7. **The lifecycle commands.** The three command classes subclass `LifecycleCommand`, in
    [`lifecycle.py`](lifecycle/lifecycle.py). Each one has one public method, which takes its Typer options and is given to Typer
    by `callback()`. It calls its module with the `ScopeRoots` of the project folder and the home folder (`_roots()`),

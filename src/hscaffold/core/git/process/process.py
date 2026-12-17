@@ -8,7 +8,7 @@ from typing import ClassVar, List, Optional, Tuple
 # First-party imports
 from hscaffold.core.git.command.command import GitCommand
 from hscaffold.core.git.command.factory.factory import GitCommandFactory
-from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeGitFailedError
+from hscaffold.core.git.exception import SEGitError
 
 
 class GitProcess:
@@ -66,7 +66,7 @@ class GitProcess:
             GitCommand: The finished command, whatever its exit code.
 
         Raises:
-            SEWorktreeGitFailedError: If Git is missing, cannot start or times out.
+            SEGitError: If Git is missing, cannot start or times out.
         """
         command = GitCommandFactory(self.executable, arguments, cwd, self.GIT_TIMEOUT_S).create()
         self.logger.debug("Executing git %s in %s.", command.sub_command, cwd)
@@ -88,7 +88,7 @@ class GitProcess:
             str: The standard output, decoded as UTF-8 with ``surrogateescape``.
 
         Raises:
-            SEWorktreeGitFailedError: If Git is missing, times out or exits with an error.
+            SEGitError: If Git is missing, times out or exits with an error.
         """
         return (await self.call_bytes(arguments, cwd)).decode("utf-8", errors="surrogateescape")
 
@@ -103,13 +103,13 @@ class GitProcess:
             bytes: The raw standard output.
 
         Raises:
-            SEWorktreeGitFailedError: If Git is missing, times out or exits with an error.
+            SEGitError: If Git is missing, times out or exits with an error.
         """
         command = await self._execute(arguments, cwd)
         if command.exit_code != 0:
             message = self._first_line(command.stderr) or f"exit code {command.exit_code}"
             self.logger.error("Git %s failed in %s with exit code %s.", command.sub_command, cwd, command.exit_code)
-            raise SEWorktreeGitFailedError(
+            raise SEGitError(
                 f"Git {command.sub_command} failed in {cwd}: {message}",
                 self.ACTION,
             )
@@ -126,7 +126,7 @@ class GitProcess:
             Tuple[int, str]: The exit code and the standard error, decoded as UTF-8.
 
         Raises:
-            SEWorktreeGitFailedError: If Git is missing, cannot start or times out.
+            SEGitError: If Git is missing, cannot start or times out.
         """
         command = await self._execute(arguments, cwd)
         exit_code = command.exit_code if command.exit_code is not None else -1

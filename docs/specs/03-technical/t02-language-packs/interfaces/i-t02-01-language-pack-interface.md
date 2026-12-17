@@ -12,7 +12,7 @@ What a language pack gives the engine: the one interface every pack implements, 
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
-| `describe()` | None | The id (`python`), the name, the file extensions, the interface version and the toolchain names, `default` first ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | None |
+| `describe()` | None | The id (`python`), the name, the file extensions, the interface version, the toolchain names, `default` first ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)), and the comment style of each of its file types | None |
 | `recognise(folder)` | A folder | The folders the pack owns there and the package manager found, from marker files (`pyproject.toml`, `package.json`), or nothing ([UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)) | None: nothing found is an answer |
 | `skeleton(config, folders)` | The configuration and the folders the pack owns | The files to generate for the toolchain the configuration's `languages` entry selects for the pack, its default for a bare pack id ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)): target path, template, and the managed-file kind, rendered through [T7](../../../03-technical/t07-templates-and-managed-files/README.md) | A target outside the pack's folders, or a path another pack claims: both named |
 | `commands(toolchain)` | A toolchain name | The five commands: `install`, `format`, `lint`, `typecheck`, `test`, each a command line and a working folder, and the end-to-end command where there is one | A toolchain the pack does not declare |
@@ -33,7 +33,7 @@ The pack holds no state and calls no network. Every operation is a pure function
 
 | Model | Holds |
 | --- | --- |
-| `PackDescription` | Id, name, extensions, interface version, toolchain names |
+| `PackDescription` | Id, name, extensions, interface version, toolchain names, comment styles: each suffix with `hash` (`#`), `slash` (`//`) or `markup` (`<!-- -->`). Optional, empty by default: a type with no style is read as `hash` |
 | `ToolchainCommand` | Name, command line, working folder, cost class |
 | `SkeletonFile` | Target path, template name, kind of managed file |
 | `MergeableFile` (Proposed) | Name pattern, kind (`list` or `generated`), the command that writes a generated one again |
@@ -56,7 +56,7 @@ The interface carries a version, which a pack declares in `describe()`. A new op
 
 ## Tests
 
-`tests/contract/` runs one suite on every registered pack: each operation exists and returns its model; `skeleton` writes only inside the pack's folders; `commands` names the five commands; every command `mergeable_files` names is one the toolchain declares (Proposed); two calls give the same answer; a fake pack that misses an operation fails by name. Pack-specific tests generate the skeleton in a temporary folder and run the commands. All run on Windows, macOS and Linux.
+`tests/contract/` runs one suite on every registered pack: each operation exists and returns its model; `skeleton` writes only inside the pack's folders; `commands` names the five commands; every extension of the pack and every file type of its skeleton has a comment style, its own or one of the general formats; every command `mergeable_files` names is one the toolchain declares (Proposed); two calls give the same answer; a fake pack that misses an operation fails by name. Pack-specific tests generate the skeleton in a temporary folder and run the commands. All run on Windows, macOS and Linux.
 
 ## Open questions
 

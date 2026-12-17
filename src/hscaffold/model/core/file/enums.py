@@ -5,6 +5,21 @@ from enum import StrEnum, unique
 
 
 @unique
+class CommentStyle(StrEnum):
+    """How a file type writes a comment of one line.
+
+    Attributes:
+        HASH: The comment starts with ``#``.
+        MARKUP: The comment is between ``<!--`` and ``-->``.
+        SLASH: The comment starts with ``//``.
+    """
+
+    HASH = "hash"
+    MARKUP = "markup"
+    SLASH = "slash"
+
+
+@unique
 class ManagedFileKind(StrEnum):
     """Kind of file the tool generates and manages.
 

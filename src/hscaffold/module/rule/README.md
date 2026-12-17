@@ -154,7 +154,7 @@ flowchart LR
 4. **The creation.** [`RuleCreation`](index/creation.py) asks for the missing statement, why and check (or refuses
    them under `--non-interactive`), refuses a statement over `statement_lines_max` lines, writes the page, then appends
    the index entry. When the append fails, it removes the page it just wrote. The text is written by
-   [`RuleText`](../../core/file/text/rule/text.py), which writes UTF-8 with LF line ends atomically and does nothing when the file already
+   [`TextFile.replace_text`](../../core/file/text/text.py), which writes UTF-8 with LF line ends atomically and does nothing when the file already
    holds those bytes.
 5. **The registry.** [`EnforcementRegistryFile`](enforcer/registry/file.py) reads and writes the `enforcement.json`
    file, whose top key is `rules`, mapping each rule ID to its enforcers. An enforcer is a `kind` (`agent`, `ci`,
@@ -278,7 +278,7 @@ flowchart TD
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `RuleText`, the error family
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are the error family
 `SERuleError`, `RuleIndexFile`, `RuleCheck`, `EnforcerJudge`, `RulePageFile` and `CommandOutputReader`, with
 `CheckTouchedHook` among the most connected of the hooks; the [graph report](.graphify/GRAPH_REPORT.md) lists its
 communities.

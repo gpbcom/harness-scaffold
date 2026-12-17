@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import io
+from pathlib import Path
 from typing import Tuple
 
 import pytest
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.engine.managed.drift.report import DriftReportPrinter
+from hscaffold.engine.managed.drift.drift import DriftCheck
 from hscaffold.model.engine.managed.drift.finding.enums import DriftState
 from hscaffold.model.engine.managed.drift.finding.finding import DriftFinding
 from hscaffold.model.engine.managed.drift.report.report import DriftReport
@@ -14,11 +15,11 @@ from hscaffold.model.engine.managed.drift.report.report import DriftReport
 
 def _show(plain_console: Tuple[TerminalConsole, io.StringIO], report: DriftReport) -> str:
     console, stream = plain_console
-    DriftReportPrinter(console=console).display(report)
+    DriftCheck(Path("."), {}, console).display(report)
     return stream.getvalue()
 
 
-class TestDriftReportPrinter:
+class TestDriftCheckReport:
     def test_a_clean_report_prints_only_no_drift(self, plain_console: Tuple[TerminalConsole, io.StringIO]) -> None:
         assert _show(plain_console, DriftReport()) == "No drift.\n"
 
@@ -30,7 +31,7 @@ class TestDriftReportPrinter:
         lines = output.splitlines()
         index = next(i for i, line in enumerate(lines) if "a.md" in line)
         assert "edited by hand" in lines[index]
-        assert DriftReportPrinter.FIXES[DriftState.DRIFTED] in "\n".join(lines[index + 1 :])
+        assert DriftCheck.FIXES[DriftState.DRIFTED] in "\n".join(lines[index + 1 :])
         assert "No drift." not in output
 
     def test_a_missing_finding_is_listed_with_its_fix(self, plain_console: Tuple[TerminalConsole, io.StringIO]) -> None:
@@ -59,8 +60,8 @@ class TestDriftReportPrinter:
             ]
         )
         output = _show(plain_console, report)
-        drifted_fix = DriftReportPrinter.FIXES[DriftState.DRIFTED]
-        missing_fix = DriftReportPrinter.FIXES[DriftState.MISSING]
+        drifted_fix = DriftCheck.FIXES[DriftState.DRIFTED]
+        missing_fix = DriftCheck.FIXES[DriftState.MISSING]
         assert "No drift." not in output
         assert output.index("a.md") < output.index(drifted_fix) < output.index("z.md") < output.index(missing_fix)
 
@@ -72,5 +73,5 @@ class TestDriftReportPrinter:
         assert "\x1b" not in _show(plain_console, report)
 
     def test_reasons_and_fixes_have_one_entry_per_state(self) -> None:
-        assert set(DriftReportPrinter.REASONS) == set(DriftState)
-        assert set(DriftReportPrinter.FIXES) == set(DriftState)
+        assert set(DriftCheck.REASONS) == set(DriftState)
+        assert set(DriftCheck.FIXES) == set(DriftState)

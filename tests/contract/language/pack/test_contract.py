@@ -19,6 +19,11 @@ class TestLanguagePackContract:
     def test_the_interface_version_is_one_the_contract_accepts(self, pack_class: Type[LanguagePack]) -> None:
         self.contract.check_interface_version(pack_class())
 
+    def test_each_file_type_of_the_pack_has_a_comment_style(
+        self, pack_class: Type[LanguagePack], harness_config: HarnessConfig
+    ) -> None:
+        self.contract.check_comment_styles(pack_class(), harness_config)
+
     def test_every_operation_returns_its_model(
         self, pack_class: Type[LanguagePack], harness_config: HarnessConfig, project_folder: Path
     ) -> None:

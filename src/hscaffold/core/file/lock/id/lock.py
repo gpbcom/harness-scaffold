@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.module.spec.exception import SESpecIdLockTimeout
+from hscaffold.core.file.lock.exception import SELockTimeoutError
 
 
 class IdAllocationLock:
@@ -111,7 +111,7 @@ class IdAllocationLock:
         """Take the lock, retrying until the timeout.
 
         Raises:
-            SESpecIdLockTimeout: If the lock is still held after ``timeout_s``.
+            SELockTimeoutError: If the lock is still held after ``timeout_s``.
         """
         deadline = time.monotonic() + self.timeout_s
         self.logger.debug("Taking the lock %s.", self.path)
@@ -119,7 +119,7 @@ class IdAllocationLock:
             if time.monotonic() >= deadline:
                 holder = self.holder() or "an unknown holder"
                 self.logger.error("The lock %s is still held by %s.", self.path, holder)
-                raise SESpecIdLockTimeout(
+                raise SELockTimeoutError(
                     f"The ID lock is held by {holder}.",  # noqa: E501
                     f"Wait for it to finish, or remove {self.path} if that process is gone.",
                 )

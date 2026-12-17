@@ -22,6 +22,7 @@ from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
 from hscaffold.module.rule.render.render import RuleRender
+from hscaffold.module.setup.generation.pack.set import PackSet
 
 
 class StepRender:
@@ -32,6 +33,7 @@ class StepRender:
         TEMPLATES_FOLDER (str): The folder of a pack's templates, beside its module.
         toolset (Toolset): The adapters of the configuration.
         rules (RuleRender): The renderer of the rules into each tool's instruction file.
+        packs (PackSet): The language packs of the configuration.
         logger (Logger): Logger instance.
 
     Notes:
@@ -48,6 +50,7 @@ class StepRender:
         self,
         toolset: Optional[Toolset] = None,
         rules: Optional[RuleRender] = None,
+        packs: Optional[PackSet] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the renderer.
@@ -55,10 +58,12 @@ class StepRender:
         Args:
             toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
             rules (Optional[RuleRender]): The rule renderer, a new one when ``None``.
+            packs (Optional[PackSet]): The language packs, a new set when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         self.toolset = toolset if toolset else Toolset()
         self.rules = rules if rules else RuleRender()
+        self.packs = packs if packs else PackSet()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -118,6 +123,7 @@ class StepRender:
 
     def _merge(
         self,
+        config: HarnessConfig,
         texts: Dict[str, str],
         origins: Dict[str, Tuple[str, str, ManagedFileKind]],
         scope_root: Path,
@@ -125,6 +131,7 @@ class StepRender:
         """Merge the overrides into rendered texts and build the managed files.
 
         Args:
+            config (HarnessConfig): The validated ``harness.yaml``, whose packs give the comment styles.
             texts (Dict[str, str]): The rendered text of each path.
             origins (Dict[str, Tuple[str, str, ManagedFileKind]]): The tool, template id and kind of each path.
             scope_root (Path): The root folder of the scope, whose overrides folder is merged.
@@ -132,7 +139,7 @@ class StepRender:
         Returns:
             List[Tuple[ManagedFile, bytes]]: Each managed file with its final content, sorted by path.
         """
-        report = OverrideFolder(scope_root).merge_all(texts)
+        report = OverrideFolder(scope_root, comment_styles=self.packs.comment_styles(config)).merge_all(texts)
         files: List[Tuple[ManagedFile, bytes]] = []
         for path in sorted(origins):
             tool, template_id, kind = origins[path]
@@ -181,7 +188,7 @@ class StepRender:
             texts[file.target_path] = TemplateRenderer(known).render(file.template, config).text
             origins[file.target_path] = (tool, file.template, file.kind)
             self.logger.debug("Rendered %s for %s.", file.target_path, tool)
-        return self._merge(texts, origins, scope_root)
+        return self._merge(config, texts, origins, scope_root)
 
     def harness(
         self, config: HarnessConfig, adapter: AiToolAdapter, scope: AiToolScope, scope_root: Path
@@ -210,4 +217,4 @@ class StepRender:
             texts[rendering.path] = rendering.text
             origins.setdefault(rendering.path, (adapter.ID, RuleRender.TEMPLATE_ID, ManagedFileKind.RULE))
             self.logger.debug("Placed the rules in %s for %s.", rendering.path, adapter.ID)
-        return self._merge(texts, origins, scope_root)
+        return self._merge(config, texts, origins, scope_root)

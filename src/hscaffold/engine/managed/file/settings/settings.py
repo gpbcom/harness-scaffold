@@ -10,7 +10,6 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.core.file.text.digest.digest import ContentDigest
 from hscaffold.core.file.text.exception import SETextFileUnreadable, SETextFileUnwritable
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.engine.managed.exception import (
@@ -19,7 +18,6 @@ from hscaffold.engine.managed.exception import (
     SESettingsFileUnreadable,
     SESettingsFileUnwritable,
 )
-from hscaffold.engine.managed.file.settings.merge.merge import SettingsMerge
 from hscaffold.model.engine.managed.drift.finding.enums import DriftState
 from hscaffold.model.engine.managed.drift.finding.finding import DriftFinding
 from hscaffold.model.engine.managed.drift.report.report import DriftReport
@@ -30,13 +28,12 @@ class SettingsFile:
 
     Attributes:
         INDENT (ClassVar[int]): The indentation of the JSON written.
-        merge (SettingsMerge): The merge of the harness's keys with the team's.
-        text_file (TextFile): The reader and writer of the file's text.
-        content_digest (ContentDigest): The hasher of the harness's part.
+        text_file (TextFile): The reader, writer and hasher of the file's text.
         logger (Logger): The logger of the file.
 
     Notes:
-        - **The content of a settings file is never logged**, only paths and counts.
+        - **The content of a settings value is never logged**, only paths, key names and counts.
+        - No method mutates its arguments: each returns new objects.
         - A refusal writes nothing.
     """
 
@@ -44,27 +41,101 @@ class SettingsFile:
 
     def __init__(
         self,
-        merge: Optional[SettingsMerge] = None,
         text_file: Optional[TextFile] = None,
-        digest: Optional[ContentDigest] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the settings file handler.
 
         Args:
-            merge (Optional[SettingsMerge]): The merge to use, a new one by default.
             text_file (Optional[TextFile]): The text reader and writer to use, a new one by default.
-            digest (Optional[ContentDigest]): The hasher to use, a new one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
-        self.merge = merge if merge else SettingsMerge()
         self.text_file = text_file if text_file else TextFile()
-        self.content_digest = digest if digest else ContentDigest()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _merge_dicts(self, current: Dict[str, JsonValue], harness: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
+        """Merge two mappings key by key, appending the missing list items.
+
+        Args:
+            current (Dict[str, JsonValue]): The mapping already in the file.
+            harness (Dict[str, JsonValue]): The harness's mapping.
+
+        Returns:
+            Dict[str, JsonValue]: A new mapping.
+        """
+        self.logger.debug("Merging %d harness keys into %d current keys.", len(harness), len(current))
+        merged: Dict[str, JsonValue] = dict(current)
+        for key, value in harness.items():
+            held = merged.get(key)
+            if isinstance(held, dict) and isinstance(value, dict):
+                merged[key] = self._merge_dicts(held, value)
+            elif isinstance(held, list) and isinstance(value, list):
+                items: List[JsonValue] = list(held)
+                items.extend(item for item in value if item not in held)
+                merged[key] = items
+            else:
+                merged[key] = value
+        return merged
+
+    def _remove_dicts(self, current: Dict[str, JsonValue], harness: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
+        """Remove the harness's part from a mapping.
+
+        Args:
+            current (Dict[str, JsonValue]): The mapping already in the file.
+            harness (Dict[str, JsonValue]): The harness's mapping.
+
+        Returns:
+            Dict[str, JsonValue]: A new mapping.
+        """
+        self.logger.debug("Removing %d harness keys from %d current keys.", len(harness), len(current))
+        kept: Dict[str, JsonValue] = {}
+        for key, held in current.items():
+            if key not in harness:
+                kept[key] = held
+                continue
+            value = harness[key]
+            if isinstance(held, dict) and isinstance(value, dict):
+                rest_dict = self._remove_dicts(held, value)
+                if rest_dict:
+                    kept[key] = rest_dict
+            elif isinstance(held, list) and isinstance(value, list):
+                rest_list: List[JsonValue] = [item for item in held if item not in value]
+                if rest_list:
+                    kept[key] = rest_list
+        return kept
+
+    def _compare(self, current: Dict[str, JsonValue], harness: Dict[str, JsonValue], prefix: str) -> List[str]:
+        """Name the parts of a mapping that the current one lacks or holds differently.
+
+        Args:
+            current (Dict[str, JsonValue]): The mapping already in the file.
+            harness (Dict[str, JsonValue]): The harness's mapping.
+            prefix (str): The dotted path of the mapping, empty at the top.
+
+        Returns:
+            List[str]: The names found, unsorted.
+        """
+        self.logger.debug("Comparing %d harness keys under %r.", len(harness), prefix)
+        names: List[str] = []
+        for key, value in harness.items():
+            path = f"{prefix}{key}"
+            if key not in current:
+                names.append(path)
+                continue
+            held = current[key]
+            if isinstance(value, dict) and isinstance(held, dict):
+                names.extend(self._compare(held, value, f"{path}."))
+            elif isinstance(value, list) and isinstance(held, list):
+                for item in value:
+                    if item not in held:
+                        names.append(f"{path}[{json.dumps(item, sort_keys=True, ensure_ascii=False)}]")
+            elif held != value:
+                names.append(path)
+        return names
 
     def _load(self, path: Path) -> Tuple[str, Dict[str, JsonValue]]:
         """Read a settings file and parse it.
@@ -130,6 +201,48 @@ class SettingsFile:
     # Publicly Exposed Methods #
     ############################
 
+    def merge(self, current: Dict[str, JsonValue], harness: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
+        """Merge the harness's part into the team's settings.
+
+        Args:
+            current (Dict[str, JsonValue]): The settings already in the file.
+            harness (Dict[str, JsonValue]): The harness's part.
+
+        Returns:
+            Dict[str, JsonValue]: A new document, the team's keys first.
+        """
+        merged = self._merge_dicts(current, harness)
+        self.logger.info("Merged the settings into %d top-level keys.", len(merged))
+        return merged
+
+    def remove(self, current: Dict[str, JsonValue], harness: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
+        """Remove the harness's part from the settings, keeping the team's keys.
+
+        Args:
+            current (Dict[str, JsonValue]): The settings in the file.
+            harness (Dict[str, JsonValue]): The harness's part.
+
+        Returns:
+            Dict[str, JsonValue]: A new document without the harness's part.
+        """
+        kept = self._remove_dicts(current, harness)
+        self.logger.info("Removed the harness's part, %d top-level keys kept.", len(kept))
+        return kept
+
+    def differences(self, current: Dict[str, JsonValue], harness: Dict[str, JsonValue]) -> List[str]:
+        """Name each part of the harness's settings that the current ones lack or hold differently.
+
+        Args:
+            current (Dict[str, JsonValue]): The settings in the file.
+            harness (Dict[str, JsonValue]): The harness's part.
+
+        Returns:
+            List[str]: The sorted names, empty when the current settings hold the whole harness part.
+        """
+        names = sorted(self._compare(current, harness, ""))
+        self.logger.debug("Found %d differences from the harness's part.", len(names))
+        return names
+
     def read(self, path: Path) -> Dict[str, JsonValue]:
         """Read a settings file as a JSON object.
 
@@ -167,7 +280,7 @@ class SettingsFile:
         """
         canonical = json.dumps(harness, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         self.logger.debug("Digesting %d harness keys.", len(harness))
-        return self.content_digest.of(canonical.encode("utf-8"))
+        return self.text_file.digest(canonical.encode("utf-8"))
 
     def upgrade(self, path: Path, harness: Dict[str, JsonValue]) -> bool:
         """Merge the harness's part into a settings file.
@@ -185,7 +298,7 @@ class SettingsFile:
             SESettingsFileUnwritable: If the file cannot be written.
         """
         text, current = self._load(path)
-        new_text = self.to_text(self.merge.merge(current, harness))
+        new_text = self.to_text(self.merge(current, harness))
         if new_text == text:
             self.logger.info("%s is already up to date.", path)
             return False
@@ -212,7 +325,7 @@ class SettingsFile:
             self.logger.debug("%s is absent, nothing to uninstall.", path)
             return False
         text, current = self._load(path)
-        result = self.merge.remove(current, harness)
+        result = self.remove(current, harness)
         if not result:
             try:
                 path.unlink()
@@ -254,7 +367,7 @@ class SettingsFile:
             return DriftReport(
                 findings=[DriftFinding(path=path, state=DriftState.UNREADABLE, detail=error.cause)],
             )
-        names: List[str] = sorted(self.merge.differences(current, harness))
+        names: List[str] = self.differences(current, harness)
         self.logger.info("%s differs in %d keys.", file, len(names))
         return DriftReport(
             findings=[DriftFinding(path=path, state=DriftState.DRIFTED, detail=name) for name in names],

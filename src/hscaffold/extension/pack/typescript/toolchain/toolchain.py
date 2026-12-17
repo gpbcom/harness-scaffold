@@ -7,6 +7,7 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.enums import CostClass
 from hscaffold.model.extension.pack.exception import SELanguagePackToolchainUnknownError
@@ -20,6 +21,7 @@ class TypeScriptToolchain:
         PACK_ID (ClassVar[str]): ``typescript``.
         NAMES (ClassVar[Tuple[str, ...]]): The toolchains, the default first.
         EXTENSIONS (ClassVar[Tuple[str, ...]]): The extensions of the source files.
+        COMMENT_STYLES (ClassVar[Dict[str, CommentStyle]]): The comment style of the files of the language.
         CONFIG_PATTERNS (ClassVar[Tuple[str, ...]]): The patterns of the configuration files.
         NODE_VERSION (ClassVar[str]): The Node.js version of the CI steps.
         PNPM_VERSION (ClassVar[str]): The pnpm version of the CI steps.
@@ -37,6 +39,17 @@ class TypeScriptToolchain:
     PACK_ID: ClassVar[str] = "typescript"
     NAMES: ClassVar[Tuple[str, ...]] = ("default", "npm", "jest")
     EXTENSIONS: ClassVar[Tuple[str, ...]] = (".ts", ".tsx", ".mts", ".cts", ".vue")
+    COMMENT_STYLES: ClassVar[Dict[str, CommentStyle]] = {
+        ".cjs": CommentStyle.SLASH,
+        ".cts": CommentStyle.SLASH,
+        ".js": CommentStyle.SLASH,
+        ".jsx": CommentStyle.SLASH,
+        ".mjs": CommentStyle.SLASH,
+        ".mts": CommentStyle.SLASH,
+        ".ts": CommentStyle.SLASH,
+        ".tsx": CommentStyle.SLASH,
+        ".vue": CommentStyle.MARKUP,
+    }
     CONFIG_PATTERNS: ClassVar[Tuple[str, ...]] = (
         "package.json",
         "tsconfig.json",

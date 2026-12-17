@@ -10,44 +10,44 @@ from pathlib import Path
 import pytest
 
 # First-party imports
-from hscaffold.core.file.text.digest.digest import ContentDigest
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.engine.managed.manifest.entry.entry import ManifestEntry
 
 
-class TestContentDigest:
+class TestDigest:
     @pytest.mark.parametrize("content", [b"", b"abc"])
     def test_the_digest_is_the_prefixed_sha256_of_the_content(self, content: bytes) -> None:
-        assert ContentDigest().of(content) == "sha256:" + hashlib.sha256(content).hexdigest()
+        assert TextFile().digest(content) == "sha256:" + hashlib.sha256(content).hexdigest()
 
     @pytest.mark.parametrize("content", [b"a\r\nb\r\n", b"\xef\xbb\xbfa\nb\n", b"\xef\xbb\xbfa\r\nb\r\n"])
     def test_crlf_and_a_leading_byte_order_mark_do_not_change_the_digest(self, content: bytes) -> None:
-        assert ContentDigest().of(content) == ContentDigest().of(b"a\nb\n")
+        assert TextFile().digest(content) == TextFile().digest(b"a\nb\n")
 
     def test_a_lone_carriage_return_is_kept(self) -> None:
-        assert ContentDigest().of(b"a\rb") != ContentDigest().of(b"a\nb")
+        assert TextFile().digest(b"a\rb") != TextFile().digest(b"a\nb")
 
     def test_the_digest_matches_the_manifest_hash_pattern(self) -> None:
-        assert re.fullmatch(ManifestEntry.HASH_PATTERN, ContentDigest().of(b"abc"))
+        assert re.fullmatch(ManifestEntry.HASH_PATTERN, TextFile().digest(b"abc"))
 
     def test_the_same_bytes_give_the_same_digest(self) -> None:
-        assert ContentDigest().of(b"same") == ContentDigest().of(b"same")
+        assert TextFile().digest(b"same") == TextFile().digest(b"same")
 
     def test_different_bytes_give_different_digests(self) -> None:
-        assert ContentDigest().of(b"one") != ContentDigest().of(b"two")
+        assert TextFile().digest(b"one") != TextFile().digest(b"two")
 
     def test_the_digest_is_sixty_four_lowercase_hexadecimal_characters(self) -> None:
-        digest = ContentDigest().of(b"a\nb\n")
+        digest = TextFile().digest(b"a\nb\n")
         assert re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
 
     def test_a_byte_order_mark_that_is_not_at_the_start_is_kept(self) -> None:
-        assert ContentDigest().of(b"a\xef\xbb\xbfb") != ContentDigest().of(b"ab")
+        assert TextFile().digest(b"a\xef\xbb\xbfb") != TextFile().digest(b"ab")
 
     @pytest.mark.parametrize("other", [b"a\nb", b"a\nb\n", b"A\nb", b""])
     def test_any_change_of_text_gives_another_digest(self, other: bytes) -> None:
-        assert ContentDigest().of(b"a\nb\n\n") != ContentDigest().of(other)
+        assert TextFile().digest(b"a\nb\n\n") != TextFile().digest(other)
 
     @pytest.mark.parametrize(
-        ("content", "expected"),
+        ("content", "normalised"),
         [
             (b"a\r\nb\r\n", b"a\nb\n"),
             (b"\xef\xbb\xbfa\r\nb", b"a\nb"),
@@ -56,8 +56,8 @@ class TestContentDigest:
             (b"", b""),
         ],
     )
-    def test_normalise_returns_the_normalised_bytes(self, content: bytes, expected: bytes) -> None:
-        assert ContentDigest().normalise(content) == expected
+    def test_the_digest_is_the_hash_of_the_normalised_bytes(self, content: bytes, normalised: bytes) -> None:
+        assert TextFile().digest(content) == "sha256:" + hashlib.sha256(normalised).hexdigest()
 
     @pytest.mark.parametrize(
         "kind",
@@ -73,8 +73,8 @@ class TestContentDigest:
             "large",
         ],
     )
-    def test_of_file_equals_of_the_bytes_of_the_file(self, tmp_path: Path, kind: str) -> None:
-        size = ContentDigest.CHUNK_SIZE_BYTES
+    def test_the_digest_of_a_file_equals_the_digest_of_its_bytes(self, tmp_path: Path, kind: str) -> None:
+        size = TextFile.CHUNK_SIZE_BYTES
         contents = {
             "lf": b"a\nb\n",
             "crlf": b"a\r\nb\r\n",
@@ -89,26 +89,26 @@ class TestContentDigest:
         content = contents[kind]
         path = tmp_path / "managed.txt"
         path.write_bytes(content)
-        assert ContentDigest().of_file(path) == ContentDigest().of(content)
+        assert TextFile().digest_of(path) == TextFile().digest(content)
 
-    def test_of_file_leaves_the_bytes_of_the_file_unchanged(self, tmp_path: Path) -> None:
+    def test_the_digest_of_a_file_leaves_its_bytes_unchanged(self, tmp_path: Path) -> None:
         content = b"\xef\xbb\xbfa\r\nb\r\n"
         path = tmp_path / "managed.txt"
         path.write_bytes(content)
-        ContentDigest().of_file(path)
+        TextFile().digest_of(path)
         assert path.read_bytes() == content
 
-    def test_of_file_on_a_missing_path_raises_file_not_found(self, tmp_path: Path) -> None:
+    def test_the_digest_of_a_missing_path_raises_file_not_found(self, tmp_path: Path) -> None:
         with pytest.raises(FileNotFoundError):
-            ContentDigest().of_file(tmp_path / "missing.txt")
+            TextFile().digest_of(tmp_path / "missing.txt")
 
-    def test_of_file_on_a_folder_raises_an_os_error(self, tmp_path: Path) -> None:
+    def test_the_digest_of_a_folder_raises_an_os_error(self, tmp_path: Path) -> None:
         with pytest.raises(OSError, match=r"."):
-            ContentDigest().of_file(tmp_path)
+            TextFile().digest_of(tmp_path)
 
     def test_the_logger_argument_is_kept(self) -> None:
         logger = getLogger("custom")
-        assert ContentDigest(logger).logger is logger
+        assert TextFile(logger).logger is logger
 
     def test_the_logger_defaults_to_a_module_logger(self) -> None:
-        assert ContentDigest().logger.name == "hscaffold.core.file.text.digest.digest"
+        assert TextFile().logger.name == "hscaffold.core.file.text.text"

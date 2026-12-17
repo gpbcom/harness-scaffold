@@ -24,7 +24,7 @@ class StepRun(AsyncRunnable):
         - One run is built per step, by a ``StepRunFactory`` bound to that step.
         - A subclass writes the work of the step in ``_perform``: ``run`` keeps what it returns in ``reason``.
         - ``execute`` raises the ``SEException`` of a failed step, and ``reason`` is read once it has returned.
-        - Every file is written through ``AtomicWrite.write``, so that it is whole or absent.
+        - Every file is written through ``TextFile.replace``, so that it is whole or absent.
     """
 
     def __init__(self, step: SetupStep, project_root: Path, logger: Optional[Logger] = None) -> None:

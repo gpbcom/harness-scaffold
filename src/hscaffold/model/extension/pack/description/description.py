@@ -2,13 +2,15 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, List
+from typing import ClassVar, Dict, List
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 # First-party imports
+from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.description.exception import (
+    SEPackDescriptionInvalidCommentStyles,
     SEPackDescriptionInvalidExtensions,
     SEPackDescriptionInvalidId,
     SEPackDescriptionInvalidInterfaceVersion,
@@ -28,6 +30,10 @@ class PackDescription(BaseModel):
         extensions (List[str]): The file extensions of the language, each starting with a dot.
         interface_version (str): The version of the language pack interface the pack implements.
         toolchains (List[str]): The toolchains the pack supports, in kebab-case.
+        comment_styles (Dict[str, CommentStyle]): The comment style of each file type of the language, by extension.
+
+    Notes:
+        - An extension with no comment style is read as one whose comments start with ``#``.
     """
 
     ID_PATTERN: ClassVar[str] = r"^[a-z0-9]+(-[a-z0-9]+)*$"
@@ -40,6 +46,9 @@ class PackDescription(BaseModel):
     extensions: List[str] = Field(description="The file extensions of the language, each starting with a dot.")
     interface_version: str = Field(description="The version of the language pack interface the pack implements.")
     toolchains: List[str] = Field(default=["default"], description="The toolchains the pack supports, in kebab-case.")
+    comment_styles: Dict[str, CommentStyle] = Field(
+        default={}, description="The comment style of each file type of the language, by extension."
+    )
 
     @field_validator("id", mode="before")
     def validate_id(cls, value: JsonValue) -> str:
@@ -168,3 +177,39 @@ class PackDescription(BaseModel):
                 )
             toolchains.append(item.strip())
         return toolchains
+
+    @field_validator("comment_styles", mode="before")
+    def validate_comment_styles(cls, value: JsonValue) -> Dict[str, CommentStyle]:
+        """Check that the comment styles are a mapping of lower-case extensions to styles.
+
+        Args:
+            value (JsonValue): The raw comment styles.
+
+        Returns:
+            Dict[str, CommentStyle]: The styles by stripped extension, empty if none is given.
+
+        Raises:
+            SEPackDescriptionInvalidCommentStyles: If a key is no lower-case extension or a value is no comment style.
+        """
+        if value is None:
+            return {}
+        if not isinstance(value, dict):
+            raise SEPackDescriptionInvalidCommentStyles(
+                f"Invalid comment_styles: {value!r}.",
+                "Must be a mapping of extensions to comment styles.",
+            )
+        styles: Dict[str, CommentStyle] = {}
+        for extension, style in value.items():
+            name = extension.strip() if isinstance(extension, str) else ""
+            if not name.startswith(".") or len(name) < 2 or name != name.lower():
+                raise SEPackDescriptionInvalidCommentStyles(
+                    f"Invalid comment_styles: {value!r}.",
+                    "Must hold only lower-case extensions starting with a dot, such as '.py'.",
+                )
+            if not isinstance(style, str) or style not in list(CommentStyle):
+                raise SEPackDescriptionInvalidCommentStyles(
+                    f"Invalid comment_styles: {value!r}.",
+                    f"Must hold only these styles: {', '.join(CommentStyle)}.",
+                )
+            styles[name] = CommentStyle(style)
+        return styles

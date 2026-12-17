@@ -13,11 +13,7 @@ class SECreditDelayError(SECreditError):
 
 
 class SECreditFolderError(SECreditError):
-    """Raised when the credit folder, a lock file or a ledger file cannot be created, read or written, or is invalid."""
-
-
-class SECreditLockTimeoutError(SECreditError):
-    """Raised when a lock was not acquired within its timeout."""
+    """Raised when the credit folder or a ledger file cannot be created, read or written, or is invalid."""
 
 
 class SECreditShareAboveBudgetError(SECreditError):

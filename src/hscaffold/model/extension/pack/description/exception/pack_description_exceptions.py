@@ -7,6 +7,10 @@ class SEInvalidPackDescriptionException(SEInvalidModelException):
     """Exception raised when an invalid PackDescription is provided."""
 
 
+class SEPackDescriptionInvalidCommentStyles(SEInvalidPackDescriptionException):
+    """Exception raised when invalid ``comment_styles`` are provided."""
+
+
 class SEPackDescriptionInvalidExtensions(SEInvalidPackDescriptionException):
     """Exception raised when invalid ``extensions`` are provided."""
 

@@ -2,10 +2,21 @@ from __future__ import annotations
 
 import pytest
 
-from hscaffold.model.core.file.enums import ManagedFileKind
+from hscaffold.model.core.file.enums import CommentStyle, ManagedFileKind
 
 
 class TestEnums:
+    @pytest.mark.parametrize(
+        ("member", "value"),
+        [(CommentStyle.HASH, "hash"), (CommentStyle.MARKUP, "markup"), (CommentStyle.SLASH, "slash")],
+    )
+    def test_each_comment_style_has_its_kebab_case_value(self, member: CommentStyle, value: str) -> None:
+        assert member.value == value
+        assert CommentStyle(value) is member
+
+    def test_the_comment_style_has_three_members(self) -> None:
+        assert len(list(CommentStyle)) == 3
+
     @pytest.mark.parametrize(
         ("member", "value"),
         [

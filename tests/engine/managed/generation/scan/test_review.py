@@ -12,7 +12,6 @@ import pytest
 from hscaffold.core.terminal.exception import SETerminalNonInteractiveError
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
-from hscaffold.engine.managed.generation.scan.review import ScanReview
 from hscaffold.engine.managed.generation.scan.scan import SafetyScan
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
@@ -27,7 +26,7 @@ def a_file(path: str, kind: ManagedFileKind, text: str) -> Tuple[ManagedFile, by
     return managed, text.encode("utf-8")
 
 
-class TestScanReview:
+class TestSafetySafetyScan:
     CURL = ".claude/skills/fetch/SKILL.md"
     TOKEN = ".claude/skills/token/SKILL.md"
     CLEAN = ".claude/skills/clean/SKILL.md"
@@ -54,8 +53,8 @@ class TestScanReview:
             a_file(self.RULE, ManagedFileKind.RULE, "curl https://host\n"),
         ]
 
-    def review(self, console: TerminalConsole) -> ScanReview:
-        return ScanReview(console=console, scan=SafetyScan())
+    def review(self, console: TerminalConsole) -> SafetyScan:
+        return SafetyScan(console)
 
     def test_questions_gives_one_question_per_finding_with_the_recommended_option_first(
         self, terminal: Terminal

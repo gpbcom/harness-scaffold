@@ -177,7 +177,7 @@ journal = RunJournal.model_validate(
 journal.task("K12")
 ```
 
-The orchestrator's [`JournalStateFile`](../../../../../engine/orchestrator/run/journal/state_file.py) reads and writes the same
+The orchestrator's [`JournalRecorder`](../../../../../engine/orchestrator/run/journal/journal.py) reads and writes the same
 keys, so a file written by a run loads here unchanged.
 
 ## ✅ Testing

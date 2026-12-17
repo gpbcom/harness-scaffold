@@ -7,8 +7,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 import pytest
 
-from hscaffold.core.file.text.digest.digest import ContentDigest
-from hscaffold.core.file.text.write import AtomicWrite
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.setup.state.state import SetupState
 from hscaffold.model.module.setup.step.enums import SetupStepState
 from hscaffold.model.module.setup.step.step import SetupStep
@@ -42,7 +41,7 @@ class TestSetupSequence:
         _, state = self.started(tmp_path, ScriptedStepRunner())
         saved = SetupStateFile().read(tmp_path)
         assert saved is not None
-        assert saved.config_hash == ContentDigest().of_file(tmp_path / "harness.yaml")
+        assert saved.config_hash == TextFile().digest_of(tmp_path / "harness.yaml")
         assert state.config_hash == saved.config_hash
         assert [step.state for step in saved.ordered_steps()] == [SetupStepState.PENDING] * 5
 
@@ -82,7 +81,7 @@ class TestSetupSequence:
             SetupStepState.DONE,
             SetupStepState.RUNNING,
         ]
-        leftover = AtomicWrite().temporary_path(root / "docs/tickets/README.md")
+        leftover = TextFile().temporary_path(root / "docs/tickets/README.md")
         assert leftover.exists()
         runner = ScriptedStepRunner()
         asyncio.run(SetupSequence(root, runner).play(saved))
@@ -116,7 +115,7 @@ class TestSetupSequence:
         steps = saved.ordered_steps()
         assert [step.state for step in steps][:3] == [SetupStepState.DONE, SetupStepState.DONE, SetupStepState.FAILED]
         assert steps[2].reason == "Cannot write docs/tickets/README.md."
-        assert not [path for path in tree(tmp_path) if path.endswith(AtomicWrite.TEMPORARY_SUFFIX)]
+        assert not [path for path in tree(tmp_path) if path.endswith(TextFile.TEMPORARY_SUFFIX)]
 
     def test_a_skipped_step_is_recorded_and_not_performed_again(self, tmp_path: Path) -> None:
         runner = ScriptedStepRunner(skip={"git-init": "Already a Git repository."}, kill_at="verify")

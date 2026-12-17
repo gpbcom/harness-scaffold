@@ -12,7 +12,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.engine.orchestrator.run.journal.exception import SEJournalPlanInvalid
-from hscaffold.engine.orchestrator.run.journal.resume.plan_digest import JournalPlanDigest
+from hscaffold.engine.orchestrator.run.journal.resume.resume import JournalResumePlanner
 
 
 def a_plan() -> List[Dict[str, JsonValue]]:
@@ -23,71 +23,71 @@ def a_plan() -> List[Dict[str, JsonValue]]:
     ]
 
 
-class TestJournalPlanDigest:
+class TestPlanDigest:
     def test_a_digest_is_sha256_then_64_lowercase_hex_characters(self) -> None:
-        assert re.fullmatch(r"sha256:[0-9a-f]{64}", JournalPlanDigest().digest({"id": "K01"}))
+        assert re.fullmatch(r"sha256:[0-9a-f]{64}", JournalResumePlanner().digest({"id": "K01"}))
 
     def test_a_digest_is_the_sha256_of_the_canonical_json(self) -> None:
-        digest = JournalPlanDigest()
+        planner = JournalResumePlanner()
         value: JsonValue = {"b": 1, "a": "é"}
-        expected = hashlib.sha256(digest.canonical(value).encode("utf-8")).hexdigest()
-        assert digest.digest(value) == f"sha256:{expected}"
+        expected = hashlib.sha256(planner.canonical(value).encode("utf-8")).hexdigest()
+        assert planner.digest(value) == f"sha256:{expected}"
 
     def test_the_key_order_does_not_change_the_digest(self) -> None:
-        digest = JournalPlanDigest()
+        planner = JournalResumePlanner()
         first: JsonValue = {"id": "K01", "nested": {"a": 1, "b": [1, 2]}, "z": "x"}
         second: JsonValue = {"z": "x", "nested": {"b": [1, 2], "a": 1}, "id": "K01"}
-        assert digest.digest(first) == digest.digest(second)
+        assert planner.digest(first) == planner.digest(second)
 
     def test_a_different_value_gives_a_different_digest(self) -> None:
-        digest = JournalPlanDigest()
-        assert digest.digest({"id": "K01"}) != digest.digest({"id": "K02"})
+        planner = JournalResumePlanner()
+        assert planner.digest({"id": "K01"}) != planner.digest({"id": "K02"})
 
     def test_the_canonical_form_has_no_whitespace_between_tokens(self) -> None:
-        assert JournalPlanDigest().canonical({"b": [1, 2], "a": {"c": None}}) == '{"a":{"c":null},"b":[1,2]}'
+        assert JournalResumePlanner().canonical({"b": [1, 2], "a": {"c": None}}) == '{"a":{"c":null},"b":[1,2]}'
 
     def test_the_canonical_form_keeps_non_ascii_letters(self) -> None:
-        canonical = JournalPlanDigest().canonical({"title": "Naïve café"})
+        canonical = JournalResumePlanner().canonical({"title": "Naïve café"})
         assert canonical == '{"title":"Naïve café"}'
         assert "\\u" not in canonical
 
     def test_task_digests_maps_each_id_to_its_digest_in_plan_order(self) -> None:
-        digest = JournalPlanDigest()
+        planner = JournalResumePlanner()
         plan = a_plan()
-        digests = digest.task_digests(plan)
+        digests = planner.task_digests(plan)
         assert list(digests) == ["K01", "K02", "K03"]
-        assert digests == {str(task["id"]): digest.digest(task) for task in plan}
+        assert digests == {str(task["id"]): planner.digest(task) for task in plan}
 
     def test_editing_one_brief_changes_that_task_digest_only(self) -> None:
-        digest = JournalPlanDigest()
-        before = digest.task_digests(a_plan())
+        planner = JournalResumePlanner()
+        before = planner.task_digests(a_plan())
         edited = copy.deepcopy(a_plan())
         edited[1]["brief"] = "Write the digest, differently."
-        after = digest.task_digests(edited)
+        after = planner.task_digests(edited)
         assert after["K02"] != before["K02"]
         assert after["K01"] == before["K01"]
         assert after["K03"] == before["K03"]
 
     def test_the_plan_digest_is_stable_for_the_same_plan(self) -> None:
-        digest = JournalPlanDigest()
-        assert digest.plan_digest(a_plan()) == digest.plan_digest(a_plan())
-        assert re.fullmatch(r"sha256:[0-9a-f]{64}", digest.plan_digest(a_plan()))
+        planner = JournalResumePlanner()
+        assert planner.plan_digest(a_plan()) == planner.plan_digest(a_plan())
+        assert re.fullmatch(r"sha256:[0-9a-f]{64}", planner.plan_digest(a_plan()))
 
     def test_the_plan_digest_does_not_depend_on_key_order(self) -> None:
-        digest = JournalPlanDigest()
+        planner = JournalResumePlanner()
         reordered = [dict(reversed(list(task.items()))) for task in a_plan()]
-        assert digest.plan_digest(reordered) == digest.plan_digest(a_plan())
+        assert planner.plan_digest(reordered) == planner.plan_digest(a_plan())
 
     def test_the_plan_digest_changes_when_the_task_order_changes(self) -> None:
-        digest = JournalPlanDigest()
+        planner = JournalResumePlanner()
         plan = a_plan()
-        assert digest.plan_digest(list(reversed(plan))) != digest.plan_digest(plan)
+        assert planner.plan_digest(list(reversed(plan))) != planner.plan_digest(plan)
 
     def test_the_plan_digest_changes_when_a_task_changes(self) -> None:
-        digest = JournalPlanDigest()
+        planner = JournalResumePlanner()
         edited = copy.deepcopy(a_plan())
         edited[2]["brief"] = "Changed."
-        assert digest.plan_digest(edited) != digest.plan_digest(a_plan())
+        assert planner.plan_digest(edited) != planner.plan_digest(a_plan())
 
     @pytest.mark.parametrize(
         "bad_tasks",
@@ -105,4 +105,4 @@ class TestJournalPlanDigest:
     @pytest.mark.parametrize("method", ["task_digests", "plan_digest"])
     def test_a_plan_with_a_bad_task_id_is_refused(self, method: str, bad_tasks: List[Dict[str, JsonValue]]) -> None:
         with pytest.raises(SEJournalPlanInvalid):
-            getattr(JournalPlanDigest(), method)(bad_tasks)
+            getattr(JournalResumePlanner(), method)(bad_tasks)

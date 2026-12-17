@@ -11,9 +11,10 @@ from pydantic import ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
-from hscaffold.core.file.text.rule.text import RuleText
+from hscaffold.core.file.text.exception import SETextFileUnreadable
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
-from hscaffold.module.rule.exception import SERuleDefinitionUnreadableError, SERuleFileUnreadableError
+from hscaffold.module.rule.exception import SERuleDefinitionUnreadableError
 
 
 class RuleDefinitionFile:
@@ -21,7 +22,7 @@ class RuleDefinitionFile:
 
     Attributes:
         SUFFIX (ClassVar[str]): The suffix of a rule file.
-        text (RuleText): The reader of the files.
+        text (TextFile): The reader of the files.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -31,14 +32,14 @@ class RuleDefinitionFile:
 
     SUFFIX: ClassVar[str] = ".yaml"
 
-    def __init__(self, text: Optional[RuleText] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(self, text: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None:
         """Create the reader.
 
         Args:
-            text (Optional[RuleText]): The reader of text files, a new one when ``None``.
+            text (Optional[TextFile]): The reader of text files, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
-        self.text = text if text else RuleText()
+        self.text = text if text else TextFile()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -93,7 +94,7 @@ class RuleDefinitionFile:
             return None
         try:
             content = self.text.read(path)
-        except SERuleFileUnreadableError as error:
+        except SETextFileUnreadable as error:
             self._refuse(f"Cannot read the rule file {path}.", path, error)
         try:
             data = yaml.safe_load(content)

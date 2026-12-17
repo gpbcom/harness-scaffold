@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEException
-from hscaffold.core.file.text.rule.text import RuleText
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.rule.entry.entry import RuleEntry
 from hscaffold.module.rule.exception import SERuleIndexMalformedError
 
@@ -26,7 +26,7 @@ class RuleIndexFile:
         CONTINUATION (ClassVar[str]): What starts each further line of a statement.
         RETIRED_MARK (ClassVar[str]): The mark of a retired entry, after its title.
         ENTRY_START (ClassVar[str]): What a line starting an entry begins with.
-        text (RuleText): The reader and writer of the files.
+        text (TextFile): The reader and writer of the files.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -45,14 +45,14 @@ class RuleIndexFile:
     RETIRED_MARK: ClassVar[str] = "*Retired.*"
     ENTRY_START: ClassVar[str] = "- "
 
-    def __init__(self, text: Optional[RuleText] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(self, text: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None:
         """Create the index file.
 
         Args:
-            text (Optional[RuleText]): The reader and writer to use, a new one when ``None``.
+            text (Optional[TextFile]): The reader and writer to use, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
-        self.text = text if text else RuleText()
+        self.text = text if text else TextFile()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -164,7 +164,7 @@ class RuleIndexFile:
             List[RuleEntry]: The entries, empty when the file does not exist.
 
         Raises:
-            SERuleFileUnreadableError: If the file cannot be read.
+            SETextFileUnreadable: If the file cannot be read.
             SERuleIndexMalformedError: If an entry is malformed.
         """
         if not path.exists():
@@ -227,8 +227,8 @@ class RuleIndexFile:
             bool: ``True`` when the file was written.
 
         Raises:
-            SERuleFileUnreadableError: If the index cannot be read.
-            SERuleFileUnwritableError: If the index cannot be written.
+            SETextFileUnreadable: If the index cannot be read.
+            SETextFileUnwritable: If the index cannot be written.
             SERuleIndexMalformedError: If the index is malformed or already holds the ID.
         """
         existing = self.entries(path)
@@ -240,8 +240,8 @@ class RuleIndexFile:
             )
         rendered = self.render_entry(entry, link)
         if not path.exists():
-            return self.text.write(path, self.HEADER + "\n" + rendered)
+            return self.text.replace_text(path, self.HEADER + "\n" + rendered)
         current = self.text.read(path)
         if not current.endswith("\n"):
             current += "\n"
-        return self.text.write(path, current + rendered)
+        return self.text.replace_text(path, current + rendered)

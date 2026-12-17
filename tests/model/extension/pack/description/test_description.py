@@ -6,9 +6,11 @@ import pytest
 from pydantic import JsonValue, ValidationError
 
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.description.description import PackDescription
 from hscaffold.model.extension.pack.description.exception import (
     SEInvalidPackDescriptionException,
+    SEPackDescriptionInvalidCommentStyles,
     SEPackDescriptionInvalidExtensions,
     SEPackDescriptionInvalidId,
     SEPackDescriptionInvalidInterfaceVersion,
@@ -26,6 +28,7 @@ class TestPackDescription:
         description = PackDescription.model_validate(values)
         assert description.toolchains == ["default"]
         assert description.toolchains == PackDescription.DEFAULT_TOOLCHAINS
+        assert description.comment_styles == {}
 
     def test_full_valid_construction(self) -> None:
         description = PackDescription.model_validate(
@@ -35,6 +38,7 @@ class TestPackDescription:
                 "extensions": [" .fk ", ".fake"],
                 "interface_version": " 1 ",
                 "toolchains": ["default", "strict-mode"],
+                "comment_styles": {" .fk ": "slash", ".fake": "markup"},
             }
         )
         assert description.id == "fake-lang"
@@ -42,10 +46,13 @@ class TestPackDescription:
         assert description.extensions == [".fk", ".fake"]
         assert description.interface_version == "1"
         assert description.toolchains == ["default", "strict-mode"]
+        assert description.comment_styles == {".fk": CommentStyle.SLASH, ".fake": CommentStyle.MARKUP}
 
     def test_none_becomes_the_default(self, values: Dict[str, JsonValue]) -> None:
         values["toolchains"] = None
+        values["comment_styles"] = None
         assert PackDescription.model_validate(values).toolchains == ["default"]
+        assert PackDescription.model_validate(values).comment_styles == {}
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -88,6 +95,14 @@ class TestPackDescription:
             ("toolchains", [""], SEPackDescriptionInvalidToolchains),
             ("toolchains", [True], SEPackDescriptionInvalidToolchains),
             ("toolchains", [3], SEPackDescriptionInvalidToolchains),
+            ("comment_styles", [".cbl"], SEPackDescriptionInvalidCommentStyles),
+            ("comment_styles", "hash", SEPackDescriptionInvalidCommentStyles),
+            ("comment_styles", {"cbl": "hash"}, SEPackDescriptionInvalidCommentStyles),
+            ("comment_styles", {".": "hash"}, SEPackDescriptionInvalidCommentStyles),
+            ("comment_styles", {".CBL": "hash"}, SEPackDescriptionInvalidCommentStyles),
+            ("comment_styles", {".cbl": "star"}, SEPackDescriptionInvalidCommentStyles),
+            ("comment_styles", {".cbl": None}, SEPackDescriptionInvalidCommentStyles),
+            ("comment_styles", {".cbl": 1}, SEPackDescriptionInvalidCommentStyles),
         ],
     )
     def test_rejects_bad_values(
@@ -108,6 +123,7 @@ class TestPackDescription:
 
     def test_round_trip(self, values: Dict[str, JsonValue]) -> None:
         values["toolchains"] = ["default", "strict"]
+        values["comment_styles"] = {".cbl": "slash"}
         description = PackDescription.model_validate(values)
         assert PackDescription.model_validate(description.model_dump()) == description
 
@@ -125,6 +141,7 @@ class TestPackDescription:
     @pytest.mark.parametrize(
         "exception",
         [
+            SEPackDescriptionInvalidCommentStyles,
             SEPackDescriptionInvalidExtensions,
             SEPackDescriptionInvalidId,
             SEPackDescriptionInvalidInterfaceVersion,

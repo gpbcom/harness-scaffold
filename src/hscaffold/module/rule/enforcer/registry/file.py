@@ -11,7 +11,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
-from hscaffold.core.file.text.rule.text import RuleText
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.rule.enums import EnforcerKind
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.module.rule.exception import SERuleRegistryUnreadableError
@@ -23,7 +23,7 @@ class EnforcementRegistryFile:
     Attributes:
         TOP_KEY (ClassVar[str]): The key of the top-level object that holds the rules.
         INDENT (ClassVar[int]): The number of spaces of each level of the JSON.
-        text (RuleText): The reader and writer of the files.
+        text (TextFile): The reader and writer of the files.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -34,14 +34,14 @@ class EnforcementRegistryFile:
     TOP_KEY: ClassVar[str] = "rules"
     INDENT: ClassVar[int] = 2
 
-    def __init__(self, text: Optional[RuleText] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(self, text: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None:
         """Create the registry file.
 
         Args:
-            text (Optional[RuleText]): The reader and writer to use, a new one when ``None``.
+            text (Optional[TextFile]): The reader and writer to use, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
-        self.text = text if text else RuleText()
+        self.text = text if text else TextFile()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -125,7 +125,7 @@ class EnforcementRegistryFile:
             EnforcementRegistry: The registry, empty when the file does not exist.
 
         Raises:
-            SERuleFileUnreadableError: If the file cannot be read.
+            SETextFileUnreadable: If the file cannot be read.
             SERuleRegistryUnreadableError: If the file holds an invalid registry.
         """
         if not path.exists():
@@ -162,6 +162,6 @@ class EnforcementRegistryFile:
             bool: ``True`` when the file was written, ``False`` when it already held the text.
 
         Raises:
-            SERuleFileUnwritableError: If the file cannot be written.
+            SETextFileUnwritable: If the file cannot be written.
         """
-        return self.text.write(path, self.render(registry))
+        return self.text.replace_text(path, self.render(registry))

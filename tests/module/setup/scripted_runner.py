@@ -3,8 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from hscaffold.core.file.text.exception import SEAtomicWriteUnwritable
-from hscaffold.core.file.text.write import AtomicWrite
+from hscaffold.core.file.text.exception import SETextFileUnwritable
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.setup.step.step import SetupStep
 from hscaffold.module.setup.generation.step.run.factory.factory import StepRunFactory
 from tests.module.setup.scripted.run import ScriptedStepRun
@@ -53,18 +53,18 @@ class ScriptedStepRunner(StepRunFactory):
         if step.id in self.skip:
             return self.skip[step.id]
         if step.id == self.fail_at:
-            raise SEAtomicWriteUnwritable(
+            raise SETextFileUnwritable(
                 f"Cannot write {step.files[0]}.", "Fix the permission, then run hscaffold init again."
             )
         if step.id == self.kill_at and not self.kill_after_files:
             if step.files:
                 whole = self.content(step, step.files[0])
-                temporary = AtomicWrite().temporary_path(project_root / step.files[0])
+                temporary = TextFile().temporary_path(project_root / step.files[0])
                 temporary.parent.mkdir(parents=True, exist_ok=True)
                 temporary.write_bytes(whole[: len(whole) // 2])
             raise KeyboardInterrupt
         for path in step.files:
-            AtomicWrite().write(project_root / path, self.content(step, path))
+            TextFile().replace(project_root / path, self.content(step, path))
         if step.id == self.kill_at:
             raise KeyboardInterrupt
         return None

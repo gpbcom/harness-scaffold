@@ -9,16 +9,23 @@ import pytest
 # First-party imports
 from hscaffold.core.exception import SEError
 from hscaffold.core.exception.enums import ExitCode
-from hscaffold.core.file.text import exception as managed_exceptions
-from hscaffold.core.file.text.exception import SETextFileError, SETextFileUnreadable, SETextFileUnwritable
+from hscaffold.core.file.text import exception as text_exceptions
+from hscaffold.core.file.text.exception import (
+    SETextFileError,
+    SETextFileLeftoverStuck,
+    SETextFileUnreadable,
+    SETextFileUnwritable,
+)
 
 NAMES: List[str] = [
     "SETextFileError",
+    "SETextFileLeftoverStuck",
     "SETextFileUnreadable",
     "SETextFileUnwritable",
 ]
 ALL_ERRORS: List[Type[SETextFileError]] = [
     SETextFileError,
+    SETextFileLeftoverStuck,
     SETextFileUnreadable,
     SETextFileUnwritable,
 ]
@@ -27,8 +34,8 @@ ALL_ERRORS: List[Type[SETextFileError]] = [
 class TestTextFileErrors:
     @pytest.mark.parametrize("name", NAMES)
     def test_each_error_is_exported_by_the_package(self, name: str) -> None:
-        assert name in managed_exceptions.__all__
-        assert hasattr(managed_exceptions, name)
+        assert name in text_exceptions.__all__
+        assert hasattr(text_exceptions, name)
 
     def test_the_base_is_a_harness_error(self) -> None:
         assert issubclass(SETextFileError, SEError)

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
-from hscaffold.core.file.text.digest.digest import ContentDigest
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -32,7 +32,7 @@ class UpgradeDiff:
         NOT_MANAGED (ClassVar[str]): The reason of a file the tool never wrote.
         NO_MANAGED_FILE (ClassVar[str]): The reason of an override that targets no managed file.
         scope_root (Path): The root of the scope.
-        digest (ContentDigest): The digest of file contents.
+        text_file (TextFile): The hasher of the files.
         logger (Logger): The logger of the diff.
 
     Notes:
@@ -49,18 +49,16 @@ class UpgradeDiff:
     NOT_MANAGED: ClassVar[str] = "not a managed file, skipped"
     NO_MANAGED_FILE: ClassVar[str] = "no managed file"
 
-    def __init__(
-        self, scope_root: Path, digest: Optional[ContentDigest] = None, logger: Optional[Logger] = None
-    ) -> None:
+    def __init__(self, scope_root: Path, text_file: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None:
         """Create the diff of a scope.
 
         Args:
             scope_root (Path): The root of the scope.
-            digest (Optional[ContentDigest]): The digest to use, a new one by default.
+            text_file (Optional[TextFile]): The hasher to use, a new one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.scope_root = scope_root
-        self.digest = digest if digest else ContentDigest()
+        self.text_file = text_file if text_file else TextFile()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -78,7 +76,7 @@ class UpgradeDiff:
             bool: True when the hash differs, or when the file cannot be read.
         """
         try:
-            edited = self.digest.of_file(disk) != entry.hash
+            edited = self.text_file.digest_of(disk) != entry.hash
         except OSError as error:
             self.logger.warning("Cannot read %s: %s.", disk, type(error).__name__)
             return True

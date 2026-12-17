@@ -16,6 +16,7 @@ from hscaffold.engine.managed.exception import SEGenerationFileUnwritable
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.generation.generation import Generation
 from hscaffold.engine.managed.override.merge.merge import ThreeWayMerge
+from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -189,6 +190,7 @@ class Upgrade(LifecycleFlow):
         raw: Mapping[str, str],
         manifest: Optional[Manifest],
         preview: ChangePreview,
+        merger: UpgradeMerge,
     ) -> Tuple[List[Tuple[ManagedFile, bytes]], List[FileMerge], ChangePreview]:
         """Find the merges to offer, and show the merges already taken as unchanged files.
 
@@ -200,6 +202,7 @@ class Upgrade(LifecycleFlow):
             raw (Mapping[str, str]): The raw render of the scope, by path.
             manifest (Optional[Manifest]): The manifest read before.
             preview (ChangePreview): The preview of the files as rendered.
+            merger (UpgradeMerge): The merge step of the scope.
 
         Returns:
             Tuple[List[Tuple[ManagedFile, bytes]], List[FileMerge], ChangePreview]: The files, the merges to offer
@@ -212,7 +215,7 @@ class Upgrade(LifecycleFlow):
         resolver = ThreeWayMerge()
         offered: List[FileMerge] = []
         taken: Dict[str, bytes] = {}
-        for merge in UpgradeMerge(root).merges(raw):
+        for merge in merger.merges(raw):
             if merge.path in drifted:
                 self.logger.debug("Skipped the merge of %s, which was edited by hand.", merge.path)
                 continue
@@ -299,6 +302,7 @@ class Upgrade(LifecycleFlow):
         manifest: Optional[Manifest],
         merged: Mapping[str, str],
         raw: Mapping[str, str],
+        merger: UpgradeMerge,
     ) -> str:
         """Write the changes of one scope.
 
@@ -311,6 +315,7 @@ class Upgrade(LifecycleFlow):
             manifest (Optional[Manifest]): The manifest read before.
             merged (Mapping[str, str]): The resolved text of each accepted merge, by path.
             raw (Mapping[str, str]): The raw render of the scope, by path.
+            merger (UpgradeMerge): The merge step of the scope.
 
         Returns:
             str: The sentence that says what was written.
@@ -333,7 +338,7 @@ class Upgrade(LifecycleFlow):
             if kinds[file.path] in (ChangeKind.ADDED, ChangeKind.CHANGED, ChangeKind.UNCHANGED) or file.path in replaced
         ]
         Generation(root, scope, self.engine_version).generate(batch)
-        UpgradeMerge(root).save_missing_bases(raw)
+        merger.save_missing_bases(raw)
         written = len([file for file, _ in batch if kinds[file.path] != ChangeKind.UNCHANGED])
         skipped = len(preview.drifted) - len(replaced)
         count = len([file for file, _ in batch if file.path in merged])
@@ -363,8 +368,9 @@ class Upgrade(LifecycleFlow):
         renderer = ScopeRender(root, scope, self.toolset)
         files, overrides = renderer.render(config, self.scope)
         raw = renderer.render_raw(config, self.scope)
+        merger = UpgradeMerge(root, OverrideFolder(root, comment_styles=renderer.packs.comment_styles(config)))
         preview = UpgradeDiff(root).compare(scope, files, overrides, manifest, self.engine_version)
-        files, offered, preview = self._offered(root, scope, files, overrides, raw, manifest, preview)
+        files, offered, preview = self._offered(root, scope, files, overrides, raw, manifest, preview, merger)
         PreviewScreen(self.COMMAND, self.console).display(preview)
         MergeScreen(self.console).display(offered)
         if self.dry_run or (preview.is_up_to_date and not offered):
@@ -391,7 +397,7 @@ class Upgrade(LifecycleFlow):
                 self.console.line(LineKind.INFORMATION, self.DECLINED)
                 return ExitCode.SUCCESS
             case ConfirmAnswer.YES:
-                sentence = self._apply(root, scope, files, preview, replaced, manifest, merged, raw)
+                sentence = self._apply(root, scope, files, preview, replaced, manifest, merged, raw, merger)
                 self.console.line(LineKind.DONE, sentence)
         return ExitCode.FAILURE if kept or len(preview.drifted) > len(replaced) else ExitCode.SUCCESS
 

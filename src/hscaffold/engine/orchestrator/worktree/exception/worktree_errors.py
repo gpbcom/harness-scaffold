@@ -20,7 +20,3 @@ class SEWorktreeError(SEError):
 
 class SEWorktreeActionRefusedError(SEWorktreeError):
     """Raised when an agent attempts a Git action reserved to a person."""
-
-
-class SEWorktreeGitFailedError(SEWorktreeError):
-    """Raised when Git is missing, times out or exits with an error."""

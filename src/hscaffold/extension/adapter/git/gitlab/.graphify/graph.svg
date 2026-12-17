@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!-- graphify sources sha256:445781253f6d094a7e5b6f67decbad52bc6e9f4744854bfdeefdf59dd2dc2d12 nodes:249 -->
+<!-- graphify sources sha256:ca764d093f3412341877c9d55d95d4b009a542908e063d862dba574ddfccda69 nodes:249 -->
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1432.8pt" height="1000.8pt" viewBox="0 0 1432.8 1000.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -5922,12 +5922,12 @@ z
    </g>
    <g id="text_215">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="573.168738" y="227.706154" transform="rotate(-0 573.168738 227.706154)">hscaffold_core_git_process_process</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="573.168738" y="227.706154" transform="rotate(-0 573.168738 227.706154)">hscaffold_core_git_exception</text>
     </g>
    </g>
    <g id="text_216">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="637.018312" y="207.588007" transform="rotate(-0 637.018312 207.588007)">hscaffold_engine_orchestrator_worktree_exception</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="637.018312" y="207.588007" transform="rotate(-0 637.018312 207.588007)">hscaffold_core_git_process_process</text>
     </g>
    </g>
    <g id="text_217">

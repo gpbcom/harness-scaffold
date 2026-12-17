@@ -9,7 +9,7 @@ from typing import ClassVar, List, Optional
 # First-party imports
 from hscaffold.core.git.command.command import GitCommand
 from hscaffold.core.git.command.factory.factory import GitCommandFactory
-from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeGitFailedError
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
 from hscaffold.model.extension.adapter.git.exception import SEGitHostRefusedError, SEGitHostUnreachableError
 
@@ -67,7 +67,7 @@ class BranchPush:
         command = GitCommandFactory(self.EXECUTABLE, arguments, self.folder, self.TIMEOUT_S).create()
         try:
             asyncio.run(command.execute())
-        except SEWorktreeGitFailedError as error:
+        except SEGitError as error:
             self.logger.error("Git %s did not finish for %s.", arguments[0], self.adapter_id)
             raise SEGitHostUnreachableError(
                 self.adapter_id,

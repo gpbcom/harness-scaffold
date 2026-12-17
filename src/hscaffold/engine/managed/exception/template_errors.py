@@ -16,4 +16,4 @@ class SETemplateVariableInvalid(SETemplateError):
 
 
 class SETemplateVariableMissing(SETemplateError):
-    """Raised when a template variable is not in the configuration."""
+    """Raised when a placeholder of a template has no value."""

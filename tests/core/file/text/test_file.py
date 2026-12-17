@@ -10,7 +10,7 @@ import pytest
 from hscaffold.core.file.text.exception import SETextFileUnreadable, SETextFileUnwritable
 from hscaffold.core.file.text.text import TextFile
 
-BOM = "﻿"
+BOM = "\ufeff"
 
 
 class TestTextFile:
@@ -68,9 +68,12 @@ class TestTextFile:
         TextFile().write(path, "é\r\n✓")
         assert path.read_bytes() == first
 
-    def test_read_returns_the_normalised_text_of_a_crlf_file_with_a_bom(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize(
+        "raw", [b"one\r\ntwo\r\n", b"one\rtwo\r", b"\xef\xbb\xbfone\ntwo\n", b"\xef\xbb\xbfone\r\ntwo\r\n"]
+    )
+    def test_read_returns_the_normalised_text(self, tmp_path: Path, raw: bytes) -> None:
         path = tmp_path / "a.txt"
-        path.write_bytes(b"\xef\xbb\xbfone\r\ntwo\r\n")
+        path.write_bytes(raw)
         assert TextFile().read(path) == "one\ntwo\n"
 
     def test_read_gives_back_what_write_wrote(self, tmp_path: Path) -> None:

@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Set, Tuple
 
 # First-party imports
-from hscaffold.core.file.text.exception import SEAtomicWriteUnwritable
-from hscaffold.core.file.text.write import AtomicWrite
+from hscaffold.core.file.text.exception import SETextFileUnwritable
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.generation.generation import Generation
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -21,7 +21,7 @@ class StepWriter:
 
     Attributes:
         engine_version (str): The version of the engine written in the manifest.
-        atomic_write (AtomicWrite): The writer of one file through a temporary name.
+        text_file (TextFile): The writer of one file through a temporary name.
         manifest_file (ManifestFile): The reader of the scope's manifest.
         logger (Logger): The logger of the writer.
 
@@ -39,7 +39,7 @@ class StepWriter:
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.engine_version = engine_version
-        self.atomic_write = AtomicWrite()
+        self.text_file = TextFile()
         self.manifest_file = ManifestFile()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -75,7 +75,7 @@ class StepWriter:
         """
         for file in files:
             file.unlink(missing_ok=True)
-            self.atomic_write.temporary_path(file).unlink(missing_ok=True)
+            self.text_file.temporary_path(file).unlink(missing_ok=True)
         for folder in reversed(folders):
             try:
                 folder.rmdir()
@@ -148,8 +148,8 @@ class StepWriter:
                 for folder in self._missing_parents(scope_root, target):
                     folder.mkdir()
                     created_folders.append(folder)
-                self.atomic_write.write(target, content)
-            except (SEAtomicWriteUnwritable, OSError) as error:
+                self.text_file.replace(target, content)
+            except (SETextFileUnwritable, OSError) as error:
                 self._rollback(created_files, created_folders)
                 self.logger.error("Cannot write %s (%s).", file.path, type(error).__name__)
                 raise SEStepWriterUnwritable(

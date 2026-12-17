@@ -117,7 +117,8 @@ The upgrade flow, in the order it runs:
 1. **Read the configuration.** [`Upgrade`](upgrade/upgrade.py) loads `harness.yaml` through `HarnessConfigFile`, with
    `LifecycleFlow._load_config`. A missing or invalid file stops the flow with an `SELifecycleConfigRefused`.
 2. **Render the scope.** [`ScopeRender`](upgrade/render/render.py) renders every managed file of the scope from its
-   templates, and merges the overrides of `.hscaffold/overrides/` on top with `render`. `render_raw` renders the same
+   templates, and merges the overrides of `.hscaffold/overrides/` on top with `render`. The header that opts a file in
+   is read in the comment style that the chosen language packs declare for its type. `render_raw` renders the same
    files before any override is merged, and returns the text of each one by path: it is the new render that the
    three-way merge needs. The adapters come from [`Toolset`](../../extension/adapter/lookup/toolset/toolset.py), which loads each AI tool adapter
    through the registry and refuses a class that is no adapter (`SELifecycleAdapterInvalid`). A template is found where

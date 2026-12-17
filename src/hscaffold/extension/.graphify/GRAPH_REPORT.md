@@ -1,11 +1,11 @@
 # Graph Report - extension
 
 ## Corpus Check
-- 205 files · ~104,604 words
+- 205 files · ~104,676 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3492 nodes · 6245 edges · 311 communities (19 shown, 292 thin omitted)
+- 3493 nodes · 6247 edges · 308 communities (20 shown, 288 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 49 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
@@ -15,7 +15,6 @@
 - NoToolAdapter
 - SEPackSourceError
 - GitHubApiClient
-- ai/tool.py
 - IssueFields
 - GitHubClient
 - NotionPage
@@ -29,24 +28,27 @@
 - PlainRepository
 - NotionClient
 - TrelloAdapter
-- ToolVersionProbe
+- JsonEnvelopeReader
+- ClaudeCodeAdapter
 - LinearIssueReader
 - NotionDatabase
 - ShortcutStoryReader
-- TypeScriptCodeItemScanner
+- ToolVersionProbe
 - GitHubProjectAdapter
-- AgentOutputReader
 - TrelloBoard
+- TypeScriptCodeItemScanner
 - LinearGraphqlClient
 - Registry
 - BitbucketStatuses
 - JiraClient
-- ClaudeCodeAdapter
+- TypeScriptPack
+- hscaffold_extension_adapter_ai_layout
 - CodexAdapter
 - PipelineJobReader
 - LinearAdapter
 - ShortcutRestClient
 - ProviderCatalogFile
+- TypeScriptToolchain
 - PackSource
 - RuleLayout
 - AiToolAdapter
@@ -54,20 +56,17 @@
 - google.yaml
 - openai.yaml
 - EslintSettingReader
-- TypeScriptPack
 - CursorAdapter
 - bug-report.yml
 - feature-request.yml
 - CardDescription
 - PackRepository
-- JsonEnvelopeReader
 - ClaudeCodeOutputReader
 - BitbucketAccounts
 - GitHostAdapter
 - PlainGitAdapter
 - Toolset
 - EntryPointScanner
-- TypeScriptToolchain
 - GeminiAdapter
 - BitbucketRestrictions
 - TsconfigSettingReader
@@ -77,7 +76,6 @@
 - BranchPush
 - TransitionWalk
 - ProjectToolAdapter
-- AntigravityAdapter
 - ProtectedBranchReader
 - models
 - checks
@@ -88,6 +86,7 @@
 - TagSignature
 - ShortcutAdapter
 - PythonPack
+- AgentOutputReader
 - HostResolver
 - PrettierSettingReader
 - SettingReader
@@ -105,9 +104,6 @@
 - JiraAdapter
 - topics
 - TypeScriptRuleCatalog
-- ClaudeCodeRuleLayout
-- CursorRuleLayout
-- GeminiRuleLayout
 - rules
 - rules
 - vendor.yaml
@@ -133,13 +129,13 @@
   adapter/lookup/tool_lookup.py → registry/registry.py
 - `Toolset` --uses--> `Registry`  [INFERRED]
   adapter/lookup/toolset/toolset.py → registry/registry.py
-- `AntigravityAdapter` --uses--> `AntigravityOutputReader`  [INFERRED]
-  adapter/ai/antigravity/antigravity.py → adapter/ai/antigravity/output/output.py
+- `ClaudeCodeAdapter` --uses--> `ClaudeCodeRuleLayout`  [INFERRED]
+  adapter/ai/claude/claude.py → adapter/ai/claude/rule/layout.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (311 total, 292 thin omitted)
+## Communities (308 total, 288 thin omitted)
 
 ### Community 4 - "SEPackSourceError"
 Cohesion: 0.06
@@ -149,51 +145,51 @@ Nodes (21): SECatalogError, SECatalogInvalid, SECatalogMissing, SECatalogUnparsa
 Cohesion: 0.07
 Nodes (3): NeutralityCheck, ContentDigest, PackStore
 
-### Community 54 - "anthropic.yaml"
+### Community 22 - "JsonEnvelopeReader"
+Cohesion: 0.08
+Nodes (4): AntigravityAdapter, AntigravityOutputReader, JsonEnvelopeReader, GeminiOutputReader
+
+### Community 44 - "hscaffold_extension_adapter_ai_layout"
+Cohesion: 0.10
+Nodes (4): ClaudeCodeRuleLayout, CodexRuleLayout, CursorRuleLayout, GeminiRuleLayout
+
+### Community 57 - "anthropic.yaml"
 Cohesion: 0.11
 Nodes (17): models, context-tokens, input-usd-per-token, name, output-usd-per-token, turn-limit, provider, reasoning (+9 more)
 
-### Community 55 - "google.yaml"
+### Community 58 - "google.yaml"
 Cohesion: 0.11
 Nodes (17): models, context-tokens, input-usd-per-token, name, output-usd-per-token, turn-limit, provider, reasoning (+9 more)
 
-### Community 56 - "openai.yaml"
+### Community 59 - "openai.yaml"
 Cohesion: 0.11
 Nodes (17): models, context-tokens, input-usd-per-token, name, output-usd-per-token, turn-limit, provider, reasoning (+9 more)
 
-### Community 61 - "bug-report.yml"
+### Community 63 - "bug-report.yml"
 Cohesion: 0.12
 Nodes (16): description, label, options, value, body, attributes, id, type (+8 more)
 
-### Community 62 - "feature-request.yml"
+### Community 64 - "feature-request.yml"
 Cohesion: 0.12
 Nodes (16): description, label, options, value, body, attributes, id, type (+8 more)
 
-### Community 68 - "JsonEnvelopeReader"
-Cohesion: 0.15
-Nodes (3): AntigravityOutputReader, JsonEnvelopeReader, GeminiOutputReader
-
-### Community 101 - "models"
+### Community 102 - "models"
 Cohesion: 0.15
 Nodes (12): models, context-tokens, input-usd-per-token, name, output-usd-per-token, turn-limit, provider, tiers (+4 more)
 
-### Community 102 - "checks"
+### Community 103 - "checks"
 Cohesion: 0.15
 Nodes (12): checks, command, cost-class, name, needs, pattern, formatters, command (+4 more)
 
-### Community 104 - "checks"
+### Community 105 - "checks"
 Cohesion: 0.15
 Nodes (12): checks, command, cost-class, name, needs, pattern, formatters, command (+4 more)
 
-### Community 136 - "options"
+### Community 137 - "options"
 Cohesion: 0.20
 Nodes (9): TT-01.2, TT-28.1, TT-73.1, topics, options, topic, label, label (+1 more)
 
-### Community 137 - "templates"
-Cohesion: 0.22
-Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
-
-### Community 139 - "templates"
+### Community 138 - "templates"
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
@@ -201,39 +197,43 @@ Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 Cohesion: 0.22
 Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
 
-### Community 162 - "topics"
+### Community 141 - "templates"
+Cohesion: 0.22
+Nodes (8): templates, file, id, kind, name, repository-only, scopes, version
+
+### Community 163 - "topics"
 Cohesion: 0.25
 Nodes (7): TT-01.2, TT-28.1, topics, options, topic, label, label
 
-### Community 200 - "rules"
+### Community 197 - "rules"
 Cohesion: 0.40
 Nodes (4): rules, family, name, statement
 
-### Community 201 - "rules"
+### Community 198 - "rules"
 Cohesion: 0.40
 Nodes (4): rules, enforcers, name, statement
 
-### Community 207 - "vendor.yaml"
+### Community 203 - "vendor.yaml"
 Cohesion: 0.50
 Nodes (3): models, providers, tools
 
 ## Knowledge Gaps
-- **292 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **288 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `GitHostAdapter` connect `GitHostAdapter` to `GitLabAdapter`, `.current_account`, `.__init__`, `.merge_pull_request`, `gitlab.py`, `.push_branch`, `.set_branch_protection`, `PlainGitAdapter`, `GitHubAdapter`, `.start_workflow`, `.pipeline_files`, `.check_access`, `.create_issue`, `BitbucketAdapter`, `.delete_branch`, `HostResolver`, `Degradation`?**
+- **Why does `GitHostAdapter` connect `GitHostAdapter` to `.__init__`, `Degradation`, `gitlab.py`, `.push_branch`, `.set_branch_protection`, `PlainGitAdapter`, `.delete_branch`, `HostResolver`, `.check_access`, `GitHubAdapter`, `.create_issue`, `.start_workflow`, `.pipeline_files`, `GitLabAdapter`, `BitbucketAdapter`, `.merge_pull_request`, `.current_account`?**
   _High betweenness centrality (0.086) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `AiToolAdapter` (e.g. with `ToolVersionProbeFactory` and `ProviderCatalogFile`) actually correct?**
   _`AiToolAdapter` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `GitHubAnswer` be split into smaller, more focused modules?**
   _Cohesion score 0.06778846153846153 - nodes in this community are weakly interconnected._
-- **Why does `AiToolAdapter` connect `AiToolAdapter` to `AntigravityAdapter`, `.files`, `ai/tool.py`, `ClaudeCodeAdapter`, `CodexAdapter`, `.headless_command`, `._paths_at`, `GeminiAdapter`, `Toolset`, `ProviderCatalogFile`, `RuleLayout`, `ToolVersionProbe`, `._derived_lack`, `.setting_for_reasoning`, `.instruction_files`, `CursorAdapter`?**
+- **Why does `AiToolAdapter` connect `AiToolAdapter` to `.files`, `Toolset`, `CodexAdapter`, `ai/tool.py`, `GeminiAdapter`, `._paths_at`, `.headless_command`, `ProviderCatalogFile`, `.instruction_files`, `RuleLayout`, `JsonEnvelopeReader`, `ClaudeCodeAdapter`, `._derived_lack`, `.setting_for_reasoning`, `ToolVersionProbe`, `CursorAdapter`?**
   _High betweenness centrality (0.081) - this node is a cross-community bridge._
+- **Should `typing` be split into smaller, more focused modules?**
+  _Cohesion score 0.07826546800634585 - nodes in this community are weakly interconnected._
+- **Why does `GitHubProjectAdapter` connect `GitHubProjectAdapter` to `ProjectToolAdapter`, `._item_of`, `pydantic`, `.__init__`, `._graphql`, `.file_issue`, `._obj`, `._node`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
 - **Should `NotionAdapter` be split into smaller, more focused modules?**
   _Cohesion score 0.07244843997884717 - nodes in this community are weakly interconnected._
-- **Why does `GitHubProjectAdapter` connect `GitHubProjectAdapter` to `ProjectToolAdapter`, `._item_of`, `.__init__`, `._graphql`, `jira.py`, `._node`, `.file_issue`, `._obj`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
-- **Should `typing` be split into smaller, more focused modules?**
-  _Cohesion score 0.0807909604519774 - nodes in this community are weakly interconnected._

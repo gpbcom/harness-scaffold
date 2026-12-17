@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEError
-from hscaffold.core.file.lock.lock import CreditLock
+from hscaffold.core.file.lock.lock import FileLock
 from hscaffold.engine.orchestrator.limit.credit.exception import SECreditFolderError
 from hscaffold.model.engine.orchestrator.limit.credit.grant.grant import CreditGrant
 from hscaffold.model.engine.orchestrator.limit.credit.hold.hold import CreditHold
@@ -31,8 +31,8 @@ class CreditLedger:
         TEMPORARY_SUFFIX (ClassVar[str]): The suffix of a file being written.
         logger (Logger): The logger of the ledger.
         root (Path): The provider's folder.
-        ledger_lock (CreditLock): The lock taken around a read and its writes.
-        share_locks (Dict[str, CreditLock]): The locks of the shares this ledger holds, by share id.
+        ledger_lock (FileLock): The lock taken around a read and its writes.
+        share_locks (Dict[str, FileLock]): The locks of the shares this ledger holds, by share id.
 
     Notes:
         - The folder holds ``ledger.lock``, ``hold.json``
@@ -58,8 +58,8 @@ class CreditLedger:
         """
         self.logger = logger if logger else getLogger(__name__)
         self.root = folder
-        self.ledger_lock = CreditLock(folder / type(self).LEDGER_LOCK_NAME)
-        self.share_locks: Dict[str, CreditLock] = {}
+        self.ledger_lock = FileLock(folder / type(self).LEDGER_LOCK_NAME)
+        self.share_locks: Dict[str, FileLock] = {}
 
     ############################
     # Internal Helpers Methods #
@@ -154,7 +154,7 @@ class CreditLedger:
         """
         if share_id in self.share_locks:
             return False
-        probe = CreditLock(self._share_path(share_id, type(self).LOCK_SUFFIX))
+        probe = FileLock(self._share_path(share_id, type(self).LOCK_SUFFIX))
         dead = probe.try_acquire()
         probe.release()
         self.logger.debug("The share %s is %s.", share_id, "dead" if dead else "alive")
@@ -177,8 +177,8 @@ class CreditLedger:
         """Take ``ledger.lock``, waiting up to ``LOCK_TIMEOUT_S``.
 
         Raises:
-            SECreditLockTimeoutError: When the lock is not taken in time.
-            SECreditFolderError: When the folder cannot be created.
+            SELockTimeoutError: When the lock is not taken in time.
+            SELockUnavailableError: When the folder or the lock file cannot be created.
         """
         self.logger.debug("Taking the ledger lock of %s.", self.root)
         self.ledger_lock.acquire(type(self).LOCK_TIMEOUT_S)
@@ -228,7 +228,7 @@ class CreditLedger:
                 "The share has no share id.",
                 "Give the grant a share id before adding it.",
             )
-        lock = CreditLock(self._share_path(share_id, type(self).LOCK_SUFFIX))
+        lock = FileLock(self._share_path(share_id, type(self).LOCK_SUFFIX))
         lock.try_acquire()
         self.share_locks[share_id] = lock
         self._write_atomically(self._share_path(share_id, type(self).JSON_SUFFIX), grant.model_dump_json(by_alias=True))

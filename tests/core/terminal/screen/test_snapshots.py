@@ -10,7 +10,6 @@ from typing import Callable, ClassVar, Dict, List, Tuple
 import pytest
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.core.terminal.output.console.line.line import LineWrapper
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.core.terminal.output.table.table import SummaryTable
 from hscaffold.core.terminal.output.theme.enums import LineKind
@@ -186,7 +185,7 @@ class TestScreenSnapshots:
         width: int,
     ) -> None:
         text = self._stripped(self._render(terminal_streams, screen, mode, width))
-        wrapper = LineWrapper()
+        wrapper = TerminalConsole()
         for line in text.split("\n"):
             assert wrapper.cell_width(line) <= width, line
         tokens = {token.rstrip(self.PUNCTUATION) for token in text.split()}

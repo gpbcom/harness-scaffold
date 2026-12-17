@@ -10,7 +10,7 @@ from typing import ClassVar, List, Optional, Tuple
 # First-party imports
 from hscaffold.core.git.command.command import GitCommand
 from hscaffold.core.git.command.factory.factory import GitCommandFactory
-from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeGitFailedError
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
 from hscaffold.model.extension.adapter.git.exception import (
     SEGitHostNotFoundError,
@@ -83,7 +83,7 @@ class PlainRepository:
         command = GitCommandFactory(self.executable, arguments, self.root, self.GIT_TIMEOUT_S).create()
         try:
             self._execute(command)
-        except SEWorktreeGitFailedError as error:
+        except SEGitError as error:
             self.logger.error("Git %s did not finish for %s.", arguments[0], operation)
             raise SEGitHostUnreachableError(
                 self.ADAPTER_ID,

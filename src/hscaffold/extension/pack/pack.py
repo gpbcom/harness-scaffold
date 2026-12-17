@@ -76,7 +76,7 @@ class LanguagePack(ABC):
         """Describe the pack.
 
         Returns:
-            PackDescription: Its id, name, extensions, interface version and toolchains.
+            PackDescription: Its id, name, extensions, interface version, toolchains and comment styles.
         """
 
     @abstractmethod

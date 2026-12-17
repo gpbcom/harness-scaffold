@@ -6,7 +6,7 @@ from typing import List, Tuple
 
 import pytest
 
-from hscaffold.core.file.text.digest.digest import ContentDigest
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
@@ -39,7 +39,7 @@ class TestStepWriter:
 
         assert (tmp_path / "a" / "b" / "one.txt").read_bytes() == b"one"
         assert (tmp_path / "two.txt").read_bytes() == b"two"
-        expected = {"a/b/one.txt": ContentDigest().of(b"one"), "two.txt": ContentDigest().of(b"two")}
+        expected = {"a/b/one.txt": TextFile().digest(b"one"), "two.txt": TextFile().digest(b"two")}
         assert {entry.path: entry.hash for entry in manifest.files} == expected
         saved = json.loads((tmp_path / ".hscaffold" / "manifest.json").read_text(encoding="utf-8"))
         assert {entry["path"]: entry["hash"] for entry in saved["files"]} == expected
@@ -90,7 +90,7 @@ class TestStepWriter:
         manifest = writer.write(tmp_path, AiToolScope.PROJECT, self._batch(("a.txt", b"new")))
 
         assert (tmp_path / "a.txt").read_bytes() == b"new"
-        assert manifest.files[0].hash == ContentDigest().of(b"new")
+        assert manifest.files[0].hash == TextFile().digest(b"new")
 
     def test_a_parent_that_is_a_file_raises_and_removes_what_this_call_created(self, tmp_path: Path) -> None:
         (tmp_path / "blocked").write_bytes(b"in the way")

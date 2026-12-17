@@ -99,7 +99,7 @@ The mechanism, in the order it runs:
 1. **Each provider has one ledger.** `CreditCheck` keeps one [`CreditLedger`](limit/credit/ledger/ledger.py) per provider,
    in `~/.hscaffold/credits/<provider>/`. Its folder holds `ledger.lock`, `hold.json` and `shares/`, one JSON file per
    live share. A provider with no budget and no hold is granted at once, without touching the disk.
-2. **Every read and write is under the ledger lock.** [`CreditLock`](../../core/file/lock/lock.py) takes an exclusive lock on
+2. **Every read and write is under the ledger lock.** [`FileLock`](../../core/file/lock/lock.py) takes an exclusive lock on
    one file with `flock` on POSIX and `msvcrt` on Windows, and waits up to 10 seconds. The lock is held through an open
    handle, so the system drops it when the process dies, even when killed.
 3. **Live shares are read, dead ones dropped.** `live_shares()` keeps the shares whose holder still holds its lock, and
@@ -145,9 +145,10 @@ runs and always closes it, and the result is read from its attributes. A process
   the run waiting) and `SEAgentTimeout` is raised. An answer that cannot be read raises `SEAgentOutputUnreadable`.
 - **A fixed command** checks its folder and its executable in `initialize()`, raising `SEFixedCommandUnstartable`. A
   non-zero exit code raises nothing: the result is `FAILED` and keeps the code and the output.
-- **Git** runs through `GitProcess` in `worktree/process/`, which builds and awaits one `GitCommand` per call. A Git
-  that cannot start or exceeds its timeout raises `SEWorktreeGitFailedError`. `WorktreeFolder`, `HandoffFile` (whose
-  `folder` is `async def folder()`) and `WaveIntegration` are therefore coroutines, awaited by their callers.
+- **Git** runs through [`GitProcess`](../../core/git/process/process.py), which builds and awaits one `GitCommand` per call. A Git
+  that cannot start or exceeds its timeout raises `SEGitError`. `WorktreeFolder`, `HandoffFile` (whose
+  `folder` is `async def folder()`, and which integrates the hand-offs of a wave) are therefore coroutines, awaited by
+  their callers.
 
 ## 🕸️ Code graph
 
@@ -182,10 +183,10 @@ orchestrator/
 │   ├── command/                  # FixedCommand, one AsyncRunnable per fixed command, and its factory in factory/
 │   │   └── exception/            # the graph and fixed command errors, written by their own tickets
 │   ├── graph/                    # the task graph of a plan, written by its own ticket
-│   ├── journal/                  # the run journal and its resume, written by their own ticket
+│   ├── journal/                  # JournalRecorder: state.json, read, recorded and saved; resume/ plans the waves left
 │   └── progress/                 # the progress report, written by its own ticket
-└── worktree/                     # the worktrees of a run; process/command/ holds GitCommand, one AsyncRunnable per Git call, and its factory
-    └── handoff/                  # hand-offs and their integration, written by their own ticket
+└── worktree/                     # WorktreeFolder: the worktrees of a run, and the guard of the Git actions
+    └── handoff/                  # HandoffFile: saves, reads and removes the hand-offs, and integrates a wave
 ```
 
 ### The credit files
@@ -193,9 +194,9 @@ orchestrator/
 | File | Holds |
 | --- | --- |
 | `check.py` | `CreditCheck`, the one check per provider: the policy, the folder, the clock, the ledgers and the waits |
-| `ledgers/ledger.py` | `CreditLedger`, the state of one provider shared by every session |
-| `locks/lock.py` | `CreditLock`, the lock of one file, released by the system when its holder dies |
-| `exception/credit_errors.py` | `SECreditError` and `SECreditDelayError`, `SECreditFolderError`, `SECreditLockTimeoutError`, `SECreditShareAboveBudgetError`, `SECreditTimeoutError` |
+| `ledger/ledger.py` | `CreditLedger`, the state of one provider shared by every session |
+| [`core/file/lock/lock.py`](../../core/file/lock/lock.py) | `FileLock`, the lock of one file, released by the system when its holder dies |
+| `exception/credit_errors.py` | `SECreditError` and `SECreditDelayError`, `SECreditFolderError`, `SECreditShareAboveBudgetError`, `SECreditTimeoutError` |
 
 The models the check uses (`CreditPolicy`, `CreditBudget`, `CreditShare`, `CreditGrant`, `CreditHold`, `CreditWait`)
 live in [`model/credit/`](../../model/engine/orchestrator/limit/credit/README.md), as the models of every layer do (D37).

@@ -10,10 +10,10 @@ from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.engine.orchestrator.limit.credit.exception import SECreditFolderError, SECreditLockTimeoutError
+from hscaffold.core.file.lock.exception import SELockTimeoutError, SELockUnavailableError
 
 
-class CreditLock:
+class FileLock:
     """An exclusive lock on one file, released by the operating system when its holder dies.
 
     Attributes:
@@ -57,14 +57,14 @@ class CreditLock:
             int: The file descriptor of the opened file.
 
         Raises:
-            SECreditFolderError: When the folder or the file cannot be created or opened.
+            SELockUnavailableError: When the folder or the file cannot be created or opened.
         """
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             return open_descriptor(self.path, os.O_RDWR | os.O_CREAT, 0o644)
         except OSError as error:
             self.logger.error("Cannot open the lock file %s: %s.", self.path, type(error).__name__)
-            raise SECreditFolderError(
+            raise SELockUnavailableError(
                 f"The lock file {self.path} cannot be created or opened.",
                 "Check that its folder exists, is a folder and is writable.",
             ) from error
@@ -128,7 +128,7 @@ class CreditLock:
             bool: ``True`` when this instance holds the lock, ``False`` when another holder has it.
 
         Raises:
-            SECreditFolderError: When the folder or the file cannot be created or opened.
+            SELockUnavailableError: When the folder or the file cannot be created or opened.
         """
         if self.handle is not None:
             return True
@@ -150,14 +150,14 @@ class CreditLock:
             poll_interval_s (float): Seconds between two tries.
 
         Raises:
-            SECreditLockTimeoutError: When the lock is not taken within the timeout.
-            SECreditFolderError: When the folder or the file cannot be created or opened.
+            SELockTimeoutError: When the lock is not taken within the timeout.
+            SELockUnavailableError: When the folder or the file cannot be created or opened.
         """
         deadline = time.monotonic() + timeout_s
         while not self.try_acquire():
             if time.monotonic() >= deadline:
                 self.logger.error("The lock %s was not taken within %s s.", self.path, timeout_s)
-                raise SECreditLockTimeoutError(
+                raise SELockTimeoutError(
                     f"The lock {self.path} was not taken within {timeout_s} seconds.",
                     "Wait for the other holder to release it, or raise the timeout.",
                 )

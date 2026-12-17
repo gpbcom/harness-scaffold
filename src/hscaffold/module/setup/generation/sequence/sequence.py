@@ -8,8 +8,7 @@ from typing import Callable, ClassVar, Optional, Sequence
 
 # First-party imports
 from hscaffold.core.exception import SEException
-from hscaffold.core.file.text.digest.digest import ContentDigest
-from hscaffold.core.file.text.write import AtomicWrite
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.setup.state.state import SetupState
 from hscaffold.model.module.setup.step.step import SetupStep
 from hscaffold.module.setup.generation.sequence.exception import (
@@ -29,8 +28,7 @@ class SetupSequence:
         factory (StepRunFactory): The factory that builds the run of each step.
         clock (Callable[[], datetime]): The source of the times recorded.
         state_file (SetupStateFile): The file that holds the state.
-        atomic_write (AtomicWrite): The writer, used to remove leftover temporary files.
-        digest (ContentDigest): The hasher of the configuration file.
+        text_file (TextFile): Removes the leftover temporary files and hashes the configuration file.
         logger (Logger): The logger of the sequence.
 
     Notes:
@@ -61,8 +59,7 @@ class SetupSequence:
         self.factory = factory
         self.clock = clock if clock else self._now
         self.state_file = SetupStateFile()
-        self.atomic_write = AtomicWrite()
-        self.digest = ContentDigest()
+        self.text_file = TextFile()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -106,7 +103,7 @@ class SetupSequence:
             SESetupSequenceStepFailed: If the run of the step raises an ``SEException``.
         """
         self.logger.debug("Starting step %s.", step.id)
-        self.atomic_write.remove_leftovers(self.project_root, step.files)
+        self.text_file.remove_leftovers(self.project_root, step.files)
         running = step.as_pending().as_running(self.clock())
         state = self._record(state, running)
         run = self.factory.for_step(running, self.project_root).create()
@@ -138,7 +135,7 @@ class SetupSequence:
         """
         path = self.project_root / self.CONFIG_FILE
         try:
-            return self.digest.of_file(path)
+            return self.text_file.digest_of(path)
         except OSError as error:
             self.logger.error("Cannot read %s: %s.", path, type(error).__name__)
             raise SESetupSequenceConfigUnreadable(

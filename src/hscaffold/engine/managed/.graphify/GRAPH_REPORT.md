@@ -1,112 +1,100 @@
 # Graph Report - managed
 
 ## Corpus Check
-- 47 files · ~14,382 words
+- 37 files · ~13,501 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 544 nodes · 812 edges · 43 communities (7 shown, 36 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 7 edges (avg confidence: 0.95)
+- 484 nodes · 740 edges · 36 communities (6 shown, 30 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 3 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- ScanReview
-- OverrideMerge
-- generation_errors.py
-- ThreeWayMerge
 - OverrideFolder
-- Generation
-- ManifestFile
-- SettingsMerge
+- SafetyScan
 - SettingsFile
+- ThreeWayMerge
+- Generation
+- hscaffold_core_exception
+- ManifestFile
 - TemplateRenderer
 - ToolFolder
 - PackClaim
-- ScanPatternFile
 - MergeBaseFolder
-- GitIgnoreFile
 - DriftCheck
+- GitIgnoreFile
+- generation_errors.py
 - SEManifestFileError
-- DriftReportPrinter
-- SETemplateError
+- SESettingsFileError
 - SEMergeError
-- PlaceholderFile
 - patterns
 
 ## God Nodes (most connected - your core abstractions)
-1. `OverrideMerge` - 20 edges
-2. `Generation` - 15 edges
-3. `ThreeWayMerge` - 13 edges
-4. `ManifestFile` - 12 edges
-5. `SettingsFile` - 12 edges
-6. `SettingsMerge` - 11 edges
-7. `ScanReview` - 11 edges
-8. `OverrideFolder` - 10 edges
-9. `PackClaim` - 9 edges
-10. `ScanPatternFile` - 9 edges
+1. `OverrideFolder` - 26 edges
+2. `SafetyScan` - 19 edges
+3. `SettingsFile` - 17 edges
+4. `Generation` - 15 edges
+5. `ThreeWayMerge` - 13 edges
+6. `ManifestFile` - 12 edges
+7. `TemplateRenderer` - 9 edges
+8. `PackClaim` - 9 edges
+9. `MergeBaseFolder` - 9 edges
+10. `ToolFolder` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Generation` --uses--> `ManifestFile`  [INFERRED]
   generation/generation.py → file/manifest/manifest.py
-- `SettingsFile` --uses--> `SettingsMerge`  [INFERRED]
-  file/settings/settings.py → file/settings/merge/merge.py
 - `PackClaim` --uses--> `Generation`  [INFERRED]
   generation/claim/claim.py → generation/generation.py
-- `Generation` --uses--> `ScanReview`  [INFERRED]
-  generation/generation.py → generation/scan/review.py
-- `SafetyScan` --uses--> `ScanPatternFile`  [INFERRED]
-  generation/scan/scan.py → generation/scan/pattern_file.py
+- `Generation` --uses--> `SafetyScan`  [INFERRED]
+  generation/generation.py → generation/scan/scan.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (43 total, 36 thin omitted)
+## Communities (36 total, 30 thin omitted)
 
-### Community 1 - "ScanReview"
-Cohesion: 0.06
-Nodes (3): ScanQuestionView, ScanReview, SafetyScan
-
-### Community 3 - "generation_errors.py"
-Cohesion: 0.08
-Nodes (12): SEGenerationError, SEGenerationFileUnwritable, SEGenerationPackClash, SEGenerationPackFolderClash, SEGenerationPackOutsideFolders, SESettingsFileError, SESettingsFileUnparsable, SESettingsFileUnreadable (+4 more)
-
-### Community 5 - "OverrideFolder"
+### Community 6 - "hscaffold_core_exception"
 Cohesion: 0.10
-Nodes (3): SEOverrideError, SEOverrideInvalid, OverrideFolder
+Nodes (9): SETemplateError, SETemplateNotFound, SETemplateVariableInvalid, SETemplateVariableMissing, SEScanPatternFileError, SEScanPatternFileUnparsable, SEScanPatternFileUnreadable, SEOverrideError (+1 more)
 
-### Community 17 - "SEManifestFileError"
+### Community 14 - "generation_errors.py"
+Cohesion: 0.21
+Nodes (5): SEGenerationError, SEGenerationFileUnwritable, SEGenerationPackClash, SEGenerationPackFolderClash, SEGenerationPackOutsideFolders
+
+### Community 15 - "SEManifestFileError"
 Cohesion: 0.23
 Nodes (5): SEManifestFileError, SEManifestFileMissing, SEManifestFileUnparsable, SEManifestFileUnreadable, SEManifestFileUnwritable
 
-### Community 19 - "SETemplateError"
+### Community 16 - "SESettingsFileError"
 Cohesion: 0.27
-Nodes (4): SETemplateError, SETemplateNotFound, SETemplateVariableInvalid, SETemplateVariableMissing
+Nodes (4): SESettingsFileError, SESettingsFileUnparsable, SESettingsFileUnreadable, SESettingsFileUnwritable
 
-### Community 20 - "SEMergeError"
+### Community 17 - "SEMergeError"
 Cohesion: 0.27
 Nodes (4): SEMergeBaseUnreadable, SEMergeBaseUnwritable, SEMergeChoicesInvalid, SEMergeError
 
-### Community 22 - "patterns"
+### Community 18 - "patterns"
 Cohesion: 0.33
 Nodes (5): patterns, kind, name, pattern, what
 
 ## Knowledge Gaps
-- **36 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **30 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `OverrideMerge` connect `OverrideMerge` to `typing`, `OverrideFolder`?**
-  _High betweenness centrality (0.130) - this node is a cross-community bridge._
+- **Why does `OverrideFolder` connect `OverrideFolder` to `scan.py`?**
+  _High betweenness centrality (0.195) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `Generation` (e.g. with `PackClaim` and `ManifestFile`) actually correct?**
   _`Generation` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **Should `typing` be split into smaller, more focused modules?**
-  _Cohesion score 0.05194805194805195 - nodes in this community are weakly interconnected._
-- **Why does `Generation` connect `Generation` to `typing`, `ScanReview`, `PackClaim`, `ManifestFile`?**
-  _High betweenness centrality (0.103) - this node is a cross-community bridge._
-- **Should `ScanReview` be split into smaller, more focused modules?**
-  _Cohesion score 0.0641025641025641 - nodes in this community are weakly interconnected._
-- **Why does `ThreeWayMerge` connect `ThreeWayMerge` to `typing`?**
-  _High betweenness centrality (0.090) - this node is a cross-community bridge._
-- **Should `OverrideMerge` be split into smaller, more focused modules?**
-  _Cohesion score 0.09102564102564102 - nodes in this community are weakly interconnected._
+- **Should `scan.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.05888376856118792 - nodes in this community are weakly interconnected._
+- **Why does `SafetyScan` connect `SafetyScan` to `scan.py`, `Generation`?**
+  _High betweenness centrality (0.157) - this node is a cross-community bridge._
+- **Should `OverrideFolder` be split into smaller, more focused modules?**
+  _Cohesion score 0.06203007518796992 - nodes in this community are weakly interconnected._
+- **Why does `SettingsFile` connect `SettingsFile` to `scan.py`?**
+  _High betweenness centrality (0.132) - this node is a cross-community bridge._
+- **Should `SafetyScan` be split into smaller, more focused modules?**
+  _Cohesion score 0.08461538461538462 - nodes in this community are weakly interconnected._

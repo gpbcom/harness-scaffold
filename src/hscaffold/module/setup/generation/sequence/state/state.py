@@ -10,8 +10,8 @@ from typing import ClassVar, Optional
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
-from hscaffold.core.file.text.exception import SEAtomicWriteUnwritable
-from hscaffold.core.file.text.write import AtomicWrite
+from hscaffold.core.file.text.exception import SETextFileUnwritable
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.setup.state.exception import SEInvalidSetupStateException
 from hscaffold.model.module.setup.state.state import SetupState
 from hscaffold.model.module.setup.step.exception import SEInvalidSetupStepException
@@ -29,7 +29,7 @@ class SetupStateFile:
     Attributes:
         FOLDER_NAME (str): The folder of the file, below the project root.
         FILE_NAME (str): The name of the file.
-        atomic_write (AtomicWrite): The writer, which goes through a temporary name and a rename.
+        text_file (TextFile): The writer, which goes through a temporary name and a rename.
         logger (Logger): The logger of the file.
 
     Notes:
@@ -46,7 +46,7 @@ class SetupStateFile:
         Args:
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
-        self.atomic_write = AtomicWrite()
+        self.text_file = TextFile()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -212,8 +212,8 @@ class SetupStateFile:
         """
         path = self.location(project_root)
         try:
-            self.atomic_write.write(path, self.to_json(state).encode("utf-8"))
-        except SEAtomicWriteUnwritable as error:
+            self.text_file.replace(path, self.to_json(state).encode("utf-8"))
+        except SETextFileUnwritable as error:
             self.logger.error("Cannot write %s: %s.", path, type(error).__name__)
             raise SESetupStateFileUnwritable(
                 f"Cannot write {path}.",
@@ -235,7 +235,7 @@ class SetupStateFile:
             SESetupStateFileUnwritable: If a file or the folder cannot be removed.
         """
         path = self.location(project_root)
-        leftover = self.atomic_write.temporary_path(path)
+        leftover = self.text_file.temporary_path(path)
         existed = path.is_file()
         try:
             path.unlink(missing_ok=True)

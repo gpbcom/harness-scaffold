@@ -38,7 +38,7 @@ here knows nothing of packs, adapters, tickets or specifications. It sits in the
 | [`config/`](config/README.md) | Reading, validating and writing `harness.yaml` | [T1](../../../docs/specs/03-technical/t01-engine-core/README.md) |
 | [`credential/`](credential/README.md) | The OS keyring and the environment variables | [T8](../../../docs/specs/03-technical/t08-credentials-and-safety/README.md) |
 | [`exception/`](exception/README.md) | The three roots of the errors, and their exit codes | [T1](../../../docs/specs/03-technical/t01-engine-core/README.md) |
-| `file/` | Text files, their digest, atomic writes, and locks between processes | [T7](../../../docs/specs/03-technical/t07-templates-and-managed-files/README.md) |
+| `file/` | Text files, read, written atomically and digested, and locks between processes | [T7](../../../docs/specs/03-technical/t07-templates-and-managed-files/README.md) |
 | `git/` | The Git calls, one runnable each | [T6](../../../docs/specs/03-technical/t06-orchestrator/README.md) |
 | [`runnable/`](runnable/README.md) | The bases of every class that runs something | [D36](../../../docs/specs/06-decisions/technical/d36-runnables-and-generic-base-classes.md) |
 | [`terminal/`](terminal/README.md) | What the person sees and answers | [T9](../../../docs/specs/03-technical/t09-terminal-experience/README.md) |
@@ -67,14 +67,16 @@ flowchart TD
     CFG --> MODEL["model/: the Pydantic models"]
 ```
 
-1. **A file is read and written.** [`text.py`](file/text/text.py) reads and writes the text of a template or a managed
-   file. [`write.py`](file/text/write.py) writes through a temporary name and a rename, and removes what an interrupted
-   step left. [`transaction.py`](file/text/transaction.py) writes several files, all or none.
-2. **A file is compared.** [`digest.py`](file/text/digest/digest.py) gives the digest the manifest records.
-3. **Two processes never write at once.** [`lock.py`](file/lock/lock.py) holds one file, and the operating system
-   releases it when its holder dies.
+1. **A file is read and written.** [`TextFile`](file/text/text.py) does everything that touches a text file. `read` and
+   `write` take the text of a template or a managed file. `replace` writes through a temporary name and a rename, and
+   `replace_all` writes several files, all or none. `remove_leftovers` removes what an interrupted step left.
+2. **A file is compared.** `TextFile.digest` and `TextFile.digest_of` give the digest the manifest records.
+3. **Two processes never write at once.** [`FileLock`](file/lock/lock.py) holds one file, and the operating system
+   releases it when its holder dies. [`IdAllocationLock`](file/lock/id/lock.py) creates a file that must not exist yet,
+   for the IDs of the specifications. The two work differently, so they stay two classes.
 4. **Git is called.** [`command.py`](git/command/command.py) is one Git call, built by its
-   [factory](git/command/factory/factory.py), and [`process.py`](git/process/process.py) runs it and reads its answer.
+   [factory](git/command/factory/factory.py), and [`process.py`](git/process/process.py) runs it and reads its answer. A
+   call that fails raises [`SEGitError`](git/exception/git_errors.py).
 5. **The rest has its own page:** the [configuration](config/README.md), the [credentials](credential/README.md), the
    [errors](exception/README.md), the [runnables](runnable/README.md) and the [terminal](terminal/README.md).
 
@@ -102,14 +104,14 @@ src/hscaffold/core/
 ├── credential/             # The credential store: keyring and environment variables
 ├── exception/              # SEException, SEError, SEInvalidModelException and the exit codes
 ├── file/
-│   ├── lock/               # CreditLock: an exclusive lock on one file
+│   ├── lock/               # FileLock: an exclusive lock on one file
+│   │   ├── exception/      # The errors of the locks
 │   │   └── id/             # IdAllocationLock: the lock of the specification IDs
-│   └── text/               # TextFile, AtomicWrite and SpecWriteTransaction
-│       ├── digest/         # ContentDigest: the digest of a managed file
-│       ├── exception/      # The errors of the text files and of the atomic writes
-│       └── rule/           # RuleText: the text files of the rules
+│   └── text/               # TextFile: reads, writes, replaces and digests text files
+│       └── exception/      # The errors of the text files
 ├── git/
 │   ├── command/            # GitCommand: one AsyncRunnable per Git call, and its factory
+│   ├── exception/          # SEGitError: a Git call that failed
 │   └── process/            # GitProcess: runs Git as a list of arguments
 ├── runnable/               # Runnable, AsyncRunnable and RunnableFactory
 └── terminal/               # Output, prompts, progress, logs, errors and the version

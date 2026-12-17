@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
+import hashlib
+import json
 from logging import Logger, getLogger
 from typing import ClassVar, Dict, List, Optional, Sequence
 
@@ -8,8 +10,11 @@ from typing import ClassVar, Dict, List, Optional, Sequence
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.engine.orchestrator.run.journal.exception import SEJournalPlanChanged, SEJournalUnknownTask
-from hscaffold.engine.orchestrator.run.journal.resume.plan_digest import JournalPlanDigest
+from hscaffold.engine.orchestrator.run.journal.exception import (
+    SEJournalPlanChanged,
+    SEJournalPlanInvalid,
+    SEJournalUnknownTask,
+)
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
 
@@ -19,15 +24,21 @@ class JournalResumePlanner:
 
     Attributes:
         ACTION (ClassVar[str]): The action a changed plan suggests.
-        plan_digest (JournalPlanDigest): The digest calculator of the plan and its tasks.
+        IDS_ACTION (ClassVar[str]): The action a plan with a bad task id suggests.
+        PREFIX (ClassVar[str]): The prefix of every digest.
         logger (Logger): The logger of the planner.
 
     Notes:
         - The planner is pure logic on the journal and the plan's task objects, and writes no file.
         - **A changed plan is never resumed**: it needs a new approval first (BR-F5-01).
+        - A changed plan is seen by its digests, which the run journal records (E-F5-03). The key order and the
+          whitespace of the json block do not count, and the task order does.
+        - **Nothing of a task's content is logged**, only ids and counts.
     """
 
     ACTION: ClassVar[str] = "Approve the plan again before the run resumes."
+    IDS_ACTION: ClassVar[str] = "Give every task of the plan one distinct, non-empty string id."
+    PREFIX: ClassVar[str] = "sha256:"
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the planner.
@@ -35,12 +46,39 @@ class JournalResumePlanner:
         Args:
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
-        self.plan_digest = JournalPlanDigest()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _check_ids(self, tasks: Sequence[Dict[str, JsonValue]]) -> List[str]:
+        """Check that every task has a distinct non-empty string id.
+
+        Args:
+            tasks (Sequence[Dict[str, JsonValue]]): The task objects of the plan.
+
+        Returns:
+            List[str]: The ids of the tasks, in plan order.
+
+        Raises:
+            SEJournalPlanInvalid: If an id is missing, empty, not a string or used twice.
+        """
+        ids: List[str] = []
+        for position, task in enumerate(tasks):
+            task_id = task.get("id")
+            if not isinstance(task_id, str) or not task_id.strip():
+                self.logger.error("The plan task at position %d has no non-empty string id.", position)
+                raise SEJournalPlanInvalid(
+                    f"The plan task at position {position} has no non-empty string id.",
+                    self.IDS_ACTION,
+                )
+            if task_id in ids:
+                self.logger.error("The plan holds the task id %s twice.", task_id)
+                raise SEJournalPlanInvalid(f"The plan holds the task id {task_id} twice.", self.IDS_ACTION)
+            ids.append(task_id)
+        self.logger.debug("Checked the ids of %d plan tasks.", len(ids))
+        return ids
 
     def _check_known(self, journal: RunJournal, waves: Sequence[Sequence[str]]) -> None:
         """Check that every id of the waves is a task of the journal.
@@ -66,6 +104,62 @@ class JournalResumePlanner:
     # Publicly Exposed Methods #
     ############################
 
+    def canonical(self, value: JsonValue) -> str:
+        """Write a value as canonical json: sorted keys, no whitespace, non-ASCII letters kept.
+
+        Args:
+            value (JsonValue): The value to write.
+
+        Returns:
+            str: The canonical json text.
+        """
+        return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+    def digest(self, value: JsonValue) -> str:
+        """Compute the digest of a value.
+
+        Args:
+            value (JsonValue): The value to digest.
+
+        Returns:
+            str: ``sha256:`` then the 64 lowercase hexadecimal characters of the canonical json.
+        """
+        result = self.PREFIX + hashlib.sha256(self.canonical(value).encode("utf-8")).hexdigest()
+        self.logger.debug("Computed a digest of %s.", result)
+        return result
+
+    def task_digests(self, tasks: Sequence[Dict[str, JsonValue]]) -> Dict[str, str]:
+        """Compute the digest of each task of a plan.
+
+        Args:
+            tasks (Sequence[Dict[str, JsonValue]]): The task objects of the plan.
+
+        Returns:
+            Dict[str, str]: The digest of each task id, in plan order.
+
+        Raises:
+            SEJournalPlanInvalid: If an id is missing, empty, not a string or used twice.
+        """
+        ids = self._check_ids(tasks)
+        self.logger.debug("Digesting %d plan tasks one by one.", len(ids))
+        return {task_id: self.digest(task) for task_id, task in zip(ids, tasks, strict=True)}
+
+    def plan_digest(self, tasks: Sequence[Dict[str, JsonValue]]) -> str:
+        """Compute the digest of a whole plan.
+
+        Args:
+            tasks (Sequence[Dict[str, JsonValue]]): The task objects of the plan.
+
+        Returns:
+            str: The digest of the list of tasks, so that the task order counts.
+
+        Raises:
+            SEJournalPlanInvalid: If an id is missing, empty, not a string or used twice.
+        """
+        self._check_ids(tasks)
+        self.logger.debug("Digesting a plan of %d tasks.", len(tasks))
+        return self.digest(list(tasks))
+
     def changed_tasks(self, journal: RunJournal, tasks: Sequence[Dict[str, JsonValue]]) -> List[str]:
         """List the tasks of a plan that differ from the journal's.
 
@@ -80,7 +174,7 @@ class JournalResumePlanner:
         Raises:
             SEJournalPlanInvalid: If a plan task has no valid id.
         """
-        digests = self.plan_digest.task_digests(tasks)
+        digests = self.task_digests(tasks)
         recorded = {task.id: task.digest for task in journal.tasks}
         changed = [task_id for task_id, digest in digests.items() if recorded.get(task_id) != digest]
         changed.extend(task_id for task_id in recorded if task_id not in digests)
@@ -102,7 +196,7 @@ class JournalResumePlanner:
             SEJournalPlanInvalid: If a plan task has no valid id.
         """
         changed = self.changed_tasks(journal, tasks)
-        if not changed and self.plan_digest.plan_digest(tasks) == journal.plan_digest:
+        if not changed and self.plan_digest(tasks) == journal.plan_digest:
             self.logger.debug("The plan is the one the journal records.")
             return
         names = ", ".join(changed) if changed else "none"

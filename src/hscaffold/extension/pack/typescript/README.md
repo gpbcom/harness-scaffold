@@ -116,6 +116,9 @@ and `jest` uses the pnpm commands with Jest as its test runner:
 The end-to-end command is listed apart from the five above, as REQ-T02-03 asks: `pnpm exec playwright test` for
 `default` and `jest`, and `npx playwright test` for `npm` (end-to-end command: Proposed).
 
+The toolchain also gives the comment style of the pack's files, which the description declares: `//` for the JavaScript
+and TypeScript files, `<!-- -->` for `.vue`.
+
 The CI steps state Node 22 and pnpm 10 ([`toolchain.py`](toolchain/toolchain.py)): install, lint, typecheck, test,
 build, Playwright browsers (Chromium) and end-to-end tests, in that order.
 

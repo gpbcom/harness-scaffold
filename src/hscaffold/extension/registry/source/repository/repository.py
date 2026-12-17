@@ -9,7 +9,7 @@ from typing import ClassVar, List, Optional, Tuple
 # First-party imports
 from hscaffold.core.git.command.command import GitCommand
 from hscaffold.core.git.command.factory.factory import GitCommandFactory
-from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeGitFailedError
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.extension.registry.source.exception import SEPackSourceUnreachableError
 
 
@@ -98,7 +98,7 @@ class PackRepository:
         command = GitCommandFactory(self.executable, arguments, cwd, self.timeout_s).create()
         try:
             await command.execute()
-        except SEWorktreeGitFailedError as error:
+        except SEGitError as error:
             self.logger.error("Git %s could not run.", arguments[0])
             raise SEPackSourceUnreachableError(
                 f"Git could not run to reach {what}.",

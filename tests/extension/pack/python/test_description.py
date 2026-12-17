@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from logging import Logger, getLogger
-from typing import List, Union
+from typing import Dict, List, Union
 
 import pytest
 
@@ -27,9 +27,10 @@ class TestPythonPackDescription:
             ("extensions", [".py"]),
             ("interface_version", LanguagePack.INTERFACE_VERSION),
             ("toolchains", ["default", "poetry"]),
+            ("comment_styles", {".py": "hash", ".toml": "hash"}),
         ],
     )
-    def test_describe_states_the_python_pack(self, field: str, expected: Union[str, List[str]]) -> None:
+    def test_describe_states_the_python_pack(self, field: str, expected: Union[str, List[str], Dict[str, str]]) -> None:
         assert getattr(self._description(), field) == expected
 
     def test_the_interface_version_is_one(self) -> None:

@@ -12,7 +12,7 @@ from pydantic import ValidationError
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.file.lock.id.lock import IdAllocationLock
-from hscaffold.core.file.text.transaction import SpecWriteTransaction
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
@@ -318,11 +318,12 @@ class SpecPageCreation(SpecFlow):
             SESpecKindUnknown: When a kind is unknown.
             SESpecOwnerInvalid: When an owner does not fit its kind.
             SESpecOwnerFolderMissing: When an owner folder is missing.
-            SESpecIdLockTimeout: When the ID lock stays held.
+            SELockTimeoutError: When the ID lock stays held.
             SESpecContentsUnparsable: When a folder README has no usable Contents.
             SESpecNavigationUnparsable: When a breadcrumb or a footer cannot be built.
             SESpecIdRecordUnreadable: When the record cannot be read.
-            SESpecPageUnwritable: When a page exists or a file cannot be written.
+            SESpecPageUnwritable: When a page already exists.
+            SETextFileUnwritable: When a file cannot be written.
         """
         config = self._spec_config()
         self.folder = self._normalised_folder(self.folder)
@@ -336,7 +337,7 @@ class SpecPageCreation(SpecFlow):
         try:
             for request, kind, folder in planned:
                 texts, id_text, path = self._page_texts(request, kind, folder, config)
-                SpecWriteTransaction().write(texts)
+                TextFile().replace_all(texts)
                 results.append((id_text, path))
                 self.logger.info("Created the page %s at %s.", id_text, path)
         finally:

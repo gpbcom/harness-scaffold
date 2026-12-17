@@ -81,7 +81,7 @@ class StepPerformer:
         self.tracker = tracker
         self.packs = packs if packs else PackSet()
         self.toolset = toolset if toolset else Toolset()
-        self.render = StepRender(self.toolset)
+        self.render = StepRender(self.toolset, packs=self.packs)
         self.writer = StepWriter(engine_version)
         self.verification = SetupVerification(roots, engine_version, self.toolset)
         self.written = 0

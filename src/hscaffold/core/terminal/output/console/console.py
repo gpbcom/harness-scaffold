@@ -7,12 +7,12 @@ from logging import Logger, getLogger
 from typing import ClassVar, List, Optional, Sequence, Tuple
 
 # Third-party imports
+from rich.cells import cell_len
 from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
 # First-party imports
-from hscaffold.core.terminal.output.console.line.line import LineWrapper
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.core.terminal.output.theme.enums import LineKind, ThemeRole
 from hscaffold.core.terminal.output.theme.theme import Theme
@@ -27,10 +27,14 @@ class TerminalConsole:
         INPUT_MARKER (str): The text written after a question, with no line break.
         RICH_RULE (str): The character of a rich rule.
         PLAIN_RULE (str): The character of a plain rule.
+        VARIATION_SELECTOR (str): The character U+FE0F, which asks for the emoji form of the character before it.
+        GLUE (str): A private-use character that stands for a space inside a kept text while the line is split.
         probe (ModeProbe): Tells the mode, the width, the encoding and the streams.
         theme (Theme): The icons, words, markers and colours.
-        wrapper (LineWrapper): Wraps the lines to the width.
         logger (Logger): Logger of the console.
+
+    Notes:
+        - An icon and a wide letter count as two columns when a text is wrapped.
     """
 
     RULE_MAX: ClassVar[int] = 80
@@ -38,12 +42,13 @@ class TerminalConsole:
     INPUT_MARKER: ClassVar[str] = "> "
     RICH_RULE: ClassVar[str] = "─"
     PLAIN_RULE: ClassVar[str] = "-"
+    VARIATION_SELECTOR: ClassVar[str] = "\ufe0f"
+    GLUE: ClassVar[str] = "\ue000"
 
     def __init__(
         self,
         probe: Optional[ModeProbe] = None,
         theme: Optional[Theme] = None,
-        wrapper: Optional[LineWrapper] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the console.
@@ -51,12 +56,10 @@ class TerminalConsole:
         Args:
             probe (Optional[ModeProbe]): The mode probe, a default one when ``None``.
             theme (Optional[Theme]): The theme, a default one when ``None``.
-            wrapper (Optional[LineWrapper]): The line wrapper, a default one when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.probe = probe if probe else ModeProbe()
         self.theme = theme if theme else Theme()
-        self.wrapper = wrapper if wrapper else LineWrapper()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -125,9 +128,89 @@ class TerminalConsole:
             return Text(self.PLAIN_RULE * width)
         return Text(self.RICH_RULE * width, style=ThemeRole.MUTED.value)
 
+    def _wrap_line(self, line: str, width_cols: int, indent: int, keep: Optional[str] = None) -> List[str]:
+        """Wrap one source line greedily on spaces.
+
+        Args:
+            line (str): The source line, without a line break.
+            width_cols (int): The width in columns.
+            indent (int): The number of spaces that start the second and later lines.
+            keep (Optional[str]): A text that is never broken, such as an icon and its word, ``None`` for none.
+
+        Returns:
+            List[str]: The wrapped lines, never empty.
+        """
+        if keep and " " in keep:
+            line = line.replace(keep, keep.replace(" ", self.GLUE))
+        words = line.split()
+        if not words:
+            self.logger.debug("Kept an empty source line.")
+            return [""]
+        lines: List[str] = []
+        current = words[0]
+        for word in words[1:]:
+            if self.cell_width(current) + 1 + self.cell_width(word) <= width_cols:
+                current = f"{current} {word}"
+            else:
+                lines.append(current)
+                current = " " * indent + word
+        lines.append(current)
+        self.logger.debug("Wrapped one source line into %d lines.", len(lines))
+        return [text.replace(self.GLUE, " ") for text in lines]
+
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def cell_width(self, text: str) -> int:
+        """Count the columns a text takes.
+
+        Args:
+            text (str): The text, with no ANSI escape sequence.
+
+        Returns:
+            int: The number of columns.
+
+        Notes:
+            - U+FE0F counts 0 and makes the character before it count 2.
+        """
+        total = 0
+        previous = 0
+        for character in text:
+            if character == self.VARIATION_SELECTOR:
+                total += 2 - previous if previous < 2 else 0
+                previous = 2
+                continue
+            previous = cell_len(character)
+            total += previous
+        self.logger.debug("Counted %d columns for %d characters.", total, len(text))
+        return total
+
+    def wrap(self, text: str, width_cols: Optional[int], indent: int = 0, keep: Optional[str] = None) -> List[str]:
+        """Wrap a text to a width without cutting a word.
+
+        Args:
+            text (str): The text, whose source lines are split on a line break.
+            width_cols (Optional[int]): The width in columns, ``None`` for no wrapping.
+            indent (int): The number of spaces that start the second and later lines of a source line.
+            keep (Optional[str]): A text never broken at its spaces, such as a badge, ``None`` for none.
+
+        Returns:
+            List[str]: The lines, never empty.
+
+        Notes:
+            - A word wider than the room left goes whole on a line of its own.
+            - A kept text moves whole to the next line when it does not fit.
+        """
+        source = text.split("\n")
+        if width_cols is None:
+            self.logger.debug("Kept %d source lines unwrapped.", len(source))
+            return source
+        lines: List[str] = []
+        for line in source:
+            lines.extend(self._wrap_line(line, width_cols, indent, keep))
+        self.logger.debug("Wrapped %d source lines into %d lines.", len(source), len(lines))
+        return lines
 
     def renderer(self) -> Console:
         """Build a rich console on the out stream.
@@ -170,7 +253,7 @@ class TerminalConsole:
         """
         plain = self.probe.is_plain()
         text = f"{command}: {title}" if plain else f"{self.theme.command_icon(command)} {command}: {title}"
-        lines = self.wrapper.wrap(text, self.probe.width())
+        lines = self.wrap(text, self.probe.width())
         self.logger.debug("Printed the header of %s.", command)
         self._print_lines([*self._styled(lines, ThemeRole.ACCENT), self._rule()])
 
@@ -183,8 +266,8 @@ class TerminalConsole:
         """
         plain = self.probe.is_plain()
         badge = self.theme.badge(kind, plain)
-        indent = self.wrapper.cell_width(badge) + 1
-        lines = self.wrapper.wrap(f"{badge} {text}", self.probe.width(), indent)
+        indent = self.cell_width(badge) + 1
+        lines = self.wrap(f"{badge} {text}", self.probe.width(), indent)
         texts = self._styled(lines, None)
         self.logger.debug("Printed a %s line.", kind.value)
         if not plain:
@@ -198,7 +281,7 @@ class TerminalConsole:
             text (str): The text.
             role (Optional[ThemeRole]): The role that styles it in rich mode.
         """
-        self._print_lines(self._styled(self.wrapper.wrap(text, self.probe.width()), role))
+        self._print_lines(self._styled(self.wrap(text, self.probe.width()), role))
 
     def table(self, rows: Sequence[Tuple[str, str]], headers: Tuple[str, str]) -> None:
         """Print two columns, as a rich table when the terminal is wide enough, else as lines.
@@ -220,7 +303,7 @@ class TerminalConsole:
         self.logger.debug("Drew %d rows as lines.", len(rows))
         lines: List[str] = []
         for name, value in rows:
-            lines.extend(self.wrapper.wrap(f"{name}: {value}", width, 2))
+            lines.extend(self.wrap(f"{name}: {value}", width, 2))
         self._print_lines(self._styled(lines, None))
 
     def read(self, question: str) -> Optional[str]:
@@ -232,7 +315,7 @@ class TerminalConsole:
         Returns:
             Optional[str]: The answer stripped of surrounding whitespace, ``None`` at the end of input.
         """
-        self._print_lines(self._styled(self.wrapper.wrap(question, self.probe.width()), ThemeRole.ACCENT))
+        self._print_lines(self._styled(self.wrap(question, self.probe.width()), ThemeRole.ACCENT))
         self._emit(self.INPUT_MARKER, False)
         stdin = self.probe.in_stream()
         answer = stdin.readline()

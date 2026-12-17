@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import shutil
 import tempfile
 from functools import partial
 from logging import Logger, getLogger
@@ -11,6 +10,7 @@ from urllib.parse import urlsplit
 
 # First-party imports
 from hscaffold.core.exception import SEException
+from hscaffold.core.file.tree.tree import FileTree
 from hscaffold.core.terminal.version.version import PackageVersion
 from hscaffold.extension.registry.source.exception import (
     SEPackSourceCredentialError,
@@ -43,6 +43,7 @@ class PackSource:
         manifests (PackManifestFile): Loads the manifest of a checkout, and checks that a workflow pack is neutral.
         store (PackStore): The pack store of the project, which lists and hashes the files of a pack.
         lock (PackLockFile): The lock file of the project.
+        tree (FileTree): What removes a checkout, the read-only files of Git included.
         logger (Logger): Logger of the class.
 
     Notes:
@@ -68,6 +69,7 @@ class PackSource:
         self.manifests = PackManifestFile()
         self.store = PackStore(root)
         self.lock = PackLockFile()
+        self.tree = FileTree()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -113,8 +115,8 @@ class PackSource:
         Args:
             folder (Path): The folder.
         """
-        shutil.rmtree(folder, ignore_errors=True)
-        self.logger.debug("Removed the temporary folder %s.", folder.name)
+        if self.tree.discard(folder):
+            self.logger.debug("Removed the temporary folder %s.", folder.name)
 
     def _make_folder(self) -> Path:
         """Create the temporary folder of a checkout.
@@ -203,7 +205,7 @@ class PackSource:
             if self._fits(manifest):
                 return version, manifest
             self.logger.debug("Version %s does not fit the engine.", version)
-            shutil.rmtree(folder)
+            self.tree.remove(folder)
         self.logger.error("No version of the pack fits the engine.")
         raise SEPackSourceEngineRangeError(
             f"No tagged version of the pack fits the engine {self._engine()}.",

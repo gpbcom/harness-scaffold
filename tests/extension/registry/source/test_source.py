@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import logging
+import sys
 from asyncio import run
 from pathlib import Path
 from typing import Callable, List, Optional
@@ -99,6 +100,7 @@ class TestPackSource:
         assert not (root / "hscaffold.lock").exists()
         assert not PackStore(root).holds(PackKind.RULE, "demo")
 
+    @pytest.mark.skipif(sys.platform == "win32", reason="Git for Windows writes a link as a plain text file.")
     def test_a_symbolic_link_out_of_the_checkout_is_refused_at_preview(
         self, local_source: Callable[[str], LocalSource], tmp_path: Path
     ) -> None:

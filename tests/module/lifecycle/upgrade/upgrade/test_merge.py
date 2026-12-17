@@ -54,7 +54,7 @@ class TestUpgradeMerge:
         override = self._override_file(project)
         override.parent.mkdir(parents=True, exist_ok=True)
         text = (self.HEADER + self.TEAM_BODY) if header else self.PLAIN_OVERRIDE
-        override.write_text(text, encoding="utf-8")
+        override.write_text(text, encoding="utf-8", newline="\n")
         install(roots, templates, specs)
         write_templates(templates, agent=newer)
         return override.read_bytes()

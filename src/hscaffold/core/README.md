@@ -74,10 +74,12 @@ flowchart TD
 3. **Two processes never write at once.** [`FileLock`](file/lock/lock.py) holds one file, and the operating system
    releases it when its holder dies. [`IdAllocationLock`](file/lock/id/lock.py) creates a file that must not exist yet,
    for the IDs of the specifications. The two work differently, so they stay two classes.
-4. **Git is called.** [`command.py`](git/command/command.py) is one Git call, built by its
+4. **A folder is removed whole.** [`FileTree`](file/tree/tree.py) removes a worktree or the copy of a pack. Git marks its
+   object files read-only, which Windows refuses to delete, so it makes them writable first.
+5. **Git is called.** [`command.py`](git/command/command.py) is one Git call, built by its
    [factory](git/command/factory/factory.py), and [`process.py`](git/process/process.py) runs it and reads its answer. A
    call that fails raises [`SEGitError`](git/exception/git_errors.py).
-5. **The rest has its own page:** the [configuration](config/README.md), the [credentials](credential/README.md), the
+6. **The rest has its own page:** the [configuration](config/README.md), the [credentials](credential/README.md), the
    [errors](exception/README.md), the [runnables](runnable/README.md) and the [terminal](terminal/README.md).
 
 ## 🕸️ Code graph
@@ -107,8 +109,9 @@ src/hscaffold/core/
 │   ├── lock/               # FileLock: an exclusive lock on one file
 │   │   ├── exception/      # The errors of the locks
 │   │   └── id/             # IdAllocationLock: the lock of the specification IDs
-│   └── text/               # TextFile: reads, writes, replaces and digests text files
-│       └── exception/      # The errors of the text files
+│   ├── text/               # TextFile: reads, writes, replaces and digests text files
+│   │   └── exception/      # The errors of the text files
+│   └── tree/               # FileTree: removes a folder, its read-only files included
 ├── git/
 │   ├── command/            # GitCommand: one AsyncRunnable per Git call, and its factory
 │   ├── exception/          # SEGitError: a Git call that failed

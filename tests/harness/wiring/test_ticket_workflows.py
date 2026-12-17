@@ -209,7 +209,7 @@ class TestTicketWorkflows:
         assert "if (!namesAFile(f)) return []" in text
         assert "const owned = fixable.filter(f => ownersOf(f).length > 0)" in text
         assert "no failure has an owner" in text
-        assert "await fixRound(owned, 'Verify')" in text
+        assert "await fixRound([...owned, ...toJudge], 'Verify')" in text
 
     def test_environment_failures_do_not_stop_the_fix_of_the_other_failures(self) -> None:
         text = repo_text(self.RUN)

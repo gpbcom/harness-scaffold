@@ -53,6 +53,18 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 - **A blocking file that no task owns** (a configuration file, a backlog line of `pyproject.toml`) is fixed by the
   coordinator in the home once the person has approved that plan change, never by a worker, and tracked at once with `ticket_tree.py track --ticket <ID> --path
   <file>` (TKT-5), so that the verifier's clean tree and the ticket's one commit hold the fix.
+- **A failing file that no task of the plan owns is judged by a task, never only logged.** A verify failure without an
+  owner that names its file (in `file`, or in its tool's own line, `FAILED <file>::<test>` or `<file>:<line>`, never a
+  captured log line) goes, in the same fix round as the others, to the implementer of the last wave. It fixes the
+  ticket's code when that is wrong; when the file is out of date because of what the ticket delivers, it reports it
+  in `blocked_by` and is given it as above, or the run stops for a plan change that names it. It never weakens, skips
+  or deletes a test. A failure of the environment goes to no one (TKT-6). One that names no file has nothing to send:
+  `stopped` and an event name it. Whenever the checks still fail at the end, `next` names each failure.
+- **A finished task that reports a problem in another file is heard.** A worker or a fixer that ends `done` with a
+  `blocked_by` did its own work: it is integrated and never run again. Each problem goes, once its wave is integrated
+  or in the same fix round, to the file's owner, to the task of a later wave that will write the file, or, when no task
+  owns it, to the task that reported it, once `adopt` gave it the file. What `adopt` refuses, or a fixer of that extra
+  pass still reports, stops nothing: it is an event and an assumption that the reviewer reads.
 - **A test that does not load is caught before it blocks anyone.** The test-writer proves its tests load before its
   hand-off, and the stop hook checks it (TKT-4, TKT-13): a collection error is the test-writer's own failure, fixed in
   its own task, and only an import of code not written yet, named by the brief's pinned interface, is expected. What
@@ -77,7 +89,12 @@ Later that day T1.12 broke twice because `integrate` applied a hand-off without 
 without the new module it imports, and a fixer's edits to the importers of `service/agent_run/` without the renames
 that made that folder. On 2026-12-03 the fixer of T1.45's K02 was blocked by four `erp_ci` folders no task owned, but
 only a refused hand-off stopped a fix round for a plan change: the Verify phase ran a second 22-minute verifier round
-that could only fail the same way, until the person stopped the run.
+that could only fail the same way, until the person stopped the run. On 2026-12-17 a wizard test took GitLab as its tool
+without an adapter, and T4.11 built that adapter: the failure, filed under `tests`, was only logged, the second check
+round spent 11 minutes on it, and the run stopped with "no failure has an owner". The same day T5.28's K26 ended `done`
+and named a line of `tests/contract/language/pack/contract.py` in `blocked_by`: nobody was told, and K25 of the next wave
+was blocked by it. Of 1,830 results in the journals 23 were like K26's, 3 of them from a second attempt, which a
+reading as `blocked` could have turned into a stop.
 
 **Check:** `grep -n 'tkt-19' .claude/rules/tickets.md docs/harness/rules/tkt-19.md` finds the index entry and the
 heading; the wave of the workflow logs the blockers it sends before its retry, and so does `fixRound`;
@@ -108,4 +125,9 @@ owns to the task in `PLAN.md` with its event, gives it twice, or gives a file an
 holds; `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py` fails when a README is given without
 its graph, or a new problem of the plan is not reported; and `tests/harness/workflows/blockers/test_adopted_blockers.py` fails when a task or a fixer blocked by a file
 `adopt` gave it is not retried once, when a refused file or a file that blocks again does not stop the run, or when a
-derived file stops it.
+derived file stops it;
+`tests/harness/workflows/reports/test_judged_failures.py` fails when a failing file no task owns reaches no task, is not
+given to the task that judges it or does not stop the run by name when `adopt` refuses it, when a failure of the
+environment or a log line starts a fixer, or when the result does not name a failure no task could take; and
+`tests/harness/workflows/reports/test_finished_task_reports.py` fails when a problem a `done` task or fixer reports does
+not reach its owner, its later wave, its reporter or the reviewer, or when that task is run again.

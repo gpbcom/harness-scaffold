@@ -17,8 +17,8 @@
 
 > [!NOTE]
 > **Status:** all three kinds are built. Four Git host adapters, seven project-management adapters (the "no tool" one
-> included) and five AI tool adapters are registered. The GitLab project-management adapter is the one adapter still to
-> come, in [`pm/gitlab/`](pm/gitlab/README.md) (T4.11).
+> included) and five AI tool adapters are registered, the GitLab project-management adapter among them
+> ([`pm/gitlab/`](pm/gitlab/README.md), T4.11).
 
 ## 📑 Table of contents
 
@@ -41,7 +41,7 @@ interfaces and registers its class in the same entry-point groups ([D54](../../.
 | Folder | Talks to | Interface | Entry-point group | Registered | Specification |
 | --- | --- | --- | --- | --- | --- |
 | [`git/`](git/README.md) | A Git host | `GitHostAdapter` in [`git/host.py`](git/host.py), 27 operations | `hscaffold.git_hosts` | `github`, `gitlab`, `bitbucket`, `plain` | [T3](../../../../docs/specs/03-technical/t03-git-host-adapters/README.md) |
-| [`pm/`](pm/README.md) | A project-management tool | `ProjectToolAdapter` in [`pm/tool.py`](pm/tool.py), 21 operations | `hscaffold.pm_tools` | `none`, `jira`, `linear`, `shortcut`, `notion`, `github-projects`, `trello` | [T4](../../../../docs/specs/03-technical/t04-project-management-adapters/README.md) |
+| [`pm/`](pm/README.md) | A project-management tool | `ProjectToolAdapter` in [`pm/tool.py`](pm/tool.py), 21 operations | `hscaffold.pm_tools` | `none`, `jira`, `linear`, `shortcut`, `notion`, `github-projects`, `trello`, `gitlab` | [T4](../../../../docs/specs/03-technical/t04-project-management-adapters/README.md) |
 | [`ai/`](ai/README.md) | An AI coding tool, through its command line | `AiToolAdapter` in [`ai/tool.py`](ai/tool.py) | `hscaffold.ai_tools` | `claude-code`, `codex`, `gemini`, `cursor`, `antigravity` | [T5](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md) |
 | `http/` | The HTTP services of the first two | `HttpClient`, `GitHostClient`, `ProjectToolClient` | none | none | [T3](../../../../docs/specs/03-technical/t03-git-host-adapters/README.md), [T4](../../../../docs/specs/03-technical/t04-project-management-adapters/README.md) |
 | `lookup/` | The configuration | `AdapterLookup` | none | none | [I-T01-03](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) |
@@ -207,7 +207,7 @@ adapter/
 ├── lookup/
 │   ├── lookup.py      # AdapterLookup: from harness.yaml to the adapters
 │   └── exception/     # SELookupError and SELookupAdapterInvalidError
-└── pm/                # ProjectToolAdapter and the adapters of seven tools, GitLab still to come
+└── pm/                # ProjectToolAdapter and the adapters of eight tools
 ```
 
 ## ✅ Testing

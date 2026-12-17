@@ -63,8 +63,9 @@ class TestManagementToolStep:
         assert self.section(result).tool == ProjectManagementTool.NONE
         assert "is not offered" in probe.output.getvalue()
 
-    def test_the_adapter_not_built_yet_is_said_but_the_tool_is_kept(self) -> None:
-        step, probe = self.a_step("gitlab\n")
+    def test_the_adapter_not_built_yet_is_said_but_the_tool_is_kept(self, tmp_path: Path) -> None:
+        probe = TtyProbe(answers="gitlab\n")
+        step = ManagementToolStep(TerminalConsole(probe=probe), Registry(paths=[str(tmp_path)]))
         result = step.answer(self.with_host(GitHost.GITHUB))
         assert self.section(result).tool == ProjectManagementTool.GITLAB
         assert ManagementToolStep.NOT_BUILT in probe.output.getvalue()

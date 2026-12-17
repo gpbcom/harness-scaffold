@@ -1,0 +1,227 @@
+from __future__ import annotations
+
+from typing import List
+
+import pytest
+
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.gitlab.board.board import GitLabIssueBoard
+from hscaffold.extension.adapter.pm.gitlab.client.client import GitLabIssueClient
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
+from tests.contract.pm.gitlab.fake.server import GitLabStandIn
+
+PROJECT_PATH = "/projects/acme/tools/demo"
+WEB_URL = "https://gitlab.example.com/acme/tools/demo"
+COLUMNS = ["Backlog", "Ready", "Planned", "Running", "In review", "Done"]
+
+
+class TestGitLabIssueBoard:
+    @pytest.fixture
+    def mapping(self) -> ColumnMapping:
+        return ColumnMapping(
+            backlog="Backlog", ready="Ready", planned="Planned", running="Running", in_review="In review", done="Done"
+        )
+
+    def _board(
+        self, stand_in: GitLabStandIn, store: CredentialStore, project: str = GitLabStandIn.PROJECT
+    ) -> GitLabIssueBoard:
+        client = GitLabIssueClient(site=stand_in.url, project=project, store=store, retry_wait_s=0.0)
+        return GitLabIssueBoard(client)
+
+    def _label_names(self, stand_in: GitLabStandIn) -> List[str]:
+        return [str(body["name"]) for body in stand_in.bodies("POST", f"{PROJECT_PATH}/labels")]
+
+    def test_the_recorded_board_is_found_and_nothing_is_created(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore, mapping: ColumnMapping
+    ) -> None:
+        board = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
+        assert board.tool_id == "9"
+        assert board.name == "Roadmap"
+        assert board.url == f"{WEB_URL}/-/boards/9"
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 0
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/labels") == 0
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/9/lists") == 0
+
+    def test_a_missing_board_is_created_with_its_labels_and_lists_in_order(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore, mapping: ColumnMapping
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        board = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
+        assert gitlab_stand_in.bodies("POST", f"{PROJECT_PATH}/boards") == [{"name": "Roadmap"}]
+        assert self._label_names(gitlab_stand_in) == COLUMNS
+        for body in gitlab_stand_in.bodies("POST", f"{PROJECT_PATH}/labels"):
+            assert body["color"] == "#ededed"
+        lists = gitlab_stand_in.bodies("POST", f"{PROJECT_PATH}/boards/{board.tool_id}/lists")
+        assert len(lists) == len(COLUMNS)
+        assert len({str(item["label_id"]) for item in lists}) == len(COLUMNS)
+        assert board.name == "Roadmap"
+        assert board.url == f"{WEB_URL}/-/boards/{board.tool_id}"
+
+    def test_a_second_ensure_creates_nothing(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore, mapping: ColumnMapping
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        gitlab = self._board(gitlab_stand_in, gitlab_store)
+        first = gitlab.ensure("ensure", mapping)
+        second = gitlab.ensure("ensure", mapping)
+        assert second == first
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 1
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/labels") == len(COLUMNS)
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{first.tool_id}/lists") == len(COLUMNS)
+
+    def test_a_new_object_on_the_same_project_creates_nothing(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore, mapping: ColumnMapping
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        first = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
+        second = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
+        assert second == first
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 1
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/labels") == len(COLUMNS)
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{first.tool_id}/lists") == len(COLUMNS)
+
+    def _stop_after_first_list(self, stand_in: GitLabStandIn, gitlab: GitLabIssueBoard, mapping: ColumnMapping) -> str:
+        board = gitlab.ensure("setup")
+        ids = gitlab.ensure_labels("setup", [COLUMNS[0]])
+        path = f"/boards/{board.tool_id}/lists"
+        gitlab.client.request(
+            "setup", "POST", gitlab.client.project_path("setup", path), body={"label_id": ids[COLUMNS[0]]}
+        )
+        return board.tool_id
+
+    def test_a_run_stopped_after_one_list_is_completed_by_the_same_object(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore, mapping: ColumnMapping
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        gitlab = self._board(gitlab_stand_in, gitlab_store)
+        tool_id = self._stop_after_first_list(gitlab_stand_in, gitlab, mapping)
+        gitlab.ensure("ensure", mapping)
+        assert gitlab.columns("columns") == ["Open", *COLUMNS, "Closed"]
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{tool_id}/lists") == len(COLUMNS)
+
+    def test_a_run_stopped_after_one_list_is_completed_by_a_new_object(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore, mapping: ColumnMapping
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        tool_id = self._stop_after_first_list(gitlab_stand_in, self._board(gitlab_stand_in, gitlab_store), mapping)
+        gitlab = self._board(gitlab_stand_in, gitlab_store)
+        gitlab.ensure("ensure", mapping)
+        assert gitlab.columns("columns") == ["Open", *COLUMNS, "Closed"]
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{tool_id}/lists") == len(COLUMNS)
+
+    def test_a_board_holding_some_mapped_lists_gets_the_others(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
+    ) -> None:
+        mapping = ColumnMapping(
+            backlog="Backlog",
+            ready="Ready",
+            planned="Planned",
+            running="Running",
+            in_review="In review",
+            done="Blocked",
+        )
+        gitlab = self._board(gitlab_stand_in, gitlab_store)
+        gitlab.ensure("ensure", mapping)
+        assert gitlab.columns("columns") == ["Open", *COLUMNS, "Blocked", "Closed"]
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/9/lists") == 1
+
+    def test_open_and_closed_never_become_a_label_or_a_list(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        mapping = ColumnMapping(
+            backlog="Open", ready="Ready", planned="Planned", running="Running", in_review="In review", done="Closed"
+        )
+        board = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
+        assert self._label_names(gitlab_stand_in) == ["Ready", "Planned", "Running", "In review"]
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{board.tool_id}/lists") == 4
+
+    def test_two_states_mapped_to_one_column_give_one_list(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        mapping = ColumnMapping(
+            backlog="Todo", ready="Todo", planned="Planned", running="Running", in_review="In review", done="Done"
+        )
+        board = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
+        assert self._label_names(gitlab_stand_in) == ["Todo", "Planned", "Running", "In review", "Done"]
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{board.tool_id}/lists") == 5
+
+    def test_a_board_a_person_made_under_another_name_is_left_as_it_is(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore, mapping: ColumnMapping
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        gitlab = self._board(gitlab_stand_in, gitlab_store)
+        made = gitlab.client.request(
+            "setup", "POST", gitlab.client.project_path("setup", "/boards"), body={"name": "Mine"}
+        )
+        assert isinstance(made, dict)
+        board = gitlab.ensure("ensure", mapping)
+        assert board.name == "Roadmap"
+        assert board.tool_id != str(made["id"])
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{made['id']}/lists") == 0
+
+    def test_ensure_without_a_mapping_makes_the_board_and_no_list(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        board = self._board(gitlab_stand_in, gitlab_store).ensure("ensure")
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 1
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/labels") == 0
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{board.tool_id}/lists") == 0
+
+    def test_columns_give_open_the_lists_by_position_then_closed(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
+    ) -> None:
+        columns = self._board(gitlab_stand_in, gitlab_store).columns("columns")
+        assert columns == ["Open", *COLUMNS, "Closed"]
+
+    def test_columns_with_no_board_are_open_and_closed_only(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        columns = self._board(gitlab_stand_in, gitlab_store).columns("columns")
+        assert columns == ["Open", "Closed"]
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 0
+
+    def test_url_is_the_address_of_the_board(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
+    ) -> None:
+        assert self._board(gitlab_stand_in, gitlab_store).url("url") == f"{WEB_URL}/-/boards/9"
+
+    def test_url_with_no_board_is_the_boards_page_and_creates_nothing(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        assert self._board(gitlab_stand_in, gitlab_store).url("url") == f"{WEB_URL}/-/boards"
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 0
+
+    def test_ensure_labels_creates_each_missing_label_once_and_returns_the_ids(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
+    ) -> None:
+        gitlab_stand_in.without_boards()
+        gitlab = self._board(gitlab_stand_in, gitlab_store)
+        first = gitlab.ensure_labels("labels", ["alpha", "beta", "alpha"])
+        second = gitlab.ensure_labels("labels", ["alpha", "beta"])
+        assert sorted(first) == ["alpha", "beta"]
+        assert all(isinstance(identifier, int) for identifier in first.values())
+        assert first["alpha"] != first["beta"]
+        assert second == first
+        assert self._label_names(gitlab_stand_in) == ["alpha", "beta"]
+
+    def test_ensure_labels_returns_the_id_of_an_existing_label_without_creating_it(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
+    ) -> None:
+        ids = self._board(gitlab_stand_in, gitlab_store).ensure_labels("labels", ["Backlog"])
+        assert list(ids) == ["Backlog"]
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/labels") == 0
+
+    @pytest.mark.parametrize("method", ["ensure", "columns", "url"])
+    def test_a_project_gitlab_does_not_have_is_refused_and_never_created(
+        self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore, method: str
+    ) -> None:
+        gitlab = self._board(gitlab_stand_in, gitlab_store, project="acme/tools/missing")
+        with pytest.raises(SEProjectToolRefusedError):
+            getattr(gitlab, method)(method)
+        assert gitlab_stand_in.count("POST", "/projects") == 0

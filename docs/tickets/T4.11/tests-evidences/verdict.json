@@ -1,0 +1,87 @@
+{
+ "ticket": "T4.11",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.11/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/extension/adapter/pm/gitlab/board/__init__.py src/hscaffold/extension/adapter/pm/gitlab/board/board.py src/hscaffold/extension/adapter/pm/gitlab/client/__init__.py src/hscaffold/extension/adapter/pm/gitlab/client/client.py src/hscaffold/extension/adapter/pm/gitlab/gitlab.py src/hscaffold/extension/adapter/pm/gitlab/link/__init__.py src/hscaffold/extension/adapter/pm/gitlab/link/link.py src/hscaffold/extension/adapter/pm/gitlab/reader/__init__.py src/hscaffold/extension/adapter/pm/gitlab/reader/reader.py tests/contract/pm/gitlab/conftest.py tests/contract/pm/gitlab/fake/handler.py tests/contract/pm/gitlab/fake/server.py tests/contract/pm/gitlab/fake/workspace.py tests/contract/pm/gitlab/item/test_assignee.py tests/contract/pm/gitlab/item/test_item.py tests/contract/pm/gitlab/scope/test_page.py tests/contract/pm/gitlab/test_board.py tests/contract/pm/gitlab/test_contract.py tests/contract/pm/gitlab/test_link.py tests/contract/pm/gitlab/test_move.py tests/contract/pm/gitlab/test_token.py tests/extension/adapter/pm/gitlab/board/test_board.py tests/extension/adapter/pm/gitlab/client/test_client.py tests/extension/adapter/pm/gitlab/conftest.py tests/extension/adapter/pm/gitlab/link/test_link.py tests/extension/adapter/pm/gitlab/reader/test_reader.py tests/extension/adapter/pm/gitlab/test_gitlab.py tests/module/setup/wizard/step/management/test_step.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.11/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/extension/adapter/pm/gitlab/board/__init__.py src/hscaffold/extension/adapter/pm/gitlab/board/board.py src/hscaffold/extension/adapter/pm/gitlab/client/__init__.py src/hscaffold/extension/adapter/pm/gitlab/client/client.py src/hscaffold/extension/adapter/pm/gitlab/gitlab.py src/hscaffold/extension/adapter/pm/gitlab/link/__init__.py src/hscaffold/extension/adapter/pm/gitlab/link/link.py src/hscaffold/extension/adapter/pm/gitlab/reader/__init__.py src/hscaffold/extension/adapter/pm/gitlab/reader/reader.py tests/contract/pm/gitlab/conftest.py tests/contract/pm/gitlab/fake/handler.py tests/contract/pm/gitlab/fake/server.py tests/contract/pm/gitlab/fake/workspace.py tests/contract/pm/gitlab/item/test_assignee.py tests/contract/pm/gitlab/item/test_item.py tests/contract/pm/gitlab/scope/test_page.py tests/contract/pm/gitlab/test_board.py tests/contract/pm/gitlab/test_contract.py tests/contract/pm/gitlab/test_link.py tests/contract/pm/gitlab/test_move.py tests/contract/pm/gitlab/test_token.py tests/extension/adapter/pm/gitlab/board/test_board.py tests/extension/adapter/pm/gitlab/client/test_client.py tests/extension/adapter/pm/gitlab/conftest.py tests/extension/adapter/pm/gitlab/link/test_link.py tests/extension/adapter/pm/gitlab/reader/test_reader.py tests/extension/adapter/pm/gitlab/test_gitlab.py tests/module/setup/wizard/step/management/test_step.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.11/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.11/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.11/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.11/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.11/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T4.11",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.11/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T4.11",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.11/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

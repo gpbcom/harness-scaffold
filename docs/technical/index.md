@@ -7,3 +7,4 @@ The technical documentation of Harness-Scaffold. It is written in P9 of the [roa
 - [GitHub adapter](adapters/github.md): the Git host adapter for GitHub, its configuration, its least-privilege token scopes and its automerge.
 - [GitHub Projects adapter](adapters/github-projects.md): the project-management adapter for GitHub Projects, and the least-privilege token scopes of each feature.
 - [GitLab adapter](adapters/gitlab.md): the Git host adapter for GitLab, on gitlab.com or a self-managed instance, its configuration, its least-privilege token scopes and its degradations.
+- [GitLab issues and boards adapter](adapters/gitlab-issues.md): the project-management adapter for GitLab issues and boards, its columns, and the least-privilege token scopes of each feature.

@@ -33,6 +33,9 @@
 > The Shortcut suite, built by ticket `T4.15` (`pm/shortcut/`), checks the Shortcut adapter against a recorded REST API.
 > The Trello contract run, built by ticket `T4.13` (`pm/trello/`), runs the project-management contract on Trello's
 > recorded API.
+> The GitLab issues suite, built by ticket `T4.11` (`pm/gitlab/`), runs the project-management contract on GitLab's
+> issues, epics and boards, against a stand-in written from GitLab's documented answers. It is not the Git host suite
+> of `git/host/gitlab/`, which checks GitLab's merge requests.
 > The catalog suite, built by ticket `T5.16` (`ai/catalog/`), checks the headless command of each adapter for every tier
 > and level against the same stand-in.
 
@@ -265,6 +268,15 @@ flowchart LR
     trello_contract[PmAdapterContract] -->|checks| trello_adapter
     trello_stand -.->|forbids a move, drops a list| trello_adapter
     trello_registration[pm/trello/test_registration.py] -->|finds trello in hscaffold.pm_tools| pm_registry
+    gl_suite[TestGitLabIssueContract, TestGitLabBoard, TestGitLabLink, TestGitLabMove, TestGitLabToken and the item and assignee classes] --> gl_conftest[pm/gitlab/conftest.py]
+    gl_recording[(recording/project.json)] --> gl_workspace[GitLabWorkspace]
+    gl_conftest -->|starts on 127.0.0.1| gl_stand[GitLabStandIn]
+    gl_stand -->|serves through| gl_handler[GitLabStandInHandler]
+    gl_handler -->|answers from| gl_workspace
+    gl_conftest -->|builds GitLabIssueAdapter on its client| gl_adapter[GitLabIssueAdapter]
+    gl_adapter -->|calls over HTTP| gl_stand
+    gl_contract[PmAdapterContract] -->|checks| gl_adapter
+    gl_suite -->|switches: without_boards, without_epics, without_blocking, without_scopes, in_user_namespace| gl_stand
 ```
 
 1. **The adapters under test are collected.** `pytest_generate_tests` in
@@ -432,6 +444,25 @@ flowchart LR
     suite leaves `TrelloAdapter` out. The Trello tests run on Windows, macOS and Linux, as the platforms require
     ([platforms](../../docs/specs/05-non-functional/platforms.md)). They cite [REQ-T04-09](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md),
     and [REQ-T08-03](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md).
+27. **The GitLab issues adapter runs against a stand-in written from GitLab's documented answers.** [`pm/gitlab/conftest.py`](pm/gitlab/conftest.py)
+    starts `GitLabStandIn` ([`fake/server.py`](pm/gitlab/fake/server.py)) on `127.0.0.1`, which answers in the shapes of
+    GitLab's REST API v4 from [`recording/project.json`](pm/gitlab/recording/project.json), through the in-memory
+    `GitLabWorkspace` ([`fake/workspace.py`](pm/gitlab/fake/workspace.py)) and its handler
+    ([`fake/handler.py`](pm/gitlab/fake/handler.py)). The workspace keeps the issues, labels, milestones, epics, boards
+    and issue links. Its switches remove the features an instance may lack: `without_boards`, `without_epics`,
+    `without_blocking`, `without_scopes` and `in_user_namespace`. The stand-in makes no scoped label exclusive, as GitLab
+    Free does not. It is written from GitLab's documented answers and calls no live instance. The adapter is specified by
+    [REQ-T04-04, GitLab issues and boards](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)
+    and [I-T04-01](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md).
+    [`test_contract.py`](pm/gitlab/test_contract.py) runs the project-management checks on `GitLabIssueAdapter`,
+    [`test_board.py`](pm/gitlab/test_board.py) the board, its states and the access check, [`test_link.py`](pm/gitlab/test_link.py)
+    the epic parent and the blocked-by links, [`test_move.py`](pm/gitlab/test_move.py) the column labels and the closing,
+    [`test_token.py`](pm/gitlab/test_token.py) the token, its retries and its secrecy, [`item/`](pm/gitlab/item/) the
+    issues as items and their assignees, and [`scope/test_page.py`](pm/gitlab/scope/test_page.py) the scope page. The
+    generic project-management suite leaves `GitLabIssueAdapter` out, because its folder holds a `conftest.py`. This is
+    the issues suite, apart from the Git host suite of [`git/host/gitlab/`](git/host/gitlab/), which checks merge requests.
+
+### The headless suite
 ### The headless suite
 
 [`ai/headless/`](ai/headless/) runs each AI coding tool adapter through an `AgentRun`, built by
@@ -538,6 +569,7 @@ only), `users.json` (three people and the bot),
 | [`git/host/bitbucket/recording/`](git/host/bitbucket/recording/) | One YAML list per topic of `method`, `path`, `status` and a body, all on `/repositories/acme/demo`, or `/user` and `/users/...` for `access.yaml` and `contract.yaml`. `branch-restriction-forbidden.yaml` is one answer, 403. The `failure/` files each hold the one status their name says (404, a 200 with an off-site `next`, 429 three times, 429 then 200, a 200 then a 400, 503, 401) |
 | [`pm/jira/recording/project.json`](pm/jira/recording/project.json) | The project `HS` (Harness Scaffold), five issue types (`Initiative`, `Epic`, `Task`, `Bug`, `Sub-task`), six statuses from `Backlog` to `Done`, three users and the account of the caller (`Harness Bot`) |
 | [`pm/linear/recording/workspace.json`](pm/linear/recording/workspace.json) | The organisation, the viewer, the team `ENG`, seven states from `Backlog` to `Canceled` and four users. Its labels, projects and issues start empty |
+| [`pm/gitlab/recording/project.json`](pm/gitlab/recording/project.json) | The project `acme/tools/demo` in a group namespace, five users, six labels (`Backlog` to `Done`), one board, and empty milestones, issues, epics and links. It is the issues suite's recording, apart from the merge requests of [`git/host/gitlab/cassette/contract.yaml`](git/host/gitlab/cassette/contract.yaml) |
 | [`pm/shortcut/recording/workspace.json`](pm/shortcut/recording/workspace.json) | The member, one group, one workflow of six states, and five members (one named `Gone Member`). Its labels, stories, epics, objectives and story links start empty |
 | [`pm/trello/recording/trello-api.json`](pm/trello/recording/trello-api.json) | One example answer for each of 13 requests, such as `GET /1/members/me` and `POST /1/cards/{id}/attachments`, for the board `Harness roadmap` and its first list `Backlog`. `TrelloStandIn` builds the six lists itself |
 | [`pm/github/recording/answers.json`](pm/github/recording/answers.json) | Twelve named answers: an issue, a user, a project, a milestone, the known users, and the errors `not-found`, `user-not-found`, `label-exists`, `sub-issues-off`, `unknown-operation`, `rest-not-found` and `milestone-exists` |
@@ -597,8 +629,8 @@ is an example: it runs in [`git/host/gitlab/`](git/host/gitlab/), against the re
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
 dashed edge a link graphify inferred rather than read. Its most connected nodes are `RecordedJiraApi` (107 edges),
-`RecordedGitHubApi` (85), `TrelloStandIn` (63), `RecordedBitbucketServer` (61), `RepositoryBoard` (51) and
-`ShortcutStandIn` (50).
+`RecordedGitHubApi` (85), `GitLabStandIn` (68), `TrelloStandIn` (63), `RecordedBitbucketServer` (61), `RepositoryBoard` (51)
+and `ShortcutStandIn` (50).
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder tests/contract
@@ -721,6 +753,24 @@ tests/contract/
     │   │   └── handler.py               # ApiRequestHandler: answers each request of the stand-in
     │   └── scope/
     │       └── test_page.py             # TestGitHubProjectScopePage: the scope page matches the declared scopes
+    ├── gitlab/                          # The GitLab issues adapter, run against a stand-in written from GitLab's documented answers
+    │   ├── conftest.py                  # Starts GitLabStandIn and builds GitLabIssueAdapter on its client, with the token and the project
+    │   ├── item/                        # The issues as items, and their assignees
+    │   │   ├── test_assignee.py         # TestGitLabAssignee: the users, the claims and the assignee across moves
+    │   │   └── test_item.py             # TestGitLabItem: the issues as items, their labels, milestones and fingerprints
+    │   ├── fake/                        # The stand-in server, its handler and its workspace
+    │   │   ├── handler.py               # GitLabStandInHandler: routes each request to the workspace
+    │   │   ├── server.py                # GitLabStandIn: the server, its scripted failures and its switches
+    │   │   └── workspace.py             # GitLabWorkspace: the issues, labels, milestones, epics and boards in memory
+    │   ├── recording/
+    │   │   └── project.json             # The recorded GitLab project, its users, labels and board
+    │   ├── scope/
+    │   │   └── test_page.py             # TestGitLabIssueScopePage: the scope page matches the declared scopes
+    │   ├── test_board.py                # TestGitLabBoard: the roadmap's issues, milestones, labels, board and access check
+    │   ├── test_contract.py             # TestGitLabIssueContract: runs the project-management checks on GitLabIssueAdapter
+    │   ├── test_link.py                 # TestGitLabLink: the epic parent and the blocked-by links, with their fallbacks
+    │   ├── test_move.py                 # TestGitLabMove: the column labels, closing and reopening, and the refused moves
+    │   └── test_token.py                # TestGitLabToken: the token, the rate limits, the keyring and the secrecy
     ├── jira/                            # The Jira adapter, run against its recorded Jira Cloud stand-in
     │   ├── conftest.py                  # Builds JiraAdapter on the stand-in, with the credential and the configuration of one project
     │   ├── test_board.py                # TestJiraBoard: items, links, versions, labels, accounts and the claim
@@ -822,6 +872,10 @@ stand-in server listens on `127.0.0.1` and answers from [`recording/workspace.js
 so the suite runs on Windows, macOS and Linux ([Platforms](../../docs/specs/05-non-functional/platforms.md)). Its token
 comes from the environment or from the keyring stand-in, never from a file.
 
+The GitLab issues suite alone runs with `uv run pytest tests/contract/pm/gitlab -n 2`. It calls no live instance: the
+stand-in listens on `127.0.0.1` and answers from [`recording/project.json`](pm/gitlab/recording/project.json). It is not
+the Git host suite of `git/host/gitlab/`, which runs on its own cassette.
+
 The Jira run alone runs with `uv run pytest tests/contract/pm/jira -n 2`. It calls no live site: its stand-in answers
 from the recording, and the `no_proxy` fixture clears the proxy variables, so the calls reach that stand-in only.
 
@@ -839,6 +893,7 @@ Linux.
 ## 📖 Related documentation
 
 - [REQ-T04-11, Shortcut](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md)
+- [REQ-T04-04, GitLab issues and boards](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)
 - [REQ-T04-09, the Trello adapter](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md)
 - [REQ-T08-03, no credential in a configuration file or a log](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
 - [I-T04-01, the project-management adapter interface](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)

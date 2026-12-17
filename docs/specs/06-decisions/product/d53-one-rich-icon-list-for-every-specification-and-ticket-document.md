@@ -21,7 +21,7 @@
 Every specification page, ticket document and rule page that the engine writes carries a rich set of icons, taken from **one list**.
 
 - **Rich:** each title, each section heading, each state and each item listed in a table has its icon, so no document has a bare heading.
-- **Standardised:** one icon has one meaning, and one kind of item, section or state has one icon, the same in every document. The list is in [REQ-T07-09](../../03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md); its icons are Proposed until the owner confirms them.
+- **Standardised:** one icon has one meaning, and one kind of item, section or state has one icon, the same in every document. The list is in [REQ-T07-09](../../03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md); the owner confirmed its icons on 2026-12-17.
 - **An icon never stands alone:** it goes with its word, as in the terminal ([NFR-ACC-08](../../05-non-functional/accessibility.md)), so a screen reader loses nothing.
 - **The terminal and the documents agree:** a state shown in both has the same icon and the same word ([REQ-T09-07](../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 - **What an AI coding tool loads stays plain:** the instruction files, the rule index, the skills and the agent definitions take no icon from the list, because each one costs bytes in every session ([BR-F7-02](../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).

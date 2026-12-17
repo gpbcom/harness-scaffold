@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.11" src="https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="cx_Freeze" src="https://img.shields.io/badge/freeze-cx__Freeze-0A9EDC">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -39,8 +39,7 @@ without a Python environment. The operators and the maintainers of the release p
 only its output.
 
 The folder sits beside `src/hscaffold/`, `tests/` and `docs/` in the layout of
-[D438](../docs/specs/06-decisions/technical/d438-repository-layout.md) (see the
-[repository layout](../docs/specs/03-technical/repository-layout.md)). Its freeze set-up imports `hscaffold` as a package
+the [repository layout](../docs/specs/03-technical/repository-layout.md). Its freeze set-up imports `hscaffold` as a package
 and never changes it. Its entry scripts import the engine's command line and its registry, and nothing else.
 
 | Delivers | Specification |
@@ -81,13 +80,24 @@ flowchart LR
    [`registry_listing_entry.py`](freeze/registry_listing_entry.py). It includes the whole `hscaffold` package, because
    the registry and Typer load modules by name, and the metadata of the distribution, so that `importlib.metadata`
    works in the frozen program ([`freeze_setup.py`](freeze/freeze_setup.py)).
-3. **The build is written.** cx_Freeze writes the programs and their libraries into `build/freeze/`, at the root of the
+3. **The metadata is found.** `FreezeSetup._metadata()` locates the `.dist-info` folder of the installed
+   `harness-scaffold` distribution and adds it to the build under `lib/`. This is why the install must not be editable:
+   an editable install has no copy of the package to freeze.
+4. **The build is written.** cx_Freeze writes the programs and their libraries into `build/freeze/`, at the root of the
    repository.
-4. **The build is tested without Python.** `pytest tests/packaging/freeze` runs with `HSCAFFOLD_FROZEN_BUILD` pointing
+5. **The build is tested without Python.** `pytest tests/packaging/freeze` runs with `HSCAFFOLD_FROZEN_BUILD` pointing
    to `build/freeze`, from a copy of the build and a `PATH` that holds no Python, so that the tests call the frozen
    programs alone.
-5. **The build is uploaded.** The `freeze` job of [`ci.yml`](../.github/workflows/ci.yml) uploads `build/freeze` as the
+6. **The build is uploaded.** The `freeze` job of [`ci.yml`](../.github/workflows/ci.yml) uploads `build/freeze` as the
    artefact `hscaffold-<os>-<arch>`, whether the tests pass or not, once the freeze itself has succeeded.
+
+### The classes and entry scripts
+
+| Item | File | Does |
+| --- | --- | --- |
+| `FreezeSetup` | [`freeze_setup.py`](freeze/freeze_setup.py) | Takes the repository root (found from its own path by default). `freeze()` calls cx_Freeze's `setup` with the `build_exe` command, the package `hscaffold`, the dist-info as an included file, the build folder `build/freeze` and `silent` output; cx_Freeze's errors propagate. Run as a script, it freezes at once |
+| `hscaffold_entry.py` | [`hscaffold_entry.py`](freeze/hscaffold_entry.py) | Has no class: its `__main__` block calls `HscaffoldCommand.main()`, so the frozen `hscaffold` is the console script |
+| `RegistryListingEntry` | [`registry_listing_entry.py`](freeze/registry_listing_entry.py) | `listing()` gives the sorted names of every kind of the registry, keyed by the kind's value (and raises `SERegistryDuplicateNameError` when two packages declare one name for one kind), `text()` renders it as one JSON line with sorted keys, and the static `main()` configures the logs on stderr, so that standard output holds the listing alone, and writes it. It imports no target: it only reads the entry points |
 
 **Why the scripts are loaded by path.** The folder is named `packaging`, which is also the name of a library on the
 Python package index. Nothing imports `packaging` as a package: the set-up and the entry scripts are run as files, so

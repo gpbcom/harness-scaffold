@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -28,6 +28,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🧾 Operations](#-operations)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🚀 Usage](#-usage)
@@ -41,8 +42,7 @@ repository whose host offers no feature the harness can use. It is the answer fo
 without GitHub, GitLab or Bitbucket, and for a repository that has no remote yet. The adapter is one of the Git host
 adapters of [`adapter/git/`](../README.md), and the engine loads it by its registered name, `plain`, from the
 `hscaffold.git_hosts` entry-point group. It sits in the layout of
-[the repository layout](../../../../../../docs/specs/03-technical/repository-layout.md): the `command` layer and the
-orchestrator call it through `GitHostAdapter`, and it calls the engine's `GitCommandFactory` to run Git.
+[the repository layout](../../../../../../docs/specs/03-technical/repository-layout.md): the engine calls it through `GitHostAdapter`, and it calls the engine's `GitCommandFactory` to run Git.
 
 | Delivers | Specification |
 | --- | --- |
@@ -105,14 +105,73 @@ flowchart LR
    and the remote, then raises `SEGitHostRefusedError`. It is that error which quotes the first line of Git's output,
    with the fix to try again. Only the name of the remote is logged, never its address.
 
+## 🧾 Operations
+
+`PlainGitAdapter` implements the 27 operations of [`GitHostAdapter.OPERATIONS`](../host.py) with `CAPABILITIES` empty:
+`describe` therefore lists no capability. Its only real calls are Git commands, run by
+[`PlainRepository`](repository/repository.py) in the working folder (`root`, the current folder by default), each
+limited to 120 seconds. It opens no network connection of its own, and has no credential, no paging and no retry: a
+Git command that cannot run or times out raises `SEGitHostUnreachableError`.
+
+Every "off" answer is a `Degradation` with `off=True`, built by `off`. Its reason reads "The hosting feature `<feature>`
+is off: the Git host is plain Git." The feature is the capability value of the operation (`accounts`, `automerge`,
+`branch-protection`, `check-status`, `issue-forms`, `labels`, `pipeline`, `pull-requests`, `workflows`), or for the
+operations no capability holds, `merge_pull_request` gives `pull-requests`, `check_access` gives `accounts`,
+`milestones` and `close_milestone` give `milestones`, `create_release` gives `releases`. The first time a feature is
+reported it is remembered in `reported_features`, and the next answers for it are logged at a lower level.
+
+| Operation | What it does | Real command | Returns | Raises or degrades |
+| --- | --- | --- | --- | --- |
+| `describe` | Names the adapter | none | `GitHostDescription`, no capability | nothing |
+| `check_access` | Would check a token | none | off (`accounts`) | always off |
+| `current_account` | Would read an account | none | off (`accounts`) | always off |
+| `find_account` | Would look an account up | none | off (`accounts`) | always off |
+| `push_branch` | Pushes a branch to the remote | `git remote`, `git check-ref-format refs/heads/<branch>`, `git push --set-upstream <remote> refs/heads/<branch>:refs/heads/<branch>`, `git rev-parse --verify --quiet refs/heads/<branch>^{commit}` | `GitBranch` with the commit | `SEGitHostReservedError` on a long-lived branch. A `Degradation` ("add a remote with `git remote add origin <address>`") when there is no remote. `SEGitHostRefusedError` with Git's first line when the name is invalid or Git refuses |
+| `list_branches` | Lists the branches | `git ls-remote --heads <remote>`, or `git for-each-ref refs/heads/` with no remote | `List[GitBranch]` sorted by name | When the remote cannot be listed, the local branches are given instead |
+| `delete_branch` | Deletes a remote branch | `git check-ref-format`, `git ls-remote --heads <remote>`, `git push <remote> --delete refs/heads/<branch>` | `None` | `SEGitHostReservedError` on a long-lived branch. A `Degradation` ("delete the local branch with `git branch -d <name>`") with no remote. `SEGitHostRefusedError` when the remote has no such branch or Git refuses |
+| `find_pull_request` | Would find a pull request | none | off (`pull-requests`) with the hand merge instructions | always off |
+| `open_pull_request` | Would open a pull request | none | off (`pull-requests`) with the instructions: a person runs `git switch <development>`, `git merge --no-ff <branch>`, `git push` | always off |
+| `get_pull_request` | Would read a pull request | none | off (`pull-requests`) | always off |
+| `list_pull_requests` | Would list pull requests | none | off (`pull-requests`) | always off |
+| `ensure_label` | Would create a label | none | off (`labels`) | always off |
+| `label_pull_request` | Would label a pull request | none | off (`labels`) | always off |
+| `enable_automerge` | Would turn automerge on | none | off (`automerge`) | always off |
+| `merge_pull_request` | Would merge a pull request | none | off (`pull-requests`) | always off, after the reserved check that refuses an agent |
+| `check_status` | Would read the checks | none | off (`check-status`) | always off |
+| `read_branch_protection` | Would read the protection | none | off (`branch-protection`) | always off |
+| `set_branch_protection` | Would write the protection | none | off (`branch-protection`) | always off, after the reserved check |
+| `approvals` | Would list approvals | none | off (`accounts`) | always off |
+| `milestones` | Would list milestones | none | off (`milestones`) | always off |
+| `close_milestone` | Would close a milestone | none | off (`milestones`) | always off |
+| `create_issue` | Would create an issue | none | off (`issue-forms`) | always off |
+| `issue_form_files` | Would list the issue forms | none | off (`issue-forms`) | always off |
+| `pipeline_files` | Would list the pipeline files | none | off (`pipeline`) | always off |
+| `start_workflow` | Would start a workflow | none | off (`workflows`) | always off, after the reserved check |
+| `follow_run` | Would read a run | none | off (`workflows`) | always off |
+| `create_release` | Would create a release | none | off (`releases`) | always off, after the reserved check |
+
+The adapter has five public methods of its own beyond the interface:
+
+| Method | What it does |
+| --- | --- |
+| `feature` | Gives the hosting feature an operation belongs to, as above |
+| `off` | Builds the `Degradation` of an operation, with `instead` or the default "Do it by hand: plain Git has no hosting features." |
+| `merge_instructions` | Gives the sentence that tells a person to merge a branch into the development branch by hand |
+| `base_branch` | Gives the development branch, else the main branch, whichever exists locally or on the remote. `SEGitHostNotFoundError` when neither does |
+| `is_merged` | Tells whether a branch is merged into a base (the base branch by default): `git merge-base --is-ancestor <branch> <base>`, each name resolved locally, then as `<remote>/<name>`. `SEGitHostNotFoundError` when a name is found in neither place or Git cannot compare them |
+
+`PlainRepository` has `remote` (`origin` when it exists, else the first remote by name, else none; `SEGitHostNotFoundError`
+when the folder is not a Git repository), `has_ref`, `commit_of` (`SEGitHostNotFoundError` when the reference is missing),
+`branches`, `push`, `delete` and `is_ancestor`, as used above.
+
 ## 🕸️ Code graph
 
 ![graphify graph of src/hscaffold/extension/adapter/git/plain](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `PlainGitAdapter` (38 edges) and
-`PlainRepository` (15 edges).
+dashed edge a link graphify inferred rather than read. Its labelled nodes include `PlainGitAdapter` and
+`PlainRepository`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/git/plain

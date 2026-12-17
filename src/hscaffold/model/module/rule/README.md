@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -152,6 +152,8 @@ The fields, their values and their rules:
 | `RuleFinding` | `rule_id`, `subject`, `file` | Non-empty strings, paths with forward slashes | `None` |
 | `RuleFinding` | `line` | An integer from 1 | `None` |
 | `RuleReport` | `entries`, `findings`, `questions`, `definitions` | Lists | empty lists |
+| `RuleReport` | `registry_path` | A non-empty path of the registry that was read, stripped. The default `""` is itself refused, because the default is validated | none in practice, required |
+| `RuleReport` | `registry` | An `EnforcementRegistry`, `None` giving an empty one | empty registry |
 | `RuleReport` | `page_count` | An integer from 0 | `0` |
 | `RuleReport` | `statement_lines_max` | An integer from 1 | `3` |
 | `GapChange` | `fix_paths`, `test_paths`, `rule_ids`, `tests_passing_without_fix` | Lists of non-empty values | empty lists |
@@ -355,49 +357,91 @@ The mechanism, in the order it runs:
    slashes. A `command` and a `pattern` enforcer need no path: `EnforcerKind.needs_path` is false for them. `EnforcerKind.is_reading`
    tells the two readings, `agent` and `review`, from the enforcers that run by themselves ([`enforcer/enforcer.py`](enforcer/enforcer.py),
    [`enums.py`](enums.py)).
-4a. **A command enforcer says what to run.** `EnforcerCommand.line` is split with POSIX rules, so it is checked to split
-    and to be one line, and `{file}` stands for the file it runs on. `output` tells how the tool reports its findings:
+5. **A command enforcer says what to run.** `EnforcerCommand.line` is split with POSIX rules, so it is checked to split
+   and to be one line, and `{file}` stands for the file it runs on. `output` tells how the tool reports its findings:
     an `exit-code` alone, a `json` document whose entries name the files by `file-key`, a `line` per finding read by
     `file-pattern`, or a `sarif` document. `EnforcerPattern` compiles its `expression` and holds whether the pattern must
     be `forbidden` or `required`, and whether it is searched in the `text` or in the `path`. `EnforcerOutcome` is what
     one enforcer gave on one file: whether it `failed`, and the files it named, with forward slashes and no duplicate
     ([`enforcer/command/command.py`](enforcer/command/command.py), [`enforcer/pattern/pattern.py`](enforcer/pattern/pattern.py),
-    [`enforcer/outcome/outcome.py`](enforcer/outcome/outcome.py)).
-4b. **A rule file is checked for its shape.** `RuleDefinition` reads the rule file of the new format, beside the page. Its
+    [`enforcer/outcome/outcome.py`](enforcer/outcome/outcome.py)). A `line` output needs a `file-pattern` with a named
+    group `file`, and a `json` output needs a `file-key`, or the model refuses the command. `EnforcerCommand.arguments(file)`
+    splits the line and puts the file in each `{file}`. `EnforcerPattern.flags(path, text)` searches the text or the
+    path with `re.MULTILINE`, and is true for a match when the pattern is `forbidden`, and for no match when it is
+    `required`. `EnforcerOutcome.names(relative)` tells whether a file is one the enforcer named. `Enforcer.provable`
+    is true for a `pattern`, for a `command`, and for a `test` that has a command, and false for every other kind: only
+    those are run on the examples. An enforcer refuses a command on a kind other than `command` and `test`, and a
+    pattern on a kind other than `pattern`.
+6. **A rule file is checked for its shape.** `RuleDefinition` reads the rule file of the new format, beside the page. Its
     `id` matches `RuleEntry.ID_PATTERN`, and its `scope` is a `RuleScope`, whose globs may not be absolute, have a drive
     letter, a backslash or a `..` segment. `RuleExamples` gives a broken and a clean path, which must differ and be
     relative. `RuleSeverity` is `error` by default. `provable_enforcers` returns the enforcers that can be run on the
     examples, in order ([`definition/definition.py`](definition/definition.py), [`scope/scope.py`](scope/scope.py),
     [`example/example.py`](example/example.py)).
-5. **The registry is a copy, never edited in place.** `EnforcementRegistry.rule_ids` sorts the ids by prefix, then by
+7. **The registry is a copy, never edited in place.** `EnforcementRegistry.rule_ids` sorts the ids by prefix, then by
    number, so `RULE-2` comes before `RULE-10`. `with_enforcer` and `without_path` return a new registry, and
-   the one passed in does not change ([`extension/registry/registry.py`](registry/registry.py)).
-6. **The report collects what the check found.** `RuleReport` holds the entries, the page count, the registry, the
-   statement limit and the findings, in the order they were found. `is_clean` tells whether there is no finding, and
+   the one passed in does not change ([`registry/registry.py`](registry/registry.py)).
+8. **The report collects what the check found.** `RuleReport` holds the entries, the page count, the registry, the
+   statement limit and the findings, in the order they were found. `passed` tells whether there is no finding, and
    `findings_of` returns those of one rule ([`report/report.py`](report/report.py)).
-7. **A finding names its kind.** `FindingKind` lists the eighteen gaps the check reports, such as `page-missing`,
+9. **A finding names its kind.** `FindingKind` lists the eighteen gaps the check reports, such as `page-missing`,
    `unenforced`, `reading-only`, `broken-example-passes` or `examples-missing`. `examples-missing` is the one question:
    `is_question` is true for it alone, and a question is kept apart from the findings in `RuleReport.questions`, so it
    never fails the check. Its `words` property gives the kind as words for a report
    ([`finding/finding.py`](finding/finding.py)).
-7a. **The report keeps the rule files it read.** `RuleReport.definitions` holds each `RuleDefinition` read, and
+10. **The report keeps the rule files it read.** `RuleReport.definitions` holds each `RuleDefinition` read, and
     `definition_of` returns the one of a rule, or `None` when it has none. `questions_of` and `findings_of` return the
     questions and the findings of one rule ([`report/report.py`](report/report.py)).
-8. **A gap change is checked for its shape.** `GapChange` takes four lists, and each list defaults to empty when it is
+11. **A gap change is checked for its shape.** `GapChange` takes four lists, and each list defaults to empty when it is
    `None` ([`gap/change.py`](gap/change.py)).
-9. **A rendering is checked for its file and its limit.** `RuleRendering` refuses a tool that is empty, a path that is
+12. **A rendering is checked for its file and its limit.** `RuleRendering` refuses a tool that is empty, a path that is
    absolute, holds a backslash or a `..` segment or starts with a drive letter, a text that is no string, a `cut` that is
    no list of keys, and a `bytes_max` that is a boolean or below 1. It is frozen, so the text the layout built is the
    text the render returns ([`rendering/rendering.py`](rendering/rendering.py)).
-10. **A hook event and its decision are checked for their shape.** `HookEvent` turns its `name` into a `HookName` and
+13. **A hook event and its decision are checked for their shape.** `HookEvent` turns its `name` into a `HookName` and
     refuses an empty tool or working folder, and `HookDecision` turns its `verdict` into a `HookVerdict`, which defaults
     to `allow`. The models decide nothing about a missing tool: the hook that runs it does, as
     [BR-F7-03](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)
     says ([`hook/event/event.py`](hook/event/event.py), [`hook/decision/decision.py`](hook/decision/decision.py)).
-11. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
+14. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
    ([D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
    only `hscaffold.model` and `hscaffold.core.exception`, and no `@classmethod` is written: validators take `cls` as the
    first argument of `field_validator`, which the project's ruff configuration allows.
+
+### The exceptions
+
+Each model has one file of exceptions, in the `exception/` folder beside it. Its first class is the base, `SEInvalid<Model>Exception`, which derives from `SEInvalidModelException`. Each other class is raised by the validator of one field and is named `SE<Model>Invalid<Field>`, but for the cross-field refusals listed below the table. A refusal carries two sentences: `Invalid <field>: <value>.` and what the value must be.
+
+| Model | Base and field exceptions |
+| --- | --- |
+| `EnforcementRegistry` | [`SEInvalidEnforcementRegistryException`](registry/exception/enforcement_registry_exceptions.py) and `SEEnforcementRegistryInvalidRules` |
+| `Enforcer` | [`SEInvalidEnforcerException`](enforcer/exception/enforcer_exceptions.py) and `SEEnforcerInvalidCommand`, `SEEnforcerInvalidKind`, `SEEnforcerInvalidPath`, `SEEnforcerInvalidPattern`, `SEEnforcerInvalidWhat`, `SEEnforcerMisplacedField`, `SEEnforcerNoCommand`, `SEEnforcerNoPath`, `SEEnforcerNoPattern` |
+| `EnforcerCommand` | [`SEInvalidEnforcerCommandException`](enforcer/command/exception/enforcer_command_exceptions.py) and `SEEnforcerCommandInvalidFileKey`, `SEEnforcerCommandInvalidFilePattern`, `SEEnforcerCommandInvalidLine`, `SEEnforcerCommandInvalidOutput`, `SEEnforcerCommandNoFileKey`, `SEEnforcerCommandNoFilePattern` |
+| `EnforcerOutcome` | [`SEInvalidEnforcerOutcomeException`](enforcer/outcome/exception/enforcer_outcome_exceptions.py) and `SEEnforcerOutcomeInvalidFailed`, `SEEnforcerOutcomeInvalidFiles` |
+| `EnforcerPattern` | [`SEInvalidEnforcerPatternException`](enforcer/pattern/exception/enforcer_pattern_exceptions.py) and `SEEnforcerPatternInvalidExpression`, `SEEnforcerPatternInvalidPresence`, `SEEnforcerPatternInvalidTarget` |
+| `GapChange` | [`SEInvalidGapChangeException`](gap/exception/gap_change_exceptions.py) and `SEGapChangeInvalidFixPaths`, `SEGapChangeInvalidRuleIds`, `SEGapChangeInvalidTestPaths`, `SEGapChangeInvalidTestsPassingWithoutFix` |
+| `HookDecision` | [`SEInvalidHookDecisionException`](hook/decision/exception/hook_decision_exceptions.py) and `SEHookDecisionInvalidMessages`, `SEHookDecisionInvalidVerdict` |
+| `HookEvent` | [`SEInvalidHookEventException`](hook/event/exception/hook_event_exceptions.py) and `SEHookEventInvalidAgentId`, `SEHookEventInvalidCwd`, `SEHookEventInvalidName`, `SEHookEventInvalidPaths`, `SEHookEventInvalidTool` |
+| `RuleDefinition` | [`SEInvalidRuleDefinitionException`](definition/exception/rule_definition_exceptions.py) and `SERuleDefinitionInvalidEnforcers`, `SERuleDefinitionInvalidExamples`, `SERuleDefinitionInvalidId`, `SERuleDefinitionInvalidScope`, `SERuleDefinitionInvalidSeverity` |
+| `RuleEntry` | [`SEInvalidRuleEntryException`](entry/exception/rule_entry_exceptions.py) and `SERuleEntryInvalidId`, `SERuleEntryInvalidLine`, `SERuleEntryInvalidRetired`, `SERuleEntryInvalidStatement`, `SERuleEntryInvalidTitle` |
+| `RuleExamples` | [`SEInvalidRuleExamplesException`](example/exception/rule_examples_exceptions.py) and `SERuleExamplesInvalidBroken`, `SERuleExamplesInvalidClean`, `SERuleExamplesSamePath` |
+| `RuleFinding` | [`SEInvalidRuleFindingException`](finding/exception/rule_finding_exceptions.py) and `SERuleFindingInvalidFile`, `SERuleFindingInvalidKind`, `SERuleFindingInvalidLine`, `SERuleFindingInvalidRuleId`, `SERuleFindingInvalidSubject` |
+| `RulePage` | [`SEInvalidRulePageException`](page/exception/rule_page_exceptions.py) and `SERulePageInvalidCheck`, `SERulePageInvalidId`, `SERulePageInvalidRule`, `SERulePageInvalidTitle`, `SERulePageInvalidWhy` |
+| `RuleRendering` | [`SEInvalidRuleRenderingException`](rendering/exception/rule_rendering_exceptions.py) and `SERuleRenderingInvalidBytesMax`, `SERuleRenderingInvalidCut`, `SERuleRenderingInvalidPath`, `SERuleRenderingInvalidText`, `SERuleRenderingInvalidTool` |
+| `RuleReport` | [`SEInvalidRuleReportException`](report/exception/rule_report_exceptions.py) and `SERuleReportInvalidDefinitions`, `SERuleReportInvalidEntries`, `SERuleReportInvalidFindings`, `SERuleReportInvalidPageCount`, `SERuleReportInvalidQuestions`, `SERuleReportInvalidRegistry`, `SERuleReportInvalidRegistryPath`, `SERuleReportInvalidStatementLinesMax` |
+| `RuleScope` | [`SEInvalidRuleScopeException`](scope/exception/rule_scope_exceptions.py) and `SERuleScopeInvalidLanguages`, `SERuleScopeInvalidPaths` |
+
+The cross-field refusals are these:
+
+| Exception | Raised when |
+| --- | --- |
+| `SEEnforcerMisplacedField` | a `command` or a `pattern` sits on a kind that does not take it |
+| `SEEnforcerNoCommand` | a `command` enforcer has no `command` |
+| `SEEnforcerNoPath` | a kind that needs a `path` has none |
+| `SEEnforcerNoPattern` | a `pattern` enforcer has no `pattern` |
+| `SEEnforcerCommandNoFileKey` | the `json` output has no `file_key` |
+| `SEEnforcerCommandNoFilePattern` | the `line` output has no `file_pattern` |
+| `SERuleExamplesSamePath` | `broken` and `clean` are the same path |
 
 ## 🕸️ Code graph
 

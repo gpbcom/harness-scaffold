@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Bitbucket Cloud REST 2.0" src="https://img.shields.io/badge/Bitbucket-REST%202.0-0052CC?logo=bitbucket&logoColor=white">
   <img alt="Standard library HTTP" src="https://img.shields.io/badge/HTTP-standard%20library-555555">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -28,6 +28,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🧾 Operations](#-operations)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🔧 Configuration](#-configuration)
@@ -126,13 +127,62 @@ Two more degrade without a failure of the call: `read_branch_protection`, when t
 restrictions (a person reads them in the repository settings), and `set_branch_protection`, when signed commits are
 asked for, since Bitbucket Cloud has no signed-commit restriction (the other restrictions are set).
 
+## 🧾 Operations
+
+`BitbucketAdapter` implements the 27 operations of [`GitHostAdapter.OPERATIONS`](../host.py). It declares four
+capabilities (`ACCOUNTS`, `BRANCH_PROTECTION`, `CHECK_STATUS`, `PULL_REQUESTS`). A Bitbucket pull request has no label, so
+`PullRequest.labels` is always empty. Every path below is under `/repositories/<workspace>/<slug>` (written `{repo}`),
+taken from `git.repository`, and an address that is not `<workspace>/<slug>` raises `SEGitHostNotFoundError` before any
+call. The answering work is in [`BitbucketReader`](reader/reader.py), which the adapter wraps.
+
+The operations Bitbucket does, in the order of the interface:
+
+| Operation | What it does | Real call | Returns | Raises or degrades |
+| --- | --- | --- | --- | --- |
+| `describe` | Names the adapter and its four capabilities | none | `GitHostDescription` | nothing |
+| `check_access` | Reads the account behind the token and its scopes | `GET /user`, scopes from the `X-OAuth-Scopes` header | `GitAccess`, needed scopes `account`, `pullrequest:write`, `repository:admin`, `repository:write` | `SEGitHostUnauthorizedError` on a `401` or a `403`, or with no token |
+| `current_account` | Reads the account behind the token | `GET /user` | `GitAccount` (login is the `nickname`, kind `person` for a `user`, else `automation`) | as above |
+| `find_account` | Looks a user up | `GET /users/<handle>` | `GitAccount`, or `None` on a `404` | nothing special |
+| `list_branches` | Lists the branches | `GET {repo}/refs/branches`, paged | `List[GitBranch]` with the commit hash of each target | nothing special |
+| `delete_branch` | Deletes a remote branch | `DELETE {repo}/refs/branches/<name>` | `None` | `SEGitHostReservedError` on a long-lived branch |
+| `find_pull_request` | Finds the open pull request of a branch | `GET {repo}/pullrequests?q=source.branch.name="<branch>" AND state="OPEN"` | `PullRequest` or `None` | nothing special |
+| `open_pull_request` | Opens a pull request once per branch | `find_pull_request`, then `POST {repo}/pullrequests` with `title`, `description`, `source.branch.name`, `destination.branch.name`, `draft` | `PullRequest`, the open one when it exists | nothing special |
+| `get_pull_request` | Reads one pull request, its approvals and its checks | `GET {repo}/pullrequests/{id}`, then `GET {repo}/pullrequests/{id}/statuses`, paged | `PullRequest`. The approvals are the participants whose `approved` is true | nothing special |
+| `list_pull_requests` | Lists the pull requests of one state | `GET {repo}/pullrequests?state=OPEN`, `MERGED` or `DECLINED`, paged | `List[PullRequest]`. `DECLINED` and `SUPERSEDED` read as closed | nothing special |
+| `merge_pull_request` | Merges a pull request | `POST {repo}/pullrequests/{id}/merge` | `PullRequest` from the answer | `SEGitHostReservedError` to an agent |
+| `check_status` | Lists the build statuses of a ref | A branch name is resolved with `GET {repo}/refs/branches/<ref>`; then `GET {repo}/commit/<hash>/statuses`, paged | `List[CheckRun]` sorted by name, the most recent status of each `key`. `SUCCESSFUL` is success, `FAILED` and `STOPPED` are failure, and anything else is pending | nothing special |
+| `read_branch_protection` | Reads the restrictions of a branch | `GET {repo}/branch-restrictions?pattern=<branch>`, paged | `BranchProtection`: the highest `require_approvals_to_merge` value, force push refused when a `force` restriction exists, every other kind listed in the notes | A `Degradation` ("a person reads the restrictions in the repository settings") when the token may not read them |
+| `set_branch_protection` | Writes the restrictions of a branch | `GET {repo}/branch-restrictions?pattern=<branch>`, then `PUT .../<id>` when a restriction of that kind exists, else `POST`, with `branch_match_kind` `glob`. Kinds: `require_approvals_to_merge` when approvals are asked, `require_passing_builds_to_merge` (its value is the number of required checks) when checks are asked, and `force` when force push is refused | `None` | `SEGitHostReservedError` to an agent. A `Degradation` when signed commits are asked, after the other restrictions are written |
+| `approvals` | Lists the approvals of a pull request | `GET {repo}/pullrequests/{id}` | `List[Approval]` from the participants who approved | nothing special |
+
+The 12 operations of the table "Operations Bitbucket cannot do", above, make no call and always return a `Degradation`:
+`push_branch` (after the long-lived branch check, which still raises first), `ensure_label`, `label_pull_request`,
+`enable_automerge`, `milestones`, `close_milestone`, `create_issue`, `issue_form_files`, `pipeline_files`,
+`start_workflow`, `follow_run` and `create_release`. `start_workflow` and `create_release` still refuse an agent first.
+
+`BitbucketApi` adds `repository_path` (the `{repo}` prefix with a suffix) and `pages` (the paged read).
+`BitbucketReader` has `me`, `look_up`, `access`, `branches`, `remove_branch`, `find_open_pull_request`,
+`open_pull_request`, `read_pull_request`, `pull_requests_in_state`, `approvals_of`, `merge_pull_request`,
+`checks_of_ref`, `checks_of_pull_request`, `read_protection` and `write_protection`, one for each call of the table.
+
+### Credentials, limits, paging and retries
+
+| Topic | What the code does |
+| --- | --- |
+| Credential | A bearer token, `Authorization: Bearer <token>`, from `HSCAFFOLD_BITBUCKET_TOKEN`, then the keyring. None found raises `SEGitHostUnauthorizedError` |
+| Address | `https://api.bitbucket.org/2.0`, or `git.site` when it is set |
+| Timeout | 30 seconds a request |
+| Paging | Each page is an object with `values` and a `next` address, followed until `next` is missing. A `next` outside the API address raises `SEGitHostRefusedError` |
+| Rate limit | A `429` is retried at most 2 times, waiting `Retry-After` or 1 second, never more than 60 seconds. Still limited: `SEGitHostRateLimitedError` |
+| Errors | `401` and `403` are `SEGitHostUnauthorizedError`, `404` is `SEGitHostNotFoundError`, `5xx` and an unreachable host are `SEGitHostUnreachableError`, any other status is `SEGitHostRefusedError` with the `error.message` Bitbucket sends |
+
 ## 🕸️ Code graph
 
 ![graphify graph of bitbucket](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `BitbucketAdapter`,
+dashed edge a link graphify inferred rather than read. Its labelled nodes include `BitbucketAdapter`,
 `BitbucketReader` and `BitbucketApi`.
 
 ```bash
@@ -155,7 +205,7 @@ src/hscaffold/extension/adapter/git/bitbucket/
 ## 🔧 Configuration
 
 The adapter reads the `git` section of the harness configuration: `git.host` set to `bitbucket`, `git.site`, and
-`git.repository` as `<workspace>/<slug>`. The rows are in [`model/config/`](../../../../model/core/config/README.md).
+`git.repository` as `<workspace>/<slug>`. The rows are in [`model/core/config/`](../../../../model/core/config/README.md).
 
 The token is not in the configuration. It comes from one of two places, in this order:
 
@@ -171,7 +221,7 @@ token holds next to the ones it needs, through `check_access`.
 ## 🚀 Usage
 
 The engine builds the adapter from the `git.host` value `bitbucket`, through
-[`host_resolver.py`](../../lookup/lookup.py). To check the token and its scopes, a person runs the access check the
+`AdapterLookup` ([`lookup.py`](../../lookup/lookup.py)). To check the token and its scopes, a person runs the access check the
 engine runs, which calls `BitbucketAdapter.check_access()`. Before that, store the token with
 `hscaffold credentials set bitbucket`, or set `HSCAFFOLD_BITBUCKET_TOKEN`.
 
@@ -200,4 +250,4 @@ The suite runs on Windows, macOS and Linux, and its failure tests check that a b
 - [The GitHub adapter, the first Git host](../github/README.md)
 - [The contract suite](../../../../../../tests/contract/README.md)
 
-<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of SimpleERP's ticket harness · AGPL-3.0</sub></p>
+<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of SimpleERP's ticket harness · Apache-2.0</sub></p>

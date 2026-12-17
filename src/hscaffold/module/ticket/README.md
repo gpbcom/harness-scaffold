@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -96,14 +96,17 @@ flowchart TD
         O3 -- yes --> O9[Print the path and the next command]
         O3 -- no --> O4[Find the cited items in docs/specs]
         O4 --> O5[Ask the ticket-writer for a draft]
-        O5 --> O6[Render TICKET.md from the template]
+        O5 --> O11{Items found or a section link in the draft?}
+        O11 -- no, with specs on --> O12[Refuse: nothing settles the ticket]
+        O11 -- yes --> O6
+        O6[Render TICKET.md from the template]
         O6 --> O7{Check of the page}
         O7 -- fails --> O8[TICKET.md.rejected, then stop]
         O7 -- passes --> O10[Write TICKET.md and PROGRESS.md]
         O10 --> O9
     end
     subgraph Plan["hscaffold ticket plan (TicketPlanning)"]
-        P1[Check the ID, harness.yaml and TICKET.md] --> P2{PLAN.md already there?}
+        P0[Check the ID and harness.yaml, read the roadmap row] --> P1[Open the ticket when TICKET.md is missing, then check TICKET.md] --> P2{PLAN.md already there?}
         P2 -- approved --> P8[Refuse: approved plans are never replaced]
         P2 -- awaiting --> P9[Show the plan view]
         P2 -- no --> P3[Write the planner facts]
@@ -113,23 +116,33 @@ flowchart TD
         P6 --> P9
     end
     subgraph Gate["approval gate (PlanApprovalGate)"]
-        G1{PLAN.md approved?} -- no --> G2[Refuse: not approved]
+        G0{PLAN.md exists?} -- no --> G6[Refuse: no plan]
+        G0 -- yes --> G1{PLAN.md approved?}
+        G1 -- no --> G2[Refuse: not approved]
         G1 -- yes --> G3{Plan current?}
         G3 -- no --> G4[Void the approval, refuse: stale]
-        G3 -- yes --> G5[Record the approval once, then answer says nothing is built]
+        G3 -- yes --> G7{Recorded approval matches the graph fingerprint?}
+        G7 -- no --> G4
+        G7 -- yes --> G5[Record the approval once, then answer says nothing is built and exits 1]
     end
 ```
 
 ### Opening a ticket
 
 1. **The ID and the configuration.** [`TicketFlow`](flow.py) checks that the ID is `T<phase>.<nn>` and loads
-   [`harness.yaml`](../../core/config/file.py). A module switched off is refused.
-2. **The roadmap row.** [`Roadmap`](opening/roadmap/roadmap.py) reads the phase pages, their tables and the ticket graph,
-   and returns the row of the ticket with its prerequisites.
+   `harness.yaml`, read by [`HarnessConfigFile`](../../core/config/file.py). A module switched off is refused.
+2. **The roadmap row.** [`Roadmap`](opening/roadmap/roadmap.py) reads every page of `docs/specs/00-vision/roadmap/phases/`.
+   A ticket row is a four-cell table line whose first cell is `T<phase>.<nn> <title>`, under a sprint heading of the
+   form `### <a id="sN"></a>SN`; the other cells are `delivers`, `where` and `done_when`, with links reduced to their
+   labels. The epic comes from the six-cell epic table of the page, whose tickets cell may hold IDs and ranges such as
+   `T5.01 to T5.04`. The prerequisites come from `gantt/ticket-graph.json`, key `tickets`, then the ticket, then `deps`,
+   and a ticket the graph lacks refuses the read. A row is returned as a `RoadmapTicketRow`.
 3. **A page already sound.** If `TICKET.md` exists and passes [`TicketCheck`](opening/check/check.py), the command only
    prints its path.
 4. **The cited items.** `TicketCheck` also reads the specification tree once and maps each ID to
-   its page. The IDs of the row's `delivers` and `done_when` must each have a page.
+   its page. The IDs of the row's `delivers` and `done_when` must each have a page, or the run stops with
+   `SETicketItemUnknown`. This step, and the demand for a linked specification section, are skipped when `modules.specs` is
+   off.
 5. **The ticket-writer.** [`TicketAgent`](agent/agent.py) fills the prompt
    ([`ticket-writer.md`](opening/template/ticket-writer.md)) and runs the agent. The answer becomes a `TicketDraft`, with
    its criteria written as bullets.
@@ -146,9 +159,13 @@ flowchart TD
 1. **The page.** A ticket with no `TICKET.md` is opened first. The page is checked again, so a planner never sees a page
    that fails.
 2. **A plan already there.** An approved `PLAN.md` is refused. An awaiting one is only shown.
-3. **The facts.** [`PlannerFacts`](plan/fact/fact.py) writes the facts file the planner reads: the open tickets, the
-   files that several open tickets hold, the folders of the row's `where`, the interfaces that a plan pins, and the
-   prerequisites.
+3. **The facts.** [`PlannerFacts`](plan/fact/fact.py) writes `tests-evidences/planner-facts.md` in the ticket's folder,
+   the file the planner reads, with four sections. **Open tickets**: every other ticket folder with a readable
+   `PLAN.md` whose push line is not approved, with the files its tasks own. **Shared files**: the files that two of
+   those tickets hold. **Folders**: each path between backticks in the row's `where`, with its count of files when it is
+   a folder that exists, or `new` when it ends with `/` and does not exist. **Prerequisites**: each prerequisite of the
+   row, with the interfaces its plan pins, each in a tilde-fenced block, or `plan not known` when it has no readable plan.
+   An empty section says `None.`.
 4. **The planner.** `TicketPlanning._plan` fills [`planner.md`](plan/template/planner.md) and asks the agent of the
    kind `PLANNER`. An answer is validated as a `PlanAnswer`, then arranged. A refused answer is sent back once, with its
    reason in the `problem` placeholder. A second refusal raises `SETicketPlanInvalid`.
@@ -239,6 +256,40 @@ The person approves a plan by writing `**Plan:** 🟢 Approved` on the first lin
 | `Roadmap` | the phase pages of `docs/specs/00-vision/roadmap/phases/` and the ticket graph, read only |
 | `TicketCheck` | the pages of `docs/specs/`, read only |
 
+### Public methods
+
+| Class | Method | What it does |
+| --- | --- | --- |
+| `TicketFlow` | `ticket_id(text)` | Strips the text and checks it is `T<phase>.<nn>` |
+| | `folder(id)`, `relative(path)` | Give `<root>/docs/tickets/<ID>` and a path below the root written with `/` |
+| | `harness()` | Loads `harness.yaml`, and refuses a project whose `modules.tickets` is false |
+| `TicketAgent` | `adapter_for(config)` | Gives the adapter injected, else the one of the first tool of `ai-tools`, or raises `SETicketToolMissing` |
+| | `ask(config, kind, id, template, values)` | Fills the template, runs one agent of that kind through `AgentRunFactory`, limited to the read-only tools of `AgentRunRequestBuilder`, and returns its structured answer. A run may last `TIMEOUT_S`, 1800 seconds. A run that does not end `done`, or has no result, raises `SETicketAgentAnswerInvalid` |
+| `TicketOpening` | `open_ticket(id)` | Is `ticket open`: writes `TICKET.md` and `PROGRESS.md`, and returns `SUCCESS` |
+| | `render(row, roadmap_link, items, draft)` | Writes the page, its sections in order |
+| | `prompt_path()` | Gives the prompt of the ticket-writer |
+| `Roadmap` | `ids()` | Lists, sorted, the IDs that have a row in a phase page |
+| | `find(id)` | Reads one row with its prerequisites from the ticket graph, or raises `SETicketUnknown`, which suggests at most `NEAREST_MAX` (3) nearest IDs |
+| `TicketCheck` | `problems(text, folder, specs)` | Gives one sentence per problem: a missing section heading, a relative link that leads to no file (links starting `http://`, `https://`, `mailto:` or `#` are left alone). With `specs` on, also a cited item with no page, and the absence of any link to a specification page outside the roadmap |
+| | `cited(text)`, `page(item)`, `missing(items)` | Find the item IDs a text cites (`UC`, `FL`, `BR`, `E`, `S`, `REQ`, `I`, `NFR`, `D` and `Q` IDs, a range `X to Y` expanded), the page of an ID, and the IDs with no page. A page is found by the ID that starts its file name, `_templates` left out. An `NFR-` ID is found in the text of the pages of `05-non-functional/` |
+| `PlanArrangement` | `waves(tasks)` | Splits the tasks into waves |
+| | `arrange(tasks)` | Makes a task that shares a file with an earlier task of its wave depend on it, and returns the tasks and one sentence per move |
+| `TicketPlanning` | `plan(id)` | Is `ticket plan`: writes `PLAN.md` awaiting approval and prints its view |
+| `TicketPlanFile` | `exists()`, `write(title, tasks)` | Tell whether `PLAN.md` exists, and write it awaiting approval once the graph is accepted |
+| | `tasks()`, `waves()` | Read the tasks from the single json block, and split them into waves |
+| | `approved()`, `push()` | Say whether the status line is exactly the approved one, and read the push line (`-` when none) |
+| | `current()`, `digest()` | Say whether the view and the fingerprint are those of the json block now, and fingerprint the graph with SHA-256 over canonical json |
+| | `void()` | Writes the awaiting status in place of the approved one and changes nothing else |
+| | `render(waves)`, `show(...)` | Render the view, and print it as S-F5-02 draws it |
+| `PlannerFacts` | `held(id)` | Gives the files each other open ticket lists: a ticket folder with a readable plan whose push line is not approved |
+| | `holders(id, files)` | Names each other open ticket that holds one of the files, as `T1.02 (<file>, <file>)` |
+| | `write(row)` | Writes the facts file of the planner and returns its path |
+| `TicketProgressFile` | `create()` | Writes the header line, unless the file exists |
+| | `assumptions()`, `add_assumptions(list)` | Read the assumptions, and add each as one bullet, none twice |
+| | `events()`, `add_event(text, moment)` | Read the events oldest first, and add one stamped with its UTC time |
+| `PlanApprovalGate` | `check(id)` | Passes an approved and current plan and records its approval once, or refuses it |
+| | `answer(id)` | Runs `check`, then says that running a plan is not built yet and returns `FAILURE` |
+
 ### Exceptions and exit codes
 
 Every exception of the module derives from `SETicketError`, which holds the exit code of the error.
@@ -255,13 +306,14 @@ Every exception of the module derives from `SETicketError`, which holds the exit
 | `SETicketUnspecified` | failure | Nothing in the specifications settles the ticket |
 | `SETicketAgentAnswerInvalid` | failure | The ticket-writer's draft is refused |
 | `SETicketCheckFailed` | failure | `TICKET.md` fails its check |
-| `SETemplateVariableMissing` | failure | A template placeholder has no value, refused by the template renderer |
 | `SETicketPlanInvalid` | failure | The planner's last answer is refused |
 | `SETicketPlanMissing` | failure | The ticket has no plan |
 | `SETicketPlanNotApproved` | failure | The person has not approved the plan |
 | `SETicketPlanStale` | failure | The plan changed after its view, so its approval is void |
 | `SETicketPlanApproved` | failure | An approved plan would be replaced |
 | `SETicketPlanUnreadable` | failure | `PLAN.md` cannot be read |
+
+`SETemplateVariableMissing` is not in this family. It is defined in [`template_errors.py`](../../engine/managed/exception/template_errors.py) and raised by `TemplateRenderer.fill` ([`template.py`](../../engine/managed/file/template/template.py)) when a `{{name}}` placeholder has no value. The module meets it through `TicketAgent.ask` and `TicketOpening.render`, which call `fill`.
 
 The exit codes are `ExitCode.USAGE` for a call that cannot be made as written, and `ExitCode.FAILURE` for a call whose
 work did not pass. A success returns `ExitCode.SUCCESS`. `PlanApprovalGate.answer` returns `ExitCode.FAILURE`, as

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -97,9 +97,16 @@ classDiagram
 2. **The exit code.** Each root sets its `EXIT_CODE` from [`enums.py`](enums.py): `SEError` ends with `ExitCode.FAILURE`
    (`1`), and `SEInvalidModelException` with `ExitCode.USAGE` (`2`). `SEException` alone defaults to `FAILURE`. The
    interrupt is not an exception: the command line returns `ExitCode.CANCELLED` (`130`) directly when Ctrl+C is pressed.
-3. **The families.** A family of errors, `SE<Domain>Error`, derives from `SEError`, and an invalid model,
+3. **The message.** `SEException.__init__(cause, action)` strips both sentences. The `message` property, which is also
+   `str(error)`, is the cause, a line break and the action. `cause` and `action` stay readable attributes, which is how
+   `ErrorReport` writes them one per line, and `exit_code` is the `EXIT_CODE` of the class of the exception.
+4. **The exit codes.** `ExitCode` is an `IntEnum`, sorted by name: `CANCELLED` (130, the person pressed Ctrl+C and
+   nothing was written), `FAILURE` (1, the work failed or a check found a problem), `SUCCESS` (0) and `USAGE` (2, an
+   invalid configuration, option or folder). A subclass may override `EXIT_CODE`: for example `SETerminalNonInteractiveError`
+   and `SEHarnessFileKeyInvalid` end with `USAGE` though they derive from `SEError`.
+5. **The families.** A family of errors, `SE<Domain>Error`, derives from `SEError`, and an invalid model,
    `SEInvalid<Model>Exception`, from `SEInvalidModelException`. Each one lives in a grouped file, as below.
-4. **The export.** [`__init__.py`](__init__.py) re-exports the three roots, so callers import from the package.
+6. **The export.** [`__init__.py`](__init__.py) re-exports the three roots, so callers import from the package.
 
 ### Adding a family
 

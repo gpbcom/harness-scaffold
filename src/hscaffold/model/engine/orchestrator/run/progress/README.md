@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -16,9 +16,10 @@
 </p>
 
 > [!NOTE]
-> **Status:** T5.05 writes the four models of the progress report, with their enums and their exceptions. The report
-> is meant to be filled from the run journal and from the machine by the orchestrator, which reads them through these
-> models. No source backed by the journal exists yet: the plan leaves it to the run of a ticket (T5.07). The screen that shows it is [S-F5-01](../../../../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md),
+> **Status:** T5.05 writes the four models of the progress report, with their enums and their exceptions. The
+> orchestrator's [`ProgressReporter`](../../../../../engine/orchestrator/run/progress/progress.py) builds a report from
+> these models, the machine meter and a `ProgressSource`. No source backed by the journal exists yet: the plan leaves it to
+> the run of a ticket (T5.07). The screen that shows it is [S-F5-01](../../../../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md),
 > specified by [REQ-T06-06](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md).
 > The models do not read the journal nor the machine themselves: that work belongs to the orchestrator, not to this folder.
 
@@ -36,7 +37,7 @@
 A ticket runs for minutes or hours, with agents working in parallel. Every two minutes the harness prints a report of the
 run: what each agent does and what it costs, how far the waves have gone, and whether the machine is healthy. This folder
 holds the models of that report. Each part has its own folder, and one entity per folder, as the
-[one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md) rule asks:
+[one class per entity](../../../../../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md) rule asks:
 
 | Folder | Entity | Part of the report |
 | --- | --- | --- |
@@ -145,8 +146,29 @@ How a report is built, step by step:
    `orchestrator` configuration. `running_agents()` counts the agents in state `RUNNING`, and is `None` when there is no
    snapshot.
 5. **Each model refuses what is out of bounds.** A field that is out of its bounds raises the exception of its model
-   ([the exceptions](#-structure)), with the value and the bounds in the message. A `None` is accepted only where the
+   ([the exceptions](#the-exceptions)), with the value and the bounds in the message. A `None` is accepted only where the
    field allows it.
+
+**Fields at a glance.**
+
+| Model | Field | Type | Default | Rule |
+| --- | --- | --- | --- | --- |
+| `ProgressAgentLine` | `task_id`, `agent`, `doing` | `str` | required | Stripped, non-empty |
+| `ProgressAgentLine` | `tier`, `result` | `str` | `-` | `None` becomes `-`. Otherwise stripped and non-empty |
+| `ProgressAgentLine` | `state` | `AgentLineState` | required | A state or its value, `running` or `waiting` |
+| `ProgressAgentLine` | `tokens` | `Optional[int]` | `None` | A whole number of 0 or more, never a bool |
+| `MachineReading` | `cpu_percent` | `Optional[float]` | `None` | A number from `CPU_PERCENT_MIN` (0.0) to `CPU_PERCENT_MAX` (100.0), kept as a float |
+| `MachineReading` | `memory_used_bytes` | `Optional[int]` | `None` | A whole number of 0 or more |
+| `MachineReading` | `memory_total_bytes` | `Optional[int]` | `None` | A whole number above 0. The used memory may not exceed it |
+| `RunSnapshot` | `ticket_id`, `title` | `str` | required | Stripped, non-empty |
+| `RunSnapshot` | `wave`, `waves` | `int` | required | 1 or more, and `wave` not above `waves` |
+| `RunSnapshot` | `elapsed_s` | `Optional[float]` | `None` | 0 or more |
+| `RunSnapshot` | `agents` | `List[ProgressAgentLine]` | `[]` | `None` becomes `[]`. Each item a line or a mapping a line accepts |
+| `RunSnapshot` | `integrated`, `tasks` | `int` | `0` | 0 or more, `None` becomes `0`, and `integrated` not above `tasks` |
+| `ProgressReport` | `number` | `int` | required | `NUMBER_MIN` (1) or more |
+| `ProgressReport` | `snapshot` | `Optional[RunSnapshot]` | `None` | A snapshot or a mapping it accepts |
+| `ProgressReport` | `machine` | `MachineReading` | required | A reading or a mapping it accepts |
+| `ProgressReport` | `limits` | `OrchestratorConfig` | the defaults | `None` becomes the default limits |
 
 **What `None` means in each model** (it always means `not known`, never zero):
 
@@ -160,13 +182,66 @@ How a report is built, step by step:
 The models do not log. They raise, and the orchestrator logs the failure before it raises, as the
 [layer rule](../../../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) asks.
 
+### The exceptions
+
+Each model has a base that derives from `SEInvalidModelException` and one subclass per refused field or rule. The rules are in the tables above.
+
+[`agent/line/exception/progress_agent_line_exceptions.py`](agent/line/exception/progress_agent_line_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidProgressAgentLineException` | An invalid ProgressAgentLine is provided. |
+| `SEProgressAgentLineInvalidAgent` | An invalid ``agent`` is provided. |
+| `SEProgressAgentLineInvalidDoing` | An invalid ``doing`` is provided. |
+| `SEProgressAgentLineInvalidResult` | An invalid ``result`` is provided. |
+| `SEProgressAgentLineInvalidState` | An invalid ``state`` is provided. |
+| `SEProgressAgentLineInvalidTaskId` | An invalid ``task_id`` is provided. |
+| `SEProgressAgentLineInvalidTier` | An invalid ``tier`` is provided. |
+| `SEProgressAgentLineInvalidTokens` | An invalid ``tokens`` is provided. |
+
+[`machine/reading/exception/machine_reading_exceptions.py`](machine/reading/exception/machine_reading_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidMachineReadingException` | An invalid MachineReading is provided. |
+| `SEMachineReadingInvalidCpuPercent` | An invalid ``cpu_percent`` is provided. |
+| `SEMachineReadingInvalidMemoryTotalBytes` | An invalid ``memory_total_bytes`` is provided. |
+| `SEMachineReadingInvalidMemoryUsedBytes` | An invalid ``memory_used_bytes`` is provided. |
+| `SEMachineReadingMemoryUsedAboveTotal` | The memory used is above the memory total. |
+
+[`report/exception/progress_report_exceptions.py`](report/exception/progress_report_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidProgressReportException` | An invalid ProgressReport is provided. |
+| `SEProgressReportInvalidLimits` | An invalid ``limits`` is provided. |
+| `SEProgressReportInvalidMachine` | An invalid ``machine`` is provided. |
+| `SEProgressReportInvalidNumber` | An invalid ``number`` is provided. |
+| `SEProgressReportInvalidSnapshot` | An invalid ``snapshot`` is provided. |
+
+[`run/snapshot/exception/run_snapshot_exceptions.py`](run/snapshot/exception/run_snapshot_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidRunSnapshotException` | An invalid RunSnapshot is provided. |
+| `SERunSnapshotIntegratedAboveTasks` | More tasks are integrated than there are. |
+| `SERunSnapshotInvalidAgents` | An invalid ``agents`` is provided. |
+| `SERunSnapshotInvalidElapsed` | An invalid ``elapsed_s`` is provided. |
+| `SERunSnapshotInvalidIntegrated` | An invalid ``integrated`` is provided. |
+| `SERunSnapshotInvalidTasks` | An invalid ``tasks`` is provided. |
+| `SERunSnapshotInvalidTicketId` | An invalid ``ticket_id`` is provided. |
+| `SERunSnapshotInvalidTitle` | An invalid ``title`` is provided. |
+| `SERunSnapshotInvalidWave` | An invalid ``wave`` is provided. |
+| `SERunSnapshotInvalidWaves` | An invalid ``waves`` is provided. |
+| `SERunSnapshotWaveAboveWaves` | The wave is above the number of waves. |
+
 ## 🕸️ Code graph
 
 ![Code graph of model/progress/](.graphify/graph.svg)
 
 Each dot is a class or a function, drawn from the code of this folder without its tests. Edges show which class uses
-which. The most connected classes are `RunSnapshot`,
-`ProgressAgentLine`, `ProgressReport` and `MachineReading`, and the exception bases of their models. The graph is redrawn
+which. Among the nodes it shows are `RunSnapshot`,
+`ProgressAgentLine`, `ProgressReport` and `MachineReading`. The graph is redrawn
 with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/engine/orchestrator/run/progress`.
 
 ## 📁 Structure

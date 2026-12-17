@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="GitHub REST and GraphQL" src="https://img.shields.io/badge/GitHub-REST%20%2B%20GraphQL-181717?logo=github&logoColor=white">
   <img alt="Standard library HTTP" src="https://img.shields.io/badge/HTTP-standard%20library-555555">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -28,6 +28,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🧾 Operations](#-operations)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🔧 Configuration](#-configuration)
@@ -53,7 +54,7 @@ The adapter delivers:
   for the four operations an agent is refused.
 
 The scopes the token needs, and the way to give them, are in
-[`docs/technical/`](../../../../../../docs/technical/README.md) (the adapters page of this folder is to come)
+[the GitHub adapter page](../../../../../../docs/technical/adapters/github.md)
 ([REQ-T08-05](../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)).
 The adapter needs the `repo` and `workflow` scopes (`NEEDED_SCOPES`); `workflow` is required only to change a file of
 `.github/workflows/`.
@@ -70,8 +71,9 @@ The adapter protects the company's work on GitHub, in business terms:
   ([REQ-T08-04](../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 - **The main and development branches are never pushed or deleted** by the harness: `push_branch` and `delete_branch`
   refuse them for every caller.
-- **Automerge is native when GitHub allows it.** When the repository has native auto-merge, it is turned on for the
-  pull request. Otherwise the `automerge` label is applied, and the project's own workflow merges once the checks pass
+- **Automerge is native when GitHub allows it.** `open_pull_request` puts the `automerge` label on every pull request it
+  opens that is not a draft. `enable_automerge` turns native auto-merge on when the repository allows it, and otherwise
+  keeps the label, so that the project's own workflow merges once the checks pass
   ([REQ-T03-06](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)).
 - **A change to the CI files is never merged by a token that cannot.** When a pull request changes `.github/workflows/`
   and the token lacks the right to merge it, the adapter labels it `needs-person` and says why in a comment, so that a
@@ -147,6 +149,67 @@ The mechanism, step by step, in the order it runs:
     `hscaffold.git_hosts` entry-point group as `github = "hscaffold.extension.adapter.git.github.github:GitHubAdapter"`. The
     registry lists it by its `git.host` value, and checks it against `GitHostAdapter.CONTRACT`.
 
+## 🧾 Operations
+
+`GitHubAdapter` implements the 27 operations of [`GitHostAdapter.OPERATIONS`](../host.py). Six of them are public
+wrappers in `host.py`, which check the caller or the branch and then call a private method of the adapter
+(`_push_branch`, `_delete_branch`, `_merge_pull_request`, `_set_branch_protection`, `_start_workflow`,
+`_create_release`). Every path below is under `/repos/<owner>/<name>`, written `{repo}`, taken from `git.repository`. A
+missing `git.repository` raises `SEGitHostNotFoundError` before any call.
+
+| Operation | What it does | Real call | Returns | Raises or degrades |
+| --- | --- | --- | --- | --- |
+| `describe` | Names the adapter and its capabilities, from the base class | none | `GitHostDescription` (`github`, interface `1`, capabilities sorted) | nothing |
+| `check_access` | Reads the account behind the token and the scopes it holds | `GET /user`, scopes from the `X-OAuth-Scopes` header | `GitAccess` with `needed_scopes` `repo` and `workflow` | `SEGitHostUnauthorizedError` on a `401` or with no token |
+| `current_account` | Reads the account behind the token | `GET /user` | `GitAccount`, kind `automation` for a `Bot`, else `person` | as above |
+| `find_account` | Looks a handle up | `GET /users/{handle}` | `GitAccount`, or `None` on a `404` | other failures raise |
+| `push_branch` | Pushes a branch from the working folder | `git push --set-upstream origin <branch>`, then `git rev-parse <branch>`, each limited to 120 s | `GitBranch` with the commit | `SEGitHostReservedError` on the main or development branch, whoever calls; `SEGitHostRefusedError` with the last line Git printed; `SEGitHostUnreachableError` when Git cannot run |
+| `list_branches` | Lists the branches | `GET {repo}/branches`, paged | `List[GitBranch]` | a `Degradation` ("only the local branches are known") when GitHub is unreachable |
+| `delete_branch` | Deletes a remote branch | `DELETE {repo}/git/refs/heads/<name>` | `None` | `SEGitHostReservedError` on a long-lived branch; a `Degradation` ("the branch is kept") when GitHub refuses |
+| `find_pull_request` | Finds the open pull request of a branch | `GET {repo}/pulls?state=open&head=<owner>:<branch>` | `PullRequest` or `None` | nothing special |
+| `open_pull_request` | Opens one pull request per branch, then labels it | `GET {repo}/pulls`, then `POST {repo}/pulls` with `head`, `base`, `title`, `body`, `draft` | `PullRequest`. An open one is returned as it is when it is a draft or already labelled, and labelled otherwise. A new draft is never labelled | the label step degrades by itself (see `label_pull_request`) |
+| `get_pull_request` | Reads one pull request with its checks and approvals | `GET {repo}/pulls/{n}`, then `check_status` on its head commit, then `approvals` | `PullRequest` | `SEGitHostRefusedError` when the body has no head commit |
+| `list_pull_requests` | Lists the pull requests of one state | `GET {repo}/pulls?state=open` or `closed`, paged | `List[PullRequest]` filtered to `open`, `closed` or `merged`, with no checks | nothing special |
+| `ensure_label` | Creates a label when it is missing | `GET {repo}/labels/{name}`, then `POST {repo}/labels` on a `404` | `None` | nothing special |
+| `label_pull_request` | Puts a label on a pull request | `POST {repo}/issues/{n}/labels`. For the automerge label, `GET {repo}/pulls/{n}/files` first | `None` | A `Degradation` when the pull request changes `.github/workflows/` and the token has no `workflow` scope: the pull request is labelled `needs-person`, a comment says why, and a person merges it |
+| `enable_automerge` | Turns native auto-merge on | `GET {repo}`, `GET {repo}/pulls/{n}`, then the GraphQL mutation `enablePullRequestAutoMerge` with the method `MERGE`, else `SQUASH`, else `REBASE`, by what the repository allows | `None` | A `Degradation` when the repository has no auto-merge (the label is applied instead) or when GitHub refuses the mutation |
+| `merge_pull_request` | Merges, then reads the pull request again | `PUT {repo}/pulls/{n}/merge`, then `get_pull_request` | `PullRequest` | `SEGitHostReservedError` to an agent |
+| `check_status` | Merges the check runs and the commit statuses of a ref | `GET {repo}/commits/<sha>/check-runs` and `.../status`. A number is first resolved to its head commit | `List[CheckRun]` sorted by name: the latest run of each name, a newer status of the same name replacing a check run | `SEGitHostRefusedError` when a body lacks a field |
+| `read_branch_protection` | Reads the rules of a branch | `GET {repo}/branches/<branch>/protection` | `BranchProtection` with the required contexts, the approving review count, force pushes and signed commits | An unprotected branch (`404`) gives a protection with the note "The branch is not protected."; a refusal degrades to "a person reads it in the repository settings" |
+| `set_branch_protection` | Writes the rules of a branch | `PUT {repo}/branches/<branch>/protection` (strict checks, admins enforced), then `POST .../required_signatures` when signed commits are asked | `None` | `SEGitHostReservedError` to an agent |
+| `approvals` | Lists the standing approvals | `GET {repo}/pulls/{n}/reviews`, paged | `List[Approval]`: the latest review of each reviewer, kept when it is `APPROVED`, oldest first | nothing special |
+| `milestones` | Lists the open milestones | `GET {repo}/milestones?state=open`, paged | `List[str]` of titles | nothing special |
+| `close_milestone` | Closes a milestone by its title | `GET {repo}/milestones?state=open`, then `PATCH {repo}/milestones/{number}` with `state` `closed` | `None` | `SEGitHostNotFoundError` when no open milestone has the title |
+| `create_issue` | Creates an issue | `POST {repo}/issues` with `title`, `body`, `labels` | `GitIssue` (number and address) | nothing special |
+| `issue_form_files` | Lists the two issue forms to copy | none | `PipelineFile` for `.github/ISSUE_TEMPLATE/bug-report.yml` and `feature-request.yml`, from [`templates/form/`](templates/form/) | nothing |
+| `pipeline_files` | Would list the workflow files | none | a `Degradation`: the adapter writes no pipeline file, and the project's workflows are kept as they are | always degrades |
+| `start_workflow` | Dispatches a workflow, then finds its run | `POST {repo}/actions/workflows/{name}/dispatches`, then `GET .../runs?branch=<ref>&event=workflow_dispatch&per_page=1` | `WorkflowRun` | `SEGitHostReservedError` to an agent; a `Degradation` when no run is listed yet |
+| `follow_run` | Reads a run again | `GET {repo}/actions/runs/{id}` | `WorkflowRun` | nothing special |
+| `create_release` | Creates a release named after its tag | `POST {repo}/releases` with `tag_name`, `name`, `body` | `None` | `SEGitHostReservedError` to an agent |
+
+The class has one public method of its own, `automerge_label`: it gives `git.automerge-label`, or `automerge` when it
+is unset. The label colours are `0e8a16` for it and `d93f0b` for `needs-person`. The reserved-operation, long-lived-branch
+and `degrade` helpers are the base class's, shared by every adapter.
+
+`GitHubClient` adds `repository_path` (the `/repos/<owner>/<name>` prefix), `pages` (the paged read) and `graphql` (one
+`POST` to the GraphQL address, which refuses an answer with `errors`). `GitHubAnswer` is the reader of
+[`reader/reader.py`](reader/reader.py): `account`, `branch`, `pull_request`, `check_runs`, `approvals`, `protection`,
+`protection_body`, `workflow_run` and `issue` turn a GitHub body into a model, and raise `SEGitHostRefusedError`
+("The GitHub answer lacks `<key>`") when a field is missing or has the wrong type. A check run counts as `success` for
+the conclusions `success`, `neutral` and `skipped`, as `pending` until it is `completed`, and as `failure` otherwise. A
+commit status is `success` or `pending` or else `failure`.
+
+### Credentials, limits, paging and retries
+
+| Topic | What the code does |
+| --- | --- |
+| Credential | One bearer token, `Authorization: Bearer <token>`, read once per client from `HSCAFFOLD_GITHUB_TOKEN`, then from the keyring. None found raises `SEGitHostUnauthorizedError` with the command that sets it |
+| Addresses | `https://api.github.com` and `https://api.github.com/graphql` for public GitHub. For another `git.site`: `<site>/api/v3` and `<site>/api/graphql`. Headers `Accept: application/vnd.github+json` and `X-GitHub-Api-Version: 2022-11-28` |
+| Timeout | 30 seconds a request |
+| Paging | `per_page=100`, following the `Link: rel="next"` header until none is left. A next link outside the API address raises `SEGitHostRefusedError`, and so does a body that is not a list |
+| Rate limit | A `429`, or a `403` with `x-ratelimit-remaining: 0` or a `Retry-After`, is retried at most 3 times. The wait is `Retry-After` when sent, else the time to `x-ratelimit-reset`, else 1 second, and never more than 60 seconds. Still limited after 3 retries: `SEGitHostRateLimitedError` |
+| Errors | `401` is `SEGitHostUnauthorizedError`, `404` is `SEGitHostNotFoundError`, `5xx` and a network failure are `SEGitHostUnreachableError` (not retried), any other status is `SEGitHostRefusedError` with GitHub's `message`. A GraphQL answer with `errors` is refused with the first message |
+
 ## 🕸️ Code graph
 
 ![graphify graph of src/hscaffold/extension/adapter/git/github](.graphify/graph.svg)
@@ -155,7 +218,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 out. Each node is a class, a method or a template key, coloured by its community. An edge is a call or an inheritance,
 and a dashed edge is a link graphify inferred rather than read.
 
-Its most connected nodes are `GitHubAdapter`, `GitHubAnswer` and `GitHubClient`. `GitHubAdapter` is
+Its labelled nodes include `GitHubAdapter`, `GitHubAnswer` and `GitHubClient`. `GitHubAdapter` is
 the bridge between the client and the answer reader, so a change to either one reaches the public operations. The graph is redrawn with:
 
 ```bash
@@ -192,6 +255,8 @@ The adapter is configured in the `git` section of `harness.yaml`, and its token 
 | `git.host` | The adapter's identifier, `github` | `github` |
 | `git.site` | The address of the host, for an Enterprise Server. Public GitHub when it is not an Enterprise address | `https://github.com` |
 | `git.repository` | The repository, as `owner/name` | none |
+| `git.automerge-label` | The label `open_pull_request` and `label_pull_request` use for automerge | `automerge` |
+| `git.main-branch`, `git.development-branch` | The long-lived branches that `push_branch` and `delete_branch` refuse | `main`, `develop` |
 
 The token is read from `HSCAFFOLD_GITHUB_TOKEN`, or from the OS keyring under the `github` credential, set with
 `hscaffold credentials set github`. The environment comes first. Its scopes are `repo` and `workflow`
@@ -221,5 +286,5 @@ uv run pytest tests/contract/git/host/github -n 2
 - [The contract suite](../../../../../../tests/contract/README.md)
 
 <p align="center">
-  <sub>Harness-Scaffold, the GitHub adapter. Licensed under AGPL-3.0.</sub>
+  <sub>Harness-Scaffold, the GitHub adapter. Licensed under Apache-2.0.</sub>
 </p>

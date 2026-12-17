@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -64,16 +64,18 @@ differently:
     model of each tier, the tool's names of each generic tool, and the actions an agent never takes;
   - `VERSION_OPTION` and `VERSION_TIMEOUT_S`, the option that prints the version and the time allowed to read it (the
     defaults are `--version` and 30 seconds).
-- `AgentOutputReader[PayloadT]`, the reader of a headless run, in [`agent_output.py`](output.py). Each adapter's
+- `AgentOutputReader[PayloadT]`, the reader of a headless run, in [`output.py`](output.py). Each adapter's
   `output/` folder holds one subclass, which parses the tool's output into its payload (a JSON object, JSON Lines or
-  plain text) and takes the text and the tokens from it. [`json_envelope.py`](envelope.py) holds
+  plain text) and takes the text and the tokens from it. [`envelope.py`](envelope.py) holds
   `JsonEnvelopeReader`, the reader of the envelope that Gemini CLI and Antigravity CLI both print.
+- `RuleLayout`, in [`layout.py`](layout.py), says where the rules of the harness go in a tool's own file and how a
+  block of rules is placed in it. Each adapter that has such a file returns its own subclass from `rule_layout()`.
 
 The shared bases sit in this folder, beside the sub-folders and never inside one, because an adapter never imports
 another adapter.
 
 The adapters are found through the `hscaffold.ai_tools` entry point of [`pyproject.toml`](../../../../../pyproject.toml),
-under the names `claude-code` and `codex`, and beside them `gemini`, `cursor` and `antigravity`. They deliver the
+under the names `claude-code`, `codex`, `gemini`, `cursor` and `antigravity`. They deliver the
 interface of the [T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
 [I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
 which every adapter implements. The registry of packs and adapters,
@@ -126,7 +128,7 @@ classDiagram
     class ReasoningSetting
     AiToolAdapter --> ProviderCatalogFile : catalog()
     ProviderCatalogFile --> ProviderCatalog : reads catalog/data/<provider>.yaml
-    ProviderCatalog --> ReasoningSetting : the value of each level
+    AiToolAdapter ..> ReasoningSetting : setting_for_reasoning() builds it from catalog.reasoning
     class AgentOutputReader~PayloadT~ {
         <<abstract>>
         +read(stdout, stderr, exit_code) AgentOutput
@@ -168,11 +170,113 @@ The base classes work in four steps:
    once per adapter, and `model_for_tier()` takes the model of the tier from it, or from `TIER_MODELS` for an adapter
    with no catalogue. `setting_for_reasoning(level)` gives the provider's setting for the level, or `None`.
    `lacks_for(request)` lists the lacks of what one request asks for and the tool cannot take.
-   `forbidden_actions()` reads `FORBIDDEN_ACTIONS`.
+   `forbidden_actions()` reads `FORBIDDEN_ACTIONS`. `rule_layout()` gives the tool's `RuleLayout`, or `None`.
 4. **Read the run.** `read_output()` hands the output to the adapter's reader. `AgentOutputReader.read` checks the
    exit code (Claude Code only warns, as its object says whether the run failed), parses the payload, takes the text,
    the structured result and the tokens, and refuses an output that is no valid agent output. No content of the
    output is logged.
+
+### What each adapter gives its tool
+
+| Adapter | Name | Executable | Scopes | Instructions | Rule layout (the rules go in) | Output read as |
+| --- | --- | --- | --- | --- | --- | --- |
+| [`claude/`](claude/README.md) | `claude-code` | `claude` | project, global `~/.claude` | `CLAUDE.md`, project only | `.claude/rules/index.md` | One JSON object |
+| [`codex/`](codex/README.md) | `codex` | `codex` | project | `AGENTS.md` | `AGENTS.md` | JSON Lines |
+| [`gemini/`](gemini/README.md) | `gemini` | `gemini` | project, global `~/.gemini` | `GEMINI.md`, both scopes | `GEMINI.md` | The JSON envelope |
+| [`cursor/`](cursor/README.md) | `cursor` | `grok` | project | `AGENTS.md` | `.cursor/rules/index.mdc` | Plain text |
+| [`antigravity/`](antigravity/README.md) | `antigravity` | `agy` | project, global `~/.gemini/config` | `AGENTS.md`, both scopes | None: `rule_layout()` returns `None` | The JSON envelope |
+
+Each adapter's README says, template by template, which file it writes, where, in which scope and what it holds. The
+hooks that the templates call are `hscaffold hook <name>` commands. The hook catalogue of the engine
+(`HookName` in [`model/module/rule/hook/enums.py`](../../../model/module/rule/hook/enums.py)) holds only
+`check-touched` and `format-edited` today. The other names the templates call (`guard-git`, `guard-ownership`,
+`sync-branches` and the CI hook `guard-role` for Claude Code, `guard-git` for Cursor, and `guard` for Codex, Gemini CLI and
+Antigravity CLI, a name the catalogue of REQ-T13-01 does not list at all) do not exist: on a generated project `hscaffold hook guard-git`
+exits with code `2`. Claude Code's `statusLine` runs `hscaffold status-line`, which does not exist either. T3.13 builds the hooks
+and the status line.
+
+### The interface, method by method
+
+The public methods of `AiToolAdapter`, all in [`tool.py`](tool.py). An adapter writes the two abstract helpers and, when its tool
+has a rule file, `rule_layout`; Claude Code and Codex also override `_templates`, and Cursor `_version`. Every other
+method is the base class's.
+
+| Method | What it does | Raises |
+| --- | --- | --- |
+| `describe()` | An `AdapterDescription`: id, display name, scopes and capabilities sorted by value | Nothing |
+| `scopes()` | The project scope, then the global one when `GLOBAL_ROOT` is set | Nothing |
+| `scope(name)` | The spec of one declared scope | `SEAdapterScopeUnsupported`, naming the supported scopes |
+| `target_path(kind, name, scope)` | The path of one file, relative to the scope root, with `/` separators | `SEAdapterKindUnsupported` when the scope does not hold the kind |
+| `files(config, scope)` | The `FileSpec` of every file to generate at a scope, without writing any. A repository-only file never appears at the global scope | `SEAdapterKindUnsupported` for a kind the scope lacks or a repository-only file at the global scope |
+| `tool_folders(scope)` | The folders the tool owns entirely, whose every file must be managed or an exception | `SEAdapterScopeUnsupported` |
+| `folder_exceptions(scope)` | The paths the engine never writes, a trailing `/` marking a folder | `SEAdapterScopeUnsupported` |
+| `key_managed_paths(scope)` | The JSON files merged key by key with the team's keys | `SEAdapterScopeUnsupported` |
+| `instruction_files(root)` | The instruction and agent files the tool already holds in a folder, read-only: the existing `INSTRUCTION_PATHS`, then each `INSTRUCTION_GLOBS` folder sorted by name | Nothing |
+| `rule_layout()` | The `RuleLayout` of the tool, `None` in the base class | Nothing |
+| `catalog()` | The provider's `ProviderCatalog`, read once and cached, `None` without a `CATALOG_PROVIDER` | `SECatalogMissing`, `SECatalogUnreadable`, `SECatalogUnparsable` and `SECatalogInvalid` of [`catalog/`](../../catalog/README.md) |
+| `setting_for_reasoning(level)` | The provider's `ReasoningSetting` for a level, `None` with a warning when the catalogue has none | The same four catalogue errors |
+| `model_for_tier(tier)` | The model of a tier, from the catalogue or from `TIER_MODELS` | `SEAdapterTierUnknown` |
+| `lacks()` | The rows of `LACKS`, plus the reasoning-levels and turn-limit lacks the adapter's `CAPABILITIES` leaves out | Nothing |
+| `lacks_for(request)` | The lacks one request meets: a reasoning level it cannot set, a turn limit it cannot pass | Nothing |
+| `ci_lacks()` | The rows of `CI_LACKS` | Nothing |
+| `capability_gaps()` | The capabilities neither implemented nor replaced by a lack, sorted by value, each logged as a warning | Nothing |
+| `headless_command(request)` | The `HeadlessCommand` of one request, built with the executable found on the `PATH` and the model of the request's tier | `SEAdapterHeadlessUnavailable` without the `HEADLESS` capability or without the executable |
+| `read_output(stdout, stderr, exit_code)` | The `AgentOutput` read by the adapter's reader | `SEAdapterOutputUnreadable` |
+| `forbidden_actions()` | A copy of `FORBIDDEN_ACTIONS` | Nothing |
+| `check_available()` (async) | A `ToolAvailability`: installed or not, the version when readable, and whether the tool has a headless mode. A missing executable is a result, not an error | Nothing: an `OSError` while reading the version leaves the version empty |
+
+The protected helpers an adapter relies on: `_target_path` and `_headless_command` (abstract, one per adapter),
+`_templates` (the rows of `TEMPLATES`, overridden by Claude Code and Codex), `_files`, `_tier_models`,
+`_tool_names(request)` (the tool's names of the request's generic tools, each once), `_reasoning_arguments(request)` and
+`_turn_arguments(request)` (the argument templates filled in, empty when the request sets nothing or the capability is
+missing), `_headless(arguments, request, stdin_text)` (the `HeadlessCommand` run in the request's worktree with an empty
+environment), `_unsupported(kind, scope)`, `_templates_folder()` (the `templates/` folder beside the adapter's module),
+`_resolve_executable()` (a lookup on the `PATH`) and the async `_version(executable)`.
+
+### The readers of a headless run
+
+| Class | File | Payload | What it checks |
+| --- | --- | --- | --- |
+| `AgentOutputReader` | [`output.py`](output.py) | The tool's own | `read` runs `_check_exit_code` (a non-zero code is unreadable), `_parse`, `_text`, then builds an `AgentOutput` from the text, `_result` (the text parsed as a JSON object, else `None`) and `_tokens` (`None` by default). A text that is no valid output is unreadable. It logs no content |
+| `JsonEnvelopeReader` | [`envelope.py`](envelope.py) | One JSON object | An empty output, a non-object or an `error` key is unreadable. The text is the `response` string. The tokens are the `stats.models.<name>.tokens.total` integers, keyed by model name |
+| `ClaudeCodeOutputReader` | [`claude/output/output.py`](claude/output/output.py) | One JSON object | Warns on a non-zero code and reads the object anyway. Refuses `is_error: true` and a missing `result` |
+| `CodexOutputReader` | [`codex/output/output.py`](codex/output/output.py) | JSON Lines | Refuses a `turn.failed` or `error` event. The text is the last `agent_message` |
+| `GeminiOutputReader`, `AntigravityOutputReader` | [`gemini/output/output.py`](gemini/output/output.py), [`antigravity/output/output.py`](antigravity/output/output.py) | The envelope | Only name their tool |
+| `CursorOutputReader` | [`cursor/output/output.py`](cursor/output/output.py) | Stripped text | An empty output is unreadable. No tokens |
+
+### Rule layouts
+
+`RuleLayout`, in [`layout.py`](layout.py), builds texts and writes no file. The block of rules sits between the lines
+`<!-- hscaffold:rules:start -->` and `<!-- hscaffold:rules:end -->` (`START_MARKER`, `END_MARKER`).
+
+| Method | What it does |
+| --- | --- |
+| `place(existing, block)` | With no file, `_frame(block)` builds the whole text. With a file that holds the markers, the span between them (and the newline after the end marker) is replaced. With a file that has none, the block is appended after one blank line. Placing a block twice gives the text of placing it once |
+| `fits(text)` | `True` when `BYTES_MAX` is `None`, or the UTF-8 size of the text is within it |
+| `_frame(block)` | Abstract: the text of a new file |
+
+No adapter sets a size limit today. `ClaudeCodeRuleLayout`, `CodexRuleLayout` and `GeminiRuleLayout` frame a new file as
+the block alone; `CursorRuleLayout` puts the front matter `alwaysApply: true` before it.
+
+### The version probe
+
+`ToolVersionProbe`, in [`version/probe.py`](version/probe.py), is an `AsyncRunnable`: `initialize` forgets any version,
+`run` starts the executable with the version option (stdin closed, both outputs piped) and keeps the first non-empty
+line of the standard output, then of the error output, and `close` kills a process still running. `ToolVersionProbeFactory`
+([`version/factory/factory.py`](version/factory/factory.py)) builds a new probe from the executable, the option and the
+time limit; `create()` takes no argument. One probe is one run.
+
+### Errors the base classes raise
+
+| Error | Raised when |
+| --- | --- |
+| `SEAdapterScopeUnsupported` | A scope the adapter does not declare is asked for |
+| `SEAdapterKindUnsupported` | The scope has no file of a kind, or a repository-only file would go to the global scope |
+| `SEAdapterTierUnknown` | The tool has no model for a tier |
+| `SEAdapterHeadlessUnavailable` | The adapter has no headless mode, or its executable is not on the `PATH` |
+| `SEAdapterOutputUnreadable` | A reader refuses an output, with the advice to run the agent again |
+
+Each error carries a cause and an action, and each is logged at `ERROR` just before it is raised.
 
 ## 🕸️ Code graph
 
@@ -180,7 +284,6 @@ The base classes work in four steps:
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
-The largest hub is `AiToolAdapter`, which every adapter extends.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/ai
@@ -194,6 +297,7 @@ src/hscaffold/extension/adapter/ai/
 ├── README.md     # This page
 ├── __init__.py   # Package marker, no code
 ├── envelope.py   # JsonEnvelopeReader: the JSON envelope of Gemini CLI and Antigravity CLI
+├── layout.py     # RuleLayout: where the rules of a tool go in its file, and how a block is placed
 ├── output.py     # AgentOutputReader[PayloadT]: the reader every adapter's output reader extends
 ├── tool.py       # AiToolAdapter[OutputReaderT]: the interface and the logic every adapter shares
 ├── antigravity/  # The Antigravity CLI adapter (Proposed, pending Q14), with its templates
@@ -201,7 +305,9 @@ src/hscaffold/extension/adapter/ai/
 ├── codex/        # The Codex adapter, with its templates and output reader
 ├── cursor/       # The Cursor adapter, with its templates and output reader
 ├── gemini/       # The Gemini CLI adapter, with its templates and output reader
-└── version/      # ToolVersionProbe, one AsyncRunnable per version read, and its factory
+└── version/      # ToolVersionProbe, one AsyncRunnable per version read
+    ├── probe.py      # ToolVersionProbe
+    └── factory/      # ToolVersionProbeFactory
 ```
 
 ## 📖 Related documentation

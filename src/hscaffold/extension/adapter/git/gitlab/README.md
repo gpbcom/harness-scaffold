@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -30,6 +30,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🧾 Operations](#-operations)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🔧 Configuration](#-configuration)
@@ -41,7 +42,7 @@
 `gitlab/` is one of the Git host adapters of [`adapter/git/`](../README.md). The engine never calls GitLab itself: it
 calls the **Git host interface**, [I-T03-01](../../../../../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md),
 and the adapter named by `git.host: gitlab` answers it through the GitLab REST API v4. The adapter is selected by the
-configuration of the project, `harness.yaml`, through the host resolver of [`adapter/git/`](../../lookup/lookup.py).
+configuration of the project, `harness.yaml`, through `AdapterLookup` of [`adapter/lookup/`](../../lookup/lookup.py).
 
 Who uses it: the people who run the harness on a GitLab project, through the tickets and the commands of the engine,
 and the agents that open, label, merge and read merge requests on their behalf. The adapter serves the first release of
@@ -115,13 +116,73 @@ The adapter, in the order an operation runs:
    path it needs. `open_pull_request` opens the merge request, or returns the open one of the branch. `enable_automerge`
    sets `merge_when_pipeline_succeeds`. `check_status` reads the jobs of the latest pipeline of a ref. `read_branch_protection`
    and `set_branch_protection` read and write the protected branch.
-5. **The degradations.** The operations of `DEGRADED_OPERATIONS` may return a `Degradation` instead of their answer.
-   A degradation that the adapter always has makes no network call. Any other one is the answer GitLab gives when it
-   refuses the call, with the reason and the step to take.
+5. **The degradations.** The tables of "Operations" below say which operation returns a `Degradation` and when.
+   `pipeline_files` always does and makes no call. `check_access`, `delete_branch`, `enable_automerge`,
+   `read_branch_protection` and `set_branch_protection` do when GitLab refuses or lacks something, and carry GitLab's
+   own reason. The class constant `DEGRADED_OPERATIONS` names seven operations (those five, `issue_form_files` and
+   `pipeline_files`) for the documentation test of `tests/contract/git/host/gitlab/`; no branch of the code reads it, and
+   `issue_form_files` returns its two templates and does not degrade.
 6. **Errors.** A refused call raises an error of the Git host family
    (`SEGitHostRefusedError`, `SEGitHostUnauthorizedError`, `SEGitHostNotFoundError`), naming the operation and the
    action to take. The token is never in an error. The adapter logs the failure at `ERROR` before it raises the error, and logs the
    name of the error, never its value.
+
+## 🧾 Operations
+
+`GitLabAdapter` implements the 27 operations of [`GitHostAdapter.OPERATIONS`](../host.py) on GitLab's REST API v4. GitLab
+calls a pull request a merge request, and the adapter maps the one to the other: `PullRequest.number` is the `iid` of the
+merge request. Every path is under `/projects/<url-encoded group/project>` (written `{project}`), taken from
+`git.repository`. A missing `git.repository` raises `SEGitHostRefusedError` before any call. Six operations are public
+wrappers of `host.py` that check the caller or the branch before the private method runs.
+
+| Operation | What it does | Real call | Returns | Raises or degrades |
+| --- | --- | --- | --- | --- |
+| `describe` | Names the adapter and its capabilities (every capability but `PIPELINE`) | none | `GitHostDescription` | nothing |
+| `check_access` | Reads the account and the scopes of the token | `GET /user`, then `GET /personal_access_tokens/self` | `GitAccess`, needed scope `api` | A `Degradation` ("give the token the scope api") when GitLab gives no scopes (`404`); `SEGitHostUnauthorizedError` on a `401` |
+| `current_account` | Reads the account behind the token | `GET /user` | `GitAccount` (`username`, `name`, `bot` makes it `automation`) | as above |
+| `find_account` | Looks a username up | `GET /users?username=<handle>` | `GitAccount`, or `None` when the list is empty | nothing special |
+| `push_branch` | Pushes a branch from the current folder | `git push --set-upstream origin <branch>`, then `git rev-parse <branch>`, through `GitProcess` | `GitBranch` | `SEGitHostReservedError` on a long-lived branch; `SEGitHostRefusedError` with Git's cause |
+| `list_branches` | Lists the branches | `GET {project}/repository/branches`, paged | `List[GitBranch]` | nothing special |
+| `delete_branch` | Deletes a remote branch | `DELETE {project}/repository/branches/<name>` | `None`, also when the branch is already gone (`404`) | `SEGitHostReservedError` on a long-lived branch; a `Degradation` ("delete it on GitLab by hand") when GitLab refuses |
+| `find_pull_request` | Finds the open merge request of a branch | `GET {project}/merge_requests?source_branch=<branch>&state=opened` | `PullRequest` or `None` | nothing special |
+| `open_pull_request` | Opens a merge request once per branch | `find_pull_request`, then `POST {project}/merge_requests` with `source_branch`, `target_branch`, `title`, `description` | `PullRequest`. A draft takes the title prefix `Draft: `. If the open one exists it is returned. If GitLab refuses the post, the branch is looked up once more, in case another call won the race, before the error is raised | `SEGitHostRefusedError` |
+| `get_pull_request` | Reads one merge request with its jobs and approvals | `GET {project}/merge_requests/{iid}`, then the jobs of its `head_pipeline`, then the notes | `PullRequest` | nothing special |
+| `list_pull_requests` | Lists the merge requests of one state | `GET {project}/merge_requests?state=opened`, `merged` or `closed`, paged | `List[PullRequest]`, with no checks or approvals | nothing special |
+| `ensure_label` | Creates a label when it is missing | `GET {project}/labels/<name>`, then `POST {project}/labels` on a `404`, the colour with a leading `#` | `None` | nothing special |
+| `label_pull_request` | Adds a label | `PUT {project}/merge_requests/{iid}` with `add_labels` | `None` | nothing special |
+| `enable_automerge` | Merges when the pipeline succeeds | `PUT {project}/merge_requests/{iid}/merge` with `merge_when_pipeline_succeeds` true | `None` | A `Degradation` ("merge it by hand once its pipeline succeeds") when GitLab refuses |
+| `merge_pull_request` | Merges now | `PUT {project}/merge_requests/{iid}/merge` | `PullRequest` read from the answer, with no checks | `SEGitHostReservedError` to an agent |
+| `check_status` | Lists the jobs of the latest pipeline of a ref | A number: `GET {project}/merge_requests/{n}/pipelines`. A 40-digit hex ref: `GET {project}/pipelines?sha=<sha>`. Any other ref: `GET {project}/pipelines?ref=<ref>`. Newest first. Then `GET {project}/pipelines/{id}/jobs` | `List[CheckRun]` sorted by name, one per job name (the highest job id wins). `success` is `success`, `failure` is `failed` or `canceled`, anything else is `pending`. An empty list when no pipeline exists | nothing special |
+| `read_branch_protection` | Reads the protection of a branch | `GET {project}/protected_branches/<branch>`, `GET {project}`, `GET {project}/approval_rules`, `GET {project}/push_rule` | `BranchProtection`. Force push comes from `allow_force_push` (allowed when the branch is not protected). Approvals are the highest `approvals_required` of the rules that apply to the branch. Signed commits are `reject_unsigned_commits`. `required_checks` is always empty, and a note says whether the whole pipeline must succeed | A `Degradation` ("read it in the project's settings") when GitLab refuses or the token is refused. A rule or push rule that is not available is noted, not an error |
+| `set_branch_protection` | Writes the protected branch | `GET {project}/protected_branches/<branch>`, then `POST {project}/protected_branches` or `PATCH` it, with `allow_force_push` | `None` when only force push was asked | `SEGitHostReservedError` to an agent. A `Degradation` that lists the rules GitLab does not set here: required checks, required approvals and signed commits. The force-push rule is still written |
+| `approvals` | Lists the standing approvals | `GET {project}/merge_requests/{iid}/notes`, ascending by creation, paged | `List[Approval]` from the system notes "approved this merge request" and "unapproved this merge request": the last note of each author counts | nothing special |
+| `milestones` | Lists the active milestones | `GET {project}/milestones?state=active`, paged | `List[str]` of titles | nothing special |
+| `close_milestone` | Closes a milestone by its title | `GET {project}/milestones?title=<name>`, then `PUT {project}/milestones/{id}` with `state_event` `close` | `None` | `SEGitHostNotFoundError` when no milestone has the title |
+| `create_issue` | Creates an issue | `POST {project}/issues` with `title`, `description`, `labels` joined by commas | `GitIssue` from `iid` and `web_url` | nothing special |
+| `issue_form_files` | Lists the issue templates to copy | none | `PipelineFile` for `.gitlab/issue_templates/bug.md` and `feature.md`, from [`templates/issue/`](templates/issue/) | nothing |
+| `pipeline_files` | Would list the CI file | none | a `Degradation`: the pipeline template is not shipped yet, write `.gitlab-ci.yml` by hand | always degrades |
+| `start_workflow` | Starts a pipeline | `POST {project}/pipeline` with `ref` and the inputs as `variables`, sorted by key | `WorkflowRun` | `SEGitHostReservedError` to an agent |
+| `follow_run` | Reads a pipeline again | `GET {project}/pipelines/{id}` | `WorkflowRun` | nothing special |
+| `create_release` | Creates a release | `POST {project}/releases` with `tag_name` and `description` | `None` | `SEGitHostReservedError` to an agent |
+
+Two things differ from the GitHub adapter. `push_branch` runs `git push` and `git rev-parse` in the folder the process was started in (`Path.cwd()`), with the remote `origin`: the adapter takes no folder argument and does not use the shared `_push_with_git`. And `GitLabAdapter` takes no credential store: its `GitLabApi` is built with the default `CredentialStore`.
+
+The adapter's own public method `degradations` lists the three standing ones (`issue_form_files`, `pipeline_files` and
+`read_branch_protection`). `GitLabApi` adds `project_path`, the verbs `get`, `post`, `put`, `patch` and `delete`, and
+`get_all`, the paged read. `GitLabReader` has `to_account`, `to_check_state`, `to_checks`, `to_run`, `to_state`,
+`state_query`, `to_pull_request` (a `locked` merge request reads as closed, and a merge request is a draft when `draft`
+or `work_in_progress` is true), `to_approvals` and `to_protection`.
+
+### Credentials, limits, paging and retries
+
+| Topic | What the code does |
+| --- | --- |
+| Credential | A personal access token in the header `PRIVATE-TOKEN`, from `HSCAFFOLD_GITLAB_TOKEN`, then the keyring. None found raises `SEGitHostUnauthorizedError` |
+| Address | `git.site`, or `https://gitlab.com`, plus `/api/v4`. Only `http` and `https` addresses are opened |
+| Timeout | 30 seconds a request |
+| Paging | `per_page=100&page=N`, until the header `X-Next-Page` is empty |
+| Rate limit | A `429` is retried at most 3 times, waiting `Retry-After` or 1 second, never more than 60 seconds, then `SEGitHostRateLimitedError`. There is no other retry |
+| Errors | A `401` is `SEGitHostUnauthorizedError`. A `403` with `insufficient_scope` is the same, naming the missing scope. `404` is `SEGitHostNotFoundError`, `5xx` and an unreachable host are `SEGitHostUnreachableError`, any other status is `SEGitHostRefusedError` with GitLab's `message` or `error` |
 
 ## 🕸️ Code graph
 
@@ -129,7 +190,7 @@ The adapter, in the order an operation runs:
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are the adapter and its client.
+dashed edge a link graphify inferred rather than read. Its labelled nodes include `GitLabAdapter`, `GitLabApi` and `GitLabReader`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/git/gitlab
@@ -141,11 +202,18 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/a
 gitlab/
 ├── .graphify/             # The code graph and its report
 ├── README.md              # This page
+├── __init__.py            # The package, with no code of its own
 ├── gitlab.py              # GitLabAdapter: the Git host interface on the GitLab REST API
 ├── client/
+│   ├── __init__.py        # The package, with no code of its own
 │   └── client.py          # GitLabApi: the REST calls, the token, the retries and the pages
-└── reader/
-    └── reader.py          # GitLabReader: merge requests, approvals, checks, accounts and protected branches
+├── reader/
+│   ├── __init__.py        # The package, with no code of its own
+│   └── reader.py          # GitLabReader: merge requests, approvals, checks, accounts and protected branches
+└── templates/
+    └── issue/
+        ├── bug.md         # The bug report template, copied to .gitlab/issue_templates/bug.md
+        └── feature.md     # The feature request template, copied to .gitlab/issue_templates/feature.md
 ```
 
 ## 🔧 Configuration
@@ -155,7 +223,7 @@ gitlab/
 | `git.host` | `gitlab` | Selects this adapter |
 | `git.site` | The address of the instance, such as `https://gitlab.com` | Where the calls go |
 | `git.repository` | The project path, such as `group/name` | The project the calls act on |
-| `git.automerge-label` | The label that marks a merge request for automerge | Labels the merge requests |
+| `git.automerge-label` | The label of the GitHub adapter | Not read by the GitLab adapter, which asks for merge when the pipeline succeeds |
 
 The token is the credential `gitlab`, set with `hscaffold credentials set gitlab`, or the environment variable
 `HSCAFFOLD_GITLAB_TOKEN` when it is set. Its scopes are listed in [the GitLab adapter page](../../../../../../docs/technical/adapters/gitlab.md#token-scopes).
@@ -167,7 +235,7 @@ The adapter is tested against a recorded GitLab API, with no network: the contra
 its cassette, and runs the Git host checks on `GitLabAdapter`.
 
 ```bash
-uv run --package hscaffold pytest tests/contract/git/host/gitlab -n 2
+uv run pytest tests/contract/git/host/gitlab -n 2
 ```
 
 ## 📖 Related documentation
@@ -179,4 +247,4 @@ uv run --package hscaffold pytest tests/contract/git/host/gitlab -n 2
 - [D5](../../../../../../docs/specs/06-decisions/product/d5-git-hosts-of-the-first-release.md): the Git hosts of the first release.
 - [Roadmap](../../../../../../docs/specs/00-vision/roadmap/README.md): the ticket that builds this adapter.
 
-<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the harness of SimpleERP · AGPL-3.0</sub></p>
+<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the harness of SimpleERP · Apache-2.0</sub></p>

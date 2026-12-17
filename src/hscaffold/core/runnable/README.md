@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -81,12 +81,12 @@ classDiagram
     RunnableFactory ..> AsyncRunnable : builds
 ```
 
-1. **The logger.** [`base_runnable.py`](base.py) holds only the constructor and the logger. A runnable is
+1. **The logger.** [`base.py`](base.py) holds `BaseRunnable`, with only the constructor and the logger. A runnable is
    created without a logger, so it makes its own.
-2. **The three steps.** [`runnable.py`](synchronous.py) declares `initialize`, `run` and `close` as abstract. Its
+2. **The three steps.** [`synchronous.py`](synchronous.py) declares `Runnable`, which declares `initialize`, `run` and `close` as abstract, and `execute` as the one concrete method. Its
    `execute` calls the first two, logs the run at `INFO`, logs a failure at `ERROR` by its type and raises it again, and
-   calls `close` in every case.
-3. **The asynchronous twin.** [`async_runnable.py`](asynchronous.py) does the same with `async` steps, awaited by an
+   calls `close` in every case. Only an `Exception` is logged: a `KeyboardInterrupt` is not, but `close` still runs. If `close` itself raises, its error replaces the first one.
+3. **The asynchronous twin.** [`asynchronous.py`](asynchronous.py) holds `AsyncRunnable`, which does the same with `async` steps, awaited by an
    `async` `execute`. It does not override `Runnable`, because a synchronous and an asynchronous method cannot override
    each other.
 4. **The factory.** [`factory/factory.py`](factory/factory.py) is generic over the runnable it

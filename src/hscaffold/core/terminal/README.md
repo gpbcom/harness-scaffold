@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -16,8 +16,8 @@
 
 > [!NOTE]
 > **Status:** T0.05 adds `version/version.py`, with `PackageVersion`, which writes the version for `hscaffold --version`.
-> T0.08 adds the logging and error modules: `secret_mask.py` (`SecretMask`), `log_setup.py` (`LogSetup`) and
-> `error_report.py` (`ErrorReport`). T0.09 delivered the kit: one theme and one icon set, the console, the prompts, the
+> T0.08 adds the logging and error modules: `log/mask.py` (`SecretMask`), `log/setup.py` (`LogSetup`) and
+> `error/report.py` (`ErrorReport`). T0.09 delivered the kit: one theme and one icon set, the console, the prompts, the
 > summaries and the progress tracker, with the rich or plain mode, the non-interactive mode and the narrow-terminal
 > wrapping ([t09-terminal-experience](../../../../docs/specs/03-technical/t09-terminal-experience/README.md)).
 > T5.05 adds `progress/report.py` (`ProgressReportPrinter`), which prints the progress report of a run, every two
@@ -110,55 +110,100 @@ flowchart LR
     text[TextPrompt, ChoicePrompt, MultipleChoicePrompt, ConfirmPrompt] -->|questions and answers| console
     text -->|nobody can answer| refuse[SETerminalNonInteractiveError]
     tracker[ProgressTracker] -->|live line and end lines| console
-    report[ProgressReportPrinter] -->|one block per report, icons or markers| console
-    report -->|header, rules, agent table, machine line| console
+    preport[ProgressReportPrinter] -->|one block per report, icons or markers| console
+    preport -->|header, rules, agent table, machine line| console
     summary -->|answers and files to write| console
 ```
 
-1. **The mode.** `ModeProbe` ([`mode/mode.py`](output/mode/mode.py)) tells whether anyone can answer a prompt,
-   whether the output is plain, and the current width of the terminal, which is read each time and is unknown below 40
-   columns. The `COLUMNS` variable forces the width. `help_markup()` gives the command help its markup: none in plain
-   mode, so that the help is plain text even where Typer would force Rich's styles, as under `GITHUB_ACTIONS`.
-2. **The theme.** `Theme` ([`theme/theme.py`](output/theme/theme.py)) builds the rich theme, one style per role of
-   `ThemeRole`, and gives each `LineKind` its emoji, word, ASCII marker and role, and each command its own emoji.
-3. **The console.** [`console/console.py`](output/console/console.py) `TerminalConsole` prints through rich when the output
-   is not plain, and as plain writes otherwise. It writes a header with a rule, lines behind their badge, wrapped text
-   and two-column tables. It replaces what the output encoding cannot hold, and never crashes on it.
-4. **The wrapping.** `TerminalConsole.wrap` wraps a text greedily on spaces to the width, counting icons and wide
-   letters as two columns, as `cell_width` measures them.
-5. **The prompts.** [`prompt/prompt.py`](prompt/prompt.py) `Prompt` asks a question until it is answered, and
-   refuses with `SETerminalNonInteractiveError` when nobody can answer, and each prompt gives its `answer_from` option
-   or key in that error. `TextPrompt` answers with text, and `ConfirmPrompt` with `ConfirmAnswer`, which answers
-   `UNATTENDED` when nobody can. [`prompt/choice/`](prompt/choice/) holds `ChoicePrompt`, which takes one choice
-   typed by its value, ignoring case and shown as `(a/b/c)`, and `MultipleChoicePrompt`, which takes several choices
-   numbered from one to the count of choices.
-6. **The summaries.** [`summary/table.py`](output/table/table.py) `SummaryTable` collects the answers,
-   each with its `harness.yaml` key, and the groups of files to write, then draws them under a title.
-7. **The progress.** [`progress/progress.py`](progress/progress.py) `ProgressTracker` runs steps one at a
-   time: `begin_step` shows the running step, `advance` counts its units, and `end_step` ends it as `done`, `failed` or
-   `skipped` (its `StepState`), and writes its line. The live line is redrawn at most a few times a second, and it
-   refuses an advance when no step is running, and a step begun while another runs.
-8. **The progress report.** [`progress/report.py`](progress/report.py) `ProgressReportPrinter` builds the lines of a
-   `ProgressReport`: a header with the ticket, wave, elapsed time and report number, a rule, one line per agent
-   (task, agent, tier, doing now, result so far, tokens), a rule, and a machine line with agents, CPU, RAM and
-   integrated tasks. `print_report` writes them as one block. In rich mode the badge of each agent takes the colour of
-   its state, and in plain mode, or with `NO_COLOR`, each line is written as it is, with ASCII markers and no escape
-   or carriage return. A figure that cannot be read prints `not known`.
-9. **The views.** [`view/view.py`](output/view/view.py) `TerminalView` is the generic base of every screen that prints one
-   model: it holds the console and the logger, and its subclass writes `display(model)`. `UpgradePreview`
-   (`TerminalView[ChangePreview]`) of the lifecycle module, `SummaryFlow` (`TerminalView[SetupSummary]`) and
-   `InterviewReport` (`TerminalView[InterviewRecord]`) of the setup module, and `DriftCheck` (`TerminalView[DriftReport]`) and `SafetyScan` (`TerminalView[SafetyScanQuestion]`) of the managed
-   files, are its views.
-10. **The errors.** [`exception/terminal_errors.py`](exception/terminal_errors.py) holds the family `SETerminalError`
-   and its three errors: a prompt with nobody to answer it, which exits with `2`, a misused progress step, and an icon
-   asked for a command the set does not hold.
-11. **The logs and the errors.** [`log_setup.py`](log/setup.py), [`secret_mask.py`](log/mask.py) and
-   [`error_report.py`](error/report.py) are described in the status above. `LogSetup` reads `HSCAFFOLD_LOG_LEVEL`
-   and puts one stderr handler on the `hscaffold` logger, `SecretMask` masks the registered secrets in every record, and
-   `ErrorReport.guard` writes an `SEException` on stderr and returns its exit code.
-12. **The version.** [`PackageVersion.show`](version/version.py) writes `hscaffold <version>` to standard output when the flag is
-    given, then calls the stop function, which ends the command with exit code `0`. When the flag is not given,
-    it only logs a debug line and returns.
+The steps follow a run: the logs are set up, a command runs and reports, then the kit draws what it prints.
+
+1. **The logs.** [`LogSetup`](log/setup.py) reads `HSCAFFOLD_LOG_LEVEL` (`CRITICAL`, `DEBUG`, `ERROR`, `INFO` or
+   `WARNING`, in any case, `WARNING` by default). `configure()` removes any handler it added before, sets the level of
+   the `hscaffold` logger, adds one stderr handler named `hscaffold-stderr`, with the format
+   `%(levelname)s %(name)s: %(message)s` and the `SecretMask` as filter, and warns, without quoting the value typed,
+   when the level is unknown. `level()` gives the level and `is_known()` tells whether the name is unset, empty or a
+   level.
+2. **The mask.** [`SecretMask`](log/mask.py) is a log filter. `register(secret)` adds a secret, ignoring an empty one
+   and logging only its length. `mask(text)` replaces every secret by `***`, the longest first. `filter(record)` masks
+   the message (and drops its arguments), the exception text and the stack of a record, and always keeps the record.
+   It logs nothing, since a log there would feed its own handler. The `CredentialStore` registers each token it reads.
+3. **The version.** [`PackageVersion.show`](version/version.py) writes `hscaffold <version>` to standard output when the
+   flag is given, then calls the stop function, which ends the command with exit code `0`. When the flag is not given,
+   it only logs a debug line and returns. `read()` gives the installed version of the `harness-scaffold` distribution
+   and raises `PackageNotFoundError` when it is not installed.
+4. **The errors.** [`ErrorReport`](error/report.py) takes a mask. `guard(application, name)` calls the application with
+   its program name and returns `0` when it returns; `write(error)` writes the cause and the action of an `SEException`
+   on stderr, each masked and on a line of its own, and returns its exit code. Only the type name and the code are
+   logged.
+5. **The mode.** `ModeProbe` ([`mode/mode.py`](output/mode/mode.py)) takes the environment, the streams and two flags
+   (`plain`, `non_interactive`), and reads the real ones at each call by default. `is_interactive()` is false when
+   non-interactive mode was asked for, when `CI` is set, or when the input is closed or not a terminal. `is_plain()` is
+   true when plain output was asked for, when nobody can answer, when the output is not a terminal, when `NO_COLOR` is
+   set, when `TERM` is `dumb`, or when the encoding is not UTF-8. `width()` is read each time, from `COLUMNS` or the
+   terminal, and is unknown (`None`) below 40 columns or off a terminal. `encoding()` normalises the encoding of the out
+   stream and assumes `utf-8` when it has none. `out_stream()` and `in_stream()` give the streams, and
+   `help_markup()` gives the command help its markup: none in plain mode, so that the help is plain text even where
+   Typer would force Rich's styles, as under `GITHUB_ACTIONS`.
+6. **The theme.** `Theme` ([`theme/theme.py`](output/theme/theme.py)) holds, for each `LineKind` (`done`, `failed`,
+   `information`, `next-step`, `refused`, `running`, `skipped`, `waiting`, `warning`), an emoji, a word, an ASCII
+   marker (`[ok]`, `[x]`, `[!]`, `[i]`, `[..]`, `[>]`, `[skip]`, `[lock]`, `[next]`) and a `ThemeRole`; and for each
+   role one style of the 16 base ANSI colours, so that the terminal's own theme shows. `badge(kind, plain)` gives the
+   icon or marker then the word. `command_icon(command)` gives the emoji of a command and raises
+   `SETerminalUnknownIconError` for one that has none. `every_icon()` lists the emojis, `icon`, `word`, `marker`,
+   `role` and `style` read one entry, and `rich_theme()` builds the rich theme, one style per role.
+7. **The console.** `TerminalConsole` ([`console/console.py`](output/console/console.py)) prints through rich when the
+   output is not plain, and as plain writes otherwise, where no ESC and no carriage return is written. Characters the
+   encoding cannot hold become `?`, and it never crashes on them. `header(command, title)` writes the title behind the
+   command's emoji and a rule, up to 80 columns. `line(kind, text)` writes a line behind its badge, `text(text, role)`
+   a wrapped text, `write(text)` a bare line, and `read(question)` asks a question, writes a `> ` marker and reads one
+   line, returning `None` at the end of input. `table(rows, headers)` draws a rich table from 80 columns and
+   `name: value` lines otherwise. `renderer()` builds a rich console on the out stream.
+8. **The wrapping.** `TerminalConsole.wrap(text, width, indent, keep)` wraps a text greedily on spaces to the width
+   without cutting a word, counting icons and wide letters as two columns, as `cell_width` measures them (U+FE0F makes
+   the character before it two columns wide). A word wider than the room goes whole on a line of its own, and a `keep`
+   text, such as a badge, moves whole to the next line when it does not fit. With no known width, nothing is wrapped.
+9. **The prompts.** `Prompt` ([`prompt/prompt.py`](prompt/prompt.py)) is the generic base. Its `ask()` returns
+   at once with the unattended answer when `is_interactive()` is false, and otherwise asks until `_parse` accepts the
+   answer. `?` shows the help line when there is one, and the end of the input refuses with
+   `SETerminalNonInteractiveError`, which names the option or `harness.yaml` key given as `answer_from`. The answer
+   typed is never logged. The subclasses write `_question_line` and `_parse`:
+   - [`TextPrompt`](prompt/text.py) answers with text. An empty line takes the default, or asks again with
+     `An answer is needed.` when there is none. Without a terminal it raises `SETerminalNonInteractiveError`;
+   - [`ConfirmPrompt`](prompt/confirm.py) answers with `ConfirmAnswer` (`yes`, `no` or `unattended`), shows
+     `[Y/n]` or `[y/N]` by its default, and takes `y`, `yes`, `n` and `no` in any case. Without a terminal it returns
+     `ConfirmAnswer.UNATTENDED`, with nothing written or read;
+   - [`ChoicePrompt`](prompt/choice/choice.py) takes one value of its choices, typed in any case, shown as `(a/b/c)`,
+     and answers the choice as offered. Without a terminal it raises `SETerminalNonInteractiveError`;
+   - [`MultipleChoicePrompt`](prompt/choice/multiple.py) lists the choices numbered from one, with `[x]` on the
+     defaults, and takes numbers separated by commas or spaces. An empty line picks the defaults, and the answer keeps
+     the offered order. Without a terminal it raises `SETerminalNonInteractiveError`.
+10. **The summary.** [`SummaryTable`](output/table/table.py) collects answers, each with its `harness.yaml` key
+    (`answer`), and groups of files to write with their counts (`file_group`), then `show()` draws them under a title as
+    two tables, `Answers` and `Files to write` (`1 file` or `<n> files`). It writes no file and asks nothing. No module
+    outside the kit calls it yet.
+11. **The views.** [`TerminalView`](output/view/view.py) is the generic base of every screen that prints one model: it
+    holds the console and the logger, and its subclass writes `display(model)`. Its subclasses are `UpgradePreview`
+    (`ChangePreview`) of the lifecycle module, `SummaryFlow` (`SetupSummary`), `InterviewReport` (`InterviewRecord`) and
+    `QuestionScreen` (`InterviewQuestion`) of the setup module, and `DriftCheck` (`DriftReport`) and `SafetyScan`
+    (`SafetyScanQuestion`) of the managed files.
+12. **The progress.** [`ProgressTracker`](progress/progress.py) runs steps one at a time. `begin_step(name, total, unit)`
+    shows the running step: a live line in rich mode (the badge, `step n/N name`, a 20-column bar from 80 columns, the
+    count and the time), a start line in plain mode. `advance(amount)` counts units, and the live line is redrawn at
+    most ten times a second. `end_step(state, detail)` ends it as `done`, `failed` or `skipped` (its `StepState`; `pending`
+    and `running` are refused) and writes its end line with the count and the seconds. It raises
+    `SETerminalProgressError` for an advance or an end with no step running, a step begun while another runs, and a step
+    begun past the announced count.
+13. **The progress report.** [`ProgressReportPrinter`](progress/report.py) builds the lines of a `ProgressReport`: a
+    header with the ticket, title, wave, elapsed time and report number, a rule, one line per agent (task, agent,
+    tier, doing now cut to 34 characters, result so far, tokens as `41k` from a thousand), a rule, and a machine line
+    with agents, CPU, RAM and integrated tasks. `lines(report)` gives them with no style code and `print_report`
+    writes them as one block. In rich mode the badge of each agent takes the colour of its state (`running` or
+    `waiting`), and in plain mode each line is written as it is, with ASCII markers. The tier and the tokens leave the
+    table under 80 columns. A figure that cannot be read prints `not known`, and a report with no snapshot says `Run
+    not known: the journal could not be read.` The orchestrator's progress loop is its caller.
+14. **The errors of the kit.** [`SETerminalError`](exception/terminal_errors.py) derives from `SEError`, and has three
+    errors: `SETerminalNonInteractiveError` (a prompt with nobody to answer it, exit `2`), `SETerminalProgressError` (a
+    misused progress step) and `SETerminalUnknownIconError` (an icon asked for a command the set does not hold).
 
 > [!NOTE]
 > `HscaffoldCommand.main` in [`command/`](../../command/hscaffold.py) builds the `SecretMask`, configures
@@ -182,25 +227,34 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/core/termin
 
 ```text
 src/hscaffold/core/terminal/
+├── .graphify/        # The code graph of this folder, drawn by readmes.py
 ├── README.md         # This page
 ├── __init__.py       # Makes the folder a package
 ├── error/            # The report of an error
 │   └── report.py     # ErrorReport: writes an SE exception on stderr and returns its exit code
-├── exception/        # SETerminalError and its errors: non-interactive, progress, unknown icon (T0.09)
+├── exception/        # The errors of the kit
+│   └── terminal_errors.py  # SETerminalError, SETerminalNonInteractiveError, SETerminalProgressError, SETerminalUnknownIconError
 ├── log/              # The set-up of the logs and the mask of the secrets
 │   ├── mask.py       # SecretMask: log filter that masks registered secrets as ***
 │   └── setup.py      # LogSetup: one stderr handler on the hscaffold logger, at HSCAFFOLD_LOG_LEVEL
 ├── output/           # What is shown: console, mode, table, theme and view
-│   ├── console/      # TerminalConsole: the one place that writes headers, lines, tables and questions, wrapped (T0.09)
-│   ├── mode/         # ModeProbe: plain or rich, interactive or not, and the width (T0.09)
-│   ├── table/        # SummaryTable: the answers and the files to write, before a write (T0.09)
-│   ├── theme/        # Theme (the rich theme, emoji and markers), LineKind and ThemeRole
-│   └── view/         # TerminalView: the generic base of the screens that print one model
-├── progress/         # ProgressTracker and StepState: the steps and their live line (T0.09)
-│                     # ProgressReportPrinter: the progress report of a run, one block (T5.05)
-├── prompt/           # Prompt and its answers: text, confirm (T0.09)
+│   ├── console/      # console.py: TerminalConsole, the one place that writes headers, lines, tables and questions, wrapped
+│   ├── mode/         # mode.py: ModeProbe, plain or rich, interactive or not, and the width
+│   ├── table/        # table.py: SummaryTable, the answers and the files to write, before a write
+│   ├── theme/        # theme.py: Theme (the rich theme, emoji and markers); enums.py: LineKind and ThemeRole
+│   └── view/         # view.py: TerminalView, the generic base of the screens that print one model
+├── progress/         # The long steps and the progress report
+│   ├── enums.py      # StepState: pending, running, done, failed or skipped
+│   ├── progress.py   # ProgressTracker: the steps and their live line
+│   └── report.py     # ProgressReportPrinter: the progress report of a run, one block
+├── prompt/           # The questions
+│   ├── confirm.py    # ConfirmPrompt: yes or no, unattended without a terminal
 │   ├── enums.py      # ConfirmAnswer: yes, no or unattended
-│   └── choice/       # ChoicePrompt and MultipleChoicePrompt (T0.09)
+│   ├── prompt.py     # Prompt: the generic base of every question
+│   ├── text.py       # TextPrompt: a line of text
+│   └── choice/       # The questions with offered values
+│       ├── choice.py    # ChoicePrompt: one value
+│       └── multiple.py  # MultipleChoicePrompt: several values, picked by number
 └── version/          # The installed version
     └── version.py    # PackageVersion: reads the installed version, and writes it for hscaffold --version
 ```

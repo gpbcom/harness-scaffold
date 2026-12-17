@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -17,11 +17,15 @@
 
 > [!NOTE]
 > **Status:** T1.06 delivers `ClaudeCodeAdapter`, its templates and its scopes, paths, tier models and headless command.
-> T1.10 adds the upgrade, the uninstall and the `doctor` command, and T1.11 the settings key by key, the permissions,
+> T1.10 delivered the upgrade, the uninstall and the `doctor` command, and T1.11 the settings key by key, the permissions,
 > the CI settings, the MCP file and the folder rules of the adapter.
-> The rules and the hook content come with P3, and the runs of the harness with P5, of the
-> [roadmap](../../../../../../docs/specs/00-vision/roadmap/README.md). The hooks call `hscaffold hook <name>`, a command
-> whose name is **Proposed**: it waits for the answer to [Q10](../../../../../../docs/specs/07-questions/q10-hooks-on-windows.md).
+> The rules come with P3, and the runs of the harness with P5, of the
+> [roadmap](../../../../../../docs/specs/00-vision/roadmap/README.md). The command `hscaffold hook <name>` (T3.03) has a
+> name that is **Proposed**: it waits for the answer to [Q10](../../../../../../docs/specs/07-questions/q10-hooks-on-windows.md).
+
+> [!WARNING]
+> **Hooks that do not exist yet.** The engine's hook catalogue (`HookName`) holds only `check-touched` and `format-edited`. The generated `.claude/settings.json` calls `guard-git`, `guard-ownership` and `sync-branches`, and `.claude/ci/settings.json` calls `guard-role`: none of the four exists, so on a generated project each of those hooks fails with exit code 2, which Claude Code reads as a refusal of the tool call. Its `statusLine` runs `hscaffold status-line`, a command the engine does not have either (`No such command 'status-line'`). Only `format-edited` and `check-touched` work today. `hscaffold hook <name>` with any other name exits with code `2` (checked: `hscaffold hook guard-git` prints that the name is not one of `check-touched` and `format-edited`).Until then, criterion 7 of REQ-T05-02 (each hook calls a working `hscaffold hook <name>`) is not met, and criteria 1 to 6 concern the files, not the hooks. The missing hooks are built by T3.13 ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [roadmap](../../../../../../docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)).
+
 
 ## 📑 Table of contents
 
@@ -93,7 +97,7 @@ every project once.
   the strong tier is `opus`, the mid tier `sonnet` and the light tier `haiku`, so the cost of a run follows the work it does ([TKT-7](../../../../../../docs/harness/rules/tkt-7.md)).
 - **An agent never takes a forbidden action.** The adapter sets the actions an agent never takes, in its
   `FORBIDDEN_ACTIONS` constant, such as a commit, a merge, a push or a release. The base class returns them, and the
-  adapter only declares them: nothing enforces the list yet, and enforcing it comes with T1.11, REQ-T08-04 or P5.
+  adapter only declares them: no code reads the list yet. The generated `settings.json` denies the six Git commands on its own, and the guards that would enforce the rest are those of T3.13.
 - **The rules reach Claude Code in its own layout.** The rules of the harness are written into `.claude/rules/index.md`, between the hscaffold rules markers, and the file declares no size limit ([BR-F7-04](../../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md), [REQ-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).
 
 ## ⚙️ How it works
@@ -143,20 +147,19 @@ classDiagram
     AiToolAdapter <|-- ClaudeCodeAdapter
     AiToolAdapter ..> ProviderCatalogFile : catalog() of CATALOG_PROVIDER
     ProviderCatalogFile ..> ProviderCatalog : reads extension/catalog/data/anthropic.yaml
-    ProviderCatalog ..> ReasoningSetting : the effort value of each level
-    ClaudeCodeAdapter ..> ReasoningSetting : --effort and --max-turns in the command
+    AiToolAdapter ..> ReasoningSetting : setting_for_reasoning() builds it from the catalogue, for --effort
     ClaudeCodeAdapter --> ClaudeCodeOutputReader : output_reader
-    ClaudeCodeRuleLayout ..> ClaudeCodeAdapter : TOOL_ID
+    ClaudeCodeAdapter --> ClaudeCodeRuleLayout : rule_layout()
     ClaudeCodeAdapter ..> Template : lists the templates/ files
     TemplateRenderer ..> Template : renders each one
-    Generation ..> TemplateRenderer : writes the batch
+    Generation ..> ManagedFile : writes the rendered texts
     Generation ..> ManifestFile : records what was written
     Registry ..> ClaudeCodeAdapter : finds it by hscaffold.ai_tools
 ```
 
 The rules go into `.claude/rules/index.md`. [`rule/layout.py`](rule/layout.py) names that path and the size limit of `ClaudeCodeRuleLayout`, and the base class [`RuleLayout`](../layout.py) writes the block between the rules markers.
 
-The adapter works in four steps, in [`claude_code.py`](claude.py) and the base class
+The adapter works in four steps, in [`claude.py`](claude.py) and the base class
 [`AiToolAdapter`](../tool.py):
 
 1. **Declare the scopes.** The base class's `scopes` returns, from `GLOBAL_ROOT` and the kinds, the project scope, rooted at `.`, with every project kind, and the global
@@ -200,8 +203,35 @@ Paths of the files, relative to the root of each scope:
 | MCP servers | `.mcp.json` | not written |
 | Rule | `.claude/rules/index.md` | not written |
 
-The templates of [`templates/`](templates/) are `instructions.md`, `settings.json`, `rule/index.md`, the thirteen agents
-of `AGENT_NAMES` in `agents/`, and the three skills of `SKILL_NAMES`, `board`, `interview` and `release`, in `skills/`.
+### Every template, file by file
+
+The adapter lists 20 files, each from one template of [`templates/`](templates/) with the id `claude-code/<name>`. The
+engine fills a template with the values of `harness.yaml` (`{{ project.name }}` is the project's name) and writes it
+at the path below. A file marked **repository only** is never written at global scope.
+
+| Template (in `templates/`) | Kind | Project scope | Global scope (`~/.claude`) | What it holds |
+| --- | --- | --- | --- | --- |
+| [`instructions.md`](templates/instructions.md) | Instructions | `CLAUDE.md`, repository only | Not written | The project name as the title, and one sentence: the files of the harness are managed by `hscaffold`, so change them through the overrides folder |
+| [`rules/index.md`](templates/rules/index.md) | Rule | `.claude/rules/index.md`, repository only | Not written | The title `Rules` and one sentence saying the rules are rendered by `hscaffold` from the rule index and the language packs. The rule block is placed in it by `ClaudeCodeRuleLayout` |
+| [`settings.json`](templates/settings.json) | Permissions (also the hooks) | `.claude/settings.json`, repository only, merged key by key | Not written | The allow and deny lists, the five hooks, the environment and the status line, described under [Settings, permissions and hooks](#settings-permissions-and-hooks) |
+| [`ci/settings.json`](templates/ci/settings.json) | CI | `.claude/ci/settings.json`, repository only | Not written | The `guard-role` hook on every tool and the CI deny list |
+| [`mcp.json`](templates/mcp.json) | Permissions | `.mcp.json`, repository only, merged key by key | Not written | `{"mcpServers": {}}`: no MCP server yet |
+| [`agents/<name>.md`](templates/agents/) (13) | Agent | `.claude/agents/<name>.md` | `agents/<name>.md` | A front matter with `name`, `description` and `model` (the tier's model, see below), then one sentence: the instructions of the agent come with P5 |
+| [`skills/board.md`](templates/skills/board.md) | Skill | `.claude/skills/board/SKILL.md` | `skills/board/SKILL.md` | A front matter (`name`, `description`: show the board in the terminal) and one sentence: the skill runs `hscaffold board` |
+| [`skills/release.md`](templates/skills/release.md) | Skill | `.claude/skills/release/SKILL.md` | `skills/release/SKILL.md` | The front matter, and one sentence: the skill runs `hscaffold release`, only after the person asked for a release |
+| [`skills/interview.md`](templates/skills/interview.md) | Skill | `.claude/skills/interview/SKILL.md` | `skills/interview/SKILL.md` | The requirements interview of the project: one question at a time through the `AskUserQuestion` tool with two to four options, the recommended one first; only the person answers; a proposal is marked `(Proposed)`; a topic can be left open or not applicable with a reason; each answer is written at once, with the person's name and the date, to `docs/INTERVIEW.md`; the generation of the specifications is never started |
+
+The 13 agents, with the `model` each one names in its front matter. The same tiers run through the other adapters:
+
+| Tier | Model | Agents |
+| --- | --- | --- |
+| Strong | `opus` | `planner`, `reviewer`, `efficiency-analyst` |
+| Mid | `sonnet` | `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer` |
+| Light | `haiku` | `doc-writer`, `scribe`, `verifier`, `runner` |
+
+The `board` and `release` skills and the agents are placeholders: they name what they do, and their real instructions
+come with P5. The adapter lists no command file: the `command` kind has a path (`.claude/commands/<name>.md`) but no
+template, so none is written.
 
 Hooks, and the Claude Code event each one fires on:
 
@@ -228,6 +258,32 @@ Tier models and tool names:
 
 The output of a headless run is `json`. The version of the tool is read by the base class, with the default option
 `--version` and the default time limit of 30 seconds (`VERSION_TIMEOUT_S`), as [`ai/README.md`](../README.md) explains.
+
+### Classes and methods
+
+| Class | File | Role |
+| --- | --- | --- |
+| `ClaudeCodeAdapter` | [`claude.py`](claude.py) | The adapter. Subclasses `AiToolAdapter[ClaudeCodeOutputReader]`, has every capability (`LACKS` is empty), and takes the executable (`claude` by default) and a logger |
+| `ClaudeCodeOutputReader` | [`output/output.py`](output/output.py) | Reads the JSON object of `claude -p --output-format json`: the `result` text, the `structured_output` object when there is one (else the text when it is a JSON object), and the tokens of each model from `modelUsage` (`inputTokens` plus `outputTokens`, `None` when any entry is malformed). A non-zero exit code is only a warning, since the object has its own `is_error`: `true` raises `SEAdapterOutputUnreadable`, as does a missing `result` |
+| `ClaudeCodeRuleLayout` | [`rule/layout.py`](rule/layout.py) | The rules go in `.claude/rules/index.md`, with no size limit and no front matter: a new file is the block alone |
+
+Public methods of `ClaudeCodeAdapter` beyond those of [`AiToolAdapter`](../README.md):
+
+| Method | What it does |
+| --- | --- |
+| `templates()` | One `Template` per file of `templates/`: 13 agents, 3 skills, the instructions, the settings, the CI settings, the MCP file and the rule index, with the id `claude-code/<name>` (for example `claude-code/agents/planner`, `claude-code/ci-settings`), the version `1` and the path, sorted by id |
+| `rule_layout()` | A new `ClaudeCodeRuleLayout` |
+| `settings_problems(settings)` | Checks a settings object already read, opening no file, and returns the problems sorted: an allow entry equal to, or starting with, a wide pattern of `WIDE_ALLOW_PATTERNS` (`Bash` is refused only when it is the whole entry), and a `hscaffold hook <name>` command whose name is neither in `HOOK_EVENTS` nor `guard-role` |
+| `scope_folder(scope, project_root, home_root)` | The folder a scope is written in: the project root, or `<home>/.claude`. Refuses an undeclared scope |
+| `file_in_force(kind, name, project_root, home_root)` | The project file when it exists, else the global file of the kinds the global scope holds, else `None` ([BR-F3-04](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)) |
+
+The headless command is `claude -p --model <model> --output-format json`, then `--effort <value>` when the request sets
+a reasoning level, `--max-turns <n>` when it sets a turn limit, and `--allowedTools <names>` (comma separated) when it
+names tools. The prompt goes on the standard input, and the command runs in the request's worktree.
+
+The actions an agent never takes, in `FORBIDDEN_ACTIONS`: `git-commit`, `git-merge`, `git-rebase`, `git-stash`,
+`git-reset`, `git-push`, `write-plan-approval`, `write-push-approval`, `remove-approval-label`, `start-release` and
+`set-bypass-variable`.
 
 ### Models and reasoning
 
@@ -292,12 +348,10 @@ At global scope the adapter names no folder, no exception and no key-managed fil
 
 ## 🕸️ Code graph
 
-![graphify graph of claude_code](.graphify/graph.svg)
+![graphify graph of the Claude Code adapter](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
-The largest hub is `ClaudeCodeAdapter`, which holds the constants and most methods of the adapter. Its neighbours are the
-`AiToolAdapter` it extends, and the models of the file specs, the scopes and the headless command it builds.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/ai/claude
@@ -307,26 +361,42 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/a
 
 ```text
 src/hscaffold/extension/adapter/ai/claude/
-├── .graphify/             # The code graph of this folder, drawn by readmes.py
-├── README.md              # This page
-├── __init__.py            # Makes the package importable
-├── claude.py              # ClaudeCodeAdapter: the paths, templates and headless command of Claude Code
-├── output/                # The reader of the JSON output of claude -p
-│   ├── __init__.py        # Makes the package importable
-│   └── output.py          # ClaudeCodeOutputReader: the JSON object into an AgentOutput
-├── rule/                  # The layout of the rules, where Claude Code reads them
-│   ├── __init__.py        # Makes the package importable
-│   └── layout.py          # ClaudeCodeRuleLayout: the rule index, which Claude Code loads with CLAUDE.md, with no size limit
-└── templates/             # The files written into a project or a global scope
-    ├── instructions.md    # The CLAUDE.md of the project scope
-    ├── mcp.json           # The MCP servers of the project, empty in the template
-    ├── settings.json      # The hooks, permissions and environment of the project scope
-    ├── agents/            # One template per agent, thirteen in all
+├── .graphify/                  # The code graph of this folder, drawn by readmes.py
+├── README.md                   # This page
+├── __init__.py                 # Makes the package importable
+├── claude.py                   # ClaudeCodeAdapter: the paths, templates, settings check and headless command of Claude Code
+├── output/                     # The reader of the JSON output of claude -p
+│   ├── __init__.py             # Makes the package importable
+│   └── output.py               # ClaudeCodeOutputReader: the JSON object into an AgentOutput
+├── rule/                       # The layout of the rules, where Claude Code reads them
+│   ├── __init__.py             # Makes the package importable
+│   └── layout.py               # ClaudeCodeRuleLayout: the rule index, which Claude Code loads with CLAUDE.md, with no size limit
+└── templates/                  # The files written into a project or a global scope
+    ├── instructions.md         # CLAUDE.md of the project scope
+    ├── mcp.json                # .mcp.json: the MCP servers of the project, empty
+    ├── settings.json           # .claude/settings.json: permissions, hooks, environment and status line
+    ├── agents/                 # One template per agent, thirteen in all, each a placeholder with its tier's model
+    │   ├── doc-writer.md       # haiku
+    │   ├── efficiency-analyst.md # opus
+    │   ├── explainer.md        # sonnet
+    │   ├── frontend-implementer.md # sonnet
+    │   ├── implementer.md      # sonnet
+    │   ├── integrator.md       # sonnet
+    │   ├── planner.md          # opus
+    │   ├── reviewer.md         # opus
+    │   ├── runner.md           # haiku
+    │   ├── scribe.md           # haiku
+    │   ├── test-writer.md      # sonnet
+    │   ├── ticket-writer.md    # sonnet
+    │   └── verifier.md         # haiku
     ├── ci/
-    │   └── settings.json  # The hook and the deny list of the agents in CI
+    │   └── settings.json       # .claude/ci/settings.json: the hook and the deny list of the agents in CI
     ├── rules/
-    │   └── index.md       # The index of the rules, filled in by P3
-    └── skills/            # One template per skill: board, interview and release
+    │   └── index.md            # .claude/rules/index.md: the index of the rules, filled in by the rules of P3
+    └── skills/                 # One template per skill, written as <name>/SKILL.md
+        ├── board.md            # Runs hscaffold board
+        ├── interview.md        # The requirements interview
+        └── release.md          # Runs hscaffold release, only when asked
 ```
 
 ## ✅ Testing

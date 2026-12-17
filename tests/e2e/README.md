@@ -159,13 +159,17 @@ and never as passed.
 `init/` runs the installed `hscaffold` script as a child process, under a real pseudo-terminal:
 [`TerminalSession`](init/terminal_session.py) opens the pair with `os.openpty()`, sets its size to 120 by 40, and reads
 the output with the control sequences removed. The test waits for a text with `expect`, answers with `send`, kills the
-process with `kill` to simulate a stop, and reads its exit code with `wait`. The environment drops the variables that
-change the output (`CI`, `NO_COLOR`, `TERM`, `COLUMNS`, `LINES`, `HOME`), sets its own, and points `HOME` to a temporary folder, so the setup writes nothing
-outside its test. [`conftest.py`](init/conftest.py) holds the answers to each prompt of the wizard, and the fixtures.
+process with `kill` to simulate a stop, and reads its exit code with `wait`. The environment of the child drops `CI`, `GITHUB_ACTIONS`, `NO_COLOR`, `COLUMNS`, `LINES`, `TERM`, `HOME` and
+`USERPROFILE`, then sets `NO_COLOR=1`, `COLUMNS=120`, `LINES=40`, `TERM=xterm-256color`, `HOME` and `USERPROFILE` to a
+temporary home, and a Git author and committer identity (`End to end`, `e2e@example.com`). `UV_CACHE_DIR` keeps the real
+home's uv cache, so `uv` does not download again. The child runs in a new session, so Ctrl+C reaches it as on a keyboard.
+[`conftest.py`](init/conftest.py) holds the answers to each prompt of the wizard, and the fixtures (`console_script`,
+`home`, `start`, `answer`, `initialise`, `read`, `compare`). The root [`conftest.py`](conftest.py) lists `init` in
+`collect_ignore` on Windows, since `fcntl` and `termios` do not exist there: the folder is not even collected.
 
 The suite skips, with a reason, when it cannot run:
 
-- on any system but Linux, the whole suite is skipped;
+- on any system but Linux (macOS included), every test is skipped;
 - when `git` or `uv` is not on the `PATH`, each test is skipped, since the generation needs both;
 - when no `hscaffold` script is installed beside the Python of the environment, each test is skipped.
 
@@ -275,7 +279,8 @@ The temporary folders are the ones of pytest, under its own `tmp_path`, and the 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the tests of this folder: each node is a
 test, a helper or a class, each colour a community of tests that use each other, and a dashed edge a link graphify inferred
 rather than read. Its most
-connected nodes are `TestOutcomes`, `TestInterviewFlow`, `generate()`, `TestToolchains` and `write_config()`.
+connected nodes are `TerminalSession` (18 edges), `TestOutcomes` (12), `TestInterviewFlow` (12), `generate()` (10) and
+`TestToolchains` (8).
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder tests/e2e
@@ -286,6 +291,7 @@ python3 .claude/scripts/docs/readmes.py graph --folder tests/e2e
 ```text
 e2e/
 ├── README.md                # This page
+├── conftest.py              # Leaves init/ out of the collection on Windows
 ├── generation/              # The generation of a project, checked end to end
 │   ├── helpers.py           # write_config, roots, generate, run_command, require, tree
 │   ├── test_outcomes.py     # TestOutcomes: the plain output, the failures, the skips and the determinism

@@ -1,9 +1,20 @@
-# 🧭 `registry/`
+<p align="center">
+  <h1 align="center">🧭 <code>registry/</code></h1>
+</p>
 
-**Finds the language packs and adapters installed beside the engine**, through their Python entry points, first-party and third-party alike, and loads only the one a command asks for. It also installs data packs from a Git repository, versioned, signed and pinned, in its `source/` sub-folder.
+<p align="center">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
+
+<p align="center">
+  <b>Finds the language packs and adapters installed beside the engine</b>, through their Python entry points, first-party and third-party alike, and loads only the one a command asks for. It also installs data packs from a Git repository, versioned, signed and pinned, in its `source/` sub-folder.
+</p>
 
 > [!NOTE]
-> **Status:** the entry-point scanner, the contract check and the lookup are built, with their tests. No first-party pack or adapter declares an entry point yet: they come with P1 (language packs) and P2 (adapters). The kind names, the entry-point groups, the error names, the interface version `"1"` and the under-1-second target are **Proposed** in the specifications, not yet settled.
+> **Status:** the entry-point scanner, the contract check and the lookup are built, with their tests. The `pyproject.toml` of the repository declares entry points in all four groups: five AI tools (`hscaffold.ai_tools`), four Git hosts, two language packs and seven project management tools. The kind names, the entry-point groups, the error names, the interface version `"1"` and the under-1-second target are **Proposed** in the specifications, not yet settled.
 >
 > The Git source of data packs is built as well: the source, the signature check, the pin and the lock. The commands `hscaffold pack add` and `hscaffold pack remove`, the preview screen ([S-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md)), the `packs` key of `harness.yaml` and the skill and hook scan of [REQ-T08-06](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md) are not built yet. The lock and store names (`hscaffold.lock`, `.hscaffold/packs/`), the five pack kinds, the manifest file `hscaffold-pack.yaml`, the signature scheme (a signed Git tag, verified by the person's own Git trust) and the vendor word list are **Proposed** or assumptions, not yet settled.
 
@@ -31,7 +42,7 @@ It delivers:
 - [REQ-T01-07](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md): packs from a Git repository, versioned, signed and pinned.
 - [I-T01-03](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md): the registry of packs and adapters.
 
-It applies [D3](../../../../docs/specs/06-decisions/product/d3-language-packs.md) (language packs), and it lives in the layer of the [repository layout](../../../../docs/specs/03-technical/repository-layout.md). Its models are in [`model/registry/`](../../model/README.md), with the [D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) rules that apply to every model.
+It applies [D3](../../../../docs/specs/06-decisions/product/d3-language-packs.md) (language packs), and it lives in the layer of the [repository layout](../../../../docs/specs/03-technical/repository-layout.md). Its models are in [`model/extension/registry/`](../../model/extension/registry/), with the [D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) rules that apply to every model.
 
 ## 💼 Business logic
 
@@ -70,7 +81,7 @@ flowchart LR
     Registry --> Contract[RegistryContract]
     Registry --> Errors[SERegistryError family]
 
-    Caller --> PackSource[PackSource]
+    Registry -->|fetch, pins| PackSource[PackSource]
     PackSource --> PackRepository[PackRepository]
     PackSource --> PackManifestFile[PackManifestFile]
     PackSource --> PackStore[PackStore]
@@ -123,6 +134,65 @@ The errors of the entry points share one family, rooted at `SERegistryError`, wh
 | `SERegistryContractError` | The version is absent or not spoken, or an operation is missing | 1 |
 | `SERegistryUnknownNameError` | No package installed the name for the kind | 2 |
 
+### Classes and methods
+
+| Class | File | Role |
+| --- | --- | --- |
+| `Registry` | [`registry.py`](registry.py) | The facade. Takes optional contracts, folders to search (`sys.path` by default), a `PackSource` (one on the working folder by default) and a logger. It reads nothing until the first need, and the contract of a kind with none given has the default interface version `["1"]` and no operation |
+| `PackSource` | [`source/source.py`](source/source.py) | Installs data packs from Git. It builds its own `PackRepository`, `PackManifestFile`, `PackStore`, `PackLockFile` and `FileTree`, and reads the engine version on first need |
+| `PackRepository` | [`source/repository/repository.py`](source/repository/repository.py) | Runs Git for the tags of a source, one clone and the signature of a tag. Git runs with 120 seconds per call, and 60 for a signature read |
+| `PackManifestFile` | [`source/manifest/manifest.py`](source/manifest/manifest.py) | Reads `hscaffold-pack.yaml` and checks that the files of a workflow pack hold no vendor word |
+| `PackLockFile` | [`source/lock/lock.py`](source/lock/lock.py) | Reads and writes `hscaffold.lock` at the project root |
+| `PackStore` | [`source/store/store.py`](source/store/store.py) | The copies of the packs in `.hscaffold/packs/<kind>/<name>/`, their file lists and their hashes |
+
+Public methods of `Registry`:
+
+| Method | What it does |
+| --- | --- |
+| `kinds()` | The four `RegistryKind`s |
+| `scan(kind)` | Reads the entry points of the group of one kind from the installed distributions, imports nothing, and returns one `RegistryEntry` per name, sorted. The same name from two packages raises `SERegistryDuplicateNameError`; the same package declaring it twice keeps the first |
+| `names(kind)` | The installed names of a kind, sorted. The scan runs once for all kinds and is cached |
+| `get(kind, name)` | Loads the class of a name and verifies it. `SERegistryUnknownNameError`, `SERegistryImportError` or `SERegistryContractError` |
+| `verify(entry, implementation)` | Checks the `INTERFACE_VERSION` string against the kind's contract, then that every operation of the contract is callable, and returns the version |
+| `describe(kind, name)` | The entry with its `interface_version` filled in, after loading and verifying it |
+| `check(kind, name)` | Loads and verifies, and returns the interface version |
+| `reload()` | Forgets the cached entries and scans again |
+| `pins()` | The pinned packs, through `PackSource.pinned()` |
+| `fetch(kind, source, version)` (async) | Previews a pack, through `PackSource.preview`: installs nothing |
+
+Public methods of `PackSource`:
+
+| Method | What it does |
+| --- | --- |
+| `preview(kind, source, version)` (async) | Strips the source, refuses a credential, makes `.hscaffold/pack-*`, and clones and describes the pack there. When a step fails with an `SEException`, the temporary folder is removed before the error goes up |
+| `install(preview, trusted_name)` | Refuses an unsigned pack whose name is not `trusted_name`, then asks `PackStore.place` to put the checkout in the store and write the lock. The checkout is removed whatever happens |
+| `discard(preview)` | Removes the checkout of a declined or dry-run preview |
+| `remove(kind, name)` | Writes the lock without the pin, then deletes the store folder. `SEPackSourceLockError` when the pack is not pinned |
+| `pinned()` | The pins of the lock. A pin whose folder is missing, or does not hash to the pin, raises `SEPackSourceLockError` |
+
+Public methods of the other classes of `source/`:
+
+| Class and method | What it does |
+| --- | --- |
+| `PackRepository.versions(source, cwd)` (async) | `git ls-remote --tags --refs`, keeping the tags that match `^v?[0-9]+([.][0-9]+)*$`, newest first |
+| `PackRepository.clone(source, version, target)` (async) | A shallow clone (`--depth 1`) of one tag, with `core.autocrlf=false` |
+| `PackRepository.signature_of(source, checkout, version)` (async) | `unsigned` when the tag object holds no PGP or SSH signature (a lightweight tag included). Otherwise `git verify-tag --raw`, and the key as `gpg:<fingerprint>` or `ssh:SHA256:...`. A signature that does not verify raises `SEPackSourceSignatureError` |
+| `PackManifestFile.load(checkout)` | The validated `PackManifest` of `hscaffold-pack.yaml`; `SEPackSourceManifestError` when it is missing, not YAML, not a mapping or invalid |
+| `PackManifestFile.words()` | The words of [`vendor.yaml`](source/manifest/vendor.yaml): the providers (`anthropic`, `openai`, `mistral`, `deepseek`), the tools (`claude-code`, `codex`, `cursor`, `copilot`, `aider`, `antigravity`, `gemini-cli`) and the models (`claude`, `opus`, `sonnet`, `haiku`, `gpt`, `gemini`, `llama`, `codestral`) |
+| `PackManifestFile.ensure_neutral(folder, names)` | Looks for each word as a whole word, case-insensitively, in every UTF-8 file, and raises `SEPackSourceNotNeutralError` at the first one, naming the file and the word. A file that is not UTF-8 is skipped |
+| `PackLockFile.location(root)` | `<root>/hscaffold.lock` |
+| `PackLockFile.read(root)` | The `PackLock`, empty when the file is absent; `SEPackSourceLockError` when it is unreadable or invalid |
+| `PackLockFile.render(lock)` | The YAML text: one `packs` key, sorted keys, no `None` field |
+| `PackLockFile.write(root, lock)` | Writes through a temporary file and `os.replace`, so a failure leaves the old lock whole |
+| `PackStore.folder(kind, name)` and `holds(kind, name)` | The folder of a pack, and whether it exists |
+| `PackStore.files(folder)` | The sorted POSIX paths of the regular files, `.git` left out. A symbolic link raises `SEPackSourceReadError` |
+| `PackStore.hash_of(folder)` | `sha256:` and the digest of, for each file, its path, a zero byte, its size, a zero byte and its bytes |
+| `PackStore.place(kind, name, checkout, then)` | Copies the checkout beside the pack, moves the old folder aside, moves the new one in, then calls `then` (the lock write). A failure puts the old folder back |
+| `PackStore.delete(kind, name)` | Removes a pack's folder when there is one |
+
+The five pack kinds (`PackKind`) are
+`agent`, `catalogue`, `language`, `rule` and `workflow`.
+
 ### Adding a pack or an adapter
 
 A package declares its entry point in its `pyproject.toml`, and the same declaration serves a first-party pack and a third-party one:
@@ -150,7 +220,7 @@ The engine holds no list of the names of packs and adapters: [NFR-MAINT-02](../.
 
 ![Code graph of the registry](.graphify/graph.svg)
 
-Each node is a class or a function, coloured by its community. A solid edge is a call or an import; a dashed edge is a weaker link. The largest nodes are the most connected ones. Redraw it with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/registry` after any change to this folder's code.
+Each node is a class or a function, coloured by its community. A solid edge is a call or an import; a dashed edge is a weaker link. Redraw it with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/registry` after any change to this folder's code.
 
 ## 📁 Structure
 
@@ -172,13 +242,30 @@ registry/
     └── store/              # PackStore: the copies of the packs in .hscaffold/packs/, listed and hashed
 ```
 
-The models the layer reads and returns are in [`model/registry/`](../../model/extension/registry/): `RegistryKind` in `enums.py`, `RegistryEntry` in `entry/`, `RegistryContract` in `contract/`, each with its model exceptions. The models of a data pack are in [`model/registry/source/`](../../model/extension/registry/source/): `PackKind` in `enums.py`, and `PackManifest` in [`manifest/`](../../model/extension/registry/source/manifest/manifest.py), `PackPin` in [`pin/`](../../model/extension/registry/source/pin/pin.py), `PackLock` in [`lock/`](../../model/extension/registry/source/lock/lock.py), `PackPreview` in [`preview/`](../../model/extension/registry/source/preview/preview.py), `EngineRange` in [`range/`](../../model/extension/registry/source/range/range.py) and `VendorCatalog` in [`vendor/`](../../model/extension/registry/source/vendor/vendor.py), each with its model exceptions.
+The models the layer reads and returns are in [`model/extension/registry/`](../../model/extension/registry/): `RegistryKind` in `enums.py`, `RegistryEntry` in `entry/`, `RegistryContract` in `contract/`, each with its model exceptions. The models of a data pack are in [`model/extension/registry/source/`](../../model/extension/registry/source/): `PackKind` in `enums.py`, and `PackManifest` in [`manifest/`](../../model/extension/registry/source/manifest/manifest.py), `PackPin` in [`pin/`](../../model/extension/registry/source/pin/pin.py), `PackLock` in [`lock/`](../../model/extension/registry/source/lock/lock.py), `PackPreview` in [`preview/`](../../model/extension/registry/source/preview/preview.py), `EngineRange` in [`range/`](../../model/extension/registry/source/range/range.py) and `VendorCatalog` in [`vendor/`](../../model/extension/registry/source/vendor/vendor.py), each with its model exceptions.
+
+### The models
+
+All are Pydantic models in [`model/extension/registry/`](../../model/extension/registry/), with their own exceptions beside them.
+
+| Model | Fields and rules |
+| --- | --- |
+| `RegistryKind` | `language-pack`, `git-host`, `pm-tool`, `ai-tool`. `group` gives the entry-point group, `hscaffold.` and the value with `_` for `-` and an `s`: `hscaffold.ai_tools` |
+| `RegistryEntry` | `kind`, `name`, `target` (`module.path:ClassName`), `package`, `package_version` and the optional `interface_version`, set by `describe` |
+| `RegistryContract` | `kind`, `interface_versions` (default `["1"]`, a non-empty list of distinct strings) and `operations` (default none) |
+| `PackKind` | `agent`, `catalogue`, `language`, `rule`, `workflow` |
+| `PackManifest` | `kind`, `name` (kebab-case) and `engine` (a range). It is the content of `hscaffold-pack.yaml` |
+| `EngineRange` | `text`: clauses joined by commas, each an operator among `>=`, `<=`, `==`, `!=`, `>`, `<` and a dotted number, such as `>=0.4,<0.6`. `contains(version)` tests an engine version |
+| `PackPin` | `kind`, `name`, `source` (a credential is refused), `version`, `engine`, `signature` (`unsigned`, or a scheme and a fingerprint such as `ssh:SHA256:...`), `hash` (`sha256:` and 64 lower-case hex digits) and the optional `previous` |
+| `PackLock` | `packs`, a list of pins. `find(kind, name)`, `with_pin(pin)` and `without(kind, name)` return a pin or a new lock |
+| `PackPreview` | `pin`, `files` and `checkout`, the temporary folder |
+| `VendorCatalog` | `providers`, `tools` and `models`, lower-cased words, and `words()` for all of them |
 
 ## ✅ Testing
 
-The tests are in [`tests/extension/registry/`](../../../../tests/extension/registry/). They do not mock the installed packages: a throw-away package is written as a `*.dist-info` folder on a temporary `sys.path`, with its entry points and its module, so the scanner and the loader read the same files that a real installation writes (`throw_away_package.py`).
+The tests are in [`tests/extension/registry/`](../../../../tests/extension/registry/). They do not mock the installed packages: a throw-away package is written as a `*.dist-info` folder on a temporary `sys.path`, with its entry points and its module, so the scanner and the loader read the same files that a real installation writes (`throw_away_package.py`). The files cover the contract check (`test_contract.py`), the entry-point scan (`test_entry_point.py`), the `Registry` class (`test_registry.py`, which includes `fetch`, `install` and `pins` beside a pack source) and one more guard (`test_name_list.py`): the registry code is parsed and must hold no name of a pack or an adapter, so the engine stays ignorant of them.
 
-The tests of `source/` are in [`tests/extension/registry/source/`](../../../../tests/extension/registry/source/), one folder per sub-folder of `source/`. They run against a local Git repository, created by `local_source.py` and driven through the real `git` and `ssh-keygen`: its tags are SSH-signed with a trusted key, or with an untrusted one, so that the signature check passes and fails on real signatures. No Git host is reached, and no credential is written. Run them with:
+The tests of `source/` are in [`tests/extension/registry/source/`](../../../../tests/extension/registry/source/), one folder per sub-folder of `source/` (`exception`, `lock`, `manifest`, `repository` and `store`). They run against a local Git repository, created by `local_source.py` and driven through the real `git` and `ssh-keygen`: its tags are SSH-signed with a trusted key, or with an untrusted one, so that the signature check passes and fails on real signatures. A test that needs `ssh-keygen` is skipped when it is not installed. No Git host is reached, and no credential is written. Run them with:
 
 ```bash
 uv run pytest tests/extension/registry -n 2
@@ -195,6 +282,4 @@ uv run pytest tests/extension/registry -n 2
 - [D37, Pydantic models, layers and no class methods](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md).
 - [Repository layout](../../../../docs/specs/03-technical/repository-layout.md).
 
----
-
-<p align="center">Part of <a href="../../../../README.md">Harness-Scaffold</a>.</p>
+<p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, licensed under Apache-2.0.</sub></p>

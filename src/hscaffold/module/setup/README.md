@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -20,7 +20,7 @@
 
 > [!NOTE]
 > **Status:** `hscaffold init` runs the whole setup: the wizard, the summary with its edit loop, and the confirmation
-> that saves [`harness.yaml`](init/summary/summary.py), then the generation (T2.13, see
+> that saves `harness.yaml` ([`summary.py`](init/summary/summary.py)), then the generation (T2.13, see
 > [how it runs](#how-hscaffold-init-runs-from-start-to-finish)). T2.06 builds the summary and the confirmation. T2.09 builds the parts that make a setup resumable: the atomic writes, the state file
 > `.hscaffold/setup.json`, the step run interface, the sequence that records each step, and the resume, which
 > `hscaffold init` calls first. T2.07 builds the generation, [`SetupGeneration`](generation/generation.py), which plays the steps
@@ -52,7 +52,7 @@ are run by the command, which writes `harness.yaml` on yes. Its second part is t
 
 The wizard is [`SetupWizard`](wizard/wizard.py). It reads the registry of the packs and the environment, asks through
 the [terminal](../../core/terminal/README.md) and keeps its answers in a [`WizardAnswers`](../../model/module/setup/wizard/answer/answers.py)
-model. It is not a runnable: its public method is `init`.
+model. It is not a runnable: its flow method is `init`, which `InitFlow` awaits.
 
 The interview's record is the only state of the interview. [`InterviewRecordFile`](interview/record/record.py)
 reads and writes `docs/INTERVIEW.md`, and every mode works on it: [`InterviewReport`](interview/mode/report/report.py)
@@ -95,7 +95,9 @@ The summary is built, shown and confirmed by [`SummaryFlow`](init/summary/summar
 ## 💼 Business logic
 
 - **Nothing is written before the summary is confirmed.** The wizard holds its answers in memory, and the summary lists
-  every file before anything is written. A cancelled setup, with Ctrl+C, or a no, writes nothing and says so
+  every file before anything is written. A cancelled setup, with Ctrl+C, or a no, writes nothing and says so. The one
+  thing made earlier is the project folder, with its missing parents, which `InitFlow` creates before the summary and
+  removes again, deepest first and only when empty, unless the person says yes
   ([BR-F1-01](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)).
 - **Every answer is saved in one file.** On a yes, the answers go to `harness.yaml`, written atomically, so a crash never
   leaves a half-written file ([BR-F1-02](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md)).
@@ -134,7 +136,7 @@ The summary is built, shown and confirmed by [`SummaryFlow`](init/summary/summar
   answer only once the person chooses it ([BR-F11-03](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)).
 - **No topic is silently skipped.** A topic is answered, left open or not applicable, and the last two carry their
   reason ([BR-F11-01](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
-- **The technical catalogue covers every technical topic of SimpleERP.** The check refuses a gap that has no reason
+- **The technical catalogue covers every technical topic of SimpleERP.** `CoverageFile.uncovered()` lists each row that names no covering topic and declares no gap, and each covering id the catalogue lacks
   ([BR-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md)).
 - **A record is draft, in review or confirmed, and only a person confirms it.** Review moves a finished record to
   in-review, and only a person's yes, with the name of who confirms, makes it confirmed. The agent never confirms
@@ -163,20 +165,22 @@ The summary is built, shown and confirmed by [`SummaryFlow`](init/summary/summar
 flowchart below is [FL-F1-01, set up an empty project](../../../../docs/specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md)
 with the resume branch of [UC-F1-09](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md):
 
-1. **Resume first.** [`InitFlow.launch()`](init/init.py) asks [`SetupResume.resume()`](init/resume/resume.py)
-   to resume before any question and before the replay reads its file. When no setup state is found, it returns `None`
-   and the launch goes on.
+1. **Resume first.** [`InitFlow.launch()`](init/init.py) first puts back Ctrl+C's default handler, then asks
+   [`SetupResume.resume()`](init/resume/resume.py) to resume, before any question and before the replay reads its file.
+   When the folder holds no `.hscaffold/setup.json`, it returns `None` and the launch goes on. Otherwise
+   [`SetupResume`](init/resume/resume.py) (T2.09) shows the steps and their states, asks "Resume the setup?" in a terminal
+   without `--config`, and plays the steps not done through the performer. The resumed run ends with
+   [`SetupGeneration.finish()`](generation/generation.py): the verification of the files, then the done screen.
 2. **Replay or wizard.** With `--config`, [`SetupReplay`](init/replay/replay.py) runs and asks no question. Without it,
    [`InitFlow.init()`](init/init.py) runs the interactive setup.
-3. **Interrupted setup.** [`SetupResume`](init/resume/resume.py) (T2.09) shows the steps and their states, asks
-   "Resume the setup?" in a terminal without `--config`, and runs the steps not done through the performer. The generation
-   of the resumed run ends with [`SetupGeneration.finish()`](generation/generation.py): the verification of the files,
-   then the done screen.
-4. **The wizard.** [`SetupWizard`](wizard/wizard.py) asks the steps and keeps the answers in memory. Then
-   [`SetupWizard.build_config()`](wizard/wizard.py) builds the configuration, and [`SummaryFlow.summarise()`](init/summary/summary.py)
-   builds the summary. [`SummaryFlow.confirm()`](init/summary/summary.py) asks "Write these files?": on `e` the
-   flow runs the step that was chosen and shows the summary again, on `n` nothing is written, and on `y` `harness.yaml`
-   is saved and [`SetupGeneration.generate()`](generation/generation.py) writes the files, one step at a time.
+3. **The wizard.** [`SetupWizard.init()`](wizard/wizard.py) checks the machine and the folder and asks the steps. It keeps
+   the answers in memory and writes nothing.
+4. **The summary, then the generation.** [`InitFlow.init()`](init/init.py) creates the project folder when it is missing,
+   then [`InitFlow.confirm()`](init/init.py) loops: [`SetupWizard.build_config()`](wizard/wizard.py) builds the configuration,
+   [`SummaryFlow.summarise()`](init/summary/summary.py) builds the summary and [`SummaryFlow.confirm()`](init/summary/summary.py)
+   asks "Write these files?". On `e` the flow runs the step that was chosen and shows the summary again, on `n` nothing is
+   written and the folders it created are removed, and on `y` `harness.yaml` is saved and
+   [`SetupGeneration.generate()`](generation/generation.py) writes the files, one step at a time.
 
 ```mermaid
 flowchart TD
@@ -188,17 +192,17 @@ flowchart TD
     RS -- "Yes, or with --config" --> G
     R -- "No" --> C{"--config given?"}
     C -- "Yes" --> P["SetupReplay: no question, exit 2 on a refusal"]
-    C -- "No" --> W["Welcome, machine check, folder check and the steps"]
+    C -- "No" --> W["Machine check, welcome, folder check, then the steps"]
     W -- "Refused, or no terminal" --> X2["Exit 1 or 2, folder unchanged"]
     W -- "Ctrl+C" --> X3["Exit 130, nothing written"]
-    W --> S["SetupWizard.build_config and SummaryFlow.summarise: the summary"]
+    W --> S["InitFlow creates the folder, then SetupWizard.build_config and SummaryFlow.summarise: the summary"]
     S --> SC{"SummaryFlow.confirm: write these files?"}
     SC -- "e: edit a step" --> E["Run the chosen step"]
     E --> S
     SC -- "n" --> X0
     SC -- "Ctrl+C" --> X3
-    SC -- "y" --> H["Save harness.yaml and the setup state"]
-    H --> G["SetupGeneration: each step, with a progress bar"]
+    SC -- "y" --> H["Save harness.yaml"]
+    H --> G["SetupGeneration: SetupSequence.begin saves the setup state, then each step, with a progress bar"]
     G -- "Ctrl+C" --> X4["Exit 130, finished steps kept, resumed by the next run"]
     G -- "A step fails" --> X5["Exit 1, the cause shown, resumed by the next run"]
     G --> V{"Verification problems?"}
@@ -227,7 +231,7 @@ Ctrl+C at any point ends it with the cancelled line and no file written. `SetupW
 the answers in memory.
 
 The setup is asynchronous: [`InitCommand`](../../command/setup/init.py) runs `InitFlow.launch()` with one
-`asyncio.run`, and every class that starts a process is an [`AsyncRunnable`](../../core/runnable/asynchronous.py) built by
+`asyncio.run`, and every class that runs something is an [`AsyncRunnable`](../../core/runnable/asynchronous.py) built by
 its factory, one per run: [`MachineProbe`](check/machine/probe/probe.py) for `git --version`,
 [`RepositoryInit`](generation/repository/init.py) for `git init`, and the [`StepRun`](generation/step/run/run.py) of each
 step. The questions stay synchronous. `InitFlow` puts back the default Ctrl+C handler, so that Ctrl+C still raises
@@ -238,10 +242,11 @@ handler of `asyncio.run` would.
 flowchart TD
     start([hscaffold init FOLDER]) --> tty{Terminal?}
     tty -- no --> refuse[SESetupNoTerminalError: asks nothing]
-    tty -- yes --> welcome[Welcome screen and version]
-    welcome --> machine[MachineCheck: system, terminal, Git, write access]
-    machine -- refused --> stop1[Setup error, exit code]
-    machine -- passed --> folder[FolderCheck: project or finished setup?]
+    tty -- yes --> machine[MachineCheck.check: system, terminal, Git, write access]
+    machine --> welcome[show_welcome: header, introduction, the four results]
+    welcome --> require{A required check failed?}
+    require -- yes --> stop1[SESetupGitMissingError or SESetupFolderUnwritableError]
+    require -- no --> folder[FolderCheck: project or finished setup?]
     folder -- refused --> stop2[Setup error, exit code]
     folder -- passed --> wait[Wait for Enter]
     wait --> probe[Probe every AI tool at once: asyncio.gather of check_available]
@@ -269,53 +274,78 @@ flowchart TD
 
 1. **Check the terminal.** [`SetupWizard.init()`](wizard/wizard.py) asks the console whether it is interactive. Without a
    terminal it logs an error and raises `SESetupNoTerminalError`, and asks nothing.
-2. **Show the welcome screen.** [`SetupWizard.show_welcome()`](wizard/wizard.py) writes the header, the version and the
-   introduction, then the results of the machine check.
-3. **Check the machine.** [`MachineCheck.check()`](check/machine/machine.py), awaited, probes the tools the harness needs
-   and tests the write access of the folder, or of its nearest existing parent. `git --version` runs in a
-   [`MachineProbe`](check/machine/probe/probe.py), built by [`MachineProbeFactory`](check/machine/probe/factory/factory.py):
-   a probe that cannot start or takes more than ten seconds keeps no exit code, and Git is reported as not found. A
-   refused result raises its setup error before any question.
-4. **Check the folder.** [`FolderCheck`](check/folder/folder.py) looks at the folder. A folder that holds a project, or a
-   finished setup, is refused, and the screen names the folder.
-5. **Wait for Enter, then probe the AI coding tools.** The screen writes its start line and reads one line. Then the
-   wizard asks every adapter of the registry `check_available()` at once, with `asyncio.gather`, and keeps the answers
-   by adapter ID in its `availability`. [`AiToolStep`](wizard/step/ai/tool.py) reads them and probes nothing itself, and
-   so does the step an edit of the summary goes back to.
-6. **Read the interview answers.** [`InterviewAnswers`](interview/answer/config/config.py) reads the answers already given
-   in the requirements interview, if any, and checks each one. The steps keep and show a valid answer, and ask the
-   others.
-7. **Run the steps in order.** Each step is a [`WizardStep`](wizard/step/step.py): it writes its header, asks its
+2. **Check the machine.** [`MachineCheck.check()`](check/machine/machine.py), awaited, runs four checks in this order:
+   the operating system, the terminal (interactive or not, width, colour or plain), Git, and the write access of the folder,
+   or of its nearest existing parent. `git --version` runs in a [`MachineProbe`](check/machine/probe/probe.py), built by
+   [`MachineProbeFactory`](check/machine/probe/factory/factory.py): Git is looked up on the `PATH` of the environment first,
+   and a probe that cannot start, takes more than ten seconds or answers with a non-zero code or no text reports Git as
+   `not found`.
+3. **Show the welcome screen.** [`SetupWizard.show_welcome()`](wizard/wizard.py) writes the header with the version, the two
+   lines of introduction and the four results, each as a done, warning or failed line.
+4. **Refuse a failed required check.** [`MachineCheck.require()`](check/machine/machine.py) raises
+   `SESetupGitMissingError` for a failed Git check, or `SESetupFolderUnwritableError` for a failed write access, before any
+   question.
+5. **Check the folder.** [`FolderCheck`](check/folder/folder.py) looks at the folder. A folder that does not exist yet
+   passes. A folder that holds the manifest `.hscaffold/manifest.json`, a finished setup, raises
+   `SESetupFolderAlreadySetUpError` and points to `hscaffold upgrade`. A folder that holds anything else raises
+   `SESetupFolderHoldsProjectError` and points to `hscaffold adopt`. It ignores `.git`, `.DS_Store`, `Thumbs.db`,
+   `INTERVIEW.md`, `harness.yaml` and a `docs/` that holds only `INTERVIEW.md`. The screen names the folder.
+6. **Wait for Enter.** [`SetupWizard.wait()`](wizard/wizard.py) writes "Press Enter to start, Ctrl+C to cancel." and reads
+   one line.
+7. **Probe the AI coding tools.** The wizard asks every adapter of the registry `check_available()` at once, with
+   `asyncio.gather`, and keeps the answers by adapter ID in its `availability`. [`AiToolStep`](wizard/step/ai/tool.py) reads
+   them and probes nothing itself, and so does the step an edit of the summary goes back to.
+8. **Read the interview answers.** [`InterviewAnswers.read()`](interview/answer/config/config.py) reads the answers already
+   given in the requirements interview, if any, and checks each one. A step that finds its section there shows it with
+   `[from the interview]` and asks `Keep it?` (default yes): a yes keeps the answer, a no asks the step again.
+9. **Run the steps in order.** Each step is a [`WizardStep`](wizard/step/step.py): it writes its header, asks its
    questions or keeps the interview answer, then writes its done line.
-   - [`ProjectStep`](wizard/step/project/project.py): the project name and its settings.
-   - [`LanguageStep`](wizard/step/language/language.py): the language packs. For a pack with several toolchains its
-     `choose_toolchain()` asks which one, and holds the first toolchain as the default.
-   - [`GitHostStep`](wizard/step/host/host.py): the git host.
-   - [`ManagementToolStep`](wizard/step/management/management.py): the project management tool. A typed token is
-     spotted by [`CredentialScan.looks_like_token()`](check/credential/credential.py): the step warns, and the value is never logged.
-   - [`AiToolStep`](wizard/step/ai/tool.py): the AI coding tools and their scope, each shown as found, with its
-     version, or not found, from the availability the wizard probed.
-   - [`ModuleStep`](wizard/step/module/module.py): the modules this version builds.
-8. **Keep the answers in memory.** Each step returns new answers, and the wizard holds the last ones in its
+   - [`ProjectStep`](wizard/step/project/project.py): the project name, proposed as the folder name, then a one-line
+     description. Each is asked again until `ProjectConfig` accepts it.
+   - [`LanguageStep`](wizard/step/language/language.py): lists the installed packs, then asks which languages the project
+     uses (the first one by default). With none chosen it asks whether to go on without a skeleton. For a pack with several
+     toolchains its `choose_toolchain()` asks which one and holds the first as the default. It warns about each tool of the
+     chosen toolchain that is not on the `PATH`. No pack installed raises `SESetupNoPackError`.
+   - [`GitHostStep`](wizard/step/host/host.py): the git host, then the main branch (default `main`) and the development
+     branch (default `develop`), each asked again until `GitConfig` accepts the pair. A host without an adapter yet is listed
+     as arriving in a later release.
+   - [`ManagementToolStep`](wizard/step/management/management.py): the project management tool. Its default follows the
+     host, and a `plain` host offers only `jira` and `none`. For `jira` it asks the site and the project key, and refuses
+     and asks again a value that [`CredentialScan.looks_like_token()`](check/credential/credential.py) takes for a token. The
+     value is never logged.
+   - [`AiToolStep`](wizard/step/ai/tool.py): each adapter is shown as found, with its version, or not found, from the
+     availability the wizard probed. The tools found are the default choice. For an adapter with a project and a global
+     scope it asks which, and says the specifications, rules index, hooks and CI stay in the project. It warns about what
+     the adapter lacks. No adapter installed raises `SESetupNoAiToolError`.
+   - [`ModuleStep`](wizard/step/module/module.py): offers only the modules this version builds (none by default, so
+     the question is skipped), then switches on what a chosen module needs: `board` needs `tickets`, and `tickets` needs
+     `rules`. A needed module that is not built switches the first off instead.
+10. **Keep the answers in memory.** Each step returns new answers, and the wizard holds the last ones in its
    `answers` attribute. Nothing is written yet, and `SetupWizard.init()` ends here, with the answers in memory; `InitFlow` goes on to the summary.
 
 The summary and the confirmation, built by T2.06 and called by `InitFlow.confirm()`, run on those answers:
 
-9. **Build the summary.** [`SummaryFlow.build()`](init/summary/summary.py) writes one answer line per key of `harness.yaml`,
-   lists the files of each language pack ([`pack_group()`](init/summary/summary.py)) and each AI coding tool
-   ([`ai_tool_group()`](init/summary/summary.py)), adds `harness.yaml` as the last group, and finds the paths that
-   two or more sources claim. It works in memory and reads nothing on disk.
-10. **Show the summary.** [`SummaryFlow.display()`](init/summary/summary.py) prints S-F1-03 through the terminal kit: the
-    answers, one line per group of files, the skipped choices, the warnings and the clashes.
-11. **Ask for the confirmation.** [`SummaryFlow.confirm()`](init/summary/summary.py) checks the toolchains
-    first. With a clash it does not ask: it returns the edit choice and the step that claimed the first clashing path.
-    Otherwise it asks `y`, `n` or `e`, with `n` as the default:
+11. **Create the folder.** [`InitFlow.init()`](init/init.py) creates the project folder and its missing parents, and
+    remembers them so that anything but a yes removes them again.
+12. **Build the summary.** [`SummaryFlow.summarise()`](init/summary/summary.py) gathers the groups with `groups()`: the
+    skeleton files of each language pack ([`pack_group()`](init/summary/summary.py)), then the files of each AI coding tool
+    ([`ai_tool_group()`](init/summary/summary.py)). It passes them to [`SummaryFlow.build()`](init/summary/summary.py), which
+    writes one answer line per key of `harness.yaml`, adds `harness.yaml` as the last group, and finds the paths that
+    two or more sources claim. It works in memory and writes nothing.
+13. **Show the summary.** [`SummaryFlow.display()`](init/summary/summary.py) prints S-F1-03 through the terminal kit: the
+    answers as a table, the folder and the count of files and folders, one line per group of files (three paths, then
+    `...`), then the skipped choices, the warnings and the clashes.
+14. **Ask for the confirmation.** [`SummaryFlow.confirm()`](init/summary/summary.py) checks the toolchains
+    first, then displays the summary. With a clash it does not ask: it returns the edit choice and the first step of the
+    first clash. Otherwise it asks `y`, `n` or `e`, with `n` as the default:
     - **n** prints "Nothing was written." and returns, with no file written.
-    - **e** asks which step to change ([`SummaryStep`](../../model/module/setup/summary/enums.py)) and returns it, so the wizard
-      goes back to that step.
+    - **e** asks which step to change ([`SummaryStep`](../../model/module/setup/summary/enums.py)) and returns it, so
+      [`InitFlow.step()`](init/init.py) builds that wizard step and runs it again.
     - **y** writes `harness.yaml` through [`HarnessConfigFile`](../../core/config/file.py), with each non-default
-      toolchain as `{id, toolchain}`. The write is atomic, and a credential or an unwritable folder raises before anything
-      is left behind.
+      toolchain as `{id, toolchain}`. A credential (`SEHarnessConfigCredential`) or an unwritable file
+      (`SEHarnessFileUnwritable`) raises before anything is left behind.
+15. **Generate.** On a yes, [`InitFlow.init()`](init/init.py) builds a [`SetupGeneration`](generation/generation.py) and
+    awaits `generate()`. Ctrl+C there prints the stopped line and exits with `CANCELLED`.
 
 ### The replay from harness.yaml
 
@@ -351,13 +381,15 @@ flowchart TD
    Only an unreadable file (`SEHarnessFileError`) is wrapped into `SESetupReplayFileError`. An invalid or missing key
    stays the model's `SEInvalidHarnessConfigException`, which also exits with code 2.
 2. **Scan for credentials.** [`CredentialScan`](check/credential/credential.py) refuses a token-like value in any
-   field, and names it, without logging the value ([BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+   field, and names its dotted path. A value is token-like when it starts with `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`,
+   `github_pat_`, `glpat-`, `xoxb-`, `xoxp-` or `ATATT`, or holds 32 characters or more of letters, digits, `_` and `-` with at
+   least one letter and one digit. It refuses without logging the value ([BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 3. **Check the names.** [`SetupReplay.check_names()`](init/replay/replay.py) checks each language pack and AI coding tool
    against the registry, and refuses the first unknown one with `SESetupReplayUnknownNameError`. Each toolchain is checked
    against the pack that declares it: an unknown one raises `SELanguageConfigUnknownToolchain`. The Git host and the
    project-management tool are not looked up here: their adapters come in P4.
 4. **Check the folder.** [`FolderCheck`](check/folder/folder.py) refuses a folder that holds a project. A folder that holds
-   a finished setup prints the path of `harness.yaml`, then the upgrade hint, with exit code 0: the replay writes nothing.
+   a finished setup prints `Already set up from <path>: nothing to do.`, then ``Use `hscaffold upgrade` to change it.``, with exit code 0: the replay writes nothing.
 5. **Print the summary.** [`SummaryFlow.display_unattended()`](init/summary/summary.py) prints the files of each group
    without the question of the wizard. When two sources write one path, it raises `SESetupReplayClashError` before the
    generation starts.
@@ -381,9 +413,11 @@ classDiagram
         +next_commands(config) List
         +key_files(config) List
         +show_done(...) ExitCode
+        +finish(config, performer, started, problems) ExitCode
     }
     class SetupSequence {
         +steps(config) List
+        +config_hash() str
         +begin(steps, engine_version) SetupState
         +play(state, factory) SetupState
     }
@@ -415,6 +449,7 @@ classDiagram
         +render_harness(...) List
         +write(...) List
         +unmanaged(scope_root, files) List
+        +pack_templates_folder(pack) Path
     }
     class ProgressTracker
     SetupGeneration --> SetupSequence : plans the steps, then plays them
@@ -453,10 +488,13 @@ flowchart TD
    `skipped` or `failed` only after it returns. A failure stops the setup and keeps the state for a resume.
 3. **Initialise the git repository.** The `git-init` step is done by [`RepositoryInit`](generation/repository/init.py), an
    `AsyncRunnable` built by [`RepositoryInitFactory`](generation/repository/factory/factory.py): `initialize` looks for
-   `.git`, and `run` starts `git init` only when there is none, then sets `reason` and `created`. It creates a repository
-   in the project folder, never commits and never adds a remote.
+   `.git`, and `run` starts `git init` only when there is none. With one it sets `reason` to `already a Git repository`, so
+   the step is skipped. Otherwise it sets `created` once Git answers with code 0. Git that cannot start, takes more than 60
+   seconds or fails raises `SERepositoryInitGitFailed`, with the first line of its error. It never commits and never adds a
+   remote.
 4. **Write each language skeleton.** [`StepPerformer`](generation/step/performer/performer.py) asks [`StepFiles.render_skeleton()`](generation/step/file/file.py)
-   for the files of the toolchain that `harness.yaml` selects for the pack, with the overrides merged. The files are written
+   for the files of the toolchain that `harness.yaml` selects for the pack, with the overrides merged. The templates are those of the pack's own `templates` folder
+   ([`pack_templates_folder()`](generation/step/file/file.py)). The files are written
    by [`StepFiles.write()`](generation/step/file/file.py), which records them in the manifest.
 5. **Skip the modules not built yet.** A `module:<name>` step is skipped with the reason `module not available yet`, and the
    generation goes on.
@@ -465,21 +503,28 @@ flowchart TD
    the instruction file of each chosen tool, shortened to the tool's limit, before the overrides merge. The rules are
    written at the project scope only, never at the global one, as [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)
    requires. Each rendered file is listed in the manifest with its template and kind, as [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
-   requires, and [`StepFiles.write()`](generation/step/file/file.py) writes them. A file that exists and that the manifest does
-   not list is refused: the step fails, names the file and leaves it unchanged.
+   requires, and [`StepFiles.write()`](generation/step/file/file.py) writes them. A file that exists, holds other bytes and that the manifest does
+   not list is refused: the step fails with `SEStepWriterUnmanagedFile`, names the file and leaves it unchanged. A file whose
+   bytes are already on disk is not refused. A write that fails removes the files and folders this call created and raises
+   `SEStepWriterUnwritable`. A global-scope tool is written below the home folder, a project-scope tool below the project.
    The upgrade renders the same bytes at the same scope, through [`ScopeRender`](../lifecycle/upgrade/render/render.py),
    which places the rules in the same way, so a second generation changes nothing.
 7. **Skip the CI step.** `ci:<host>` is skipped with the reason `adapter not available yet`, until its Git-host adapter is built.
 8. **Verify.** The `verify` step runs the checks of `hscaffold doctor` on both scopes, through
    [`SetupVerification`](check/verification/verification.py). It leaves out the doctor's Git host section, because the
-   files hold no credential and the setup reads none. Its problems are shown on the done screen, and the command exits
-   with `FAILURE` when there are some.
-9. **Show the done screen.** [`SetupGeneration.show_done()`](generation/generation.py) prints S-F1-05: the result, the key files
-   of each AI tool, the problems, the skipped steps and the commands to run next. The progress screen, S-F1-04, is drawn by
+   files hold no credential and the setup reads none. A problem raises `SESetupVerificationProblems`, so the step is
+   recorded as failed and a resume runs it again. The generation still shows the problems on the done screen, and the
+   command exits with `FAILURE` when there are some.
+9. **Show the done screen.** [`SetupGeneration.show_done()`](generation/generation.py) prints S-F1-05: the title and a result line (`<n> files written in <s> s, <k> steps skipped. `hscaffold doctor`: healthy` or
+   `with problems`), a table of the files (`harness.yaml`, `.hscaffold/` and the key files of each AI tool), the skipped steps, the
+   problems with their fixes, and the numbered next steps: `cd` to the folder, the install-and-test command of each pack, the
+   first commit, the credentials and `hscaffold doctor`. A project-management tool other than `none` is listed as skipped,
+   because its adapter is not built yet. The exit code is `SUCCESS`, or `FAILURE` with problems. The progress screen, S-F1-04, is drawn by
    [`ProgressTracker`](../../core/terminal/progress/progress.py): a bar per step with its title and file count, or one plain line
    at its start and one at its end with no terminal or with `NO_COLOR`.
 
-Every write goes through [`TextFile.replace()`](../../core/file/text/text.py), as every write of the setup does.
+Every file of a step and `setup.json` is written through [`TextFile.replace()`](../../core/file/text/text.py). The interview
+record has its own atomic write, with a temporary file renamed over the target.
 
 ### Resuming an interrupted setup
 
@@ -491,47 +536,60 @@ at the end of a complete setup ([BR-F1-05](../../../../docs/specs/02-functional/
 
 ```mermaid
 flowchart TD
-    start([hscaffold init]) --> find{Setup state?}
-    find -- no --> manifest{Manifest?}
-    manifest -- yes --> refuse[Refuse: the setup is finished]
-    manifest -- no --> none[No setup to resume]
-    find -- damaged --> damaged[Refuse and name the file]
+    start([hscaffold init]) --> pend{setup.json exists?}
+    pend -- no --> none[Return None: the setup goes on, FolderCheck refuses a finished folder]
+    pend -- yes --> load{harness.yaml loads and validates?}
+    load -- no --> changed1[SESetupResumeConfigChanged: restore it or remove the state]
+    load -- yes --> find{State readable?}
+    find -- no --> damaged[SESetupResumeStateDamaged, names the file]
     find -- yes --> hash{harness.yaml hash unchanged?}
-    hash -- no --> changed[Refuse: restore harness.yaml or remove the state]
+    hash -- no --> changed[SESetupResumeConfigChanged: restore harness.yaml or remove the state]
     hash -- yes --> show[Show each step with its state]
     show --> config{--config given?}
     config -- yes --> play[Play the steps not done]
     config -- no --> ask{Terminal answers yes?}
-    ask -- no --> declined[Change nothing]
+    ask -- no --> declined[Nothing was changed, exit 0]
     ask -- yes --> play
-    play --> done([Steps done, state removed])
+    play --> done([Steps done, state removed, verification and done screen])
 ```
 
-1. **Find the state.** [`SetupResume.find()`](init/resume/resume.py) reads `setup.json`. A damaged file raises
+1. **Look for a state.** [`SetupResume.resume()`](init/resume/resume.py) asks `pending()`, whether `.hscaffold/setup.json`
+   exists. Without one it returns `None` and the launch goes on.
+2. **Load the configuration.** It loads `harness.yaml`. A missing or invalid file raises `SESetupResumeConfigChanged`
+   with the message `Cannot resume: <path> is missing or no longer valid.`.
+3. **Plan and prepare.** It plans the steps again, writes the header `Generating <project>`, and builds the progress
+   tracker, the performer and the generation it finishes with.
+4. **Find the state.** [`SetupResume.find()`](init/resume/resume.py) reads `setup.json`. A damaged file raises
    `SESetupResumeStateDamaged`, which names the file and the way to start over.
-2. **Refuse a finished setup.** With no state but a manifest of managed files, the setup is finished and the resume raises
-   `SESetupResumeFinished` ([BR-F1-04](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md)).
-3. **Check the configuration.** [`SetupResume.check_config()`](init/resume/resume.py) hashes `harness.yaml` and compares it with
+5. **Refuse a finished setup.** [`SetupResume.play()`](init/resume/resume.py) raises `SESetupResumeFinished` when it finds no
+   state but a manifest of managed files ([BR-F1-04](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md)).
+   `resume()` returns early without a state, so this refusal is reached only by calling `play()` directly: a finished folder
+   is refused by [`FolderCheck`](check/folder/folder.py) with `SESetupFolderAlreadySetUpError` instead.
+6. **Check the configuration.** [`SetupResume.check_config()`](init/resume/resume.py) hashes `harness.yaml` and compares it with
    `config-hash` ([BR-F1-02](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md)).
    A missing or changed file raises `SESetupResumeConfigChanged`.
-4. **Show the steps.** [`SetupResume.show()`](init/resume/resume.py) prints each step: the done ones as already done, the skipped
-   ones as skipped, and the others as will run.
-5. **Ask, or not.** [`SetupResume.confirm()`](init/resume/resume.py) asks `Resume the setup?` with a default of yes, but not with
+7. **Show the steps.** [`SetupResume.show()`](init/resume/resume.py) prints `Resuming a setup that stopped at step <n>.`, then each
+   step: the done ones as already done, the skipped ones as skipped, and the others as will run.
+8. **Ask, or not.** [`SetupResume.confirm()`](init/resume/resume.py) asks `Resume the setup?` with a default of yes, but not with
    `--config`, which answers yes without a question ([BR-F1-03](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)).
-   Without an input, the question ends as an unattended answer and the resume goes on. A no changes nothing.
-6. **Play the steps not done.** [`SetupSequence.play()`](generation/sequence/sequence.py) runs the steps that need a run, in order
-   ([`SetupState.steps_to_run()`](../../model/module/setup/state/state.py)). A `running` or `failed` step is not done: its
-   leftover temporary files are removed by [`TextFile.remove_leftovers()`](../../core/file/text/text.py) first, and the
-   step runs again. A `done` step is not run again.
-7. **Record each step.** Before the step's [`StepRun`](generation/step/run/run.py) runs, the step is saved as
-   `running`. When its `reason` is `None` the step is saved as `done`, and when it holds a reason it is saved as
-   `skipped` with that reason. When it raises an `SEException`, the step is saved as `failed` and `SESetupSequenceStepFailed` is
-   raised. Any other exception leaves the step `running`.
-8. **Finish.** When every step is finished, [`SetupStateFile.remove()`](generation/sequence/state/state.py) removes the state, its
-   leftover and the folder `.hscaffold` when it is then empty, so that two setups leave identical folders
-   ([BR-F1-05](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
+   Without an input, the question ends as an unattended answer and the resume goes on. A no prints `Nothing was changed.`,
+   returns `ResumeOutcome.DECLINED` and the command exits 0.
+9. **Play the steps not done.** [`SetupSequence.play()`](generation/sequence/sequence.py) runs the steps that need a run, in order
+   ([`SetupState.steps_to_run()`](../../model/module/setup/state/state.py)). Before each, the leftover temporary files of its
+   files are removed by [`TextFile.remove_leftovers()`](../../core/file/text/text.py). A `running` or `failed` step runs again,
+   and a `done` step is not run again.
+10. **Record each step.** Before the step's [`StepRun`](generation/step/run/run.py) runs, the step is saved as
+    `running`. When its `reason` is `None` the step is saved as `done`, and when it holds a reason it is saved as
+    `skipped` with that reason. When it raises an `SEException`, the step is saved as `failed` and `SESetupSequenceStepFailed` is
+    raised. Any other exception leaves the step `running`.
+11. **Remove the state.** When every step is finished, [`SetupStateFile.remove()`](generation/sequence/state/state.py) removes the state, its
+    leftover and the folder `.hscaffold` when it is then empty, so that two setups leave identical folders
+    ([BR-F1-05](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
+12. **Finish.** [`SetupGeneration.finish()`](generation/generation.py) shows the done screen with the verification problems.
+    A verification failure is caught and shown there. Ctrl+C prints the stopped line, ``Stopped: finished steps are kept and
+    `hscaffold init` resumes.``, and exits with `CANCELLED`.
 
-Every file a step writes goes through [`TextFile.replace()`](../../core/file/text/text.py): the bytes go to a temporary
+Every file a step writes, and `setup.json`, goes through [`TextFile.replace()`](../../core/file/text/text.py): the bytes go to a temporary
 file named with the suffix `.hscaffold-tmp`, which is then renamed over the target with `os.replace`, so a target is never
 half written. A write whose bytes are already on disk changes nothing. Each step of a generation is run by a
 [`StepRun`](generation/step/run/run.py), an abstract `AsyncRunnable` whose `_perform()` writes every file of one step and
@@ -556,8 +614,35 @@ pack exits with `ExitCode.FAILURE`. Ctrl+C exits with `ExitCode.CANCELLED`.
 | `SESetupFolderHoldsProjectError` | `FAILURE` | The folder holds a project that is not set up |
 | `SESetupNoAiToolError` | `FAILURE` | No AI coding tool adapter is installed |
 | `SESetupNoPackError` | `FAILURE` | No pack is installed |
+| `SESetupStepUnboundError` | `FAILURE` | The run of a step is built before its factory is bound to a step |
 | `SESetupReplayError` and its subclasses | `USAGE` (exit code 2) | The replay refuses: a file that is not the folder's `harness.yaml`, an unreadable file, a credential, an unknown name or a clash |
 | `SEInvalidHarnessConfigException` | `USAGE` (exit code 2) | `harness.yaml` has an invalid or missing key: the model refuses it, not a replay error |
+
+The stages keep their own families. Each has a base that carries the exit code, and every class below it is raised after an `ERROR` log.
+
+| Family and file | Class | Exit code | Raised when |
+| --- | --- | --- | --- |
+| `SESetupVerificationError`, [`setup_verification_errors.py`](check/verification/exception/setup_verification_errors.py) | `SESetupVerificationProblems` | `FAILURE` | `hscaffold doctor` finds problems in what the setup generated |
+| `SEPackSetError`, [`pack_set_errors.py`](generation/pack/exception/pack_set_errors.py) | `SEPackSetPackInvalid` | `FAILURE` | A registered class is no `LanguagePack` |
+| | `SEPackSetPackUnknown` | `FAILURE` | The configuration does not list the pack asked for |
+| `SERepositoryInitError`, [`repository_init_errors.py`](generation/repository/exception/repository_init_errors.py) | `SERepositoryInitGitFailed` | `FAILURE` | Git is missing or fails to initialise the repository |
+| `SESetupSequenceError`, [`setup_sequence_errors.py`](generation/sequence/exception/setup_sequence_errors.py) | `SESetupSequenceConfigUnreadable` | `FAILURE` | `harness.yaml` cannot be read to compute its hash |
+| | `SESetupSequenceStepFailed` | `FAILURE` | A step fails, after it is recorded as failed |
+| `SESetupStateFileError`, [`setup_state_file_errors.py`](generation/sequence/state/exception/setup_state_file_errors.py) | `SESetupStateFileInvalid` | `FAILURE` | `setup.json` holds data that is no valid setup state |
+| | `SESetupStateFileUnparsable` | `FAILURE` | `setup.json` is not valid JSON |
+| | `SESetupStateFileUnreadable` | `FAILURE` | `setup.json` exists but cannot be read |
+| | `SESetupStateFileUnwritable` | `FAILURE` | `setup.json` cannot be written or removed |
+| `SEStepWriterError`, [`step_writer_errors.py`](generation/step/file/exception/step_writer_errors.py) | `SEStepWriterUnmanagedFile` | `FAILURE` | A file to write exists, holds other bytes and is listed by no manifest |
+| | `SEStepWriterUnwritable` | `FAILURE` | A file of a step cannot be written |
+| `SESetupResumeError`, [`setup_resume_errors.py`](init/resume/exception/setup_resume_errors.py) | `SESetupResumeConfigChanged` | `FAILURE` | `harness.yaml` is missing or changed since the setup began |
+| | `SESetupResumeFinished` | `FAILURE` | There is no state but the project holds a manifest: the setup is finished |
+| | `SESetupResumeStateDamaged` | `FAILURE` | The setup state cannot be read or is invalid |
+| `SESetupReplayError`, [`setup_replay_errors.py`](init/replay/exception/setup_replay_errors.py) | `SESetupReplayClashError` | `USAGE` | Two sources of the summary write the same path |
+| | `SESetupReplayConfigElsewhereError` | `USAGE` | `--config` names a file that is not the folder's own `harness.yaml` |
+| | `SESetupReplayCredentialError` | `USAGE` | A value of `harness.yaml` looks like a credential |
+| | `SESetupReplayFileError` | `USAGE` | The file is missing, unreadable or not YAML |
+| | `SESetupReplayUnknownNameError` | `USAGE` | A name of `harness.yaml` is not installed in the registry |
+| `SESetupConfigurationError`, [`setup_configuration_errors.py`](wizard/exception/setup_configuration_errors.py) | `SESetupConfigurationIncompleteError` | `FAILURE` | The wizard's answers lack the project, git or project-management section |
 
 ### The requirements interview
 
@@ -567,25 +652,58 @@ Its data is read here, and its flow is in [`interview/`](interview/), run by
 
 1. **Refuse without a terminal.** With no terminal it logs an error and raises `SETerminalNonInteractiveError`.
 2. **Read the configuration.** When `harness.yaml` exists, [`HarnessConfigFile`](../../core/config/file.py)
-   loads it.
-3. **Install the skill.** [`InterviewSkillInstall`](interview/skill/install.py) writes the missing
-   `interview` skills of each configured AI coding tool. An existing file is never replaced.
-4. **Scan the folder, read only.** [`ProposalScan`](interview/question/proposal/scan.py) reads the markers of
-   [`proposal-markers.yaml`](interview/question/proposal/proposal-markers.yaml) and proposes each finding with its source.
+   loads it. Without it, no skill is written and the flow says to run `hscaffold init`, then `hscaffold upgrade`.
+3. **Scan the folder, read only.** [`ProposalScan`](interview/question/proposal/scan.py) reads the markers of
+   [`proposal-markers.yaml`](interview/question/proposal/proposal-markers.yaml) and keeps a finding for each marker whose file
+   exists in the folder.
+4. **Install the skill.** With a configuration, `Interview` picks the tools: the `--tool` one, or every configured one. A tool
+   that is not configured, or no tool at all, raises `SEInterviewToolMissing`.
+   [`InterviewSkillInstall`](interview/skill/install.py) then writes the missing `interview` skills of each tool, in every
+   scope. An existing file is never replaced.
 5. **Create the record.** [`AnswerRecorder`](interview/answer/recorder.py) and
-   [`InterviewRecordFile`](interview/record/record.py) write `docs/INTERVIEW.md` atomically. An existing
-   record is kept as it is.
-6. **Print the proposals.** Each finding is printed with its key, its value and its source, then the next step for each tool.
+   [`InterviewRecordFile`](interview/record/record.py) write `docs/INTERVIEW.md` atomically, as a draft with each finding
+   proposed on the question that carries its harness key. An existing record is kept as it is, and the flow offers
+   `--resume` and `--review`. Without a question source the record holds no topic.
+6. **Print the proposals.** Each finding is printed with its key, its value and its source, then `The scan found nothing it
+   recognises.` for a folder that holds a project and no finding, then the next step for each tool.
+
+**No question source is wired yet.** [`QuestionSource`](interview/question/source/source.py) is a protocol of three methods,
+`catalogue_version()`, `topics()` and `questions(topic_id)`, and no class implements it. `hscaffold interview` builds
+`Interview` without one, so a record created today lists no topic, and `--resume` can name no next question. The
+[`CatalogFile`](interview/catalog/catalog.py), [`TopicSelection`](interview/catalog/topic/selection.py),
+[`CoverageFile`](interview/catalog/coverage/coverage.py) and [`QuestionScreen`](interview/question/screen.py) below are built
+and tested but called by no flow yet.
 
 The data files are read by [`InterviewFile`](interview/catalog/file.py), with one reader per file: [`CatalogFile`](interview/catalog/catalog.py)
-joins the functional and technical catalogues, and adds the fragment of each chosen language pack without ever removing a
-question, and [`CoverageFile`](interview/catalog/coverage/coverage.py) checks the technical
-coverage. [`TopicSelection`](interview/catalog/topic/selection.py) decides which topics a project is asked, from its facts, and
-never changes the catalogue passed in. Its conditions are `always`, `gui`, `existing`, `module:<name>`, `language:<name>`
+joins the functional and technical catalogues, refusing two parts of different versions (`SEInterviewVersionMismatch`), and adds the `interview.yaml` fragment of each chosen language pack, found in `extension/pack/<pack>/`, without ever removing a
+question. A question a pack adds is asked only when that language is chosen (`language:<pack>`), and [`CoverageFile`](interview/catalog/coverage/coverage.py) checks the technical
+coverage. [`TopicSelection`](interview/catalog/topic/selection.py) decides which topics a project is asked, from its facts, with `select()` and the public `holds(condition, facts)`, and
+never changes the catalogue passed in. A condition is `or` of `and` terms. Its conditions are `always`, `gui`, `existing`, `module:<name>`, `language:<name>`
 and `answer:<topic-id>`.
 
 The errors of the data files and of the flow are one family, [`SEInterviewError`](interview/exception/interview_errors.py), listed
-in that file with their exit codes.
+in that file with their exit codes:
+
+| `SEInterviewError` subclass | Exit code | Raised when |
+| --- | --- | --- |
+| `SEInterviewConfirmerMissing` | `USAGE` | A confirmation of the record names nobody |
+| `SEInterviewFileInvalid` | `FAILURE` | The data of an interview file does not validate against its model |
+| `SEInterviewFileMissing` | `FAILURE` | An interview file does not exist |
+| `SEInterviewFileUnparsable` | `FAILURE` | The text of an interview file is not valid YAML |
+| `SEInterviewFileUnreadable` | `FAILURE` | An interview file is a folder, cannot be read or is not UTF-8 |
+| `SEInterviewFragmentRefused` | `FAILURE` | A pack fragment names an unknown topic or question, or adds a question id the topic holds |
+| `SEInterviewMarkersUnreadable` | `FAILURE` | The markers catalogue of the scan cannot be read or is invalid |
+| `SEInterviewOptionUnknown` | `USAGE` | An answer names an option the question does not offer |
+| `SEInterviewOptionsConflict` | `USAGE` | More than one of `--report`, `--resume`, `--review` and `--topic` is given |
+| `SEInterviewReasonMissing` | `USAGE` | A topic is left open or not applicable with no reason |
+| `SEInterviewRecordConflicted` | `FAILURE` | The record holds Git conflict markers |
+| `SEInterviewRecordMissing` | `FAILURE` | There is no record to read |
+| `SEInterviewRecordUnparsable` | `FAILURE` | The record cannot be read or parsed |
+| `SEInterviewRecordUnsettled` | `FAILURE` | A record that still has unsettled topics or proposals is confirmed |
+| `SEInterviewRecordUnwritable` | `FAILURE` | The record cannot be created or written |
+| `SEInterviewToolMissing` | `USAGE` | There is no AI coding tool to interview with |
+| `SEInterviewTopicUnknown` | `USAGE` | A question names a topic the record lacks |
+| `SEInterviewVersionMismatch` | `FAILURE` | The two parts of the catalogue carry different versions |
 
 ### The record's life
 
@@ -638,16 +756,16 @@ flowchart TD
   prints [S-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)
   with its `display()`: a row of counts per part, with
   the proposals, the open topics, the topics not applicable with their reasons, and the topics to do. It names the next
-  action, and it never writes a file. Only key names of `harness.yaml` are shown, never a value.
+  action, and it never writes a file. It exits `SUCCESS` for a confirmed or confirmable record and `FAILURE` for any other. Only key names of `harness.yaml` are shown, never a value.
 - **The resume.** [`InterviewResume.resume()`](interview/mode/resume/resume.py) refuses without a terminal, and prints
   the coverage, the last answer and its date, and the next question or topic. A confirmed record is named and left alone.
   It carries the technical answers into `harness.yaml`, without overwriting, and it lists each key that differs. The record
-  is the only state, so the resume never writes `docs/INTERVIEW.md`.
+  is the only state, so the resume never writes `docs/INTERVIEW.md`. The next topic is the first in progress, else the first pending, else the first to review, and the next question is the first of it with no settled answer, which needs a question source.
 - **The review and confirmation.** [`InterviewReview.review()`](interview/mode/review/review.py) is the only path to
   confirmation (see the record's life). It refuses without a terminal, and it lists each key that differs from `harness.yaml`
-  and stops, so a difference is never settled by the tool.
+  and stops, so a difference is never settled by the tool. A record that cannot be confirmed yet, a differing key and a missing name each end with `FAILURE`. A no leaves it in review with `SUCCESS`.
 - **The revisit.** [`InterviewRevisit.show()`](interview/mode/revisit/revisit.py) prints one topic, its answers and the
-  next step, with the closest ids when the id is unknown. [`InterviewRevisit.save()`](interview/mode/revisit/revisit.py)
+  next step, with the closest ids and titles (at most three) when the id is unknown, in a `SEInterviewTopicUnknown`. [`InterviewRevisit.save()`](interview/mode/revisit/revisit.py)
   writes a revised answer: it writes `harness.yaml` first, with the changed key overwritten if the record names it, and then the
   record, so an invalid value changes neither file.
 
@@ -655,7 +773,7 @@ flowchart TD
 
 [`InterviewAnswers`](interview/answer/config/config.py) turns the answered technical topics of the record into the keys
 of `harness.yaml`. Only the sections the wizard reads are carried, the six of
-[`WizardAnswers.INTERVIEW_KEYS`](../../model/module/setup/wizard/answer/answers.py), with the list of `languages`. A write is whole or
+[`WizardAnswers.INTERVIEW_KEYS`](../../model/module/setup/wizard/answer/answers.py), and only as a dotted key such as `git.host`, or as `languages`, which collects its answers into a list. A write is whole or
 nothing: every key is computed first, then `harness.yaml` is written once.
 
 ```mermaid
@@ -672,8 +790,8 @@ flowchart TD
     wiz --> steps[WizardStep: the answer is not asked again, BR-F11-07]
 ```
 
-1. **Compute the keys.** [`InterviewAnswers.values()`](interview/answer/config/config.py) keeps the answered topics
-   whose key is one the wizard reads, and gives each its value.
+1. **Compute the keys.** [`InterviewAnswers.values()`](interview/answer/config/config.py) keeps the answered answers
+   whose key is one the wizard reads, and gives each its value: the id of the chosen option, or the typed text for the free option.
 2. **Compare with the file.** [`InterviewAnswers.differences()`](interview/answer/config/config.py) lists the keys that
    `harness.yaml` already holds with another value. Such a key is never written by a resume, and a review refuses to confirm
    while one differs.
@@ -690,6 +808,59 @@ flowchart TD
   lists the keys and leaves the file alone, so the person settles them by changing `harness.yaml` or by a revisit.
 - **A resume writes no record.** The Proposed header line of UC-F11-04 (the date of the resume, and a "Paused on" line) is not
   built, so the resume changes only `harness.yaml`, and only the missing keys.
+
+### Reference of the other public methods
+
+The flows above name the main methods. These are the others, with what each one really does.
+
+| Class and method | Does | Returns or raises |
+| --- | --- | --- |
+| `CredentialScan.find_credential(config)` | Dumps the configuration with its kebab-case keys and walks every string, depth first, until `looks_like_token` accepts one | The path of that value, such as `project-management.site` or `ai-tools[0].id`, or `None`. Never raises |
+| `CredentialScan.scan_config(config)` | Calls `find_credential` and refuses the configuration when it finds one | Raises `SESetupReplayCredentialError` |
+| `MachineCheck.require(results)` | Goes through the results in order and stops at the first required one that failed, by its name | Raises `SESetupGitMissingError` for `Git` or `SESetupFolderUnwritableError` for `Write access`. Any other failed name is only logged |
+| `MachineProbe.close()` | Kills the `git --version` program if it still runs, and waits for it | Nothing |
+| `RepositoryInit.close()` | Kills `git init` if it still runs, and waits for it | Nothing |
+| `StepRun.close()` | Releases nothing: what the step wrote stays, and its outcome is in `reason` | Nothing |
+| `PackSet.entries(config)` | Lists each language of the configuration with its toolchain, `None` for a bare id | `List[Tuple[str, Optional[str]]]` |
+| `PackSet.comment_styles(config)` | Merges the comment style of each file type of every listed pack | `Dict[str, CommentStyle]`, by extension. Raises `SEPackSetPackInvalid` |
+| `SetupSequence.config_hash()` | Hashes the project's `harness.yaml` through `TextFile.digest_of`, the value the resume compares | `str`, `sha256:<hex>`. Raises `SESetupSequenceConfigUnreadable` on an `OSError` |
+| `SetupStateFile.location(project_root)` | Gives the place of `setup.json` below the project root | `Path` |
+| `SetupStateFile.parse(path)` | Reads, parses and validates one `setup.json` | `SetupState`. Raises the unreadable, unparsable and invalid state file errors |
+| `SetupStateFile.to_json(state)` | Renders a state as JSON with kebab-case keys, `None` values left out, keys sorted, steps sorted by order, indented by two and ending with one line end | `str` |
+| `StepFiles.pack_templates_folder(pack)` | Gives the `templates` folder beside the pack's module | `Path` |
+| `SetupReplay.load_config()` | Loads and validates the file to replay | `HarnessConfig`. Raises `SESetupReplayConfigElsewhereError` or `SESetupReplayFileError` |
+| `SummaryFlow.groups(config)` | Gathers the skeleton group of each pack, then the group of each configured AI tool whose adapter the lookup finds, without the harness group. A tool with no adapter is logged at `WARNING` and left out | `List[SummaryFileGroup]` |
+| `SummaryFlow.groups_by_scope(config)` | The grouping the replay uses: one group per pack, then, for each scope in the order `AdapterLookup.scopes` gives, the tools of that scope paired with their adapters | `List[SummaryFileGroup]` |
+| `SummaryFlow.ask_step()` | Asks which of the six steps to change, with no default, through `ChoicePrompt` | `SummaryStep`. Raises `SETerminalNonInteractiveError` when nobody can answer |
+| `SetupWizard.show_folder(result)` | Writes the result of the folder check | Nothing |
+| `AnswerRecorder.type_answer(record, question, text, person, on)` | Records the stripped text as an `answered` answer with the option `free`, given by `person`. The topic becomes `answered` | A new `InterviewRecord`. Raises `SEInterviewTopicUnknown` when the record lacks the topic of the question |
+| `AnswerRecorder.propose(record, question, answer, proposed_by, source, on)` | Records a `proposed` answer by `agent`, `scan` or a pack id. A `pending` topic becomes `in-progress`, and nothing counts as answered until the person chooses it | A new `InterviewRecord`. Raises `SEInterviewTopicUnknown` |
+| `AnswerRecorder.leave_open(record, question, reason, person, on)` | Records an `open` answer with its stripped reason, and the topic becomes `open` with that reason | A new `InterviewRecord`. Raises `SEInterviewReasonMissing` for a blank reason and `SEInterviewTopicUnknown` |
+| `AnswerRecorder.not_applicable(record, question, reason, person, on)` | Records a `not-applicable` answer with its stripped reason, and the topic becomes `not-applicable` with that reason | A new `InterviewRecord`. Raises `SEInterviewReasonMissing` for a blank reason and `SEInterviewTopicUnknown` |
+| `CatalogFile.add_fragment(catalog, pack, folder)` | Adds the fragment of a pack to a catalogue, leaving the given one as it is | A new validated catalogue, the same one when the pack has no fragment. Raises the file errors and `SEInterviewFragmentRefused` |
+| `CoverageFile.uncovered(coverage, reference)` | Names every row that no topic of the catalogue covers | One line per problem, in row order |
+| `TopicSelection.select(catalogue, facts)` | Selects the topics a project is asked, with their applying questions and options | Copies of the topics, in catalogue order |
+| `InterviewReport.keys_written(record)` | Lists the keys of the answered answers that `harness.yaml` holds | Sorted dotted keys, empty when the file is missing or unreadable |
+| `InterviewResume.next_topic(record)` | Finds the topic to go on with: first in progress, else first pending, else first to review | `Optional[InterviewTopic]` |
+| `InterviewResume.next_question(record)` | Takes the question source's questions of the next topic and gives the first with no answered, open or not-applicable answer. It needs a question source | `Optional[InterviewQuestion]`: `None` without a source, without a topic or when every question is settled |
+| `ProposalScan.holds_project()` | Tells whether the folder holds an entry other than `.git` and `harness.yaml`. A folder that does not exist holds none | `bool` |
+| `ProposalScan.findings()` | Proposes a value for each marker whose file exists in the folder | `List[ScanFinding]` sorted by key then value. Raises `SEInterviewMarkersUnreadable` |
+| `QuestionScreen.lines(question)` | Builds the lines of a question: `<Part> <n> of <total>. <topic id> <topic title>.`, the text, the numbered options with `(Recommended)` or `(Proposed, from <source>)`, `0. Other: type your own answer`, the proposal note when an option is proposed, the key line when the question has a harness key, and the actions | `List[str]` |
+| `QuestionSource.catalogue_version()` | Gives the version of the catalogue | `str` |
+| `InterviewRecordFile.to_text(record)` | Builds the text of `docs/INTERVIEW.md`: the header, one section per topic, the decisions, proposals, open and not-applicable tables, the next step and the machine-readable `yaml` block that `read` parses. Ends with one line feed | `str` |
+| `InterviewSkillInstall.skill_files(config, scope, tool)` | Renders the interview skill files of one scope, for one tool or all. Writes nothing | Sorted `(ManagedFile, bytes)` pairs |
+
+`ResumeOutcome`, in [`init/resume/enums.py`](init/resume/enums.py), says how a resume ended: `declined` (the person refused,
+nothing changed), `no-setup` (there was nothing to resume, nothing changed) or `resumed` (the steps not done were played).
+
+### The data files of the interview
+
+| File | Holds |
+| --- | --- |
+| [`catalog/functional.yaml`](interview/catalog/functional.yaml) | The functional part of the catalogue: version `0.1.0.dev0` and 29 topics `FT-nn`, each with its condition, the keys it sets, what it becomes and its questions with their options |
+| [`catalog/technical.yaml`](interview/catalog/technical.yaml) | The technical part: the same version and 76 topics `TT-nn`, grouped (`group: conventions`...) |
+| [`catalog/coverage/simpleerp.yaml`](interview/catalog/coverage/simpleerp.yaml) | The technical coverage of SimpleERP: 572 rows, each a SimpleERP page (`source`), its group and the topics that cover it (`covered-by`), checked against a date. `CoverageFile.uncovered` reads it |
+| [`question/proposal/proposal-markers.yaml`](interview/question/proposal/proposal-markers.yaml) | The markers of the scan: a file of the folder that proposes a value for a key |
 
 ## 🕸️ Code graph
 
@@ -721,6 +892,7 @@ setup/
 │   └── verification/         # SetupVerification: runs the doctor's checks on the generated files
 ├── exception/                # SESetupError family
 ├── generation/               # SetupGeneration: generates the project once the summary is confirmed, up to S-F1-05
+│   ├── pack/                 # PackSet (set.py): the language packs a configuration lists, with toolchain and folders
 │   ├── repository/           # RepositoryInit: the AsyncRunnable that runs git init, never a commit
 │   │   └── factory/          # RepositoryInitFactory: builds one git init per project folder
 │   ├── sequence/             # SetupSequence: plans the steps, runs them in order and records each one
@@ -740,8 +912,9 @@ setup/
 │   ├── answer/               # AnswerRecorder: the answers and their record
 │   │   └── config/           # InterviewAnswers: the harness keys the answers set, read by the wizard
 │   ├── catalog/              # CatalogFile: the functional and technical catalogues, and the packs' fragments
+│   │   ├── functional.yaml, technical.yaml  # The two parts of the catalogue
 │   │   ├── file.py           # InterviewFile: reads one YAML file of the interview into its model
-│   │   ├── coverage/         # CoverageFile, and the technical coverage of SimpleERP
+│   │   ├── coverage/         # CoverageFile, and simpleerp.yaml, the technical coverage of SimpleERP
 │   │   └── topic/            # TopicSelection: the topics a project is asked
 │   ├── exception/            # SEInterviewError family, of the data files and of the flow
 │   ├── mode/                 # The modes that Interview.dispatch runs
@@ -749,9 +922,10 @@ setup/
 │   │   ├── resume/           # InterviewResume
 │   │   ├── review/           # InterviewReview
 │   │   └── revisit/          # InterviewRevisit
-│   ├── question/             # QuestionScreen: the question on the screen
+│   ├── question/             # The question on the screen
+│   │   ├── screen.py         # QuestionScreen: prints one question through the terminal kit
 │   │   ├── proposal/         # ProposalScan: proposes each finding of the folder, with its source
-│   │   └── source/           # QuestionSource: where the questions come from
+│   │   └── source/           # source.py, QuestionSource: where the questions come from
 │   ├── record/               # InterviewRecordFile: reads and writes docs/INTERVIEW.md
 │   └── skill/                # InterviewSkillInstall: installs the interview skill of each AI tool
 └── wizard/                   # SetupWizard: the welcome, the steps, and the configuration of their answers

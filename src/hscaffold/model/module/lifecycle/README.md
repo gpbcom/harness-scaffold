@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -18,8 +18,7 @@
 > [!NOTE]
 > **Status:** T1.10 writes the models `FileChange` with its enum `ChangeKind`, `ChangePreview`, `DoctorCheck` with the
 > enums `CheckSection` and `CheckStatus`, `Diagnostic`, and `ScopeRoots`, with their exceptions. The upgrade, the uninstall
-> and the doctor that use these models are written by the tickets of the [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md)
-> that deliver their use cases, and are not in this folder.
+> and the doctor that use these models are in [`module/lifecycle/`](../../../module/lifecycle/README.md).
 
 ## 📑 Table of contents
 
@@ -35,7 +34,7 @@
 
 The harness lifecycle is what a person does with an installation after it exists: upgrade the engine and its managed
 files, check them, diagnose them, or uninstall the harness from a scope. This folder holds the data those operations
-show and return, one entity per folder, as the [one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md)
+show and return, one entity per folder, as the [one class per entity](../../../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)
 rule asks:
 
 | Folder | Entity | Holds |
@@ -99,8 +98,15 @@ classDiagram
     class ChangePreview {
         +AiToolScope scope
         +str manifest
+        +Optional~str~ engine_from
+        +Optional~str~ engine_to
         +List~FileChange~ changes
         +int overrides_kept
+        +pending() List~FileChange~
+        +drifted() List~FileChange~
+        +orphans() List~FileChange~
+        +unchanged_count() int
+        +is_up_to_date() bool
     }
     class CheckSection {
         <<enumeration>>
@@ -129,11 +135,15 @@ classDiagram
         +Dict~str, str~ manifests
         +List~DoctorCheck~ checks
         +Optional~str~ usage_error
-        +exit_code ExitCode
+        +Optional~str~ usage_fix
+        +problems() int
+        +warnings() int
+        +exit_code() ExitCode
     }
     class ScopeRoots {
         +Path project
         +Path home
+        +of(scope) Path
     }
     FileChange --> ChangeKind
     ChangePreview --> FileChange
@@ -149,7 +159,10 @@ The mechanism, in the order it runs:
    or `None`.
 2. **A preview gathers the changes.** [`ChangePreview`](preview/preview.py) validates its `scope` (an `AiToolScope`), its
    `manifest` path, the two engine versions and the count of kept overrides. Its `changes` list is sorted by path, and
-   two changes may not share one path (`SEChangePreviewDuplicatePath`).
+   two changes may not share one path (`SEChangePreviewDuplicatePath`). Its `pending` property lists the `added`, `changed` and
+   `removed` changes, `drifted` and `orphans` the changes of those kinds, `unchanged_count` counts the `unchanged` ones,
+   and `is_up_to_date` is true when nothing is pending and nothing has drifted: an orphan alone does not make a scope
+   out of date.
 3. **A check is written.** [`DoctorCheck`](doctor/check/check.py) validates its `section`, its `status`, its `subject` and its
    `detail` (non-empty strings) and its optional `fix`.
 4. **A diagnostic collects the report.** [`Diagnostic`](doctor/diagnostic/diagnostic.py) keeps the engine version, the manifest
@@ -157,11 +170,89 @@ The mechanism, in the order it runs:
    `problems` and `warnings` properties count the `fail` and `warn` lines, and its `exit_code` property follows the rule
    of the Business logic section: a usage error first, then a failed check, then success.
 5. **The roots are fixed.** [`ScopeRoots`](root/roots.py) accepts a path or a non-empty string for the `project` and the
-   `home` folders, and turns both into `Path`s.
+   `home` folders, and turns both into `Path`s. `of(scope)` gives `project` for the project scope and `home` for the global one.
 
 Nothing in this folder logs: the models raise, and the caller that runs the operation logs the outcome, as the
 [logging rules](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) of `model/` ask.
 The folder imports only `hscaffold.model` and `hscaffold.core.exception`, as the layer rule of D37 requires.
+
+**Fields at a glance.**
+
+| Model | Field | Type | Default | Rule |
+| --- | --- | --- | --- | --- |
+| `FileChange` | `path` | `str` | required | Relative, `/`-separated: no backslash, no leading `/`, no drive letter, no empty, `.` or `..` segment |
+| `FileChange` | `kind` | `ChangeKind` | required | A kind or its value: `added`, `changed`, `drifted`, `orphan`, `removed`, `unchanged` |
+| `FileChange` | `reason` | `Optional[str]` | `None` | Stripped, non-empty when given |
+| `ChangePreview` | `scope` | `AiToolScope` | required | A scope or its value |
+| `ChangePreview` | `manifest` | `str` | required | Stripped, non-empty |
+| `ChangePreview` | `engine_from`, `engine_to` | `Optional[str]` | `None` | Stripped, non-empty when given |
+| `ChangePreview` | `changes` | `List[FileChange]` | `[]` | Changes or mappings, sorted by path, one change per path |
+| `ChangePreview` | `overrides_kept` | `int` | `0` | 0 or more, never a bool |
+| `DoctorCheck` | `section` | `CheckSection` | required | `both-scopes`, `drift`, `git-host`, `global-scope` or `project-scope` |
+| `DoctorCheck` | `status` | `CheckStatus` | required | `fail`, `info`, `ok` or `warn` |
+| `DoctorCheck` | `subject`, `detail` | `str` | required | Stripped, non-empty |
+| `DoctorCheck` | `fix` | `Optional[str]` | `None` | Stripped, non-empty when given |
+| `Diagnostic` | `engine_version` | `str` | required | Stripped, non-empty |
+| `Diagnostic` | `manifests` | `Dict[str, str]` | `{}` | Keys `project` or `global` only, values non-empty paths |
+| `Diagnostic` | `checks` | `List[DoctorCheck]` | `[]` | Checks or mappings, in the order given |
+| `Diagnostic` | `usage_error`, `usage_fix` | `Optional[str]` | `None` | Stripped, non-empty when given |
+| `ScopeRoots` | `project`, `home` | `Path` | required | A path or a non-empty string |
+
+### The exceptions
+
+Each model has a base that derives from `SEInvalidModelException` and one subclass per refused field or rule.
+
+[`change/exception/file_change_exceptions.py`](change/exception/file_change_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidFileChangeException` | An invalid FileChange is provided. |
+| `SEFileChangeInvalidKind` | An invalid ``kind`` is provided. |
+| `SEFileChangeInvalidPath` | An invalid ``path`` is provided. |
+| `SEFileChangeInvalidReason` | An invalid ``reason`` is provided. |
+
+[`doctor/check/exception/doctor_check_exceptions.py`](doctor/check/exception/doctor_check_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidDoctorCheckException` | An invalid DoctorCheck is provided. |
+| `SEDoctorCheckInvalidDetail` | An invalid ``detail`` is provided. |
+| `SEDoctorCheckInvalidFix` | An invalid ``fix`` is provided. |
+| `SEDoctorCheckInvalidSection` | An invalid ``section`` is provided. |
+| `SEDoctorCheckInvalidStatus` | An invalid ``status`` is provided. |
+| `SEDoctorCheckInvalidSubject` | An invalid ``subject`` is provided. |
+
+[`doctor/diagnostic/exception/diagnostic_exceptions.py`](doctor/diagnostic/exception/diagnostic_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidDiagnosticException` | An invalid Diagnostic is provided. |
+| `SEDiagnosticInvalidChecks` | An invalid ``checks`` is provided. |
+| `SEDiagnosticInvalidEngineVersion` | An invalid ``engine_version`` is provided. |
+| `SEDiagnosticInvalidManifests` | An invalid ``manifests`` is provided. |
+| `SEDiagnosticInvalidUsageError` | An invalid ``usage_error`` is provided. |
+| `SEDiagnosticInvalidUsageFix` | An invalid ``usage_fix`` is provided. |
+
+[`preview/exception/change_preview_exceptions.py`](preview/exception/change_preview_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidChangePreviewException` | An invalid ChangePreview is provided. |
+| `SEChangePreviewDuplicatePath` | Two changes of a preview share one ``path``. |
+| `SEChangePreviewInvalidChanges` | An invalid ``changes`` is provided. |
+| `SEChangePreviewInvalidEngineFrom` | An invalid ``engine_from`` is provided. |
+| `SEChangePreviewInvalidEngineTo` | An invalid ``engine_to`` is provided. |
+| `SEChangePreviewInvalidManifest` | An invalid ``manifest`` is provided. |
+| `SEChangePreviewInvalidOverridesKept` | An invalid ``overrides_kept`` is provided. |
+| `SEChangePreviewInvalidScope` | An invalid ``scope`` is provided. |
+
+[`root/exception/scope_roots_exceptions.py`](root/exception/scope_roots_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidScopeRootsException` | An invalid ScopeRoots is provided. |
+| `SEScopeRootsInvalidHome` | An invalid ``home`` is provided. |
+| `SEScopeRootsInvalidProject` | An invalid ``project`` is provided. |
 
 ## 🕸️ Code graph
 
@@ -169,7 +260,7 @@ The folder imports only `hscaffold.model` and `hscaffold.core.exception`, as the
 
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
 inheritance, and a dashed edge is a link the analysis infers. Here almost every edge is extracted from the code, and the
-communities are the models with their exceptions. The most connected nodes (the god nodes) are `ChangePreview`,
+communities are the models with their exceptions. Among the nodes it shows are `ChangePreview`,
 `FileChange`, `Diagnostic` and `DoctorCheck`. Redraw it with:
 
 ```bash
@@ -212,6 +303,6 @@ uv run pytest tests/model/module/lifecycle -n 2
 - [Managed files](../../engine/managed/README.md), the models of the files the lifecycle operations change.
 - [Configuration of harness.yaml](../../core/config/README.md), where the AI tool scopes of `ChangePreview` and `Diagnostic` come from.
 - [D37, Pydantic models, layers and no class methods](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md).
-- [D580, one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md).
+- [D54, the engine's code in layers and one class per entity](../../../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md).
 
 <p align="center"><sub>Part of <a href="../../../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

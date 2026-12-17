@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-blue">
 </p>
@@ -16,15 +16,18 @@
 
 > [!NOTE]
 > **Status:** the `LanguagePack` interface is written, and the first-party packs `python` and `typescript` are
-> registered and declare their hook sets as data. The engine's operations that read those hook sets (`hook_commands`
-> and `checks`) are filled from P2 of the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md) on, with the other
-> operations of the packs.
+> registered and declare their hook sets as data. The hooks run from that data: the hook runtime reads each pack's
+> `hook/hook-set.yaml` through `HookSetFile`, and calls no operation of the pack. The operations `hook_commands` and
+> `checks` are implemented by both packs (the Python ones return an empty list, the TypeScript ones return commands),
+> but nothing in `src/` calls them yet: only the tests do, and the registry checks that the attribute exists. The
+> other operations of the packs come with later phases of the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🧩 The interface and the rule catalogue](#-the-interface-and-the-rule-catalogue)
 - [🪝 Declaring hooks](#-declaring-hooks)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
@@ -65,7 +68,8 @@ and never another pack or adapter.
 
 ```mermaid
 flowchart LR
-    engine["Engine: hscaffold hook format and check"] --> registry["Registry of language packs"]
+    engine["Engine: hscaffold hook format and check"] --> sets["HookSetFile.installed"]
+    sets --> registry["Registry of language packs"]
     registry --> python["python/ PythonPack"]
     registry --> typescript["typescript/ TypeScriptPack"]
     python --> pyset["hook/hook-set.yaml"]
@@ -79,13 +83,65 @@ flowchart LR
 2. **A pack declares its hooks as data.** Its `hook/hook-set.yaml` lists one `formatters` entry and any number of
    `checks` entries. The file sits beside the pack's module, and the engine reads it with no change of its own
    (REQ-T02-01).
-3. **The formatter runs on the edited file.** The `format-edited` hook of the AI coding tool finds the formatter whose
-   pattern matches the path, checks its `needs`, and runs its command with `{file}` replaced by that one file.
-4. **The checks run on the worker's changes.** The `check-touched` hook of a worker groups the changed files by layer,
-   and runs the light checks of each layer in the worker's worktree. Heavy checks are left to the verifier's done check
-   (UC-F7-04, [Declaring hooks](#-declaring-hooks)).
-5. **Nothing is blocked by a missing tool.** A missing file or tool is printed, the hook exits 0, and the task finishes
-   (BR-F7-03).
+3. **The formatter runs on the edited file.** The `format-edited` hook, which the Claude adapter wires to the tool's
+   `PostToolUse` event, goes through the hook sets of every installed pack in order, and takes the first formatter
+   whose pattern is found (`re.search`) in the edited path. It does nothing for a file that no longer exists, or when
+   `rules.hooks.format` is off. It checks the formatter's `needs` against the working folder of the event, and runs the
+   command, with `{file}` replaced by that path, as an argument list in that folder, for at most 120 seconds. A
+   formatter that fails or times out leaves the file as it was.
+4. **The checks run on the worker's changes.** The `check-touched` hook, wired to the `SubagentStop` event, acts only in
+   a linked Git worktree. It lists the files the worker changed (`git status --porcelain`, untracked files included,
+   deleted ones left out), and for every check of every pack's hook set, it matches the check's pattern against that
+   list. It then runs each matching check once, with `{files}` replaced by the matched paths, in the top of the
+   worktree, for at most 300 seconds. A heavy check is not run: it is left to the verifier (UC-F7-04, [Declaring
+   hooks](#-declaring-hooks)). While `rules.hooks.max-fix-rounds` (default 2) is not used up, failures go back to the
+   worker, and after that the hook lets it go with a note that the verifier will report them.
+5. **Nothing is blocked by a missing tool.** A missing `needs` file or tool becomes a message, and the hook allows the
+   work. The formatter hook always allows. The check hook alone can send the worker back, for a check that ran and
+   failed (BR-F7-03).
+
+## 🧩 The interface and the rule catalogue
+
+### `LanguagePack`
+
+[`LanguagePack`](pack.py) is the abstract base of every pack, the interface of
+[I-T02-01](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md). Its
+constructor takes an optional logger. A pack holds no state beyond its helpers, calls no network, never prints and never
+exits: it only says what to run, write and check, and the engine acts on the answer. Its class attributes are
+`INTERFACE_VERSION` (`"1"`), `COMMAND_NAMES` (`install`, `format`, `lint`, `typecheck`, `test`), `OPERATIONS` (the
+twelve names below) and `CONTRACT`, the [`RegistryContract`](../../model/extension/registry/contract/contract.py) of kind
+`language-pack` that the registry checks a pack against.
+
+| Operation | Takes | Returns | Raises |
+| --- | --- | --- | --- |
+| `describe()` | Nothing | `PackDescription`: id, name, extensions, interface version, toolchains and comment styles | |
+| `recognise(folder)` | The folder to look in | `PackRecognition` (folders and package manager), or `None` when the language is not found | |
+| `skeleton(config, folders)` | The `HarnessConfig` and the folders the pack may write in | The `SkeletonFile` list to write, none written here | `SELanguagePackTargetOutsideError` when a target is outside the folders |
+| `commands(toolchain)` | One of the toolchains of `describe` | The `ToolchainCommand` list: at least the five `COMMAND_NAMES`, plus `e2e` where there is one | `SELanguagePackToolchainUnknownError` |
+| `checks(changed_paths)` | The paths that changed | The commands that check them | |
+| `hook_commands(path)` | One file | The command that formats it and the one that checks it, empty for a file the pack does not own | |
+| `ci_steps(config)` | The `HarnessConfig` | The `CiStep` list | |
+| `config_files()` | Nothing | The name patterns of the tools' configuration files | |
+| `read_settings(file)` | One configuration file | The `PackSetting` list found | `SELanguagePackSettingsUnreadableError`, naming the file and the line |
+| `rules()` | Nothing | The `PackRule` list the pack enforces | |
+| `agent_instructions(kind)` | The kind of instruction | The instruction lines, empty for an unknown kind | |
+| `scan(path, source)` | A path and its text | The `CodeItem` list, with one of kind `gap` for a file the pack cannot parse | |
+
+Every operation is abstract, so a pack that leaves one out cannot be built. The Python pack answers some with an empty
+list until the phase that fills them (see its [status](python/README.md)).
+
+### `PackRuleCatalog`
+
+[`PackRuleCatalog`](catalog.py) is the one helper both packs share. It takes the folder of a pack.
+
+| Method | What it does |
+| --- | --- |
+| `rules()` | Reads `rule/rules.yaml` in the pack's folder and returns one `PackRule` per entry of its `rules` list, in file order. An entry is validated as a model: a bad name, statement or list of enforcers raises `SEPackRuleInvalidName`, `SEPackRuleInvalidStatement` or `SEPackRuleInvalidEnforcers`. A file that is not a mapping gives no rule |
+| `files(prefix)` | Lists, without writing, one `SkeletonFile` per template below `templates/convention/` of the pack, sorted by template path. Each target is `<prefix>tests/convention/<path>`, with the `.tpl` dropped and the dashes of a `.py` or `.py.txt` name written as underscores. The prefix is `""` for the project root or a folder followed by a slash |
+
+A pack with no `templates/convention/` folder has no convention suite: its rules name commands as enforcers, as the
+[TypeScript pack](typescript/README.md) does. The catalogue file is the same shape for every language: `rules:` then, per
+entry, a `name`, a `statement` and its `enforcers`.
 
 ## 🪝 Declaring hooks
 

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -19,9 +19,9 @@
 > [!NOTE]
 > **Status:** T5.14 writes the models `CreditBudget`, `CreditPolicy`, `CreditShare`, `CreditGrant`, `CreditHold` and
 > `CreditWait` with its enum `CreditWaitReason`, and their exceptions. The credit check that reads and writes the shared
-> ledger, and the orchestrator that holds agents back, are not in this folder: they come with the requirements of
-> [REQ-T06-09](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md),
-> which are still Proposed.
+> ledger is in [`engine/orchestrator/limit/credit/`](../../../../../engine/orchestrator/README.md), which uses these models.
+> The keys of `orchestrator.credit` stay **Proposed** in
+> [REQ-T06-09](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md).
 
 ## 📑 Table of contents
 
@@ -44,7 +44,7 @@ folder holds the data those checks read and write, one entity per folder, as the
 | --- | --- | --- |
 | [`budget/`](budget/) | `CreditBudget` | The requests and the tokens per minute of one provider, under `orchestrator.credit` |
 | [`policy/`](policy/) | `CreditPolicy` | The budget of each provider, and the back-off after a rate-limit answer |
-| [`shares/`](share/) | `CreditShare` | The part of a provider's budget that one agent holds while it runs |
+| [`share/`](share/) | `CreditShare` | The part of a provider's budget that one agent holds while it runs |
 | [`grant/`](grant/) | `CreditGrant` | The credit an agent was given to start, written in the ledger every session shares |
 | [`hold/`](hold/) | `CreditHold` | The hold on a provider after a rate-limit answer, shared by every session |
 | [`wait/`](wait/) | `CreditWait`, `CreditWaitReason` | An agent that is ready and waits for credit, with the reason, as the progress report shows it |
@@ -140,14 +140,99 @@ folder, under a base class of their own.
    model validator refuses a `rate-limited` wait without an `until`. Its `summary` property returns the line of the
    progress report for the reason: the hold's end in UTC for a rate limit, or the spent counter for the budget.
 
+**Fields at a glance.**
+
+| Model | Field (key) | Type | Default | Rule |
+| --- | --- | --- | --- | --- |
+| `CreditBudget` | `requests_per_minute` (`requests-per-minute`) | `Optional[int]` | `None`, no limit | A whole number of `REQUESTS_PER_MINUTE_MIN` (1) or more, never a bool |
+| `CreditBudget` | `tokens_per_minute` | `Optional[int]` | `None`, no limit | A whole number of `TOKENS_PER_MINUTE_MIN` (1) or more |
+| `CreditPolicy` | `budgets` | `Dict[str, CreditBudget]` | `{}` | `None` becomes `{}`. Each key a kebab-case provider id (`PROVIDER_ID`), each value a budget or a mapping one accepts |
+| `CreditShare` | `requests_per_minute` | `int` | required | A whole number of 0 or more |
+| `CreditShare` | `tokens_per_minute` | `int` | required | A whole number of 0 or more |
+| `CreditGrant` | `provider` | `str` | required | Stripped, kebab-case (`PROVIDER_PATTERN`) |
+| `CreditGrant` | `task` | `str` | required | Letters, digits, dots, underscores and hyphens, starting with a letter or a digit (`TASK_PATTERN`) |
+| `CreditGrant` | `share` | `CreditShare` | required | A share or a mapping it accepts |
+| `CreditGrant` | `taken_at` (`taken-at`) | `datetime` | required | Timezone-aware, ISO 8601 text accepted, kept in UTC |
+| `CreditGrant` | `share_id` (`share-id`) | `Optional[str]` | `None` | 32 lowercase hexadecimal characters |
+| `CreditHold` | `until` | `datetime` | required | Timezone-aware, kept in UTC |
+| `CreditHold` | `reported_at` (`reported-at`) | `datetime` | required | Timezone-aware, kept in UTC |
+| `CreditHold` | `backoff_step` (`backoff-step`) | `int` | `0` | `BACKOFF_STEP_MIN` (0) or more, `None` becomes `0` |
+| `CreditWait` | `task`, `provider` | `str` | required | As in `CreditGrant` |
+| `CreditWait` | `reason` | `CreditWaitReason` | required | A reason or its value |
+| `CreditWait` | `until` | `Optional[datetime]` | `None` | Timezone-aware, kept in UTC, required when the reason is `rate-limited` |
+
+`CreditPolicy.backoff_s(step)` is `30 * 2 ** step` seconds, with the exponent capped at 32 and the result at
+`BACKOFF_S_MAX` (600), and refuses a negative or non-integer step with `SECreditPolicyInvalidBackoffStep`. The summary
+of a `CreditWait` reads `waiting for credit: <provider>, rate limited until HH:MM:SS UTC`,
+`..., requests per minute spent` or `..., tokens per minute spent`.
+
+### The exceptions
+
+Each model has a base that derives from `SEInvalidModelException` and one subclass per refused field or rule.
+
+[`budget/exception/credit_budget_exceptions.py`](budget/exception/credit_budget_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidCreditBudgetException` | An invalid CreditBudget is provided. |
+| `SECreditBudgetInvalidRequestsPerMinute` | An invalid ``requests-per-minute`` is provided. |
+| `SECreditBudgetInvalidTokensPerMinute` | An invalid ``tokens-per-minute`` is provided. |
+
+[`grant/exception/credit_grant_exceptions.py`](grant/exception/credit_grant_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidCreditGrantException` | Base class of every exception raised while validating a credit grant. |
+| `SECreditGrantInvalidProvider` | An invalid ``provider`` is provided. |
+| `SECreditGrantInvalidShare` | An invalid ``share`` is provided. |
+| `SECreditGrantInvalidShareId` | An invalid ``share_id`` is provided. |
+| `SECreditGrantInvalidTakenAt` | An invalid ``taken_at`` is provided. |
+| `SECreditGrantInvalidTask` | An invalid ``task`` is provided. |
+
+[`hold/exception/credit_hold_exceptions.py`](hold/exception/credit_hold_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidCreditHoldException` | Base class of every exception raised while validating a credit hold. |
+| `SECreditHoldInvalidBackoffStep` | An invalid ``backoff_step`` is provided. |
+| `SECreditHoldInvalidReportedAt` | An invalid ``reported_at`` is provided. |
+| `SECreditHoldInvalidUntil` | An invalid ``until`` is provided. |
+
+[`policy/exception/credit_policy_exceptions.py`](policy/exception/credit_policy_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidCreditPolicyException` | An invalid CreditPolicy is provided. |
+| `SECreditPolicyInvalidBackoffStep` | An invalid back-off ``step`` is provided. |
+| `SECreditPolicyInvalidBudgets` | Invalid ``budgets`` are provided. |
+
+[`share/exception/credit_share_exceptions.py`](share/exception/credit_share_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidCreditShareException` | Base class of every exception raised while validating a credit share. |
+| `SECreditShareInvalidRequestsPerMinute` | An invalid ``requests_per_minute`` is provided. |
+| `SECreditShareInvalidTokensPerMinute` | An invalid ``tokens_per_minute`` is provided. |
+
+[`wait/exception/credit_wait_exceptions.py`](wait/exception/credit_wait_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidCreditWaitException` | Base class of every exception raised while validating a credit wait. |
+| `SECreditWaitInvalidProvider` | An invalid ``provider`` is provided. |
+| `SECreditWaitInvalidReason` | An invalid ``reason`` is provided. |
+| `SECreditWaitInvalidTask` | An invalid ``task`` is provided. |
+| `SECreditWaitInvalidUntil` | An invalid ``until`` is provided. |
+| `SECreditWaitRateLimitedWithoutUntil` | A rate-limited wait has no ``until``. |
+
 ## 🕸️ Code graph
 
 ![graphify graph of model/credit](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `CreditWait`, `CreditGrant`,
-`CreditBudget`, the base exceptions of the grants and the waits, and `CreditHold`.
+dashed edge a link graphify inferred rather than read. Among the nodes it shows are `CreditWait`, `CreditGrant`,
+`CreditBudget` and `CreditHold`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/engine/orchestrator/limit/credit

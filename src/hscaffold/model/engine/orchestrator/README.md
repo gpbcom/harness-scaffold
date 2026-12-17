@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -16,10 +16,11 @@
 </p>
 
 > [!NOTE]
-> **Status:** T5.03 adds `Worktree`, `GitRefusal` and `GitAction`, `Handoff` and its enum `HandoffStatus`, and
-> `IntegrationResult`, with their exceptions. The worktrees, the hand-offs
-> and the integration are run by the orchestrator's code of the tickets that use these models, on the
-> [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
+> **Status:** the models of the whole run exist: the plan task and its agent role (T5.01), the fixed command result
+> (T5.01), the worktree, the hand-off, the integration result and the Git refusal (T5.03), the run journal (T5.04), the
+> progress report (T5.05) and the credit check (T5.14). The code that uses them is in
+> [`engine/orchestrator/`](../../../engine/orchestrator/README.md). The models of the agent run itself (request,
+> result, output) are not here: they are in the adapters' models, `model/extension/adapter/ai/run/`.
 
 ## 📑 Table of contents
 
@@ -34,21 +35,29 @@
 
 The orchestrator runs a ticket's tasks in waves. Each worker of a wave works in its own Git worktree, beside the main
 checkout, and hands off an uncommitted patch that the integrator applies to the ticket's branch. This folder holds the
-models that describe those objects, one entity per folder, as the
-[one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md) rule asks:
+models of that work, one entity per folder, as the
+[one class per entity](../../../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)
+rule asks. It imports only `hscaffold.model` and `hscaffold.core.exception`, and the orchestrator imports it.
 
 | Folder | Entity | Holds |
 | --- | --- | --- |
-| [`worktree/`](worktree/) | `Worktree` | One worker's worktree: its ticket, its task, its absolute path, the commit it started from and the tree its patch is made against |
-| [`git/refusal/`](worktree/refusal/) | `GitRefusal`, `GitAction` | The event of an agent's Git action that the engine refused, with its task, the action and the moment, in UTC |
-| [`handoff/`](worktree/handoff/) | `Handoff`, `HandoffStatus` | The patch a worker hands off for its task, the tree it applies to, the files it changes, how the task ended and what blocks it |
-| [`integration/result/`](worktree/integration/result/) | `IntegrationResult` | What integrating the hand-offs of one wave did: the tasks applied, the refused and appended files, and any conflict that stopped the wave |
+| [`run/graph/task/`](run/graph/task/task.py) | `PlanTask`, with `AgentRole` in [`run/graph/enums.py`](run/graph/enums.py) | One task of a plan's graph: its id, its agent, its dependencies, its files, its brief and how it is accepted. `AgentRole` is `code`, `tests` or `other` |
+| [`run/command/result/`](run/command/result/result.py) | `FixedCommandResult`, with `FixedCommandStatus` in [`run/command/enums.py`](run/command/enums.py) | The evidence of one fixed command: its argument list, its exit code and its output. Its status is `done` for the code 0, else `failed` |
+| [`run/journal/`](run/journal/README.md) | `RunJournal`, `JournalTask`, `JournalTaskState` | The journal of a run, its own README |
+| [`run/progress/`](run/progress/README.md) | `ProgressReport`, `RunSnapshot`, `ProgressAgentLine`, `MachineReading` | The progress report, its own README |
+| [`limit/credit/`](limit/credit/README.md) | `CreditPolicy`, `CreditBudget`, `CreditShare`, `CreditGrant`, `CreditHold`, `CreditWait` | The credit check, its own README |
+| [`worktree/`](worktree/worktree.py) | `Worktree` | One worker's worktree: its ticket, its task, its absolute path, the commit it started from and the tree its patch is made against |
+| [`worktree/refusal/`](worktree/refusal/refusal.py) | `GitRefusal`, `GitAction` | The event of an agent's Git action that the engine refused, with its task, the action and the moment, in UTC |
+| [`worktree/handoff/`](worktree/handoff/handoff.py) | `Handoff`, `HandoffStatus` | The patch a worker hands off for its task, the tree it applies to, the files it changes, how the task ended and what blocks it |
+| [`worktree/integration/result/`](worktree/integration/result/result.py) | `IntegrationResult` | What integrating the hand-offs of one wave did: the tasks applied, the refused and appended files, and any conflict that stopped the wave |
 
-The enum `GitAction` is in [`git/refusal/enums.py`](worktree/refusal/enums.py), and `HandoffStatus` is in
-[`handoff/enums.py`](worktree/handoff/enums.py). The models deliver the following specifications:
+The enum `GitAction` is in [`worktree/refusal/enums.py`](worktree/refusal/enums.py), and `HandoffStatus` is in
+[`worktree/handoff/enums.py`](worktree/handoff/enums.py). The models deliver the following specifications:
 
 | Delivers | Specification |
 | --- | --- |
+| The tasks of a plan, with their agent, dependencies and files | [E-F5-02](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md), [REQ-T06-01](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-01-task-graph-run-in-waves-with-file-ownership.md), [BR-F5-02](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md) |
+| A fixed command's evidence, its exit code deciding | [REQ-T06-03](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md) |
 | A worker's worktree, beside the main checkout, and its hand-off | [REQ-T06-04](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md) |
 | The agents never take the Git actions reserved to a person | [REQ-T08-04](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 | The hand-off of a task, its patch and its status | [E-F5-04](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md) |
@@ -60,6 +69,13 @@ The enum `GitAction` is in [`git/refusal/enums.py`](worktree/refusal/enums.py), 
 
 ## 💼 Business logic
 
+- **A task names what it owns and what it waits for.** A `PlanTask` id is `K` and at least two digits, its `files`
+  are a non-empty list of distinct paths and its `depends_on` a list of distinct ids, so the graph can give a file to
+  one task per wave ([BR-F5-03](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)).
+- **An agent kind has a role.** `AgentRole` tells the graph which tasks write tests and which write code, so that tests
+  come first ([BR-F5-02](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)).
+- **A fixed command is judged by its exit code alone.** `FixedCommandResult.status` is `done` when the code is 0 and
+  `failed` otherwise. The argument list and the output are evidence, kept as given and never stripped.
 - **Each worker works alone in its own worktree.** A `Worktree` names the ticket and the task, and its path is
   absolute, so that two workers never write in the same folder. Its start commit and its base tree are Git object ids,
   so the patch can be checked against the tree it was made for.
@@ -120,11 +136,39 @@ classDiagram
     class GitAction {
         <<enumeration>>
     }
+    class PlanTask {
+        +str id
+        +str title
+        +str agent
+        +List~str~ depends_on
+        +List~str~ files
+        +str brief
+        +str done_when
+        +List~str~ covers
+        +str interface
+    }
+    class AgentRole {
+        <<enumeration>>
+    }
+    class FixedCommandResult {
+        +List~str~ argv
+        +int exit_code
+        +str output
+        +status()
+    }
+    class FixedCommandStatus {
+        <<enumeration>>
+    }
+    FixedCommandResult --> FixedCommandStatus
     Handoff --> HandoffStatus
     GitRefusal --> GitAction
     IntegrationResult ..> Handoff : integrates the hand-offs of one wave
     Worktree ..> Handoff : the patch is made against its base tree
 ```
+
+`AgentRole` is not a field of `PlanTask`: the graph maps each agent kind of the project to a role, and reads it for the
+`agent` of each task. The models of the journal, the progress report and the credit check have
+[their own READMEs](#-structure).
 
 Each model is a frozen Pydantic model with `extra="forbid"`, so an unknown key is refused. The keys are kebab-case,
 `base-tree` for instance, as [D38](../../../../../docs/specs/06-decisions/technical/d38-kebab-case-data-names.md) asks.
@@ -141,8 +185,16 @@ The mechanism, in the order it runs:
    `IntegrationResult.validate_conflict` refuses owners or pending tasks when there is no `conflict_task`.
 5. **Times are in UTC.** `GitRefusal.validate_at` requires a timezone-aware datetime or an ISO 8601 string with a UTC
    offset, and converts it to UTC.
-6. **The stop of a wave is a property.** `IntegrationResult.stopped` is true when `conflict_task` is set.
-7. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
+6. **A plan task is checked field by field.** `PlanTask.id` must match `^K\d{2,}$`. `title`, `agent`, `brief` and
+   `done_when` are non-empty strings. `depends_on` is a list of distinct ids of that shape, and may be empty. `files` is
+   a non-empty list of distinct non-empty strings. `covers` (default `[]`) is a list of distinct non-empty strings, and
+   `interface` (default empty) any string, `None` giving the default. The keys are kebab-case, as `depends-on` and
+   `done-when`.
+7. **A fixed command result keeps its evidence as given.** `FixedCommandResult.argv` is a non-empty list of strings whose
+   first item is not blank, `exit_code` an integer, never a bool, and `output` a string, `None` giving the empty string.
+   Neither the argument list nor the output is stripped. `status` is a property, so a dump leaves it out.
+8. **The stop of a wave is a property.** `IntegrationResult.stopped` is true when `conflict_task` is set.
+9. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
    ([D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
    only `hscaffold.model` and `hscaffold.core.exception`.
 
@@ -151,6 +203,108 @@ Each family of exceptions derives from its model's base, which derives from `SEI
 `SEInvalidIntegrationResultException` and `SEInvalidGitRefusalException`. Each exception names the field it refuses, as
 `SEHandoffInvalidStatus` or `SEGitRefusalInvalidAction` do.
 
+**Fields at a glance.**
+
+| Model | Field (key) | Type | Default | Rule |
+| --- | --- | --- | --- | --- |
+| `PlanTask` | `id` | `str` | required | `K` and at least two digits |
+| `PlanTask` | `title`, `agent`, `brief`, `done_when` (`done-when`) | `str` | required | Stripped, non-empty |
+| `PlanTask` | `depends_on` (`depends-on`) | `List[str]` | required | Distinct ids of the same shape, may be empty |
+| `PlanTask` | `files` | `List[str]` | required | Non-empty, distinct, non-empty strings |
+| `PlanTask` | `covers`, `interface` | `List[str]`, `str` | `[]`, empty | As in step 6 |
+| `FixedCommandResult` | `argv`, `exit_code` (`exit-code`), `output` | `List[str]`, `int`, `str` | required, required, empty | As in step 7 |
+| `Worktree` | `ticket`, `task` | `str` | required | Letters, digits, dots, underscores and hyphens, starting with a letter or a digit |
+| `Worktree` | `path` | `Path` | required | Absolute |
+| `Worktree` | `start_commit` (`start-commit`), `base_tree` (`base-tree`) | `str` | required | 40 or 64 hexadecimal digits, lower-cased |
+| `Handoff` | `task` | `str` | required | An identifier of the same shape |
+| `Handoff` | `base_tree` | `str` | required | 40 or 64 lowercase hexadecimal digits |
+| `Handoff` | `patch` | `str` | required | A relative posix path ending in `.patch`: no leading slash, no backslash, no `..` part |
+| `Handoff` | `files` | `List[str]` | required | Distinct relative posix paths |
+| `Handoff` | `status` | `HandoffStatus` | required | `done`, `blocked` or `failed` |
+| `Handoff` | `blocked_by` (`blocked-by`), `assumptions` | `List[str]` | `[]` | Non-empty strings, `None` becomes `[]`. A `blocked` hand-off needs at least one `blocked_by` |
+| `IntegrationResult` | `integrated`, `pending` | `List[str]` | `[]` | Task identifiers |
+| `IntegrationResult` | `refused`, `appended` | `Dict[str, List[str]]` | `{}` | A task to the relative posix paths concerned |
+| `IntegrationResult` | `conflict_task` (`conflict-task`) | `Optional[str]` | `None` | A task identifier |
+| `IntegrationResult` | `conflict_owners` (`conflict-owners`) | `Dict[str, str]` | `{}` | A path to its owning task. Owners or pending tasks need a `conflict_task` |
+| `GitRefusal` | `task` | `str` | required | An identifier |
+| `GitRefusal` | `action` | `GitAction` | required | `commit`, `merge`, `push`, `rebase`, `reset` or `stash` |
+| `GitRefusal` | `at` | `datetime` | required | Timezone-aware, kept in UTC |
+
+### The exceptions
+
+Each model has a base that derives from `SEInvalidModelException` and one subclass per refused field or rule. The credit, journal and progress exceptions are in their own READMEs.
+
+[`run/command/result/exception/fixed_command_result_exceptions.py`](run/command/result/exception/fixed_command_result_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidFixedCommandResultException` | An invalid FixedCommandResult is provided. |
+| `SEFixedCommandResultInvalidArgv` | The rule is broken: Must be a non-empty list of strings whose first item is not blank. |
+| `SEFixedCommandResultInvalidExitCode` | The rule is broken: Must be an integer. |
+| `SEFixedCommandResultInvalidOutput` | The rule is broken: Must be a string. |
+
+[`run/graph/task/exception/plan_task_exceptions.py`](run/graph/task/exception/plan_task_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidPlanTaskException` | An invalid PlanTask is provided. |
+| `SEPlanTaskInvalidAgent` | The rule is broken: Must be a non-empty string. |
+| `SEPlanTaskInvalidBrief` | The rule is broken: Must be a non-empty string. |
+| `SEPlanTaskInvalidCovers` | The rule is broken: Must be a list of distinct non-empty strings. |
+| `SEPlanTaskInvalidDependsOn` | The rule is broken: Must be a list of distinct ids, as K01. |
+| `SEPlanTaskInvalidDoneWhen` | The rule is broken: Must be a non-empty string. |
+| `SEPlanTaskInvalidFiles` | The rule is broken: Must be a non-empty list of distinct non-empty strings. / Must be a non-empty list. |
+| `SEPlanTaskInvalidId` | The rule is broken: Must be K and at least two digits, as K01. |
+| `SEPlanTaskInvalidInterface` | The rule is broken: Must be a string. |
+| `SEPlanTaskInvalidTitle` | The rule is broken: Must be a non-empty string. |
+
+[`worktree/exception/worktree_exceptions.py`](worktree/exception/worktree_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidWorktreeException` | An invalid Worktree is provided. |
+| `SEWorktreeInvalidBaseTree` | The rule is broken: Must be a Git object id of 40 or 64 hexadecimal characters. |
+| `SEWorktreeInvalidPath` | The rule is broken: Must be an absolute path. |
+| `SEWorktreeInvalidStartCommit` | The rule is broken: Must be a Git object id of 40 or 64 hexadecimal characters. |
+| `SEWorktreeInvalidTask` | The rule is broken: Must be an identifier of letters, digits, dots, underscores and hyphens. |
+| `SEWorktreeInvalidTicket` | The rule is broken: Must be an identifier of letters, digits, dots, underscores and hyphens. |
+
+[`worktree/handoff/exception/handoff_exceptions.py`](worktree/handoff/exception/handoff_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidHandoffException` | An invalid Handoff is provided. |
+| `SEHandoffBlockedWithoutBlockers` | A blocked hand-off lists no ``blocked_by``. |
+| `SEHandoffInvalidAssumptions` | The rule is broken: Must be a list of non-empty strings. |
+| `SEHandoffInvalidBaseTree` | The rule is broken: Must be 40 or 64 hexadecimal characters. |
+| `SEHandoffInvalidBlockedBy` | The rule is broken: Must be a list of non-empty strings. |
+| `SEHandoffInvalidFiles` | The rule is broken: Must be a list of distinct relative paths. |
+| `SEHandoffInvalidPatch` | The rule is broken: Must be a relative path ending in .patch, as pending/K03.patch. |
+| `SEHandoffInvalidStatus` | The rule is broken: Must be one of the `HandoffStatus` values. |
+| `SEHandoffInvalidTask` | The rule is broken: Must be an identifier, as K03. |
+
+[`worktree/integration/result/exception/integration_result_exceptions.py`](worktree/integration/result/exception/integration_result_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidIntegrationResultException` | An invalid IntegrationResult is provided. |
+| `SEIntegrationResultConflictWithoutTask` | A conflict is described without a ``conflict_task``. |
+| `SEIntegrationResultInvalidAppended` | The rule is broken: Must map task identifiers to lists of relative paths. |
+| `SEIntegrationResultInvalidConflictOwners` | The rule is broken: Must map relative paths to task identifiers. |
+| `SEIntegrationResultInvalidConflictTask` | The rule is broken: Must be a task identifier. |
+| `SEIntegrationResultInvalidIntegrated` | The rule is broken: Must be a list of task identifiers. |
+| `SEIntegrationResultInvalidPending` | The rule is broken: Must be a list of task identifiers. |
+| `SEIntegrationResultInvalidRefused` | The rule is broken: Must map task identifiers to lists of relative paths. |
+
+[`worktree/refusal/exception/git_refusal_exceptions.py`](worktree/refusal/exception/git_refusal_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidGitRefusalException` | An invalid GitRefusal is provided. |
+| `SEGitRefusalInvalidAction` | The rule is broken: Must be one of the `GitAction` values. |
+| `SEGitRefusalInvalidAt` | The rule is broken: Must be a datetime or an ISO 8601 string with a UTC offset. |
+| `SEGitRefusalInvalidTask` | The rule is broken: Must be an identifier of letters, digits, dots, underscores and hyphens. |
+
 ## 🕸️ Code graph
 
 ![Code graph of the orchestrator models](.graphify/graph.svg)
@@ -158,34 +312,33 @@ Each family of exceptions derives from its model's base, which derives from `SEI
 The graph shows one node per class and one edge per use. A node is a class, coloured by its community, which groups the
 classes that use each other. A solid edge is a use found in the code. A dashed edge is an inferred use.
 
-The most connected nodes are `SEInvalidHandoffException`, `Handoff` and `IntegrationResult`, each with eleven edges,
-then `SEInvalidIntegrationResultException`. The graph is redrawn by `python3 .claude/scripts/docs/readmes.py graph
+Among the nodes it shows are `SEInvalidHandoffException`, `Handoff`, `IntegrationResult` and
+`SEInvalidIntegrationResultException`. The graph is redrawn by `python3 .claude/scripts/docs/readmes.py graph
 --folder src/hscaffold/model/engine/orchestrator`.
 
 ## 📁 Structure
 
 ```text
 orchestrator/
-├── __init__.py                                       # Package marker, no code
-└── worktree/                                         # Worktree: one worker's worktree
-    ├── worktree.py                                   # The Worktree model
-    ├── exception/
-    │   └── worktree_exceptions.py                    # SEInvalidWorktreeException and its subclasses
-    ├── handoff/                                      # Handoff and HandoffStatus: a worker's patch
-    │   ├── enums.py                                  # HandoffStatus: blocked, done, failed
-    │   ├── handoff.py                                # The Handoff model
-    │   └── exception/
-    │       └── handoff_exceptions.py                 # SEInvalidHandoffException and its subclasses
-    ├── integration/
-    │   └── result/                                   # IntegrationResult: what integrating one wave did
-    │       ├── result.py                             # The IntegrationResult model
-    │       └── exception/
-    │           └── integration_result_exceptions.py  # SEInvalidIntegrationResultException and its subclasses
-    └── refusal/                                      # GitRefusal and GitAction: a refused Git action
-        ├── enums.py                                  # GitAction, the actions reserved to a person
-        ├── refusal.py                                # The GitRefusal model
-        └── exception/
-            └── git_refusal_exceptions.py             # SEInvalidGitRefusalException and its subclasses
+├── README.md                          # this page
+├── __init__.py                        # Package marker, no code
+├── limit/
+│   └── credit/                        # The credit models: budget, policy, share, grant, hold, wait (own README)
+├── run/
+│   ├── command/
+│   │   ├── enums.py                   # FixedCommandStatus: done, failed
+│   │   └── result/                    # FixedCommandResult and its exception
+│   ├── graph/
+│   │   ├── enums.py                   # AgentRole: code, other, tests
+│   │   └── task/                      # PlanTask and its exception
+│   ├── journal/                       # RunJournal, JournalTask, JournalTaskState (own README)
+│   └── progress/                      # ProgressReport, RunSnapshot, ProgressAgentLine, MachineReading (own README)
+└── worktree/
+    ├── worktree.py                    # The Worktree model
+    ├── exception/                     # SEInvalidWorktreeException and its subclasses
+    ├── handoff/                       # Handoff and HandoffStatus: a worker's patch, with enums.py and exception/
+    ├── integration/result/            # IntegrationResult: what integrating one wave did, with exception/
+    └── refusal/                       # GitRefusal and GitAction: a refused Git action, with enums.py and exception/
 ```
 
 ## 📖 Related documentation

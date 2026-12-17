@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -301,10 +301,11 @@ and the person confirms it again. Only `confirmed` carries `confirmed_by` and `c
 
 ```mermaid
 stateDiagram-v2
+    state "in-review" as in_review
     [*] --> draft: the interview starts
-    draft --> in-review: the review runs
-    in-review --> confirmed: the person confirms, is_confirmable holds
-    confirmed --> in-review: a topic is revisited after a change
+    draft --> in_review: the review runs
+    in_review --> confirmed: the person confirms, is_confirmable holds
+    confirmed --> in_review: a topic is revisited after a change
     confirmed --> [*]: the specifications are generated
 ```
 
@@ -335,13 +336,45 @@ sequenceDiagram
 | `RecordStatus` | `draft`, `in-review`, `confirmed` | `confirmed` needs `confirmed_by` and `confirmed_on`; the other states hold neither |
 | `InterviewPart` | `functional`, `technical` | The part a topic belongs to, from the functional and technical requirements |
 
+#### The methods that answer a question
+
+| Method | Does |
+| --- | --- |
+| `Catalog.ids` (property) | Gives the ids of every topic, as a frozen set |
+| `CoverageRow.is_gap` (property) | `True` when a `gap` reason is set: the row is declared uncovered, with its reason |
+| `QuestionOption.is_proposed` (property) | `True` when `proposed_from` is set, so the option is a proposal and not the person's choice |
+| `TopicCondition.is_valid(expression)` | `True` when the expression is not empty and every term is known: `always`, `gui`, `existing`, `module:<board, qa, rules, specs or tickets>`, `language:<pack id>` or `answer:<topic id>` |
+| `TopicCondition.alternatives(expression)` | Splits an expression on `or` into alternatives, each a list of stripped terms joined by `and` that must all hold |
+| `TopicCondition.answers(expression)` | Lists the topic id of each `answer:` term, in order: the topics a condition depends on |
+
+`TopicCondition` is a holder of static methods and constants, not a model: it has no instance. Topic ids match
+`FT-nn` or `TT-nn`, question ids `FT-nn.n`, and pack ids `[a-z][a-z0-9-]*`.
+
 #### The rules and the errors
 
 Every model raises its own exception from its grouped file, with the field it refuses in its name. The exceptions are
 grouped by model in `exception/` folders, under a base `SEInvalid<Model>Exception`, and re-exported by each package.
-For example, `SEInterviewAnswerNoReason` is raised when an open or not-applicable answer has no reason,
-`SEInterviewRecordDuplicateTopic` when two topics share one id, and `SEInterviewRecordInvalidConfirmation` when the
-confirmation fields do not match the status. The models never log: they raise.
+Each `SE<Model>Invalid<Field>` class is raised when that field is of the wrong type or empty. The models never log: they raise.
+The other exceptions say a rule of the model, or of several fields together:
+
+| File | Base | `...Invalid<Field>` classes | Rule exceptions and when they are raised |
+| --- | --- | --- | --- |
+| [`interview_answer_exceptions.py`](answer/exception/interview_answer_exceptions.py) | `SEInvalidInterviewAnswerException` | `SEInterviewAnswerInvalidAnswer`, `SEInterviewAnswerInvalidGivenBy`, `SEInterviewAnswerInvalidHarnessKey`, `SEInterviewAnswerInvalidHistory`, `SEInterviewAnswerInvalidId`, `SEInterviewAnswerInvalidOn`, `SEInterviewAnswerInvalidOption`, `SEInterviewAnswerInvalidProposedBy`, `SEInterviewAnswerInvalidQuestion`, `SEInterviewAnswerInvalidReason`, `SEInterviewAnswerInvalidSource`, `SEInterviewAnswerInvalidState` | `SEInterviewAnswerNoText`: an answered or proposed answer has no text. `SEInterviewAnswerNoAuthor`: an answered answer has no `given_by`. `SEInterviewAnswerNoSource`: a proposed answer has no `proposed_by`. `SEInterviewAnswerNoReason`: an open or not-applicable answer has no reason |
+| [`catalog_exceptions.py`](catalog/exception/catalog_exceptions.py) | `SEInvalidCatalogException` | `SECatalogInvalidTopics`, `SECatalogInvalidVersion` | `SECatalogDuplicateId` and `SECatalogDuplicateTitle`: two topics share an id or a title. `SECatalogLateAnswer`: a condition names an answer that is not asked before it |
+| [`coverage_exceptions.py`](coverage/exception/coverage_exceptions.py) | `SEInvalidCoverageException` | `SECoverageInvalidCheckedAgainst`, `SECoverageInvalidRows` | `SECoverageDuplicateRow`: two rows have the same topic and source |
+| [`coverage_row_exceptions.py`](coverage/row/exception/coverage_row_exceptions.py) | `SEInvalidCoverageRowException` | `SECoverageRowInvalidCoveredBy`, `SECoverageRowInvalidGap`, `SECoverageRowInvalidGroup`, `SECoverageRowInvalidSource`, `SECoverageRowInvalidTopic` | None |
+| [`scan_finding_exceptions.py`](finding/exception/scan_finding_exceptions.py) | `SEInvalidScanFindingException` | `SEScanFindingInvalidHarnessKey`, `SEScanFindingInvalidSource`, `SEScanFindingInvalidValue` | None |
+| [`fragment_exceptions.py`](fragment/exception/fragment_exceptions.py) | `SEInvalidFragmentException` | `SEFragmentInvalidTopics` | `SEFragmentDuplicateTopic`: a topic is named twice in one fragment |
+| [`fragment_topic_exceptions.py`](fragment/topic/exception/fragment_topic_exceptions.py) | `SEInvalidFragmentTopicException` | `SEFragmentTopicInvalidOptions`, `SEFragmentTopicInvalidQuestions`, `SEFragmentTopicInvalidTopic` | `SEFragmentTopicEmpty`: a fragment topic adds no option and no question |
+| [`scan_marker_exceptions.py`](marker/exception/scan_marker_exceptions.py) | `SEInvalidScanMarkerException` | `SEScanMarkerInvalidFile`, `SEScanMarkerInvalidHarnessKey`, `SEScanMarkerInvalidValue` | None |
+| [`project_facts_exceptions.py`](project/fact/exception/project_facts_exceptions.py) | `SEInvalidProjectFactsException` | `SEProjectFactsInvalidExisting`, `SEProjectFactsInvalidGui`, `SEProjectFactsInvalidLanguages`, `SEProjectFactsInvalidModules`, `SEProjectFactsInvalidOpeningAnswers` | None |
+| [`interview_question_exceptions.py`](question/exception/interview_question_exceptions.py) | `SEInvalidInterviewQuestionException` | `SEInterviewQuestionInvalidHarnessKey`, `SEInterviewQuestionInvalidId`, `SEInterviewQuestionInvalidOptions`, `SEInterviewQuestionInvalidPart`, `SEInterviewQuestionInvalidPosition`, `SEInterviewQuestionInvalidText`, `SEInterviewQuestionInvalidTopicId`, `SEInterviewQuestionInvalidTopicTitle`, `SEInterviewQuestionInvalidTotal` | `SEInterviewQuestionDuplicateOption`: two options share an id. `SEInterviewQuestionOptionCount`: the options are neither none nor within the bounds. `SEInterviewQuestionOptionOrder`: the recommended or proposed option is misplaced or repeated |
+| [`question_option_exceptions.py`](question/option/exception/question_option_exceptions.py) | `SEInvalidQuestionOptionException` | `SEQuestionOptionInvalidDescription`, `SEQuestionOptionInvalidId`, `SEQuestionOptionInvalidLabel`, `SEQuestionOptionInvalidProposedFrom`, `SEQuestionOptionInvalidRecommended` | None |
+| [`interview_record_exceptions.py`](record/exception/interview_record_exceptions.py) | `SEInvalidInterviewRecordException` | `SEInterviewRecordInvalidAiTool`, `SEInterviewRecordInvalidCatalogueVersion`, `SEInterviewRecordInvalidConfirmedBy`, `SEInterviewRecordInvalidConfirmedOn`, `SEInterviewRecordInvalidProjectName`, `SEInterviewRecordInvalidStarted`, `SEInterviewRecordInvalidStatus`, `SEInterviewRecordInvalidTopics` | `SEInterviewRecordDuplicateTopic`: two topics share an id. `SEInterviewRecordInvalidConfirmation`: the confirmation fields do not match the status |
+| [`interview_topic_exceptions.py`](record/topic/exception/interview_topic_exceptions.py) | `SEInvalidInterviewTopicException` | `SEInterviewTopicInvalidAnswers`, `SEInterviewTopicInvalidId`, `SEInterviewTopicInvalidPart`, `SEInterviewTopicInvalidReason`, `SEInterviewTopicInvalidState`, `SEInterviewTopicInvalidTitle` | `SEInterviewTopicDuplicateAnswer`: two answers share an id. `SEInterviewTopicForeignAnswer`: an answer belongs to another topic. `SEInterviewTopicNoReason`: an open or not-applicable topic has no reason |
+| [`topic_exceptions.py`](topic/exception/topic_exceptions.py) | `SEInvalidTopicException` | `SETopicInvalidBecomes`, `SETopicInvalidCondition`, `SETopicInvalidGroup`, `SETopicInvalidId`, `SETopicInvalidPart`, `SETopicInvalidQuestions`, `SETopicInvalidSets`, `SETopicInvalidTitle` | None |
+| [`topic_option_exceptions.py`](topic/option/exception/topic_option_exceptions.py) | `SEInvalidTopicOptionException` | `SETopicOptionInvalidAddedBy`, `SETopicOptionInvalidLabel`, `SETopicOptionInvalidRecommended` | None |
+| [`topic_question_exceptions.py`](topic/question/exception/topic_question_exceptions.py) | `SEInvalidTopicQuestionException` | `SETopicQuestionInvalidAddedBy`, `SETopicQuestionInvalidCondition`, `SETopicQuestionInvalidId`, `SETopicQuestionInvalidOptions`, `SETopicQuestionInvalidOwnAnswer`, `SETopicQuestionInvalidText` | None |
 
 ## 🕸️ Code graph
 

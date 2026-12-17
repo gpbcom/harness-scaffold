@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Gemini CLI" src="https://img.shields.io/badge/AI%20tool-Gemini%20CLI-4285F4">
 </p>
@@ -16,10 +16,13 @@
 
 > [!NOTE]
 > **Status:** the adapter is written by T1.08 (tasks K07 to K10). Its declarations, its templates and its output reader
-> are in this folder, and T1.11 registers it under the `gemini` name of the `hscaffold.ai_tools` entry point of
+> are in this folder, and it is registered under the `gemini` name of the `hscaffold.ai_tools` entry point of
 > [`pyproject.toml`](../../../../../../pyproject.toml). Its templates hold two placeholder agents
-> (`planner`, `implementer`), one skill and two commands. The rules and hooks content comes with P3, and the agents'
+> (`planner`, `implementer`), two skills and two commands. The rules come with P3, and the agents'
 > real work with P5 ([roadmap](../../../../../../docs/specs/00-vision/roadmap/README.md)).
+
+> [!WARNING]
+> **Hooks that do not exist yet.** The engine's hook catalogue (`HookName`) holds only `check-touched` and `format-edited`. `.gemini/settings.json` calls `hscaffold hook guard` on `BeforeTool`, a name that is not in the catalogue of REQ-T13-01 either (the guard of that catalogue is `guard-git`), so it exits with code `2` on a generated project. Its `format-edited` hook works. `hscaffold hook <name>` with any other name exits with code `2` (checked: `hscaffold hook guard-git` prints that the name is not one of `check-touched` and `format-edited`). Criterion 1 of REQ-T05-04 lists the settings with their hooks among the files written: the file is written, but its guard cannot run. The missing hooks are built by T3.13 ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [roadmap](../../../../../../docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)).
 
 ## 📑 Table of contents
 
@@ -57,9 +60,9 @@ CLI as its constants describe it, and the open question is the reason to check t
   same instructions, agents, skills, commands, hooks and permissions as a team that uses Claude Code or Codex
   ([REQ-T05-04](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md),
   [REQ-T13-09](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
-  Today the templates hold two placeholder agents (`planner` and `implementer`), one skill and two commands
-  (`ticket-plan` and `ticket-run`), and two hooks in `settings.json` (the guard and the formatter). The full rules and
-  hooks content comes with P3, and the agents' real work with P5.
+  Today the templates hold two placeholder agents (`planner` and `implementer`), two skills (`hscaffold` and `interview`) and two commands
+  (`ticket-plan` and `ticket-run`), and two hooks in `settings.json` (the guard and the formatter). The rules come with
+  P3, and the agents' real work with P5.
 - **The requirements interview is a skill at both scopes.** The adapter installs the `interview` skill at project
   scope, in `.gemini/skills/interview/SKILL.md`, and at global scope, in `~/.gemini/skills/interview/SKILL.md`
   ([REQ-T05-06](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md), [D30](../../../../../../docs/specs/06-decisions/product/d30-requirements-interview-skill.md)). The command that starts it is `/interview` in Claude Code ([UC-F11-01](../../../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), Proposed). The
@@ -67,12 +70,12 @@ CLI as its constants describe it, and the open question is the reason to check t
 - **A project file wins over a global one of the same name.** When a file exists at both scopes, Gemini CLI reads the
   project one first, so a repository's own rules are never overruled by a personal setting
   ([BR-F3-04](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
-  The adapter's `SCOPE_PRECEDENCE` holds that order: the project scope, then the global one.
+  The adapter declares that order in `SCOPE_PRECEDENCE` (the project scope, then the global one), but no code reads it yet: [BR-F3-04](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md) leaves the merge to the tool and to the contract tests. Unlike the Claude Code adapter, this one has no `file_in_force`.
 - **What the engine owns here.** At project scope the engine owns the whole `.gemini/` folder (`tool_folders()`), and it
   has no folder exception. One file is merged key by key, `.gemini/settings.json` (`key_managed_paths()`): the engine
   sets its own keys and keeps the person's others, while the other files of the folder are written whole. A forbidden
-  action is refused by the `tools.exclude` list of that file. The guard hook comes later with the hook catalogue
-  ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), P3).
+  action is refused by the `tools.exclude` list of that file. The guard hook of that file does not exist yet (see the
+  warning above).
 - **What belongs to one repository stays there.** The hooks and the permissions of the harness are written in the
   repository only, never in the global scope, because they hold the rules of one project
   ([BR-F3-05](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
@@ -109,12 +112,12 @@ The rules go into `GEMINI.md`. [`rule/layout.py`](rule/layout.py) names that pat
    the instructions, the agents, the skills and the commands, `GLOBAL_KINDS`. The base class's `_files()` drops the
    repository-only files from the global scope, so the settings never leave the repository.
 2. **It turns each kind into a path.** `_target_path()` maps each `FileKind` to its place: `GEMINI.md` at the root of
-   the scope, `agents/<name>.md`, `skills/<name>/SKILL.md` and `command/<name>.toml` below the scope's folder, and
+   the scope, `agents/<name>.md`, `skills/<name>/SKILL.md` and `commands/<name>.toml` below the scope's folder, and
    `settings.json` in `.gemini/` for the hooks and the permissions. At the project scope the folder is `.gemini/`, and at
    the global one the root is `~/.gemini` itself. A kind that Gemini CLI does not hold raises `SEAdapterKindUnsupported`.
 3. **The templates are read in place.** `TEMPLATES` names the template id, the file and the repository-only flag of each
    file, in the order of [`templates/`](templates/), at version `TEMPLATE_VERSION`. [`templates/templates.yaml`](templates/templates.yaml)
-   mirrors `TEMPLATES` row for row: no engine code reads it yet. The tests of
+   mirrors `TEMPLATES` row for row, and the upgrade renderer [`render.py`](../../../../module/lifecycle/upgrade/render/render.py) reads it to find the file of a template id (the adapter has no `templates()` method). The tests of
    [`test_catalog.py`](../../../../../../tests/extension/adapter/ai/gemini/templates/test_catalog.py) check that the
    two agree, and that every file the catalogue names exists.
 4. **The model of each tier comes from the catalogue.** `CATALOG_PROVIDER` is `google`, and the tiers of
@@ -126,7 +129,7 @@ The rules go into `GEMINI.md`. [`rule/layout.py`](rule/layout.py) names that pat
    tool names come from `TOOL_NAMES`: `read_file`, `read_many_files` and `list_directory` for reading, `glob` and
    `search_file_content` for searching, `replace` for editing, `write_file` for writing and `run_shell_command` for the
    shell.
-6. **The output is read back.** `read_output()` hands the standard output to [`GeminiOutputReader`](output/output.py), a [`JsonEnvelopeReader`](../envelope.py) like the reader of the other Gemini-family tool,,
+6. **The output is read back.** `read_output()` hands the standard output to [`GeminiOutputReader`](output/output.py), a [`JsonEnvelopeReader`](../envelope.py) like the reader of the other Gemini-family tool,
    described below.
 7. **The version is checked.** The base class runs `gemini --version` within `VERSION_TIMEOUT_S`, 10 seconds for this
    adapter, and returns the first non-empty line, or nothing with a warning.
@@ -136,12 +139,46 @@ The rules go into `GEMINI.md`. [`rule/layout.py`](rule/layout.py) names that pat
 | Scope | Root | Files |
 | --- | --- | --- |
 | Project | the repository, `.` | `GEMINI.md`, `.gemini/agents/*.md`, `.gemini/skills/<name>/SKILL.md`, `.gemini/commands/*.toml` and `.gemini/settings.json` |
-| Global | `~/.gemini` | `GEMINI.md`, `agents/*.md`, `skills/<name>/SKILL.md` and `command/*.toml`, without the settings |
+| Global | `~/.gemini` | `GEMINI.md`, `agents/*.md`, `skills/<name>/SKILL.md` and `commands/*.toml`, without the settings |
 
 The settings of the project scope hold three things: the `tools.exclude` list, which removes the Git actions of
 `FORBIDDEN_ACTIONS` from the shell, the `hooks` (a `BeforeTool` guard with `hscaffold hook guard` and an `AfterTool`
 formatter with `hscaffold hook format-edited`), and the `mcpServers` table, empty for now. The global scope has no
 settings, because the hooks belong to the repository ([BR-F3-05](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
+
+### Every template, file by file
+
+The adapter lists 8 files, and [`templates.yaml`](templates/templates.yaml) holds the same 8 rows. The template ids are
+`gemini-<name>`. The engine fills each template with the values of `harness.yaml` (`{{ project.name }}` is the
+project's name). At the global scope the root is `~/.gemini` and the `.gemini/` folder name is dropped from the path.
+
+| Template (in `templates/`) | Kind | Project scope | Global scope | What it holds |
+| --- | --- | --- | --- | --- |
+| [`GEMINI.md`](templates/GEMINI.md) | Instructions | `GEMINI.md` | `~/.gemini/GEMINI.md` | Generic instructions for every Gemini CLI session: read a file before changing it, keep changes small, never commit, merge, rebase, stash, reset or push, and call `hscaffold` for what the harness manages. The rule block is placed in it by `GeminiRuleLayout` |
+| [`settings.json`](templates/settings.json) | Permissions (also the hooks) | `.gemini/settings.json`, repository only, merged key by key | Not written | `tools.exclude`: the six Git commands as `run_shell_command(git ...)`; a `BeforeTool` hook on `run_shell_command\|write_file\|replace` running `hscaffold hook guard`; an `AfterTool` hook on `write_file\|replace` running `hscaffold hook format-edited`; and an empty `mcpServers` |
+| [`agents/planner.md`](templates/agents/planner.md) | Agent | `.gemini/agents/planner.md` | `~/.gemini/agents/planner.md` | Front matter: model `gemini-2.5-pro`, read and search tools only. Body: a placeholder, its instructions come with a later phase |
+| [`agents/implementer.md`](templates/agents/implementer.md) | Agent | `.gemini/agents/implementer.md` | `~/.gemini/agents/implementer.md` | Front matter: model `gemini-2.5-flash`, every tool including `replace`, `write_file` and `run_shell_command`. The same placeholder body |
+| [`skills/hscaffold/SKILL.md`](templates/skills/hscaffold/SKILL.md) | Skill | `.gemini/skills/hscaffold/SKILL.md` | `~/.gemini/skills/hscaffold/SKILL.md` | Run `hscaffold --help`, call the command the work needs, and report its output as it is |
+| [`skills/interview/SKILL.md`](templates/skills/interview/SKILL.md) | Skill | `.gemini/skills/interview/SKILL.md` | `~/.gemini/skills/interview/SKILL.md` | The requirements interview: one question at a time with two to four options, the recommended one first; without structured questions the options are numbered, `0` for a free answer, with `later`, `not applicable` and `back` accepted; only the person answers; a proposal is marked `(Proposed)`; each answer is written to `docs/INTERVIEW.md` with the person's name and the date; the generation of the specifications is never started |
+| [`commands/ticket-plan.toml`](templates/commands/ticket-plan.toml) | Command | `.gemini/commands/ticket-plan.toml` | `~/.gemini/commands/ticket-plan.toml` | A `description` and a `prompt`: plan the ticket given after the prompt, write its plan, and stop for a person's approval |
+| [`commands/ticket-run.toml`](templates/commands/ticket-run.toml) | Command | `.gemini/commands/ticket-run.toml` | `~/.gemini/commands/ticket-run.toml` | A `description` and a `prompt`: run the approved plan of the ticket given, and stop for a person's code review |
+
+The agents name the models of the strong and mid tiers in their front matter; the light tier has no agent here. The
+instructions file is not repository only, so unlike Claude Code's it is also written at the global scope.
+
+### Classes and methods
+
+| Class | File | Role |
+| --- | --- | --- |
+| `GeminiAdapter` | [`gemini.py`](gemini.py) | The adapter. Subclasses `AiToolAdapter[GeminiOutputReader]`. It has every capability but the structured output, the reasoning levels and the turn limit. Its own `LACKS` row is the structured output, and the base class adds the other two. It has no `templates()` method: its files come from `TEMPLATES` |
+| `GeminiOutputReader` | [`output/output.py`](output/output.py) | A `JsonEnvelopeReader` that only names its tool |
+| `GeminiRuleLayout` | [`rule/layout.py`](rule/layout.py) | The rules go in `GEMINI.md`, with no size limit and no front matter: a new file is the block alone |
+
+`GeminiAdapter` adds one public method to those of [`AiToolAdapter`](../README.md): `rule_layout()`, which returns a new
+`GeminiRuleLayout`. `INSTRUCTION_PATHS` are `GEMINI.md` and `.gemini/GEMINI.md`, and `INSTRUCTION_GLOBS` the
+`*.md` files of `.gemini/agents`. A kind with no file here (`rule`, `ci`, `skeleton`) raises
+`SEAdapterKindUnsupported` from `_target_path`. The actions an agent never takes, in `FORBIDDEN_ACTIONS`, are written
+as `git commit`, `git merge`, `git rebase`, `git stash`, `git reset` and `git push`.
 
 ### How the output is read
 
@@ -177,8 +214,6 @@ The budgets are the catalogue's, as the owner confirms them.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
-The most connected nodes are `GeminiAdapter` (12 edges), `GeminiOutputReader` (9 edges) and the `templates` group of the
-template catalogue.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/ai/gemini
@@ -202,11 +237,15 @@ src/hscaffold/extension/adapter/ai/gemini/
     ├── GEMINI.md       # The instructions of the harness at both scopes
     ├── settings.json   # The tools, the hooks and the MCP servers of the project scope
     ├── templates.yaml  # Mirrors TEMPLATES: the id, version, kind, file, repository-only flag and scopes of each template
-    ├── agents/         # The agents: planner and implementer so far
-    ├── commands/       # The custom commands, as TOML: ticket-plan and ticket-run
+    ├── agents/
+    │   ├── implementer.md   # gemini-2.5-flash, every tool
+    │   └── planner.md       # gemini-2.5-pro, read and search tools
+    ├── commands/
+    │   ├── ticket-plan.toml # Plan a ticket and stop for approval
+    │   └── ticket-run.toml  # Run an approved plan and stop for review
     └── skills/
-        ├── hscaffold/  # The skill of the harness, SKILL.md
-        └── interview/  # The requirements interview skill, SKILL.md
+        ├── hscaffold/SKILL.md  # How to call the hscaffold command line
+        └── interview/SKILL.md  # The requirements interview
 ```
 
 ## 🔧 Configuration

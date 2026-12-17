@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -68,23 +68,44 @@ The steps, in the order they run:
 1. **Build.** [`NoToolAdapter`](none.py) is built with the project-management configuration and the column mapping. Its
    ``reported`` flag starts ``False``, so the notice is not logged yet.
 2. **Notice once.** Each operation calls ``_no_op``, which logs the notice at ``INFO`` the first time only, then sets
-   ``reported`` ([`no_tool.py`](none.py)).
+   ``reported`` ([`none.py`](none.py)).
 3. **Degrade.** ``_no_op`` logs the operation at ``DEBUG`` and returns a ``Degradation`` whose reason is the notice and whose
    ``instead`` says to keep the roadmap in its files or to set ``project-management.tool``.
-4. **Answer empty.** Three operations do not return a degradation but an empty answer, after the same notice: ``check_columns``
-   returns an empty list, ``list_items`` an empty list, and ``find_account`` and ``board_url`` ``None``.
+4. **Answer empty.** Four operations do not return a degradation but an empty answer, after the same notice: ``check_columns``
+   and ``list_items`` return an empty list, and ``find_account`` and ``board_url`` return ``None``.
 
 ### What each operation returns
 
-| Operation | Returns | Note |
-| --- | --- | --- |
-| ``check_access``, ``ensure_project``, ``columns``, ``create_item``, ``update_item``, ``read_item``, ``link``, ``move_item``, ``close_item``, ``file_issue`` | ``Degradation`` | The item or board is not made |
-| ``ensure_milestone``, ``close_milestone``, ``ensure_labels``, ``unassign``, ``remove_label`` | ``Degradation`` | Nothing is changed |
-| ``assign`` | ``Degradation`` | Never refuses a claim |
-| ``check_columns`` | ``[]`` | No column is missing, as there is none |
-| ``list_items`` | ``[]`` | No item is listed |
-| ``find_account`` | ``None`` | No account is found |
-| ``board_url`` | ``None`` | No board has an address |
+The adapter has no capability (`CAPABILITIES` is empty), so `describe`, which the interface implements, lists none. It
+has no credential, no limit, no paging and no retry, since it opens no connection. Every row calls `_no_op`, which
+logs the notice once and the operation at `DEBUG`.
+
+| Operation | What a tool would do | Endpoint, query or command | Returns here | Raises or refuses |
+| --- | --- | --- | --- | --- |
+| `describe` | Names the adapter | none | `ToolDescription`: `none`, interface `1`, no capability | nothing |
+| `check_access` | Checks the credential | none | `Degradation` | never |
+| `ensure_project` | Finds or creates the board | none | `Degradation` | never |
+| `columns` | Lists the board columns | none | `Degradation` | never |
+| `check_columns` | Names the ticket states with no column | none | `[]`: no state is missing, as no board has columns | never |
+| `create_item` | Creates an item | none | `Degradation`: no item is made | never |
+| `update_item` | Updates an item | none | `Degradation` | never |
+| `read_item` | Reads an item | none | `Degradation` | never |
+| `list_items` | Lists the items | none | `[]` | never |
+| `link` | Links two items | none | `Degradation` | never |
+| `move_item` | Moves an item to a column | none | `Degradation` | never |
+| `close_item` | Closes an item | none | `Degradation` | never |
+| `ensure_milestone` | Creates a milestone | none | `Degradation` | never |
+| `close_milestone` | Closes a milestone | none | `Degradation` | never |
+| `ensure_labels` | Creates labels | none | `Degradation` | never |
+| `assign` | Assigns an account | none | `Degradation`: a claim is never refused | never |
+| `unassign` | Removes the assignee | none | `Degradation` | never |
+| `find_account` | Looks an account up | none | `None` | never |
+| `remove_label` | Removes a label | none | `Degradation` | never |
+| `file_issue` | Files an issue once per fingerprint | none | `Degradation` | never |
+| `board_url` | Gives the board address | none | `None` | never |
+
+The `Degradation` carries the adapter `none`, the operation, the reason "No project-management tool is set: the roadmap
+stays in files only." and the instead "Keep the roadmap in its files, or set project-management.tool in harness.yaml."
 
 ### What it never does
 
@@ -98,8 +119,8 @@ The steps, in the order they run:
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected node is ``NoToolAdapter`` (25 edges), which
-inherits from ``ProjectToolAdapter``.
+dashed edge a link graphify inferred rather than read. Its labelled nodes are ``NoToolAdapter`` and
+``ProjectToolAdapter``, which it inherits from.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/pm/none
@@ -133,7 +154,7 @@ No project-management tool is set: the roadmap stays in files only.
 ## ✅ Testing
 
 ```bash
-uv run pytest tests/contract/pm -n 2
+uv run pytest tests/contract/pm tests/extension/adapter/pm/none -n 2
 ```
 
 ## 📖 Related documentation
@@ -143,4 +164,4 @@ uv run pytest tests/contract/pm -n 2
 - [D44](../../../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md): a verified assignee before a ticket is planned or run.
 - [The adapters of `pm/`](../README.md): the other adapters and the lookup.
 
-<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · AGPL-3.0</sub></p>
+<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

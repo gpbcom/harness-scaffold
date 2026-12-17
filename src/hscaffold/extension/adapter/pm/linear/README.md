@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -55,10 +55,11 @@ and it reads and writes the board items of [E-F6-01](../../../../../../docs/spec
   label otherwise. When Linear refuses the project, ``ensure_milestone`` returns a ``Degradation`` and the phase is kept as
   a label (Proposed).
 - **The card moves with the ticket.** A move sets the workflow state of the team that carries the name of the column in
-  `project-management.columns`, as [UC-F6-02](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)
+  the column mapping (a `ColumnMapping`, which the caller of `AdapterLookup.project_tool` passes in; the `project-management.columns` key of `harness.yaml` that fills it is not in the configuration model yet and comes with P6, [REQ-T04-05](../../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)), as [UC-F6-02](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)
   describes. A state the team lacks is reported, never guessed ([BR-F6-06](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)).
 - **People are found in the workspace.** An assignee is looked up among the active users of the workspace, by the handle
-  in `team.people` ([REQ-T04-07](../../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
+  it is given, which may be a display name, an e-mail or the part of the e-mail before the `@`. The `team.people` list that
+  [REQ-T04-07](../../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) proposes for those handles is not in the configuration model: the caller passes the handle.
   An account that cannot be found is logged as a warning, and no account is returned.
 - **Nothing is filed twice.** A filed issue carries the fingerprint of its finding, and the same fingerprint is kept once.
 
@@ -82,7 +83,7 @@ The steps, in the order they run:
 1. **Build.** [`LinearAdapter`](linear.py) is built with the project-management configuration and the column mapping. It
    makes no call and reads no credential when built.
 2. **Look up the team once.** The first operation that needs the team reads it from the API: its states, its labels and
-   the URL key of the organisation. The states are checked against `project-management.columns` by ``check_columns``.
+   the URL key of the organisation. ``check_columns`` checks the states against the column mapping.
 3. **Send GraphQL.** [`LinearGraphqlClient`](client/client.py) reads the token from the store at its first call, and
    sends each document to ``https://api.linear.app/graphql`` with the standard library. A rate limit (HTTP 429, or the
    ``RATELIMITED`` code) waits ``RETRY_WAIT_S`` and retries, at most ``RETRIES_MAX`` times, then raises
@@ -108,6 +109,52 @@ The steps, in the order they run:
 
 The errors are those of [I-T04-01](../../../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md).
 
+### The operations
+
+`LinearAdapter` (ID `linear`) implements the 21 operations of [`ProjectToolAdapter`](../tool.py). Its capabilities are
+`assignees`, `blocked-by-links`, `labels` and `parent-links`: Linear has no milestone object and no `transitions`
+capability, so a phase is a Linear project, or a label when Linear refuses the project. The board is one Linear team,
+named by its key in `project-management.project`, and every call is a `POST` of one GraphQL document to
+`https://api.linear.app/graphql`. The documents are constants of `LinearGraphqlClient`, not files. A missing team key
+raises `SEProjectToolRefusedError`.
+
+| Operation | What it does | Real call | Returns | Raises or refuses |
+| --- | --- | --- | --- | --- |
+| `describe` | Names the adapter and its four capabilities | none | `ToolDescription` | nothing |
+| `check_access` | Reads the account behind the token, and the team | query `Viewer`, then `Team` | `AccessCheck`. `granted` is the constant `read`, `write`, equal to `needed`: the adapter reads no scope from the token | `SEProjectToolUnauthorizedError` on a refused token; `SEProjectToolRefusedError` when no team has the key |
+| `ensure_project` | Reads the team; it creates none | `Team` (states, labels, organisation URL key), once, then `TeamLabels` while pages remain | `ProjectBoard`: team id and name, `https://linear.app/<urlKey>/team/<key>` | `SEProjectToolRefusedError` |
+| `columns` | Lists the workflow states of the team | as `ensure_project` | `List[str]` | as above |
+| `check_columns` | Names the ticket states whose column is not a team state (exact match) | as `ensure_project` | `List[TicketState]` | as above |
+| `create_item` | Creates an issue once per roadmap ID | `Issues` (paged, 50), `IssueLabelCreate` for each missing label, `Projects` (paged, 100) to find the milestone as a project, `IssueCreate` | `BoardItem`. The title takes the prefix `<roadmap ID> `. A milestone that matches no project name is ignored | `SEProjectToolRefusedError` |
+| `update_item` | Rewrites title, description and labels | `Issue`, `IssueLabelCreate` for new labels, `IssueUpdate` | `BoardItem`. The labels it already holds are kept and the new ones added | `SEProjectToolRefusedError` when the title holds no roadmap ID |
+| `read_item` | Reads one issue | `Issue` (up to 250 labels, 100 inverse relations) | `BoardItem`. The column is the ticket state of the state name, `closed` is a state of type `completed` or `canceled`, the blockers are the inverse relations of type `blocks` | as above |
+| `list_items` | Lists the team's issues | `Issues`, 50 a page, by cursor (20 labels and 30 relations per issue) | `List[BoardItem]`. An issue with no `P<n>`, `E<n>.<n>` or `T<n>.<nn>` at the start of its title is left out | nothing special |
+| `link` | Links two issues | `parent`: `IssueUpdate` with `parentId`. `blocked-by`: `IssueRelationCreate` of type `blocks`, the blocker as `issueId` | `ItemLink`, exact. An item linked to itself gives a link `none`, not exact, with no call | `SEProjectToolRefusedError` |
+| `move_item` | Sets the workflow state | `Team`, then `IssueUpdate` with the `stateId` of the state named by the mapping, then `Issue` | `BoardItem` | `SEProjectToolColumnError` with no mapping or no state of that name. `SEProjectToolTransitionError` naming the current state, the target and the team's states when Linear refuses the move |
+| `close_item` | Moves to the `done` column, else to the first state of type `completed` | `Team`, `IssueUpdate` | `BoardItem` | `SEProjectToolRefusedError` when no completed state exists |
+| `ensure_milestone` | Creates a Linear project of that name when missing | `Projects`, then `ProjectCreate` with the team | `None` | A `Degradation` when Linear refuses: the name is created as a label and the issues are labelled instead |
+| `close_milestone` | Completes the project of that name | `Projects`, then `ProjectUpdate` with `state` `completed` | `None` | A `Degradation` when no project has the name, or Linear refuses ("close the phase by hand") |
+| `ensure_labels` | Creates the missing team labels | `IssueLabelCreate` for each name not among the team's labels | `None` | nothing special |
+| `assign` | Takes an issue for an account | `Issue`, then `IssueUpdate` with `assigneeId` | `BoardItem`. The same account again changes nothing | `SEProjectToolClaimedError` naming the holder when another account holds it |
+| `unassign` | Clears the assignee | `IssueUpdate` with `assigneeId` null | `None` | nothing special |
+| `find_account` | Looks up an active user by display name, e-mail or the part of the e-mail before `@`, without case | `Users`, 100 a page | `ToolAccount`, or `None` with a warning in the log | nothing special |
+| `remove_label` | Removes a label | `Issue`, then `IssueUpdate` with the remaining label ids | `None`. A label the issue does not hold changes nothing | nothing special |
+| `file_issue` | Files an issue once per fingerprint | `Issues` to look for `hscaffold-fingerprint: <fingerprint>` in a description, then `IssueLabelCreate` and `IssueCreate` | `FiledIssue`, the existing issue when the marker is found | `SEProjectToolRefusedError` |
+| `board_url` | Gives the team address | as `ensure_project`; `None` when no team key is set | `str` or `None` | as `ensure_project` |
+
+`LinearGraphqlClient.execute` sends one named document with its variables, and returns the `data` object. `LinearIssueReader` has `roadmap_id` (the leading `P`, `E` or `T` identifier), `kind_of` (the letter gives phase, epic or
+ticket) and `read` (an issue node as a `BoardItem`, or `None`).
+
+### Credentials, limits, paging and retries
+
+| Topic | What the code does |
+| --- | --- |
+| Credential | A token from `HSCAFFOLD_LINEAR_TOKEN`, then the keyring. A key starting `lin_api_` is sent as it is in `Authorization`; any other token as `Bearer <token>` |
+| Timeout | 30 seconds a request |
+| Paging | Cursor `after` and `pageInfo.hasNextPage`: issues 50 a page, projects, users and labels 100 a page |
+| Retries | An HTTP `429`, or a GraphQL error with the code `RATELIMITED`, is retried at most 3 times with a fixed wait of 2 seconds (`Retry-After` is not read). Then `SEProjectToolRateLimitedError` |
+| Errors | A `401`, a `403` or the codes `AUTHENTICATION_ERROR` and `FORBIDDEN` are `SEProjectToolUnauthorizedError`. Any other status of 400 or more, or an answer with `errors`, is `SEProjectToolRefusedError` with Linear's message, the token masked as `***`. An unreachable host is `SEProjectToolUnreachableError` |
+
 ## 🔐 Permissions and the token
 
 The credential is named ``linear`` ([REQ-T08-05](../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)).
@@ -122,11 +169,11 @@ Two kinds of token are accepted:
 
 | Token | How it is sent | Scopes |
 | --- | --- | --- |
-| A personal API key, starting with ``lin_api_`` | As it is, in the ``Authorization`` header | ``read`` and ``write`` |
-| An OAuth token | As ``Bearer <token>`` | ``read`` and ``write`` |
+| A personal API key, starting with ``lin_api_`` | As it is, in the ``Authorization`` header | ``read`` and ``write`` needed, none read back |
+| An OAuth token | As ``Bearer <token>`` | ``read`` and ``write`` needed, none read back |
 
 - **``read``** lists the team, its states and labels, the projects and the issues, and looks up the users of the workspace
-  for the handles of ``team.people``.
+  for the handle it is given.
 - **``write``** creates the issues, the labels and the projects of a phase, sets their parent and blocking links, moves
   their states, and changes their assignee.
 
@@ -139,8 +186,8 @@ no return value, no log line and no error message.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected node is ``LinearAdapter`` (42 edges), then
-``LinearGraphqlClient`` and ``LinearIssueReader`` (13 edges each).
+dashed edge a link graphify inferred rather than read. Its labelled nodes include ``LinearAdapter``,
+``LinearGraphqlClient`` and ``LinearIssueReader``.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/pm/linear
@@ -175,8 +222,8 @@ hscaffold credentials set linear
 hscaffold doctor
 ```
 
-The adapter's ``check_access`` returns the account of the token with the permissions granted and the two needed above, and
-``check_columns`` names each state of ``project-management.columns`` that the workflow lacks
+The adapter's ``check_access`` returns the account of the token, and its `granted` list is the constant ``read``, ``write``, the same as `needed`: no scope is read from the token. 
+``check_columns`` names each state of the column mapping that the workflow lacks
 ([REQ-T04-05](../../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
 ``hscaffold doctor`` does not call the project-management adapter yet: it is wired to these two checks in P6, and only then
 will it show their result.
@@ -187,8 +234,8 @@ will it show their result.
 | --- | --- | --- |
 | ``project-management.tool`` | ``linear`` | Selects this adapter |
 | ``project-management.project`` | the team key, such as ``ENG`` (Proposed) | The Linear team that carries the board |
-| ``project-management.columns`` | the column names | Each column names a workflow state of the team ([REQ-T04-05](../../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)) |
-| ``team.people`` | the handles of the people | Looked up among the users of the workspace when an item is assigned |
+
+The six ticket states are mapped to the team's workflow states by a `ColumnMapping` that the caller passes to the adapter, since `harness.yaml` has no `project-management.columns` key yet (P6, [REQ-T04-05](../../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)). The section `project-management` holds `tool`, `site` and `project` only; `site` is not read by this adapter, which always calls `https://api.linear.app/graphql`.
 
 The token is the only secret, and it lives in the credential store, under the name ``linear``. See the
 [credential store](../../../../core/credential/README.md) and the [configuration](../../../../model/core/config/README.md).
@@ -214,4 +261,4 @@ The contract suite includes a workflow that forbids a move, so that the ``SEProj
 - [BR-F6-06](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md): columns map to each tool's own states.
 - [The adapters of `pm/`](../README.md): the other adapters and the lookup.
 
-<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · AGPL-3.0</sub></p>
+<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

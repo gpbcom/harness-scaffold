@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-663399">
 </p>
@@ -96,7 +96,10 @@ flowchart LR
 3. **The read.** `_read` reports a missing file as `SECatalogMissing` and a file that is a folder, cannot be read or is
    not UTF-8 as `SECatalogUnreadable`.
 4. **The parse.** `_parse` reads the YAML text, and raises `SECatalogUnparsable` when it is not valid YAML.
-5. **The validation.** `_validate` builds a `ProviderCatalog` from the data. A failure, or a file that names another
+5. **The validation.** `_validate` builds a `ProviderCatalog` from the data. The model refuses a provider id that is not
+   lower-case words joined by hyphens, a version that is not a non-empty string (so `"1"`, never `1`), an unknown
+   reasoning kind, tiers that are not exactly `strong`, `mid` and `light` each naming a model, a reasoning level other
+   than `low`, `medium` or `high` (a number is kept as text, as with the `1024` of Google), and models with a repeated name. Across fields, a `reasoning` table without a `reasoning-kind`, a `reasoning-kind` without all three levels, and a tier that names a model absent from `models` are refused too. A failure, or a file that names another
    provider than its own name, raises `SECatalogInvalid` with the path and the cause, and the error keeps the original
    Pydantic error as its cause.
 6. **The result.** `read(provider)` runs the four steps in order and returns the validated catalogue. Nothing of a file is
@@ -106,7 +109,7 @@ The error family is in [`exception/catalog_errors.py`](exception/catalog_errors.
 
 | Error | Raised when |
 | --- | --- |
-| `SECatalogError` | Base class of every error raised while reading a catalogue |
+| `SECatalogError` | Base class of every error raised while reading a catalogue. Every one of the five exits with code `1` (`ExitCode.FAILURE`) |
 | `SECatalogMissing` | The catalogue file of the provider does not exist |
 | `SECatalogUnreadable` | The file is a folder, cannot be read or is not UTF-8 |
 | `SECatalogUnparsable` | The text is not valid YAML |
@@ -116,8 +119,7 @@ The error family is in [`exception/catalog_errors.py`](exception/catalog_errors.
 
 ![graphify graph of src/hscaffold/extension/catalog](.graphify/graph.svg)
 
-The graph shows the reader at the centre, with the error family around it and the four catalogue files as communities.
-Its god nodes are `ProviderCatalogFile`, the `SECatalogError` family and the `models` blocks of the YAML files. Redraw it with
+The graph is drawn from the code of this folder: the reader and the error family. Redraw it with
 `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/catalog`.
 
 ## 📁 Structure
@@ -166,8 +168,7 @@ The catalogues are the configuration. Each file holds:
 
 ## ✅ Testing
 
-The tests of the reader are in [`tests/extension/catalog/provider/`](../../../../tests/extension/catalog/provider/), which mirrors this folder. The contract checks that
-every adapter builds its command from its catalogue are in [`tests/contract/ai/catalog/`](../../../../tests/contract/ai/catalog/).
+The tests of the reader are in [`tests/extension/catalog/provider/`](../../../../tests/extension/catalog/provider/), which mirrors this folder: `test_file.py` reads valid, missing, unreadable, broken, refused and mismatched files from a temporary folder, checks that every refusal belongs to the `SECatalogError` family, and checks the four packaged catalogues (their tiers, reasoning levels, one entry per model, every figure not known) and that reading writes nothing to the packaged folder. The contract checks of the adapters against their catalogue (the catalogue of each adapter's provider, the model of each tier, the reasoning settings, the command built for every tier and level, and the lacks reported) are in [`tests/contract/ai/catalog/`](../../../../tests/contract/ai/catalog/).
 
 ## 📖 Related documentation
 

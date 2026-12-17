@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -17,11 +17,14 @@
 
 > [!NOTE]
 > **Status:** the adapter is written by T1.09, on the interface of [`tool.py`](../tool.py). Its
-> files and its templates are in place, and the orchestrator runs agents through `grok -p` when the `grok` executable is installed. It is
-> registered under `hscaffold.ai_tools` as `cursor` by T1.11, which also names it in the
-> [AI adapters](../README.md) folder. The question of its command line, [Q9](../../../../../../docs/specs/07-questions/q9-cursor-headless-runs.md),
+> files and its templates are in place, and the adapter builds the `grok -p` command for the runs of P5, when the `grok`
+> executable is installed. It is registered under `hscaffold.ai_tools` as `cursor` in
+> [`pyproject.toml`](../../../../../../pyproject.toml). The question of its command line, [Q9](../../../../../../docs/specs/07-questions/q9-cursor-headless-runs.md),
 > is open, and so is [Q14](../../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md), on the
 > change of Cursor in 2026.
+
+> [!WARNING]
+> **Hooks that do not exist yet.** The engine's hook catalogue (`HookName`) holds only `check-touched` and `format-edited`. `.cursor/hooks.json` and `.grok/hooks/hscaffold.json` call `hscaffold hook guard-git` before every shell command, with `failClosed` set, and `guard-git` does not exist: the call exits with code `2` and the hook is set to refuse the command when its guard fails. `format-edited` and `check-touched` work. `hscaffold hook <name>` with any other name exits with code `2` (checked: `hscaffold hook guard-git` prints that the name is not one of `check-touched` and `format-edited`). Criterion 1 of REQ-T05-05 asks for `hooks.json` with the guards refusing on failure: the file does so, and with `guard-git` missing it refuses every shell command. The missing hooks are built by T3.13 ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [roadmap](../../../../../../docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)).
 
 ## 📑 Table of contents
 
@@ -36,13 +39,13 @@
 
 Cursor keeps its settings in two places: the editor reads `.cursor/`, and the command line, `grok`, reads `.grok/`.
 The adapter covers both, so a team that chooses Cursor gets the same harness as a team that chooses another tool. It
-declares 13 files, listed in [`CursorAdapter`](cursor.py):
+declares 15 files, listed in [`CursorAdapter`](cursor.py):
 
 - `AGENTS.md`, the instructions, which both surfaces read;
-- `.cursor/` for the editor: a rule, two agents (planner and implementer), a skill, two commands (`ticket-plan` and
-  `ticket-run`), the hooks of `hooks.json` and the MCP settings of `mcp.json`;
-- `.grok/` for the `grok` command line: a rule, a skill, the hooks of `hooks/hscaffold.json` and the settings of
-  `config.toml`.
+- `.cursor/` for the editor: a rule, two agents (planner and implementer), two skills (`hscaffold` and `interview`),
+  two commands (`ticket-plan` and `ticket-run`), the hooks of `hooks.json` and the MCP settings of `mcp.json`;
+- `.grok/` for the `grok` command line: a rule, two skills (`hscaffold` and `interview`), the hooks of
+  `hooks/hscaffold.json` and the settings of `config.toml`.
 
 The contents of those files are the templates of the [`templates/`](templates/) folder. Its
 [`templates.yaml`](templates/templates.yaml) lists each one with its identifier, version, path, kind and whether it is
@@ -66,18 +69,18 @@ and the requirement that [Cursor is configured](../../../../../../docs/specs/03-
   repository, never for the global scope of the person's machine. A request for the global scope is refused, and the
   error names the project scope as the one supported.
 - **Every chosen tool is configured fully** ([REQ-T13-09](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
-  The 13 files cover the editor, the command line and the shared instructions, so no surface is left out.
+  The 15 files cover the editor, the command line and the shared instructions, so no surface is left out.
 - **A managed file belongs to the tool** ([BR-F3-01](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)).
   The engine installs the files listed here, and only those.
 - **What belongs to one repository never goes to the global scope** ([BR-F3-05](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
-  The rules, agents and hooks name this repository's tickets, so they stay with it.
+  The adapter flags the rules, the hooks and the permissions and MCP files `repository_only`. The instructions, agents, skills and commands carry no flag, but Cursor declares no global scope, so none of them could be written outside the project anyway.
 - **A lack is reported, never dropped silently** ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
   Cursor lacks three things, listed below, and each one has a stated replacement.
-- **The guard hooks refuse on failure.** Both hook files set `failClosed`, so when a guard cannot run, the action is
-  refused rather than allowed. The forbidden actions are `git commit`, `git merge`, `git rebase`, `git stash`,
-  `git reset` and `git push`, as [D7](../../../../../../docs/specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md) sets for the tools of the first release.
-  The `hscaffold hook <name>` commands these files call come later with the hook catalogue
-  ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), P3).
+- **The guard hook refuses on failure.** In both hook files the `guard-git` hook, run before a shell command, sets
+  `failClosed`, so when the guard cannot run, the command is refused rather than allowed. The formatter and the
+  check at stop do not set it. The forbidden actions are `git commit`, `git merge`, `git rebase`, `git stash`,
+  `git reset` and `git push`: the same six as the other adapters (the list is `FORBIDDEN_ACTIONS`, which nothing enforces yet).
+  The `guard-git` hook they call does not exist yet (see the warning above).
 - **What the engine owns here.** At project scope the engine owns the `.cursor/` and `.grok/` folders
   (`tool_folders()`), and it has no folder exception and no key-managed file. The editor's rule is
   `.cursor/rules/hscaffold.mdc`, from the template `cursor-rule-hscaffold`, and the command line's is
@@ -116,9 +119,8 @@ classDiagram
     AiToolAdapter <|-- CursorAdapter
     CursorAdapter ..> ProviderCatalogFile : catalog() of CATALOG_PROVIDER, "cursor"
     ProviderCatalogFile ..> ProviderCatalog : reads extension/catalog/data/cursor.yaml, one model for every tier
-    ProviderCatalog ..> ReasoningSetting : none, so the reasoning level is a lack
     CursorAdapter --> CursorOutputReader : output_reader
-    CursorRuleLayout ..> CursorAdapter : TOOL_ID
+    CursorAdapter --> CursorRuleLayout : rule_layout()
 ```
 
 The rules go into `.cursor/rules/index.mdc`. [`rule/layout.py`](rule/layout.py) names that path and the size limit of `CursorRuleLayout`, and the base class [`RuleLayout`](../layout.py) writes the block between the rules markers.
@@ -144,6 +146,51 @@ The adapter runs in four steps, each one a method of [`cursor.py`](cursor.py):
 The output of the run is read by [`CursorOutputReader`](output/output.py). It reads the standard output as
 plain text, and never logs or quotes the standard output or the error output, as they may hold secrets. When the text
 is one JSON object, it becomes the structured result; otherwise there is none.
+
+### Every template, file by file
+
+[`templates.yaml`](templates/templates.yaml) holds the same 15 rows as `TEMPLATES`, and `PATHS` gives the path of each. The
+engine fills each template with the values of `harness.yaml` (`{{ project.name }}` is the project's name). The adapter
+has no global scope, so each file is written at the project scope only. "Repository only" is the flag of the row.
+
+| Template (in `templates/`) | Id | Kind | Written to | Repository only | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| [`AGENTS.md`](templates/AGENTS.md) | `cursor-instructions` | Instructions | `AGENTS.md` | No | The project name as the title, where the harness files live (`.cursor/` for the editor, `.grok/` for `grok`), a note that a manifest file is managed and rewritten by the next `hscaffold` run, and the ban on `git commit`, `merge`, `rebase`, `stash`, `reset` and `push` |
+| [`cursor/rules/hscaffold.mdc`](templates/cursor/rules/hscaffold.mdc) | `cursor-rule-hscaffold` | Rule | `.cursor/rules/hscaffold.mdc` | Yes | A front matter with `alwaysApply: true` and five working rules: read `AGENTS.md`, work on the files of your task only, never commit or push, run the checks of the task, invent no fact |
+| [`grok/rules/hscaffold.md`](templates/grok/rules/hscaffold.md) | `grok-rule-hscaffold` | Rule | `.grok/rules/hscaffold.md` | Yes | The same working rules for `grok`, without the first one and with no front matter |
+| [`cursor/agents/planner.md`](templates/cursor/agents/planner.md) | `cursor-agent-planner` | Agent | `.cursor/agents/planner.md` | No | `readonly: true`. Plans a ticket as a graph of small tasks, each with its files, brief and check, and changes no file |
+| [`cursor/agents/implementer.md`](templates/cursor/agents/implementer.md) | `cursor-agent-implementer` | Agent | `.cursor/agents/implementer.md` | No | `readonly: false`. Carries out one task, changes only its files, runs its check until it passes, never commits or pushes |
+| [`cursor/skills/hscaffold/SKILL.md`](templates/cursor/skills/hscaffold/SKILL.md) | `cursor-skill-hscaffold` | Skill | `.cursor/skills/hscaffold/SKILL.md` | No | How to call the engine: run `hscaffold` from the project root, use `--help`, never edit a file the manifest lists |
+| [`grok/skills/hscaffold/SKILL.md`](templates/grok/skills/hscaffold/SKILL.md) | `grok-skill-hscaffold` | Skill | `.grok/skills/hscaffold/SKILL.md` | No | The same text, for `grok` |
+| [`cursor/skills/interview/SKILL.md`](templates/cursor/skills/interview/SKILL.md) | `cursor-skill-interview` | Skill | `.cursor/skills/interview/SKILL.md` | No | The requirements interview, answers written to `docs/INTERVIEW.md` |
+| [`grok/skills/interview/SKILL.md`](templates/grok/skills/interview/SKILL.md) | `grok-skill-interview` | Skill | `.grok/skills/interview/SKILL.md` | No | The same interview text as the editor's, byte for byte |
+| [`cursor/commands/ticket-plan.md`](templates/cursor/commands/ticket-plan.md) | `cursor-command-ticket-plan` | Command | `.cursor/commands/ticket-plan.md` | No | Read the ticket and the specifications it links, write its plan as a graph of tasks, and stop for the person's approval |
+| [`cursor/commands/ticket-run.md`](templates/cursor/commands/ticket-run.md) | `cursor-command-ticket-run` | Command | `.cursor/commands/ticket-run.md` | No | Run the approved plan wave by wave, each task changing only its own files, and stop for the person's code review without committing or pushing |
+| [`cursor/hooks.json`](templates/cursor/hooks.json) | `cursor-hooks` | Hook | `.cursor/hooks.json` | Yes | `beforeShellExecution` runs `hscaffold hook guard-git` and fails closed, `afterFileEdit` runs `format-edited`, `stop` runs `check-touched` |
+| [`grok/hooks/hscaffold.json`](templates/grok/hooks/hscaffold.json) | `grok-hooks` | Hook | `.grok/hooks/hscaffold.json` | Yes | The same three hooks as the editor's file |
+| [`cursor/mcp.json`](templates/cursor/mcp.json) | `cursor-mcp` | Permissions | `.cursor/mcp.json` | Yes | `{"mcpServers": {}}`: no MCP server yet |
+| [`grok/config.toml`](templates/grok/config.toml) | `grok-config` | Permissions | `.grok/config.toml` | Yes | A `[permission]` table denying the six Git commands, and an empty `[mcp_servers]` table |
+
+The skill and rule names in `TEMPLATES` carry the surface (`cursor-hscaffold`, `grok-hscaffold`, `cursor-interview`),
+so that two files of one kind do not share a name; `_target_path` reads the path from `PATHS` by kind and name. For a
+name `PATHS` does not list it falls back to the editor's folder (`.cursor/rules/<name>.mdc`, `.cursor/agents/<name>.md`,
+`.cursor/skills/<name>/SKILL.md`, `.cursor/commands/<name>.md`, `.cursor/hooks.json`), and to `.grok/config.toml` for
+permissions. A kind outside the seven raises `SEAdapterKindUnsupported`. The rules file that `CursorRuleLayout` fills,
+`.cursor/rules/index.mdc`, is not one of the 15 templates.
+
+### Classes and methods
+
+| Class | File | Role |
+| --- | --- | --- |
+| `CursorAdapter` | [`cursor.py`](cursor.py) | The adapter. Subclasses `AiToolAdapter[CursorOutputReader]`. Its executable is `grok`, its capabilities are the instructions, agents, skills, commands, hooks, permissions and headless mode, and its `LACKS` are the structured output, the tiers and the tool limits |
+| `CursorOutputReader` | [`output/output.py`](output/output.py) | Strips the standard output, refuses an empty one with `SEAdapterOutputUnreadable`, and takes it as the answer text. It reads no tokens. The structured result is the text when it parses as a JSON object |
+| `CursorRuleLayout` | [`rule/layout.py`](rule/layout.py) | The rules go in `.cursor/rules/index.mdc`. A new file starts with the front matter `description: The rules of this project, rendered by hscaffold.` and `alwaysApply: true`, then the block |
+
+`CursorAdapter` adds `rule_layout()` (a new `CursorRuleLayout`) to the public methods of [`AiToolAdapter`](../README.md).
+It overrides `_version` to return `None` without running anything, so `check_available` reports an installed tool with no
+version. `INSTRUCTION_PATHS` is `AGENTS.md`, and `INSTRUCTION_GLOBS` the `*.mdc` rules of `.cursor/rules`, the `*.md` rules
+of `.grok/rules` and the `*.md` agents of `.cursor/agents`. The actions an agent never takes, in `FORBIDDEN_ACTIONS`, are
+`git commit`, `git merge`, `git rebase`, `git stash`, `git reset` and `git push`.
 
 ### Models and reasoning
 
@@ -171,7 +218,6 @@ The first three lacks are declared in `LACKS`. The reasoning and turn-limit lack
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
-The largest hub is `CursorAdapter`, which the adapter's methods and the output reader connect to.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/ai/cursor
@@ -184,35 +230,39 @@ src/hscaffold/extension/adapter/ai/cursor/
 ├── .graphify/                  # The code graph of this folder, drawn by readmes.py
 ├── README.md                   # This page
 ├── __init__.py                 # Package marker, no code
-├── cursor.py                   # CursorAdapter: the scope, the 13 files, the headless command and the lacks
+├── cursor.py                   # CursorAdapter: the scope, the 15 files, the headless command and the lacks
 ├── output/                     # The reader of a headless run's output
 │   ├── __init__.py             # Package marker, no code
 │   └── output.py               # CursorOutputReader: the text, and the structured result when it is JSON
 ├── rule/                       # The layout of the rules, where the tool reads them
 │   ├── __init__.py             # Package marker, no code
 │   └── layout.py               # CursorRuleLayout: the always-applied rule index, with no size limit
-└── templates/                  # The 13 files Cursor is given, and their catalogue
+└── templates/                  # The 15 files Cursor is given, and their catalogue
     ├── AGENTS.md               # The shared instructions, read by both surfaces
     ├── templates.yaml          # Each template: identifier, version, path, kind, scope and repository-only flag
     ├── cursor/                 # The editor's files, written under .cursor/
-    │   ├── hooks.json          # The guard hooks, failing closed
+    │   ├── hooks.json          # The hooks, the guard failing closed
     │   ├── mcp.json            # The MCP settings
-    │   ├── agents/             # The planner and the implementer
-    │   ├── commands/           # The ticket-plan and ticket-run commands
+    │   ├── agents/
+    │   │   ├── implementer.md  # Carries out one task
+    │   │   └── planner.md      # Plans a ticket, read only
+    │   ├── commands/
+    │   │   ├── ticket-plan.md  # Plan a ticket
+    │   │   └── ticket-run.md   # Run an approved plan
     │   ├── rules/
     │   │   └── hscaffold.mdc   # The rule of the editor
     │   └── skills/
-    │       ├── hscaffold/      # The skill of the editor
-    │       └── interview/      # The requirements interview skill of the editor
+    │       ├── hscaffold/SKILL.md  # How to call the engine
+    │       └── interview/SKILL.md  # The requirements interview
     └── grok/                   # The command line's files, written under .grok/
         ├── config.toml         # The permissions of the command line
         ├── hooks/
-        │   └── hscaffold.json  # The guard hooks, failing closed
+        │   └── hscaffold.json  # The hooks, the guard failing closed
         ├── rules/
         │   └── hscaffold.md    # The rule of the command line
         └── skills/
-            ├── hscaffold/      # The skill of the command line
-            └── interview/      # The requirements interview skill of the command line
+            ├── hscaffold/SKILL.md  # How to call the engine
+            └── interview/SKILL.md  # The requirements interview
 ```
 
 ## 📖 Related documentation

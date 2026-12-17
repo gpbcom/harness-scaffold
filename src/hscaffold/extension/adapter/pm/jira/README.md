@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -35,7 +35,7 @@
 ## 🔭 Overview
 
 The Jira adapter lets a team keep its roadmap board in Jira. The engine drives it through the operations of
-`ProjectToolAdapter`, so the commands call the same methods for Jira as for GitHub Projects or GitLab. The adapter is
+`ProjectToolAdapter`, so the commands call the same methods for Jira as for GitHub Projects or Linear. The adapter is
 registered as `jira` in the `hscaffold.pm_tools` group, and a team selects it with `project-management.tool` in
 `harness.yaml`.
 
@@ -179,13 +179,61 @@ named after the phase (`ensure_milestone`), and returns a `Degradation` for the 
 reason, and its instead is to create the version and the label named after the roadmap ID. The adapter creates
 the version only: the label is carried by the epics and tickets that the engine creates with it.
 
+### The operations
+
+`JiraAdapter` (ID `jira`) implements the 21 operations of [`ProjectToolAdapter`](../tool.py). Its capabilities are
+`assignees`, `blocked-by-links`, `labels`, `milestones`, `parent-links` and `transitions`. It needs
+`project-management.site` (the Jira Cloud address) and `project-management.project` (the project key); without them
+every operation but `describe` and `board_url` raises `SEProjectToolRefusedError`, and `board_url` gives `None`. Every
+path is under `<site>/rest/api/3` (written `/...` below), and "the project" is the key. A Jira *version* is the
+adapter's milestone.
+
+| Operation | What it does | Real call | Returns | Raises or refuses |
+| --- | --- | --- | --- | --- |
+| `describe` | Names the adapter and its capabilities | none | `ToolDescription` | nothing |
+| `check_access` | Reads the account and checks nine permissions | `GET /myself`, `GET /mypermissions?projectKey=<key>&permissions=...` | `AccessCheck`: the granted permissions, sorted, against `ADMINISTER_PROJECTS`, `ASSIGN_ISSUES`, `BROWSE_PROJECTS`, `CREATE_ISSUES`, `EDIT_ISSUES`, `LINK_ISSUES`, `RESOLVE_ISSUES`, `TRANSITION_ISSUES`, `USER_PICKER` | `SEProjectToolUnauthorizedError` |
+| `ensure_project` | Reads the project; it never creates one | `GET /project/<key>` | `ProjectBoard` (id, name, `<site>/browse/<key>`) | `SEProjectToolRefusedError` when the project is missing |
+| `columns` | Lists the statuses of every issue type | `GET /project/<key>/statuses` | `List[str]`, without duplicates | as above |
+| `check_columns` | Names the ticket states whose column is not a status (compared without case) | as `columns` | `List[TicketState]` | as above |
+| `create_item` | Creates an issue once per roadmap ID | `GET /search/jql` for the project (paged), `GET /project/<key>`, `ensure_milestone` when a milestone is named, then `POST /issue` and `GET /issue/<key>`. The summary is `<roadmap ID> <title>`, the body an Atlassian document, the milestone a `fixVersions` entry | `BoardItem`, the existing one when the ID is listed. Types: a phase takes the lowest issue type of level 2 or more, an epic the type `Epic` (else any level-1 type), a ticket the type `Task` (else any level-0 type); sub-task types are skipped | A `Degradation` for a phase when no type is above the epic: the version named after the phase is created instead. `SEProjectToolRefusedError` when no type fits |
+| `update_item` | Rewrites summary, description and labels | `GET /issue/<key>`, `PUT /issue/<key>`, `GET /issue/<key>` | `BoardItem`. The labels given come first, then the labels the issue already held | `SEProjectToolRefusedError` when the summary holds no roadmap ID |
+| `read_item` | Reads one issue | `GET /issue/<key>?fields=summary,status,labels,assignee,fixVersions,parent,issuetype,issuelinks` | `BoardItem`: the column is the ticket state of the status name, `closed` is a status category `done`, the blockers are read from the `Blocks` links | as above |
+| `list_items` | Lists the project's issues | `GET /search/jql?jql=project = "<key>" ORDER BY key ASC`, 100 a page, following `nextPageToken` until `isLast` | `List[BoardItem]`. An issue whose summary has no `P<n>`, `E<n>.<n>` or `T<n>.<nn>` ID is left out | `SEProjectToolRefusedError` |
+| `link` | Links two issues | `parent`: `PUT /issue/<from>` with `fields.parent`. `blocked-by`: `POST /issueLink` with the type `Blocks`, the blocker as `inwardIssue` | `ItemLink`. A parent is exact. When Jira refuses the parent field, a `Relates` link is posted and the link is `relates to`, not exact. A prerequisite is `is blocked by`, exact | `SEProjectToolUnauthorizedError` when `EDIT_ISSUES` or `LINK_ISSUES` is missing |
+| `move_item` | Walks the issue to the status mapped to a state | `GET /project/<key>/statuses`, `GET /issue/<key>`, then at most six times `GET /issue/<key>/transitions` and `POST /issue/<key>/transitions`, then `GET /issue/<key>` | `BoardItem`. A transition to the target status is taken when offered. Otherwise the nearest intermediate status not yet visited is taken | `SEProjectToolColumnError` with no mapping or when the status does not exist. `SEProjectToolTransitionError` naming the current status, the target and the transitions the workflow allows, or when the target is not reached after six |
+| `close_item` | The same walk, towards the `done` state | as `move_item` | `BoardItem` | as above |
+| `ensure_milestone` | Creates the version when missing | `GET /project/<key>/versions`, then `GET /project/<key>` and `POST /version` | `None` | nothing special |
+| `close_milestone` | Releases a version | `GET /project/<key>/versions`, then `PUT /version/<id>` with `released` true | `None` | `SEProjectToolRefusedError` when no version has the name |
+| `ensure_labels` | Does nothing: Jira creates a label with its first issue | none | `None` | never |
+| `assign` | Takes an issue for an account | `GET /issue/<key>`, `PUT /issue/<key>/assignee` with `accountId`, `GET /issue/<key>` | `BoardItem`. The same account again changes nothing | `SEProjectToolClaimedError` naming the holder when another account holds it |
+| `unassign` | Clears the assignee | `PUT /issue/<key>/assignee` with `accountId` null | `None` | nothing special |
+| `find_account` | Looks an account up | `GET /user/search?query=<handle>` | `ToolAccount` of the first user of type `atlassian`, else `None` | nothing special |
+| `remove_label` | Removes a label | `PUT /issue/<key>` with `update.labels` remove | `None` | nothing special |
+| `file_issue` | Files an issue once per fingerprint | `GET /search/jql` for `labels = "hscaffold-fingerprint-<fingerprint>"`, then `GET /project/<key>`, `POST /issue` with that label added | `FiledIssue`, the existing issue when the label is found. The type is `Bug`, else a ticket type | `SEProjectToolRefusedError` when no type fits |
+| `board_url` | Gives `<site>/browse/<key>`, with no call | none | `str`, or `None` when site or project is unset | never |
+
+Each operation names the permissions it needs, in `PERMISSIONS`. A `403` is reported as
+`SEProjectToolUnauthorizedError` naming them, for example "which needs the permissions EDIT_ISSUES, LINK_ISSUES". The
+reader's other public methods are `url`, `summary`, `roadmap_id`, `document`, `issue_type`, `bug_type`, `create_body`,
+`account`, `state_of`, `to_item`, `transitions` and `waypoints`.
+
+### Credentials, limits, paging and retries
+
+| Topic | What the code does |
+| --- | --- |
+| Credential | One secret of the form `<email>:<api-token>`, from `HSCAFFOLD_JIRA_TOKEN`, then the keyring, split at the first colon. A missing secret, a missing colon, or an empty half raises `SEProjectToolUnauthorizedError` with the command that sets it. It is sent as `Authorization: Basic base64(email:token)` |
+| Timeout | 30 seconds a request |
+| Paging | Search: 100 issues a page with `nextPageToken`. The other reads are single answers |
+| Retries | A `429` is retried at most 3 times, waiting `Retry-After`, else 1 second, never more than 30 seconds. Then `SEProjectToolRateLimitedError` |
+| Errors | `401` and `403` are `SEProjectToolUnauthorizedError`. Any other status of 300 or more is `SEProjectToolRefusedError` with Jira's `errorMessages` and `errors`, a `5xx` included. An unreachable site is `SEProjectToolUnreachableError`, and a body that is not JSON is refused |
+
 ## 🕸️ Code graph
 
 ![graphify graph of the Jira adapter](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `JiraAdapter`, `JiraReader` and
+dashed edge a link graphify inferred rather than read. Its labelled nodes include `JiraAdapter`, `JiraReader` and
 `JiraClient`.
 
 ```bash
@@ -258,4 +306,4 @@ pagination, the rate-limit retries and the workflow walk.
 - [Platforms](../../../../../../docs/specs/05-non-functional/platforms.md)
 - [The project-management adapters](../README.md) and [the contract suite](../../../../../../tests/contract/README.md)
 
-<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · AGPL-3.0</sub></p>
+<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

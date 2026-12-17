@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
 </p>
@@ -122,9 +122,44 @@ itself: each method returns a new journal.
 `handed-off` (its patch waits to be integrated), `integrated`, `failed` and `blocked` (it needs something it cannot
 get).
 
-**Refusals.** Each refusal is a `SEInvalidModelException` subclass, which names the field and the value, and says what
-must hold. The task refusals are in [`task/exception/journal_task_exceptions.py`](task/exception/journal_task_exceptions.py),
-and the journal's in [`exception/run_journal_exceptions.py`](exception/run_journal_exceptions.py).
+**Fields at a glance.**
+
+| Model | Field (key) | Type | Default | Rule |
+| --- | --- | --- | --- | --- |
+| `RunJournal` | `ticket` | `str` | required | Stripped, non-empty, no `/` or `\`, not `.` or `..` |
+| `RunJournal` | `plan_digest` (`plan-digest`) | `str` | required | `sha256:` and 64 lowercase hexadecimal characters |
+| `RunJournal` | `own_files` (`own-files`) | `List[str]` | required | Non-empty, each entry stripped, non-empty and unique |
+| `RunJournal` | `tasks` | `List[JournalTask]` | required | Non-empty, ids distinct |
+| `JournalTask` | `id` | `str` | required | Stripped, non-empty |
+| `JournalTask` | `digest` | `str` | required | `sha256:` and 64 lowercase hexadecimal characters |
+| `JournalTask` | `state` | `JournalTaskState` | `pending` | A state or its value, `None` becomes `pending` |
+| `JournalTask` | `started` | `Optional[datetime]` | `None` | Timezone-aware, kept in UTC |
+| `JournalTask` | `ended` | `Optional[datetime]` | `None` | Timezone-aware, kept in UTC, not before `started` |
+| `JournalTask` | `handoff` | `Optional[str]` | `None` | Stripped and non-empty when given. Its shape as a POSIX path is not checked here |
+
+**Refusals.** Each refusal derives from `SEInvalidModelException` through its model's base, names the field and the
+value, and says what must hold. The task refusals are in
+[`task/exception/journal_task_exceptions.py`](task/exception/journal_task_exceptions.py), and the journal's in
+[`exception/run_journal_exceptions.py`](exception/run_journal_exceptions.py).
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidRunJournalException` | Base of the journal's refusals |
+| `SERunJournalInvalidTicket` | `ticket` is no string, is empty, holds a slash or a backslash, or is `.` or `..` |
+| `SERunJournalInvalidPlanDigest` | `plan_digest` is not a `sha256:` value of 64 lowercase hexadecimal characters |
+| `SERunJournalInvalidOwnFiles` | `own_files` is no list, is empty, or holds a blank, non-string or repeated entry |
+| `SERunJournalInvalidTasks` | `tasks` is no list or is empty |
+| `SERunJournalDuplicateTask` | Two entries of `tasks` share one `id` |
+| `SERunJournalUnknownTask` | `with_task` is given a task whose id is not in `tasks` |
+| `SEInvalidJournalTaskException` | Base of the task's refusals |
+| `SEJournalTaskInvalidId` | `id` is no string or is empty |
+| `SEJournalTaskInvalidDigest` | `digest` is not a `sha256:` value of 64 lowercase hexadecimal characters |
+| `SEJournalTaskInvalidState` | `state` is neither a state nor one of the six values |
+| `SEJournalTaskInvalidStarted`, `SEJournalTaskInvalidEnded` | `started` or `ended` is not a timezone-aware ISO 8601 time |
+| `SEJournalTaskInvalidHandoff` | `handoff` is given and is no string or is empty |
+| `SEJournalTaskEndedBeforeStarted` | `ended` is earlier than `started` |
+| `SEJournalTaskMissingStarted` | The task is `running` and has no `started` |
+| `SEJournalTaskMissingHandoff` | The task is `handed-off` or `integrated` and has no `handoff` |
 
 ## 🕸️ Code graph
 
@@ -132,7 +167,7 @@ and the journal's in [`exception/run_journal_exceptions.py`](exception/run_journ
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are the validators of `RunJournal` and
+dashed edge a link graphify inferred rather than read. Among the nodes it shows are `RunJournal` and
 `JournalTask`.
 
 ```bash
@@ -147,7 +182,6 @@ journal/
 ├── __init__.py                         # The run journal models package
 ├── enums.py                            # JournalTaskState: the states of one task
 ├── journal.py                          # RunJournal: the ticket, its plan digest, its files and its tasks
-├── /                                   # One entity: the run journal
 ├── exception/
 │   ├── __init__.py                     # Re-exports the journal's exceptions, sorted in __all__
 │   └── run_journal_exceptions.py       # SEInvalidRunJournalException and its refusals

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-blue">
@@ -164,14 +164,14 @@ not three-way, is never merged and behaves as before: it is kept, and the engine
 `UpgradeDiff` gives each path one of the kinds of the `ChangeKind` enumeration. The same kinds are used by the preview,
 by the uninstall and by the doctor's drift check.
 
-| Kind | Meaning | Written or removed |
+| Kind | Reasons `UpgradeDiff` gives it | Written or removed |
 | --- | --- | --- |
-| `added` | The render has a file the disk does not hold | Written |
-| `changed` | The file exists and its render has changed (a template or an override changed) | Rewritten, after a backup if it was edited by hand |
-| `drifted` | The file was edited by hand and differs from the manifest | Replaced only when the person confirms it |
-| `orphan` | An override that targets no managed file | Reported only, never deleted (BR-F3-02) |
-| `removed` | The manifest lists the file, and it is gone from the render (or is to be uninstalled) | Deleted |
-| `unchanged` | The file already holds the expected content | Nothing |
+| `added` | `new managed file`: the render has a file that neither the manifest nor the disk holds | Written |
+| `changed` | `template changed` or `override applied`: the manifest knows the file, the disk copy still has the manifest's hash and the render differs. Also `missing, written again`: the manifest knows it and the disk has lost it | Rewritten |
+| `drifted` | `edited by hand, skipped`: the disk copy no longer has the manifest's hash, or cannot be read. Also `not a managed file, skipped`: the disk holds a file the manifest does not know at a path the render owns | Replaced only when the person confirms it, and only for the first reason: a file the manifest does not know is never offered for replacement |
+| `orphan` | `no managed file`: an override of `.hscaffold/overrides/` that targets no managed file | Reported only, never deleted ([BR-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)) |
+| `removed` | `no longer generated`: the manifest lists a file the render no longer produces, and the disk copy is gone or untouched. An edited one is `drifted` instead | Deleted, and its entry leaves the manifest |
+| `unchanged` | The disk holds exactly the rendered bytes | Nothing |
 
 ### The uninstall flow
 
@@ -180,18 +180,20 @@ by the uninstall and by the doctor's drift check.
 1. Read the manifest of the scope (`LifecycleFlow._read_manifest`), and refuse a path that resolves outside the scope
    root (`_check_inside`).
 2. Build the preview. Drifted files are listed apart from the untouched ones.
-3. Ask about each drifted file, then once about the untouched managed files. `--yes` answers both, and keeps the
-   drifted files.
-4. Back up the hand-edited files the person confirmed, delete the files that go, then remove the folders they leave empty, deepest first, never the root.
+3. Ask about each drifted file (a file the drift check cannot read counts as drifted), then once about the untouched
+   managed files. `--yes` answers the second and keeps the drifted files. A declined removal ends with `0`, and a run
+   with no terminal and no `--yes` removes nothing and ends with `1`. A file the manifest lists but the disk lost is
+   not removed again: its entry just leaves the manifest.
+4. Back up the hand-edited files the person confirmed, delete the files that go, then remove the folders they leave empty, deepest first, never the root. A file that cannot be deleted is named, kept in the manifest and makes the exit code `1`.
 5. Keep the overrides folder unless the person asks for it (`purge_overrides`). The manifest is deleted when nothing is left,
    or saved with the entries that were kept.
 
 ### The doctor
 
 [`Doctor`](doctor/doctor.py) reads `harness.yaml`, the manifest of each scope, the adapters, the overrides folder and
-the drift check, and returns a `Diagnostic` of checks. It writes nothing. Its checks fall into four sections of
+the drift check, and returns a `Diagnostic` of checks. It writes nothing. Its checks fall into five sections of
 [S-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md): the project scope,
-the global scope, the drift, and the files that both scopes manage (the project file wins). An orphan override and a
+the global scope, the drift, the files that both scopes manage (the project file wins) and the Git host. An orphan override and a
 hand-edited file are failures, a missing adapter on the machine is a warning.
 
 The Git host section is the token-scope check of
@@ -211,6 +213,22 @@ adapter awaits its `check_available()`, which reads the tool's version through a
 
 `doctor()` then prints that diagnostic as the report, in `Doctor.display(diagnostic)`, section by section, with
 the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
+
+### The classes
+
+| Class | Public methods | What it does |
+| --- | --- | --- |
+| [`LifecycleFlow`](flow.py) | none, it is abstract | The base of the three flows: the roots, the chosen scope, the console, the logger, the constants and the three shared steps (`_load_config`, `_read_manifest`, `_backup_stamp`) |
+| [`Upgrade`](upgrade/upgrade.py) | `upgrade()`, `merges(root, folder, raw)`, `save_missing_bases(root, folder, raw)` | `upgrade()` runs every scope of the configured tools and returns the highest exit code. `merges` only reads: for each three-way override with a base that differs from the new raw render, it gives the merge. A path whose override is not three-way or cannot be parsed, whose base is missing or unreadable, or which is drifted is left out. `save_missing_bases` writes the raw render as the base of each three-way override that has none, and nothing else. Options: `dry_run` writes nothing, `assume_yes` skips every question |
+| [`UpgradeDiff`](upgrade/diff/diff.py) | `compare(scope, files, overrides, manifest, engine_to)` | Compares each rendered file with the disk and the manifest, adds the manifest entries no longer rendered and the orphan overrides, and returns the `ChangePreview`, sorted by path, with the engine it comes from and goes to and the number of overrides kept. It only reads |
+| [`UpgradePreview`](upgrade/preview/preview.py) | `display(preview)`, `display_merges(merges)`, `display_overlap(merge, hunk)`, `display_unmerged(merge)` | `display` prints the header, then either `Already up to date.` with the counts, or the pending changes, the orphans and the drifted files and a footer with the overrides kept, the scope and the manifest. `display_merges` prints the **Merged three ways** block: a line for each hunk that applies an engine change and for each overlap. `display_overlap` prints the team's lines, then the engine's, of one overlap, and is shown before its question. `display_unmerged` prints a line for each engine change that a declined merge leaves out |
+| [`ScopeRender`](upgrade/render/render.py) | `render(config, chosen)`, `render_raw(config, chosen)` | Renders every managed file of one scope. `render` merges the overrides and gives each `ManagedFile` with its final bytes, sorted by path, and the `OverrideReport`. `render_raw` gives the text of each path before any override |
+| [`BackupFolder`](backup/backup.py) | `save(paths, stamp)` | Copies each file, byte for byte, to `.hscaffold/backups/<stamp>/<path>`. The folder is created only when there is something to copy. A file it cannot read or write is `SELifecycleBackupFailed` |
+| [`Uninstall`](uninstall/uninstall.py) | `uninstall()` | Removes the files of one scope's manifest. Options: `dry_run` shows the preview and removes nothing, `assume_yes`, and `purge_overrides` removes the overrides folder as well |
+| [`Doctor`](doctor/doctor.py) | `diagnose()`, `display(diagnostic)`, `doctor()` | `diagnose` builds the `Diagnostic`, `display` prints it, `doctor` does both and returns the exit code of the diagnostic. Options: `scope` limits it to one scope, `drift_only` skips the adapters, the overrides, the files of both scopes and the Git host, and `git_host=False` skips the Git host section only |
+
+The lines of `Doctor` that the person reads are `ok`, `warn`, `FAIL` and `info`, and the last line is `Result: healthy`
+or the counts of problems and warnings with the exit code. The drift lines say, for each finding of the drift check, its reason and its fix.
 
 ### Errors and exit codes
 
@@ -236,7 +254,7 @@ with `FAILURE` (1) when it kept the team's text at an overlap under `--yes`, or 
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `Upgrade`, `Uninstall`, `Doctor`,
+dashed edge a link graphify inferred rather than read. Among the nodes it shows are `Upgrade`, `Uninstall`, `Doctor`,
 `UpgradePreview` and `LifecycleFlow`.
 
 ```bash

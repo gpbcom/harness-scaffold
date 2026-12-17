@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -31,14 +31,80 @@
 ## 🔭 Overview
 
 `engine/` holds the two mechanisms that the [features](../module/README.md) share. It uses the
-[packs and adapters](../extension/README.md) through their interfaces, and the [foundations](../core/README.md). It
-knows no feature, so `init`, `upgrade` and a ticket all go through the same code. It sits in the `hscaffold` package
-of the [repository layout](../../../docs/specs/03-technical/repository-layout.md).
+[packs and adapters](../extension/README.md) through their interfaces, then [`core/`](../core/README.md) and
+[`model/`](../model/README.md), and nothing above it: no module and no command line
+([D54](../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)).
+It knows no feature, so `init`, `upgrade` and a ticket all go through the same code. In the sources, `engine/` imports
+`extension/` twice, `core/` 48 times and `model/` 82 times, and nothing else.
 
 | Folder | Holds | Specification |
 | --- | --- | --- |
 | [`managed/`](managed/README.md) | The files the engine writes: templates, manifest, overrides, drift | [T7](../../../docs/specs/03-technical/t07-templates-and-managed-files/README.md) |
 | [`orchestrator/`](orchestrator/README.md) | The agents the engine runs: runs, worktrees, hand-offs, limits | [T6](../../../docs/specs/03-technical/t06-orchestrator/README.md) |
+
+### `managed/`: the classes
+
+Each folder has a README of its own with the detail. These are the classes, by folder.
+
+| Class | File | Public methods | What it does |
+| --- | --- | --- | --- |
+| `Generation` | [`generation/generation.py`](managed/generation/generation.py) | `generate` | Writes one batch of files in one scope with its manifest. It reads the manifest, reviews the scan, writes every file, and on a write error removes what it created, saves a manifest of what was written and raises `SEGenerationFileUnwritable`; it saves the manifest last |
+| `PackClaim` | [`generation/claim/claim.py`](managed/generation/claim/claim.py) | `check`, `generate` | Checks a batch of several packs before `Generation` writes it: overlapping folders, clashing paths and files outside their pack's folders |
+| `SafetyScan` | [`generation/scan/scan.py`](managed/generation/scan/scan.py) | `catalogue`, `read_patterns`, `scan`, `scan_batch`, `display`, `display_warning`, `questions`, `review` | Scans skills, hooks and settings files against a catalogue of risky patterns, and asks about each finding |
+| `TemplateRenderer` | [`file/template/template.py`](managed/file/template/template.py) | `fill`, `render`, `write` | Fills the placeholders of a template from `harness.yaml` or given values |
+| `ManifestFile` | [`file/manifest/manifest.py`](managed/file/manifest/manifest.py) | `location`, `read`, `parse`, `to_model`, `to_json`, `save` | Reads, validates and writes `manifest.json`, without a write when the bytes are the same |
+| `SettingsFile` | [`file/settings/settings.py`](managed/file/settings/settings.py) | `merge`, `remove`, `differences`, `read`, `to_text`, `digest`, `upgrade`, `uninstall`, `key_report` | Manages a JSON settings file key by key, so the team's keys are untouched |
+| `GitIgnoreFile` | [`file/ignore/ignore.py`](managed/file/ignore/ignore.py) | `lists`, `ensure` | Keeps the `.gitignore` entries of a tool's folder, writing only when one is missing |
+| `DriftCheck` | [`drift/drift.py`](managed/drift/drift.py) | `check`, `display` | Compares every managed file of a scope with its manifest hash |
+| `ToolFolder` | [`drift/folder/folder.py`](managed/drift/folder/folder.py) | `unmanaged`, `report` | Finds files of an AI tool's folders that are neither managed nor an exception |
+| `OverrideFolder` | [`override/override.py`](managed/override/override.py) | `target_format`, `header`, `three_way_header`, `parse`, `merge_override`, `targets`, `read`, `orphans`, `merge_all` | Reads the team's overrides and merges them into a render; never writes |
+| `ThreeWayMerge` | [`override/merge/merge.py`](managed/override/merge/merge.py) | `merge`, `resolve`, `unmerged` | The pure line-based merge of the previous render, the override and the new render |
+| `MergeBaseFolder` | [`override/merge/folder.py`](managed/override/merge/folder.py) | `read`, `save` | Keeps the previous render of each overridden file, the base of the merge |
+
+The errors are in [`exception/`](managed/exception) (`generation_errors.py`, `manifest_file_errors.py`,
+`settings_file_errors.py`, `template_errors.py`), in [`generation/scan/exception/`](managed/generation/scan/exception),
+[`override/exception/`](managed/override/exception) and [`override/merge/exception/`](managed/override/merge/exception).
+
+### `orchestrator/`: the classes
+
+| Class | File | Public methods | What it does |
+| --- | --- | --- | --- |
+| `LimitGate` | [`limit/gate.py`](orchestrator/limit/gate.py) | `over_machine_limit`, `startable`, `may_start` | Counts how many ready tasks may start, from `max_agents`, the CPU and the memory. `may_start` asks for one |
+| `MachineMeter` | [`limit/machine/meter.py`](orchestrator/limit/machine/meter.py) | `read_cpu_percent`, `read_memory`, `read` | Reads the CPU and the memory through psutil |
+| `CreditCheck` | [`limit/credit/check.py`](orchestrator/limit/credit/check.py) | `folder`, `waiting`, `try_take`, `shares`, `give_back`, `report_rate_limit`, async `take` | The one credit check per provider, shared by every session of the machine ([D41](../../../docs/specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)) |
+| `CreditLedger` | [`limit/credit/ledger/ledger.py`](orchestrator/limit/credit/ledger/ledger.py) | `folder`, `lock`, `unlock`, `live_shares`, `add_share`, `remove_share`, `read_hold`, `write_hold` | The shares and the hold of one provider, kept in a folder under `ledger.lock` |
+| `AgentRun` | [`run/agent/agent.py`](orchestrator/run/agent/agent.py) | async `initialize`, `run`, `close` | One run of one agent through the adapter of an AI tool; an `AsyncRunnable` |
+| `AgentRunRequestBuilder` | [`run/agent/request.py`](orchestrator/run/agent/request.py) | `tier_for`, `tools_for`, `build` | Turns a task into a request: planner, reviewer and efficiency analyst run on the strong tier, the writers and implementers on the mid tier, the documents and fixed commands on the light tier. A read-only kind gets read and search tools |
+| `AgentRunFactory` | [`run/agent/factory/factory.py`](orchestrator/run/agent/factory/factory.py) | `create` | Builds an `AgentRun` |
+| `FixedCommand` | [`run/command/command.py`](orchestrator/run/command/command.py) | `argv`, async `initialize`, `run`, `close` | One command run with no agent and no shell, its exit code deciding |
+| `FixedCommandFactory` | [`run/command/factory/factory.py`](orchestrator/run/command/factory/factory.py) | `create` | Builds a `FixedCommand` |
+| `TaskGraph` | [`run/graph/graph.py`](orchestrator/run/graph/graph.py) | `validate`, `waves` | Checks a plan's basics, cycles, file ownership and tests-first order, then splits it into waves |
+| `JournalRecorder` | [`run/journal/journal.py`](orchestrator/run/journal/journal.py) | `location`, `exists`, `journal`, `parse`, `to_json`, `leftovers`, `save`, `begin`, `adopt_plan`, `task_started`, `task_ended`, `task_integrated` | The `state.json` of a run, written through a temporary file and a rename |
+| `JournalResumePlanner` | [`run/journal/resume/resume.py`](orchestrator/run/journal/resume/resume.py) | `canonical`, `digest`, `task_digests`, `plan_digest`, `changed_tasks`, `check_plan`, `remaining_waves`, `first_wave_with_work`, `pending_handoffs` | Plans the resume of a stopped run from its journal |
+| `ProgressReporter` | [`run/progress/progress.py`](orchestrator/run/progress/progress.py) | `arm`, `build_report`, `report_now`, `tick` | Builds the report of a run and prints one per interval |
+| `ProgressSource` | [`run/progress/source/source.py`](orchestrator/run/progress/source/source.py) | `read` | The interface the report reads a run through |
+| `WorktreeFolder` | [`worktree/worktree.py`](orchestrator/worktree/worktree.py) | `path`, `worktree_path`, async `paths`, `create`, `remove`, `remove_all` | The folder beside the checkout that holds one ticket's worktrees |
+| `GitGuard` | [`worktree/guard/guard.py`](orchestrator/worktree/guard/guard.py) | `action_of`, `check` | Refuses `commit`, `merge`, `push`, `rebase`, `reset` and `stash` in a command an agent tries, looking through wrappers such as `env` and `sudo` |
+| `HandoffFile` | [`worktree/handoff/handoff.py`](orchestrator/worktree/handoff/handoff.py) | async `folder`, `patch_path`, `record_path`, `save`, `load`, `remove`, `integrate` | Saves a worker's changes as an uncommitted patch, and integrates a wave's patches, stopping at the first that does not apply |
+
+The errors are in the `exception/` folder of each of these folders.
+
+### Who calls it today
+
+| Class | Called from | State |
+| --- | --- | --- |
+| `Generation` (with `SafetyScan`, which it calls), `OverrideFolder` | `module/lifecycle`, `module/setup`, `module/spec` | In use by `init`, `upgrade` and the specification files |
+| `TemplateRenderer` | `module/lifecycle`, `module/setup`, `module/spec`, `module/ticket` | In use |
+| `ManifestFile` | `module/lifecycle`, `module/setup` | In use |
+| `DriftCheck` | `module/lifecycle` (`doctor`, `uninstall`) | In use |
+| `ThreeWayMerge`, `MergeBaseFolder` | `module/lifecycle` | In use by `upgrade` |
+| `SettingsFile`, `GitIgnoreFile`, `PackClaim`, `ToolFolder` | none in `src/` | Built and tested, with no caller yet |
+| `TaskGraph` | `module/ticket/plan/arrangement` | In use by `ticket plan` |
+| `AgentRun` | `module/ticket/agent` (`TicketAgent`) | In use |
+| `FixedCommand` | `module/rule/hook`, and the enforcer run of `module/rule` | In use by the format and check hooks |
+| `CreditCheck`, `LimitGate`, `JournalRecorder`, `WorktreeFolder`, `HandoffFile`, `ProgressReporter` | none in `src/` yet | Built and tested; the run of a ticket that uses them is to come (T5.07 and later) |
+
+`ticket run` calls only the plan approval gate today.
 
 ## 💼 Business logic
 
@@ -48,32 +114,45 @@ of the [repository layout](../../../docs/specs/03-technical/repository-layout.md
   made to an agent ([D13](../../../docs/specs/06-decisions/technical/d13-engine-orchestrator.md)).
 - **One credit check for every session.** Two runs on one machine share what the provider allows
   ([D41](../../../docs/specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)).
+- **No agent takes a reserved Git action.** `GitGuard` refuses it, and only the engine commits.
 
 ## ⚙️ How it works
 
 ```mermaid
 flowchart LR
-    MOD["module/: init, upgrade, tickets"] --> GEN["managed/generation/: write one batch"]
-    GEN --> TPL["managed/file/template/: render"]
-    GEN --> OVR["managed/override/: merge the team's overrides"]
-    GEN --> MAN["managed/file/manifest/: record each hash"]
-    MAN --> DRIFT["managed/drift/: compare later"]
-    MOD --> RUN["orchestrator/run/: agents and commands"]
-    LIM["orchestrator/limit/: credit and machine"] --> RUN
-    RUN --> WT["orchestrator/worktree/: one worktree per worker"]
-    WT --> HAND["orchestrator/worktree/handoff/: integrate the work"]
+    MOD["module/: init, upgrade, doctor, tickets"] --> TPL["managed: TemplateRenderer"]
+    MOD --> OVR["managed: OverrideFolder, ThreeWayMerge"]
+    MOD --> GEN["managed: Generation"]
+    MOD --> DRIFT["managed: DriftCheck"]
+    MOD --> MANF["managed: ManifestFile"]
+    GEN --> MANF
+    GEN --> SCAN["managed: SafetyScan"]
+    CLAIM["managed: PackClaim"] --> GEN
+    MOD --> TG["orchestrator: TaskGraph"]
+    MOD --> AR["orchestrator: AgentRun"]
+    MOD --> FC["orchestrator: FixedCommand"]
+    AR --> EXT["extension: AiToolAdapter"]
+    GATE["orchestrator: LimitGate"] --> METER["orchestrator: MachineMeter"]
+    PROG["orchestrator: ProgressReporter"] --> METER
+    JR["orchestrator: JournalRecorder"] --> RES["orchestrator: JournalResumePlanner"]
 ```
 
-1. **A batch of files is written.** [`generation.py`](managed/generation/generation.py) takes the rendered files, writes
-   them and saves the manifest, so that an interrupted step is recovered the next time.
-2. **The team's overrides are applied.** [`override.py`](managed/override/override.py) reads the overrides folder and
-   merges each file into its target.
-3. **A later change is seen.** [`drift.py`](managed/drift/drift.py) compares each managed file with the hash of the
-   manifest.
-4. **An agent may start.** [`gate.py`](orchestrator/limit/gate.py) says how many agents may start, from the machine's
-   load and the limits of the configuration.
-5. **An agent works apart.** [`worktree.py`](orchestrator/worktree/worktree.py) gives each worker its own worktree, and
-   `worktree/handoff/` brings the work back, wave by wave.
+Each arrow is an import or a call in the code. `LimitGate`, `ProgressReporter`, `JournalRecorder` and the worktree and
+credit classes have no caller in `src/` yet, so they wait for P5 (T5.07 and later).
+
+1. **A batch of files is rendered, by the module.** `TemplateRenderer.render` fills each template, then
+   `OverrideFolder.merge_all` merges the team's overrides into the render.
+2. **The batch is checked.** `SafetyScan.review`, called by `Generation`, asks about each risky line. `PackClaim.check`
+   would refuse overlapping pack folders and clashing paths, but nothing calls it yet.
+3. **The batch is written.** `Generation.generate` writes the files, removes what it created on an `OSError`, and saves the
+   manifest last, so that an interrupted step is recovered the next time.
+4. **A later change is seen.** `DriftCheck.check` compares each managed file with the hashes the module reads from the
+   manifest (`doctor` and `uninstall` pass them in).
+5. **A plan is arranged.** `TaskGraph.validate` and `waves` order the tasks of a plan.
+6. **An agent or a command runs.** `AgentRunRequestBuilder.build` builds the request, `AgentRun` runs it through the
+   adapter, and `FixedCommand` runs a fixed command with no agent.
+7. **To come: the limits and the worktrees.** `LimitGate` and `CreditCheck` decide when an agent starts, each worker gets
+   a `WorktreeFolder`, and `HandoffFile` brings its patch back.
 
 ## 🕸️ Code graph
 

@@ -400,6 +400,8 @@ async function verify(label, phaseName) {
 // REQ-T06-10 (criterion 8): a problem kept for an owner that has not run yet waits here, and is added to that task's
 // worker prompt when it runs, so that it fixes the problem as part of its own work instead of being asked twice.
 const waiting = []
+// The last wave started: a file of a later wave is not written yet, and after the waves every task has run.
+let lastWave = 0
 function keepWaiting(kept) {
   for (const k of kept) {
     if (!waiting.some(x => x.file === k.file && x.owner === k.owner && x.problem === k.problem)) waiting.push(k)
@@ -661,6 +663,8 @@ function pythonFileOf(f, x) {
   return !namesAFile(f) && (x === f + '.py' || x.endsWith('/' + f + '.py'))
 }
 function ownersOf(item) {
+  // TKT-19: an item the workflow sends to one task by name (a failure to judge, a file just given to it) has no other owner.
+  if (item.sendTo) return tasks.filter(t => t.id === item.sendTo)
   const doc = docOwnerOf(item)
   if (doc) return [doc]
   const byId = ids => ids.map(id => tasks.find(t => t.id === id)).filter(Boolean)
@@ -796,6 +800,81 @@ function offendersOf(failures) {
   }
   return items
 }
+// TKT-19: the files a failure without an owner names. A tool's own lines only: pytest's "FAILED a/b.py::test" and
+// "ERROR a/b.py" and a checker's "a/b.py:12:", never the log lines pytest captured, which name files in passing.
+function filesNamedBy(failure) {
+  const named = pathsOf(failure).filter(namesAFile)
+  if (named.length) return named
+  const lines = String(failure.detail || '').split('\n')
+  const found = lines.map(l => l.match(/^(?:FAILED|ERROR)\s+([^\s:]+\/[^\s:]+)(?:::|\s|$)/) || l.match(/^([^\s:]+\/[^\s:]+):\d+/)).filter(Boolean)
+  return [...new Set(found.map(m => normalise(m[1])).filter(f => f.includes('/') && namesAFile(f)))]
+}
+// The line of a failure that says what failed, short enough for a result or an event: never its captured log lines.
+function shortOf(failure) {
+  const lines = String(failure.detail || '').split('\n').map(l => l.trim()).filter(Boolean)
+  const line = lines.find(l => /^(FAILED|ERROR)\s+\S+\//.test(l)) || lines.find(l => !/^(DEBUG|INFO|WARNING|ERROR|CRITICAL)\s/.test(l)) || lines[0] || ''
+  return `${failure.check} ${failure.file}: ${line.slice(0, 300)}`
+}
+function unownedOf(failures) {
+  return failures.filter(f => !offendersOf([f]).some(x => ownersOf(x).length > 0))
+}
+// TKT-19: a failure in a file no task of the plan owns was only logged. In T4.11 (2026-12-17) a wizard test took GitLab as
+// its tool without an adapter, the ticket built that adapter, and the run stopped after two check rounds with "no
+// failure has an owner". The ticket's own work made such a file fail, so one task judges it: the implementer of the
+// last wave, whose code uses the rest. It fixes the ticket's code, or reports the file in blocked_by, and fixRound then
+// gives it the file (LV-P0-02) or stops the run for a plan change that names it (L-44). A failure that names no file
+// has nothing to send.
+const JUDGE = 'No task of the plan owns this failing file. Read it and the code it runs, and decide which one is wrong. ' +
+  'When the code of this ticket is wrong, fix it within your files and leave the failing file as it is. When the file is out of date ' +
+  'because of what this ticket delivers, change it when it is one of the files you may change; otherwise set status to blocked and list it in ' +
+  'blocked_by with exactly what to change. When it is a convention test, the file to fix is the one it names, never the test. ' +
+  'Never weaken, skip or delete a test to make it pass.'
+function judged(failures) {
+  const last = [...tasks].sort((a, b) => b.wave - a.wave)
+  const judge = last.find(t => /implementer$/.test(t.agent)) || last[0]
+  return unownedOf(failures).map(f => ({ ...f, file: filesNamedBy(f).join(' '), sendTo: judge.id, how: JUDGE })).filter(f => f.file)
+}
+// TKT-19: a worker or fixer that did its own work may still report a problem in a file it may not change: status done,
+// with blocked_by. It was read for a blocked task only, so T5.28's K26 named contract.py line 64, no one was told, and the
+// next wave's K25 was blocked by it. Its own work stays done and is never run again (3 of the 23 such results found in
+// the journals on 2026-12-17 came from a second attempt, which "blocked" could have turned into a stop). Each problem is routed as
+// a blocker is: to its owner, to the task of a later wave that will write the file, or, when no task owns the file,
+// to the task that reported it, once adopt gave it the file. What adopt refuses is kept for the reviewer and the events.
+function unfixed(task, file, problem, label) {
+  assumptions.push(`${task}: reported a problem in ${file}, which no task fixed: ${problem}`)
+  note(`${label}: ${task} reported a problem in ${file}, which no task fixed`, 'workflow', '⚠️')
+}
+function reportedIn(results) {
+  return results.filter(r => r.result && r.result.status === 'done')
+    .flatMap(r => (r.result.blocked_by || []).map(b => ({ task: r.task, blocker: b, routed: routeBlocker(b, r.task, lastWave) })))
+}
+async function reportedItems(results, label) {
+  const reported = reportedIn(results)
+  const check = 'a problem another task reported'
+  const items = reported.flatMap(x => x.routed.sent.map(s => ({ file: s.file, check, detail: `${s.problem} (reported by ${x.task.id})` })))
+  reported.forEach(x => keepWaiting(x.routed.kept))
+  const open = reported.flatMap(x => x.routed.unowned.map(file => ({ task: x.task.id, file, problem: String(x.blocker.problem || '').trim() })))
+  const files = open.filter(u => namesAFile(u.file) && !/\s/.test(u.file) && tasks.some(t => t.id === u.task))
+  const refused = await adoptUnowned(files, label)
+  for (const u of open) {
+    const t = tasks.find(x => x.id === u.task)
+    if (files.includes(u) && !refused.includes(u) && !t.files.includes(u.file)) continue // a derived file: integrate redraws it
+    if (files.includes(u) && !refused.includes(u)) items.push({ file: u.file, check, detail: `${u.problem} (the file is yours now)`, sendTo: u.task })
+    else unfixed(u.task, u.file, u.problem, label)
+  }
+  if (items.length) {
+    log(`${label}: ${items.length} problem(s) reported by finished tasks go to their owners: ${items.map(i => i.file).join(', ')} (TKT-19)`)
+    note(`${label}: ${items.length} problem(s) reported by finished tasks sent to their owners: ${items.map(i => i.file).join(', ')}`, 'workers', '🔁')
+  }
+  return items
+}
+// One extra pass, never a recursion: what the last fixers of a round still report is kept, not sent again.
+function keepReported(results, label) {
+  for (const x of reportedIn(results)) {
+    keepWaiting(x.routed.kept)
+    for (const file of [...x.routed.sent.map(s => s.file), ...x.routed.unowned]) unfixed(x.task.id, file, String(x.blocker.problem || '').trim(), label)
+  }
+}
 // L-34 e: one finding owned by several tasks is ONE fix task owning the union of their files (the first owner's agent),
 // and fix groups that share a file are merged, so that two fixers never change the same file in one round.
 function mergeTasks(list) {
@@ -855,23 +934,29 @@ async function fixRound(items, label) {
     stuck.filter(u => u.task === g.task.id && !g.task.files.includes(u.file)).forEach(u => g.task.files.push(u.file))
   }
   const blockers = blockersOf(results.filter(r => !held.has(r.task.id)))
-  if (!blockers.length && !adopters.length) return
+  const reported = await reportedItems(results.filter(r => !r.direct), label)
+  if (!blockers.length && !adopters.length && !reported.length) return
   const blocked = [...new Set(blockers.map(b => b.by))]
   if (blockers.length) {
     log(`${label}: ${blockers.length} file(s) of other tasks block ${blocked.map(t => t.id).join(', ')}; their owners fix them before the retry (TKT-19)`)
     note(`${label}: ${blockers.length} blocking file(s) sent to their owners: ${blockers.map(b => b.file).join(', ')}`, 'workers', '🔁')
-    const owned = await runFixers(groupFixes(blockers.map(({ by, ...item }) => item)), label)
+  }
+  if (blockers.length || reported.length) {
+    const owned = await runFixers(groupFixes([...blockers.map(({ by, ...item }) => item), ...reported]), label)
     const ownedHanded = owned.filter(r => !r.direct)
     collect(ownedHanded)
     await integrate(ownedHanded, label)
     holdUnowned(stuckOf(ownedHanded), label)
+    keepReported(ownedHanded, label)
   }
   const retry = groups.filter(g => blocked.includes(g.task) || adopters.includes(g))
+  if (!retry.length) return
   log(`${label}: retrying ${retry.length} blocked fixer(s) once`)
   const again = (await runFixers(retry, label)).filter(r => !r.direct)
   collect(again)
   await integrate(again, label)
   holdUnowned(stuckOf(again), label)
+  keepReported(again, label)
 }
 // TKT-19 (2026-12-01): a fix that needs a new path under the task's own folders (T1.40's entity_operations.py beside
 // K09's base classes, T1.42's K01 tests moved to a new modules/ sub-folder) no longer stops for a plan change.
@@ -1052,6 +1137,7 @@ function unownedBlockers(r) {
     .map(file => ({ task: r.task.id, file, problem: String(x.problem || '').trim() })))
 }
 for (let w = 1; w <= waveCount; w++) {
+  lastWave = w
   const waveTasks = tasks.filter(t => t.wave === w && !alreadyDone.has(t.id))
   if (!waveTasks.length) { log(`Wave ${w}/${waveCount}: nothing left`); continue }
   log(`Wave ${w}/${waveCount}: ${waveTasks.length} tasks`)
@@ -1144,6 +1230,9 @@ for (let w = 1; w <= waveCount; w++) {
     }
     results = results.filter(r => !refusedAgain.includes(r)).concat(again)
   }
+  // TKT-19: the problems the finished tasks of this wave report in files they may not change are fixed before the next wave.
+  const toFix = await reportedItems(results, `Wave ${w}`)
+  if (toFix.length) await fixRound(toFix, 'Waves')
   // A fix round of this wave whose own hand-off a file no task owns refused stops the wave for the same plan change.
   for (const u of planChanges.splice(0)) {
     unowned.push(u)
@@ -1183,13 +1272,20 @@ for (let round = 0; round <= MAX_FIX_ROUNDS; round++) {
     break
   }
   if (verdict.failures.some(f => f.environment)) log(`Environment failures left to the person; the ${fixable.length} other failure(s) go to their owners`)
-  // L-34 b: a failure that names no file has no owner; a fix round for it would be spent for nothing.
+  // L-34 b: a failure that names no file has no owner; a fix round for it would be spent for nothing. TKT-19: one whose
+  // file no task owns is judged by a task of the plan, in the same round.
   const owned = fixable.filter(f => ownersOf(f).length > 0)
-  if (!owned.length) {
+  const toJudge = judged(verdict.failures.filter(f => !f.environment))
+  if (!owned.length && !toJudge.length) {
     log(`Verify: no failure has an owner (${fixable.map(f => f.file || f.check).join(', ')}): no fix round, the person decides`)
     break
   }
-  await fixRound(owned, 'Verify')
+  if (toJudge.length) {
+    const what = `failing files no task of the plan owns: ${toJudge.map(f => f.file).join(', ')}. ${toJudge[0].sendTo} judges them (TKT-19)`
+    log(`Verify: ${what}`)
+    note(`Verify ${round + 1}: ${what}`, 'workflow', '⚖️')
+  }
+  await fixRound([...owned, ...toJudge], 'Verify')
   if (planChanges.length) break
 }
 const environmentFailure = Boolean(verdict && !verdict.passed && verdict.failures.some(f => f.environment))
@@ -1258,6 +1354,10 @@ if (followUps.length) log(`${followUps.length} follow-up(s) recorded, not blocki
 phase('Finish')
 const done = Boolean(verdict && verdict.passed && (pushOnly || (review && blocking.length === 0)))
 const followUpRows = followUps.map(f => ({ file: f.file, change: f.change }))
+// TKT-19: what the checks still say when the run stops, and the failures among them that name no file, so that no task
+// could take them: the result names both, never only a log line.
+const openFailures = verdict && !verdict.passed ? verdict.failures.filter(f => !f.environment) : []
+const untaken = unownedOf(openFailures).filter(f => !filesNamedBy(f).length)
 // LV-P0-09: the closing rows are noted like every other, and progress.py event writes them all in one runner step,
 // with the timings when the run stops here. It runs before the scribe, which adds the follow-ups to the same file.
 if (done && !pushOnly) note(`Waiting for the person's code review: nothing is committed or pushed until PLAN.md says ${PUSH_APPROVED} (TKT-18)`, 'workflow', '👀')
@@ -1268,9 +1368,10 @@ if (!done) {
     : !verdict.passed ? 'checks failing'
     : 'blocking review findings left after the fix rounds; the person decides'
   const open = verdict && !verdict.passed
-    ? verdict.failures.map(f => `${f.check} ${f.file}: ${f.detail}`)
+    ? verdict.failures.map(shortOf)
     : blocking.map(f => `${f.file}: ${f.change}`)
   note(`Stopped: ${reason}${open.length ? `. Open: ${open.map(o => o.slice(0, 300)).join('; ')}` : ''}`, 'workflow', '❌')
+  if (untaken.length) note(`${untaken.length} failure(s) name no file, so no task could take them: ${untaken.map(shortOf).join('; ')}`, 'workflow', '⛔')
   note(`Work left uncommitted in ${HOME} on ${BRANCH}; /ticket-run ${ID} continues it`, 'workflow', '⚠️')
 }
 await recordEvents(progress, done ? [] : [{ name: 'timings', command: TIMINGS }], { phase: 'Finish', label: `events ${ID}` })
@@ -1349,6 +1450,9 @@ const merged = Boolean(finished && !finished.blocked.length)
 // TKT-19: a fix round whose hand-off was refused by a file no task owns stops the run for a plan change (L-44).
 const planChange = planChanges.length ? planChangeOf(verdict && verdict.passed ? 'Review' : 'Verify', planChanges, []) : null
 const pullRequest = finished && finished.pull_request ? finished.pull_request : ''
+const openText = openFailures.length ? `The checks still fail: ${openFailures.map(shortOf).join('; ')}. ` : ''
+const stoppedText = planChange ? planChange.stopped
+  : untaken.length ? `Verify: no task can take ${untaken.length} failure(s) that name no file, the person decides: ${untaken.map(shortOf).join('; ')}` : ''
 
 return {
   ticket: ID,
@@ -1366,7 +1470,8 @@ return {
   assumptions,
   decisions: decisions.length,
   awaitingReview,
-  ...(planChange ? { blockedBy: planChange.blockedBy, stopped: planChange.stopped } : {}),
+  ...(planChange ? { blockedBy: planChange.blockedBy } : {}),
+  ...(stoppedText ? { stopped: stoppedText } : {}),
   ...(planProblems.length ? { planProblems } : {}),
   next: planChange ? planChange.next
     : awaitingReview
@@ -1381,6 +1486,6 @@ return {
       ? `Pull request ${pullRequest}: GitHub merges it into develop once CI passes, the issue closes and the card moves to 🏁 Done. Once every running ticket is merged, python3 .claude/scripts/tickets/tickets.py prune puts the main checkout back on develop.`
       : `One commit on ${BRANCH}, merged into develop locally (no remote).`)
     : done ? `The documents are written but the commit or the merge stopped: ${finished ? finished.blocked.join('; ') : 'the integrator did not report'}`
-    : environmentFailure ? `Fix the environment (see the failing checks in ${HOME}/docs/tickets/${ID}/PROGRESS.md), then run /ticket-run ${ID} again. The work stays uncommitted in ${HOME}.`
-    : `See ${HOME}/docs/tickets/${ID}/PROGRESS.md. The work stays uncommitted in ${HOME} on ${BRANCH}.`,
+    : environmentFailure ? `Fix the environment (see the failing checks in ${HOME}/docs/tickets/${ID}/PROGRESS.md), then run /ticket-run ${ID} again. ${openText}The work stays uncommitted in ${HOME}.`
+    : `${openText}See ${HOME}/docs/tickets/${ID}/PROGRESS.md. The work stays uncommitted in ${HOME} on ${BRANCH}.`,
 }

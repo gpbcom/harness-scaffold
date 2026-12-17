@@ -97,6 +97,9 @@ happened, so that each problem is closed once and never met twice
 | [L-95](#l-95) | 2026-12-14 | The verdict sends a pytest failure to files named in captured DEBUG lines | 🔴 Open |
 | [L-96](#l-96) | 2026-12-17 | A report shows agents running for 16 hours when they took minutes | 🟢 Closed |
 | [L-97](#l-97) | 2026-12-17 | The saved times of a ticket leave out its commit and its publication | 🔴 Open |
+| [L-98](#l-98) | 2026-12-17 | A failing test no task owns gets no fixer, and the run stops without naming it | 🟢 Closed |
+| [L-99](#l-99) | 2026-12-17 | A problem a finished task reports in another file is lost | 🟢 Closed |
+| [L-100](#l-100) | 2026-12-17 | A test that takes a real adapter as its example of one not built yet breaks when it is built | 🔴 Open |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1127,3 +1130,43 @@ happened, so that each problem is closed once and never met twice
 - **Fix:** The timings of the 71 tickets were measured again and committed; the harness should write them again after
   the merge
 - **Rule:** [TKT-10](../../.claude/rules/tickets.md#tkt-10)
+
+### <a id="l-98"></a>L-98: A failing test no task owns gets no fixer, and the run stops without naming it
+
+- **Status:** 🟢 Closed
+- **Seen:** T4.11, verify rounds 1 and 2
+- **What happened:** The verdict filed the failure of a wizard test under tests. No task of the plan owned the test, so
+  it was only logged while the other failure was fixed, the second check round of 11 minutes failed on it again, and the
+  run stopped with no failure has an owner, its result naming neither the test nor the change to approve
+- **Cause:** ownersOf gives a bare folder no owner, and offendersOf reads from the detail only the paths a task of the
+  plan owns
+- **Fix:** Such a failure goes, in the same fix round, to the implementer of the last wave, which judges the code and
+  the file; a file out of date is given to it by adopt, or the run stops for a plan change that names it. A failure that
+  names no file is named in the run's result and its events
+- **Test:** `tests/harness/workflows/reports/test_judged_failures.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-99"></a>L-99: A problem a finished task reports in another file is lost
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.28, wave 3, K26
+- **What happened:** K26 ended done and named line 64 of tests/contract/language/pack/contract.py in blocked_by. Nobody
+  was told, and K25 of the next wave was blocked by the same line. Of 1,830 results in the journals, 23 were done with a
+  problem
+- **Cause:** ticket-run.js read blocked_by only when the status was blocked
+- **Fix:** The problems of a finished task or fixer are routed as a blocker's: to the file's owner, to a later wave, or
+  to the task that reported them once adopt gave it the file; what is refused is shown to the reviewer. The finished
+  task is never run again
+- **Test:** `tests/harness/workflows/reports/test_finished_task_reports.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-100"></a>L-100: A test that takes a real adapter as its example of one not built yet breaks when it is built
+
+- **Status:** 🔴 Open
+- **Seen:** T4.11, the wizard test of the project-management step
+- **What happened:** test_the_adapter_not_built_yet_is_said_but_the_tool_is_kept chose GitLab as a tool without an
+  adapter. T4.11 built that adapter, the last one missing, so the test failed and no other tool could replace it
+- **Cause:** The test reads the registry of the shipped adapters instead of one it builds without the tool's adapter
+- **Fix:** T4.11's plan gives the test to K06, to build its own registry; no check finds the next such test before its
+  adapter is built
+- **Rule:** [TKT-4](../../.claude/rules/tickets.md#tkt-4)

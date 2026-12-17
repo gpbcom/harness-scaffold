@@ -1005,6 +1005,16 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/workflows/reports/test_judged_failures.py",
+    "what": "a failing file no task owns is judged by the implementer of the last wave, given to it or named in a plan change; a failure that names no file is named in the run's result"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/reports/test_finished_task_reports.py",
+    "what": "a problem a finished task or fixer reports in another file reaches its owner, a later wave, its reporter or the reviewer, and the finished task is never run again"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/wiring/test_ticket_workflows.py",
     "what": "a task blocked only by files later waves write counts as done (L-37); a bare folder gets no fix task (L-34)"
    },

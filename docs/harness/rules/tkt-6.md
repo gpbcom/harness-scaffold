@@ -63,8 +63,9 @@ each of them its own failure, its detail opening on that file's own offence. The
 offending file, each with its exact path. `ticket-run.js` also reads the detail of each verify failure: every
 repository path in it that a task of the plan owns exactly becomes a failure of its own, sent to that task in the same
 fix round; a path is read without its quotes, `:line:column` or `::test`, and a Python file named without `.py` is
-still found. A file no task of the plan owns (the convention test itself) gets no fixer, and a reviewer's change text
-is never read for paths, as it names other files in passing.
+still found. Beside a failure's owners, a file no task of the plan owns (the convention test itself) gets no fixer; a
+failure with no owner at all is judged by a task of the plan, or named in the run's result (TKT-19). A reviewer's change
+text is never read for paths, as it names other files in passing.
 
 The repository's own tests judge the layout from its files, never from a list written by hand: what a change to a
 folder's `README.md` selects in CI follows the marker files present in that folder (`pyproject.toml`,

@@ -114,8 +114,7 @@ flowchart LR
 ![graphify graph of hscaffold](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of the package, its tests left
-out, and is redrawn with the package's folders at each ticket's integration (TKT-29). Its most connected nodes are
-listed in the [graph report](.graphify/GRAPH_REPORT.md), which lists its communities. Its hubs are `RegistryEntry`,
+out, and is redrawn with the package's folders at each ticket's integration (TKT-29). Its hubs are `RegistryEntry`,
 `ExitCode`, `HarnessConfig`, `SEInvalidHarnessConfigException` and `SecretMask`. `ExitCode` and the exception roots are
 the hubs of [`exception/`](core/exception/README.md), `HarnessConfig` is the root model of
 [`model/core/config/README.md`](model/core/config/README.md), read and written by [`config/`](core/config/README.md), and `SecretMask` is the

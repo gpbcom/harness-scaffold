@@ -139,7 +139,7 @@ The steps, in the order they run:
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected node is `NotionAdapter` (46 edges), which inherits
-from `ProjectToolAdapter`; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+from `ProjectToolAdapter`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/pm/notion

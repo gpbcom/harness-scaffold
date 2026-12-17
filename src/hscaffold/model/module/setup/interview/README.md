@@ -349,8 +349,7 @@ confirmation fields do not match the status. The models never log: they raise.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a model, an exception or a method, each colour a community of code that works together, and a dashed
-edge a link graphify inferred rather than read. The [graph report](.graphify/GRAPH_REPORT.md) lists its communities and
-its most connected nodes.
+edge a link graphify inferred rather than read.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/setup/interview

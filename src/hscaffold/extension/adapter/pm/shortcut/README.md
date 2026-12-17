@@ -118,8 +118,7 @@ The steps, in the order they run:
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected node is ``ShortcutAdapter`` (53 edges),
-which uses ``ShortcutRestClient``, and ``ShortcutStoryReader`` (13 edges) comes second; the [graph report](.graphify/GRAPH_REPORT.md)
-lists its communities.
+which uses ``ShortcutRestClient``, and ``ShortcutStoryReader`` (13 edges) comes second.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/pm/shortcut

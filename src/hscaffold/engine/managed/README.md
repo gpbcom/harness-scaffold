@@ -598,7 +598,7 @@ writer of `manifest.json`. `TemplateRenderer` reads through `TextFile`, the only
 hashes the files of the manifest with the same `TextFile`, so a drift check and a generation agree on every digest.
 `SettingsFile` calls `TextFile` to read and write the settings text, and to hash the harness's part. `GitIgnoreFile` and `ToolFolder` are the
 leaves of the new code, each with its own community. The error families, `SEManifestFileError`, `SETemplateError` and
-`SESettingsFileError`, are the other large communities. The [graph report](.graphify/GRAPH_REPORT.md) lists the communities.
+`SESettingsFileError`, are the other large communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/engine/managed

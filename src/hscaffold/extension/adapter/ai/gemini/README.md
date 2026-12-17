@@ -178,7 +178,7 @@ The budgets are the catalogue's, as the owner confirms them.
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
 The most connected nodes are `GeminiAdapter` (12 edges), `GeminiOutputReader` (9 edges) and the `templates` group of the
-template catalogue. The [graph report](.graphify/GRAPH_REPORT.md) lists the communities.
+template catalogue.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/ai/gemini

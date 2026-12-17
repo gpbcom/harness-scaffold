@@ -135,7 +135,7 @@ classDiagram
 
 The graph has the three models at its centre, `ProviderCatalog`, `ModelEntry` and `ReasoningSetting`, and the two
 enums beside them. Its god nodes are `ProviderCatalog` and `SEInvalidProviderCatalogException`, the base of the
-provider errors. The full report is [`GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md). Redraw it with
+provider errors. Redraw it with
 `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/extension/catalog`.
 
 ## 📁 Structure

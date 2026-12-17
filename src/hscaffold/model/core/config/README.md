@@ -277,8 +277,8 @@ The enums of each section sit in its folder's `enums.py`: [`git/enums.py`](git/e
 ![Code graph of model/config](.graphify/graph.svg)
 
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
-inheritance, and a dashed edge is a link the analysis infers. The most connected nodes (the god nodes) are listed in
-[`.graphify/GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md). Redraw both with:
+inheritance, and a dashed edge is a link the analysis infers. The most connected nodes are
+`SEInvalidHarnessConfigException`, `HarnessSection` and `HarnessConfig`. Redraw it with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/core/config

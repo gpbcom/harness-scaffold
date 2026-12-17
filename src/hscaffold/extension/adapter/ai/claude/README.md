@@ -297,8 +297,7 @@ At global scope the adapter names no folder, no exception and no key-managed fil
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
 The largest hub is `ClaudeCodeAdapter`, which holds the constants and most methods of the adapter. Its neighbours are the
-`AiToolAdapter` it extends, and the models of the file specs, the scopes and the headless command it builds. The
-[graph report](.graphify/GRAPH_REPORT.md) lists the communities and the most connected functions.
+`AiToolAdapter` it extends, and the models of the file specs, the scopes and the headless command it builds.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/ai/claude

@@ -314,7 +314,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
 a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (57 edges), the parsed page, `SpecTree` (42), the
 index of the pages, `SESpecError` (20), `SpecPageCreation` (19), the flow of `spec new`, `SpecCheck` (19), the flow of
-`spec check`, `SpecPageTemplate` (18) and `SpecIdCheck` (17). The [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+`spec check`, `SpecPageTemplate` (18) and `SpecIdCheck` (17).
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/spec

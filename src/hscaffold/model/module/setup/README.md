@@ -260,8 +260,8 @@ The times are UTC, and `reason` is absent when it is empty. The file is removed 
 ![Code graph of model/setup](.graphify/graph.svg)
 
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
-inheritance, and a dashed edge is a link the analysis infers. The most connected nodes (the god nodes) are listed in
-[`.graphify/GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md). Redraw both with:
+inheritance, and a dashed edge is a link the analysis infers. The most connected nodes are `SetupStep`, `InterviewAnswer`
+and `InterviewRecord`. Redraw it with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/setup

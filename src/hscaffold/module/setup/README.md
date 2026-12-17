@@ -696,13 +696,12 @@ flowchart TD
 ![graphify graph of setup](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
-out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. The [graph report](.graphify/GRAPH_REPORT.md) lists its
-communities and its most connected nodes. Its most connected nodes are `InterviewRecordFile`, `SummaryFlow`, `PackSet`,
-`InitFlow` and `SetupWizard`: `InterviewRecordFile` reads and writes the record that every interview mode works on,
-`SummaryFlow` builds the summary and asks for its confirmation, `PackSet` holds the language packs a configuration
-lists, with their toolchains and folders, `InitFlow` runs the interactive `hscaffold init`, and `SetupWizard` asks its
-steps.
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `InterviewRecordFile`,
+`SummaryFlow`, `PackSet`, `InitFlow` and `SetupWizard`: `InterviewRecordFile` reads and writes the record that every
+interview mode works on, `SummaryFlow` builds the summary and asks for its confirmation, `PackSet` holds the language
+packs a configuration lists, with their toolchains and folders, `InitFlow` runs the interactive `hscaffold init`, and
+`SetupWizard` asks its steps.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/setup

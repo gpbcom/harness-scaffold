@@ -1475,6 +1475,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/docs/drawer/test_graph_drawer_files.py",
+    "what": "drawing a graph leaves graph.svg and no Markdown report beside the code, and prints the most connected nodes for the README"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/docs/drawer/test_graph_drawer_environment.py",
     "what": "NumPy and OpenBLAS draw with their baseline kernels on one thread, so a laptop and CI draw the same bytes"
    },

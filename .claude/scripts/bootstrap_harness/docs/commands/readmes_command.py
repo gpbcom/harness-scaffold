@@ -42,8 +42,8 @@ class ReadmesCommand(HarnessCommand):
 
         - ``folders`` prints every folder that has such a README.
         - ``graph [--folder <path>]...`` draws the graph of each folder (every folder without ``--folder``), with the
-          pinned graphify, from the folder's code without its tests: ``<folder>/.graphify/graph.svg`` and
-          ``GRAPH_REPORT.md``. The SVG carries the digest of the sources it was drawn from.
+          pinned graphify, from the folder's code without its tests: ``<folder>/.graphify/graph.svg``, which
+          carries the digest of the sources it was drawn from, and prints its most connected nodes for the README.
         - ``check [--folder <path>]...`` prints one line per problem (a missing section or diagram, a missing or stale
           graph) and exits 1 when there is one. It never runs graphify: a graph is stale when the digest of its folder's
           sources differs from the one it carries.
@@ -102,6 +102,8 @@ class ReadmesCommand(HarnessCommand):
             for folder in folders:
                 svg = drawer.draw(folder)
                 print(f"{folder}: {svg.relative_to(self.sources.root) if svg else 'no code, no graph'}")
+                if svg and drawer.most_connected:
+                    print(f"  most connected: {', '.join(drawer.most_connected)}")
             return 0
         if argv[0] == "verify":
             keep = [Path(argv[index + 1]) for index, value in enumerate(argv) if value == "--keep"]

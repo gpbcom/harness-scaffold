@@ -22,7 +22,7 @@ from tests.harness.ticket_tree.fixer_files.helpers import (
 from tests.harness.ticket_tree.helpers import OTHER, TICKET_FOLDER, git, run, run_json
 
 README = "backend/svc/README.md"
-GRAPH = ["backend/svc/.graphify/GRAPH_REPORT.md", "backend/svc/.graphify/graph.svg"]
+GRAPH = ["backend/svc/.graphify/graph.svg"]
 
 
 def readme_repo(tmp_path: Path) -> Path:

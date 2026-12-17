@@ -541,11 +541,9 @@ is an example: it runs in [`git/host/gitlab/`](git/host/gitlab/), against the re
 ![graphify graph of tests/contract](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
-out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are
-`RecordedJiraApi` (104 edges), `RecordedBitbucketServer` (61), `body` (40), `FakeGitHost` (35), `TestJiraBoard` (32)
-and `FakePmToolAdapter` (28); the
-[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `RecordedJiraApi` (104 edges),
+`RecordedBitbucketServer` (61), `body` (40), `FakeGitHost` (35), `TestJiraBoard` (32) and `FakePmToolAdapter` (28).
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder tests/contract

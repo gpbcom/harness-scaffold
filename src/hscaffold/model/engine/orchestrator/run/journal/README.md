@@ -131,9 +131,9 @@ and the journal's in [`exception/run_journal_exceptions.py`](exception/run_journ
 ![graphify graph of run_journals](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
-out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are the validators of `RunJournal`
-and `JournalTask`; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read. Its most connected nodes are the validators of `RunJournal` and
+`JournalTask`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/engine/orchestrator/run/journal

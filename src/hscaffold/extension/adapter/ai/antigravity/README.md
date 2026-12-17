@@ -140,7 +140,7 @@ temporary project and a temporary home folder.
 ![graphify graph of the Antigravity CLI adapter](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
-out. Each node is a module, a class, a function or a method, and each colour a community of code that works together. The [graph report](.graphify/GRAPH_REPORT.md) lists the communities and the most connected functions.
+out. Each node is a module, a class, a function or a method, and each colour a community of code that works together.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/ai/antigravity

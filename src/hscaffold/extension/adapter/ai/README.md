@@ -180,8 +180,7 @@ The base classes work in four steps:
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
-The largest hub is `AiToolAdapter`, which every adapter extends. The [graph report](.graphify/GRAPH_REPORT.md) lists the
-communities and the most connected functions.
+The largest hub is `AiToolAdapter`, which every adapter extends.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/ai

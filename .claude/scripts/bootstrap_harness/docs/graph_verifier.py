@@ -37,7 +37,7 @@ class GraphVerifier:
           CI can upload what it drew and a person can compare it with the committed one.
     """
 
-    GRAPH_FILES: ClassVar[Tuple[str, ...]] = (ReadmeSources.GRAPH_SVG, f"{ReadmeSources.GRAPH_FOLDER}/GRAPH_REPORT.md")
+    GRAPH_FILES: ClassVar[Tuple[str, ...]] = (ReadmeSources.GRAPH_SVG,)
     REDRAW: ClassVar[str] = "python3 .claude/scripts/docs/readmes.py graph --folder {folder}"
 
     def __init__(

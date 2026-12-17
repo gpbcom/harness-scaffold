@@ -158,9 +158,9 @@ Each family of exceptions derives from its model's base, which derives from `SEI
 The graph shows one node per class and one edge per use. A node is a class, coloured by its community, which groups the
 classes that use each other. A solid edge is a use found in the code. A dashed edge is an inferred use.
 
-The most connected nodes, from [`GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md), are `SEInvalidHandoffException`,
-`Handoff` and `IntegrationResult`, each with eleven edges, then `SEInvalidIntegrationResultException`. The graph is
-redrawn by `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/engine/orchestrator`.
+The most connected nodes are `SEInvalidHandoffException`, `Handoff` and `IntegrationResult`, each with eleven edges,
+then `SEInvalidIntegrationResultException`. The graph is redrawn by `python3 .claude/scripts/docs/readmes.py graph
+--folder src/hscaffold/model/engine/orchestrator`.
 
 ## 📁 Structure
 

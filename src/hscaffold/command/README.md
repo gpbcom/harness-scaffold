@@ -353,7 +353,7 @@ out: each node is a module, a class, a function or a method, each colour a commu
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (17 edges), the base of
 the lifecycle commands, `HscaffoldCommand` (16), which registers the application, `RuleCommand` (10), the rule group,
 `SpecCommand` (10), the specification group, `TicketCommand` (10), the ticket group, and `CredentialsCommand` (8), the
-credentials group; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+credentials group.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/command

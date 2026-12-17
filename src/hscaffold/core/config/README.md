@@ -159,8 +159,7 @@ flowchart TD
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
 Three nodes are the hubs. `SEHarnessFileError` is the family that every refusal of the folder belongs to, with its four
-subclasses around it. `HarnessConfigFile` is the one class the commands use, and it
-bridges the family to the models. The [graph report](.graphify/GRAPH_REPORT.md) lists the communities.
+subclasses around it. `HarnessConfigFile` is the one class the commands use, and it bridges the family to the models.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/core/config

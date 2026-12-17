@@ -56,7 +56,7 @@ Within `registry/`:
 
 ![Code graph of the models](.graphify/graph.svg)
 
-Each node is a class or a function, coloured by its community. A solid edge is a call or an import; a dashed edge is a weaker link. The largest nodes are the most connected ones (see [`GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md) for the communities and the god nodes). Redraw it with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model` after any change to this folder's code.
+Each node is a class or a function, coloured by its community. A solid edge is a call or an import; a dashed edge is a weaker link. The largest nodes are the most connected ones. Redraw it with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model` after any change to this folder's code.
 
 ## 📁 Structure
 

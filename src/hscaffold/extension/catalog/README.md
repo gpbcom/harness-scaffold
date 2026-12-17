@@ -117,8 +117,7 @@ The error family is in [`exception/catalog_errors.py`](exception/catalog_errors.
 ![graphify graph of src/hscaffold/extension/catalog](.graphify/graph.svg)
 
 The graph shows the reader at the centre, with the error family around it and the four catalogue files as communities.
-Its god nodes are `ProviderCatalogFile`, the `SECatalogError` family and the `models` blocks of the YAML files. The full
-report is [`GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md). Redraw it with
+Its god nodes are `ProviderCatalogFile`, the `SECatalogError` family and the `models` blocks of the YAML files. Redraw it with
 `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/catalog`.
 
 ## 📁 Structure

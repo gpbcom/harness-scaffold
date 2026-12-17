@@ -73,31 +73,39 @@ class TestApiThrottle:
     def test_a_rate_limit_answer_holds_every_session_s_next_start_for_its_delay(self, base: Path) -> None:
         env = throttle_env(base)
         answer = payload("a1", error="rate_limit", last_assistant_message="API Error: rate limited. Retry after 2 s.")
+        signalled = time.monotonic()
         assert hook(env, "signal", answer).returncode == 0
         assert state(base)["signal_error"] == "rate_limit"
         assert state(base)["signal_delay_s"] == 2
-        assert 1.5 <= timed_start(env, "a2") < 6
+        timed_start(env, "a2")
+        assert 2 <= time.monotonic() - signalled < 6
         assert timed_start(env, "a3") < 1
 
     def test_a_rate_limit_answer_without_a_delay_backs_off_and_doubles(self, base: Path) -> None:
         env = throttle_env(base, backoff_first_s=1, backoff_max_s=8)
         answer = payload("a1", error="overloaded", last_assistant_message="API Error: overloaded")
+        signalled = time.monotonic()
         assert hook(env, "signal", answer).returncode == 0
         assert state(base)["backoff_s"] == 1
         assert hook(env, "signal", answer).returncode == 0
         assert state(base)["backoff_s"] == 1, "an answer met during a hold does not lengthen it"
-        assert 0.5 <= timed_start(env, "a2") < 5
+        timed_start(env, "a2")
+        assert 1 <= time.monotonic() - signalled < 5
+        signalled = time.monotonic()
         assert hook(env, "signal", answer).returncode == 0
         assert state(base)["backoff_s"] == 2
-        assert 1.5 <= timed_start(env, "a3") < 6
+        timed_start(env, "a3")
+        assert 2 <= time.monotonic() - signalled < 6
 
     def test_a_hold_set_by_hand_holds_the_next_start(self, base: Path) -> None:
         env = throttle_env(base)
+        signalled = time.monotonic()
         held = hook(env, "signal", options=["--error", "manual", "--delay-s", "2"])
         assert held.returncode == 0
         assert held.stdout == "No agent starts for 2 s.\n"
         assert state(base)["signal_error"] == "manual"
-        assert 1.5 <= timed_start(env, "a1") < 6
+        timed_start(env, "a1")
+        assert 2 <= time.monotonic() - signalled < 6
 
     def test_another_error_releases_the_agent_s_slot_and_holds_nothing(self, base: Path) -> None:
         env = throttle_env(base, max_running=1)

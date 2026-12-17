@@ -41,18 +41,22 @@ class TestTwoRepositories:
     def test_they_share_the_cap_on_starts_per_minute(self, tmp_path: Path, shared: Path) -> None:
         root_a, env_a = repository(tmp_path, "a", max_starts_per_minute=2, start_window_s=2)
         root_b, env_b = repository(tmp_path, "b", max_starts_per_minute=2, start_window_s=2)
+        started = time.monotonic()
         assert timed_start_in(root_a, env_a, "a1") < 1.5
         assert timed_start_in(root_b, env_b, "b1") < 1.5
-        assert 1.5 <= timed_start_in(root_a, env_a, "a2") < 10
+        timed_start_in(root_a, env_a, "a2")
+        assert 2 <= time.monotonic() - started < 10
 
     def test_a_rate_limit_answer_met_in_one_holds_the_other_s_next_start_for_its_delay(
         self, tmp_path: Path, shared: Path
     ) -> None:
         root_a, env_a = repository(tmp_path, "a")
         root_b, env_b = repository(tmp_path, "b")
+        signalled = time.monotonic()
         signal_in(root_a, env_a, "a1", "rate_limit", "API Error: rate limited. Retry after 2 s.")
         assert shared_state(shared)["signal_delay_s"] == 2
-        assert 1.5 <= timed_start_in(root_b, env_b, "b1") < 6
+        timed_start_in(root_b, env_b, "b1")
+        assert 2 <= time.monotonic() - signalled < 6
         assert timed_start_in(root_b, env_b, "b2") < 1
 
     def test_an_answer_without_a_delay_holds_the_other_for_the_back_off_and_doubles_it(
@@ -60,12 +64,16 @@ class TestTwoRepositories:
     ) -> None:
         root_a, env_a = repository(tmp_path, "a", backoff_first_s=1, backoff_max_s=8)
         root_b, env_b = repository(tmp_path, "b", backoff_first_s=1, backoff_max_s=8)
+        signalled = time.monotonic()
         signal_in(root_a, env_a, "a1", "overloaded", "API Error: overloaded")
         assert shared_state(shared)["backoff_s"] == 1
-        assert 0.5 <= timed_start_in(root_b, env_b, "b1") < 5
+        timed_start_in(root_b, env_b, "b1")
+        assert 1 <= time.monotonic() - signalled < 5
+        signalled = time.monotonic()
         signal_in(root_b, env_b, "b1", "overloaded", "API Error: overloaded")
         assert shared_state(shared)["backoff_s"] == 2
-        assert 1.5 <= timed_start_in(root_a, env_a, "a2") < 6
+        timed_start_in(root_a, env_a, "a2")
+        assert 2 <= time.monotonic() - signalled < 6
 
     def test_a_running_agent_is_never_stopped_by_a_rate_limit_answer_met_in_the_other(
         self, tmp_path: Path, shared: Path
@@ -110,8 +118,10 @@ class TestTwoRepositories:
         assert timed_start_in(root_a, env_a, "a1") < 5
         assert timed_start_in(root_b, env_b, "b1") < 5
         assert holders_in(shared) == {}
+        signalled = time.monotonic()
         signal_in(root_a, env_a, "a1", "rate_limit", "API Error: rate limited. Retry after 2 s.")
-        assert 1.5 <= timed_start_in(root_b, env_b, "b2") < 6
+        timed_start_in(root_b, env_b, "b2")
+        assert 2 <= time.monotonic() - signalled < 6
 
     def test_the_state_lives_only_in_the_shared_folder(self, tmp_path: Path, shared: Path) -> None:
         root_a, env_a = repository(tmp_path, "a", max_running=2)

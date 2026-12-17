@@ -1,0 +1,258 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, Dict, List, Optional, Tuple
+
+# Third-party imports
+from pydantic import JsonValue, ValidationError
+
+# First-party imports
+from hscaffold.adapter.ai.tool import AiToolAdapter
+from hscaffold.exception.enums import ExitCode
+from hscaffold.model.config.harness.config.config import HarnessConfig
+from hscaffold.model.plan.answer.answer import PlanAnswer
+from hscaffold.model.plan.answer.exception import SEInvalidPlanAnswerException
+from hscaffold.model.plan.task.task import PlanTask
+from hscaffold.model.run.agent.enums import AgentKind
+from hscaffold.model.ticket.row.row import RoadmapTicketRow
+from hscaffold.module.ticket.exception import (
+    SETicketAgentAnswerInvalid,
+    SETicketCheckFailed,
+    SETicketPlanApproved,
+    SETicketPlanInvalid,
+)
+from hscaffold.module.ticket.flow import TicketFlow
+from hscaffold.module.ticket.opening.agent.agent import TicketAgent
+from hscaffold.module.ticket.opening.check.check import TicketCheck
+from hscaffold.module.ticket.opening.opening import TicketOpening
+from hscaffold.module.ticket.opening.progress.file import TicketProgressFile
+from hscaffold.module.ticket.opening.roadmap.roadmap import Roadmap
+from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
+from hscaffold.module.ticket.plan.fact.facts import PlannerFacts
+from hscaffold.module.ticket.plan.file import TicketPlanFile
+from hscaffold.module.ticket.plan.holding.holding import TicketHolding
+from hscaffold.module.ticket.plan.screen.screen import PlanScreen
+from hscaffold.orchestrator.exception import SEGraphError
+from hscaffold.terminal.console.console import TerminalConsole
+
+
+class TicketPlanning(TicketFlow):
+    """The flow of ``hscaffold ticket plan``: the plan of a ticket, written for the person to approve (UC-F5-02).
+
+    Attributes:
+        PROMPT_FILE (ClassVar[str]): The prompt of the planner, relative to this file.
+        ANSWERS_MAX (ClassVar[int]): The answers asked for, so that an invalid one is sent back once.
+        WRITTEN_EVENT (ClassVar[str]): The event written once the plan is.
+        TICKET_FILE (ClassVar[str]): The page of the ticket, in its folder.
+        PLAN_FILE (ClassVar[str]): The plan, in the ticket's folder.
+        NO_PROBLEM (ClassVar[str]): The ``problem`` of the first prompt.
+        adapter (Optional[AiToolAdapter]): The adapter of the agent, or ``None`` for the configured tool.
+        logger (Logger): The logger of the flow.
+
+    Notes:
+        - The order is: the ID, the configuration, the page of the ticket, its check, the plan already there, the
+          facts, the planner, the answer, the plan, its progress, then its view.
+        - **Nothing is written to ``PLAN.md`` before the graph is valid**, and no task of the plan is run.
+        - **No ticket text or answer is logged**, only the ID, paths and counts.
+    """
+
+    PROMPT_FILE: ClassVar[str] = "template/planner.md"
+    ANSWERS_MAX: ClassVar[int] = 2
+    WRITTEN_EVENT: ClassVar[str] = "Plan written: {tasks} tasks, {waves} waves"
+    TICKET_FILE: ClassVar[str] = "TICKET.md"
+    PLAN_FILE: ClassVar[str] = "PLAN.md"
+    NO_PROBLEM: ClassVar[str] = "none"
+
+    def __init__(
+        self,
+        root: Path,
+        console: Optional[TerminalConsole] = None,
+        adapter: Optional[AiToolAdapter] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the flow.
+
+        Args:
+            root (Path): The project root.
+            console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
+            adapter (Optional[AiToolAdapter]): The adapter of the agent, the first configured tool when ``None``.
+            logger (Optional[Logger]): The logger to use, a module logger when ``None``.
+        """
+        super().__init__(root, console)
+        self.adapter = adapter
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _check(self, config: HarnessConfig, ticket_id: str, folder: Path) -> None:
+        """Check the page of the ticket.
+
+        Args:
+            config (HarnessConfig): The configuration.
+            ticket_id (str): The ticket.
+            folder (Path): The ticket's folder.
+
+        Raises:
+            SETicketCheckFailed: When the page has a problem.
+        """
+        specs = self.root.joinpath(*self.SPECS_FOLDER.split("/"))
+        text = (folder / self.TICKET_FILE).read_text(encoding="utf-8")
+        problems = TicketCheck(specs).problems(text, folder, config.modules.specs)
+        if problems:
+            self.logger.error("The page of %s fails its check with %d problems.", ticket_id, len(problems))
+            raise SETicketCheckFailed(
+                f"The page of {ticket_id} fails its check: {' '.join(problems)}",
+                f"Correct {self.relative(folder / self.TICKET_FILE)}, then plan the ticket again.",
+            )
+        self.logger.debug("The page of %s passes its check.", ticket_id)
+
+    def _values(self, row: RoadmapTicketRow, facts: Path, problem: str) -> Dict[str, str]:
+        """Give the placeholders of the planner's prompt.
+
+        Args:
+            row (RoadmapTicketRow): The roadmap row.
+            facts (Path): The facts file.
+            problem (str): The refusal of the previous answer, or ``none``.
+
+        Returns:
+            Dict[str, str]: The value of each placeholder.
+        """
+        self.logger.debug("Built the prompt values of %s.", row.id)
+        return {
+            "ticket": row.id,
+            "title": row.title,
+            "ticket-file": self.relative(self.folder(row.id) / self.TICKET_FILE),
+            "facts-file": self.relative(facts),
+            "agents": ", ".join(sorted(PlanArrangement.AGENT_ROLES)),
+            "problem": problem,
+        }
+
+    def _arrange(self, answer: Dict[str, JsonValue]) -> Tuple[List[PlanTask], List[str], List[str]]:
+        """Validate an answer and arrange its tasks.
+
+        Args:
+            answer (Dict[str, JsonValue]): The JSON object the planner answered.
+
+        Returns:
+            Tuple[List[PlanTask], List[str], List[str]]: The tasks, one sentence per move and the assumptions.
+        """
+        validated = PlanAnswer.model_validate(answer)
+        tasks, moves = PlanArrangement().arrange(validated.tasks)
+        self.logger.debug("Arranged %d tasks with %d moves.", len(tasks), len(moves))
+        return tasks, moves, validated.assumptions
+
+    def _show(self, row: RoadmapTicketRow, folder: Path, plan: TicketPlanFile) -> None:
+        """Print the plan view.
+
+        Args:
+            row (RoadmapTicketRow): The roadmap row.
+            folder (Path): The ticket's folder.
+            plan (TicketPlanFile): The plan file.
+        """
+        files = sorted({path for task in plan.tasks() for path in task.files})
+        holders = TicketHolding(self.root.joinpath(*self.TICKETS_FOLDER.split("/"))).holders(row.id, files)
+        assumptions = TicketProgressFile(folder).assumptions()
+        self.logger.debug("Showing the plan of %s held by %d tickets.", row.id, len(holders))
+        PlanScreen(self.console).show(
+            row.id, row.title, plan, self.relative(folder / self.PLAN_FILE), holders, assumptions
+        )
+
+    async def _plan(
+        self, config: HarnessConfig, row: RoadmapTicketRow, facts: Path
+    ) -> Tuple[List[PlanTask], List[str], List[str]]:
+        """Ask the planner, sending back an answer that is refused once.
+
+        Args:
+            config (HarnessConfig): The configuration.
+            row (RoadmapTicketRow): The roadmap row.
+            facts (Path): The facts file.
+
+        Returns:
+            Tuple[List[PlanTask], List[str], List[str]]: The tasks, one sentence per move and the assumptions.
+
+        Raises:
+            SETicketPlanInvalid: When the last answer is refused.
+
+        Notes:
+            - The errors of the AI tool itself are not caught here.
+        """
+        agent = TicketAgent(self.root, self.adapter)
+        template = Path(__file__).resolve().parent.joinpath(*self.PROMPT_FILE.split("/"))
+        problem = self.NO_PROBLEM
+        refusal: Optional[Exception] = None
+        for attempt in range(1, self.ANSWERS_MAX + 1):
+            self.logger.debug("Asking the planner of %s, answer %d.", row.id, attempt)
+            try:
+                answer = await agent.ask(config, AgentKind.PLANNER, row.id, template, self._values(row, facts, problem))
+                return self._arrange(answer)
+            except (SETicketAgentAnswerInvalid, SEInvalidPlanAnswerException, SEGraphError) as error:
+                problem = error.cause
+                refusal = error
+            except ValidationError as error:
+                first = error.errors()[0]
+                problem = f"{'.'.join(str(part) for part in first['loc']) or 'answer'}: {first['msg']}."
+                refusal = error
+            self.logger.warning("The answer %d of the planner of %s is refused.", attempt, row.id)
+        self.logger.error("The planner of %s gave no valid plan.", row.id)
+        raise SETicketPlanInvalid(
+            f"The planner gave no valid plan for {row.id}: {problem}",
+            "Run the command again.",
+        ) from refusal
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    async def plan(self, ticket_id: str) -> ExitCode:
+        """Write the ``PLAN.md`` of a ticket and print its view.
+
+        Args:
+            ticket_id (str): The ticket ID, as ``T5.06``.
+
+        Returns:
+            ExitCode: ``ExitCode.SUCCESS``, once the plan view is printed.
+
+        Raises:
+            SETicketIdInvalid: When the ID is not valid.
+            SETicketConfigRefused: When ``harness.yaml`` cannot be used.
+            SETicketModuleOff: When the tickets module is off.
+            SETicketUnknown: When the roadmap has no row for the ticket.
+            SETicketCheckFailed: When ``TICKET.md`` fails its check.
+            SETicketPlanApproved: When the plan is approved, which is never replaced.
+            SETicketPlanInvalid: When the last answer of the planner is refused.
+        """
+        identifier = self.ticket_id(ticket_id)
+        config = self.harness()
+        row = Roadmap(self.root).find(identifier)
+        folder = self.folder(identifier)
+        if not (folder / self.TICKET_FILE).is_file():
+            self.logger.info("%s has no page, opening it first.", identifier)
+            await TicketOpening(self.root, self.console, self.adapter).open_ticket(identifier)
+        self._check(config, identifier, folder)
+        plan = TicketPlanFile(folder)
+        if plan.exists():
+            if plan.approved():
+                self.logger.error("The plan of %s is approved.", identifier)
+                raise SETicketPlanApproved(
+                    f"The plan of {identifier} is approved and is never replaced.",
+                    "Run the plan with hscaffold ticket run.",
+                )
+            self.logger.info("The plan of %s awaits approval, showing it.", identifier)
+            self._show(row, folder, plan)
+            return ExitCode.SUCCESS
+        facts = PlannerFacts(self.root, self.root.joinpath(*self.TICKETS_FOLDER.split("/"))).write(row)
+        tasks, moves, assumptions = await self._plan(config, row, facts)
+        plan.write(row.title, tasks)
+        progress = TicketProgressFile(folder)
+        progress.create()
+        progress.add_assumptions(assumptions)
+        for move in moves:
+            progress.add_event(move)
+        progress.add_event(self.WRITTEN_EVENT.format(tasks=len(tasks), waves=len(plan.waves())))
+        self._show(row, folder, plan)
+        self.logger.info("Planned %s with %d tasks.", identifier, len(tasks))
+        return ExitCode.SUCCESS

@@ -28,8 +28,10 @@
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
 > [`credential/`](credential/credentials.py). Its command name and its actions are Proposed, and may change before
 > the roadmap settles them. The sub-command `hook`, built by T3.03, runs one hook of the catalogue for an AI coding
-> tool, with the tool's event on the standard input, in [`hook/`](hook/hook.py). The sub-commands
-> `adopt`, `ticket`, `board`, `release` and `qa` come in later phases of the roadmap, with the rest of
+> tool, with the tool's event on the standard input, in [`hook/`](hook/hook.py). The sub-group `ticket`, built by
+> T5.06, opens a ticket of the roadmap with `ticket open`, writes its plan with `ticket plan` and checks its approval
+> with `ticket run`, in [`ticket/`](ticket/ticket.py). The run of the approved plan comes with T5.07. The sub-commands
+> `adopt`, `board`, `release` and `qa` come in later phases of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 ## 📑 Table of contents
@@ -77,6 +79,7 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 | Create the specifications folder from its templates, and refuse a folder that holds foreign files | [UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md) |
 | Check the specifications: sections, IDs, links, navigation and flowcharts, with the line of each breach, and the exit code | [UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 | Run one hook of the catalogue for an AI coding tool, or list the hooks | [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md), [UC-F7-04](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
+| Open a ticket of the roadmap, write its plan as a task graph, and check its approval | [UC-F5-01](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md), [UC-F5-02](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md), [UC-F5-03](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md) |
 | Start the requirements interview from the command line | [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
 | Resume, review or revisit an interview, and report its coverage | [UC-F11-04](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md), [UC-F11-05](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md), [UC-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md), [S-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md) |
 
@@ -139,6 +142,13 @@ flowchart LR
     credset --> credstore[CredentialStore in src/hscaffold/credential]
     credshow --> credstore
     credremove --> credstore
+    app --> ticket[TicketCommand.register, ticket group]
+    ticket --> ticketopen[TicketCommand.open_ticket]
+    ticketopen --> opening[TicketOpening.open_ticket in module/ticket/opening]
+    ticket --> ticketplan[TicketCommand.plan_ticket]
+    ticketplan --> planning[TicketPlanning.plan in module/ticket/plan]
+    ticket --> ticketrun[TicketCommand.run_ticket]
+    ticketrun --> gate[PlanApprovalGate.answer in module/ticket/plan/approval]
     app --> hook[HookCommand.hook]
     hook --> hookflow[HookFlow.answer in module/rule/hook/flow]
     hookflow --> hookdecision[Allow, refuse or report]
@@ -317,6 +327,24 @@ flowchart LR
    credential or an unusable keyring, and `2` for an unknown name or an empty token. The class follows
    [REQ-T01-06](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md),
    and its sub-folder `credential/` exists because `command/` already holds five Python files.
+15. **The ticket group.** [`TicketCommand`](ticket/ticket.py) subclasses `LifecycleCommand` and holds no logic. Its
+   `register` method builds a Typer group named `ticket`, with three sub-commands, and adds it to the application that
+   `HscaffoldCommand.application()` builds. Each sub-command calls one module, and `_leave()` ends the command with the
+   code the module returns:
+   - `open ID` calls `TicketOpening` in [`module/ticket/opening/`](../module/ticket/opening/opening.py), which writes the
+     `TICKET.md` of a ticket of the roadmap (UC-F5-01). Its coroutine `open_ticket` runs once with `asyncio.run`;
+   - `plan ID` calls `TicketPlanning` in [`module/ticket/plan/`](../module/ticket/plan/planning.py), which writes the
+     `PLAN.md` of the ticket as a task graph, awaiting approval (UC-F5-02). Its coroutine `plan` runs once with
+     `asyncio.run`;
+   - `run ID` calls `PlanApprovalGate` in [`module/ticket/plan/approval/`](../module/ticket/plan/approval/gate.py), which
+     answers whether the plan of the ticket is approved (UC-F5-03). Its method `answer` is synchronous, and the run of the
+     approved plan comes with T5.07.
+
+   The exit codes are:
+   - `0`: the file is written, or it is already there (`open` and `plan`);
+   - `1`: a failed check, or a plan that cannot run. `ticket run` always exits `1` until T5.07: its gate answers
+     whether the plan is approved, but nothing is built yet, so an approved plan also returns `1`;
+   - `2`: an unknown ticket or an invalid input.
 
 ## 🕸️ Code graph
 
@@ -324,9 +352,9 @@ flowchart LR
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (18 edges), the base of
-the lifecycle commands, `HscaffoldCommand` (15), which registers the application, `RuleCommand` (10), the rule group, and
-`CredentialsCommand` (8), with `SpecCheckCommand` (7) beside `SpecNewCommand` (7);
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (19 edges), the base of
+the lifecycle commands, `HscaffoldCommand` (16), which registers the application, `RuleCommand` (10), the rule group,
+`TicketCommand` (10), the ticket group, and `CredentialsCommand` (8), with `SpecCheckCommand` (7) beside `SpecNewCommand` (7);
 the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -362,6 +390,9 @@ src/hscaffold/command/
 ├── hook/                       # The hook sub-command, in its own folder
 │   ├── __init__.py             # Makes the folder a package
 │   └── hook.py                 # HookCommand: the hook sub-command, with NAME, --list, --tool and --mode, calling HookFlow
+├── ticket/                     # The ticket group, in its own folder
+│   ├── __init__.py             # Makes the folder a package
+│   └── ticket.py               # TicketCommand: the ticket group, with open, plan and run, calling the ticket modules
 └── .graphify/                  # The code graph of this folder, drawn by readmes.py
 ```
 
@@ -391,6 +422,9 @@ uv run hscaffold spec check --folder docs/specs
 uv run hscaffold credentials set github
 uv run hscaffold credentials show github
 uv run hscaffold credentials remove github
+uv run hscaffold ticket open T5.06
+uv run hscaffold ticket plan T5.06
+uv run hscaffold ticket run T5.06
 HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 uv run hscaffold hook --list
 uv run hscaffold hook format-edited --tool claude --mode local
@@ -497,6 +531,12 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
 - [UC-F4-03, check the specifications](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
   with its report [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md),
   and [module/spec/check](../module/spec/check/check.py), the checks that `spec check` calls.
+- [module/ticket](../module/ticket/README.md), the ticket modules that `ticket open`, `ticket plan` and `ticket run` call,
+  with [UC-F5-01](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md),
+  [UC-F5-02](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) and
+  [UC-F5-03](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md).
+- [I-T01-01, the command line](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md), whose
+  `ticket` row lists the same exit codes.
 - [Repository layout](../../../docs/specs/03-technical/repository-layout.md).
 
 <p align="center"><sub>Part of <a href="../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

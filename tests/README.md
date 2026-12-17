@@ -131,7 +131,7 @@ Each row is a `skipif`, a `pytest.skip` or a fixture that skips, read from the t
 | `uv` not on the PATH | `extension/pack/python/hook` (needs `uv` and `ruff`); the lock-file tests of `harness/ticket_tree/branch_rebuild`, `finish_locks` and `finish_rebuild`; every test of `e2e/init` |
 | `pnpm` not on the PATH | `extension/pack/typescript/hook`, one lock-file test of `harness/ticket_tree/finish_locks`. The first also skips when `prettier` cannot be installed in the project |
 | Any other program of a generated project missing | `extension/pack/several/pack/test_mixed_project.py` skips; `extension/pack/python/test_generated_project.py` skips too, but **fails when `CI` is set**, so a missing tool cannot hide in CI; `e2e/generation` skips through `require()` |
-| `HSCAFFOLD_NODE_PROJECTS` not `1` | `extension/pack/typescript/generated/project`, which builds real Node projects. When it is `1`, a missing `node`, `npm`, `npx` or `pnpm` is a failure. The `typescript-pack` job sets it |
+| `HSCAFFOLD_NODE_PROJECTS` not `1` | `extension/pack/typescript/generated/project` and `module/ticket/done/check/project/test_typescript.py`, which build real Node projects. When it is `1`, a missing `node`, `npm`, `npx` or `pnpm` is a failure. The `typescript-pack` job sets it |
 | `HSCAFFOLD_REAL_KEYRING` not `1` | `core/credential/real/keyring`, which writes to the operating system's keyring. The `keyring` job sets it |
 | `HSCAFFOLD_FROZEN_BUILD` unset | The frozen-binary test in `packaging/freeze`, which needs the built executable. The `freeze` job sets it to `build/freeze` |
 | Windows (`sys.platform == "win32"`) | A test whose stand-in is a shell script or POSIX-only: one in `extension/adapter/ai/claude/claude`, two in `extension/adapter/ai/antigravity`, one in `core/git/command` (a hung Git), `module/setup/check/machine/probe`, the fake Git of `module/setup/generation/repository/test_init.py`; one symbolic-link test each in `core/file/tree` and `extension/registry/source` (Git for Windows writes a link as plain text); the real pseudo-terminal test of `core/terminal/output/mode`. `e2e/init` is left out of the collection by `tests/e2e/conftest.py` |
@@ -320,7 +320,7 @@ uv run pytest -n 2 --ignore=tests/harness --ignore=tests/ci   # everything the c
 To run a suite that is off by default:
 
 ```bash
-HSCAFFOLD_NODE_PROJECTS=1 uv run pytest tests/extension/pack/typescript/generated/project -p no:xdist
+HSCAFFOLD_NODE_PROJECTS=1 uv run pytest tests/extension/pack/typescript/generated/project tests/module/ticket/done/check/project/test_typescript.py -p no:xdist
 HSCAFFOLD_REAL_KEYRING=1 uv run pytest tests/core/credential/real/keyring -p no:xdist
 HSCAFFOLD_UPDATE_SNAPSHOTS=1 uv run pytest tests/core/terminal/screen   # rewrites the stored screens
 ```

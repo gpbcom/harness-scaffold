@@ -82,6 +82,15 @@ files of one ticket folder, `docs/tickets/<ID>/`.
   fingerprint recorded with the approval at each check, so an edit made after the approval voids it.
 - **The person sees what other tickets hold.** The plan view names the other open tickets whose plans list the same
   files, and the assumptions the planner made, so that a clash is seen before the approval.
+- **A ticket is checked on its own changes only.** The done check builds a clean tree from the files the ticket owns,
+  merges it onto the development branch when it can, and runs the checks of the language packs that its changed paths
+  call for ([UC-F5-05](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)). Nothing
+  is committed, and a failing check is a verdict of the report, not an error
+  ([BR-F5-05](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)).
+- **Each command's exit code is the verdict.** No agent is called to judge a check
+  ([REQ-T06-03](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md)).
+- **The machine is never saturated.** Only a few heavy checks run at once, each holding one of a fixed number of slots
+  ([BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
 
 ## ⚙️ How it works
 
@@ -196,6 +205,73 @@ that line, except to void it. [`PlanApprovalGate`](plan/approval/gate.py) is the
 4. `answer` then prints that the plan is approved but running a plan is not available yet, and returns a failure,
    because nothing was built.
 
+### Checking a ticket (the done check)
+
+`DoneCheck` ([`check.py`](done/check/check.py)) is the flow of the done check. Its `check(id)` method runs these steps
+in order:
+
+1. **The own files.** `own_files` gives the ticket's folder, then each file the tasks of its `PLAN.md` own, each once,
+   in plan order. A ticket with no plan is refused with `SETicketPlanMissing`.
+2. **The clean tree.** [`DoneTree`](done/check/tree/tree.py) makes a detached worktree named after the `done-check`
+   task, beside the checkout. It starts at the merge base of `HEAD` and `origin/<development branch>`, or at `HEAD` when
+   there is no base, copies the own files into it and stages them. The main checkout is never moved, and nothing is
+   committed.
+3. **The merge verdict.** `_merge` applies the staged changes onto the development branch with a three-way apply. A
+   conflict gives a failed verdict with one failure per conflicting file, and the checks then do not run. With no base,
+   the verdict is not applicable, and its reason says why.
+4. **The selection.** [`DoneSelection`](done/check/selection/selection.py) chooses the steps of each pack, from the
+   changed paths. The install command of a pack comes first, then its checks. When no check of the pack calls for the
+   changed paths, but a changed file has one of the pack's extensions, the checks `lint`, `typecheck` and `test` run,
+   in that order, when the toolchain has them. A pack with no step gets a not-applicable verdict.
+5. **The gate.** [`DoneGate`](done/check/gate/gate.py), built by [`DoneGateFactory`](done/check/gate/factory/factory.py),
+   runs the steps one after the other in a single run. Its verdicts are passed on exit code `0`, failed on any other
+   exit code or on a timeout, and not applicable when the step's folder is not in the tree. A failed `install` step makes
+   the other steps of its pack not applicable, and a failed step never stops the next ones.
+6. **The evidence.** [`EvidenceFile`](done/check/evidence/evidence.py) writes one file per step in the ticket's
+   `tests-evidences/` folder, named in kebab case. It holds the check, the command, the exit code and the output, with
+   ANSI codes removed. The values of the environment variables whose names end in `_TOKEN`, `_SECRET`, `_PASSWORD` or
+   `_API_KEY`, when they hold at least eight characters, are masked before the text is written.
+7. **The event and the report.** `DoneCheck` adds one event to `PROGRESS.md`, counting the passed, failed and not
+   applicable verdicts, then prints the report: one line per verdict, then its failures and the evidence folder.
+
+```mermaid
+flowchart TD
+    A[Own files: ticket folder and plan files] --> B[Clean tree: detached worktree beside the checkout]
+    B --> C{Merge onto origin develop}
+    C -- conflicts --> F[Failed merge verdict, no check runs]
+    C -- applies or no base --> D[Select the steps of each pack]
+    D --> E[Take a heavy slot when a step is heavy]
+    E --> G[Run the steps, one verdict per step]
+    G --> H[Evidence file per step, secrets masked]
+    H --> I[Event in PROGRESS.md and the report]
+    I --> J[Remove the clean tree]
+    F --> I
+```
+
+The tree is removed in a `finally`, so it is removed whatever happens.
+
+**The failures.** [`ToolOutput`](done/check/output/output.py) reads the first ten failures of a failed command
+(`FAILURES_MAX`). It recognises the forms that tools share: `path:line`, `path(line,column)`, the arrow of a linter, an
+indented `line:column` under a path, and the `FAILED` and `FAIL` lines of a test runner. Only files of the tree count,
+and the folders `node_modules`, `.venv` and `site-packages` are skipped. When no form matches, the last non-empty line
+of the output is the failure, or `The command failed and printed nothing.` when there is no output. The result never
+decides a verdict: it only explains a failed exit code.
+
+**The tools and the machine.**
+
+- **A missing tool stops the check before any step runs.** `DoneGate.initialize` finds every program of an applicable
+  step that is installed nowhere, and raises `SETicketToolMissing` (usage exit code) with the names. A program that
+  cannot start during a step raises the same error.
+- **A timeout is a failure.** Each command may take `TIMEOUT_S`, 1800 seconds. A command that takes longer is a failed
+  verdict, with its reason in the evidence file.
+- **Heavy slots.** When a step is heavy, the gate takes a slot of `HeavySlot` first. There are two slots, the lock files
+  `heavy-1.lock` and `heavy-2.lock` in `hscaffold/slot/` below the common Git directory, shared by every run of the
+  repository. A waiting gate polls every 2 seconds, and the slot is released in `close`, or when the holder dies.
+
+**Not done yet.** The fix rounds come in T5.09 and T5.24. The checks of the ticket's documents, the reuse of an earlier
+verdict and the command `hscaffold ticket check` are not built. `PythonPack.checks` returns nothing yet, which is why
+the selection falls back on the toolchain's commands, and its own checks are held by T5.28.
+
 ## 🕸️ Code graph
 
 ![Code graph of the ticket module](.graphify/graph.svg)
@@ -227,6 +303,14 @@ ticket/
 │   ├── document/document.py        # TicketPlanFile: reads, writes, renders and prints PLAN.md
 │   ├── fact/fact.py                # PlannerFacts: the planner's facts file, and the tickets that hold the same files
 │   └── template/planner.md         # The prompt of the planner
+├── done/check/                     # The done check of a ticket (UC-F5-05), see Checking a ticket
+│   ├── check.py                    # DoneCheck: the flow, from the own files to the report
+│   ├── tree/tree.py                # DoneTree: the clean tree beside the checkout, merged onto the development branch
+│   ├── selection/selection.py      # DoneSelection: the steps of each language pack
+│   ├── gate/gate.py                # DoneGate: runs the steps as fixed commands, their exit codes deciding
+│   ├── output/output.py            # ToolOutput: the first failures a tool reports
+│   ├── evidence/evidence.py        # EvidenceFile: the evidence of each step, secrets masked
+│   └── slot/slot.py                # HeavySlot: the lock files that bound the heavy checks
 └── progress/progress.py            # TicketProgressFile: the header, assumptions and events of PROGRESS.md
 ```
 

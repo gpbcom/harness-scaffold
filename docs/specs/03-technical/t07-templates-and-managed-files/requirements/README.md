@@ -18,6 +18,7 @@ One page per item.
 | 📌 | REQ-T07-06 | [Preview of every change](req-t07-06-preview-of-every-change.md) | 🔄 |
 | 📌 | REQ-T07-07 | [Three-way merge of an overridden managed file](req-t07-07-three-way-merge-of-an-overridden-managed-file.md) | 🔄 |
 | 📌 | REQ-T07-08 | [Changes a project needs come as one previewed change set](req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md) | 🔄 |
+| 📌 | REQ-T07-09 | [Every generated document takes its icons from one list](req-t07-09-every-generated-document-takes-its-icons-from-one-list.md) | 🔄 |
 
 ---
 

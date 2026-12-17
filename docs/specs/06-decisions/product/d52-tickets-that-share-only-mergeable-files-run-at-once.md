@@ -43,4 +43,4 @@ The owner, on 2026-12-15, accepting the recommended option.
 
 ---
 
-⬅️ [D50 Telemetry, opt-in and off by default](d50-telemetry-opt-in-and-off-by-default.md) · ⬆️ [Up](README.md)
+⬅️ [D50 Telemetry, opt-in and off by default](d50-telemetry-opt-in-and-off-by-default.md) · ⬆️ [Up](README.md) · ➡️ [D53 One rich icon list for every specification and ticket document](d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)

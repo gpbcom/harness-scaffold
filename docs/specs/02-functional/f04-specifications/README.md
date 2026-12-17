@@ -34,7 +34,7 @@ A project is specified first, in the format of SimpleERP's specifications: one p
 
 ## Decisions
 
-[D9](../../06-decisions/product/d9-modules-of-the-first-release.md), [D25](../../06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md), [D29](../../06-decisions/product/d29-flowcharts-are-mandatory.md), [D47](../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+[D9](../../06-decisions/product/d9-modules-of-the-first-release.md), [D25](../../06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md), [D29](../../06-decisions/product/d29-flowcharts-are-mandatory.md), [D47](../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [D53](../../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)
 
 ## Contents
 

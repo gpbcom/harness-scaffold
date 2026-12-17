@@ -16,7 +16,7 @@ Every command speaks through a guided, rich terminal experience, colourised with
 
 ## Decisions
 
-[D2](../../06-decisions/vision/d2-python-with-rich-and-typer.md), [D12](../../06-decisions/product/d12-wizard-and-configuration-file.md), [D32](../../06-decisions/product/d32-colourised-terminal-with-icons.md)
+[D2](../../06-decisions/vision/d2-python-with-rich-and-typer.md), [D12](../../06-decisions/product/d12-wizard-and-configuration-file.md), [D32](../../06-decisions/product/d32-colourised-terminal-with-icons.md), [D53](../../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)
 
 ## Contents
 

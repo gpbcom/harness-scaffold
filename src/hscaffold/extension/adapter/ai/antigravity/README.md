@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -17,8 +17,11 @@
 
 > [!NOTE]
 > **Status:** the adapter is **Proposed**, pending [Q14](../../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md),
-> which asks whether it is added beside Gemini CLI. Its code is written by T1.12 and registered by T1.11 under
-> `hscaffold.ai_tools` as `antigravity`, checked by the contract suite.
+> which asks whether it is added beside Gemini CLI. Its code is written by T1.12 and registered under
+> `hscaffold.ai_tools` as `antigravity` in [`pyproject.toml`](../../../../../../pyproject.toml), checked by the contract suite.
+
+> [!WARNING]
+> **Hooks that do not exist yet.** The engine's hook catalogue (`HookName`) holds only `check-touched` and `format-edited`. `.agents/hooks.json` calls `hscaffold hook guard` before every tool, a name that is not in the catalogue of REQ-T13-01 either (the guard of that catalogue is `guard-git`), so it exits with code `2` on a generated project. Its `format-edited` hook works. `hscaffold hook <name>` with any other name exits with code `2` (checked: `hscaffold hook guard-git` prints that the name is not one of `check-touched` and `format-edited`). The file is written, but its guard cannot run. The missing hooks are built by T3.13 ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [roadmap](../../../../../../docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)).
 
 ## 📑 Table of contents
 
@@ -61,7 +64,7 @@ A team that chooses Antigravity CLI gets the same harness as the other tools, wi
 - **A broken run is a failed run.** A headless run whose output is lost, for example when it is piped, is reported as
   failed, never as done.
 - **The user's settings are not the adapter's.** `~/.gemini/antigravity-cli/settings.json` holds the user's own choices,
-  so the adapter never writes it. The adapter has no key-managed file (`key_managed_paths()` is empty), and it owns the
+  so the adapter does not write it today: `USER_SETTINGS_PATH` is declared only to say it is never a target, and the code comment says another task merges it key by key. [REQ-T05-08](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md), criterion 3, asks for the harness's own keys in the user's settings at global scope, which is not built. The adapter has no key-managed file (`key_managed_paths()` is empty), and it owns the
   `.agents/` folder at project scope (`tool_folders()`) with no folder exception.
 
 ### The files written at each scope
@@ -88,19 +91,21 @@ flowchart LR
     headless --> reader[AntigravityOutputReader]
     reader --> output[AgentOutput]
     adapter --> lacks[lacks and ci_lacks]
-    adapter --> check[AntigravityRuleCheck]
 ```
 
 1. **Declare the scopes.** `scopes()` in [`antigravity.py`](antigravity.py) returns the project scope
    at `.`, with every kind of `PROJECT_KINDS`, and the global scope at `~/.gemini/config`, with the instructions, the
    agents and the skills (`GLOBAL_KINDS`).
-2. **Name each file.** The base class's `_files()` lists one `FileSpec` per row of `TEMPLATES`, with its kind, its path and its template,
-   from [`templates/templates.yaml`](templates/templates.yaml). `_target_path()` gives the path: `.agents/` below the
-   project, and nothing below the global root.
+2. **Name each file.** The base class's `_files()` lists one `FileSpec` per row of `TEMPLATES`, with its kind, its path and its template id.
+   `_target_path()` gives the path: `.agents/` below the project for the agents and
+   skills, and nothing below the global root. The instructions are `AGENTS.md` at both scopes, and the rules index,
+   the hooks and the MCP file are always `.agents/rules.json`, `.agents/hooks.json` and `.agents/mcp_config.json`. The adapter has no
+   `templates()` method: the upgrade renderer ([`render.py`](../../../../module/lifecycle/upgrade/render/render.py)) reads
+   [`templates/templates.yaml`](templates/templates.yaml) to find the file of each id.
 3. **Build the headless command.** `_headless_command()` returns `agy -p <prompt> --model <tier model>
    --output-format json`, run in the request's worktree with no tool option. The tier models are `TIER_MODELS`:
    `gemini-2.5-pro`, `gemini-2.5-flash` and `gemini-2.5-flash-lite`.
-4. **Read the output.** `read_output()` hands the run to [`output/output.py`](output/output.py), a [`JsonEnvelopeReader`](../envelope.py) like the reader of the other Gemini-family tool,. An exit
+4. **Read the output.** `read_output()` hands the run to [`output/output.py`](output/output.py), a [`JsonEnvelopeReader`](../envelope.py) like the reader of the other Gemini-family tool. An exit
    code other than zero, an empty output, an output that is not a JSON object, an error in the envelope or no text
    response raises `SEAdapterOutputUnreadable` with the advice to run the agent again.
 5. **Name the lacks.** `lacks()` lists six lacks, each with its replacement: the four rows of `LACKS`, then the two
@@ -109,7 +114,7 @@ flowchart LR
    | Lack | Replacement |
    | --- | --- |
    | Commands | The commands are installed as skills in `.agents/skills/`. |
-   | Permissions | The guards are hooks in `.agents/hooks.json` that refuse through their JSON answer, and the Git hooks that refuse the pushes to long-lived branches come later with the hook catalogue (REQ-T13-01, P3). |
+   | Permissions | The guards are hooks in `.agents/hooks.json` that refuse through their JSON answer, and the guard hook does not exist yet (see the warning above). |
    | Structured output | The orchestrator reads the JSON envelope and parses the answer text as the result. |
    | Tool limits | Each agent lists its tools, and the hand-back checks catch a change an agent was not allowed to make. |
    | Reasoning levels | The tier's model alone, with the provider's default reasoning. |
@@ -117,21 +122,47 @@ flowchart LR
 
    `ci_lacks()` adds one lack for CI: Antigravity CLI has no documented sign-in for CI, so no agent of this tool is
    started there, and the pipeline runs its checks without it.
-6. **Check the rule front matter.** [`rule/rule.py`](rule/check.py) holds `AntigravityRuleCheck`. It reads
+6. **Check the rule front matter.** [`rule/check.py`](rule/check.py) holds `AntigravityRuleCheck`. It reads
    each file of `.agents/rules/` and names, as a warning, any file whose front matter Antigravity CLI would drop
    silently: a front matter that is not closed, not valid YAML, not a mapping, or that holds a key the tool does not
-   read (REQ-T05-08, acceptance criterion 2).
+   read (REQ-T05-08, acceptance criterion 2). The adapter does not call it: no code of `src/` does yet, and only the
+   tests run it. `ACCEPTED_KEYS` is empty, so a front matter with any key is named.
 
-### The templates
+### Every template, file by file
 
-The [`templates/`](templates) folder holds the text of each file: `AGENTS.md`, `rule/hscaffold.md`, `rules.json`,
-`hooks.json`, `mcp-config.json`, the two agents, and the three skills. [`templates.yaml`](templates/templates.yaml) lists
-them, each with its ID, its version, its kind, its file name, whether it is repository only, and its scopes. The managed-file
-generation of [`../../../managed/`](../../../../engine/managed/README.md) writes the files from them.
+[`templates.yaml`](templates/templates.yaml) holds the 10 rows of `TEMPLATES`, with the ids `antigravity-<name>`. The
+engine fills each template with the values of `harness.yaml` (`{{ project.name }}` is the project's name). The global
+root is `~/.gemini/config`, and a path with no `.agents/` prefix is written straight under it.
+
+| Template (in `templates/`) | Kind | Project scope | Global scope | What it holds |
+| --- | --- | --- | --- | --- |
+| [`AGENTS.md`](templates/AGENTS.md) | Instructions | `AGENTS.md` | `~/.gemini/config/AGENTS.md` | Generic instructions for every Antigravity CLI session: read a file before changing it, keep changes small, never commit, merge, rebase, stash, reset or push, call `hscaffold` for what the harness manages, and where the rules (`.agents/rules/`) and agents (`.agents/agents/`) are |
+| [`rules/hscaffold.md`](templates/rules/hscaffold.md) | Rule | `.agents/rules/hscaffold.md`, repository only | Not written | A title with the project name, a note that Harness-Scaffold manages the repository, four rules (read before changing, never commit or push, call `hscaffold`, change the template and not the generated file) |
+| [`rules.json`](templates/rules.json) | Rule | `.agents/rules.json`, repository only | Not written | The index of the rules: `{"rules": ["rules/hscaffold.md"]}` |
+| [`agents/planner.md`](templates/agents/planner.md) | Agent | `.agents/agents/planner.md` | `~/.gemini/config/agents/planner.md` | Model `gemini-2.5-pro`, read and search tools. Reads the ticket and the files it touches and writes its plan as a task graph, changing no file |
+| [`agents/implementer.md`](templates/agents/implementer.md) | Agent | `.agents/agents/implementer.md` | `~/.gemini/config/agents/implementer.md` | Model `gemini-2.5-flash`, every tool. Does one task, changes only the files it lists, runs its check until it passes, never commits or pushes |
+| [`skills/hscaffold/SKILL.md`](templates/skills/hscaffold/SKILL.md) | Skill | `.agents/skills/hscaffold/SKILL.md` | `~/.gemini/config/skills/hscaffold/SKILL.md` | Run `hscaffold --help`, call the command the work needs, report its output as it is |
+| [`skills/ticket-plan/SKILL.md`](templates/skills/ticket-plan/SKILL.md) | Skill | `.agents/skills/ticket-plan/SKILL.md` | `~/.gemini/config/skills/ticket-plan/SKILL.md` | In place of a plan command: find the `hscaffold` command that plans a ticket, call it, report the plan, stop for approval |
+| [`skills/ticket-run/SKILL.md`](templates/skills/ticket-run/SKILL.md) | Skill | `.agents/skills/ticket-run/SKILL.md` | `~/.gemini/config/skills/ticket-run/SKILL.md` | In place of a run command: find the command that runs a ticket, call it for the approved ticket, report its result, stop for the code review |
+| [`hooks.json`](templates/hooks.json) | Hook | `.agents/hooks.json`, repository only | Not written | `BeforeTool` on every tool runs `hscaffold hook guard`; `AfterTool` on `write_file\|replace` runs `hscaffold hook format-edited` |
+| [`mcp-config.json`](templates/mcp-config.json) | Skeleton | `.agents/mcp_config.json`, repository only | Not written | `{"mcpServers": {}}`: no MCP server yet. The template is named with a hyphen and the file with an underscore |
+
+### Classes and methods
+
+| Class | File | Role |
+| --- | --- | --- |
+| `AntigravityAdapter` | [`antigravity.py`](antigravity.py) | The adapter. Subclasses `AiToolAdapter[AntigravityOutputReader]`. Capabilities: instructions, agents, skills, hooks, headless mode and tiers. It has no catalogue, so `TIER_MODELS` holds the models. It sets the four `LACKS` and the one `CI_LACKS`, and reads its version with a limit of 10 seconds. It declares `USER_SETTINGS_PATH` (`~/.gemini/antigravity-cli/settings.json`) only to say it is never a target |
+| `AntigravityOutputReader` | [`output/output.py`](output/output.py) | A `JsonEnvelopeReader` that only names its tool |
+| `AntigravityRuleCheck` | [`rule/check.py`](rule/check.py) | `unread_rules(root)` lists, sorted and as POSIX paths, the `*.md` files below `<root>/.agents/rules` whose front matter would be dropped, and logs each as a warning. A file with no front matter, or an empty one, is fine. A file that cannot be read is listed too |
+
+The adapter has no `rule_layout()`: the base class returns `None`, since the rules are a template file and an index, not
+a block placed in an existing file. The actions an agent never takes, in `FORBIDDEN_ACTIONS`, are `git commit`,
+`git merge`, `git rebase`, `git stash`, `git reset` and `git push`. The tool names `TOOL_NAMES` maps to are the same as
+Gemini CLI's, but the headless command passes none of them.
 
 ### Registration and contract
 
-T1.11 registers the adapter in [`pyproject.toml`](../../../../../../pyproject.toml) under the `hscaffold.ai_tools` entry
+The adapter is registered in [`pyproject.toml`](../../../../../../pyproject.toml) under the `hscaffold.ai_tools` entry
 point as `antigravity`. The contract suite of I-T05-01 then runs against it, with a stand-in `agy` executable, a
 temporary project and a temporary home folder.
 
@@ -155,8 +186,10 @@ src/hscaffold/extension/adapter/ai/antigravity/
 ├── __init__.py           # Package marker, no code
 ├── antigravity.py        # AntigravityAdapter: scopes, files, headless command, lacks
 ├── output/               # The reader of the JSON envelope of agy -p
+│   ├── __init__.py       # Package marker, no code
 │   └── output.py         # AntigravityOutputReader: the output into an AgentOutput
 ├── rule/                 # The front matter check of the rule files
+│   ├── __init__.py       # Package marker, no code
 │   └── check.py          # AntigravityRuleCheck: names the rules that lose their front matter
 └── templates/            # The text of each file the adapter writes
     ├── AGENTS.md         # The instructions file
@@ -164,10 +197,15 @@ src/hscaffold/extension/adapter/ai/antigravity/
     ├── mcp-config.json   # The MCP configuration, repository only
     ├── rules.json        # The rules index, repository only
     ├── templates.yaml    # The index of the templates: ID, version, kind, file, scopes
-    ├── agents/           # planner.md and implementer.md
+    ├── agents/
+    │   ├── implementer.md  # gemini-2.5-flash, every tool
+    │   └── planner.md      # gemini-2.5-pro, read and search tools
     ├── rules/
     │   └── hscaffold.md  # The rule of the harness, repository only
-    └── skills/           # hscaffold, ticket-plan and ticket-run, each a SKILL.md
+    └── skills/
+        ├── hscaffold/SKILL.md   # How to call the hscaffold command line
+        ├── ticket-plan/SKILL.md # Plan a ticket, in place of a command
+        └── ticket-run/SKILL.md  # Run a ticket, in place of a command
 ```
 
 ## 📖 Related documentation

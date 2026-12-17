@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Typer" src="https://img.shields.io/badge/cli-Typer-009688">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -28,7 +28,7 @@
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
 > [`credential/`](credential/credential.py). Its command name and its actions are Proposed, and may change before
 > the roadmap settles them. The sub-command `hook`, built by T3.03, runs one hook of the catalogue for an AI coding
-> tool, with the tool's event on the standard input, in [`hook/`](rule/hook.py). The sub-group `ticket`, built by
+> tool, with the tool's event on the standard input, in [`rule/hook.py`](rule/hook.py). The sub-group `ticket`, built by
 > T5.06, opens a ticket of the roadmap with `ticket open`, writes its plan with `ticket plan` and checks its approval
 > with `ticket run`, in [`ticket/`](ticket/ticket.py). The run of the approved plan comes with T5.07. The sub-commands
 > `adopt`, `board`, `release` and `qa` come in later phases of the roadmap, with the rest of
@@ -53,10 +53,13 @@ runs it from a terminal; the engine's modules do the work behind it. The folder 
 [README](../README.md).
 
 It imports the terminal kit's [`ErrorReport`](../core/terminal/error/report.py),
-[`LogSetup`](../core/terminal/log/setup.py), [`SecretMask`](../core/terminal/log/mask.py) and
-[`PackageVersion`](../core/terminal/version/version.py), and the lifecycle modules of [`module/lifecycle/`](../module/lifecycle/README.md)
-that the three lifecycle commands call. Nothing imports it except the console script declared in
-[`pyproject.toml`](../../../pyproject.toml).
+[`LogSetup`](../core/terminal/log/setup.py), [`SecretMask`](../core/terminal/log/mask.py),
+[`ModeProbe`](../core/terminal/output/mode/mode.py) and [`PackageVersion`](../core/terminal/version/version.py), the
+[`CredentialStore`](../core/credential/store.py), the `ExitCode` of [`core/exception/`](../core/exception/README.md),
+the enums and `ScopeRoots` of the models, the `AdapterLookup` of `extension/`, and the flows of `module/`: lifecycle,
+setup, rule, spec and ticket. Nothing imports it except the console script declared in
+[`pyproject.toml`](../../../pyproject.toml) and the entry script of the frozen build in
+[`packaging/`](../../../packaging/README.md).
 
 | Delivers | Specification |
 | --- | --- |
@@ -64,7 +67,7 @@ that the three lifecycle commands call. Nothing imports it except the console sc
 | The command line: stdout and exit codes are the contract | [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md) |
 | Logs on stderr, a stable stdout for scripts | [REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) |
 | Errors that say what to do, with their exit code | [REQ-T09-06](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md) |
-| Non-interactive mode asks nothing, and exits with code `1` when it needs an answer | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
+| Non-interactive mode asks nothing: a text or choice prompt stops with code `2`, and an upgrade or an uninstall that needs a confirmation writes nothing and exits with `1` | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
 | Every command can run again and does nothing twice | [REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
 | Upgrade the managed files, after a preview of their changes | [UC-F3-01](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) |
 | Write a rule with its page and its index entry | [UC-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md) |
@@ -126,22 +129,43 @@ flowchart LR
     main --> guard[ErrorReport.guard]
     guard --> app[HscaffoldCommand.application]
     app --> root[Root callback, --version]
+    app --> upgrade[UpgradeCommand.upgrade]
+    upgrade --> upgrademod[Upgrade in module/lifecycle/upgrade]
+    app --> uninstall[UninstallCommand.uninstall]
+    uninstall --> uninstallmod[Uninstall in module/lifecycle/uninstall]
+    app --> doctor[DoctorCommand.doctor]
+    doctor --> doctormod[Doctor in module/lifecycle/doctor]
+    app --> initcmd[InitCommand.init]
+    initcmd --> launch[InitFlow.launch in module/setup/init]
+    launch --> resume[SetupResume.resume]
+    launch -->|no --config| wizard[InitFlow.init: wizard, summary, generation]
+    launch -->|--config FILE| replay[SetupReplay.replay in module/setup/init/replay]
+    app --> interview[InterviewCommand.interview]
+    interview --> dispatch[Interview.dispatch in module/setup/interview]
+    dispatch --> interviewmod[Start, resume, review or revisit]
+    dispatch --> interviewreport[InterviewReport, no terminal needed]
+    dispatch --> conflict[SEInterviewOptionsConflict, exit 2]
     app --> rule[RuleCommand.new, enforce, check]
     rule --> rulenew[RuleIndexFile.create in module/rule/index]
-    rule --> ruleenforce[RuleEnforcement.enforce]
+    rule --> ruleenforce[RuleEnforcement.enforce in module/rule/enforcer/registry]
     rule --> rulecheck[RuleCheck.check in module/rule/check]
+    app --> credentials[CredentialsCommand.register, credentials group]
+    credentials --> credset[set_credential]
+    credentials --> credshow[show_credential]
+    credentials --> credremove[remove_credential]
+    credset --> credstore[CredentialStore in core/credential]
+    credshow --> credstore
+    credremove --> credstore
+    app --> hook[HookCommand.hook]
+    hook --> hookflow[HookFlow.answer in module/rule/hook/flow]
+    hookflow --> hookdecision[Allow, refuse or report]
     app --> spec[SpecCommand.register, spec group]
     spec --> specinit[SpecCommand.init]
     specinit --> specfolder[SpecFolder.init in module/spec/folder]
+    spec --> specnew[SpecCommand.new]
+    specnew --> specpage[SpecPageCreation.new in module/spec/page]
     spec --> speccheck[SpecCommand.check]
     speccheck --> specchk[SpecCheck.check in module/spec/check]
-    app --> credentials[CredentialsCommand.register, credentials group]
-    credentials --> credset[CredentialsCommand.set_credential]
-    credentials --> credshow[CredentialsCommand.show_credential]
-    credentials --> credremove[CredentialsCommand.remove_credential]
-    credset --> credstore[CredentialStore in src/hscaffold/core/credential]
-    credshow --> credstore
-    credremove --> credstore
     app --> ticket[TicketCommand.register, ticket group]
     ticket --> ticketopen[TicketCommand.open_ticket]
     ticketopen --> opening[TicketOpening.open_ticket in module/ticket/opening]
@@ -149,200 +173,267 @@ flowchart LR
     ticketplan --> planning[TicketPlanning.plan in module/ticket/plan]
     ticket --> ticketrun[TicketCommand.run_ticket]
     ticketrun --> gate[PlanApprovalGate.answer in module/ticket/plan/approval]
-    app --> hook[HookCommand.hook]
-    hook --> hookflow[HookFlow.answer in module/rule/hook/flow]
-    hookflow --> hookdecision[Allow, refuse or report]
-    hookdecision -->|exit 0 or 2| exit
-    app --> upgrade[UpgradeCommand.upgrade]
-    app --> uninstall[UninstallCommand.uninstall]
-    app --> doctor[DoctorCommand.doctor]
-    app --> initcmd[InitCommand.init]
-    initcmd --> launch[InitFlow.launch in module/setup/init]
-    launch -->|no --config| wizard[SetupWizard.init in module/setup/wizard]
-    launch -->|--config FILE| replay[SetupReplay.replay in module/setup/init/replay]
-    app --> interview[InterviewCommand.interview]
-    interview --> dispatch[Interview.dispatch]
-    dispatch --> interviewmod[module/setup/interview]
-    dispatch --> report[InterviewReport.report, no terminal]
-    dispatch --> conflict[SEInterviewOptionsConflict, exit 2]
-    upgrade --> upgrademod[module/lifecycle/upgrade]
-    uninstall --> uninstallmod[module/lifecycle/uninstall]
-    doctor --> doctormod[module/lifecycle/doctor]
-    guard -->|SE exception| report[stderr message, exit 1 or 2]
+    upgrademod --> leave[LifecycleCommand._leave, ctx.exit with the code]
+    uninstallmod --> leave
+    doctormod --> leave
+    launch --> leave
+    interviewmod --> leave
+    rulecheck --> leave
+    hookdecision --> leave
+    specchk --> leave
+    gate --> leave
+    guard -->|SE exception| errout[ErrorReport.write: stderr message, exit 1 or 2]
     main --> exit[sys.exit with the code]
 ```
+
+The steps below follow the order in which a run goes: the entry, the application, the guard, the root callback, then
+each command in the order `HscaffoldCommand.application()` registers it.
 
 1. **The console script.** `pyproject.toml` declares `hscaffold` as
    `hscaffold.command.hscaffold:HscaffoldCommand.main`, a static method, because nothing sits at module level
    and no method is a class method ([D37](../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md), [`pyproject.toml`](../../../pyproject.toml)).
-2. **The static method.** `HscaffoldCommand.main` builds one `HscaffoldCommand` and one `SecretMask`, configures logging
-   with `LogSetup`, which sends logs to stderr at `HSCAFFOLD_LOG_LEVEL` (`WARNING` by default), then runs the Typer
-   application through `ErrorReport.guard` and exits with its code, in [`hscaffold.py`](hscaffold.py).
-   The class holds no logic of its own: it only calls these modules.
-3. **The application.** `HscaffoldCommand.application()` builds the Typer application and registers its root callback,
-   `_root`, and three sub-commands, in [`hscaffold.py`](hscaffold.py). Each one adds itself with
-   `LifecycleCommand.register(app)`, under its `NAME` and its `HELP`:
-   - `UpgradeCommand`, as `upgrade`;
-   - `UninstallCommand`, as `uninstall`;
-   - `DoctorCommand`, as `doctor`;
-   - `InitCommand`, as `init`, in [`init/`](setup/init.py), a sub-folder of its own because this folder reached its five files;
-   - `InterviewCommand`, as `interview`.
+   The frozen build of [`packaging/`](../../../packaging/README.md) calls the same method.
+2. **The static method.** `HscaffoldCommand.main` builds one `SecretMask`, configures logging with `LogSetup`, which
+   sends logs to stderr at `HSCAFFOLD_LOG_LEVEL` (`WARNING` by default), builds one `HscaffoldCommand`, then runs the
+   Typer application through `ErrorReport.guard` and exits with its code, in [`hscaffold.py`](hscaffold.py).
+   The class holds no logic of its own: it only calls these modules. Its constructor takes a `PackageVersion`, a
+   `ModeProbe` and a logger, so that a test can pass its own.
+3. **The application.** `HscaffoldCommand.application()` builds the Typer application, with no completion
+   and the help shown when no argument is given, and registers its root callback, `_root`, then ten commands, in
+   [`hscaffold.py`](hscaffold.py). Each one adds itself with its `register(app)`, under its `NAME` and its `HELP`:
+   - `UpgradeCommand`, as `upgrade`, in [`lifecycle/upgrade.py`](lifecycle/upgrade.py);
+   - `UninstallCommand`, as `uninstall`, in [`lifecycle/uninstall.py`](lifecycle/uninstall.py);
+   - `DoctorCommand`, as `doctor`, in [`lifecycle/doctor.py`](lifecycle/doctor.py);
+   - `InitCommand`, as `init`, in [`setup/init.py`](setup/init.py);
+   - `InterviewCommand`, as `interview`, in [`setup/interview.py`](setup/interview.py);
+   - `RuleCommand`, as the group `rule`, in [`rule/rule.py`](rule/rule.py);
+   - `CredentialsCommand`, as the group `credentials`, in [`credential/credential.py`](credential/credential.py);
+   - `HookCommand`, as `hook`, in [`rule/hook.py`](rule/hook.py);
+   - `SpecCommand`, as the group `spec`, in [`spec/spec.py`](spec/spec.py);
+   - `TicketCommand`, as the group `ticket`, in [`ticket/ticket.py`](ticket/ticket.py).
 
    With no argument, Typer prints the help, in plain text when `ModeProbe.help_markup()` finds plain mode (no terminal,
-   `NO_COLOR`, `TERM=dumb`).
-4. **The guard.** `ErrorReport.guard` runs the application and returns `0` when it returns. An `SE` exception is
-   written to stderr by `ErrorReport.write`, which returns its exit code: `1` for a failed run or check, `2` for a
-   usage or configuration error ([`error_report.py`](../core/terminal/error/report.py)).
+   `NO_COLOR`, `TERM=dumb`). Each group does the same.
+4. **The guard.** `ErrorReport.guard` calls the application with the program name and returns `0` when it returns. An
+   `SE` exception is written to stderr by `ErrorReport.write`, which returns its exit code: `1` for a failed run or
+   check, `2` for a usage or configuration error ([`report.py`](../core/terminal/error/report.py)). What really happens was run, with `HscaffoldCommand.main()` in a child
+   process: a passing command (`--version`) and a usage error from Click (`hook nosuch`) end in a `SystemExit` that
+   Typer raises inside the application, with code `0` and `2`, so `guard` never returns for them. An `SE` exception
+   (`ticket run T0.01` with no `harness.yaml`, `credentials show github` with no token) is caught by `guard`, and
+   `main`'s own `sys.exit` raises `SystemExit` with the `ExitCode` (`2` and `1`).
 5. **The root callback.** `_root` declares the `--version` option, eager so that it is handled first, and hands its
    value to `PackageVersion.show`, in [`hscaffold.py`](hscaffold.py). `PackageVersion.show` writes
    `hscaffold <version>` to standard output and ends the command, in [`version.py`](../core/terminal/version/version.py).
-6. **The version.** `PackageVersion.read` returns the version of the installed `harness-scaffold` distribution from
-   its metadata, in the same class. It is no command, so it sits in the terminal kit.
-7. **The lifecycle commands.** The three command classes subclass `LifecycleCommand`, in
-   [`lifecycle.py`](lifecycle/lifecycle.py). Each one has one public method, which takes its Typer options and is given to Typer
-   by `callback()`. It calls its module with the `ScopeRoots` of the project folder and the home folder (`_roots()`),
-   then `_leave()` logs the code the module returns at `INFO` and ends the command with `ctx.exit` and that code
-   ([`upgrade.py`](lifecycle/upgrade.py), [`uninstall.py`](lifecycle/uninstall.py), [`doctor.py`](lifecycle/doctor.py)).
-   - **`upgrade`** takes `--scope`, `--dry-run` and `--yes`, and calls `Upgrade` in
-     [`module/lifecycle/upgrade/`](../module/lifecycle/upgrade/upgrade.py). Without `--scope` it upgrades the scopes that `harness.yaml` lists.
-   - **`uninstall`** takes `--scope`, `--dry-run`, `--yes` and `--purge-overrides`, and calls `Uninstall` in
-     [`module/lifecycle/uninstall/`](../module/lifecycle/uninstall/uninstall.py). The scope is required by the
-     module, so the command passes it on as given.
-   - **`doctor`** takes `--scope` and `--drift-only`, and calls `Doctor` in
-     [`module/lifecycle/doctor/`](../module/lifecycle/doctor/doctor.py). Without `--scope` it diagnoses both scopes (each one that has a manifest).
-     `Doctor.doctor()` is a coroutine, as it reads the version of each AI coding tool through an `AsyncRunnable`, so
-     the command runs it once with `asyncio.run`.
-8. **The exit codes.** Each lifecycle command exits with the code of its module, which is the same contract for the three:
-   - `0`: the command is done, or the installation is healthy;
-   - `1`: a file was skipped, or a problem was found;
-   - `2`: a usage or configuration error.
+   `PackageVersion.read` returns the version of the installed `harness-scaffold` distribution from its metadata. It is
+   no command, so it sits in the terminal kit.
+6. **How a sub-command runs.** Every command class but `CredentialsCommand` subclasses `LifecycleCommand`, in
+   [`lifecycle.py`](lifecycle/lifecycle.py). The base holds three methods:
+   - `register(app)` adds the command to the application, under its `NAME` and `HELP`, with the method `callback()`
+     returns (a group overrides `register` and adds a Typer group instead);
+   - `_roots()` gives the `ScopeRoots` of the current folder, for the project, and of the home folder, for the global
+     scope;
+   - `_leave(ctx, code)` logs the exit code at `INFO` and ends the command with `ctx.exit` and that code.
 
-   A non-interactive run that needs an answer exits with `1` (UC-F3-01 A4, UC-F3-06 A4), and follows [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
-13. **The spec group.** [`SpecCommand`](spec/spec.py) subclasses `LifecycleCommand` and holds no logic. Its method
-   `register` builds a Typer group named `spec` with its help, registers its methods `init`, `new` and `check` in it, and
-   adds the group to the application. Its sub-command `new`
-   takes the argument `<kind>` and the options `--owner`, `--title`, `--batch` and `--folder`. Its method `new` calls
-   `SpecPageCreation` in [`module/spec/page/`](../module/spec/page/creation.py) and prints each created page as
-   `<ID> <path>`, and `_leave()` ends the command with the code it returns. Its sub-command `init`
-   takes the option `--folder PATH` (`docs/specs` when omitted) and the option `--yes`, which writes without asking.
-   Its method `init` calls `SpecFolder` in [`module/spec/folder/`](../module/spec/folder/folder.py) with the
-   project roots, the version, the folder and the `--yes` flag, then `_leave()` ends the command with the code it returns.
-   The command holds no logic: `SpecFolder` decides what is written, and the templates and the refusals are in the module
-   ([UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)).
-   Its exit codes are:
-   - `0`: the folder is created, or there is nothing to do;
-   - `1`: a module that is off, a foreign file, a template error, a drifted file left unwritten, or a failed write;
-   - `2`: a missing or invalid `harness.yaml`, an invalid folder, or a usage error.
-14. **The check command.** The sub-command `check` is registered by `SpecCommand.register` beside `init` and
-   `new`, and takes the option `--folder` (`docs/specs` when omitted). Its method `check` calls `SpecCheck` in
-   [`module/spec/check/`](../module/spec/check/check.py) with the project roots and the folder, then `_leave()` ends the
-   command with the code it returns. It prints nothing for a clean folder, and one line per breach otherwise, as the module
-   reports them ([UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
-   [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)). Its exit
-   codes are:
-   - `0`: no breach;
-   - `1`: one breach or more, or a module that is off;
-   - `2`: no usable `harness.yaml`, a folder that is missing or invalid, or an unreadable page.
-9. **The init command.** [`InitCommand`](setup/init.py) subclasses `LifecycleCommand`, takes one optional argument,
-   `FOLDER` (the current folder when omitted), and the option `--config FILE`. Its method `init` builds `InitFlow` in
-   [`module/setup/init/`](../module/setup/init/init.py) with the folder, the file and the version, and
-   runs its coroutine `launch()` once with `asyncio.run`, then `_leave()` ends the command with the code the launch
-   returns. `InitFlow.launch()` runs in this order:
-   - first, [`SetupResume`](../module/setup/init/resume/resume.py) resumes a setup that an earlier run left
-     in `.hscaffold/setup.json`, before any question. A refused resume (a missing or changed `harness.yaml`) exits `1`,
-     a resume the person declines changes nothing and exits `0`, and a resumed setup ends with the done screen;
-   - then, without `--config`, `InitFlow.init()` runs the interactive setup. The
-     wizard ([`SetupWizard`](../module/setup/wizard/wizard.py)) asks the steps and keeps the answers in memory. The
-     configuration is built from them by `SetupWizard.build_config`, and
-     [`SummaryFlow`](../module/setup/init/summary/summary.py) sums it up, shows it and asks for the confirmation. Each edit runs the chosen step and shows the summary again, until the person answers yes
-     or no. On yes, `harness.yaml` is saved and [`SetupGeneration`](../module/setup/generation/generation.py) generates
-     the files, one step at a time, then shows the done screen. Nothing is written before the summary is confirmed
-     ([BR-F1-01](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md));
-   - or, with `--config`, [`SetupReplay`](../module/setup/init/replay/replay.py) runs, which asks no question
-     ([BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)),
-     with or without a terminal.
+   Each class has one public method per command, whose Typer options are its parameters. It calls its module and hands
+   the code the module returns to `_leave`.
+7. **`upgrade`.** [`UpgradeCommand.upgrade`](lifecycle/upgrade.py) takes `--scope` (`project` or `global`, both when
+   omitted), `--dry-run` and `--yes`, and calls `Upgrade.upgrade()` in
+   [`module/lifecycle/upgrade/`](../module/lifecycle/upgrade/upgrade.py) with the roots, the installed version, the scope,
+   the two flags and the adapter lookup. It prints the changes of every managed file first, and writes only after the
+   person agrees, unless `--yes` is given. `--dry-run` writes nothing.
+8. **`uninstall`.** [`UninstallCommand.uninstall`](lifecycle/uninstall.py) takes `--scope`, `--dry-run`, `--yes` and
+   `--purge-overrides` (the overrides folder goes too), and calls `Uninstall.uninstall()` in
+   [`module/lifecycle/uninstall/`](../module/lifecycle/uninstall/uninstall.py). The command passes the scope on as given,
+   `None` included, and the module refuses it with `SELifecycleScopeMissing`. Unlike its two siblings it takes no lookup
+   and no version, and it reads no `harness.yaml`.
+9. **`doctor`.** [`DoctorCommand.doctor`](lifecycle/doctor.py) takes `--scope` (both scopes when omitted) and
+   `--drift-only` (report only the managed files that drifted), and calls `Doctor` in
+   [`module/lifecycle/doctor/`](../module/lifecycle/doctor/doctor.py). `Doctor.doctor()` is a coroutine, so the command
+   runs it once with `asyncio.run`. `UpgradeCommand`, `DoctorCommand` and `InterviewCommand` take an `AdapterLookup` in
+   their constructor, so that a test can pass its own, and hand it to their module.
 
-   The command holds no logic: the terminal check, the folder check, the steps and the Ctrl+C handling are all in the
-   modules. Its exit codes are:
-   - `0`: the setup is done, a resume the person declined, a healthy replay, a folder already set up from the file, or
-     a person who answers no at the summary (nothing is written);
-   - `1`: a folder that holds a project, a refused resume, a failed step, or a generation with problems (the files are kept);
-   - `2`: a refused file (missing, not YAML, an unknown key or an invalid value), or, for the wizard, no terminal to ask on
-     or an invalid interview answer;
-   - `130`: the person pressed Ctrl+C. Before the summary is confirmed nothing was written; during the generation the
-     finished steps are kept, and the next run resumes them.
-10. **The interview.** [`InterviewCommand`](setup/interview.py) subclasses `LifecycleCommand` and takes five
-   options: `--tool`, which names one AI coding tool of `harness.yaml` (every configured one when it is omitted), and
-   four modes, `--report`, `--resume`, `--review` and `--topic <id>`. Its method `interview` builds `Interview` in
-   [`module/setup/interview/`](../module/setup/interview/interview.py) with the `ScopeRoots` of the project, the
-   version and the tool, calls its `dispatch` with the four mode values, then `_leave()` ends the command with the code
-   it returns. The command holds no logic: `dispatch` picks the mode, and each mode is a module of its own
-   ([`interview.py`](../module/setup/interview/interview.py)):
-   - **no mode** starts the interview (UC-F11-01), and needs a terminal;
-   - **`--report`** prints the coverage report of [S-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)
-     and needs no terminal: it changes nothing, and exits `0` when the record is confirmed or can be confirmed, `1`
-     when it cannot be confirmed yet;
-   - **`--resume`** resumes an interrupted interview ([UC-F11-04](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)), and needs a terminal;
-   - **`--review`** reviews and confirms the record ([UC-F11-05](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)), and needs a terminal;
-   - **`--topic <id>`** revisits one topic after a change ([UC-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)), and needs a terminal.
+   The exit codes, read from the modules:
+   - `upgrade`: `0` when every scope is up to date, was written, was declined or was a dry run; `1` when a drifted file
+     was skipped, when `--yes` kept the team's text at an overlap, when there is no terminal to ask on and no `--yes`
+     (nothing is written), or on a failed backup, an unreadable manifest or an unwritable file; `2` when `harness.yaml`
+     is missing or invalid (`SELifecycleConfigRefused`). With several scopes the highest code wins;
+   - `uninstall`: `0` when everything was removed, nothing is installed, the run was a dry run or the person declined;
+     `1` when a file was kept, when there is no terminal and no `--yes`, or for a path outside the scope or an unreadable
+     manifest; `2` when no `--scope` is given;
+   - `doctor`: `0` when no check failed, `1` when one failed (an unreadable manifest, drift, a tool problem), `2`
+     when `harness.yaml` is present but unusable, or when nothing is installed in the scope asked for (checked by a run:
+     `doctor --scope project` in an empty folder prints the report and exits `2`).
 
-   The options cannot be combined: two or more at once raise `SEInterviewOptionsConflict` before anything is read or
-   written, and exit with `2`. Without a terminal, a mode that needs one raises `SETerminalNonInteractiveError`, which
-   `ErrorReport` turns into its usage exit code, `2`.
-11. **The rule group.** [`RuleCommand`](rule/rule.py) subclasses `LifecycleCommand` and registers a Typer group named
-   `rule`, with three sub-commands, each given one method of the class:
-   - `new TITLE`, with `--statement`, `--why`, `--check` and `--non-interactive`, calls `RuleIndexFile.create` of
-     [`module/rule/index/`](../module/rule/index/index.py) (UC-F7-01);
-   - `enforce ID`, with `--kind`, `--path`, `--what` and `--remove`, calls `RuleEnforcement` of
-     [`module/rule/registry/`](../module/rule/enforcer/registry/registry.py) (UC-F7-02);
-   - `check`, with `--only ID`, calls `RuleCheck` of [`module/rule/check/`](../module/rule/check/check.py),
-     which prints the report of [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md).
-     `RuleCheck.check` is a coroutine, as it proves each rule on its examples through the async enforcer runs, so the
-     command runs it once with `asyncio.run`, as `doctor` and `init` do.
+   A confirmation with nobody to answer gives `ConfirmAnswer.UNATTENDED`, which is the `1` above (UC-F3-01 A4, UC-F3-06
+   A4). A text or choice prompt instead raises `SETerminalNonInteractiveError`, exit `2`
+   ([REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
+10. **`init`.** [`InitCommand`](setup/init.py) takes one optional argument, `FOLDER` (the current folder when omitted),
+    and the option `--config FILE`. Its method `init` builds `InitFlow` in
+    [`module/setup/init/`](../module/setup/init/init.py) with the folder, the file and the version, and runs its
+    coroutine `launch()` once with `asyncio.run`, then `_leave()` ends the command with the code the launch returns.
+    `InitFlow.launch()` first makes Ctrl+C raise `KeyboardInterrupt` again, then runs in this order:
+    - first, [`SetupResume`](../module/setup/init/resume/resume.py) resumes a setup that an earlier run left
+      in `.hscaffold/setup.json`, before any question. A refused resume (a missing or changed `harness.yaml`) exits `1`,
+      a resume the person declines changes nothing and exits `0`, and a resumed setup ends with the done screen. A folder
+      with a manifest and no state to resume raises `SESetupResumeFinished` (`1`);
+    - then, without `--config`, `InitFlow.init()` runs the interactive setup. The
+      wizard ([`SetupWizard`](../module/setup/wizard/wizard.py)) asks the steps and keeps the answers in memory. The
+      configuration is built from them by `SetupWizard.build_config`, and
+      [`SummaryFlow`](../module/setup/init/summary/summary.py) sums it up (`summarise`), shows it and asks for the
+      confirmation (`confirm`). Each edit runs the chosen step and shows the summary again, until the person answers yes
+      or no. On yes, `harness.yaml` is saved and [`SetupGeneration`](../module/setup/generation/generation.py)
+      generates the files, one step at a time, then shows the done screen. The project folder is created before the
+      summary, and removed again, with the parents it made, unless the answer is yes. Nothing is written before the
+      summary is confirmed
+      ([BR-F1-01](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md));
+    - or, with `--config`, [`SetupReplay`](../module/setup/init/replay/replay.py) runs, which asks no question
+      ([BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)),
+      with or without a terminal.
 
-   Each method passes the project root (`_roots().project`) to its module and ends with `_leave()`, which logs the
-   returned code at `INFO` and exits with it. The exit codes are `0` for a rule written, an enforcer named or a passing
-   check, `1` for a failing check, and `2` for a usage or configuration error, such as a missing `--statement` with
-   `--non-interactive` or the rules module switched off. The group holds no logic: the verdicts of
-   [BR-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)
-   live in `RuleCheck`, and the gap check of UC-F7-05 is not a sub-command yet.
-12. **The lookup.** `UpgradeCommand` and `DoctorCommand` take an `AdapterLookup` in their constructor, so that a test can pass
-   its own, and the module builds the default one when none is given. `HscaffoldCommand` takes the version reader, a
-   probe and a logger, and `UninstallCommand` takes no lookup.
-14. **The credentials group.** [`CredentialsCommand`](credential/credential.py) holds no logic. Its `register` method
-   builds a Typer group named `credentials`, with three sub-commands, and adds it to the application that
-   `HscaffoldCommand.application()` builds. Each sub-command calls one method of `CredentialStore`, in
-   [`credential/`](../core/credential/store.py), which reads the environment first and then the keyring, and never logs a
-   token ([REQ-T08-01](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md),
-   [REQ-T08-02](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
-   - `set NAME` asks for the token with a hidden Typer prompt, so that it is never an option or an argument and is never
-     echoed;
-   - `show NAME` prints the token masked, with its source and the name of its variable;
-   - `remove NAME` removes the token from the keyring, and does nothing on a second run
-     ([REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
+    The command holds no logic: the terminal check, the folder check, the steps and the Ctrl+C handling are all in the
+    modules. Its exit codes are:
+    - `0`: the setup is done, a resume the person declined, a healthy replay, a folder already set up from the file, or
+      a person who answers no at the summary (nothing is written). With `--config`, a folder already set up from the
+      file prints that and exits `0`;
+    - `1`: a folder that holds a project (and, for the wizard, one that is already set up), a refused resume, a failed
+      step, or a generation with problems (the files are kept);
+    - `2`: a refused file (missing, not YAML, an unknown key or an invalid value), a `--config` that is not the folder's
+      own `harness.yaml`, an unknown language, AI tool or toolchain, or, for the wizard, no terminal to ask on or an
+      invalid interview answer;
+    - `130`: the person pressed Ctrl+C. Before the summary is confirmed nothing was written; during the generation the
+      finished steps are kept, and the next run resumes them.
+11. **`interview`.** [`InterviewCommand`](setup/interview.py) takes five options: `--tool`, which names one AI coding
+    tool (an `AiToolId`, and every configured one of `harness.yaml` when it is omitted), and four modes, `--report`,
+    `--resume`, `--review` and `--topic <id>`. Its method `interview` builds `Interview` in
+    [`module/setup/interview/`](../module/setup/interview/interview.py) with the `ScopeRoots` of the project, the
+    version, the tool and the lookup, calls its `dispatch` with the four mode values, then `_leave()` ends the command
+    with the code it returns. The command holds no logic: `dispatch` picks the mode, and each mode is a module of its own:
+    - **no mode** starts the interview (UC-F11-01), and needs a terminal;
+    - **`--report`** prints the coverage report of [S-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)
+      and needs no terminal: it changes nothing, and exits `0` when the record is confirmed or can be confirmed, `1`
+      when it cannot be confirmed yet, or when the record is missing, conflicted or unparsable;
+    - **`--resume`** resumes an interrupted interview ([UC-F11-04](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)), needs a terminal, and exits `0` once it has shown the coverage and the next question;
+    - **`--review`** reviews and confirms the record ([UC-F11-05](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)), needs a terminal, and exits `0` when the record is confirmed, was already confirmed or stays in review by the person's choice, and `1` when it is not yet confirmable, when keys differ from `harness.yaml` or when no name is given;
+    - **`--topic <id>`** revisits one topic after a change ([UC-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)), needs a terminal, shows the topic and exits `0`, and `2` for a topic the record lacks.
 
-   The names are `github`, `gitlab`, `bitbucket` and `jira`. The exit codes are `0` on success, `1` for a missing
-   credential or an unusable keyring, and `2` for an unknown name or an empty token. The class follows
-   [REQ-T01-06](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md),
-   and its sub-folder `credential/` exists because `command/` already holds five Python files.
-15. **The ticket group.** [`TicketCommand`](ticket/ticket.py) subclasses `LifecycleCommand` and holds no logic. Its
-   `register` method builds a Typer group named `ticket`, with three sub-commands, and adds it to the application that
-   `HscaffoldCommand.application()` builds. Each sub-command calls one module, and `_leave()` ends the command with the
-   code the module returns:
-   - `open ID` calls `TicketOpening` in [`module/ticket/opening/`](../module/ticket/opening/opening.py), which writes the
-     `TICKET.md` of a ticket of the roadmap (UC-F5-01). Its coroutine `open_ticket` runs once with `asyncio.run`;
-   - `plan ID` calls `TicketPlanning` in [`module/ticket/plan/`](../module/ticket/plan/planning.py), which writes the
-     `PLAN.md` of the ticket as a task graph, awaiting approval (UC-F5-02). Its coroutine `plan` runs once with
-     `asyncio.run`;
-   - `run ID` calls `PlanApprovalGate` in [`module/ticket/plan/approval/`](../module/ticket/plan/approval/gate.py), which
-     answers whether the plan of the ticket is approved (UC-F5-03). Its method `answer` is synchronous, and the run of the
-     approved plan comes with T5.07.
+    The options cannot be combined: two or more at once raise `SEInterviewOptionsConflict` before anything is read or
+    written, and exit with `2`. Without a terminal, a mode that needs one raises `SETerminalNonInteractiveError`, which
+    `ErrorReport` turns into its usage exit code, `2`. A missing record is `SEInterviewRecordMissing`, exit `1`, and a
+    `--tool` that `harness.yaml` does not list is `SEInterviewToolMissing`, exit `2`.
+12. **`rule`.** [`RuleCommand`](rule/rule.py) registers a Typer group named `rule`, with three sub-commands, each given
+    one method of the class:
+    - `new TITLE`, with `--statement`, `--why`, `--check` and `--non-interactive`, calls `RuleIndexFile.create` of
+      [`module/rule/index/`](../module/rule/index/index.py) (UC-F7-01);
+    - `enforce ID`, with `--kind`, `--path`, `--what` and `--remove` (the path of the enforcer to remove), calls
+      `RuleEnforcement.enforce` of [`module/rule/enforcer/registry/`](../module/rule/enforcer/registry/registry.py)
+      (UC-F7-02);
+    - `check`, with `--only ID`, calls `RuleCheck` of [`module/rule/check/`](../module/rule/check/check.py),
+      which prints the report of [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md).
+      `RuleCheck.check` is a coroutine, so the command runs it once with `asyncio.run`, as `doctor` and `init` do.
 
-   The exit codes are:
-   - `0`: the file is written, or it is already there (`open` and `plan`);
-   - `1`: a failed check, or a plan that cannot run. `ticket run` always exits `1` until T5.07: its gate answers
-     whether the plan is approved, but nothing is built yet, so an approved plan also returns `1`;
-   - `2`: an unknown ticket or an invalid input.
+    Each method passes the project root (`_roots().project`) to its module and ends with `_leave()`. The exit codes are
+    `0` for a rule written, a rule that passes after `enforce`, or a passing check; `1` for a failing check, for an
+    `enforce` after which the rule still fails, for a rule page that already exists, or for a malformed index or an
+    unreadable rule, an enforcer path that does not exist, or an `enforce` on a registry that names a rule missing
+    from the index; and `2` for a usage or configuration error, such as a
+    missing `--statement` with `--non-interactive`, a statement that is too long, the rules module switched off, a
+    `harness.yaml` that cannot be used, an unreadable registry, an unknown rule or an unknown enforcer kind. The
+    group holds no logic: the verdicts of
+    [BR-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)
+    live in `RuleCheck`, and the gap check of UC-F7-05 is not a sub-command yet.
+13. **`credentials`.** [`CredentialsCommand`](credential/credential.py) is the one command that is no
+    `LifecycleCommand`: it calls no `_leave`, since the store raises its errors and `ErrorReport` turns them into the
+    exit code. Its `register` method builds a Typer group named `credentials`, with three sub-commands, and adds it to
+    the application. Its constructor takes a `CredentialStore`, a default one when none is given. Each sub-command calls
+    one method of `CredentialStore`, in [`core/credential/`](../core/credential/store.py), which reads the environment
+    first and then the keyring, and never logs a token
+    ([REQ-T08-01](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md),
+    [REQ-T08-02](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
+    - `set NAME`, `CredentialsCommand.set_credential`, asks for the token with a hidden Typer prompt, so that it is never
+      an option or an argument and is never echoed;
+    - `show NAME`, `show_credential`, prints the token masked, with its source and the name of its variable;
+    - `remove NAME`, `remove_credential`, removes the token from the keyring, and does nothing on a second run
+      ([REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
+
+    `NAME` is a `CredentialName`: `bitbucket`, `github`, `gitlab`, `jira`, `linear`, `notion`, `shortcut`, `trello` or
+    `trello-key`. The exit codes are `0` on success, `1` for a missing credential or an unusable keyring, and `2` for an
+    empty token or one that cannot be sent in a request. An unknown name is refused by Typer's check of the enum, as a
+    usage error. The class follows
+    [REQ-T01-06](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md).
+14. **`hook`.** [`HookCommand.hook`](rule/hook.py) takes the optional argument `NAME` (a `HookName`: `check-touched` or
+    `format-edited`), `--list`, `--tool` (`claude` by default) and `--mode` (`local` by default, or `ci`), and calls
+    `HookFlow.answer` of [`module/rule/hook/flow.py`](../module/rule/hook/flow.py), whose code it hands to `_leave`.
+    The AI coding tool sends its event on the standard input, and the hook reads it there. `--list` prints each hook
+    with its module and exits `0`. An event the flow cannot read, or a project whose settings give the hook nothing to
+    do, exits `0`. The messages of a refusal or a report go to the standard error. The exit codes are `0` to allow the
+    action and `2` to send failures back to the agent, which the tool shows
+    ([I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)).
+    A name outside the catalogue is refused by Typer, and a missing name without `--list` raises `SEHookUnknownError`,
+    which exits `2` too.
+15. **`spec`.** [`SpecCommand`](spec/spec.py) registers a Typer group named `spec`, with three sub-commands, each given
+    one method of the class, and ends each with `_leave()`:
+    - `init`, with `--folder` (`docs/specs` when omitted) and `--yes`, calls `SpecFolder.init()` in
+      [`module/spec/folder/`](../module/spec/folder/folder.py) with the roots, the version, the folder and the flag, and
+      creates the specifications folder from the templates. It asks before it writes unless `--yes` is given or no
+      terminal is attached
+      ([UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)).
+      Its exit codes are `0` (the folder is created, or there is nothing to do), `1` (a module that is off, a foreign
+      file, a template error, a drifted file left unwritten, or a failed write) and `2` (a missing or invalid
+      `harness.yaml`, an invalid folder, or a usage error);
+    - `new`, with the argument `<kind>` and the options `--owner`, `--title`, `--batch` and `--folder`, calls
+      `SpecPageCreation.new` in [`module/spec/page/`](../module/spec/page/creation.py) and prints each created page as
+      `<ID> <path>`. A failed run writes no file and takes no ID. Its exit codes are `0`, `2` (an unknown kind, a
+      malformed owner or an owner with no folder, a missing title, a bad batch file or an invalid folder) and `1` (a
+      module that is off, a page that already exists, a failed write, an unparsable Contents or navigation, an
+      unreadable record or a lock timeout);
+    - `check`, with `--folder`, calls `SpecCheck.check()` in [`module/spec/check/`](../module/spec/check/check.py). It
+      prints nothing for a clean folder, and one line per breach otherwise, as the module reports them
+      ([UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
+      [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)).
+      Its exit codes are `0` (no breach), `1` (one breach or more, or a module that is off) and `2` (no usable
+      `harness.yaml`, a folder that is missing or invalid, or an unreadable page).
+
+    The group holds no logic: the modules decide what is written, and the templates and the refusals are in them.
+16. **`ticket`.** [`TicketCommand`](ticket/ticket.py) registers a Typer group named `ticket`, with three sub-commands
+    that each take the argument `ID`, such as `T1.01`. Each sub-command calls one module, and `_leave()` ends the
+    command with the code the module returns:
+    - `open ID`, `open_ticket`, calls `TicketOpening` in [`module/ticket/opening/`](../module/ticket/opening/opening.py),
+      which writes the `TICKET.md` of a ticket of the roadmap (UC-F5-01). Its coroutine `open_ticket` runs once with
+      `asyncio.run`;
+    - `plan ID`, `plan_ticket`, calls `TicketPlanning` in [`module/ticket/plan/`](../module/ticket/plan/planning.py),
+      which writes the `PLAN.md` of the ticket as a task graph, awaiting approval (UC-F5-02). Its coroutine `plan` runs
+      once with `asyncio.run`;
+    - `run ID`, `run_ticket`, calls `PlanApprovalGate.answer` in [`module/ticket/plan/approval/`](../module/ticket/plan/approval/gate.py),
+      which answers whether the plan of the ticket is approved (UC-F5-03). Its method `answer` is synchronous, and the
+      run of the approved plan comes with T5.07.
+
+    The exit codes are:
+    - `0`: the file is written, or it is already there (`open` and `plan`);
+    - `1`: a failed check, a ticket the roadmap does not specify, an unreadable roadmap, or a plan that is missing,
+      stale or not approved. An approved plan also gives `1` until T5.07, since nothing is built yet and
+      `PlanApprovalGate.answer` returns `FAILURE` after saying so;
+    - `2`: an unknown ticket, an invalid ID, a `harness.yaml` that cannot be used, the tickets module switched off, or a
+      missing tool (a run in an empty folder: `ticket run T0.01` exits `2`).
+
+### The classes of the folder
+
+| Class | File | Base | Public methods |
+| --- | --- | --- | --- |
+| `HscaffoldCommand` | [`hscaffold.py`](hscaffold.py) | None | `application()` builds the Typer application, `main()` is the console script (static) |
+| `LifecycleCommand` | [`lifecycle/lifecycle.py`](lifecycle/lifecycle.py) | `ABC` | `callback()` (abstract) gives the method Typer runs, `register(app)` adds it to the application |
+| `UpgradeCommand` | [`lifecycle/upgrade.py`](lifecycle/upgrade.py) | `LifecycleCommand` | `upgrade(ctx, scope, dry_run, assume_yes)` |
+| `UninstallCommand` | [`lifecycle/uninstall.py`](lifecycle/uninstall.py) | `LifecycleCommand` | `uninstall(ctx, scope, dry_run, assume_yes, purge_overrides)` |
+| `DoctorCommand` | [`lifecycle/doctor.py`](lifecycle/doctor.py) | `LifecycleCommand` | `doctor(ctx, scope, drift_only)` |
+| `InitCommand` | [`setup/init.py`](setup/init.py) | `LifecycleCommand` | `init(ctx, folder, config)` |
+| `InterviewCommand` | [`setup/interview.py`](setup/interview.py) | `LifecycleCommand` | `interview(ctx, tool, report, resume, review, topic)` |
+| `RuleCommand` | [`rule/rule.py`](rule/rule.py) | `LifecycleCommand` | `register(app)`, `new(...)`, `enforce(...)`, `check(ctx, only)` |
+| `HookCommand` | [`rule/hook.py`](rule/hook.py) | `LifecycleCommand` | `hook(ctx, name, show_list, tool, mode)` |
+| `CredentialsCommand` | [`credential/credential.py`](credential/credential.py) | None | `register(app)`, `set_credential(name)`, `show_credential(name)`, `remove_credential(name)` |
+| `SpecCommand` | [`spec/spec.py`](spec/spec.py) | `LifecycleCommand` | `register(app)`, `init(...)`, `new(...)`, `check(ctx, folder)` |
+| `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
+
+Every class keeps its help texts as `ClassVar` constants (`NAME`, `HELP` and one `*_HELP` per option), so that a test
+can read them, and takes its logger as its last constructor argument.
 
 ## 🕸️ Code graph
 
@@ -366,22 +457,24 @@ src/hscaffold/command/
 ├── .graphify/         # The code graph of this folder, drawn by readmes.py
 ├── README.md          # This page
 ├── __init__.py        # Makes the folder a package
-├── hscaffold.py       # HscaffoldCommand: the Typer application, its root callback, its sub-commands and the console-script entry
+├── hscaffold.py       # HscaffoldCommand: the Typer application, its root callback, its commands and the console-script entry
 ├── credential/        # The credentials group
 │   ├── __init__.py    # Makes the folder a package
 │   └── credential.py  # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
-├── lifecycle/         # The upgrade, doctor and uninstall sub-commands, and their base
-│   ├── doctor.py      # DoctorCommand: the doctor sub-command, with --scope and --drift-only
-│   ├── lifecycle.py   # LifecycleCommand: the base of the three sub-commands, their roots, exit and registration
-│   ├── uninstall.py   # UninstallCommand: the uninstall sub-command, with --scope, --dry-run, --yes and --purge-overrides
-│   └── upgrade.py     # UpgradeCommand: the upgrade sub-command, with --scope, --dry-run and --yes
-├── rule/              # The hook sub-command
+├── lifecycle/         # The upgrade, doctor and uninstall commands, and their base
 │   ├── __init__.py    # Makes the folder a package
-│   └── hook.py        # HookCommand: the hook sub-command, with NAME, --list, --tool and --mode, calling HookFlow
-├── setup/             # The init and interview sub-commands
+│   ├── doctor.py      # DoctorCommand: the doctor command, with --scope and --drift-only
+│   ├── lifecycle.py   # LifecycleCommand: the base of every command class, with its roots, its exit and its registration
+│   ├── uninstall.py   # UninstallCommand: the uninstall command, with --scope, --dry-run, --yes and --purge-overrides
+│   └── upgrade.py     # UpgradeCommand: the upgrade command, with --scope, --dry-run and --yes
+├── rule/              # The rule group and the hook command
 │   ├── __init__.py    # Makes the folder a package
-│   ├── init.py        # InitCommand: the init sub-command, with the optional FOLDER argument
-│   └── interview.py   # InterviewCommand: the interview sub-command, with --tool, --report, --resume, --review and --topic
+│   ├── hook.py        # HookCommand: the hook command, with NAME, --list, --tool and --mode, calling HookFlow
+│   └── rule.py        # RuleCommand: the rule group, with new, enforce and check
+├── setup/             # The init and interview commands
+│   ├── __init__.py    # Makes the folder a package
+│   ├── init.py        # InitCommand: the init command, with the optional FOLDER argument and --config
+│   └── interview.py   # InterviewCommand: the interview command, with --tool, --report, --resume, --review and --topic
 ├── spec/              # The spec group
 │   ├── __init__.py    # Makes the folder a package
 │   └── spec.py        # SpecCommand: the spec group, with init, new and check, calling the specifications modules
@@ -456,12 +549,12 @@ nothing in plain mode. Its exit codes are `0` with no breach, `1` with one breac
 when the check cannot run: no usable `harness.yaml`, a folder that is missing or invalid, or a page that cannot be read as
 UTF-8.
 
-`credentials` stores the token of one tool, `github`, `gitlab`, `bitbucket` or `jira`, in the keyring of the system.
+`credentials` stores the token of one tool (`bitbucket`, `github`, `gitlab`, `jira`, `linear`, `notion`, `shortcut`, `trello` or `trello-key`) in the keyring of the system.
 `set` asks for the token with no echo, and the token is never an option or an argument. `show` prints it masked, with its
 source and its variable, and an environment variable overrides the keyring in CI
 ([REQ-T08-02](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
 `remove` deletes the token, and a second run does nothing. The exit codes are `0` on success, `1` for a missing credential
-or an unusable keyring, and `2` for an unknown name or an empty token.
+or an unusable keyring, and `2` for an empty token, one that cannot be sent in a request, or an unknown name.
 
 The interview modes are told apart by their options, and they cannot be combined:
 
@@ -469,9 +562,9 @@ The interview modes are told apart by their options, and they cannot be combined
 | --- | --- | --- |
 | `hscaffold interview` | Yes | `0` when done, `2` without a terminal |
 | `hscaffold interview --report` | No, it changes nothing | `0` when the record can be confirmed, `1` when not yet |
-| `hscaffold interview --resume` | Yes | As the resumed run, `2` without a terminal |
-| `hscaffold interview --review` | Yes | As the review, `2` without a terminal |
-| `hscaffold interview --topic <id>` | Yes | As the revisit, `2` without a terminal |
+| `hscaffold interview --resume` | Yes | `0`, `2` without a terminal |
+| `hscaffold interview --review` | Yes | `0` or `1` as above, `2` without a terminal |
+| `hscaffold interview --topic <id>` | Yes | `0`, `2` for an unknown topic or without a terminal |
 | `hscaffold interview --report --resume` (any two of the four modes) | Not applicable | `2`, nothing read or written |
 
 The exit code of `--report` says whether the record can be confirmed: `0` means it is confirmed or ready to confirm, and

@@ -1,12 +1,12 @@
 <p align="center">
-  <h1 align="center">🐙 <code>github/project/</code></h1>
+  <h1 align="center">🐙 <code>pm/github/</code></h1>
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="GitHub GraphQL" src="https://img.shields.io/badge/API-GitHub%20GraphQL-181717?logo=github&logoColor=white">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 > **Status:** the adapter exists, built by ticket `T4.09` (REQ-T04-02). It implements every operation of the
 > project-management interface, [I-T04-01](../../../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md).
 > Its contract suite runs against a recorded GitHub API, in [`tests/contract/pm/github/`](../../../../../../tests/contract/pm/github/).
-> The other boards, GitLab and Jira, come with their own adapters on the [roadmap](../../../../../../docs/specs/00-vision/roadmap/README.md).
+> The other boards have their own adapters, listed in [the `pm/` README](../README.md); GitLab has none yet ([roadmap](../../../../../../docs/specs/00-vision/roadmap/README.md), T4.11).
 
 ## 📑 Table of contents
 
@@ -35,10 +35,10 @@
 
 ## 🔭 Overview
 
-`github/project/` is the adapter of GitHub Projects, the first board of the first release
+`pm/github/` is the adapter of GitHub Projects, the first board of the first release
 ([D6](../../../../../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md)). It is
 loaded by the registry under the `hscaffold.pm_tools` group as `github-projects`, and the harness reaches it only
-through `ProjectToolAdapter` of [`project_tool.py`](../tool.py). Its package sits in `adapter/pm/github/`,
+through `ProjectToolAdapter` of [`tool.py`](../tool.py). Its package sits in `adapter/pm/github/`,
 beside no other adapter, and it imports the engine's interfaces and models, never another adapter.
 
 | Delivers | Specification |
@@ -82,9 +82,9 @@ flowchart LR
     client --> rest[GitHub REST API]
 ```
 
-1. **The adapter is built without a request.** [`project.py`](github.py) (`GitHubProjectAdapter`) reads the
+1. **The adapter is built without a request.** [`github.py`](github.py) (`GitHubProjectAdapter`) reads the
    `project-management` configuration and the column mapping. Its constructor sends nothing.
-2. **The client is built at first use.** `_api` in [`project.py`](github.py) builds a [`GitHubApiClient`](client/client.py)
+2. **The client is built at first use.** `_api` in [`github.py`](github.py) builds a [`GitHubApiClient`](client/client.py)
    from `project-management.site`: `api.github.com` for `github.com`, or `/api/graphql` and `/api/v3` of the host of a
    GitHub Enterprise server.
 3. **The documents are read by name.** `GitHubApiClient.document` reads one `.graphql` file per operation from
@@ -132,13 +132,62 @@ Every write is repeatable, so a second run changes nothing that is already there
 - An adapter with **no mapping** refuses a move, rather than guessing a column.
 - **Sub-issues off**: a parent link becomes a task list line, and the returned link says so with `exact` set to `False`.
 
+### The operations
+
+`GitHubProjectAdapter` (ID `github-projects`) implements the 21 operations of
+[`ProjectToolAdapter`](../tool.py). Its capabilities are `assignees`, `labels`, `milestones`, `parent-links` and
+`transitions`. It works on one repository, read from `project-management.site` as `https://<host>/<owner>/<repository>`,
+and on one Projects (v2) board of that repository's owner. A site that is not a repository address raises
+`SEProjectToolRefusedError` before any request. "Document" below is a file of [`client/query/`](client/query/), sent as
+`POST` to the GraphQL address with its name as `operationName`.
+
+| Operation | What it does | Real call | Returns | Raises or refuses |
+| --- | --- | --- | --- | --- |
+| `describe` | Names the adapter and its five capabilities, from the base class | none | `ToolDescription` | nothing |
+| `check_access` | Reads the account behind the token and compares its scopes | document `Viewer`; the scopes come from the `X-OAuth-Scopes` header of the answer | `AccessCheck` with `needed` `project` and `repo` | A `Degradation` when GitHub gives no scopes header; `SEProjectToolUnauthorizedError` when the token is refused |
+| `ensure_project` | Finds the board titled `project-management.project` (else the repository name), or creates it | `Projects` (paged, owner and title), else `Repository` then `CreateProject` | `ProjectBoard`. The board and its `Status` field options are cached | `SEProjectToolRefusedError` |
+| `columns` | Lists the options of the `Status` field | as `ensure_project` | `List[str]` in the order of the field | as above |
+| `check_columns` | Names the ticket states whose mapped column the field lacks | as `ensure_project` | `List[TicketState]` | as above |
+| `create_item` | Creates an issue and puts it on the board, once per roadmap ID | `ensure_project`; `ProjectItems` to look for the ID on the board; `RepositoryIssues` (paged) to look for an issue already titled with it; then `Repository`, `CreateLabel` for each missing label, a REST `GET /repos/<o>/<r>/milestones` (and `POST` when the milestone is missing), `CreateIssue`, `AddProjectItem` | `BoardItem`. The title takes the prefix `<roadmap ID> `, and the body ends with the marker `<!-- hscaffold-kind: <kind> -->`. An issue found by ID is added to the board and returned as it is | `SEProjectToolRefusedError` |
+| `update_item` | Rewrites title, body and labels | `Issue`, `CreateLabel` for new labels, `UpdateIssue` | `BoardItem`. Existing labels are kept, the new ones added | `SEProjectToolRefusedError` when the id matches no issue |
+| `read_item` | Reads one issue with its board column | `Issue` | `BoardItem` | as above |
+| `list_items` | Lists the board's issues | `ProjectItems`, paged by cursor | `List[BoardItem]`, each with its column mapped to a ticket state | nothing special |
+| `link` | Links two items | `parent`: `Issue` then `AddSubIssue`. `blocked-by`: `Issue` then `UpdateIssue` | `ItemLink`. A parent is `sub-issue` and exact. When GitHub refuses the sub-issue, the parent body gets the line `- [ ] #<n> <roadmap ID>` and the link is `task-list`, not exact. A prerequisite is the line `Blocked by #<n> <roadmap ID>`, `blocked-by-mention`, not exact. A line already present is not added again | `SEProjectToolRefusedError` for an unknown id |
+| `move_item` | Sets the `Status` of an issue | `ensure_project`, `Issue`, `AddProjectItem` when the issue is not on the board, then `SetStatus` | `BoardItem` in the new column | `SEProjectToolColumnError` when no mapping is set, or when the mapped column is not an option of the field |
+| `close_item` | Closes an issue | `Issue`, then `CloseIssue` | `BoardItem`. An issue already closed is returned with no write | `SEProjectToolRefusedError` |
+| `ensure_milestone` | Creates a milestone when missing | REST `GET /repos/<o>/<r>/milestones?state=all&per_page=100&page=N`, then `POST /repos/<o>/<r>/milestones` | `None` | nothing special |
+| `close_milestone` | Closes an open milestone by title | the same `GET`, then `PATCH /repos/<o>/<r>/milestones/<number>` with `state` `closed` | `None`. No such open milestone changes nothing | nothing special |
+| `ensure_labels` | Creates the missing labels, colour `ededed`, matched without case | `Repository` (with its labels, paged), `CreateLabel` | `None` | nothing special |
+| `assign` | Takes an issue for an account | `Issue`, then `AddAssignees` | `BoardItem`. The same account again changes nothing | `SEProjectToolClaimedError` naming the holder when another account holds it |
+| `unassign` | Removes every assignee | `Issue`, then `RemoveAssignees` | `None` | nothing special |
+| `find_account` | Looks a login up | `User` | `ToolAccount`, or `None` when GitHub finds none or refuses | never |
+| `remove_label` | Removes one label | `Issue`, then `RemoveLabels` | `None`. A label the issue does not hold changes nothing | nothing special |
+| `file_issue` | Files an issue once per fingerprint | `RepositoryIssues` (paged) to look for `<!-- hscaffold-fingerprint: <fingerprint> -->` in a body, then `CreateLabel` and `CreateIssue` | `FiledIssue`, the existing issue when the fingerprint is known | `SEProjectToolRefusedError` |
+| `board_url` | Gives the board's address | as `ensure_project` | `str` or `None` | as `ensure_project` |
+
+The adapter never returns a `Degradation` but for `check_access`: what GitHub lacks is carried by a non-exact link.
+
+### Credentials, limits, paging and retries
+
+| Topic | What the code does |
+| --- | --- |
+| Credential | `Authorization: bearer <token>`, from `HSCAFFOLD_GITHUB_TOKEN`, then the keyring, read at the first request. The scopes needed are `project` for the board and `repo` for the issues |
+| Addresses | For the hosts `github.com` and `www.github.com`: `https://api.github.com/graphql` and `https://api.github.com`. For any other host: `<scheme>://<host>/api/graphql` and `/api/v3` (GitHub Enterprise Server) |
+| Timeout | 30 seconds a request |
+| Paging | GraphQL connections are followed with `after` cursor and `pageInfo.hasNextPage`. Milestones are read 100 a page until a short page |
+| Retries | A `403` or `429` with `Retry-After` or `x-ratelimit-remaining: 0`, or a GraphQL error of type `RATE_LIMITED`, is retried at most 3 times, waiting `Retry-After` when sent, else not at all, never more than 60 seconds. Then `SEProjectToolRateLimitedError` |
+| Errors | `401` and `403` are `SEProjectToolUnauthorizedError`. `5xx` is `SEProjectToolUnreachableError`, as is a network failure. Any other status, a GraphQL error and an answer with no `data` are `SEProjectToolRefusedError`, and a GraphQL error `INSUFFICIENT_SCOPES` is `SEProjectToolUnauthorizedError` |
+
+`GitHubApiClient` has `document` (reads one `.graphql` file by name, and refuses a name that is not alphanumeric or has
+no file), `names` (lists the documents), `graphql` and `rest`.
+
 ## 🕸️ Code graph
 
-![graphify graph of github/project](.graphify/graph.svg)
+![graphify graph of the GitHub Projects adapter](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are
+and a dashed edge a link graphify inferred rather than read. Its labelled nodes include
 `GitHubProjectAdapter` and `GitHubApiClient`.
 
 ```bash
@@ -157,7 +206,24 @@ src/hscaffold/extension/adapter/pm/github/
     ├── client.py        # GitHubApiClient: the documents by name, GraphQL and REST calls, failures
     └── query/
         ├── __init__.py
-        └── *.graphql    # One document per operation (Projects, Issue, SetStatus, AddSubIssue...)
+        ├── add-assignees.graphql  # AddAssignees: assigns accounts to an issue
+        ├── add-project-item.graphql  # AddProjectItem: puts an issue on the board
+        ├── add-sub-issue.graphql  # AddSubIssue: makes an issue a sub-issue of another
+        ├── close-issue.graphql  # CloseIssue: closes an issue
+        ├── create-issue.graphql  # CreateIssue: creates an issue with its labels and milestone
+        ├── create-label.graphql  # CreateLabel: creates a label in the repository
+        ├── create-project.graphql  # CreateProject: creates the Projects (v2) board
+        ├── issue.graphql  # Issue: reads one issue, its assignees, labels, parent and board column
+        ├── project-items.graphql  # ProjectItems: the items of the board, paged
+        ├── projects.graphql  # Projects: finds the board by its title
+        ├── remove-assignees.graphql  # RemoveAssignees: removes the assignees of an issue
+        ├── remove-labels.graphql  # RemoveLabels: removes labels from an issue
+        ├── repository.graphql  # Repository: the repository and owner ids, and its labels
+        ├── repository-issues.graphql  # RepositoryIssues: the issues of the repository, paged
+        ├── set-status.graphql  # SetStatus: sets the Status field of a board item
+        ├── update-issue.graphql  # UpdateIssue: rewrites title, body and labels of an issue
+        ├── user.graphql  # User: finds an account by its login
+        └── viewer.graphql  # Viewer: the account behind the token
 ```
 
 ## 🚀 Usage
@@ -181,7 +247,8 @@ its first call.
 | --- | --- |
 | `project-management.site` | The repository's address, `https://github.com/<owner>/<repository>`. A path that is not a repository is refused by name |
 | `project-management.project` | The title of the project. When it is missing, the name of the repository is used |
-| `project-management.columns` | The columns of the Status field, one per ticket state (`ColumnMapping`) |
+
+The columns of the Status field, one per ticket state, come from a `ColumnMapping` that the caller passes to the adapter: the `project-management.columns` key of `harness.yaml` is not in the configuration model yet and comes with P6 ([REQ-T04-05](../../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
 
 The token is not in the configuration. It is read from the keyring under `github`, or from `HSCAFFOLD_GITHUB_TOKEN`, and
 never written to a file or a log. The least-privilege scopes of each feature are in
@@ -208,4 +275,4 @@ uv run pytest tests/contract/pm/github -n 2
 - [D6, the project-management tools of the first release](../../../../../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md)
 - [`tests/contract/`, the contract suite](../../../../../../tests/contract/README.md)
 
-<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · AGPL-3.0</sub></p>
+<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

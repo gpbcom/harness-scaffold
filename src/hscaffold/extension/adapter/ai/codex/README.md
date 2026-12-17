@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Codex CLI" src="https://img.shields.io/badge/AI%20tool-Codex-412991">
 </p>
@@ -18,6 +18,9 @@
 > **Status:** the adapter is registered under the `codex` name of the `hscaffold.ai_tools` entry point in
 > [`pyproject.toml`](../../../../../../pyproject.toml), and it passes the contract suite of the AI coding tool adapters
 > (T1.07). It declares its files, its scope, its tier models, its lacks and its output reader.
+
+> [!WARNING]
+> **Hooks that do not exist yet.** The engine's hook catalogue (`HookName`) holds only `check-touched` and `format-edited`. `.codex/hooks.json` calls `hscaffold hook guard` before a tool runs, a name that is not in the catalogue of REQ-T13-01 either (the guard of that catalogue is `guard-git`), so it exits with code `2` on a generated project. Its `hscaffold hook format-edited` works. `hscaffold hook <name>` with any other name exits with code `2` (checked: `hscaffold hook guard-git` prints that the name is not one of `check-touched` and `format-edited`). Criterion 1 of REQ-T05-03 lists the hooks among the files written: the file is written, but its guard cannot run. The missing hooks are built by T3.13 ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [roadmap](../../../../../../docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)).
 
 ## 📑 Table of contents
 
@@ -65,9 +68,8 @@ and is found through the registry of adapters, [I-T01-03](../../../../../../docs
   ([S-F11-01](../../../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)).
 - **What the engine owns here.** At project scope the engine owns the whole `.codex/` folder (`tool_folders()`), and it
   has no folder exception. No file is merged key by key (`key_managed_paths()` is empty): `.codex/config.toml` is a
-  managed file written whole. A forbidden push is refused by the prefix rules of `.codex/rules/hscaffold.rules`. The Git
-  hooks that refuse pushes to long-lived branches come later with the hook catalogue
-  ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), P3).
+  managed file written whole. A forbidden push is refused by the prefix rules of `.codex/rules/hscaffold.rules`. The guard
+  hook of `.codex/hooks.json` does not exist yet (see the warning above).
 - **The rules reach Codex in its own layout.** The rules of the harness are written into `AGENTS.md`, between the hscaffold rules markers, and the file declares no size limit ([BR-F7-04](../../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md), [REQ-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).
 
 ## ⚙️ How it works
@@ -158,27 +160,60 @@ The values of the levels are the catalogue's, as the owner confirms them.
 | Tool limits | Codex cannot limit the tools of one agent | The read-only or workspace-write sandbox, the checks at hand-back and the Git hooks |
 | Turn limit | The adapter passes no turn limit to `codex exec` | The engine's time limit, the `timeout_s` of the request, stands in for the turns |
 
-### Files written in the repository
+### Every template, file by file
 
-| File | Surface | Content |
+The adapter lists 20 files at the project scope, the only scope. The template ids are `codex-<name>`, and the engine
+fills each template with the values of `harness.yaml` (`{{ project.name }}` is the project's name). `_templates()` flags as
+repository only the kinds of `ScopeSpec.REPOSITORY_ONLY_KINDS` (rule, hook, CI and skeleton), which here are the hooks and
+the rules file. Codex declares no global scope, so nothing is written outside the project.
+
+| Template (in `templates/`) | Kind | Written to | What it holds |
+| --- | --- | --- | --- |
+| [`AGENTS.md`](templates/AGENTS.md) | Instructions | `AGENTS.md` | The project name as the title, a note that the harness manages the file, and where the Codex settings (`.codex/`) and the skills (`.agents/skills/`) are. The rule block is placed in it by `CodexRuleLayout` |
+| [`config.toml`](templates/config.toml) | Permissions | `.codex/config.toml` | `approval_policy = "on-request"`, `sandbox_mode = "workspace-write"` and an empty `[mcp_servers]` table. Written whole, never merged |
+| [`hooks.json`](templates/hooks.json) | Hook | `.codex/hooks.json` | `PreToolUse` runs `hscaffold hook guard`, `PostToolUse` runs `hscaffold hook format-edited` |
+| [`rules/hscaffold.rules`](templates/rules/hscaffold.rules) | Rule | `.codex/rules/hscaffold.rules` | One `prefix_rule(..., decision = "forbidden")` for each of `git commit`, `git merge`, `git rebase`, `git stash`, `git reset` and `git push` |
+| [`agents/<name>.toml`](templates/agents/) (13) | Agent | `.codex/agents/<name>.toml` | `name`, `description`, the `model` of the agent's tier, and a placeholder `developer_instructions` that the harness replaces with the real ones |
+| [`skills/board/SKILL.md`](templates/skills/board/SKILL.md) | Skill | `.agents/skills/board/SKILL.md` | A front matter and one sentence: a placeholder to show the ticket board |
+| [`skills/release/SKILL.md`](templates/skills/release/SKILL.md) | Skill | `.agents/skills/release/SKILL.md` | A front matter and one sentence: a placeholder to prepare a release |
+| [`skills/interview/SKILL.md`](templates/skills/interview/SKILL.md) | Skill | `.agents/skills/interview/SKILL.md` | The requirements interview of the project, one topic after another: one question at a time with two to four options, the recommended one first; without structured questions the options are numbered, `0` for a free answer, with `later`, `not applicable` and `back` accepted; only the person answers; each answer is written at once, with the person's name and the date, to `docs/INTERVIEW.md`; the generation of the specifications is never started |
+
+The 13 agents, with the `model` each template names (the `openai` catalogue gives the same models to the tiers):
+
+| Tier | Model | Agents |
 | --- | --- | --- |
-| `AGENTS.md` | Instructions | The instructions of the harness, read by Codex |
-| `.codex/agents/*.toml` | Agents | One file per agent, with its model tier |
-| `.agents/skills/*/SKILL.md` | Skills | `board`, `interview` and `release` |
-| `.codex/config.toml` | Permissions | The approval policy `on-request`, the sandbox `workspace-write` and the MCP servers (none yet) |
-| `.codex/hooks.json` | Hooks | `PreToolUse` runs `hscaffold hook guard`, `PostToolUse` runs `hscaffold hook format-edited` |
-| `.codex/rules/hscaffold.rules` | Rules | A forbidden prefix rule for each of the Git actions of `FORBIDDEN_ACTIONS` |
+| Strong | `gpt-5-codex` | `planner`, `reviewer`, `efficiency-analyst` |
+| Mid | `gpt-5` | `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer` |
+| Light | `gpt-5-codex-mini` | `doc-writer`, `scribe`, `verifier`, `runner` |
 
-The approval policy and the sandbox are the defaults of the template. The MCP servers table is empty.
+The model names are written in the templates, and the catalogue is read for a headless run: changing a tier in
+`openai.yaml` does not rewrite the agent files.
+
+### Classes and methods
+
+| Class | File | Role |
+| --- | --- | --- |
+| `CodexAdapter` | [`codex.py`](codex.py) | The adapter. Subclasses `AiToolAdapter[CodexOutputReader]`. Its capabilities are the instructions, agents, skills, hooks, permissions, headless mode, tiers and reasoning levels. Its `LACKS` are the commands, the structured output and the tool limits |
+| `CodexOutputReader` | [`output/output.py`](output/output.py) | Reads the JSON Lines of `codex exec --json` |
+| `CodexRuleLayout` | [`rule/layout.py`](rule/layout.py) | The rules go in `AGENTS.md`, with no size limit and no front matter: a new file is the block alone |
+
+Public methods of `CodexAdapter` beyond those of [`AiToolAdapter`](../README.md): `templates()` returns the 20
+`Template`s, in the order of the files, at version `1`; `rule_layout()` returns a new `CodexRuleLayout`. A kind the
+adapter has no file for (`command`, `ci`, `skeleton`) raises `SEAdapterKindUnsupported` from `_target_path`.
+
+The headless command is `codex exec --model <model> --sandbox <sandbox> --json`, then `-c model_reasoning_effort=<value>`
+when the request sets a level, then `-` so that the prompt is read from the standard input. The turn limit is never
+passed (`TURN_ARGUMENTS` is empty), and the version is read with a limit of 10 seconds.
+
+The actions an agent never takes, in `FORBIDDEN_ACTIONS`: `git-commit`, `git-merge`, `git-rebase`, `git-stash`,
+`git-reset` and `git-push`.
 
 ## 🕸️ Code graph
 
 ![graphify graph of the Codex adapter](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
-out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `CodexAdapter` (17 edges),
-`CodexOutputReader` (11 edges) and the methods of `CodexAdapter` that build the files and the command.
+out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/ai/codex
@@ -202,13 +237,26 @@ src/hscaffold/extension/adapter/ai/codex/
     ├── AGENTS.md            # Instructions of the harness for Codex
     ├── config.toml          # Approval policy, sandbox and MCP servers
     ├── hooks.json           # Guard before a tool runs, format after an edit
-    ├── agents/
-    │   └── *.toml           # One template per agent (13)
+    ├── agents/              # One TOML template per agent, thirteen in all
+    │   ├── doc-writer.toml          # gpt-5-codex-mini
+    │   ├── efficiency-analyst.toml  # gpt-5-codex
+    │   ├── explainer.toml           # gpt-5
+    │   ├── frontend-implementer.toml # gpt-5
+    │   ├── implementer.toml         # gpt-5
+    │   ├── integrator.toml          # gpt-5
+    │   ├── planner.toml             # gpt-5-codex
+    │   ├── reviewer.toml            # gpt-5-codex
+    │   ├── runner.toml              # gpt-5-codex-mini
+    │   ├── scribe.toml              # gpt-5-codex-mini
+    │   ├── test-writer.toml         # gpt-5
+    │   ├── ticket-writer.toml       # gpt-5
+    │   └── verifier.toml            # gpt-5-codex-mini
     ├── rules/
     │   └── hscaffold.rules  # Forbidden Git prefix rules
     └── skills/
-        └── */
-            └── SKILL.md     # board, interview, release
+        ├── board/SKILL.md      # Placeholder
+        ├── interview/SKILL.md  # The requirements interview
+        └── release/SKILL.md    # Placeholder
 ```
 
 ## 🔧 Configuration

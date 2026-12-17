@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -37,7 +37,7 @@
 
 Harness-Scaffold ships templates for the pages of its specifications, and a project may override them. The checks of the
 specifications report what is wrong in them. This folder holds the models that describe both, one entity per folder, as the
-[one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md) rule asks:
+one folder per entity (D580, a decision of SimpleERP with no page here) rule asks:
 
 | Folder | Entity | Holds |
 | --- | --- | --- |
@@ -188,6 +188,55 @@ flowchart LR
 4. **The message is checked.** `message` is stripped and refused when it is empty or holds a line break, with
    `SESpecFindingInvalidMessage`.
 
+### The fields
+
+Every model forbids extra keys, is frozen, and validates its defaults.
+
+| Model | Field | Rule | Default |
+| --- | --- | --- | --- |
+| `SpecTemplate` | `id` | Kebab-case, stripped | none, required |
+| | `version` | A non-empty string, stripped | none, required |
+| | `kind` | `page` or `readme` (`SpecTemplateKind`) | none, required |
+| | `file` | A relative path below the folder of `templates.yaml`: no backslash, drive letter or empty, `.` or `..` segment | none, required |
+| | `target` | The same rule, below the specifications folder | none, required |
+| | `required-sections` | A list of level-two headings, each starting with `## ` | empty list |
+| `SpecKind` | `code` | A lower-case word, stripped | none, required |
+| | `prefix` | An upper-case word, stripped | none, required |
+| | `template` | A kebab-case template ID | none, required |
+| | `icon` | A non-empty string | none, required |
+| | `section` | A relative path below the specifications folder | none, required |
+| | `folder` | A kebab-case folder name, absent when the owner is `none` and present otherwise | `None` |
+| | `owner` | `functional`, `technical` or `none` (`SpecOwnerKind`) | none, required |
+| | `digits` | An integer from 1 to 4 | `2` |
+| `SpecId` | `prefix` | An upper-case word | none, required |
+| | `owner` | `F` and a number not starting with zero, or `T` and two digits, such as `F4` or `T07` | `None` |
+| | `number` | An integer of at least 1 | none, required |
+| | `digits` | An integer from 1 to 4, the width the number is zero-padded to | `2` |
+| `SpecPageRequest` | `kind` | A non-empty string, stripped and lower-cased | none, required |
+| | `owner` | A string, stripped and upper-cased | `None` |
+| | `title` | A non-empty string on one line, stripped | none, required |
+| `SpecFinding` | `page` | A relative path below the specifications folder, with forward slashes | none, required |
+| | `line` | An integer from 1 | none, required |
+| | `check` | `sections`, `ids`, `links`, `navigation` or `flowcharts` (`SpecCheckName`) | none, required |
+| | `message` | A non-empty string on one line, stripped | none, required |
+
+`SpecId` has two read-only properties: `text`, such as `BR-F4-07`, or `D25` with no owner, and `slug`, its lower case.
+
+### The exceptions
+
+Each model has one file of exceptions in the `exception/` folder beside it. Its first class is the base,
+`SEInvalid<Model>Exception`, which derives from `SEInvalidModelException`. Every other class is named
+`SE<Model>Invalid<Field>` and is raised by the validator of that field. `SESpecKindInvalidFolder` is also raised by
+the cross-field check of the folder and the owner.
+
+| Model | Base and field exceptions |
+| --- | --- |
+| `SpecTemplate` | [`SEInvalidSpecTemplateException`](template/exception/spec_template_exceptions.py) and `SESpecTemplateInvalidFile`, `SESpecTemplateInvalidId`, `SESpecTemplateInvalidKind`, `SESpecTemplateInvalidRequiredSections`, `SESpecTemplateInvalidTarget`, `SESpecTemplateInvalidVersion` |
+| `SpecKind` | [`SEInvalidSpecKindException`](kind/exception/spec_kind_exceptions.py) and `SESpecKindInvalidCode`, `SESpecKindInvalidDigits`, `SESpecKindInvalidFolder`, `SESpecKindInvalidIcon`, `SESpecKindInvalidOwner`, `SESpecKindInvalidPrefix`, `SESpecKindInvalidSection`, `SESpecKindInvalidTemplate` |
+| `SpecId` | [`SEInvalidSpecIdException`](id/exception/spec_id_exceptions.py) and `SESpecIdInvalidDigits`, `SESpecIdInvalidNumber`, `SESpecIdInvalidOwner`, `SESpecIdInvalidPrefix` |
+| `SpecPageRequest` | [`SEInvalidSpecPageRequestException`](page/exception/spec_page_request_exceptions.py) and `SESpecPageRequestInvalidKind`, `SESpecPageRequestInvalidOwner`, `SESpecPageRequestInvalidTitle` |
+| `SpecFinding` | [`SEInvalidSpecFindingException`](check/finding/exception/spec_finding_exceptions.py) and `SESpecFindingInvalidCheck`, `SESpecFindingInvalidLine`, `SESpecFindingInvalidMessage`, `SESpecFindingInvalidPage` |
+
 ## 🕸️ Code graph
 
 ![graphify graph of specs](.graphify/graph.svg)
@@ -258,4 +307,4 @@ uv run pytest tests/model/module/spec -n 2
 - [D25, the specification templates adapted to a developer tool](../../../../../docs/specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)
 - [BR-F4-07, every use case and every flow has its flowchart](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)
 - [D37, Pydantic models, layers and no classmethods](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
-- [`model/managed/`](../../engine/managed/README.md), the models of managed files, which share the same conventions
+- [`model/engine/managed/`](../../engine/managed/README.md), the models of managed files, which share the same conventions

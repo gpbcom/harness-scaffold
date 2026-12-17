@@ -1,9 +1,9 @@
 <p align="center">
-  <h1 align="center">🧾 <code>model/managed/</code></h1>
+  <h1 align="center">🧾 <code>model/engine/managed/</code></h1>
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -20,15 +20,15 @@
 > `ManifestEntry` and `Manifest`, the kind enum `ManagedFileKind`, and their exceptions. T1.03 adds `Override` and
 > `OverrideReport`, the enums `OverrideFormat` and `OverrideMode`, and their exceptions. The reading and writing of the
 > manifest and of the overrides are in [`managed/`](../../../engine/managed/README.md), which uses these models. T1.04 adds
-> `DriftFinding` and `DriftReport`, the enum `DriftState`, and their exceptions. The drift check itself is run by the
-> tickets that use these models, on the [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md). The names of the overrides folder
+> `DriftFinding` and `DriftReport`, the enum `DriftState`, and their exceptions. The drift check itself is run by `DriftCheck`
+> of [`managed/`](../../../engine/managed/README.md). The names of the overrides folder
 > and of the extend header are **Proposed**, pending the owner's confirmation. T2.04 adds `PackOwnership`, the folders
 > one language pack owns in a generation, with its three exceptions. T4.16 adds the safety scan models in
 > [`safety/scan/`](safety/scan/): the enums `SafetyScanKind` and `SafetyScanAnswer`, `SafetyScanFinding`,
-> `SafetyScanPattern` and `SafetyScanQuestion`, with their exceptions. The scan itself is run by the tickets that use
-> these models. T3.29 adds the three-way merge models `FileMerge` and `MergeHunk`, the enums `MergeHunkKind` and
-> `OverlapChoice`, the override mode `OverrideMode.THREE_WAY`, and their exceptions. The merge itself is run by the
-> tickets that use these models.
+> `SafetyScanPattern` and `SafetyScanQuestion`, with their exceptions. The scan itself is run by `SafetyScan` of
+> [`managed/`](../../../engine/managed/README.md). T3.29 adds the three-way merge models `FileMerge` and `MergeHunk`, the enums `MergeHunkKind` and
+> `OverlapChoice`, the override mode `OverrideMode.THREE_WAY`, and their exceptions. The merge itself is run by `ThreeWayMerge` of
+> [`managed/`](../../../engine/managed/README.md).
 
 ## 📑 Table of contents
 
@@ -44,7 +44,7 @@
 
 A managed file is a file of a project that the engine writes from a template, and that the engine can later check for
 drift. This folder holds the models that describe it, one entity or one operation per folder, an entity's parts in sub-folders of it, as the
-[one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md) rule asks:
+[one class per entity](../../../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md) rule asks:
 
 | Folder | Entity | Holds |
 | --- | --- | --- |
@@ -421,7 +421,7 @@ pack owns in a generation. It is the link between a pack and the managed files i
 | Field | Rule | Exception when refused |
 | --- | --- | --- |
 | `pack` | A non-empty string, stripped | `SEPackOwnershipInvalidPack` |
-| `folders` | A non-empty list of distinct folders, relative to the root, with forward slashes, or only `.`. The default is `["."]`, which owns the whole root. A trailing slash is dropped | `SEPackOwnershipInvalidFolders` |
+| `folders` | A non-empty list of folders, distinct once case-folded, relative to the root, with forward slashes, or only `.`. The default is `["."]`, which owns the whole root. A trailing slash is dropped | `SEPackOwnershipInvalidFolders` |
 
 The folder rules are these. A folder holds no backslash, no leading slash and no drive letter, and no empty, `.` or `..`
 segment, except the single `.`. Two folders are distinct once case-folded, so `Docs` and `docs` are refused. `.` may not
@@ -463,7 +463,7 @@ it is built.
 
 | Member | Rule | Exception when refused |
 | --- | --- | --- |
-| `findings` | A list or tuple of findings, or of their dictionaries, with one state per path and no repeated detail | `SEDriftReportInvalidFindings` |
+| `findings` | A list or tuple of findings, or of their dictionaries, with one state per path, and no path repeated with the same detail | `SEDriftReportInvalidFindings` |
 | `is_clean` | `True` when there is no finding | none |
 | `exit_code` | `ExitCode.SUCCESS` when clean, `ExitCode.FAILURE` otherwise, from `hscaffold.core.exception` | none |
 
@@ -528,14 +528,54 @@ The exceptions are in [`safety/scan/question/exception/`](safety/scan/question/e
 The safety scan models validate and raise, and never log. They import only `hscaffold.model` and
 `hscaffold.core.exception` ([D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
 
+### The exceptions of the entry and of the safety scan
+
+Each model has a base that derives from `SEInvalidModelException` and one subclass per refused field or rule. The other models' exceptions are described with them above.
+
+[`manifest/entry/exception/manifest_entry_exceptions.py`](manifest/entry/exception/manifest_entry_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidManifestEntryException` | An invalid ManifestEntry is provided. |
+| `SEManifestEntryInvalidHash` | `hash` is not `sha256:` followed by 64 lower-case hex digits (stripped first) |
+
+[`safety/scan/finding/exception/safety_scan_finding_exceptions.py`](safety/scan/finding/exception/safety_scan_finding_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidSafetyScanFindingException` | An invalid SafetyScanFinding is provided. |
+| `SESafetyScanFindingInvalidCheck` | `check` is no string, is empty once stripped, or holds whitespace |
+| `SESafetyScanFindingInvalidKind` | `kind` is neither a `SafetyScanKind` nor one of its values |
+| `SESafetyScanFindingInvalidLine` | `line` is a `bool`, is no integer or is below `LINE_MIN` (1) |
+| `SESafetyScanFindingInvalidPath` | `path` is no string, is empty, is absolute, holds a backslash or a colon, or has an empty, `.` or `..` segment |
+| `SESafetyScanFindingInvalidWhat` | `what` is no string or is empty once stripped |
+
+[`safety/scan/pattern/exception/safety_scan_pattern_exceptions.py`](safety/scan/pattern/exception/safety_scan_pattern_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidSafetyScanPatternException` | An invalid SafetyScanPattern is provided. |
+| `SESafetyScanPatternInvalidKind` | `kind` is neither a `SafetyScanKind` nor one of its values |
+| `SESafetyScanPatternInvalidName` | `name` is no string or is not kebab-case |
+| `SESafetyScanPatternInvalidPattern` | `pattern` is no string, is empty, or does not compile as a regular expression |
+| `SESafetyScanPatternInvalidWhat` | `what` is no string or is empty once stripped |
+
+[`safety/scan/question/exception/safety_scan_question_exceptions.py`](safety/scan/question/exception/safety_scan_question_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidSafetyScanQuestionException` | An invalid SafetyScanQuestion is provided. |
+| `SESafetyScanQuestionInvalidFinding` | `finding` is neither a `SafetyScanFinding` nor a mapping |
+| `SESafetyScanQuestionInvalidOptions` | `options` is no list of answers, has fewer than 2 or more than 4, repeats one, or lacks `write` or `other` |
+
 ## 🕸️ Code graph
 
 ![Code graph of model/managed](.graphify/graph.svg)
 
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
 inheritance, and a dashed edge is a link the analysis infers. Here every edge is extracted from the code, and the
-communities are the models with their exceptions. The most connected nodes (the god nodes) are the base exceptions and
-the models. Redraw it with:
+communities are the models with their exceptions. Among the nodes it shows are `Manifest`, `ManagedFile`, `Override`,
+`FileMerge`, `MergeHunk` and `DriftReport`. Redraw it with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/engine/managed

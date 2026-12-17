@@ -33,6 +33,8 @@
 - [📏 Rules](#-rules)
 - [⚙️ How it works](#️-how-it-works)
 - [🧭 Interview fragment](#-interview-fragment)
+- [🧩 Classes and operations](#-classes-and-operations)
+- [🧱 Templates](#-templates)
 - [🪝 Hooks](#-hooks)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
@@ -79,7 +81,7 @@ the second pack that proves the interface is not Python's.
 The rules of the pack are the five quality gates of a generated project. They are listed in
 [`rule/rules.yaml`](rule/rules.yaml), one entry per rule with its `name`, its `statement` and its `enforcers`, the
 commands that check it. [`PackRuleCatalog`](../catalog.py) reads the file in its order, and `rules()` of
-[`pack.py`](typescript.py) returns what it reads ([BR-F7-05](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)):
+[`typescript.py`](typescript.py) returns what it reads ([BR-F7-05](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)):
 
 | Rule | Statement | Enforcer |
 | --- | --- | --- |
@@ -157,7 +159,8 @@ flowchart LR
     pack --> skeleton[TypeScriptSkeleton]
     pack --> toolchain[TypeScriptToolchain]
     pack --> rules[PackRuleCatalog]
-    pack --> hooks[(hook/hook-set.yaml)]
+    hookset["HookSetFile (module/rule/hook)"] -->|"reads beside the pack module"| hooks[(hook/hook-set.yaml)]
+    hookset -.-> pack
     rules --> ruleyaml[(rule/rules.yaml)]
     pack --> readers[Setting readers]
     pack --> scanner[TypeScriptCodeItemScanner]
@@ -179,7 +182,7 @@ flowchart LR
    A folder that is not a relative path is refused.
 4. **The toolchain gives the commands.** [`TypeScriptToolchain`](toolchain/toolchain.py) holds the command tables, the
    CI steps and the hooks. Its checks run lint, typecheck and test when a changed path is a source or a configuration
-   file outside `node_modules`. Its hooks run Prettier then ESLint on an edited source file.
+   file outside `node_modules`. Its hooks run Prettier then ESLint on an edited source file, though no code outside the tests calls them: the hook runtime reads `hook/hook-set.yaml`.
 5. **The setting readers read the configuration.** Each reader in [`settings/`](settings/) accepts the files it knows and
    reads their settings: [`eslint.py`](settings/eslint.py),
    [`prettier.py`](settings/prettier.py) and [`tsconfig.py`](settings/tsconfig.py),
@@ -189,9 +192,9 @@ flowchart LR
 7. **The scanner finds the code items.** [`TypeScriptCodeItemScanner`](code/scanner.py) reports the
    classes, functions and routes of a TypeScript or Vue file, leaving out the methods inside class bodies.
 
-The folders work as follows:
+The folders work as follows, and the classes of each are described in [Classes and operations](#-classes-and-operations):
 
-- [`pack.py`](typescript.py) is the facade: it declares the rules, the agent instructions and the
+- [`typescript.py`](typescript.py) is the facade: it declares the rules, the agent instructions and the
   configuration patterns, and calls the helpers below.
 - [`toolchain/`](toolchain/) holds the commands, the checks, the hooks and the CI steps.
 - [`skeleton/`](skeleton/) lists the skeleton files, and maps them to their templates.
@@ -202,7 +205,119 @@ The folders work as follows:
   `pnpm-workspace.yaml` beside `package.json`, and `npm` does not.
 - [`rule/`](rule/) holds the rules of the pack, in `rules.yaml`.
 - [`settings/`](settings/) reads ESLint, Prettier and TypeScript configuration files.
-- [`code/item/`](code/) scans source files for their classes, functions and routes.
+- [`code/`](code/) scans source files for their classes, functions and routes.
+
+## 🧩 Classes and operations
+
+### The facade
+
+[`TypeScriptPack`](typescript.py) subclasses [`LanguagePack`](../pack.py). Its constructor builds the helpers once: a
+`PackRuleCatalog` on its own folder, a `TypeScriptToolchain`, a `TypeScriptSkeleton`, the three setting readers and the
+code scanner. Every operation is a pure function of its arguments and the files it reads. Nothing is written, run or
+printed.
+
+| Operation | What it does here | Raises |
+| --- | --- | --- |
+| `describe()` | The id `typescript`, the name, the extensions `.ts .tsx .mts .cts .vue`, the interface version, the three toolchains and the comment styles | |
+| `recognise(folder)` | `None` when the folder does not exist or holds no `package.json`. Otherwise the folders that own one, `.` when the folder itself does, else its sorted sub-folders, with the package manager | |
+| `skeleton(config, folders)` | The files of the `default` toolchain, delegated to `toolchain_skeleton` | |
+| `toolchain_skeleton(config, folders, toolchain)` | The files of one toolchain, delegated to `TypeScriptSkeleton.files_of` | `SELanguagePackToolchainUnknownError`, `SELanguagePackTargetOutsideError` |
+| `templates_folder()` | The `templates/` folder of the pack, so the engine can read the templates the skeleton names | |
+| `commands(toolchain)` | The six commands of the toolchain, delegated to `TypeScriptToolchain.commands_of` | `SELanguagePackToolchainUnknownError` |
+| `checks(changed_paths)` | Lint, typecheck and test, or nothing when no changed path counts | |
+| `hook_commands(path)` | Prettier then ESLint for a source file, otherwise nothing. Nothing in `src/` calls it: the hooks run from `hook/hook-set.yaml` | |
+| `ci_steps(config)` | The seven CI steps, in order | |
+| `config_files()` | The name patterns of the files the readers understand: `eslint.config.*`, `.prettierrc`, `.prettierrc.json`, `.prettierrc.yaml`, `.prettierrc.yml`, `tsconfig.json`, `tsconfig.*.json` | |
+| `read_settings(file)` | The settings of the first reader that accepts the file name, or an empty list when none does | `SELanguagePackSettingsUnreadableError` |
+| `rules()` | The five rules of [`rule/rules.yaml`](rule/rules.yaml), through `PackRuleCatalog` | `SEPackRuleInvalidName`, `SEPackRuleInvalidStatement`, `SEPackRuleInvalidEnforcers` |
+| `agent_instructions(kind)` | The instructions of `planner`, `worker` or `reviewer` (three, four and three lines), and an empty list for any other kind | |
+| `scan(path, source)` | The code items of one file, delegated to `TypeScriptCodeItemScanner.items_of` | |
+
+Two private helpers settle the package manager: `_lock_manager` reads the first lock file found, in the order
+`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lock`, `bun.lockb`, looking in the folder then in each owned
+sub-folder; `_field_manager` reads the part before `@` of `packageManager` in the first owned `package.json`, and logs a
+warning, then answers `None`, when that file cannot be read.
+
+### The skeleton
+
+[`TypeScriptSkeleton`](skeleton/skeleton.py) lists the files, and writes none.
+
+| Method | What it does |
+| --- | --- |
+| `files_of(folders, toolchain)` | Per folder, once, in the order of `folders`: the eleven common files, the three files of the test runner, then `pnpm-workspace.yaml` for `default` and `jest` |
+| `template_root()` | The `templates/` folder beside `skeleton/`, without reading it |
+
+The test runner is `vitest` for `default` and `npm`, and `jest` for `jest`. A folder is stripped and its trailing slash
+dropped; an empty, absolute or climbing folder raises `SELanguagePackTargetOutsideError`, and a toolchain outside the
+three raises `SELanguagePackToolchainUnknownError`. A folder given twice is listed once.
+
+### The toolchain
+
+[`TypeScriptToolchain`](toolchain/toolchain.py) holds the command tables and the fixed CI steps.
+
+| Method | What it does |
+| --- | --- |
+| `names()` | `default`, `npm` and `jest` |
+| `commands_of(toolchain)` | A fresh list of six `ToolchainCommand` in the order install, format, lint, typecheck, test, e2e, all run in `.`. `default` and `jest` use the pnpm table, `npm` its own. Install, test and e2e are heavy, the others light |
+| `checks_of(changed_paths)` | The lint, typecheck and test commands of the `default` table when at least one path is a source file (`.ts .tsx .mts .cts .vue`) or matches a configuration pattern (`package.json`, `tsconfig*.json`, ESLint, Prettier, Vite, Vitest, Jest and Playwright configurations), and none lies in `node_modules`. Backslashes are read as slashes |
+| `hooks_of(path)` | `pnpm exec prettier --write <path>` then `pnpm exec eslint <path>` for a source file, otherwise nothing |
+| `steps_of(config)` | The seven CI steps: install, lint, typecheck, test, build, `playwright-browsers` (`playwright install --with-deps chromium`) and e2e, each with `node` 22 and `pnpm` 10 |
+
+### The setting readers
+
+A reader accepts a file by its base name, and turns each setting into a `PackSetting` that carries a sentence, the file,
+the line of the key and the command that enforces it. A file that cannot be parsed raises
+`SELanguagePackSettingsUnreadableError`, naming the file and the line.
+
+| Class | Accepts | Reads | Statement and command |
+| --- | --- | --- | --- |
+| [`SettingReader`](settings/reader.py) | Abstract base | Reads a file as UTF-8, a byte-order mark accepted, and builds the unreadable error; subclasses implement `accepts` and `settings_of` | |
+| [`EslintSettingReader`](settings/eslint.py) | `eslint.config.*` | Every rule set to a warning or an error in a `rules: { ... }` object, without evaluating the file: a small tokeniser skips strings, comments and regular expressions. Severities `"warn"`, `"error"`, `1` and `2` count, also as the first item of an array; `"off"` and `0` do not | `ESLint rule <rule> is set to <severity>.`, enforced by `pnpm run lint` |
+| [`PrettierSettingReader`](settings/prettier.py) | `.prettierrc`, `.prettierrc.json`, `.prettierrc.yaml`, `.prettierrc.yml` | Each top-level option of a YAML or JSON mapping, `overrides` and `$schema` left out, each key once. An empty file gives nothing | `Prettier option <key> is <json value>.`, enforced by `pnpm exec prettier --check .` |
+| [`TsconfigSettingReader`](settings/tsconfig.py) | `tsconfig.json`, `tsconfig.*.json` | Each key of `compilerOptions`, comments and trailing commas accepted. A file with no `compilerOptions` gives nothing | `TypeScript compiler option <key> is <json value>.`, enforced by `pnpm run typecheck` |
+
+### The code scanner
+
+[`TypeScriptCodeItemScanner`](code/scanner.py) has one public method, `items_of(path, source)`. It reads `.ts`, `.tsx`,
+`.mts`, `.cts` and `.vue` files and answers an empty list for any other. It uses no parser library: one pass blanks
+comments, strings, template literals and regular expressions, then patterns find declarations. It reports classes,
+named functions and variables bound to an arrow or function expression, but only outside class bodies, so methods are
+left out. In a `.vue` file only the `<script>` blocks are read. In a file whose path has a `router` folder or whose name
+starts with `router`, each `path: '<route>'` entry is a route, except an empty one or a template string with `${`. The
+items come sorted by place. A file that cannot be tokenised, for instance an unclosed string or bracket, gives one `gap`
+item with the line and a warning in the log, and never an exception.
+
+## 🧱 Templates
+
+Every template is a `.tpl` file, rendered by the engine with the project's configuration: `index.html.tpl` writes
+`{{ project.name }}` in its title, the others are fixed text. The skeleton names the target of each. The `package.json`
+files pin exact versions of every dev dependency, with `"private": true` and `"type": "module"`, and the scripts `dev`,
+`build` (`tsc --noEmit && vite build`), `preview`, `lint` (`eslint .`), `typecheck` (`tsc --noEmit`), `test` and
+`format`.
+
+| Template | Written as | Toolchains | Holds |
+| --- | --- | --- | --- |
+| [`common/index.html.tpl`](templates/common/index.html.tpl) | `index.html` | all | The page of the Vite application, with a `#app` element and `src/main.ts` as its module |
+| [`common/gitignore.tpl`](templates/common/gitignore.tpl) | `.gitignore` | all | `node_modules`, `dist`, `playwright-report`, `test-results` and `coverage` |
+| [`common/prettierrc.json.tpl`](templates/common/prettierrc.json.tpl) | `.prettierrc.json` | all | Print width 100, semicolons, double quotes |
+| [`common/prettierignore.tpl`](templates/common/prettierignore.tpl) | `.prettierignore` | all | The ignored folders of `.gitignore` plus `pnpm-lock.yaml` and `package-lock.json` |
+| [`common/eslint.config.js.tpl`](templates/common/eslint.config.js.tpl) | `eslint.config.js` | all | A flat configuration on `@eslint/js` and `typescript-eslint` recommended rules, with CommonJS globals for `*.cjs` |
+| [`common/tsconfig.json.tpl`](templates/common/tsconfig.json.tpl) | `tsconfig.json` | all | Strict mode, ES2022, bundler module resolution, `noEmit`, covering `src`, `e2e` and the configuration files |
+| [`common/vite.config.ts.tpl`](templates/common/vite.config.ts.tpl) | `vite.config.ts` | all | An empty Vite configuration |
+| [`common/playwright.config.ts.tpl`](templates/common/playwright.config.ts.tpl) | `playwright.config.ts` | all | Chromium only, the `e2e` folder, and `vite preview` served on port 4173 |
+| [`common/src/main.ts.tpl`](templates/common/src/main.ts.tpl) | `src/main.ts` | all | Writes the greeting as a heading in `#app` |
+| [`common/src/greeting.ts.tpl`](templates/common/src/greeting.ts.tpl) | `src/greeting.ts` | all | `greeting(name)`, which returns `Hello, <name>!` |
+| [`common/e2e/app.spec.ts.tpl`](templates/common/e2e/app.spec.ts.tpl) | `e2e/app.spec.ts` | all | The Playwright test: the home page shows the heading `Hello, world!` |
+| [`common/pnpm-workspace.yaml.tpl`](templates/common/pnpm-workspace.yaml.tpl) | `pnpm-workspace.yaml` | `default`, `jest` | Approves the build scripts of `esbuild` and `@parcel/watcher` for pnpm 11 and later |
+| [`vitest/package.json.tpl`](templates/vitest/package.json.tpl) | `package.json` | `default`, `npm` | The dependencies with Vitest, and `test` as `vitest run` |
+| [`vitest/vitest.config.ts.tpl`](templates/vitest/vitest.config.ts.tpl) | `vitest.config.ts` | `default`, `npm` | Runs `src/**/*.test.ts` |
+| [`vitest/src/greeting.test.ts.tpl`](templates/vitest/src/greeting.test.ts.tpl) | `src/greeting.test.ts` | `default`, `npm` | The unit test of `greeting`, with Vitest's imports |
+| [`jest/package.json.tpl`](templates/jest/package.json.tpl) | `package.json` | `jest` | The dependencies with Jest, `ts-jest` and `@types/jest`, and `test` as `jest` |
+| [`jest/jest.config.cjs.tpl`](templates/jest/jest.config.cjs.tpl) | `jest.config.cjs` | `jest` | The `ts-jest` preset in a Node environment, skipping `node_modules`, `e2e` and `dist` |
+| [`jest/src/greeting.test.ts.tpl`](templates/jest/src/greeting.test.ts.tpl) | `src/greeting.test.ts` | `jest` | The same unit test, with Jest's globals |
+
+The generated project is a vanilla Vite and TypeScript page with one function, one unit test and one end-to-end test,
+which is enough for all five commands of the toolchain to run on a fresh project.
 
 ## 🪝 Hooks
 
@@ -219,16 +334,22 @@ for every AI coding tool, and run through `hscaffold hook <name>` (REQ-T13-01).
 
 How the hooks run:
 
-1. **The formatter runs on the edited file only.** The `format-edited` hook finds the Prettier entry whose pattern matches
-   the path, checks that `package.json` and the local Prettier binary exist, and runs `prettier --write` on that file
-   (UC-F7-04, main flow 2 to 3).
-2. **The checks run when a worker stops.** The `check-touched` hook runs ESLint, the Prettier check and the typecheck in
-   the worker's own worktree. Their failures go back to the worker, at most twice (`rules.hooks.max-fix-rounds`).
+1. **The formatter runs on the edited file only.** The `format-edited` hook (the tool's `PostToolUse` event) takes the
+   first formatter, across the hook sets of all installed packs, whose pattern is found in the path: Prettier for
+   `.ts`, `.tsx`, `.mts`, `.cts` and `.vue`. It checks that `package.json` and the local Prettier binary exist in the
+   working folder, and runs `prettier --write` on that file, for at most 120 seconds. A failure or a timeout leaves
+   the file as it was (UC-F7-04, main flow 2 to 3).
+2. **The checks run when a worker stops.** The `check-touched` hook (the `SubagentStop` event) acts only in a linked Git
+   worktree. It matches each check's pattern against the worker's changed files, and runs ESLint, the Prettier check
+   and the typecheck at the top of the worktree, for at most 300 seconds each. Failures go back to the worker, at most
+   `rules.hooks.max-fix-rounds` times (default 2), then the verifier decides. `pnpm run typecheck` takes no file, so
+   it runs whenever a changed file matches.
 3. **A missing `needs` file is a note.** When `package.json` or the local Prettier binary, `node_modules/.bin/prettier`,
    is missing, the hook adds a note naming that file and runs nothing for that check (BR-F7-03). ESLint needs only
    `package.json`, so when ESLint is not installed in the project, `pnpm exec eslint` exits non-zero, and the hook sends
-   that failure back to the worker. Installing the dependencies is the person's step, not the worker's.
-4. **Heavy work waits.** Every check here is light, so none waits for a heavy-work slot. A test run is not a hook: the
+   that failure back to the worker. When `pnpm` cannot be started, the hook adds the note
+   `pnpm is not installed, <name> was not run.` Installing the dependencies is the person's step, not the worker's.
+4. **Heavy work waits.** Every check here is light, so none is left to the verifier. A test run is not a hook: the
    verifier's done check runs it (UC-F7-04, alternative 6b).
 
 The `{file}` item of the formatter is replaced by the edited path, and the `{files}` items of the checks by the changed
@@ -268,10 +389,22 @@ typescript/
 │   └── tsconfig.py    # TsconfigSettingReader
 ├── skeleton/          # The skeleton files of each toolchain
 │   └── skeleton.py    # TypeScriptSkeleton
-├── templates/         # The files of a generated project
-│   ├── common/        # Every toolchain: Vite, ESLint, Prettier, tsconfig, sources, e2e test
-│   ├── jest/          # Jest: package.json, jest.config.cjs, unit test
-│   └── vitest/        # Vitest: package.json, vitest.config.ts, unit test
+├── templates/         # The files of a generated project, 18 templates
+│   ├── common/        # Every toolchain
+│   │   ├── e2e/app.spec.ts.tpl         # The Playwright test
+│   │   ├── src/greeting.ts.tpl         # The function under test
+│   │   ├── src/main.ts.tpl             # The page script
+│   │   ├── eslint.config.js.tpl        # ESLint flat configuration
+│   │   ├── gitignore.tpl               # .gitignore
+│   │   ├── index.html.tpl              # The page, titled with the project name
+│   │   ├── playwright.config.ts.tpl    # Chromium on port 4173
+│   │   ├── pnpm-workspace.yaml.tpl     # Build approvals, pnpm toolchains only
+│   │   ├── prettierignore.tpl          # .prettierignore
+│   │   ├── prettierrc.json.tpl         # .prettierrc.json
+│   │   ├── tsconfig.json.tpl           # Strict TypeScript
+│   │   └── vite.config.ts.tpl          # Empty Vite configuration
+│   ├── jest/          # Jest: package.json, jest.config.cjs, src/greeting.test.ts
+│   └── vitest/        # Vitest: package.json, vitest.config.ts, src/greeting.test.ts
 └── toolchain/         # The commands, checks, hooks and CI steps
     └── toolchain.py   # TypeScriptToolchain
 ```

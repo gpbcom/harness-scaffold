@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -17,8 +17,9 @@
 
 > [!NOTE]
 > **Status:** the interface ``ProjectToolAdapter``, its lookup by ``AdapterLookup`` and the ``none`` adapter are built, with
-> their tests, by ticket `T4.08`. The Jira adapter is built by `T4.10` and the GitHub Projects adapter by `T4.09`. The
-> first-release adapter for GitLab comes next, with `T4.11`.
+> their tests, by ticket `T4.08`. The GitHub Projects adapter is built by `T4.09`, Jira by `T4.10`, Linear by `T4.12`,
+> Trello by `T4.13`, Notion by `T4.14` and Shortcut by `T4.15`. The GitLab adapter has a folder and a page but no code yet:
+> it comes with `T4.11`.
 
 ## 📑 Table of contents
 
@@ -54,6 +55,12 @@ It delivers:
 | GitHub Projects, one project with an issue for each roadmap item | [REQ-T04-02](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-02-github-projects.md) |
 | The registry of packs and adapters | [I-T01-03](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) |
 | The Notion adapter, one database | [REQ-T04-10](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md) |
+| Jira | [REQ-T04-03](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md) |
+| GitLab issues and boards, to come with `T4.11` | [REQ-T04-04](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md) |
+| Columns mapped in `harness.yaml` | [REQ-T04-05](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md) |
+| Linear, one team | [REQ-T04-08](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md) |
+| Trello, one board | [REQ-T04-09](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md) |
+| Shortcut, one team | [REQ-T04-11](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md) |
 
 It applies [D6](../../../../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md) (the
 project-management tools of the first release) and [D44](../../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
@@ -120,17 +127,57 @@ The steps, in the order they run:
 | The tool refuses or fails | An ``SEProjectToolError``, and the caller stops | The credentials are refused: ``SEProjectToolUnauthorizedError`` |
 | Another account holds the item | ``SEProjectToolClaimedError``, naming the holder | ``assign`` on an item already claimed |
 
+### The 21 operations of the interface
+
+`ProjectToolAdapter` implements `describe` itself and leaves the other 20 abstract. A model name below is in
+[`model/extension/adapter/pm/`](../../../model/extension/adapter/pm/README.md).
+
+| Operation | Takes | Gives | What the engine asks of it |
+| --- | --- | --- | --- |
+| `describe` | nothing | `ToolDescription` | The adapter ID, interface version `1` and its capabilities, sorted by value |
+| `check_access` | nothing | `AccessCheck` or `Degradation` | The account behind the credential, the permissions it holds and those the adapter needs |
+| `ensure_project` | nothing | `ProjectBoard` or `Degradation` | Find the board, or create it where the tool lets the adapter |
+| `columns` | nothing | `List[str]` or `Degradation` | The board's columns, in order |
+| `check_columns` | a `ColumnMapping` | `List[TicketState]` | The ticket states whose mapped column the board lacks |
+| `create_item` | kind, roadmap ID, title, body, labels, milestone | `BoardItem` or `Degradation` | Create one item once per roadmap ID |
+| `update_item` | tool id, title, body, labels | `BoardItem` or `Degradation` | Rewrite an item |
+| `read_item` | tool id | `BoardItem` or `Degradation` | Read one item |
+| `list_items` | nothing | `List[BoardItem]` | Every roadmap item of the board |
+| `link` | `LinkKind`, from id, to id | `ItemLink` or `Degradation` | Link a child to its parent, or an item to its blocker, and say whether the link is exact |
+| `move_item` | tool id, `TicketState` | `BoardItem` or `Degradation` | Put the item in the column of the state |
+| `close_item` | tool id | `BoardItem` or `Degradation` | Close the item |
+| `ensure_milestone` | name | `Degradation` or `None` | Create the milestone, or its nearest equivalent |
+| `close_milestone` | name | `Degradation` or `None` | Close it |
+| `ensure_labels` | labels | `Degradation` or `None` | Create the labels that are missing |
+| `assign` | tool id, `ToolAccount` | `BoardItem` or `Degradation` | Take the item, refusing one that another account holds |
+| `unassign` | tool id | `Degradation` or `None` | Release the item |
+| `find_account` | handle | `ToolAccount` or `None` | Resolve a handle to an account of the tool |
+| `remove_label` | tool id, label | `Degradation` or `None` | Remove one label |
+| `file_issue` | title, body, labels, fingerprint, `FiledIssueKind` | `FiledIssue` or `Degradation` | File an issue once per fingerprint |
+| `board_url` | nothing | `str` or `None` | The board's address |
+
+The base class also gives its adapters two protected helpers, `_degrade` and `_error`, described in steps 6 and 7 above.
+
 ### The adapters of this folder
 
-| Adapter | ID | Folder | State |
-| --- | --- | --- | --- |
-| No tool | `none` | [`none/`](none/README.md) | Built: every call is a no-op that says so |
-| GitHub Projects | `github-projects` | [`github/`](github/README.md) | Built by `T4.09`: one project, tested on a recorded stand-in |
-| Jira | `jira` | [`jira/`](jira/README.md) | Built by `T4.10`: Jira Cloud, tested on a recorded stand-in |
-| GitLab | `gitlab` | [`gitlab/`](gitlab/README.md) | Comes with `T4.11` |
-| Notion | `notion` | [`notion/`](notion/README.md) | Built by `T4.14`: one database, read and written through its API |
+| Adapter | ID (`project-management.tool`) | Folder | State | Capabilities | Credential variable |
+| --- | --- | --- | --- | --- | --- |
+| No tool | `none` | [`none/`](none/README.md) | Built by `T4.08`: every call is a no-op that says so | none | none |
+| GitHub Projects | `github-projects` | [`github/`](github/README.md) | Built by `T4.09`: Projects (v2) over GraphQL, one issue per item | assignees, labels, milestones, parent links, transitions | `HSCAFFOLD_GITHUB_TOKEN` |
+| Jira | `jira` | [`jira/`](jira/README.md) | Built by `T4.10`: Jira Cloud REST v3 | assignees, blocked-by links, labels, milestones (versions), parent links, transitions | `HSCAFFOLD_JIRA_TOKEN`, as `<email>:<api-token>` |
+| GitLab | `gitlab` | [`gitlab/`](gitlab/README.md) | Comes with `T4.11`: no code yet | not set | not set |
+| Linear | `linear` | [`linear/`](linear/README.md) | Built by `T4.12`: one team, GraphQL | assignees, blocked-by links, labels, parent links | `HSCAFFOLD_LINEAR_TOKEN` |
+| Trello | `trello` | [`trello/`](trello/README.md) | Built by `T4.13`: one board, links kept in the card text | assignees, labels, transitions | `HSCAFFOLD_TRELLO_KEY_TOKEN` and `HSCAFFOLD_TRELLO_TOKEN` |
+| Notion | `notion` | [`notion/`](notion/README.md) | Built by `T4.14`: one database | assignees, blocked-by links, labels, parent links, transitions | `HSCAFFOLD_NOTION_TOKEN` |
+| Shortcut | `shortcut` | [`shortcut/`](shortcut/README.md) | Built by `T4.15`: one team, REST v3 | assignees, blocked-by links, labels, parent links, transitions | `HSCAFFOLD_SHORTCUT_TOKEN` |
 
-The three first-release tools are the ones of [D6](../../../../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md).
+Each adapter's page gives its operations one by one, with the real endpoint, what it returns and what it refuses. Three
+things hold for every adapter that talks to a tool, because they sit in the shared [HTTP client](../http/client.py): a
+request times out after 30 seconds, only `http` and `https` addresses are opened, and a rate limit is retried a few times
+before `SEProjectToolRateLimitedError`. The number of retries and the wait are each adapter's own and are in its page.
+A token is never written in `harness.yaml`, a log line or an error.
+
+The first-release tools are the ones of [D6](../../../../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md).
 
 ## 🕸️ Code graph
 
@@ -138,7 +185,7 @@ The three first-release tools are the ones of [D6](../../../../../docs/specs/06-
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are the adapters and their interface,
+dashed edge a link graphify inferred rather than read. Its labelled nodes include the adapters of the tools and their interface,
 ``ProjectToolAdapter``.
 
 ```bash
@@ -151,11 +198,14 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/a
 pm/
 ├── __init__.py  # The package of the adapters
 ├── tool.py      # ProjectToolAdapter: the interface of the 21 operations and the shared logic
-├── github/      # GitHub Projects adapter (T4.09)
-├── gitlab/      # GitLab adapter (T4.11)
-├── jira/        # Jira adapter (T4.10), its README in jira/
+├── github/      # GitHub Projects adapter (T4.09), entry point github-projects
+├── gitlab/      # GitLab adapter (T4.11): a README only, no code yet
+├── jira/        # Jira adapter (T4.10), entry point jira
+├── linear/      # Linear adapter (T4.12), entry point linear
 ├── none/        # The "no tool" adapter, entry point none
-└── notion/      # The Notion adapter, entry point notion
+├── notion/      # The Notion adapter (T4.14), entry point notion
+├── shortcut/    # Shortcut adapter (T4.15), entry point shortcut
+└── trello/      # Trello adapter (T4.13), entry point trello
 ```
 
 ## 🔌 Adding a tool
@@ -190,4 +240,4 @@ uv run pytest tests/contract/pm -n 2
 - [D6](../../../../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md) and [D44](../../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md): the decisions.
 - [Repository layout](../../../../../docs/specs/03-technical/repository-layout.md) and [platforms](../../../../../docs/specs/05-non-functional/platforms.md).
 
-<p align="center"><sub>Part of <a href="../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · AGPL-3.0</sub></p>
+<p align="center"><sub>Part of <a href="../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

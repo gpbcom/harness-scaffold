@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-blue">
@@ -17,8 +17,8 @@
 
 > [!NOTE]
 > **Status:** the store, its models and its errors exist, and are tested (`tests/core/credential/`). The `doctor` report
-> comes with the doctor ticket. The `hscaffold credentials` commands already call the store, and the adapters that read
-> their token through it come with T4.03 and T4.09 and later. The
+> comes with the doctor ticket. The `hscaffold credentials` commands call the store, and so do the clients of the Git
+> host and project manager adapters. The
 > service name, the variable pattern and the empty-variable warning are **Proposed**, waiting for the owner's
 > confirmation.
 
@@ -36,8 +36,9 @@
 ## 🔭 Overview
 
 This folder holds the store that reads, stores, removes and prints the credential tokens of the engine. It is used by
-the `hscaffold credentials` commands, and it is the store the adapters will read their tokens through; no adapter uses
-it yet. Its
+the `hscaffold credentials` commands and by the HTTP clients of the adapters under
+[`extension/adapter/`](../../extension/adapter/) (GitHub, GitLab, Bitbucket, Jira, Linear, Notion, Shortcut and
+Trello), which read their token through it. Its
 models are in [`model/credential/`](../../model/core/credential/), and its errors are in
 [`exception/`](exception/).
 
@@ -126,10 +127,26 @@ The errors, with their exit codes, are in [`credential_errors.py`](exception/cre
 | `SECredentialEmptyError` | 2, usage | A token to store that is empty or blank |
 | `SECredentialKeyringError` | 1, failure | The keyring that is unavailable or fails, with the kind of error |
 | `SECredentialMissingError` | 1, failure | The credential, its variable, and the command that stores it |
-| `SECredentialUnusableError` | 2, usage | The credential, where its token was read, its variable, and the command that stores it |
+| `SECredentialUnusableError` | 2, usage | A subclass of `SECredentialMissingError`, so that an adapter handles it as a missing credential. The credential, where its token was read, its variable, and the command that stores it |
 
 The models are in [`model/credential/`](../../model/core/credential/): `CredentialName` and `CredentialSource` in its
-`enums.py`, and `CredentialToken` in `tokens/token.py`. Its `value` is a `SecretStr`, which no `str` or `repr` shows.
+`enums.py`, and `CredentialToken` in `token/token.py`. Its `value` is a `SecretStr`, which no `str` or `repr` shows.
+
+### The methods of `CredentialStore`
+
+| Method | Does | Raises |
+| --- | --- | --- |
+| `read_token(name)` | Returns a `CredentialToken` from the variable, else the keyring, and registers the token with the masks | `SECredentialMissingError`, `SECredentialUnusableError`, `SECredentialKeyringError` |
+| `save_token(name, token)` | Strips the token, refuses an empty or unusable one, registers it and writes it to the keyring | `SECredentialEmptyError`, `SECredentialUnusableError`, `SECredentialKeyringError` |
+| `delete_token(name)` | Removes the keyring entry and leaves the variable alone: `True` when it was removed, `False` when there was none | `SECredentialKeyringError` |
+| `set_token(name, token)` | `save_token`, then prints `Stored the <name> token in the keyring.` | As `save_token` |
+| `show_token(name)` | `read_token`, then prints `<name>: <masked>, from the <source>. Variable: <variable>.` | As `read_token` |
+| `remove_token(name)` | `delete_token`, then prints that the token was removed, or that there was nothing to remove | `SECredentialKeyringError` |
+
+The constructor takes the environment (`os.environ` by default), the keyring backend (`keyring.get_keyring()` at first
+use), the masks (those of the `hscaffold` log handlers by default), a `TerminalConsole` and a logger, so that a test
+passes its own and never touches the real keyring. A `KeyringError` becomes `SECredentialKeyringError`, which names
+the kind of error and never its text.
 
 ## 🕸️ Code graph
 

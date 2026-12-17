@@ -3,20 +3,20 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
-  The **models of the project-management adapters**: the **Pydantic models** that every adapter takes and returns, read and
-  written in **kebab-case**, with their **enums** and their **error family**, so that a board item means the same thing
+  The <b>models of the project-management adapters</b>: the <b>Pydantic models</b> that every adapter takes and returns, read and
+  written in <b>kebab-case</b>, with their <b>enums</b> and their <b>error family</b>, so that a board item means the same thing
   whatever the tool.
 </p>
 
 > [!NOTE]
-> **Status:** the enums, ``PmModel``, the nine models and the ``SEProjectToolError`` family are built, with their tests, by
+> **Status:** the enums, `PmModel`, the nine models and the `SEProjectToolError` family are built, with their tests, by
 > ticket `T4.08`. The adapters that use them come with `T4.09` to `T4.11`.
 
 ## 📑 Table of contents
@@ -36,7 +36,7 @@ This folder holds the data that crosses the boundary between the engine and a pr
 these models, never a tool's own response.
 
 It sits in the model layer of the [repository layout](../../../../../../docs/specs/03-technical/repository-layout.md) (D37): it
-imports only ``hscaffold.model`` and ``hscaffold.core.exception``, never logs, and raises its own errors. Every model is a
+imports only `hscaffold.model` and `hscaffold.core.exception`, never logs, and raises its own errors. Every model is a
 Pydantic model, never a dataclass (D37).
 
 It delivers:
@@ -53,16 +53,16 @@ account an item is assigned to.
 
 ## 💼 Business logic
 
-- **A board item names its ticket.** A ``BoardItem`` carries the roadmap ID (for example `T4.08`), so that a ticket on a
+- **A board item names its ticket.** A `BoardItem` carries the roadmap ID (for example `T4.08`), so that a ticket on a
   board is always the same ticket as in the files, whatever the tool ([E-F6-01](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)).
-- **A ticket has one state, mapped to one column.** ``TicketState`` names the six states (backlog, ready, planned, running,
-  in-review and done), and ``ColumnMapping`` says which column of the tool holds each of them.
-- **An assignee is a verified account.** ``ToolAccount`` holds the tool's ID, the display name and the ``team.people``
+- **A ticket has one state, mapped to one column.** `TicketState` names the six states (backlog, ready, planned, running,
+  in-review and done), and `ColumnMapping` says which column of the tool holds each of them.
+- **An assignee is a verified account.** `ToolAccount` holds the tool's ID, the display name and the `team.people`
   handle the account matches, so that a claim is checked against a person ([REQ-T04-07](../../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
-- **A gap is a degradation, with what to do instead.** ``Degradation`` names the adapter, the operation, the reason and what
+- **A gap is a degradation, with what to do instead.** `Degradation` names the adapter, the operation, the reason and what
   a person does instead.
-- **A link says when it is only close.** ``ItemLink`` records the link asked for and the tool's own name of the link it made,
-  with ``exact`` false when the tool has only the closest equivalent.
+- **A link says when it is only close.** `ItemLink` records the link asked for and the tool's own name of the link it made,
+  with `exact` false when the tool has only the closest equivalent.
 
 ## ⚙️ How it works
 
@@ -95,47 +95,192 @@ classDiagram
 The mechanism, in the order it runs:
 
 1. **Base.** [`PmModel`](model.py) forbids unknown keys, freezes every model, and gives each field a kebab-case alias
-   (``roadmap_id`` is read and written as ``roadmap-id``, D38). It reads by field name or by alias.
-2. **Enums.** [`enums.py`](enums.py) holds the five ``StrEnum`` values of the folder: ``BoardItemKind`` (epic, phase, ticket),
-   ``FiledIssueKind``, ``LinkKind`` (blocked-by, parent), ``PmCapability`` (what a tool offers) and ``TicketState``.
-3. **Nine models.** Each one is a ``PmModel`` in its own folder, every field described and checked by its own validator:
+   (`roadmap_id` is read and written as `roadmap-id`, D38). It reads by field name or by alias.
+2. **Enums.** [`enums.py`](enums.py) holds the five `StrEnum` values of the folder: `BoardItemKind` (epic, phase, ticket),
+   `FiledIssueKind`, `LinkKind` (blocked-by, parent), `PmCapability` (what a tool offers) and `TicketState`.
+3. **Nine models.** Each one is a `PmModel` in its own folder, every field described and checked by its own validator:
    [`AccessCheck`](access/check/check.py), [`BoardItem`](board/item/item.py),
    [`ColumnMapping`](column/mapping/mapping.py), [`Degradation`](degradation/degradation.py),
    [`ToolDescription`](description/description.py), [`FiledIssue`](filed/issue/issue.py),
    [`ItemLink`](item/link/link.py), [`ProjectBoard`](project/board/board.py) and
    [`ToolAccount`](tool/account/account.py).
 4. **Reject.** A value that breaks a rule raises the exception of its model, from the grouped file of its folder, such as
-   ``SEBoardItemInvalidRoadmapId`` in [`board_item_exceptions.py`](board/item/exception/board_item_exceptions.py), under
-   the base ``SEInvalidBoardItemException``.
-5. **Fail the tool.** The operations of the adapters raise the ``SEProjectToolError`` family of
+   `SEBoardItemInvalidRoadmapId` in [`board_item_exceptions.py`](board/item/exception/board_item_exceptions.py), under
+   the base `SEInvalidBoardItemException`.
+5. **Fail the tool.** The operations of the adapters raise the `SEProjectToolError` family of
    [`project_tool_errors.py`](exception/project_tool_errors.py), each naming the adapter, the operation, the cause and the action.
 
-### The nine models
+### The models, their enums and their errors
 
-| Model | Fields (kebab-case keys) | Meaning |
+Every model is a `PmModel`. In a table, **Default** is the value used when the field is left out, and **required** means
+there is none. **Rule** is what the field's validator checks. The folder holds nine models, five enums and the error
+family of the adapters. `TicketState` names the six board states, and `ColumnMapping.STATES` fixes their order:
+backlog, ready, planned, running, in-review and done.
+
+In [`enums.py`](enums.py).
+
+| Enum | Values | What it is |
 | --- | --- | --- |
-| ``BoardItem`` | ``roadmap-id``, ``kind``, ``title``, ``tool-id``, ``url``, ``parent``, ``blocked-by``, ``column``, ``closed``, ``assignee``, ``milestone``, ``pull-request``, ``labels`` | An item of the board, with its roadmap ID |
-| ``ColumnMapping`` | ``backlog``, ``ready``, ``planned``, ``running``, ``in-review``, ``done`` | The column of each ticket state |
-| ``ToolAccount`` | ``id``, ``display-name``, ``handle`` | An account of the tool, and the ``team.people`` handle it matches |
-| ``ProjectBoard`` | ``tool-id``, ``name``, ``url`` | The project or board |
-| ``ItemLink`` | ``kind``, ``from-id``, ``to-id``, ``tool-link``, ``exact`` | A link between two items |
-| ``FiledIssue`` | ``tool-id``, ``url``, ``fingerprint``, ``kind`` | An issue filed once per fingerprint |
-| ``Degradation`` | ``adapter``, ``operation``, ``reason``, ``instead`` | An operation the tool cannot do |
-| ``ToolDescription`` | ``tool-id``, ``interface-version``, ``capabilities`` | What an adapter is and offers |
-| ``AccessCheck`` | ``account``, ``granted``, ``needed`` | The rights an account has, against the rights needed |
+| `BoardItemKind` | `epic`, `phase`, `ticket` | Kind of item a project-management board holds. |
+| `FiledIssueKind` | `ambiguity`, `bug`, `customer`, `usability` | Kind of issue the engine files in a project-management tool. |
+| `LinkKind` | `blocked-by`, `parent` | Kind of link between two board items. |
+| `PmCapability` | `assignees`, `blocked-by-links`, `labels`, `milestones`, `parent-links`, `transitions` | What a project-management tool may offer, and what a lack of it is reported against. |
+| `TicketState` | `backlog`, `done`, `in-review`, `planned`, `ready`, `running` | State of a ticket on the board. |
 
-### The error family
+#### Errors of [`project_tool_errors.py`](exception/project_tool_errors.py)
 
-| Error | Raised when |
+| Error | Raised when | Exit code |
+| --- | --- | --- |
+| `SEProjectToolError` | Base class for every error raised by a project-management adapter. | failure, `1` |
+| `SEProjectToolClaimedError` | Raised when an item is assigned to another account. | failure, `1` |
+| `SEProjectToolColumnError` | Raised when a mapped column or status does not exist, or the adapter has no column mapping. | failure, `1` |
+| `SEProjectToolRateLimitedError` | Raised when the tool rate-limits the calls. | failure, `1` |
+| `SEProjectToolRefusedError` | Raised when the tool refuses a call, an item not found included. | failure, `1` |
+| `SEProjectToolTransitionError` | Raised when the workflow of the tool forbids a move. | failure, `1` |
+| `SEProjectToolUnauthorizedError` | Raised when the credential is missing, expired or without the permission. | failure, `1` |
+| `SEProjectToolUnreachableError` | Raised when there is no network, DNS or a timeout. | failure, `1` |
+
+#### `AccessCheck`
+
+The answer of `check_access`. In [`check.py`](access/check/check.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `account` | `Optional[ToolAccount]` | `None` | Must be a ToolAccount, its mapping or None. `None` is accepted. |
+| `granted` | `List[str]` | `list()` | Must be a list of non-empty strings. Stripped. `None` is accepted. |
+| `needed` | `List[str]` | `list()` | Must be a list of non-empty strings. Stripped. `None` is accepted. |
+
+| Method | What it does |
 | --- | --- |
-| ``SEProjectToolError`` | The base of every error an adapter raises |
-| ``SEProjectToolClaimedError`` | Another account holds the item |
-| ``SEProjectToolColumnError`` | The column of a state does not exist |
-| ``SEProjectToolRateLimitedError`` | The tool limits the rate |
-| ``SEProjectToolRefusedError`` | The tool refuses the operation |
-| ``SEProjectToolTransitionError`` | The tool refuses a move between columns |
-| ``SEProjectToolUnauthorizedError`` | The credentials are refused |
-| ``SEProjectToolUnreachableError`` | The tool cannot be reached |
+| `missing()` | The needed permissions that are not among the granted ones, in the order needed. |
+
+Exceptions, in [`access_check_exceptions.py`](access/check/exception/access_check_exceptions.py): base `SEInvalidAccessCheckException`; one per invalid field: `SEAccessCheckInvalidAccount` (`account`), `SEAccessCheckInvalidGranted` (`granted`), `SEAccessCheckInvalidNeeded` (`needed`).
+
+#### `BoardItem`
+
+One item of the board. In [`item.py`](board/item/item.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `roadmap_id` | `str` | required | Must be a non-empty string. Stripped. |
+| `kind` | `BoardItemKind` | required | Must be one of the values of BoardItemKind. |
+| `title` | `str` | required | Must be a non-empty string. Stripped. |
+| `tool_id` | `Optional[str]` | `None` | Must be a non-empty string. Stripped. `None` is accepted. |
+| `url` | `Optional[str]` | `None` | Must be a non-empty string. Stripped. `None` is accepted. |
+| `parent` | `Optional[str]` | `None` | Must be a non-empty string. Stripped. `None` is accepted. |
+| `blocked_by` | `List[str]` | `list()` | Must be a list of non-empty strings. Stripped. `None` is accepted. |
+| `column` | `Optional[TicketState]` | `None` | Must be one of the values of TicketState. `None` is accepted. |
+| `closed` | `bool` | `False` | Must be a boolean. `None` is accepted. |
+| `assignee` | `Optional[ToolAccount]` | `None` | Must be a ToolAccount, its mapping or None. `None` is accepted. |
+| `milestone` | `Optional[str]` | `None` | Must be a non-empty string. Stripped. `None` is accepted. |
+| `pull_request` | `Optional[str]` | `None` | Must be a non-empty string. Stripped. `None` is accepted. |
+| `labels` | `List[str]` | `list()` | Must be a list of non-empty strings. Stripped. `None` is accepted. |
+
+Exceptions, in [`board_item_exceptions.py`](board/item/exception/board_item_exceptions.py): base `SEInvalidBoardItemException`; one per invalid field: `SEBoardItemInvalidAssignee` (`assignee`), `SEBoardItemInvalidBlockedBy` (`blocked_by`), `SEBoardItemInvalidClosed` (`closed`), `SEBoardItemInvalidColumn` (`column`), `SEBoardItemInvalidKind` (`kind`), `SEBoardItemInvalidLabels` (`labels`), `SEBoardItemInvalidMilestone` (`milestone`), `SEBoardItemInvalidParent` (`parent`), `SEBoardItemInvalidPullRequest` (`pull_request`), `SEBoardItemInvalidRoadmapId` (`roadmap_id`), `SEBoardItemInvalidTitle` (`title`), `SEBoardItemInvalidToolId` (`tool_id`), `SEBoardItemInvalidUrl` (`url`).
+
+#### `ColumnMapping`
+
+The column of each ticket state. In [`mapping.py`](column/mapping/mapping.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `backlog` | `str` | required | Must be a non-empty string. Stripped. |
+| `ready` | `str` | required | Must be a non-empty string. Stripped. |
+| `planned` | `str` | required | Must be a non-empty string. Stripped. |
+| `running` | `str` | required | Must be a non-empty string. Stripped. |
+| `in_review` | `str` | required | Must be a non-empty string. Stripped. |
+| `done` | `str` | required | Must be a non-empty string. Stripped. |
+
+Constants: `STATES` = `(TicketState.BACKLOG, TicketState.READY, TicketState.PLANNED, TicketState.RUNNING, TicketState.IN_REVIEW, TicketState.DONE)`.
+
+| Method | What it does |
+| --- | --- |
+| `column_for(state: TicketState)` | The column name the field of that state holds. |
+| `state_of(column: str)` | The first state, in the order of `STATES`, whose column equals the given name exactly, or `None`. |
+
+Exceptions, in [`column_mapping_exceptions.py`](column/mapping/exception/column_mapping_exceptions.py): base `SEInvalidColumnMappingException`; one per invalid field: `SEColumnMappingInvalidBacklog` (`backlog`), `SEColumnMappingInvalidDone` (`done`), `SEColumnMappingInvalidInReview` (`in_review`), `SEColumnMappingInvalidPlanned` (`planned`), `SEColumnMappingInvalidReady` (`ready`), `SEColumnMappingInvalidRunning` (`running`).
+
+#### `Degradation`
+
+What an adapter returns for an operation its tool cannot do. In [`degradation.py`](degradation/degradation.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `adapter` | `str` | required | Must be a non-empty string. Stripped. |
+| `operation` | `str` | required | Must be a non-empty string. Stripped. |
+| `reason` | `str` | required | Must be a non-empty string. Stripped. |
+| `instead` | `str` | required | Must be a non-empty string. Stripped. |
+
+Exceptions, in [`degradation_exceptions.py`](degradation/exception/degradation_exceptions.py): base `SEInvalidDegradationException`; one per invalid field: `SEDegradationInvalidAdapter` (`adapter`), `SEDegradationInvalidInstead` (`instead`), `SEDegradationInvalidOperation` (`operation`), `SEDegradationInvalidReason` (`reason`).
+
+#### `ToolDescription`
+
+The answer of ``describe()``: the tool, the interface version and the capabilities. In [`description.py`](description/description.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `tool_id` | `str` | required | Must be a non-empty string. Stripped. |
+| `interface_version` | `str` | required | Must be a non-empty string. Stripped. |
+| `capabilities` | `List[PmCapability]` | `[]` | Must be a list of capabilities. Must hold each capability once. Must hold only the listed values. `None` is accepted. |
+
+Exceptions, in [`tool_description_exceptions.py`](description/exception/tool_description_exceptions.py): base `SEInvalidToolDescriptionException`; one per invalid field: `SEToolDescriptionInvalidCapabilities` (`capabilities`), `SEToolDescriptionInvalidInterfaceVersion` (`interface_version`), `SEToolDescriptionInvalidToolId` (`tool_id`).
+
+#### `FiledIssue`
+
+The issue that `file_issue` filed or found. In [`issue.py`](filed/issue/issue.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `tool_id` | `str` | required | Must be a non-empty string. Stripped. |
+| `url` | `Optional[str]` | `None` | Must be a non-empty string. Stripped. `None` is accepted. |
+| `fingerprint` | `str` | required | Must be a non-empty string. Stripped. |
+| `kind` | `FiledIssueKind` | required | Must be one of the values of FiledIssueKind. |
+
+Exceptions, in [`filed_issue_exceptions.py`](filed/issue/exception/filed_issue_exceptions.py): base `SEInvalidFiledIssueException`; one per invalid field: `SEFiledIssueInvalidFingerprint` (`fingerprint`), `SEFiledIssueInvalidKind` (`kind`), `SEFiledIssueInvalidToolId` (`tool_id`), `SEFiledIssueInvalidUrl` (`url`).
+
+#### `ItemLink`
+
+The link that ``link()`` made. In [`link.py`](item/link/link.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `kind` | `LinkKind` | required | Must be one of the values of LinkKind. |
+| `from_id` | `str` | required | Must be a non-empty string. Stripped. |
+| `to_id` | `str` | required | Must be a non-empty string. Stripped. |
+| `tool_link` | `str` | required | Must be a non-empty string. Stripped. |
+| `exact` | `bool` | `True` | Must be a boolean. `None` is accepted. |
+
+Exceptions, in [`item_link_exceptions.py`](item/link/exception/item_link_exceptions.py): base `SEInvalidItemLinkException`; one per invalid field: `SEItemLinkInvalidExact` (`exact`), `SEItemLinkInvalidFromId` (`from_id`), `SEItemLinkInvalidKind` (`kind`), `SEItemLinkInvalidToId` (`to_id`), `SEItemLinkInvalidToolLink` (`tool_link`).
+
+#### `PmModel`
+
+Base of every model of a project-management adapter, read and written in kebab-case. In [`model.py`](model.py).
+
+It has no exceptions of its own.
+
+#### `ProjectBoard`
+
+The project or board that `ensure_project` found or created. In [`board.py`](project/board/board.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `tool_id` | `str` | required | Must be a non-empty string. Stripped. |
+| `name` | `str` | required | Must be a non-empty string. Stripped. |
+| `url` | `Optional[str]` | `None` | Must be a non-empty string. Stripped. `None` is accepted. |
+
+Exceptions, in [`project_board_exceptions.py`](project/board/exception/project_board_exceptions.py): base `SEInvalidProjectBoardException`; one per invalid field: `SEProjectBoardInvalidName` (`name`), `SEProjectBoardInvalidToolId` (`tool_id`), `SEProjectBoardInvalidUrl` (`url`).
+
+#### `ToolAccount`
+
+The tool's account of a person, never a token. In [`account.py`](tool/account/account.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `id` | `str` | required | Must be a non-empty string. Stripped. |
+| `display_name` | `str` | required | Must be a non-empty string. Stripped. |
+| `handle` | `Optional[str]` | `None` | Must be a non-empty string. Stripped. `None` is accepted. |
+
+Exceptions, in [`tool_account_exceptions.py`](tool/account/exception/tool_account_exceptions.py): base `SEInvalidToolAccountException`; one per invalid field: `SEToolAccountInvalidDisplayName` (`display_name`), `SEToolAccountInvalidHandle` (`handle`), `SEToolAccountInvalidId` (`id`).
 
 ## 🕸️ Code graph
 
@@ -143,8 +288,8 @@ The mechanism, in the order it runs:
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are ``BoardItem`` (19 edges),
-``SEInvalidBoardItemException`` (16 edges), ``ColumnMapping`` (12 edges) and ``PmModel`` (12 edges).
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `BoardItem` (19 edges),
+`SEInvalidBoardItemException` (16 edges), `ColumnMapping` (12 edges) and `PmModel` (12 edges).
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/extension/adapter/pm
@@ -189,4 +334,4 @@ uv run pytest tests/model/extension/adapter/pm -n 2
 - [D38](../../../../../../docs/specs/06-decisions/technical/d38-kebab-case-data-names.md) and [D44](../../../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md): the decisions.
 - [The adapters of `pm/`](../../../../extension/adapter/pm/README.md): the adapters that use these models.
 
-<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · AGPL-3.0</sub></p>
+<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

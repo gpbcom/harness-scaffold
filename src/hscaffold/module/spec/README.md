@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-blue">
@@ -123,7 +123,7 @@ flowchart TD
     check --> diff[UpgradeDiff and UpgradePreview]
     diff --> ask{Confirmed?}
     ask -- no --> stop[Nothing written]
-    ask -- yes --> backup[BackupFolder]
+    ask -- yes --> backup[BackupFolder: only the hand-edited files replaced]
     backup --> gen[Generation writes the files]
     gen --> manifest[(Manifest)]
 ```
@@ -146,23 +146,33 @@ The creation flow, in the order it runs:
    the use-case and flow templates list such entries (`## Flowchart` and `## Sequence diagram`).
 4. **Refuse foreign files.** [`SpecFolder.check`](folder/folder.py) refuses the run with an `SESpecFolderForeignFile` when
    the folder holds a file that is neither in the manifest nor in the render, and whose suffix is not a specification
-   suffix (`.md`).
-5. **Preview.** [`UpgradeDiff`](../lifecycle/upgrade/diff/diff.py) compares the render with the disk and the
-   manifest. `_mark_overrides` gives the reason `override` to every added or changed file that an override replaced, and
-   [`UpgradePreview`](../lifecycle/upgrade/preview/preview.py) displays the result. A folder that is up to date ends here
-   with `SUCCESS`.
-6. **Confirm.** The person answers the question, or `--yes` answers it. A file edited by hand is asked about on its own
-   (`_replaced`), and a declined answer writes nothing.
-7. **Back up.** [`BackupFolder`](../lifecycle/backup/backup.py) saves each replaced file under
-   `.hscaffold/backups/<UTC stamp>/` before anything is written.
-8. **Write.** The `Generation` of [`managed/generation/`](../../engine/managed/generation/generation.py) writes the added,
-   changed and confirmed files, and records the manifest of the folder, so the next run compares with what was written.
+   suffix (`.md`), or when the folder path is itself a file.
+5. **Preview.** [`UpgradeDiff.compare`](../lifecycle/upgrade/diff/diff.py) compares the render with the disk and the
+   manifest, restricted to the paths of this render. A file whose bytes are already on disk is unchanged. A file absent
+   from disk and from the manifest is added, and one on disk but not in the manifest is drifted (`not a managed file,
+   skipped`). A file in the manifest but missing from disk is changed again, and one whose hash differs from its manifest
+   entry is drifted (`edited by hand, skipped`). `SpecFolder._mark_overrides` then gives the reason `override` to every
+   added or changed file that an override replaced, and
+   [`UpgradePreview`](../lifecycle/upgrade/preview/preview.py) displays the result. A folder with nothing pending and
+   nothing drifted ends here with `SUCCESS`.
+6. **Confirm.** With `--yes` nothing is asked, and no hand-edited file is replaced: it stays drifted. Without it, each
+   drifted file whose reason is `edited by hand, skipped` is asked about on its own (`_replaced`, the default is no),
+   then the write is asked (`_confirmed`). A declined write prints `Nothing written.` and ends with `SUCCESS`.
+7. **Back up.** When the person agreed to replace some hand-edited files,
+   [`BackupFolder`](../lifecycle/backup/backup.py) saves those files under `.hscaffold/backups/<UTC stamp>/` before
+   anything is written. With no replacement there is no backup.
+8. **Write.** [`Generation.generate`](../../engine/managed/generation/generation.py) receives the added, changed and
+   unchanged files, plus the replaced ones. It lets `SafetyScan.review` leave files out, writes each file in path order
+   (a file whose bytes are already on disk is left as it is), and saves the manifest, merged with the entries it did
+   not touch, so the next run compares with what was written. A failed write removes the files and folders it created
+   and raises `SEGenerationFileUnwritable`. The run prints each written path, then `Next: hscaffold spec new, to create
+   a page.`, and ends with `FAILURE` when a drifted file was left unwritten.
 
 ### The page creation flow
 
 `spec new` runs the flow of [`SpecPageCreation`](page/creation.py). It is the flow of
 [UC-F4-02](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md),
-in this order: refuse, lock, allocate, build every text, write all or none, release, print.
+in this order: refuse, lock, allocate, build every text, write each page all or none, release, print.
 
 ```mermaid
 flowchart TD
@@ -172,10 +182,13 @@ flowchart TD
     refuse -- yes --> lock[IdAllocationLock.acquire]
     lock --> alloc[SpecIdAllocator.next_id]
     alloc --> build[Build every text of the page in memory]
-    build --> write{TextFile.replace_all}
-    write -- failure --> roll[Rolled back: nothing kept]
-    write -- success --> rel[IdAllocationLock.release]
-    rel --> print[Print the ID and the path of each page]
+    build --> write{TextFile.replace_all, one page at a time}
+    write -- failure --> roll[This page rolled back, earlier pages of a batch kept]
+    write -- success --> more{Another request?}
+    more -- yes --> alloc
+    more -- no --> rel[IdAllocationLock.release]
+    roll --> rel
+    rel --> print[Print the ID and the path of each page, on success only]
 ```
 
 1. **Read the request.** [`SpecPageRequest`](../../model/module/spec/page/request.py) checks the kind, the owner and the title of
@@ -189,9 +202,10 @@ flowchart TD
 3. **Lock.** [`IdAllocationLock`](../../core/file/lock/id/lock.py) creates `.ids.lock` in the specifications folder, exclusively, and retries
    until its timeout (10 seconds by default). Two runs cannot give the same number, and a lock that stays held raises
    `SELockTimeoutError`.
-4. **Allocate.** [`SpecIdAllocator`](page/id/id.py) reads the file names of the owner folder, the IDs of the README
-   table and the record `ids.md` of that folder, and takes the highest number of its kind and owner plus
-   one, or `1` when there is none. It only reads: the lock is held by the caller.
+4. **Allocate.** [`SpecIdAllocator`](page/id/id.py) reads the file names of the folder (for a kind with no owner, such
+   as a decision, every file below it), the IDs listed in the record `ids.md` of that folder, and every ID of the kind
+   and owner found anywhere in the text of the folder's `README.md`, which is more than its Contents table. It takes the
+   highest number plus one, or `1` when there is none. It only reads: the lock is held by the caller.
 5. **Build every text.** For each page, `SpecPageCreation.file_name` gives the file name from the ID and the title,
    and a page that already exists is refused. [`SpecPageTemplate`](page/template/template.py) builds the page from the template of
    its kind: the project's override under `docs/specs/_templates/`, merged by the override rules and checked for its
@@ -224,8 +238,11 @@ fails on a later page keeps the pages written before it, and the command reports
 - **The breadcrumb** links each README from the specifications root down to the owner folder, then the page itself.
 - **The footer** links the previous page of the same kind and owner, and the up link. The previous page gets the link to
   the new one in its own footer.
-- **The Contents** of the owner folder's README gets one row for the page, with its icon, its ID, its title and its link.
-  A README without a usable Contents table refuses the run.
+- **The Contents** of the owner folder's README gets one row for the page, `| icon | ID | title linked to the page | ⬜ |`, after the
+  last row of its table. A README with no `## Contents` heading, or a row of the table that does not have four cells,
+  refuses the run. A README whose Contents has no table gets one, with its header, written under the section.
+- **The file name** is cut at the last dash that fits when the slug would take the name past `NAME_CHARS_MAX` (100)
+  characters, with a `WARNING`. A title with no ASCII letter or digit is refused.
 
 ### The IDs
 
@@ -282,17 +299,17 @@ flowchart TD
    file below the folder, and it parses each page once into a [`SpecDocument`](tree/document/document.py). A page that
    cannot be read as UTF-8 raises `SESpecPageUnreadable`. A progress line is shown on a rich terminal only.
 3. **Read the templates.** `SpecCheck._templates` reads the sections of the template of each kind whose template is
-   shipped, through [`SpecPageTemplate`](page/template/template.py).
+   shipped, through [`SpecPageTemplate`](page/template/template.py), the project's override of that template included.
 4. **Run the five checks.** `SpecCheck.findings` runs each check on the tree, and each one is a subclass of
    [`StructuralCheck`](check/structure/structure.py) that builds its findings with `_finding`:
 
    | Check (`SpecCheckName`) | Class | Refuses |
    | --- | --- | --- |
    | `sections` | [`SpecSectionCheck`](check/structure/page/section.py) | A `##` section that the template lacks, that is out of order, that appears twice or that is blank, and a template section that the page is missing. A section holding only blank lines, comments or headings is blank, but a code fence counts as content, so a section holding only a code block is not blank. A page whose ID has no known kind, or whose kind has no shipped template, is reported as having no template. A page with no ID is not checked here |
-   | `ids` | [`SpecIdCheck`](check/structure/reference/id.py) | A file name with no ID, an ID of the wrong form for its kind, a title that does not hold its ID, a second item in one page, an ID outside the folder of its kind and owner, an ID that two pages give, and an ID cited in a text that resolves to no page |
-   | `links` | [`SpecLinkCheck`](check/structure/reference/link.py) | A relative link to a file that does not exist, and an anchor that the target page does not have |
-   | `navigation` | [`SpecNavigationCheck`](check/structure/page/navigation.py) | A page with no breadcrumb, no title, no status line or no footer, a page that its folder's README does not list in its Contents, and a folder with no README |
-   | `flowcharts` | [`SpecFlowchartCheck`](check/structure/page/flowchart.py) | A use case or a flow with no flowchart block, or with no sequence diagram block |
+   | `ids` | [`SpecIdCheck`](check/structure/reference/id.py) | A file name with no ID, an ID of the wrong form for its kind, a title that does not hold its ID, a second item in one page (a later level-one heading that holds an ID), an ID outside the folder of its kind and owner, an ID that two pages give, and an ID cited in a text that resolves to no page |
+   | `links` | [`SpecLinkCheck`](check/structure/reference/link.py) | A relative link to a file that does not exist, and an anchor that the page itself, or a target `.md` file, does not have. It reads every page and README. A target that is empty, starts with `/` or has a scheme is left alone |
+   | `navigation` | [`SpecNavigationCheck`](check/structure/page/navigation.py) | A page with no breadcrumb, no title, no status line or no footer. A page that the `## Contents` of its folder's README does not link to is reported on that README, at the Contents line, or on the page itself, at line 1, when the folder has no README |
+   | `flowcharts` | [`SpecFlowchartCheck`](check/structure/page/flowchart.py) | A use case or a flow with no Mermaid block of at least two lines that starts `flowchart TD` or `flowchart LR` under `## Flowchart`, or none that starts `sequenceDiagram` under `## Sequence diagram`. The finding is on the section's heading, or on the title when the section is missing |
 
    What is **left alone**: in the links and the cited IDs, the code of a page, its fenced blocks and its inline code are
    skipped; a link with a scheme, such as a remote site, which is never fetched; the `_templates/` folder, which
@@ -305,6 +322,71 @@ flowchart TD
    and nothing when there is none; on a rich terminal the findings grouped by page, the count of each check and the
    result.
 6. **Exit.** `SpecCheck.check` returns `ExitCode.SUCCESS` with no finding and `ExitCode.FAILURE` with one or more.
+
+### The classes and their public methods
+
+| Class | Method | What it does |
+| --- | --- | --- |
+| `SpecPageCreation` | `new(kind, owner, title, batch)` | Is `spec new`: builds the requests, creates the pages and prints `<ID> <path>` for each |
+| | `create_all(requests)` | Refuses first, then creates each page in its own transaction under one lock, and returns the ID and path of each |
+| | `owner_folder(kind, owner)` | Finds the folder of an owner and kind, creating nothing, or raises `SESpecOwnerInvalid` or `SESpecOwnerFolderMissing` |
+| | `read_batch(path)`, `slug(title)`, `file_name(id, title)` | Read a batch file, fold a title to a slug, and build `<id>-<slug>.md` within `NAME_CHARS_MAX` characters |
+| `SpecIdAllocator` | `parse(text, kind, owner)` | Reads the ID that starts a text, or gives `None` when it is not of that kind and owner |
+| | `recorded(folder)` | Lists the IDs of `ids.md`, empty when the file does not exist |
+| | `record_with(folder, id)` | Writes the text of the record with one more ID, `RECORD_HEADER` first for a new file, and writes no file |
+| | `next_id(kind, owner, folder)` | Gives the highest number found plus one, or 1 |
+| `SpecPageTemplate` | `entries()` | Reads and validates `templates.yaml`, and refuses a repeated ID, a repeated target or a file that is missing |
+| | `templates()`, `sections(text)` | Build the engine's `Template` list, and list the `## ` lines outside code fences |
+| | `check_sections(entry, text, source)` | Refuses an override with no section, or without a section of the entry's `required-sections` |
+| | `text(root, folder, kind, config)` | Renders the shipped template of a kind, merges the project's override of `<folder>/_templates/<id>.md`, and checks its sections only when an override applied |
+| | `page(template_text, heading, breadcrumb, footer)` | Builds a page: the breadcrumb, the heading, the status `**Status:** ⬜ to specify`, the template body without its title and its own status line, a `---` rule and the footer |
+| `SpecKindCatalog` | `kinds()` | Reads and validates `kinds.yaml`, and refuses two entries that share a code or a prefix |
+| | `find(code)` | Finds a kind by its code, stripped and lower-cased, or raises `SESpecKindUnknown` |
+| `SpecPageNavigation` | `breadcrumb`, `link`, `footer` | Build the breadcrumb, the link to a page and the footer line of a new page |
+| | `linked(text, path, next_link)` | Adds the next link as the last part of the footer of the previous page |
+| | `listed_ids(text, readme)` | Lists the second cell of each row of the Contents table |
+| | `listed(...)` | Adds the row of a new page after the last row of the table |
+| `SpecTree` | `paths()` | Lists the `.md` files below the folder, sorted, but those in `_templates`, in a dot folder and `ids.md` |
+| | `add(path)` | Reads and parses a page once, and gives the document already added when the path is known |
+| | `pages()`, `readmes()` | Split the documents into pages and folder READMEs |
+| | `id_of(document)` | Reads the ID that starts the name, in upper case. The form with an owner is read for any prefix, the one without only for a kind with no owner |
+| | `kind_of(document)` | Finds the kind whose prefix starts that ID. The kinds are the catalogue's, then the persona kind of [`tree/kinds.yaml`](tree/kinds.yaml) |
+| | `holders(id)` | Lists the pages that carry an ID, in the order they were added |
+| | `citation_pattern()` | Builds, once, the pattern of an ID cited in a text: upper case only, no letter, digit, `_` or `-` touching it |
+| | `document(path)` | Finds the document of a path, or `None` |
+| `SpecDocument` | `is_readme`, `title_line` | Properties: whether the file is named `README.md`, and the line of the first level-one heading, `1` when there is none |
+| | `title()` | Gives the text of the first level-one heading, or `None` |
+| | `headings()`, `sections()` | List the headings outside code fences and comments (line, level, text), and the level-two sections with their raw bodies, each ending before the next heading of level one or two or before the footer rule |
+| | `links()`, `anchors()` | List the link targets outside code, footnotes left out, and the anchors a link may name: GitHub's for each heading, repeats numbered, plus HTML `id` and `name` |
+| | `matches(pattern)` | Finds a pattern outside code and comments, `^` and `$` matching at each line |
+| | `diagrams(heading)` | Reads the Mermaid blocks of a section, blank lines and `%%` comments left out |
+| | `breadcrumb()`, `footer()` | Read the first non-blank line when it comes before the title and holds a link, and the last non-blank line when a `---` precedes it and it holds the up arrow |
+
+The page is masked with spaces, line breaks kept, so line numbers stay true: fenced blocks and HTML comments for the headings, anchors and sections, and inline code too for the links and for `matches`. Diagrams are read from the raw lines of their fence.
+
+### Errors
+
+Every error is in [`spec_errors.py`](exception/spec_errors.py), under `SESpecError`.
+
+| Error | Raised when | Exit code |
+| --- | --- | --- |
+| `SESpecFolderInvalid` | The folder is empty, absolute, or has a `.` or `..` segment | `2` |
+| `SESpecFolderMissing` | The folder to check does not exist | `2` |
+| `SESpecKindUnknown` | The kind of a page is not in the catalogue | `2` |
+| `SESpecOwnerInvalid` | The owner is missing, malformed, of the wrong type, or given for a kind that takes none | `2` |
+| `SESpecOwnerFolderMissing` | The folder of the owner, or its kind folder, does not exist | `2` |
+| `SESpecPageRequestInvalid` | A request has no kind or title, a batch is given with them, or the model refuses it | `2` |
+| `SESpecPageUnreadable` | A page to check is not UTF-8 | `2` |
+| `SESpecModuleOff` | `modules.specs` is false | `1` |
+| `SESpecFolderForeignFile` | A file that is not a specification is in the folder | `1` |
+| `SESpecPageUnwritable` | The file of a new page already exists | `1` |
+| `SESpecIdRecordUnreadable` | `ids.md` cannot be read, or is not UTF-8 | `1` |
+| `SESpecKindCatalogUnreadable` | `kinds.yaml` is missing, not YAML or invalid | `1` |
+| `SESpecContentsUnparsable` | The Contents of a README is missing or has a row with the wrong cells | `1` |
+| `SESpecNavigationUnparsable` | A README heading, or the heading or footer of the previous page, cannot be parsed | `1` |
+| `SESpecTemplateNoSection` | An overriding page template has no `## ` section | `1` |
+| `SESpecTemplateSectionRemoved` | An overriding page template lacks a required section | `1` |
+| `SESpecTemplateSetUnreadable` | `templates.yaml` is missing, not YAML or invalid | `1` |
 
 ## 🕸️ Code graph
 
@@ -387,7 +469,8 @@ hscaffold spec check [--folder <path>]
 `spec new` creates one page of the kind `<kind>` under the owner `<owner>` (`F<n>` or `T<nn>`, none for `d` and `q`), or
 the pages of a batch file, and prints `<ID> <path>` for each. Its exit codes are `0` on success, `1` for a page that
 already exists, a failed write, an unreadable README or record, a timed-out lock or a module that is off, and `2` for an
-unknown kind, an invalid owner or owner folder, a missing title, a bad batch file or an invalid folder.
+unknown kind, an invalid owner or owner folder, a missing title, a bad batch file, an invalid folder or a missing or invalid
+`harness.yaml`.
 
 `--folder` names the folder of the specifications, `docs/specs` when omitted, and `--yes` writes without asking. Exit
 codes: `0` on success or when there is nothing to do; `1` for a module that is off, a foreign file, a template error, a
@@ -422,12 +505,11 @@ no managed file as an orphan. Removing the override file brings the shipped temp
 
 ## 📋 Known findings of this repository
 
-`spec check` on this repository's own `docs/specs/` reports 121 findings at the time of writing, which the list holds as
-119 entries. They are listed in
-[`known-findings.yaml`](../../../../tests/module/spec/check/repository/known-findings.yaml), one entry per distinct
-finding with its page, its check and its message, and no line number, so that an edit elsewhere in a page does not break
-the list. Two findings with the same page, check and message share an entry. A line goes once its page is fixed, and a
-new page adds none, because a new page passes the check.
+`spec check` on this repository's own `docs/specs/` reports findings that predate the check. They are listed in
+[`known-findings.yaml`](../../../../tests/module/spec/check/repository/known-findings.yaml), under the key `findings`, one
+entry per distinct finding with its `page`, its `check` and its `message`, and no line number, so that an edit elsewhere
+in a page does not break the list. Two findings with the same page, check and message share an entry. A line goes once
+its page is fixed, and a new page adds none, because a new page passes the check.
 `test_every_finding_of_the_repository_is_listed` fails on a finding that the list does not hold, and
 `test_the_list_is_sorted_and_holds_no_double` keeps the list sorted and free of repeats.
 

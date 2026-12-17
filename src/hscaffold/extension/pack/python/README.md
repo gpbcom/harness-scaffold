@@ -18,8 +18,9 @@
 
 > [!NOTE]
 > **Status:** the pack declares its two toolchains, lists the skeleton and the commands, lists its rules and writes
-> their convention suite, and is registered as an entry point. Its other operations (recognition, checks, hooks, CI
-> steps, settings, agent instructions and scans) answer nothing yet: they are filled from P2 of the
+> their convention suite, and is registered as an entry point. Its other operations (recognition, checks, hook commands,
+> CI steps, settings, agent instructions and scans) answer nothing yet, and the hooks run from `hook/hook-set.yaml`, not
+> from those operations: they are filled from P2 of the
 > [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md) on, with the language packs of
 > [t02-language-packs](../../../../../docs/specs/03-technical/t02-language-packs/README.md).
 
@@ -28,7 +29,9 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🧩 The pack class](#-the-pack-class)
 - [📏 Rules and convention suite](#-rules-and-convention-suite)
+- [🧱 Templates](#-templates)
 - [🧭 Interview fragment](#-interview-fragment)
 - [🪝 Hooks](#-hooks)
 - [🕸️ Code graph](#️-code-graph)
@@ -93,7 +96,8 @@ flowchart LR
     pack --> skel["skeleton and toolchain_skeleton"]
     pack --> cmds["commands(toolchain): five per toolchain"]
     pack --> rules["rules(): PackRuleCatalog"]
-    pack --> hooks["hook/hook-set.yaml: one formatter, four checks"]
+    hookset["HookSetFile (module/rule/hook)"] -->|"reads beside the pack module"| hooks["hook/hook-set.yaml: one formatter, four checks"]
+    hookset -.-> pack
     skel --> tpl["templates/: pyproject, package __init__, first test"]
     skel --> conv["templates/convention/: scanners, fixtures, two tests"]
     rules --> yaml["rule/rules.yaml: forty rules"]
@@ -145,10 +149,30 @@ The commands of each toolchain:
 The other operations (`recognise`, `checks`, `hook_commands`, `ci_steps`, `config_files`, `read_settings`,
 `agent_instructions` and `scan`) answer nothing yet, and the phases that fill them are named in the status above.
 
+## 🧩 The pack class
+
+[`PythonPack`](python.py) subclasses [`LanguagePack`](../pack.py). Its constructor builds a `PackRuleCatalog` on its own
+folder. It keeps no other state, writes nothing, runs nothing and prints nothing.
+
+| Operation | What it does here | Raises |
+| --- | --- | --- |
+| `describe()` | The id `python`, the name `Python`, the extension `.py`, the interface version, the toolchains `default` and `poetry`, and the comment style `#` for `.py` and `.toml` | |
+| `recognise(folder)` | Always `None`: the recognition of an existing Python project comes with the adoption of existing projects | |
+| `skeleton(config, folders)` | The files of the `default` toolchain, through `toolchain_skeleton` | |
+| `toolchain_skeleton(config, folders, toolchain)` | Per folder, in order: `pyproject.toml`, `src/<package>/__init__.py`, `tests/test_project.py`, then the files of the convention suite. A folder `.` writes at the project root, another folder is the prefix of every target | `SELanguagePackToolchainUnknownError`, `SELanguagePackTargetOutsideError` |
+| `commands(toolchain)` | The five commands in the order install, format, lint, typecheck, test, all run in the project root. Install, typecheck and test are heavy | `SELanguagePackToolchainUnknownError` |
+| `checks(changed_paths)`, `hook_commands(path)`, `ci_steps(config)`, `config_files()`, `read_settings(file)`, `agent_instructions(kind)`, `scan(path, source)` | An empty list: they come with the later phases named in the status above. `read_settings` does not read the file. Nothing in `src/` calls `checks` or `hook_commands`: the hooks run from `hook/hook-set.yaml` | |
+| `rules()` | The forty rules of [`rule/rules.yaml`](rule/rules.yaml), through `PackRuleCatalog` | `SEPackRuleInvalidName`, `SEPackRuleInvalidStatement`, `SEPackRuleInvalidEnforcers` |
+| `package_name(config)` | The package folder: the project name in lower case, each run of characters outside `a-z0-9` as one underscore, `project` when nothing is left, `project_` before a name that starts with a digit, and a trailing `_` after a Python keyword | |
+| `template_path(template)` | The path of one template in `templates/`, without reading it | |
+
+The same toolchain is chosen in the skeleton and in the commands, but by two tables: an unknown toolchain is refused by
+`toolchain_skeleton` against the `pyproject` templates, and by `commands` against the command lines.
+
 ## 📏 Rules and convention suite
 
 The pack enforces forty rules, the conventions of SimpleERP's `AGENT.md` that apply to any Python project. They are
-listed in [`rule/rules.yaml`](rule/rules.yaml), one entry per rule with its `name`, its `family` and its `statement`.
+listed in [`rule/rules.yaml`](rule/rules.yaml), one entry per rule with its `name`, its `statement` and its `enforcers`, the path of its scanner. The family is the folder of that path.
 Each rule has three parts in the generated project:
 
 | Part | Where, in a generated project | Holds |
@@ -193,6 +217,84 @@ A project that wants any of them writes its own rule (BR-F7-07), with its own sc
 The suite is run with `uv run pytest tests/convention` in the generated project. The two tests fail with the rule's
 name, its title and the file and line of each break (UC-F7-03).
 
+## 🧱 Templates
+
+Every template is a `.tpl` file of [`templates/`](templates). The pack lists the files; the engine writes them.
+
+### The project files
+
+| Template | Written as | Holds |
+| --- | --- | --- |
+| [`pyproject-default.toml.tpl`](templates/pyproject-default.toml.tpl) | `pyproject.toml`, toolchain `default` | A uv project: the dependency group `dev` with mypy, pytest and ruff, ruff with line length 120 and the rules `E F I W B UP`, mypy strict on `src` and `tests`, and pytest on `tests` with `.` and `src` on its path |
+| [`pyproject-poetry.toml.tpl`](templates/pyproject-poetry.toml.tpl) | `pyproject.toml`, toolchain `poetry` | The same tools and settings, declared in `[tool.poetry.group.dev.dependencies]`, with `package-mode = false` |
+| [`package-init.py.tpl`](templates/package-init.py.tpl) | `src/<package>/__init__.py` | An empty package with a one-line docstring |
+| [`test-project.py.tpl`](templates/test-project.py.tpl) | `tests/test_project.py` | `TestProject`, one test that passes, so that the five commands run on a fresh project |
+
+### The convention suite
+
+[`templates/convention/`](templates/convention) is written to `tests/convention/` of each project folder. A target
+loses its `.tpl`, and a name ending in `.py` or `.py.txt` has its dashes written as underscores, so `except-name.py.tpl`
+becomes `except_name.py` and `--init--.py.txt.tpl` becomes `__init__.py.txt`. A broken fixture is kept as `.py.txt`, so
+that no tool reads it as code, and `test_fixtures.py` copies it as `.py` into a temporary folder.
+
+| Template | Written as | Holds |
+| --- | --- | --- |
+| [`test-conventions.py.tpl`](templates/convention/test-conventions.py.tpl) | `test_conventions.py` | `TestConventions`: one test per scanner that the project breaks no rule, and one that rule names are unique |
+| [`test-fixtures.py.tpl`](templates/convention/test-fixtures.py.tpl) | `test_fixtures.py` | `TestFixtures`: per scanner, a test that its fixture folder exists and holds a file, and a test that the scanner reports exactly one breach on the fixture, in one of its files |
+| [`base/scanner.py.tpl`](templates/convention/base/scanner.py.tpl) | `base/scanner.py` | `RuleScanner`, the abstract base of every scanner: it lists the Python files of `src/` and `tests/`, skips folders such as `.git`, `.venv`, `node_modules` and caches, parses files, and helpers for names, bases, annotations and functions. A subclass sets `RULE` and `TITLE` and writes `breaches()` |
+| [`catalog/catalog.py.tpl`](templates/convention/catalog/catalog.py.tpl) | `catalog/catalog.py` | `RuleCatalog`: imports every module below `scanner/` and returns its concrete scanners sorted by rule name, so a new scanner is found by being put in the folder |
+
+### One scanner and one fixture per rule
+
+The scanner of a rule is `templates/convention/scanner/<family>/<rule>.py.tpl`, and its broken fixture is below
+`templates/convention/fixtures/<rule>/`. The fixture breaks the rule exactly once.
+
+| Family | Rule | Scanner, below `scanner/<family>/` | What it enforces | Fixture, below `fixtures/<rule>/` |
+| --- | --- | --- | --- | --- |
+| `shape` | `one-class-per-file` | `one-class-per-file.py.tpl` | Never more than one class in one file, but a folder's enums.py and a model's grouped exceptions file. | `src/demo/pkg/two-classes.py.txt.tpl` |
+| `shape` | `files-per-folder` | `files-per-folder.py.tpl` | At most five Python files in one folder, __init__.py and conftest.py left out. | `src/demo/crowded/f1.py.txt.tpl`, `src/demo/crowded/f2.py.txt.tpl`, `src/demo/crowded/f3.py.txt.tpl`, `src/demo/crowded/f4.py.txt.tpl`, `src/demo/crowded/f5.py.txt.tpl`, `src/demo/crowded/f6.py.txt.tpl` |
+| `shape` | `module-level-code` | `module-level-code.py.tpl` | Nothing at module level but the docstring, imports, classes, __all__ and type variables. | `src/demo/pkg/limit.py.txt.tpl` |
+| `enumeration` | `enum-placement` | `enum-placement.py.tpl` | An enum is in its folder's enums.py. | `src/demo/pkg/status.py.txt.tpl` |
+| `enumeration` | `enum-order` | `enum-order.py.tpl` | The enums of an enums.py are sorted by name. | `src/demo/pkg/enums.py.txt.tpl` |
+| `enumeration` | `enum-unique` | `enum-unique.py.tpl` | Every enum has @unique. | `src/demo/pkg/enums.py.txt.tpl` |
+| `enumeration` | `enum-tests` | `enum-tests.py.tpl` | Each enums.py is mirrored by a test_enums.py. | `src/demo/pkg/enums.py.txt.tpl` |
+| `enumeration` | `enum-folder` | `enum-folder.py.tpl` | No folder is named enums. | `src/demo/enums/--init--.py.txt.tpl` |
+| `name` | `unit-names` | `unit-names.py.tpl` | Sizes and durations carry their unit, and bounds are `<FIELD>_MIN` and `<FIELD>_MAX`. | `src/demo/pkg/poller.py.txt.tpl` |
+| `exception` | `exception-names` | `exception-names.py.tpl` | Every exception starts with SE. | `src/demo/pkg/exception/bad-errors.py.txt.tpl` |
+| `exception` | `exception-shape` | `exception-shape.py.tpl` | Exceptions are grouped in `<model>_exceptions.py` and `<domain>_errors.py`, base class first. | `src/demo/pkg/exception/oops.py.txt.tpl` |
+| `exception` | `exception-exports` | `exception-exports.py.tpl` | An exceptions package's __init__.py re-exports every exception in a sorted __all__. | `src/demo/pkg/exception/--init--.py.txt.tpl`, `src/demo/pkg/exception/config-errors.py.txt.tpl` |
+| `banner` | `internal-helper-names` | `internal-helper-names.py.tpl` | Every method under the Internal Helpers Methods banner starts with an underscore. | `src/demo/pkg/helper.py.txt.tpl` |
+| `banner` | `banner-order` | `banner-order.py.tpl` | The Internal Helpers Methods banner comes before the Publicly Exposed Methods banner. | `src/demo/pkg/helper.py.txt.tpl` |
+| `banner` | `banner-shape` | `banner-shape.py.tpl` | Each method banner is a box of 28 #. | `src/demo/pkg/dashed.py.txt.tpl` |
+| `banner` | `banner-names` | `banner-names.py.tpl` | Only the two method banners. | `src/demo/pkg/limit.py.txt.tpl` |
+| `banner` | `async-after-sync` | `async-after-sync.py.tpl` | Async methods come after the sync ones within each banner section. | `src/demo/pkg/helper.py.txt.tpl` |
+| `importing` | `future-import` | `future-import.py.tpl` | `from __future__ import annotations` comes first in every non-empty file. | `src/demo/pkg/plain.py.txt.tpl` |
+| `importing` | `import-groups` | `import-groups.py.tpl` | Every import sits under the comment of its own group. | `src/demo/pkg/grouped.py.txt.tpl` |
+| `importing` | `import-placement` | `import-placement.py.tpl` | Imports are absolute and at the top of the file, never inside a function. | `src/demo/pkg/nested.py.txt.tpl` |
+| `annotation` | `union-pipe` | `union-pipe.py.tpl` | Never a union written with a pipe. | `src/demo/pkg/union.py.txt.tpl` |
+| `annotation` | `any-object` | `any-object.py.tpl` | Never Any or object in an annotation, but the forced annotations. | `src/demo/pkg/anything.py.txt.tpl` |
+| `annotation` | `builtin-generics` | `builtin-generics.py.tpl` | List, Dict and the others from typing, never list[str]. | `src/demo/pkg/generic.py.txt.tpl` |
+| `annotation` | `unannotated` | `unannotated.py.tpl` | Every signature is annotated, -> None included. | `src/demo/pkg/bare.py.txt.tpl` |
+| `docstring` | `missing-docstring` | `missing-docstring.py.tpl` | Every class and method of `src/` has a docstring, private ones included. | `src/pkg/plain.py.txt.tpl` |
+| `docstring` | `docstring-sections` | `docstring-sections.py.tpl` | After the summary line, only Google sections. | `src/pkg/prose.py.txt.tpl` |
+| `docstring` | `docstring-completeness` | `docstring-completeness.py.tpl` | Every parameter in Args:, and Returns: and Raises: where they apply. | `src/pkg/args.py.txt.tpl` |
+| `docstring` | `attribute-docs` | `attribute-docs.py.tpl` | Attributes: lists every attribute, constants included. | `src/pkg/order.py.txt.tpl` |
+| `log` | `logger-argument` | `logger-argument.py.tpl` | A class that logs takes its logger as its last argument and stores it itself. | `src/pkg/worker.py.txt.tpl` |
+| `log` | `logger-not-passed` | `logger-not-passed.py.tpl` | `src/` never passes a logger when it creates a class. | `src/pkg/builder.py.txt.tpl` |
+| `log` | `lazy-log` | `lazy-log.py.tpl` | Log calls use lazy arguments, never an f-string. | `src/pkg/eager.py.txt.tpl` |
+| `log` | `raise-log` | `raise-log.py.tpl` | Log at ERROR just before each raise. | `src/pkg/raiser.py.txt.tpl` |
+| `log` | `silent-function` | `silent-function.py.tpl` | Every function of several statements logs, but the exempt kinds. | `src/pkg/quiet.py.txt.tpl` |
+| `message` | `message-lines` | `message-lines.py.tpl` | One sentence per line, the first ending with # noqa: E501. | `src/pkg/order-check.py.txt.tpl` |
+| `style` | `file-encoding` | `file-encoding.py.tpl` | Files are opened with encoding="utf-8". | `src/sample/reader.py.txt.tpl` |
+| `style` | `except-name` | `except-name.py.tpl` | A caught exception is named `error`. | `src/sample/catcher.py.txt.tpl` |
+| `style` | `em-dash` | `em-dash.py.tpl` | No em dash. | `src/sample/dash.py.txt.tpl` |
+| `style` | `print-call` | `print-call.py.tpl` | Nothing in `src/` uses `print`. | `src/sample/printer.py.txt.tpl` |
+| `style` | `pytest-files` | `pytest-files.py.tpl` | One `Test<Subject>` class per `test_*.py`, and no `__init__.py` in `tests/`. | `tests/--init--.py.txt.tpl` |
+| `prose` | `british-english` | `british-english.py.tpl` | Docstrings and comments are in British English. | `src/sample/painter.py.txt.tpl` |
+
+The `files-per-folder` fixture holds six files, one more than the limit, and the
+`exception-exports` fixture holds an error file and an `__init__` that does not export it.
+
 ## 🧭 Interview fragment
 
 The pack ships [`interview.yaml`](interview.yaml), its catalogue fragment for the requirements interview. The fragment
@@ -234,19 +336,23 @@ once for every AI coding tool, and run through `hscaffold hook <name>` (REQ-T13-
 
 How the hooks run:
 
-1. **The formatter runs on the edited file only.** The `format-edited` hook finds the formatter whose pattern matches the
-   path, checks that `pyproject.toml` exists, and runs `ruff format` on that one file (UC-F7-04, main flow 2 to 3).
-2. **The light checks run when a worker stops.** The `check-touched` hook matches each check's pattern against the
-   worker's changed paths, and runs `ruff check` and `ruff format --check` on the matching files, in the worker's own
-   worktree. Their failures go back to the worker, which fixes them, at most twice (`rules.hooks.max-fix-rounds`).
+1. **The formatter runs on the edited file only.** The `format-edited` hook (the tool's `PostToolUse` event) takes the
+   first formatter, across the hook sets of all installed packs, whose pattern is found in the path. For `.py` that is
+   `ruff format`. It checks that `pyproject.toml` exists in the working folder, and runs the command on that one file,
+   for at most 120 seconds. A failure or a timeout leaves the file as it was (UC-F7-04, main flow 2 to 3).
+2. **The checks run when a worker stops.** The `check-touched` hook (the `SubagentStop` event) acts only in a linked Git
+   worktree. It lists the worker's changed files, matches each check's pattern against them, and runs `ruff check`
+   and `ruff format --check` on the matching files, at the top of the worktree, for at most 300 seconds each.
+   Failures go back to the worker, at most `rules.hooks.max-fix-rounds` times (default 2), then the verifier decides.
 3. **The heavy checks are left to the verifier.** `mypy` and `pytest collect` are heavy, so the hook never runs them. It
-   adds the note `<name> left to the verifier: no heavy-work slot for hooks.` and the verifier's done check runs them
-   (UC-F7-04, alternative 6b).
+   adds the note `<name> left to the verifier: no heavy-work slot for hooks.` (UC-F7-04, alternative 6b).
 4. **A missing `needs` file is a note.** When `pyproject.toml` is missing, the hook adds the note
-   `<name> skipped: pyproject.toml is missing.` and runs nothing for that check (BR-F7-03).
-5. **A missing `uv` is a note, and any other failure is reported.** When `uv` is not installed, the hook adds the note
-   `uv is not installed, <name> was not run.` A tool that `uv` cannot start, such as `ruff` missing from the project
-   environment, makes the command exit non-zero, and the hook reports that failure to the worker.
+   `<name> skipped: pyproject.toml is missing.` and runs nothing for that check, heavy or not, since this test comes
+   first (BR-F7-03).
+5. **A missing `uv` is a note, and any other failure is reported.** When `uv` cannot be started, the hook adds the note
+   `uv is not installed, <name> was not run.` (`<name> timed out after 300 s.` after a timeout). A tool that `uv` cannot
+   start, such as `ruff` missing from the project environment, makes the command exit non-zero, and the hook reports
+   that failure to the worker.
 
 The `{file}` item of the formatter is replaced by the edited path, and the `{files}` items of the checks by the matched
 paths. The command is a list of arguments run in the project root, never a shell line.
@@ -276,7 +382,7 @@ python/
 ├── hook/                           # The hooks of the pack
 │   └── hook-set.yaml               # One formatter and four checks: pattern, command, needs, cost class
 ├── rule/                           # The rules of the pack
-│   └── rules.yaml                  # The forty rules: name, family and statement
+│   └── rules.yaml                  # The forty rules: name, statement and enforcer
 └── templates/                      # The files a skeleton is made of
     ├── package-init.py.tpl         # The package's __init__.py
     ├── pyproject-default.toml.tpl  # uv, ruff, mypy and pytest

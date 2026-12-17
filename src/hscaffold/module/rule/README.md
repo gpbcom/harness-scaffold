@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -128,7 +128,7 @@ flowchart LR
     check --> proof[RuleEnforcer.prove]
     proof --> run[EnforcerCommandRun]
     proof --> report
-    gap[GapCheck] -. reads the registry .-> registry
+    gap[GapCheck] -. is handed the registry .-> registry
     render[RuleRender] --> layout[RuleLayout]
     render --> index
     render --> packs[(language packs)]
@@ -138,9 +138,9 @@ flowchart LR
 1. **The configuration.** [`RulesFlow`](flow.py) loads `harness.yaml` and refuses the run when the file is
    unusable or when `modules.rules` is off. It returns the `rules` section, or its defaults when there is none.
 2. **The index.** [`RuleIndexFile`](index/index.py) reads the index and finds the next free ID with the
-   prefix of `id_prefix`. Each entry is one line of the form
-   `- <a id="rule-1"></a>[**RULE-1**](pages/RULE-1.md) **Title.** Statement`, where a retired rule carries `*Retired.*`
-   after its title. A line that starts with `- ` must be a valid entry, and any other line is ignored, so the index may hold
+   prefix of `id_prefix`. Each entry is one list line: an anchor named after the lower-case ID, the bold ID linked to
+   the rule's page, the bold title and the statement, which may go on over the next lines. A retired rule carries
+   `*Retired.*` after its title. A line that starts with `- ` must be a valid entry, and any other line is ignored, so the index may hold
    headings and prose. An anchor that is not the ID in lower case is refused.
 3. **The page.** [`RulePageFile`](index/page/page.py) writes one page per rule with three parts, in order,
    `## Rule`, `## Why` and `## Check`, and reads back which of them are missing.
@@ -154,25 +154,35 @@ flowchart LR
    `hook`, `script`, `test` or `workflow`, in [`EnforcerKind`](../../model/module/rule/enums.py)), a `path` and a `what`.
 6. **The enforcement.** [`RuleEnforcement`](enforcer/registry/registry.py) validates the kind and the path before
    anything is written: the path must be an existing path below the project root. It adds or removes one enforcer,
-   writes the registry only when its bytes change, then runs the check on that rule and prints its report. The kinds
+   refuses a registry that names a rule the index does not know, writes the registry only when its bytes change, then runs `RuleCheck.inspect` on that rule and prints its report with `RuleCheck.show`. It does not run the proof of the examples, and its exit code is that of the report: `0` when the rule has no gap, `1` otherwise. The kinds
    `command` and `pattern` are refused here, as they are written in a rule file beside the page, not in the registry.
 7. **The rule files.** [`RulePageFile.read_definition`](index/page/page.py) reads the rule file of each rule,
    `<rules.pages-dir>/<ID>.yaml`, as a `RuleDefinition`. It only reads: a missing file gives a question, and a file that is not a valid rule gives the
    finding `rule-file-invalid`. Each path the rule file names (its examples and the paths of its enforcers) must exist,
    or it gives `path-not-found`. The text of a file is never logged, only its path.
 8. **The check.** [`RuleCheck.inspect`](check/check.py) reads the index, the pages, the registry and the rule files, and returns a
-   report of findings, each with a kind from `FindingKind`. For each rule that is not retired, it reports the missing page,
-   the missing parts of a page, a statement over the limit, a rule with no enforcer (`unenforced`), an enforcer whose path
+   report of findings, each with a kind from `FindingKind`. For each rule that is not retired, it reports the missing page (`page-missing`, on the index line),
+   the missing parts of a page, a statement over the limit, a rule with no enforcer in the registry or in its rule file (`unenforced`, not reported when the rule file is invalid), an enforcer whose path
    does not exist (`path-not-found`), and a rule whose enforcers are all readings (`reading-only`). It also reports
    the pages no index lists (`page-unlisted`) and the registry rules the index does not know (`entry-unknown`). A rule of
    today's format with no rule file gets a question (`examples-missing`), which goes to `questions`, never to `findings`.
-9. **The proof.** [`RuleEnforcer.prove`](enforcer/enforcer.py) runs each provable enforcer of each rule file on its broken and its
-   clean example. A broken example that passes is `broken-example-passes`, a clean one that is flagged is
-   `clean-example-flagged`, and an enforcer that cannot run is `enforcer-unrunnable`. A `pattern` enforcer runs in the
-   process, and a `command` or `test` enforcer runs through an `EnforcerCommandRun` built by its factory, which gives
-   the file in the environment variable `HSCAFFOLD_RULE_FILE`. Its `judge` decides each run,
-   and its `output_files` reads the files a tool's output names. A `review` or an `agent`
-   enforcer is never run. The proof returns a copy of the report, and changes no file.
+9. **The proof.** [`RuleEnforcer.prove`](enforcer/enforcer.py) goes through the rules of the report and leaves out a
+   rule that is retired, has no rule file, has a `rule-file-invalid` finding, or whose example path was not found. For
+   each other rule it runs each provable enforcer on its broken example, then on its clean one (`judge`):
+   - A `pattern` enforcer runs in the process: the file is read as UTF-8 text and `EnforcerPattern.flags` decides.
+   - A `command` enforcer, or a `test` enforcer that has a command, runs through an `EnforcerCommandRun` built by its
+     factory, in the project root, with the example's relative path in `HSCAFFOLD_RULE_FILE` and in `{file}`. Exit
+     code `0` is a pass. Any other code is a failure, and the files it names depend on `output`: with `exit-code` it is
+     the example itself, with `json` every string value found under the key `file-key` at any depth, with `line` the
+     `file` group of each line that matches `file-pattern`, and with `sarif` the `artifactLocation.uri` of each result
+     location (a `file:` URI is unquoted). `RuleEnforcer.output_files` picks the names by `output`. They lose their `./` and, when absolute, the project root, and
+     duplicates are dropped. Output that is not JSON, or SARIF that is not an object, is an unrunnable enforcer.
+   - The broken example must fail **and** the enforcer must name it, or the finding is `broken-example-passes`. The clean
+     example must pass, or the finding is `clean-example-flagged`, which names the first file the enforcer named. An
+     enforcer that cannot run gives `enforcer-unrunnable`.
+   - A `review` or an `agent` enforcer is never run. A rule that has enforcers that are not readings, but none that can
+     be run, gets one `enforcer-unrunnable` finding, `no enforcer runs on the examples`.
+   The proof returns a copy of the report with its findings added, and changes no file.
 10. **The report.** [`RuleCheck.check`](check/check.py) runs the check and then the proof, for every rule or for the one
    named by `--only`, and prints the report, in `show`, as the
    [S-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md)
@@ -194,11 +204,12 @@ flowchart LR
 14. **The layout of each tool.** [`RuleLayout`](../../extension/adapter/ai/layout.py) is the base of one layout per tool. Each adapter
     owns its layout, for [Claude Code](../../extension/adapter/ai/claude/rule/layout.py),
     [Codex](../../extension/adapter/ai/codex/rule/layout.py), [Cursor](../../extension/adapter/ai/cursor/rule/layout.py) and
-    [Gemini](../../extension/adapter/ai/gemini/rule/layout.py), which the adapter gives through its `rule_layout()`: `RuleRender`
+    [Gemini](../../extension/adapter/ai/gemini/rule/layout.py), which the adapter gives through its `rule_layout()` (`.claude/rules/index.md`, `AGENTS.md`,
+    `.cursor/rules/index.mdc` and `GEMINI.md`). The base `AiToolAdapter.rule_layout()` gives `None`, and the Antigravity adapter does not override it, so it has no rules file here. None of the four sets a byte limit today (`BYTES_MAX` is `None`). `RuleRender`
     imports no adapter, and the setup and upgrade render steps hand it the layouts of the adapters they loaded. A layout
     places the block in an existing file, replacing the
     span between its markers or appending it, so that placing the same block twice gives the same text. A file that does
-    not exist is framed as a new file holding only the block.
+    not exist is framed by the layout's `_frame`: the Cursor layout puts its front matter (`alwaysApply: true`) before the block, and the other three give the block alone.
 
 ### The hooks
 
@@ -231,15 +242,16 @@ flowchart TD
    inside `cwd`, as a POSIX path relative to it. An unreadable event is a warning, and the hook does nothing.
 2. **The settings.** [`HookFlow`](hook/flow.py) reads `harness.yaml` in `cwd`. An unusable file gives the defaults and a
    warning, and `modules.rules` set to `false` ends the run with success.
-3. **The hook sets.** [`HookSetFile`](hook/set/set.py) reads each installed language pack's `hook/hook-set.yaml`, beside
-   the pack's module: the pack ID, its `formatters` and its `checks`. A pack without the file has no set, and a pack whose
-   file cannot be read is skipped with a warning. A file that is there but invalid is refused with
-   [`SEHookSetUnreadableError`](hook/exception/hook_errors.py).
+3. **The hook sets.** [`HookSetFile.installed`](hook/set/set.py) reads, for each language pack of the registry, the
+   `hook/hook-set.yaml` beside the pack's module: the pack ID, its `formatters` and its `checks`. A pack without the file
+   has no set. `of_pack` and `load` refuse a file that is there but unreadable, not YAML, not a mapping or invalid, with
+   [`SEHookSetUnreadableError`](hook/exception/hook_errors.py), but `installed` catches that error, logs a `WARNING` and
+   skips the pack, so one bad set never stops the other packs.
 4. **The base.** [`Hook`](hook/hook.py) is the abstract base of both hooks. Its `decide(event, settings)` returns a
    `HookDecision`, a verdict and its messages, and knows nothing of the tool.
 5. **The format hook.** [`FormatEditedHook`](hook/format/format.py) finds the first formatter whose pattern matches the
    edited file. When one of its `needs` is missing, it reports that and does not run. It runs the formatter on that file
-   alone, with a time limit of `TIMEOUT_S`. A missing tool, a timeout or a failure never refuses: the message names the
+   alone, with a time limit of `TIMEOUT_S` (120 seconds). A missing tool, a timeout or a failure never refuses: the message names the
    tool and the file, a failed or timed out formatter writes the file back as it was, and the verdict is always allow
    ([BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
 6. **The check hook.** [`CheckTouchedHook`](hook/check/check.py) asks Git for the
@@ -262,8 +274,82 @@ flowchart TD
 | Error | Raised when | Exit code |
 | --- | --- | --- |
 | `SEHookEventUnreadableError` | The event is not a JSON object, or has no `cwd` | `1` (the flow logs and allows, so the tool sees `0`) |
-| `SEHookSetUnreadableError` | A pack's `hook-set.yaml` cannot be read, is not YAML, is not a mapping or is invalid | `1` |
+| `SEHookSetUnreadableError` | `HookSetFile.load` or `of_pack` meets a `hook-set.yaml` that cannot be read, is not YAML, is not a mapping or is invalid. `installed` catches it and skips the pack | `1` |
 | `SEHookUnknownError` | The hook name is missing or not in the catalogue | `2` |
+
+### The command enforcer run
+
+A `command` or `test` enforcer runs a tool on one example file. [`EnforcerCommandRun`](enforcer/command/run.py) is an
+`AsyncRunnable` built for each run by [`EnforcerCommandRunFactory`](enforcer/command/factory/factory.py), whose `create()`
+takes the executable and its arguments, the working folder and the extra environment. `RuleEnforcer` never builds the run
+itself, as AGENT.md asks.
+
+1. **`initialize()`** checks that the argument list is not empty, that the working folder exists and that the executable
+   is found on the path (`shutil.which`). Each failure logs at `ERROR` and raises `SERuleEnforcerRunError`, with what
+   to do.
+2. **`run()`** starts the process with `asyncio.create_subprocess_exec` on the argument list, never through a shell, with
+   no standard input. It adds the given variables to the current environment, such as `HSCAFFOLD_RULE_FILE`. It waits, then
+   keeps a `FixedCommandResult` with the exit code and the standard output, decoded as UTF-8 with replacement. A non-zero
+   exit code is a `WARNING` and raises nothing: it is the enforcer's verdict. An `OSError` at start raises
+   `SERuleEnforcerRunError`. Standard error is read and dropped.
+3. **`close()`** kills the process if it is still running and waits for it. It is safe when `run()` never started it.
+
+The output and the values of the environment are never logged.
+
+### Reading the files
+
+| Class | Method | What it does |
+| --- | --- | --- |
+| `RulesFlow` | `harness()` | Loads `harness.yaml` of the root, or raises `SERuleConfigRefusedError` |
+| | `settings(config)` | Gives the `rules` section, or its defaults, or raises `SERuleModuleOffError` when `modules.rules` is false |
+| | `project_path(relative)` | Joins the root and a POSIX path written with `/` |
+| `RuleIndexFile` | `parse_entries(text, source)` | Parses every `- ` line into a `RuleEntry`, and refuses a malformed entry or an ID seen twice |
+| | `entries(path)` | Reads the index file, and gives no entry when it does not exist |
+| | `render_entry(entry, link)` | Writes the lines of an entry, each ending with a line end |
+| | `link(index_path, page_path)` | Gives the POSIX path of a page relative to the folder of the index |
+| | `next_id(entries, prefix)` | Gives the prefix, a dash and one more than the highest number of that prefix, retired rules included, or 1 |
+| | `append(path, entry, link)` | Adds an entry, creating the index when needed, and refuses an ID the index already holds. It returns whether the file changed |
+| | `create(...)` | Is `rule new`: asks for the missing inputs, writes the page, then the entry |
+| `RulePageFile` | `page_path(folder, id)` | Gives `<folder>/<ID>.md` |
+| | `definition_path(pages_dir, id)` | Gives `<pages-dir>/<ID>.yaml`, the rule file beside the page |
+| | `render_page(page)` | Renders the three parts, ending with one line end |
+| | `missing_parts(text)` | Lists the parts whose heading is absent or comes before the previous part's |
+| | `ids(folder)` | Lists the stems of the Markdown files by prefix then number, and none when the folder does not exist |
+| | `add(path, page)` | Writes a new page, and refuses one that exists with `SERulePageExistsError` |
+| | `read_definition(path)` | Reads a rule file, and gives `None` when it does not exist |
+| `EnforcementRegistryFile` | `parse(text, source)` | Parses the JSON, naming the rule whose enforcer is invalid |
+| | `load(path)` | Reads the registry, and gives an empty one when the file does not exist |
+| | `render(registry)` | Writes JSON, two spaces of indent, with the rule IDs sorted by prefix then number |
+| | `save(path, registry)` | Writes the file unless it already holds the text, and returns whether it wrote |
+| `HookSetFile` | `load(path)` | Reads one `hook-set.yaml` |
+| | `of_pack(pack)` | Reads the set beside a pack's module, and gives `None` when the pack has none |
+| | `installed()` | Reads the set of every installed language pack that has one, in the order of the registry's names |
+| `CheckTouchedHook` | `worktree(cwd)` | Gives the top and git dir of a linked worktree, and `None` in a main checkout, outside Git or when Git fails |
+| | `changed_paths(top)` | Lists, sorted, the files `git status` reports as changed, untracked ones included, and leaves out the deleted |
+| | `round_count`, `advance_round`, `reset_rounds` | Read, add one to and remove the fix round counter in the git dir. An unreadable counter counts as zero |
+
+A write that the file already holds is not done, so a second run changes nothing.
+
+### Errors
+
+The rules errors are in [`rule_errors.py`](exception/rule_errors.py), under `SERuleError`, whose exit code is `1`.
+`ExitCode.USAGE` is `2`.
+
+| Error | Raised when | Exit code |
+| --- | --- | --- |
+| `SERuleConfigRefusedError` | `harness.yaml` is missing, unreadable, unparsable or invalid | `2` |
+| `SERuleModuleOffError` | `modules.rules` is false | `2` |
+| `SERuleInputMissingError` | An option is missing under `--non-interactive`, or an answer is blank | `2` |
+| `SERuleStatementTooLongError` | A statement has more lines than `statement-lines-max` | `2` |
+| `SERuleUnknownError` | A rule ID is not in the index | `2` |
+| `SERuleEnforcerKindUnknownError` | An enforcer kind is not one of the known kinds, or is `command` or `pattern` given to `rule enforce` | `2` |
+| `SERuleRegistryUnreadableError` | The registry is not valid JSON or holds an invalid entry | `2` |
+| `SERuleIndexMalformedError` | An index entry is malformed, an anchor is wrong or an ID is seen twice | `1` |
+| `SERulePageExistsError` | The page of a new rule already exists | `1` |
+| `SERuleEnforcerPathMissingError` | The path of an enforcer does not exist | `1` |
+| `SERuleDefinitionUnreadableError` | A rule file cannot be read, parsed or validated, or its ID is not its file name | `1` |
+| `SERuleRegistryOrphanError` | A registry entry names a rule that is not in the index | `1` |
+| `SERuleEnforcerRunError` | An enforcer cannot run: no argument, no folder, no executable, or the process does not start | `1` |
 
 ## 🕸️ Code graph
 
@@ -358,11 +444,11 @@ which runs the hook named by `<name>` and returns its exit code. A hook writes i
 `0` lets it go on, and `2` sends the messages back to the tool. The hooks never fail on a missing tool
 ([BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
 
-**Exit codes.** A passing check, a written rule and a changed registry exit with `0`. A question of `rule check`, such as a
+**Exit codes.** A passing check and a written rule exit with `0`. `rule enforce` exits with the verdict of the check of its rule, so a registry written for a rule that still has a gap exits with `1`. A question of `rule check`, such as a
 missing example, never changes the code. A failing check exits with `1`. A
-refused input, configuration, unknown rule, unknown enforcer kind or statement over the limit exits with `2`, and an
-unreadable or unwritable file, a malformed index, a registry that names a rule the index does not know, or a page that
-already exists exits with `1`. Each error says what to do.
+refused input, configuration, unknown rule, unknown enforcer kind, statement over the limit or unreadable registry exits with `2`. A malformed index, a rule file that cannot be read, an
+enforcer path that does not exist, an enforcer that cannot run, a registry that names a rule the index does not know, or a page that
+already exists exits with `1`. The hook command exits with `0` or `2`: an event it cannot read, or a project with the rules module off, exits `0`, and only an unknown hook name is an error. Each error says what to do.
 
 ## 🔧 Configuration
 
@@ -377,7 +463,7 @@ default, and the module is on only when `modules.rules` is `true`.
 | `rules.id-prefix` | `RULE` | The prefix of a rule ID, such as `RULE` in `RULE-1` |
 | `rules.statement-lines-max` | `3` | The most lines of a statement, from 1 to 20 |
 
-The keys are kebab-case, as in [`model/config/`](../../model/core/config/README.md), and an unknown key is refused.
+The keys are kebab-case, as in [`model/core/config/`](../../model/core/config/README.md), and an unknown key is refused.
 
 Each path is relative to the project root and may not be absolute, use a drive letter or a backslash, or contain `..`.
 

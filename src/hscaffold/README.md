@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Typer" src="https://img.shields.io/badge/cli-Typer-009688">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -15,17 +15,10 @@
 </p>
 
 > [!NOTE]
-> **Status:** T0.05 builds the package's one command, `hscaffold --version` and `hscaffold --help`, in
-> [`command/`](command/README.md), and the `--version` flag in [`terminal/`](core/terminal/README.md). T0.08 adds the
-> three roots of the exceptions, [`exception/`](core/exception/README.md), and the log set-up, the secret mask and the
-> error report of [`terminal/`](core/terminal/README.md). T0.06 adds [`config/`](core/config/README.md) and
-> [`model/core/config/README.md`](model/core/config/README.md), the reader and the writer of `harness.yaml`, and T0.07 adds
-> [`registry/`](extension/registry/README.md) and [`model/registry/`](model/extension/registry/), the discovery of packs and adapters
-> through entry points. T0.09 delivers the terminal kit of [`terminal/`](core/terminal/README.md): one theme and one icon
-> set, the console, the prompts, the summaries and the progress tracker, with the rich or plain output and the
-> non-interactive mode. Every other folder holds an empty package, filled by the technical capability named in its row
-> below. T1.01 adds [`managed/`](engine/managed/README.md), the renderer of the templates and the text files, with its models in
-> [`model/engine/managed/README.md`](model/engine/managed/README.md).
+> **Status:** the six layers are built. `hscaffold` runs `upgrade`, `uninstall`, `doctor`, `init`, `interview`, `rule`,
+> `credentials`, `hook`, `spec` and `ticket`. A ticket is built up to the approval of its plan: `ticket run` does not yet
+> run the agents. The modules `adoption`, `board` and `qa` hold no code yet, and the GitLab project-management adapter is
+> to come.
 
 ## 📑 Table of contents
 
@@ -40,13 +33,57 @@
 
 ## 🔭 Overview
 
-`hscaffold` is the Python package that the `hscaffold` command runs. It holds the engine, the packs that know a
-language, and the adapters that talk to a git host, a project manager or an AI tool. It is laid out as in the
-[repository layout](../../docs/specs/03-technical/repository-layout.md), one package under `src/hscaffold/`, and it
-is the only package of the repository's `src/`.
+`hscaffold` is the one Python package of the repository, `src/hscaffold/`. It holds the engine, the packs that know a
+language, and the adapters that talk to a Git host, a project manager or an AI tool, laid out as in the
+[repository layout](../../docs/specs/03-technical/repository-layout.md). It is built by
+[`pyproject.toml`](../../pyproject.toml), which declares the console script and the entry points, and tested from
+[`tests/`](../../tests), which mirrors its folders. The package's own `__init__.py` is empty.
 
-It is built by [`pyproject.toml`](../../pyproject.toml), which declares the console script, and tested from
-[`tests/`](../../tests), which mirrors the package folder by folder.
+### The layers
+
+Six folders, one layer each ([D54](../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)).
+**A layer imports only itself and the layers below it.**
+
+| Layer | Folder | Holds | README |
+| --- | --- | --- | --- |
+| 6 | `command/` | The command line: one Typer class per command, with no logic | [command](command/README.md) |
+| 5 | `module/` | The features: setup, lifecycle, rule, spec, ticket, and the three still to come | [module](module/README.md) |
+| 4 | `engine/` | What writes the managed files and what runs the agents | [engine](engine/README.md) |
+| 3 | `extension/` | The packs, the adapters, the provider catalogue and the registry | [extension](extension/README.md) |
+| 2 | `core/` | The foundations: configuration, credentials, exceptions, files, Git, runnables, terminal | [core](core/README.md) |
+| 1 | `model/` | The Pydantic models, with their enums and exceptions | [model](model/README.md) |
+
+Which layer imports which today:
+
+| From | `module` | `engine` | `extension` | `core` | `model` |
+| --- | --- | --- | --- | --- | --- |
+| `command` | yes | no | yes | yes | yes |
+| `module` | itself | yes | yes | yes | yes |
+| `engine` | no | itself | yes | yes | yes |
+| `extension` | no | no | itself | yes | yes |
+| `core` | no | no | no | itself | yes |
+| `model` | no | no | no | `core.exception` only | itself |
+
+- **`model/` imports only `core.exception`**, and never logs ([D37](../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
+- **No top-level folder is added.** The `layer-imports` convention test
+  ([`tests/convention/scanner/layout/layer_import.py`](../../tests/convention/scanner/layout/layer_import.py)) holds the
+  order `model`, `core`, `extension`, `engine`, `module`, `command`, and refuses a layer that imports upwards or a new
+  folder.
+- **Inside `module/`, a module may import another**, as the sideways table of [`module/`](module/README.md) lists.
+- **Inside `extension/`, a pack or an adapter never imports another** (`pack-adapter-imports`).
+
+### The plug-ins
+
+`pyproject.toml` registers the first-party parts in four entry-point groups, the way a third-party package does.
+
+| Group | Names |
+| --- | --- |
+| `hscaffold.language_packs` | `python`, `typescript` |
+| `hscaffold.git_hosts` | `github`, `bitbucket`, `gitlab`, `plain` |
+| `hscaffold.pm_tools` | `none`, `jira`, `linear`, `shortcut`, `notion`, `github-projects`, `trello` |
+| `hscaffold.ai_tools` | `claude-code`, `codex`, `gemini`, `cursor`, `antigravity` |
+
+The console script is `hscaffold = "hscaffold.command.hscaffold:HscaffoldCommand.main"`.
 
 | Delivers | Specification |
 | --- | --- |
@@ -56,95 +93,95 @@ It is built by [`pyproject.toml`](../../pyproject.toml), which declares the cons
 ## 💼 Business logic
 
 - **One package to install and to update.** A company runs one `hscaffold` command on every machine and in CI, with
-  no second package to keep in step ([REQ-T01-01](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md)).
-- **Packs and adapters are replaceable.** A first-party pack or adapter uses the same plugin interface as a third-party
-  one, so a company can add its own without changing the engine
-  ([repository layout](../../docs/specs/03-technical/repository-layout.md)).
+  no second package to keep in step
+  ([REQ-T01-01](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md)).
+- **Packs and adapters are replaceable.** A first-party pack or adapter uses the same plug-in interface as a third-party
+  one, so a company can add its own without changing the engine.
 - **The command line is one contract.** Standard output and exit codes are what scripts rely on
   ([I-T01-01](../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)).
+- **Each layer can be tested alone.** A lower layer knows nothing of the one above it.
 
 ## ⚙️ How it works
 
 ```mermaid
-flowchart LR
-    script[hscaffold console script] --> command[command/ HscaffoldCommand]
-    command -.->|later tickets| managed[managed/ TemplateRenderer, TextFile]
-    command -->|version flag| terminal[core/terminal/ PackageVersion]
-    command -->|log set-up and error guard| errors[terminal/ LogSetup, ErrorReport]
-    errors -->|raises and maps| exception[exception/ SEException roots]
-    command --> config[config/ HarnessConfigFile]
-    config -->|validates against| model[model/config/ HarnessConfig]
-    config -->|raises| exception
-    command -.->|later tickets| module[module/]
-    module -.-> pack[pack/]
-    module -.-> adapter[adapter/]
+flowchart TD
+    CLI["hscaffold console script"] --> CMD["command/: HscaffoldCommand and its ten commands"]
+    CMD --> MOD["module/: the feature flows"]
+    MOD --> ENG["engine/: managed files, orchestrator"]
+    MOD --> EXT["extension/: packs, adapters, registry"]
+    ENG --> EXT
+    EXT --> COR["core/: config, credential, file, git, terminal"]
+    ENG --> COR
+    MOD --> COR
+    COR --> MDL["model/: the Pydantic models"]
+    EXT --> MDL
 ```
 
-1. **The console script.** `pyproject.toml` points `hscaffold` at `HscaffoldCommand.main` in
-   [`command/hscaffold.py`](command/hscaffold.py), so nothing needs a module-level entry.
-2. **The command.** [`command/`](command/README.md) builds the Typer application and its root callback, which hands
-   `--version` to [`terminal/`](core/terminal/README.md). The command's `main` also sets up the logs and runs the application
-   under the error guard of [`terminal/`](core/terminal/README.md), which turns an `SEException` into its exit code.
-3. **The version.** [`core/terminal/version/version.py`](core/terminal/version/version.py) reads the installed metadata of the
-   distribution, and prints it for `--version`.
-4. **The errors.** [`exception/`](core/exception/README.md) holds the three roots, `SEException`, `SEError` (exit code `1`)
-   and `SEInvalidModelException` (exit code `2`). The families of errors come with the tickets that raise them.
-5. **The configuration.** [`config/`](core/config/README.md) reads `harness.yaml` with `HarnessConfigFile`, validates it
-   through the root model `HarnessConfig` of [`model/core/config/README.md`](model/core/config/README.md), and writes it back with
-   the same class, which refuses a credential before anything is written. Its refusals derive from `SEError`.
-6. **The registry.** [`registry/`](extension/registry/README.md) scans the entry points of the groups `hscaffold.language_packs`,
-   `hscaffold.git_hosts`, `hscaffold.pm_tools` and `hscaffold.ai_tools` with `Registry`, which checks that a class
-   speaks the interface its kind requires, and hands it to the command that asked for it. Its models are in [`model/registry/`](model/extension/registry/).
-7. **The managed files.** [`managed/`](engine/managed/README.md) fills a template with the validated `harness.yaml`:
-   `TemplateRenderer` finds the template by its id, renders every placeholder and writes the result, and `TextFile` is
-   the only code that reads and writes text, as UTF-8 with LF line ends and no byte order mark. The refusals derive from
-   `SEError` (`SETemplateError` and `SETextFileError`), and the models `Template` and `RenderedFile` are in
-   [`model/engine/managed/README.md`](model/engine/managed/README.md). The manifest and the overrides come with later tickets.
-8. **The orchestrator.** [`orchestrator/`](engine/orchestrator/README.md) holds the task graph of a ticket's plan.
-   [`TaskGraph`](engine/orchestrator/run/graph/graph.py) validates the plan's `PlanTask`s, of [`model/plan/`](model/engine/orchestrator/run/graph/),
-   against the project's agent roles and splits them into waves. [`FixedCommand`](engine/orchestrator/run/command/command.py),
-   built by [`FixedCommandFactory`](engine/orchestrator/run/command/factory/factory.py), runs an argument list
-   with no shell and keeps a `FixedCommandResult`, of [`model/fixed/command/`](model/engine/orchestrator/run/command/). The refusals
-   derive from `SEGraphError` and `SEFixedCommandError`, in [`orchestrator/exception/`](engine/orchestrator/run/command/exception/).
-9. **The folders still empty.** `credential/`, `module/`, `pack/` and `adapter/` hold only their package files. The
-   dashed arrows above show where later tickets connect them, and are not built yet.
+One command, `hscaffold upgrade`, crosses the layers in this order.
+
+1. **The console script runs.** `HscaffoldCommand.main` builds the Typer application, which registers `UpgradeCommand`,
+   `UninstallCommand`, `DoctorCommand`, `InitCommand`, `InterviewCommand`, `RuleCommand`, `CredentialsCommand`,
+   `HookCommand`, `SpecCommand` and `TicketCommand`. It sets up the logs and runs the application under the error guard
+   of [`core/terminal/`](core/terminal/README.md), which turns an `SEException` into its exit code
+   ([`core/exception/`](core/exception/README.md)).
+2. **The command hands over.** `UpgradeCommand.upgrade` builds the `Upgrade` flow of `module/lifecycle/` and calls it. It
+   holds no logic, then leaves with the exit code.
+3. **The module reads the project.** `LifecycleFlow` reads `harness.yaml` with `HarnessConfigFile` of
+   [`core/config/`](core/config/README.md), validated by the models of `model/core/config/`.
+4. **The module asks the extension.** `AdapterLookup` of [`extension/adapter/lookup/`](extension/adapter/README.md) gives
+   the adapters of the AI tools the project chose, found by the [`Registry`](extension/registry/README.md) in the entry
+   points.
+5. **The module renders.** `ScopeRender` asks each adapter for its files and has `TemplateRenderer` and `OverrideFolder` of
+   [`engine/managed/`](engine/managed/README.md) render them.
+6. **The module compares and asks.** `UpgradeDiff` compares the render with the manifest, and the prompts of
+   [`core/terminal/`](core/terminal/README.md) ask what to do with each drifted file.
+7. **The engine writes.** `Generation.generate` writes the batch and then the manifest.
 
 ## 🕸️ Code graph
+
 
 ![graphify graph of hscaffold](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of the package, its tests left
-out, and is redrawn with the package's folders at each ticket's integration (TKT-29). Its hubs are `RegistryEntry`,
-`ExitCode`, `HarnessConfig`, `SEInvalidHarnessConfigException` and `SecretMask`. `ExitCode` and the exception roots are
-the hubs of [`exception/`](core/exception/README.md), `HarnessConfig` is the root model of
-[`model/core/config/README.md`](model/core/config/README.md), read and written by [`config/`](core/config/README.md), and `SecretMask` is the
-hub of [`terminal/`](core/terminal/README.md). The graphs of the folders are in their own READMEs: [`command/`](command/README.md),
-[`config/`](core/config/README.md), [`exception/`](core/exception/README.md), [`managed/`](engine/managed/README.md) and [`terminal/`](core/terminal/README.md).
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read. The graphs of the layers are in their own READMEs.
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold
+```
 
 ## 📁 Structure
 
 ```text
 src/hscaffold/
-├── __init__.py        # Makes the package importable
-├── command/           # The command line: one Typer command class per command, with no logic
-├── core/              # The foundations, which use nothing of the engine but the models (D54)
-│   ├── config/        # Reading, validating and writing harness.yaml (T1)
-│   ├── credential/    # Keyring and environment variables (T8)
-│   ├── exception/     # The three roots of the errors and their exit codes
-│   ├── file/          # Text files written atomically, and locks between processes
-│   ├── git/           # The Git calls, one AsyncRunnable each
-│   ├── runnable/      # Runnable, AsyncRunnable and the generic RunnableFactory, as SimpleERP's (D36)
-│   └── terminal/      # Output, prompts, progress, logs, errors and the version (T9)
-├── engine/            # What runs and writes
-│   ├── managed/       # Templates, rendering, manifest, overrides and drift (T7)
-│   └── orchestrator/  # Agent runs, task graph, worktrees, hand-offs, limits and progress (T6)
-├── extension/         # What can be plugged in
-│   ├── adapter/       # The git, pm and ai adapters, each with its templates (T3, T4, T5)
-│   ├── catalog/       # The providers, their models and their tiers
-│   ├── pack/          # The language packs: python and typescript (T2)
-│   └── registry/      # Discovery of packs and adapters through entry points (T1)
-├── model/             # The Pydantic models, in the same folders as the code that uses them (D37)
-└── module/            # The features: setup, adoption, lifecycle, spec, ticket, board, rule, qa (F1 to F8)
+├── .graphify/       # The code graph of this folder, drawn by readmes.py
+├── README.md        # This page
+├── __init__.py      # Empty: the package has no module-level code
+├── command/         # The command line: hscaffold.py and one folder per command group
+│   ├── credential/  # credentials
+│   ├── lifecycle/   # upgrade, uninstall, doctor
+│   ├── rule/        # rule, hook
+│   ├── setup/       # init, interview
+│   ├── spec/        # spec
+│   └── ticket/      # ticket
+├── core/            # The foundations
+│   ├── config/      # Reading, validating and writing harness.yaml
+│   ├── credential/  # Keyring and environment variables
+│   ├── exception/   # The three roots of the errors and their exit codes
+│   ├── file/        # Text files written atomically, locks, file trees
+│   ├── git/         # The Git calls, one AsyncRunnable each
+│   ├── runnable/    # Runnable, AsyncRunnable and the generic RunnableFactory
+│   └── terminal/    # Output, prompts, progress, logs, errors and the version
+├── engine/          # What writes and what runs
+│   ├── managed/     # Templates, manifest, overrides and drift
+│   └── orchestrator/  # Agent runs, task graph, worktrees, hand-offs, limits and progress
+├── extension/       # What can be plugged in
+│   ├── adapter/     # The Git, project-management and AI tool adapters
+│   ├── catalog/     # The providers, their models and their tiers
+│   ├── pack/        # The language packs: python and typescript
+│   └── registry/    # Discovery of packs and adapters through entry points
+├── model/           # The Pydantic models, in the folders of the code that uses them
+└── module/          # The features: setup, lifecycle, rule, spec, ticket; adoption, board, qa to come
 ```
 
 ## 🚀 Usage
@@ -152,23 +189,26 @@ src/hscaffold/
 After `uv sync`, from the repository root:
 
 ```bash
-uv run hscaffold --version
 uv run hscaffold --help
+uv run hscaffold doctor
+uv run hscaffold upgrade
 ```
 
 ## ✅ Testing
 
 ```bash
-uv run pytest tests/command tests/core/terminal -n 2
+uv run pytest tests/command tests/core tests/extension tests/engine tests/module -n 2
+uv run pytest tests/convention -n 2
 ```
 
-The tests of the package mirror its folders under [`tests/`](../../tests).
+The tests of the package mirror its folders under [`tests/`](../../tests). `tests/convention/` holds the rules of
+`AGENT.md`, among them `layer-imports`.
 
 ## 📖 Related documentation
 
 - [Repository layout](../../docs/specs/03-technical/repository-layout.md), which gives the tree of the package.
 - [t01-engine-core](../../docs/specs/03-technical/t01-engine-core/README.md), the engine's technical capability.
-- [t09-terminal-experience](../../docs/specs/03-technical/t09-terminal-experience/README.md), the terminal kit.
+- [D54, the engine's code in layers](../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md).
 - [D2, Python with Rich and Typer](../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md) and
   [D16, the names Harness-Scaffold and hscaffold](../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md).
 

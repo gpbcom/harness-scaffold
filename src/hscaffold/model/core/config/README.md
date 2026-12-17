@@ -1,9 +1,9 @@
 <p align="center">
-  <h1 align="center">🧾 <code>model/config/</code></h1>
+  <h1 align="center">🧾 <code>core/config/</code></h1>
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -29,6 +29,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🚨 Exceptions](#-exceptions)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [📖 Related documentation](#-related-documentation)
@@ -38,7 +39,7 @@
 `harness.yaml` is the one file in which a project declares how the harness works on it: its name, its repository, its
 project management tool, the AI tools that read its rules, and the modules switched on. This folder holds the models
 that read that file. Each section of the file has its own folder, and one entity per folder, as the
-[one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md) rule asks:
+"one class and one file per entity" and "entity folders" rules of [`AGENT.md`](../../../../../AGENT.md) ask:
 
 | Folder | Entity | Section of `harness.yaml` |
 | --- | --- | --- |
@@ -122,7 +123,7 @@ The fields, their values and their defaults:
 | root | `ai-tools` | A list, possibly empty, each AI tool id once | none, required |
 | root | `modules` | A `modules` section | all modules on, but `qa` |
 | `project` | `name` | Required, from 1 to 100 characters | none |
-| `project` | `description` | At most 200 characters | none |
+| `project` | `description` | One line of 1 to 200 characters, stripped; empty is refused | none |
 | `git` | `host` | One of `github`, `gitlab`, `bitbucket`, `plain` | none, required |
 | `git` | `main-branch` | A valid branch name, the branch that holds the releases | `main` |
 | `git` | `development-branch` | A valid branch name, different from `main-branch`, that integrates the work | `develop` |
@@ -131,7 +132,7 @@ The fields, their values and their defaults:
 | `git` | `automerge-label` | A non-empty label with no comma, the label that asks for a merge once the checks pass | none |
 | `project-management` | `tool` | One of `github-projects`, `jira`, `gitlab`, `linear`, `notion`, `shortcut`, `trello`, `none` | none, required |
 | `project-management` | `site` | An `http` or `https` address with no space | none |
-| `project-management` | `project` | The name of the project in the tool, with no space at its ends. For `notion`, the database the integration is shared with (Proposed, [REQ-T04-10](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)) | none |
+| `project-management` | `project` | The name of the project in the tool, one non-empty line, stripped. For `notion`, the database the integration is shared with (Proposed, [REQ-T04-10](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)) | none |
 | `languages` item | `id`, `toolchain` | A bare pack id, or a mapping with `id` and an optional `toolchain`, a non-empty name the pack declares ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | none, `toolchain` defaults to the pack's first |
 | `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor`, and `antigravity` (Antigravity CLI, Proposed until [Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered, see [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)) | none, required |
 | `ai-tools` item | `scope` | `project` (in the project) or `global` (in the user's home), as [E-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) sets them | none, required |
@@ -271,6 +272,64 @@ The mechanism, in the order it runs:
 The enums of each section sit in its folder's `enums.py`: [`git/enums.py`](git/enums.py),
 [`ai/tool/enums.py`](ai/tool/enums.py) and [`pm/enums.py`](pm/enums.py), each a
 `StrEnum` marked `@unique`.
+
+## 🚨 Exceptions
+
+Every exception of a section is in the `exception/` folder of its entity, in one grouped file whose first class is the base of the section. Each base derives from `SEInvalidHarnessConfigException`, which derives from `SEInvalidModelException`, so a caller catches the whole file, one section or one field. The exit code of each is `2`, a usage error. Each message says what was given and what to do.
+
+| Exception | File | Raised when |
+| --- | --- | --- |
+| `SEInvalidAiToolConfigException` | [`ai_tool_config_exceptions.py`](ai/tool/exception/ai_tool_config_exceptions.py) | Base of the section: base class of every exception raised while validating an entry of `ai-tools`. |
+| `SEAiToolConfigInvalidId` | [`ai_tool_config_exceptions.py`](ai/tool/exception/ai_tool_config_exceptions.py) | Raised when `ai-tools.id` is invalid. |
+| `SEAiToolConfigInvalidScope` | [`ai_tool_config_exceptions.py`](ai/tool/exception/ai_tool_config_exceptions.py) | Raised when `ai-tools.scope` is invalid. |
+| `SEInvalidGitConfigException` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Base of the section: base class of every exception raised while validating the git section of harness.yaml. |
+| `SEGitConfigInvalidAutomergeLabel` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.automerge-label` of harness.yaml is invalid. |
+| `SEGitConfigInvalidDevelopmentBranch` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.development-branch` of harness.yaml is invalid. |
+| `SEGitConfigInvalidHost` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.host` of harness.yaml is invalid. |
+| `SEGitConfigInvalidMainBranch` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.main-branch` of harness.yaml is invalid. |
+| `SEGitConfigInvalidRepository` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.repository` of harness.yaml is invalid. |
+| `SEGitConfigInvalidSite` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.site` of harness.yaml is invalid. |
+| `SEGitConfigSameBranches` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the main and development branches of harness.yaml are the same. |
+| `SEInvalidHarnessConfigException` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Base of the section: base class of every exception raised while validating harness.yaml. |
+| `SEHarnessConfigCredential` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when harness.yaml holds a credential instead of a keyring entry name. |
+| `SEHarnessConfigInvalidAiTools` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when the `ai-tools` of harness.yaml is invalid. |
+| `SEHarnessConfigInvalidLanguages` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when the `languages` of harness.yaml is invalid. |
+| `SEHarnessConfigInvalidSection` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when a section of harness.yaml is not a mapping. |
+| `SEHarnessConfigMissingKey` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when a required key of harness.yaml is absent. |
+| `SEHarnessConfigUnknownKey` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when harness.yaml holds a key the schema does not know. |
+| `SEInvalidLanguageConfigException` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Base of the section: base class of every exception raised while validating an entry of `languages`. |
+| `SELanguageConfigInvalidId` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Raised when `languages.id` is invalid. |
+| `SELanguageConfigInvalidToolchain` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Raised when `languages.toolchain` is invalid. |
+| `SELanguageConfigUnknownToolchain` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Raised when `languages.toolchain` is not one of the toolchains its pack declares. |
+| `SEInvalidModulesConfigException` | [`modules_config_exceptions.py`](module/exception/modules_config_exceptions.py) | Base of the section: base class of every exception raised while validating `modules`. |
+| `SEModulesConfigInvalidFlag` | [`modules_config_exceptions.py`](module/exception/modules_config_exceptions.py) | Raised when a flag of `modules` is neither true nor false. |
+| `SEInvalidOrchestratorConfigException` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Base of the section: base class of every exception raised while validating the orchestrator section of harness.yaml. |
+| `SEOrchestratorConfigInvalidMaxAgents` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.max-agents` of harness.yaml is invalid. |
+| `SEOrchestratorConfigInvalidMaxCpuPercent` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.max-cpu-percent` of harness.yaml is invalid. |
+| `SEOrchestratorConfigInvalidMaxMemoryPercent` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.max-memory-percent` of harness.yaml is invalid. |
+| `SEOrchestratorConfigInvalidReportInterval` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.report-interval-s` of harness.yaml is invalid. |
+| `SEInvalidProjectManagementConfigException` | [`project_management_config_exceptions.py`](pm/exception/project_management_config_exceptions.py) | Base of the section: base class of every exception raised while validating `project-management`. |
+| `SEProjectManagementConfigInvalidProject` | [`project_management_config_exceptions.py`](pm/exception/project_management_config_exceptions.py) | Raised when `project-management.project` is invalid. |
+| `SEProjectManagementConfigInvalidSite` | [`project_management_config_exceptions.py`](pm/exception/project_management_config_exceptions.py) | Raised when `project-management.site` is invalid. |
+| `SEProjectManagementConfigInvalidTool` | [`project_management_config_exceptions.py`](pm/exception/project_management_config_exceptions.py) | Raised when `project-management.tool` is invalid. |
+| `SEInvalidProjectConfigException` | [`project_config_exceptions.py`](project/exception/project_config_exceptions.py) | Base of the section: base class of every exception raised while validating the project section of harness.yaml. |
+| `SEProjectConfigInvalidDescription` | [`project_config_exceptions.py`](project/exception/project_config_exceptions.py) | Raised when the `project.description` of harness.yaml is invalid. |
+| `SEProjectConfigInvalidName` | [`project_config_exceptions.py`](project/exception/project_config_exceptions.py) | Raised when the `project.name` of harness.yaml is invalid. |
+| `SEInvalidRulesConfigException` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Base of the section: base class of every exception raised while validating `rules`. |
+| `SERulesConfigInvalidHooks` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.hooks` is not a mapping. |
+| `SERulesConfigInvalidIdPrefix` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.id-prefix` is not upper-case letters and digits starting with a letter. |
+| `SERulesConfigInvalidIndexPath` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.index-path` is not a relative path inside the repository. |
+| `SERulesConfigInvalidPagesDir` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.pages-dir` is not a relative path inside the repository. |
+| `SERulesConfigInvalidRegistryPath` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.registry-path` is not a relative path inside the repository. |
+| `SERulesConfigInvalidStatementLinesMax` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.statement-lines-max` is not an integer within its bounds. |
+| `SEInvalidRuleHooksConfigException` | [`rule_hooks_config_exceptions.py`](rule/hook/exception/rule_hooks_config_exceptions.py) | Base of the section: base class of every exception raised while validating `rules.hooks`. |
+| `SERuleHooksConfigInvalidCheck` | [`rule_hooks_config_exceptions.py`](rule/hook/exception/rule_hooks_config_exceptions.py) | Raised when `rules.hooks.check` is not a boolean. |
+| `SERuleHooksConfigInvalidFixRounds` | [`rule_hooks_config_exceptions.py`](rule/hook/exception/rule_hooks_config_exceptions.py) | Raised when `rules.hooks.max-fix-rounds` is not an integer within its bounds. |
+| `SERuleHooksConfigInvalidFormat` | [`rule_hooks_config_exceptions.py`](rule/hook/exception/rule_hooks_config_exceptions.py) | Raised when `rules.hooks.format` is not a boolean. |
+
+`AiToolConfig.validate_id` accepts every `AiToolId`, `antigravity` included, but its error hint reads "Use one of: claude-code, codex, gemini, cursor." (`ai/tool/config.py`, line 51), which omits `antigravity`.
+
+The two rules across the list of the root are also `SEHarnessConfigInvalidAiTools` and `SEHarnessConfigInvalidLanguages`, raised when an id is listed twice. A toolchain that its pack does not declare raises `SELanguageConfigUnknownToolchain`, from `check_toolchain`, never from the field validators. `HarnessSection.validate_keys` also raises `SEHarnessConfigInvalidSection` for a section that is no mapping.
 
 ## 🕸️ Code graph
 

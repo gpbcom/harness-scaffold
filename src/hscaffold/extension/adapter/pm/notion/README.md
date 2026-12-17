@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -58,8 +58,9 @@ names Notion among the tools the harness reaches, and it keeps the credential ru
   and a status the database lacks is named, not guessed.
 - **A claim names its account.** The assignee of a page is found from the handle of the person, and an account that cannot
   be found is reported ([REQ-T04-07](../../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
-- **Nothing changes the database's shape without a yes.** The two relation properties that hold the links are created only
-  when the person confirms, through `add_relation_properties()`.
+- **The shape of the database changes in two places only.** `add_relation_properties()` creates the `Parent` and `Blocked by`
+  relation properties that are missing, and `ensure_labels` adds missing options to the `Labels` property. The adapter asks
+  for no confirmation itself: a caller that wants one asks before it calls `add_relation_properties()`.
 - **The token stays in the store.** It is read from the keyring or from the environment, and it never reaches
   `harness.yaml`, a log line or an error.
 
@@ -71,7 +72,7 @@ names Notion among the tools the harness reaches, and it keeps the credential ru
 | A phase, an epic or a ticket | One page, titled with its roadmap ID | Found again by the ID at the start of the title |
 | Its kind | The `Kind` select, when the database has one | A phase with no `Kind` property is kept by its ID, and the command says so |
 | Its state | The `Status` property, set to the value of the mapped column | A status the database lacks raises `SEProjectToolColumnError` |
-| Its epic, and its prerequisites | The `Parent` and `Blocked by` relation properties | Missing properties are reported; `add_relation_properties()` creates them after a confirmation |
+| Its epic, and its prerequisites | The `Parent` and `Blocked by` relation properties | Missing properties are reported; `add_relation_properties()` creates them, with no confirmation of its own |
 | Its assignee | The first people property of the database, whatever its name | Set through `find_account` from the handle of the person |
 | Its labels | The `Labels` multi-select | Missing options are added by `ensure_labels`, and nothing else in the database changes |
 | A filed issue | A page whose title ends with its `[fingerprint]` | A second filing of one fingerprint returns the page already there |
@@ -88,7 +89,7 @@ missing property. The [contract suite](#-testing) checks that each of these answ
 | Situation | Raised | What the person does |
 | --- | --- | --- |
 | Notion refuses a move the workflow does not allow | `SEProjectToolTransitionError`, naming the current and the wanted status | Move the page to one of the allowed statuses, listed in the error |
-| A status of a state does not exist in the database | `SEProjectToolColumnError`, named for `doctor` | Add the status in Notion, or map the state to another status in `harness.yaml` |
+| A status of a state does not exist in the database | `SEProjectToolColumnError`, named for `doctor` | Add the status in Notion, or map the state to another status in the column mapping |
 | The token is missing, or refused | `SEProjectToolUnauthorizedError` | Run `hscaffold credentials set notion` |
 | Notion answers 429 | The call waits and is retried, up to `RETRIES_MAX` times, then `SEProjectToolRateLimitedError` | Run the command again later |
 | Notion answers another 4xx | `SEProjectToolRefusedError`, with Notion's message | Read the message, and fix the request or the database |
@@ -102,7 +103,6 @@ never longer than 60 seconds, and each call has a timeout of 30 seconds.
 flowchart LR
     Command[Engine command] --> Adapter[NotionAdapter]
     Adapter --> Reader[NotionReader]
-    Reader --> Client
     Adapter --> Client[NotionClient]
     Client --> Store[Credential store]
     Client --> Api[Notion API]
@@ -120,7 +120,7 @@ The steps, in the order they run:
    A missing or unreadable token raises `SEProjectToolUnauthorizedError`, with the command that sets it. The token is sent
    in the header of the call and never logged.
 3. **Read the schema.** [`NotionReader`](reader/reader.py) reads the database once per instance. It finds the
-   `Status`, `Kind`, `Labels`, `Parent` and `Blocked by` properties by name and by type, and records which of them exist.
+   title, status and people properties by type, the `Kind`, `Labels`, `Parent` and `Blocked by` properties by name and type, and records which of them exist.
 4. **Send the call.** [`NotionClient.request`](client/client.py) sends one call to the Notion API. On a 429 or a 5xx answer
    it waits and tries again, up to three retries, and raises `SEProjectToolRateLimitedError` when Notion still answers 429.
 5. **Shape the pages.** `NotionReader` builds the properties of a page: the title with the roadmap ID, the
@@ -132,14 +132,65 @@ The steps, in the order they run:
 7. **Degrade or fail.** An operation the database cannot do returns a `Degradation`. A tool error is raised as one of the
    `SEProjectToolError` family, and it is logged once, just before the raise.
 
+### The operations
+
+`NotionAdapter` (ID `notion`) implements the 21 operations of [`ProjectToolAdapter`](../tool.py), plus one of its own,
+`add_relation_properties`. Its capabilities are `assignees`, `blocked-by-links`, `labels`, `parent-links` and
+`transitions`. The board is one Notion database, whose id is `project-management.project`; without it every operation but
+`describe` raises `SEProjectToolRefusedError`. The first operation that needs the schema reads it with
+`GET /v1/databases/<id>` (written `{db}`), and `NotionReader` keeps what it finds: the first property of type `title`
+(else `Name`), the first of type `status` (else a `select` named `Status`), the first `people` property, and the
+properties `Kind` (select), `Labels` (multi-select), `Parent` and `Blocked by` (relations), each only when it has that
+type. Every call goes to `https://api.notion.com` with the header `Notion-Version: 2022-06-28`.
+
+| Operation | What it does | Real call | Returns | Raises or refuses |
+| --- | --- | --- | --- | --- |
+| `describe` | Names the adapter and its capabilities | none | `ToolDescription` | nothing |
+| `check_access` | Reads the integration's bot user and the database | `GET /v1/users/me`, then `GET {db}` | `AccessCheck`. `granted` is empty, as Notion gives no scopes, and `needed` lists `read-content`, `update-content`, `insert-content` and `read-user-information` | `SEProjectToolUnauthorizedError` on a `401` or `403` |
+| `ensure_project` | Reads the database; it creates none | `GET {db}` | `ProjectBoard` (id, name, url) | `SEProjectToolRefusedError` |
+| `columns` | Lists the options of the status property | as `ensure_project` | `List[str]` | A `Degradation` when the database has no status property |
+| `check_columns` | Names the ticket states whose column is not a status option (exact match) | as `ensure_project` | `List[TicketState]` | as `ensure_project` |
+| `create_item` | Creates a page once per roadmap ID | `POST /v1/databases/<id>/query` with a title `starts_with` filter, paged; then `POST /v1/pages` with the title property `<roadmap ID>: <title>`, `Kind`, `Labels`, the backlog status when it exists, and the body as paragraph blocks (2,000 characters at most each) | `BoardItem`, the existing page when the ID is found. The milestone is ignored, as Notion has none. A phase in a database with no `Kind` property is kept by its ID | `SEProjectToolRefusedError` |
+| `update_item` | Rewrites the title and the labels | `GET /v1/pages/<id>`, `PATCH /v1/pages/<id>` with the title and the union of old and new labels. The body is not rewritten | `BoardItem` | `SEProjectToolRefusedError` when the title has no roadmap ID |
+| `read_item` | Reads one page | `GET /v1/pages/<id>`, and the pages its relations name, for their IDs | `BoardItem`: the column is the ticket state of the status, the assignee the first person, the links the relations | as above |
+| `list_items` | Lists the database's pages | `POST /v1/databases/<id>/query`, paged with `start_cursor` | `List[BoardItem]`. A page whose title has no `P<n>`, `E<n>.<n>` or `T<n>.<nn>` ID is left out | nothing special |
+| `link` | Sets a relation property | `GET /v1/pages/<from>`, then `PATCH /v1/pages/<from>` with the target added to `Parent` or `Blocked by`. A target already related changes nothing | `ItemLink`, exact | A `Degradation` when the database lacks the relation property: add it by hand, or call `add_relation_properties` |
+| `move_item` | Sets the status | `GET /v1/pages/<id>`, then `PATCH /v1/pages/<id>` with the status named by the mapping | `BoardItem` | `SEProjectToolColumnError` with no mapping or when the status is not an option. `SEProjectToolTransitionError` listing the allowed statuses when Notion refuses the change |
+| `close_item` | Sets the `done` status | as `move_item` | `BoardItem` | `SEProjectToolRefusedError` when the done status does not exist |
+| `ensure_milestone` | Would create a milestone | none | a `Degradation`: keep the milestone in the roadmap files | always degrades |
+| `close_milestone` | Would close one | none | a `Degradation` | always degrades |
+| `ensure_labels` | Adds the missing options to the `Labels` property | `PATCH /v1/databases/<id>` with the old options and the new ones, then the schema is read again | `None` | A `Degradation` when the database has no `Labels` multi-select |
+| `assign` | Takes a page for an account | `GET /v1/pages/<id>`, then `PATCH /v1/pages/<id>` with the people property | `BoardItem`. The same account again changes nothing | `SEProjectToolClaimedError` naming the holder. A `Degradation` when the database has no people property |
+| `unassign` | Empties the people property | `PATCH /v1/pages/<id>` | `None` | A `Degradation` when it has no people property |
+| `find_account` | Looks up a person by name, e-mail or the part of the e-mail before `@`, without case | `GET /v1/users`, paged with `start_cursor` | `ToolAccount`, or `None`. Bots are skipped | nothing special |
+| `remove_label` | Removes a label | `GET /v1/pages/<id>`, `PATCH /v1/pages/<id>` with the labels left | `None`. A label the page does not hold changes nothing | A `Degradation` when the database has no `Labels` property |
+| `file_issue` | Files a page once per fingerprint | `POST /v1/databases/<id>/query` with a title `contains` filter on `[<fingerprint>]`, then `POST /v1/pages` titled `<title> [<fingerprint>]` with the labels and the kind of issue | `FiledIssue` | `SEProjectToolRefusedError` when the answer has no page id |
+| `board_url` | Gives the database address | `GET {db}` | `str` or `None` | as `ensure_project` |
+| `add_relation_properties` | Adds the `Parent` and `Blocked by` relations the database lacks, each a relation to the database itself | `PATCH /v1/databases/<id>`, then the schema is read again | `List[str]` of the names added, empty when none was missing | `SEProjectToolRefusedError` |
+
+`NotionReader` has `relation_property`, `missing_relations`, `relation_schema`, `missing_statuses`, `roadmap_id_of`,
+`title_of`, `page_title`, `related_ids`, `item`, `properties`, `status`, `people`, `relation`, `labels` and
+`paragraphs`: each builds or reads one part of a page. `NotionClient` has `request` and its three verbs, `get`, `post`
+and `patch`.
+
+### Credentials, limits, paging and retries
+
+| Topic | What the code does |
+| --- | --- |
+| Credential | An integration token, `Authorization: Bearer <token>`, from `HSCAFFOLD_NOTION_TOKEN`, then the keyring, read on each call. None found raises `SEProjectToolUnauthorizedError` |
+| Timeout | 30 seconds a request |
+| Paging | Database queries and the user list follow `has_more` and `next_cursor` |
+| Retries | A `429` or any `5xx` is retried at most 3 times, waiting `Retry-After` when sent, else 1 second, never more than 60 seconds. Still `429`: `SEProjectToolRateLimitedError`. Still `5xx`: `SEProjectToolUnreachableError` |
+| Errors | `401` and `403` are `SEProjectToolUnauthorizedError`. Any other status outside 200 to 299 is `SEProjectToolRefusedError` with Notion's `message`. An answer that is not a JSON object is `SEProjectToolUnreachableError` |
+
 ## 🕸️ Code graph
 
 ![graphify graph of pm/notion](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected node is `NotionAdapter` (46 edges), which inherits
-from `ProjectToolAdapter`.
+and a dashed edge a link graphify inferred rather than read. Its labelled nodes include `NotionAdapter`, which inherits
+from `ProjectToolAdapter`, `NotionClient` and `NotionReader`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/pm/notion
@@ -219,4 +270,4 @@ The unit tests of the client, the schema and the pages are in [`tests/extension/
 - [D6](../../../../../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md): the project-management tools of the first release.
 - [The adapters of `pm/`](../README.md): the other adapters and the lookup.
 
-<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · AGPL-3.0</sub></p>
+<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

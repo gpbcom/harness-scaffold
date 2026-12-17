@@ -1,17 +1,17 @@
 <p align="center">
-  <h1 align="center">📐 <code>model/catalog/</code></h1>
+  <h1 align="center">📐 <code>catalog/</code></h1>
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
-  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
   The <b>catalogue models</b> are the <b>Pydantic</b> models of one provider's model catalogue: <b>ProviderCatalog</b>
-  holds the tiers, the reasoning settings and the models of a provider, <b>ModelEntry</b> describes one model and
-  <b>ReasoningSetting</b> gives the provider's own value for one reasoning level. Every model is validated when it is
+  holds the tiers, the reasoning values and the models of a provider, <b>ModelEntry</b> describes one model and
+  <b>ReasoningSetting</b> is the provider's own value for one reasoning level, as an adapter builds it from the catalogue. Every model is validated when it is
   built, and refuses what it cannot hold.
 </p>
 
@@ -61,7 +61,7 @@ The package delivers the following specifications:
 - **Unknown figures are written, not guessed.** A turn limit, a context size or a price may be `not-known`. A known
   figure must be a whole number of at least one (for turns and tokens), or a number of at least zero (for a price), so
   the engine can tell a known figure from a missing one ([REQ-T05-10](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)).
-- **A lack is reported.** A tool with no setting for a level is listed as a lack through `lacks()` and `lacks_for(request)`, never dropped
+- **A lack is reported.** A tool with no setting for a level is listed as a lack by `AiToolAdapter.lacks()` and `lacks_for(request)`, never dropped
   ([REQ-T05-07](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 
 ## ⚙️ How it works
@@ -107,15 +107,15 @@ classDiagram
     ReasoningSetting ..> ReasoningLevel : level
 ```
 
-1. **The catalogue.** [`ProviderCatalog`](provider/provider.py) holds the provider id, the version, the reasoning kind,
-   the tiers, the reasoning settings and the models. Its validators check each field, in the order of the file, and
+1. **The catalogue.** [`ProviderCatalog`](provider/provider.py) holds the provider id (lower-case words joined by hyphens), the version, the optional reasoning kind,
+   the tiers (a model name per `AgentTier`), the reasoning (the provider's value per `ReasoningLevel`) and the models. Its validators check each field, in the order of the file, and
    `validate_catalog`, run after them, checks the rules across fields: a tier names a model of the list, the reasoning
    is empty when there is no kind and full when there is one.
 2. **The model.** [`ModelEntry`](entry/entry.py) holds the name and the four figures. The name is a non-empty string, stripped
    of its spaces, and each figure is either `not-known` (stored as `None`) or a value at or above its `_MIN` bound: `TURN_LIMIT_MIN` and
    `CONTEXT_TOKENS_MIN` for whole numbers, `PRICE_MIN` for prices. A `bool` is refused where a number is expected.
 3. **The setting.** [`ReasoningSetting`](setting/setting.py) holds one level, its kind and the value the provider takes
-   for it. The level and the kind are the enums of [`enums.py`](enums.py), and the value is a non-empty string.
+   for it. The catalogue does not hold it: `AiToolAdapter.setting_for_reasoning` builds one from the catalogue's reasoning kind and the value of the level, and answers `None`, with a warning, when the catalogue has no kind or no value for the level. The level and the kind are the enums of [`enums.py`](enums.py), and the value is a non-empty string.
 4. **The enums.** [`ReasoningKind`](enums.py) lists `effort`, `reasoning-effort` and `thinking-budget`, and
    [`ReasoningLevel`](enums.py) lists `low`, `medium` and `high`. Both are `StrEnum`s, `@unique`, and sorted by name in
    the file.

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
@@ -35,25 +35,27 @@
 A roadmap ticket is one unit of work of the roadmap, with an id such as `T5.06`, a title, the sprint and epic it belongs
 to, and the tickets that must be done before it. Its statement lives on the page of its phase in
 `docs/specs/00-vision/roadmap/phases/`. Opening a ticket reads that row, asks the ticket-writer for the prose that the
-ticket file needs, and writes `TICKET.md`. This folder holds the two Python models of that flow. Each entity has its own
+ticket file needs, and writes `TICKET.md`. This folder holds the three Python models of that flow, the planning's included. Each entity has its own
 folder, as the one folder per entity (D580) rule asks:
 
 | Folder | Entity | What it is |
 | --- | --- | --- |
 | [`row/`](row/) | `RoadmapTicketRow` | One ticket row of the roadmap, as read from its phase page: its id, its title, its sprint, its epic, its prerequisites and its statement |
 | [`draft/`](draft/) | `TicketDraft` | What the ticket-writer answers: what the ticket delivers, how it is accepted, its linked sections, what it leaves out and its assumptions |
+| [`plan/answer/`](plan/answer/) | `PlanAnswer` | What the planner answers: the tasks of the plan, each a `PlanTask`, and the planner's assumptions |
 
-The two models deliver the following specification:
+The models deliver the following specifications:
 
 | Delivers | Specification |
 | --- | --- |
 | A ticket, from its roadmap row to its `TICKET.md`, with what it delivers and how it is accepted | [E-F5-01](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-01-ticket.md) |
+| Plan a ticket as a task graph: the planner's answer | [UC-F5-02](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) |
 | Opening a ticket from the roadmap | [UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md) |
 | The layer rule of the models: Pydantic models, in `model/`, that never log | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 | The README of this folder, with its graph, as every folder's README | [TKT-29](../../../../../docs/harness/rules/tkt-29.md) |
 
-The plan of a ticket, its tasks and their approval, is not in this folder. Its own models are in
-[`model/plan/`](../../engine/orchestrator/run/graph/).
+The task of a plan, `PlanTask`, is not in this folder: it is in
+[`model/engine/orchestrator/run/graph/`](../../engine/orchestrator/run/graph/), and `PlanAnswer` only holds a list of them.
 
 ## 💼 Business logic
 
@@ -79,9 +81,9 @@ are built, and raise their own exception on the first one that is wrong.
 ```mermaid
 flowchart LR
     Phase["Phase page<br/>docs/specs/00-vision/roadmap/phases/"] -->|one row| Row["RoadmapTicketRow"]
-    Row -->|id, title, prerequisites| Ticket["TICKET.md"]
+    Row -->|id, title, phase, sprint, epic, where, prerequisites, done-when| Ticket["TICKET.md"]
     Writer["Ticket-writer answer"] -->|prose| Draft["TicketDraft"]
-    Draft -->|delivers, criteria, sections| Ticket
+    Draft -->|delivers, criteria, sections, out-of-scope| Ticket
     Row -. "refuses a bad value" .-> Errors["SERoadmapTicketRow...<br/>SETicketDraft...Exception"]
     Draft -. "refuses a bad value" .-> Errors
 ```
@@ -106,6 +108,34 @@ a `RoadmapTicketRow` from its phase page, and `opening/opening.py` validates the
 a `TicketDraft`, turns a refusal into a message, and renders `TICKET.md` from both. The tests of the
 two models are in
 [`tests/model/module/ticket/`](../../../../../tests/model/module/ticket/).
+
+### The fields
+
+| Model | Field | Rule | Default |
+| --- | --- | --- | --- |
+| `RoadmapTicketRow` | `id` | `T`, a phase number, a dot and two digits, such as `T5.06` | none, required |
+| | `title`, `phase_title`, `phase_page`, `sprint` | A non-empty string, stripped | none, required |
+| | `epic` | A non-empty string such as `E5.2 Tickets`, stripped, or none | `None` |
+| | `delivers`, `where`, `done_when` | A non-empty string, stripped | none, required |
+| | `prerequisites` | A list of distinct ticket IDs, each matching `ID_PATTERN`, `None` giving `[]` | `[]` |
+| `TicketDraft` | `delivers`, `criteria` | A non-empty string of Markdown, stripped | none, required |
+| | `sections`, `out-of-scope` | A string, stripped, `None` giving an empty string | `""` |
+| | `assumptions` | A list of non-empty strings, stripped, `None` giving `[]` | `[]` |
+| `PlanAnswer` | `tasks` | A non-empty list. Each item is a `PlanTask` or a mapping that becomes one, and a refused task is named by its ID and position | none, required |
+| | `assumptions` | A list of non-empty strings, stripped, `None` giving `[]` | `[]` |
+
+### The exceptions
+
+Each model has one file of exceptions beside it. Its first class is the base, derived from `SEInvalidModelException`,
+and each other class is named after one field and raised by its validator.
+
+| Model | Base and field exceptions |
+| --- | --- |
+| `RoadmapTicketRow` | [`SEInvalidRoadmapTicketRowException`](row/exception/roadmap_ticket_row_exceptions.py) and `SERoadmapTicketRowInvalidDelivers`, `SERoadmapTicketRowInvalidDoneWhen`, `SERoadmapTicketRowInvalidEpic`, `SERoadmapTicketRowInvalidId`, `SERoadmapTicketRowInvalidPhasePage`, `SERoadmapTicketRowInvalidPhaseTitle`, `SERoadmapTicketRowInvalidPrerequisites`, `SERoadmapTicketRowInvalidSprint`, `SERoadmapTicketRowInvalidTitle`, `SERoadmapTicketRowInvalidWhere` |
+| `TicketDraft` | [`SEInvalidTicketDraftException`](draft/exception/ticket_draft_exceptions.py) and `SETicketDraftInvalidAssumptions`, `SETicketDraftInvalidCriteria`, `SETicketDraftInvalidDelivers`, `SETicketDraftInvalidOutOfScope`, `SETicketDraftInvalidSections` |
+| `PlanAnswer` | [`SEInvalidPlanAnswerException`](plan/answer/exception/plan_answer_exceptions.py) and `SEPlanAnswerInvalidAssumptions`, `SEPlanAnswerInvalidTasks` |
+
+The planner's answer is validated by `TicketPlanning` in [`module/ticket/plan/planning.py`](../../../module/ticket/plan/planning.py), which sends a refused answer back once.
 
 ## 🕸️ Code graph
 
@@ -135,6 +165,11 @@ ticket/
 │   └── exception/                            # The exceptions of the draft
 │       ├── __init__.py                       # Re-exports the exceptions of the draft
 │       └── ticket_draft_exceptions.py        # SEInvalidTicketDraftException and its fields
+├── plan/
+│   └── answer/
+│       ├── answer.py                         # PlanAnswer, the tasks and the assumptions of the planner
+│       └── exception/
+│           └── plan_answer_exceptions.py     # SEInvalidPlanAnswerException and its two fields
 └── row/                                      # RoadmapTicketRow, one row of the roadmap
     ├── __init__.py                           # Package marker, no code
     ├── row.py                                # RoadmapTicketRow, its ID_PATTERN and its validators
@@ -149,5 +184,5 @@ ticket/
 - [Opening a ticket from the roadmap, UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)
 - [Layer rule of the models, D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
 - [The rule that every README explains its folder, TKT-29](../../../../../docs/harness/rules/tkt-29.md)
-- [The plan models, in `model/plan/`](../../engine/orchestrator/run/graph/)
+- [`PlanTask` and the task graph models](../../engine/orchestrator/run/graph/)
 - [The rule models, in `model/rule/`](../rule/), the sibling folder written the same way

@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -50,17 +50,17 @@ and [REQ-T08-03](../../../../../../docs/specs/03-technical/t08-credentials-and-s
 - **One card per item, never a duplicate.** A phase, an epic and a ticket each become one card, titled with its roadmap ID
   (for instance ``T4.13 Trello adapter``). A card whose title already starts with that ID is found and returned, not created
   again, so a second run of the board creation adds nothing ([UC-F6-01](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)).
-- **The columns are the person's lists.** A ticket state goes to the list named by its column in ``project-management.columns``
+- **The columns are the person's lists.** A ticket state goes to the list named by its column in the column mapping
   ([BR-F6-06](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)).
   A list the board lacks is named in the error with the instruction to create it. The adapter never creates a list.
 - **A refused move is reported, never a crash of the run.** When Trello refuses a move, the adapter logs it at ``ERROR`` and
   raises ``SEProjectToolTransitionError`` with the state it moved from and to, and what to check on the board.
 - **Links live where Trello can read them.** Trello has no parent or blocked-by link, so the link is written in the card's
-  description block and attached as a card link where the board has one. The closest link used is reported as a degradation.
+  description block, and the target card is attached to the source card as a link. `link` always returns a `Degradation` ("Trello has no parent link" or "no blocked-by link") once it has written both, even when both writes worked: the degradation says where the link is kept, and the writes are not undone.
 - **A claim is one member.** An assignment sets the card's member to the account found from the handle. A card that another
   member holds is refused with ``SEProjectToolClaimedError``.
-- **Milestones are labels, and closing is Trello's complete mark.** Trello has no milestones: a milestone is carried as a
-  label, and the operations on milestones degrade with that reason. Closing a card marks it complete and keeps it in its list
+- **Milestones are not created.** Trello has no milestones: `ensure_milestone` and `close_milestone` return a `Degradation` that
+  says the phase is a card of its own and its tickets carry its label, and they write nothing. Closing a card marks it complete and keeps it in its list
   with its members.
 
 ## ⚙️ How it works
@@ -105,9 +105,61 @@ The steps, in the order they run:
 | ``list_items`` | Lists the cards that start with a roadmap ID | An empty list |
 | ``move_item`` | Moves the card to the list of its mapped column, and raises the transition error on a refusal | Degradation |
 | ``close_item`` | Marks the card complete, with its list and its members kept | Degradation |
-| ``link`` | Writes the link in the description and attaches it as a card link, degrading to the closest link | Degradation |
+| ``link`` | Writes the link in the description and attaches the target as a card link, then always returns a `Degradation` that says where the link is kept | Degradation |
 | ``assign``, ``unassign`` | Sets or clears the card's member, refusing a card another member holds | Degradation |
-| ``ensure_milestone``, ``close_milestone`` | Degrades: a milestone is a label on Trello | Degradation |
+| ``ensure_milestone``, ``close_milestone`` | Always degrades: the phase is a card, and its tickets carry its label | Degradation |
+
+### The operations
+
+`TrelloAdapter` (ID `trello`) implements the 21 operations of [`ProjectToolAdapter`](../tool.py). Its capabilities are
+`assignees`, `labels` and `transitions`: Trello has no parent link, no blocking link and no milestone, and `describe`
+lists no capability while no board is named. The board is the open board named by `project-management.project`, found
+with `GET /members/me/boards?filter=open`, and its lists are the columns. The engine keeps its own data at the end of a
+card's description, after the line `--- hscaffold ---`, as `<key>: <value>` lines (`hscaffold-kind`,
+`hscaffold-parent`, `hscaffold-blocked-by`, `hscaffold-fingerprint`, `hscaffold-issue-kind`). All calls go to
+`https://api.trello.com/1` (written `/...`); a `POST` or `PUT` sends its parameters as a form body, a `GET` or `DELETE`
+in the address. A card's fields read are `name,desc,idList,closed,dueComplete,idMembers,idLabels,url`.
+
+With no board name set, every operation below but `describe` makes no call: those that return a value return the
+`Degradation` "No Trello board is set", and `check_columns` and `list_items` return `[]`, `find_account` and `board_url`
+`None`. A named board that does not exist raises `SEProjectToolRefusedError`, except in `ensure_project`.
+
+| Operation | What it does | Real call | Returns | Raises or refuses |
+| --- | --- | --- | --- | --- |
+| `describe` | Names the adapter | none | `ToolDescription`, with no capability when no board is named | nothing |
+| `check_access` | Reads the member and the token's permissions | `GET /members/me?fields=fullName,username`, `GET /tokens/<token>?fields=permissions` | `AccessCheck`: `granted` is `read` and `write` as the token holds them, against `needed` `read`, `write` | `SEProjectToolUnauthorizedError` on a `401` |
+| `ensure_project` | Finds the board by name, or creates it with no default lists | `GET /members/me/boards`, else `POST /boards` | `ProjectBoard` | `SEProjectToolRefusedError` when Trello answers no id |
+| `columns` | Lists the open lists | `GET /boards/<id>/lists?filter=open&fields=name` | `List[str]`. A repeated list name counts once | `SEProjectToolRefusedError` when the board is missing |
+| `check_columns` | Names the ticket states whose column is not an open list | as `columns` | `List[TicketState]` | as above |
+| `create_item` | Creates a card once per roadmap ID | lists, members and labels of the board, `GET /boards/<id>/cards/all`, `POST /labels` for each missing label (the milestone, if named, is a label too), then `POST /cards` in the backlog list when mapped, else the first list | `BoardItem`. The name takes the prefix `<roadmap ID> `, and the description ends with the `hscaffold-kind` line. A card holding a fingerprint is not an item | `SEProjectToolColumnError` when the backlog list is missing, or the board has no list |
+| `update_item` | Rewrites name, description and labels | `GET /cards/<id>`, `PUT /cards/<id>` with `name`, `desc` and `idLabels`, then a read | `BoardItem`. The engine's block of the description is kept, the labels are added to the existing ones | `SEProjectToolRefusedError` |
+| `read_item` | Reads one card | `GET /cards/<id>`, then lists, members and labels | `BoardItem`: the column is the ticket state of the list, `closed` is a closed or `dueComplete` card, the assignee the first member, the parent and blockers come from the description lines | as above |
+| `list_items` | Lists the cards that start with a roadmap ID | `GET /boards/<id>/cards/all` | `List[BoardItem]`. Cards that hold a fingerprint are skipped | as above |
+| `link` | Writes the link in the source card | `GET /cards/<to>`, `GET /cards/<from>`, `PUT /cards/<from>` with the `hscaffold-parent` or `hscaffold-blocked-by` line, `GET /cards/<from>/attachments`, `POST /cards/<from>/attachments` with the target's url | a `Degradation` every time ("Trello has no parent link", or no blocked-by link), after the line and the attachment are written. A second call writes nothing twice | `SEProjectToolRefusedError` |
+| `move_item` | Moves a card to the list of a state | lists, `GET /cards/<id>`, `PUT /cards/<id>` with `idList`, then a read | `BoardItem` | `SEProjectToolColumnError` with no mapping or when the list is not open. `SEProjectToolTransitionError` naming both lists when Trello refuses |
+| `close_item` | Marks the card complete | `PUT /cards/<id>` with `dueComplete` true, then a read | `BoardItem`. The card stays in its list | `SEProjectToolRefusedError` |
+| `ensure_milestone` | Would create a milestone | none | a `Degradation`: the phase is a card, and its tickets carry its label | always degrades |
+| `close_milestone` | Would close one | none | a `Degradation` | always degrades |
+| `ensure_labels` | Creates the missing labels, with no colour | `GET /boards/<id>/labels`, `POST /boards/<id>/labels` | `None` | nothing special |
+| `assign` | Adds the member to the card | `GET /cards/<id>`, `POST /cards/<id>/idMembers`, then a read | `BoardItem`. The same member again changes nothing | `SEProjectToolClaimedError` naming the holder when another member holds the card |
+| `unassign` | Removes every member | `GET /cards/<id>`, `DELETE /cards/<id>/idMembers/<member>` | `None` | nothing special |
+| `find_account` | Looks a member up by username | `GET /boards/<id>/members?fields=fullName,username` | `ToolAccount`, or `None`. The match is exact | nothing special |
+| `remove_label` | Removes a label | `GET /boards/<id>/labels`, `GET /cards/<id>`, `DELETE /cards/<id>/idLabels/<label>` | `None`. A label the card does not hold changes nothing | nothing special |
+| `file_issue` | Files a card once per fingerprint | `GET /boards/<id>/cards/all` looking for the fingerprint line, then `POST /cards` with the `hscaffold-fingerprint` and `hscaffold-issue-kind` lines | `FiledIssue`, the existing card when found | `SEProjectToolColumnError` when no list exists |
+| `board_url` | Gives the board's address | `GET /members/me/boards` | `str`, or `None` when the board does not exist | nothing special |
+
+`TrelloReader` has `find_board`, `ensure_board`, `require_board`, `lists`, `labels`, `label_ids`, `members`, `body_of`,
+`values_of`, `with_body` and `with_values`. `TrelloApi` has `request` and `permissions`.
+
+### Credentials, limits, paging and retries
+
+| Topic | What the code does |
+| --- | --- |
+| Credential | Two secrets: the API key (`trello-key`, from `HSCAFFOLD_TRELLO_KEY_TOKEN`) and the person's token (`trello`, from `HSCAFFOLD_TRELLO_TOKEN`), each then from the keyring. Both are sent in `Authorization: OAuth oauth_consumer_key="<key>", oauth_token="<token>"`. A value with a control character or a non-ASCII character raises `SEProjectToolUnauthorizedError`. Trello's own error text is cut to 200 characters, with the key and the token masked as `********` |
+| Timeout | 30 seconds a request |
+| Paging | None: boards, lists, labels, members and cards are each read in one answer, with `cards/all` for every card |
+| Retries | A `429` is retried at most 2 times, waiting `Retry-After`, else 2 seconds then 4 seconds, never more than 60 seconds. Then `SEProjectToolRateLimitedError` |
+| Errors | `401` is `SEProjectToolUnauthorizedError`. A `404` is `SEProjectToolRefusedError`. Any other status of 300 or more is the refusal the call names, usually `SEProjectToolRefusedError`, with Trello's text. An unreachable host is `SEProjectToolUnreachableError` |
 
 ## 🕸️ Code graph
 
@@ -188,4 +240,4 @@ uv run pytest tests/contract/pm/trello -n 2
 - [REQ-T08-05](../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md): the least-privilege tokens, documented per adapter.
 - [The adapters of `pm/`](../README.md): the other adapters and the lookup.
 
-<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · AGPL-3.0</sub></p>
+<p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -47,7 +47,7 @@ here knows nothing of packs, adapters, tickets or specifications. It sits in the
 
 - **One way to do each thing.** Every text file is read and written by the same classes, and every Git call starts the
   same way, so a fix made here holds everywhere.
-- **A file is never left half written.** A file is written under a temporary name, then renamed into place.
+- **A file is never left half written.** `replace` and `replace_all` write under a temporary name, then rename it into place, and `replace_all` puts the files back when one write fails.
 - **Nothing here depends on a feature.** A layer uses only the ones below it ([D54](../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)).
 - **Git never goes through a shell.** A call is a list of arguments, so no file name or branch name can become a command.
 
@@ -60,27 +60,69 @@ flowchart TD
     UP --> TERM["terminal/: output and prompts"]
     UP --> FILE["file/: text and locks"]
     UP --> GIT["git/: the Git calls"]
-    CFG --> FILE
     GIT --> RUN["runnable/: initialise, run, close"]
+    CRED --> TERM
     CFG --> EXC["exception/: the roots of the errors"]
     FILE --> EXC
     CFG --> MODEL["model/: the Pydantic models"]
 ```
 
-1. **A file is read and written.** [`TextFile`](file/text/text.py) does everything that touches a text file. `read` and
-   `write` take the text of a template or a managed file. `replace` writes through a temporary name and a rename, and
-   `replace_all` writes several files, all or none. `remove_leftovers` removes what an interrupted step left.
-2. **A file is compared.** `TextFile.digest` and `TextFile.digest_of` give the digest the manifest records.
-3. **Two processes never write at once.** [`FileLock`](file/lock/lock.py) holds one file, and the operating system
-   releases it when its holder dies. [`IdAllocationLock`](file/lock/id/lock.py) creates a file that must not exist yet,
-   for the IDs of the specifications. The two work differently, so they stay two classes.
-4. **A folder is removed whole.** [`FileTree`](file/tree/tree.py) removes a worktree or the copy of a pack. Git marks its
-   object files read-only, which Windows refuses to delete, so it makes them writable first.
-5. **Git is called.** [`command.py`](git/command/command.py) is one Git call, built by its
-   [factory](git/command/factory/factory.py), and [`process.py`](git/process/process.py) runs it and reads its answer. A
-   call that fails raises [`SEGitError`](git/exception/git_errors.py).
-6. **The rest has its own page:** the [configuration](config/README.md), the [credentials](credential/README.md), the
-   [errors](exception/README.md), the [runnables](runnable/README.md) and the [terminal](terminal/README.md).
+1. **A text file is read.** [`TextFile.read`](file/text/text.py) reads the bytes of a file, decodes them as strict UTF-8
+   and normalises the text: one leading byte order mark goes, and every line end becomes `\n`. A missing, unreadable
+   or non-UTF-8 file raises `SETextFileUnreadable`. `normalise` is public, so that a text that did not come from a file
+   gets the same treatment.
+2. **A text file is written.** `TextFile.write` writes a normalised text in place, creating the missing parent folders,
+   and raises `SETextFileUnwritable` when it cannot. `replace(path, bytes)` writes through a temporary file named
+   after the target plus `.hscaffold-tmp`, then renames it with `os.replace`, so a kill never leaves half a file. It
+   returns `False` and writes nothing when the file already holds the bytes. `replace_text` does the same for a text.
+   `replace_all` replaces several files, all or none: when one write fails, the files already replaced are put back and
+   the new ones removed. It never creates a folder, so a missing parent folder is a failure.
+3. **A file is removed or cleaned up.** `TextFile.remove` removes one file and ignores a missing one.
+   `remove_leftovers(root, files)` removes the temporary files an interrupted run left beside the files it writes, and
+   raises `SETextFileLeftoverStuck` when one cannot be removed. `temporary_path` names the temporary file of a path.
+4. **A file is compared.** `TextFile.digest` gives `sha256:` and the SHA-256 of some bytes, `digest_of` the same for a
+   file read in 64 KiB chunks. Both drop one leading byte order mark and turn CRLF into LF, and keep a lone CR,
+   because the hashes already recorded in the manifests of projects depend on it.
+5. **Two processes never write at once.** [`FileLock`](file/lock/lock.py) holds one file with `flock` on POSIX and
+   `msvcrt.locking` on Windows, through an open handle that the system drops when its holder dies. `try_acquire` takes
+   the lock without waiting, `acquire(timeout_s, poll_interval_s)` polls until the timeout, `release` drops it, and
+   `held` tells whether this instance holds it. [`IdAllocationLock`](file/lock/id/lock.py) creates the file
+   `.ids.lock` of a specifications folder, which must not exist yet, and writes `pid`, host and time in it, for the IDs
+   of the specifications. `acquire` retries every 0.05 s for 10 s by default, `holder` reads who has it, and `release`
+   removes the file. The two work differently, so they stay two classes. A lock that is not taken raises
+   `SELockTimeoutError`, and one whose file cannot be opened `SELockUnavailableError`.
+6. **A folder is removed whole.** [`FileTree`](file/tree/tree.py) removes a worktree or the copy of a pack. Git marks its
+   object files read-only, which Windows refuses to delete: when `remove` meets a `PermissionError`, it makes the
+   content writable (links left alone) and tries again. `discard` does the same for a folder that may be missing, and
+   returns `False`, with a warning, when it cannot remove it.
+7. **Git is called.** [`GitCommand`](git/command/command.py) is one `AsyncRunnable` per Git call: it starts
+   `git -c core.quotepath=false <arguments>` with no standard input and `GIT_TERMINAL_PROMPT=0`, as a list of
+   arguments and never through a shell, and keeps the exit code and the raw output. `sub_command` names the first argument that is no option, for the logs and messages, `initialize()` only logs (nothing is acquired), `run()` starts Git and waits for it, and `close()` kills a process that still runs, safely when it never started. A missing Git or a timeout raises
+   [`SEGitError`](git/exception/git_errors.py), and a non-zero exit code raises nothing there. Its
+   [factory](git/command/factory/factory.py), `GitCommandFactory`, builds it with `create()`, which takes the executable, arguments, folder and timeout it was given. [`GitProcess`](git/process/process.py)
+   builds and executes one: `call` returns the output as text, `call_bytes` the raw bytes, and both raise `SEGitError`
+   with the first line of Git's error output when the exit code is not zero. `probe` returns the exit code and the
+   error text whatever the code. A call may take 120 s.
+8. **The configuration, the credentials, the errors, the runnables and the terminal** have a page of their own: the
+   [configuration](config/README.md), the [credentials](credential/README.md), the [errors](exception/README.md), the
+   [runnables](runnable/README.md) and the [terminal](terminal/README.md).
+
+### The errors of `file/` and `git/`
+
+| Error | Base | Raised when |
+| --- | --- | --- |
+| `SETextFileError` | `SEError` | Base of the three below |
+| `SETextFileUnreadable` | `SETextFileError` | A text file is missing, is a folder, cannot be read or is not UTF-8 |
+| `SETextFileUnwritable` | `SETextFileError` | A text file cannot be written, replaced or removed |
+| `SETextFileLeftoverStuck` | `SETextFileError` | The temporary file of an interrupted run cannot be removed |
+| `SELockError` | `SEError` | Base of the two below |
+| `SELockTimeoutError` | `SELockError` | A lock is still held by another holder after its timeout |
+| `SELockUnavailableError` | `SELockError` | The file of a lock cannot be created or opened |
+| `SEGitError` | `SEError` | Git is missing, cannot start, times out, or `call` meets a non-zero exit code |
+
+Their files are [`text_file_errors.py`](file/text/exception/text_file_errors.py),
+[`lock_errors.py`](file/lock/exception/lock_errors.py) and [`git_errors.py`](git/exception/git_errors.py). All of them
+end a command with exit code `1`.
 
 ## 🕸️ Code graph
 
@@ -106,15 +148,16 @@ src/hscaffold/core/
 ├── exception/              # SEException, SEError, SEInvalidModelException and the exit codes
 ├── file/
 │   ├── lock/               # FileLock: an exclusive lock on one file
-│   │   ├── exception/      # The errors of the locks
-│   │   └── id/             # IdAllocationLock: the lock of the specification IDs
+│   │   ├── exception/      # lock_errors.py: SELockError, SELockTimeoutError, SELockUnavailableError
+│   │   └── id/             # IdAllocationLock: the lock of the specification IDs (lock.py)
 │   ├── text/               # TextFile: reads, writes, replaces and digests text files
-│   │   └── exception/      # The errors of the text files
+│   │   └── exception/      # text_file_errors.py: SETextFileError and its three errors
 │   └── tree/               # FileTree: removes a folder, its read-only files included
 ├── git/
-│   ├── command/            # GitCommand: one AsyncRunnable per Git call, and its factory
-│   ├── exception/          # SEGitError: a Git call that failed
-│   └── process/            # GitProcess: runs Git as a list of arguments
+│   ├── command/            # command.py: GitCommand, one AsyncRunnable per Git call
+│   │   └── factory/        # factory.py: GitCommandFactory
+│   ├── exception/          # git_errors.py: SEGitError
+│   └── process/            # process.py: GitProcess, with call, call_bytes and probe
 ├── runnable/               # Runnable, AsyncRunnable and RunnableFactory
 └── terminal/               # Output, prompts, progress, logs, errors and the version
 ```

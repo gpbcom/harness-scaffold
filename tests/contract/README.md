@@ -6,7 +6,7 @@
   <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
-  <img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-663399">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 > contract suite, built by ticket `T4.02` (`git/host/`), checks every Git host adapter. The project-management
 > contract suite, built by ticket `T4.08` (`pm/`), checks every project-management adapter, and the Jira adapter's
 > run of it, built by ticket `T4.10` (`pm/jira/`), runs against a recorded Jira Cloud stand-in. The headless contract
-> suite, built by ticket `T5.02` (`ai_adapters/headless/`), runs each AI coding tool end to end against a stand-in
+> suite, built by ticket `T5.02` (`ai/headless/`), runs each AI coding tool end to end against a stand-in
 > executable. The plain Git adapter's suite, built by ticket `T4.06` (`git/host/plain/`), runs its checks on local
 > repositories, offline. The other kinds of
 > adapter come with their phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
@@ -54,7 +54,7 @@ that lets the harness drive one AI coding tool or one Git host, and a language p
 one language. Every AI coding tool adapter subclasses `AiToolAdapter`
 ([`tool.py`](../../src/hscaffold/extension/adapter/ai/tool.py)), every Git host adapter subclasses `GitHostAdapter`
 ([`host.py`](../../src/hscaffold/extension/adapter/git/host.py)), every project-management adapter subclasses
-`ProjectToolAdapter` ([`project_tool.py`](../../src/hscaffold/extension/adapter/pm/tool.py)), and every pack subclasses
+`ProjectToolAdapter` ([`tool.py`](../../src/hscaffold/extension/adapter/pm/tool.py)), and every pack subclasses
 `LanguagePack`
 ([`pack.py`](../../src/hscaffold/extension/pack/pack.py)). The contract suite runs the same checks on each of
 them, so a new tool, host, board or language is accepted by the same rules as the others. The suite is run by the test runner
@@ -112,7 +112,7 @@ checked for every adapter or pack, the fakes included.
 - **A missing tool is reported, never raised.** Without its executable, `check_available()`, a coroutine, answers "not installed".
 - **Reading writes nothing.** An empty folder holds no instruction file, and reading one does not create anything in it.
 - **The interview skill reaches every tool at its paths.** Each AI coding tool of the table in
-  [`test_interview_skill.py`](interview/skill/test_skill.py) gets its `interview/SKILL.md` at the project or
+  [`test_skill.py`](interview/skill/test_skill.py) gets its `interview/SKILL.md` at the project or
   the global path it names (D30).
 - **The skill is in the manifest, and the doctor finds no fault with it.** The generation lists the skill, every path
   exists, and `Doctor` reports each path `ok` and no `FAIL` anywhere.
@@ -310,7 +310,7 @@ flowchart LR
 14. **The interview skill is collected per tool and scope.** [`conftest.py`](interview/skill/conftest.py)
    parametrises `interview_case` over six cases: Claude Code, Codex, Gemini and Cursor at project scope, and Claude
    Code and Gemini at global scope, each with its expected paths.
-15. **The interview skill is rendered and checked.** [`test_interview_skill.py`](interview/skill/test_skill.py)
+15. **The interview skill is rendered and checked.** [`test_skill.py`](interview/skill/test_skill.py)
    (`TestInterviewSkill`) renders each scope with `ScopeRender`, keeps the `interview/SKILL.md` files, and checks their
    paths, the manifest written by `Generation`, the `Doctor` diagnosis and the text of the skill. It runs on the real
    templates, with no fake.
@@ -383,7 +383,7 @@ flowchart LR
     its workflow that forbids a move (`forbid`) and its refused objectives (`refuse_objectives`). The handler
     ([`fake/handler.py`](pm/shortcut/fake/handler.py)) passes each request to the workspace
     ([`fake/workspace.py`](pm/shortcut/fake/workspace.py), `ShortcutWorkspace`), which keeps the stories, epics, objectives,
-    labels and links of the recording in memory. [`conftest.py`](pm/shortcut/conftest.py) gives the token from the
+    labels and links in memory, starting from the recording's members, group and workflow. [`conftest.py`](pm/shortcut/conftest.py) gives the token from the
     environment, and builds `ShortcutAdapter` on the stand-in. [`test_contract.py`](pm/shortcut/test_contract.py) runs the
     project-management checks on it, and [`test_board.py`](pm/shortcut/test_board.py), [`test_move.py`](pm/shortcut/test_move.py),
     [`test_assignee.py`](pm/shortcut/test_assignee.py) and [`test_token.py`](pm/shortcut/test_token.py) check the board items,
@@ -488,6 +488,60 @@ flowchart LR
    for is reported as a lack, in order, with the level first and then the turns, and that a request without the new
    keys has no lack.
 
+### The Git host and rule folders the walk-through leaves out
+
+| Folder or file | What it proves |
+| --- | --- |
+| [`ai/rule/test_layout.py`](ai/rule/test_layout.py) (`TestRuleLayouts`) | For the four rule layouts (`ClaudeCodeRuleLayout` at `.claude/rules/index.md`, `CodexRuleLayout` at `AGENTS.md`, `GeminiRuleLayout` at `GEMINI.md`, `CursorRuleLayout` at `.cursor/rules/index.mdc`): the `TOOL_ID` is the adapter's `ID`, the path is relative, has no backslash and no `..`, is a managed file of the tool, a new file holds the block once, an existing text is kept, placing twice equals once, a changed block replaces the old one, the Cursor file opens with the always-apply front matter, and the adapter gives its own layout |
+| [`git/host/github/test_doctor.py`](git/host/github/test_doctor.py) (`TestDoctor`) | Runs `Doctor.diagnose()` against a `GitHubReplay` serving `GET /api/v3/user`. A classic token (`X-OAuth-Scopes: repo`) without `workflow` gives one `WARN` in the Git host section that names `workflow` and never the token. A fine-grained token that reports no scopes gives one `INFO` saying the scopes were "not read" |
+| [`git/host/gitlab/`](git/host/gitlab/) | The GitLab adapter against its recorded REST API v4. [`conftest.py`](git/host/gitlab/conftest.py) sets `HSCAFFOLD_GITLAB_TOKEN`, starts `RecordedGitLab` on the cassette [`cassette/contract.yaml`](git/host/gitlab/cassette/contract.yaml) and builds a `GitConfig` (`host: gitlab`, `site` the stand-in, `repository: hscaffold/demo`). [`test_contract.py`](git/host/gitlab/test_contract.py) (`TestGitLabContract`) runs the Git host checks, plus two registry checks: the default registry lists `gitlab`, and the lookup gives `GitLabAdapter` for a GitLab host. [`test_secrecy.py`](git/host/gitlab/test_secrecy.py) (`TestGitLabSecrecy`): the token is in no answer, log record or error and travels only in the header. [`test_documentation.py`](git/host/gitlab/test_documentation.py) (`TestGitLabDocumentation`): `docs/technical/adapters/gitlab.md` exists and names in backticks each scope of `GitLabAdapter.NEEDED_SCOPES` and each operation of `DEGRADED_OPERATIONS` |
+| [`git/host/gitlab/recorded/`](git/host/gitlab/recorded/) | The stand-in. `RecordedGitLab` ([`server.py`](git/host/gitlab/recorded/server.py)) loads a cassette of `interactions` (method, path, optional query, a list of `responses`), serves it on `127.0.0.1` through `RecordedHandler` ([`handler.py`](git/host/gitlab/recorded/handler.py): `do_GET`, `do_POST`, `do_PUT`, `do_PATCH`, `do_DELETE`), and records `received`, `tokens`, `bodies` and `unmatched`. A GET matches whatever the order of its query (extra `per_page`, `page`, `sort`, `order_by` are ignored); a sequence of responses repeats its last; an unmatched request gets 404. [`test_server.py`](git/host/gitlab/recorded/test_server.py) (`TestRecordedGitLab`) proves each of those, and that stopping twice is safe. [`cassette/sample.yaml`](git/host/gitlab/recorded/cassette/sample.yaml) is the small cassette it uses |
+| [`git/host/bitbucket/`](git/host/bitbucket/) | The Bitbucket adapter against recorded Bitbucket Cloud answers. See the table below |
+| [`git/host/plain/test_offline.py`](git/host/plain/test_offline.py) (`TestOfflineFixture`) | The `offline` fixture itself: the standard library's fallback socket pair still works (skipped when Python has none), and `connect`, `connect_ex` and `create_connection` to a non-loopback address (IPv4, a name, IPv6) fail with `AssertionError` |
+
+**Bitbucket.** [`bitbucket/conftest.py`](git/host/bitbucket/conftest.py) offers `serve(name)`: it starts a
+`RecordedBitbucketServer` ([`fake/server/server.py`](git/host/bitbucket/fake/server/server.py), with
+[`fake/handler/handler.py`](git/host/bitbucket/fake/handler/handler.py) answering GET, POST, PUT and DELETE) on the YAML
+`recording/<name>.yaml`, and points `RecordedBitbucketHost.SITE_URL`
+([`fake/adapter/adapter.py`](git/host/bitbucket/fake/adapter/adapter.py)) at it, so the real adapter talks to the stand-in.
+
+| Test file | Class | What it proves | Recording |
+| --- | --- | --- | --- |
+| [`test_contract.py`](git/host/bitbucket/test_contract.py) | `TestBitbucketContract` | The ID is `bitbucket`, the capabilities are exactly the four Bitbucket has, and the generic Git host checks pass | [`contract.yaml`](git/host/bitbucket/recording/contract.yaml) |
+| [`test_registration.py`](git/host/bitbucket/test_registration.py) | `TestBitbucketRegistration` | The installed registry loads the adapter, the lookup gives it for the Bitbucket host, and `pyproject.toml` declares it in the Git hosts group | none |
+| [`access/test_access.py`](git/host/bitbucket/access/test_access.py) | `TestBitbucketAccess` | `check_access` reports the scopes held against the ones needed (none header: all missing), the request carries the bearer token, and the current account is a person, automation or unknown | [`access.yaml`](git/host/bitbucket/recording/access.yaml) |
+| [`branch/test_branch.py`](git/host/bitbucket/branch/test_branch.py) | `TestBitbucketBranch` | Listing follows the next address in order, a person deletes a short-lived branch with one DELETE, a reserved branch is refused and nothing is sent | [`branch.yaml`](git/host/bitbucket/recording/branch.yaml) |
+| [`degradation/test_degradation.py`](git/host/bitbucket/degradation/test_degradation.py) | `TestBitbucketDegradation` | An operation Bitbucket cannot do returns a degradation naming it, with a reason and an alternative; automerge names the mechanism left; labels say pull requests have none; an agent still gets the reserved error | none |
+| [`failure/test_failure.py`](git/host/bitbucket/failure/test_failure.py) | `TestBitbucketFailure` | Each host failure is its own error naming the adapter and operation, a refusal quotes the host's message, a rate limit that lifts succeeds, an off-site next page is refused and never requested, a closed port is unreachable, a missing credential is unauthorised and names the command and variable, a repository that is not `workspace/slug` is not found, and the token leaks nowhere | [`failure/`](git/host/bitbucket/recording/failure/): `not-found.yaml`, `off-site-next.yaml`, `rate-limited.yaml`, `rate-limit-recovered.yaml`, `refused.yaml`, `server-error.yaml`, `unauthorized.yaml` |
+| [`pull/test_pull.py`](git/host/bitbucket/pull/test_pull.py) | `TestBitbucketPullRequest` | Opening posts the branch, base, title, body and draft flag; a second open posts nothing; no pull request is found when none is open; a pull request is read with approvals and checks; closed ones ask for `DECLINED`; a person merges | [`pull-request.yaml`](git/host/bitbucket/recording/pull-request.yaml) |
+| [`restriction/test_restriction.py`](git/host/bitbucket/restriction/test_restriction.py) | `TestBitbucketRestriction` | The restrictions of `main` map to fields and notes, no restriction allows a force push, a forbidden read is a degradation, a person sets protection with a PUT and POSTs, signed commits degrade, an agent is refused | [`branch-restriction.yaml`](git/host/bitbucket/recording/branch-restriction.yaml), [`branch-restriction-forbidden.yaml`](git/host/bitbucket/recording/branch-restriction-forbidden.yaml) |
+| [`status/test_status.py`](git/host/bitbucket/status/test_status.py) | `TestBitbucketStatus` | Each build is one named, sorted check; the latest status wins; in progress is pending and stopped is failure; the check address is the status URL; both pages are read; an empty name falls back to the key; a ref that is no branch falls back to commit statuses | [`check-status.yaml`](git/host/bitbucket/recording/check-status.yaml) |
+
+**Small helpers the walk-through does not name.**
+[`language/pack/fake/no_comment_style_pack.py`](language/pack/fake/no_comment_style_pack.py) (`NoCommentStylePack`) is a
+`FakeLanguagePack` whose `describe` declares no comment style, so `test_failures.py` can show the contract refuses it.
+[`pm/linear/fake/graphql_selection.py`](pm/linear/fake/graphql_selection.py) (`GraphqlSelection`: `parse`, `first_at`,
+`apply`) reads the selection set of a GraphQL document, with its `first` page sizes, so the Linear stand-in returns only
+the fields the adapter asked for. The Notion stand-in answers from one JSON file per response in
+[`pm/notion/recording/`](pm/notion/recording/): `bot.json` (the bot user), `database.json` (a database with `Name`, `Status`, `Kind`, `Labels`, `Assignee` and the
+relations `Parent` and `Blocked by`) and `database-without-relation.json` (the same database with `Name` and `Status`
+only), `users.json` (three people and the bot),
+`forbidden-move.json` and `validation-error.json` (HTTP 400), `unauthorized.json` (401), `not-found.json` (404) and
+`rate-limited.json` (429).
+
+**What each recording holds**, read from the files:
+
+| Recording | Holds |
+| --- | --- |
+| [`git/host/github/recording/contract.json`](git/host/github/recording/contract.json) | A list of 20 exchanges (`method`, `path`, `status`, and where needed `query`, `headers`, `body`, `repeat`) on `/api/v3/repos/octo/demo`: the user, the repository, pull requests (list, open, read, files, reviews, merge), the `automerge` label (missing, then created, then present), the check runs and the combined status of one commit, branch protection, a workflow dispatch and its runs, and a release |
+| [`git/host/gitlab/cassette/contract.yaml`](git/host/gitlab/cassette/contract.yaml) | `interactions` on `/api/v4`: the user, the token's own details, a user lookup that answers 401, the merge requests of `hscaffold/demo` (a list read twice, a creation, a merge), a protected branch that is missing and then created, a pipeline and a release. [`recorded/cassette/sample.yaml`](git/host/gitlab/recorded/cassette/sample.yaml) holds three interactions for the stand-in's own tests (a list, a creation, and a pipeline read twice) |
+| [`git/host/bitbucket/recording/`](git/host/bitbucket/recording/) | One YAML list per topic of `method`, `path`, `status` and a body, all on `/repositories/acme/demo`, or `/user` and `/users/...` for `access.yaml` and `contract.yaml`. `branch-restriction-forbidden.yaml` is one answer, 403. The `failure/` files each hold the one status their name says (404, a 200 with an off-site `next`, 429 three times, 429 then 200, a 200 then a 400, 503, 401) |
+| [`pm/jira/recording/project.json`](pm/jira/recording/project.json) | The project `HS` (Harness Scaffold), five issue types (`Initiative`, `Epic`, `Task`, `Bug`, `Sub-task`), six statuses from `Backlog` to `Done`, three users and the account of the caller (`Harness Bot`) |
+| [`pm/linear/recording/workspace.json`](pm/linear/recording/workspace.json) | The organisation, the viewer, the team `ENG`, seven states from `Backlog` to `Canceled` and four users. Its labels, projects and issues start empty |
+| [`pm/shortcut/recording/workspace.json`](pm/shortcut/recording/workspace.json) | The member, one group, one workflow of six states, and five members (one named `Gone Member`). Its labels, stories, epics, objectives and story links start empty |
+| [`pm/trello/recording/trello-api.json`](pm/trello/recording/trello-api.json) | One example answer for each of 13 requests, such as `GET /1/members/me` and `POST /1/cards/{id}/attachments`, for the board `Harness roadmap` and its first list `Backlog`. `TrelloStandIn` builds the six lists itself |
+| [`pm/github/recording/answers.json`](pm/github/recording/answers.json) | Twelve named answers: an issue, a user, a project, a milestone, the known users, and the errors `not-found`, `user-not-found`, `label-exists`, `sub-issues-off`, `unknown-operation`, `rest-not-found` and `milestone-exists` |
+
 ### The fakes
 
 The fakes are in [`ai/fake/`](ai/fake/), [`language/pack/fake/`](language/pack/fake/) and
@@ -496,15 +550,15 @@ for a test:
 
 | Fake | Role |
 | --- | --- |
-| [`ai_tool.py`](ai/fake/tool.py) (`FakeAiToolAdapter`) | The reference adapter. It is correct, implements the capabilities it claims and lists the others in `lacks()`, and every adapter is checked against it too. |
+| [`tool.py`](ai/fake/tool.py) (`FakeAiToolAdapter`) | The reference adapter. It is correct, implements the capabilities it claims and lists the others in `lacks()`, and every adapter is checked against it too. |
 | [`silent_ai_tool.py`](ai/fake/silent_ai_tool.py) (`SilentAiToolAdapter`) | A broken adapter that neither implements a capability nor reports it lacking. The contract must refuse it. |
 | [`project_only_ai_tool.py`](ai/fake/project_only_ai_tool.py) (`ProjectOnlyAiToolAdapter`) | An adapter whose tool has only the project scope. The suite checks that it refuses the global scope without writing. |
 | [`pack.py`](language/pack/fake/pack.py) (`FakeLanguagePack`) | The reference language pack. It is correct, and it is checked against the contract before any real pack. |
 | [`incomplete_language_pack.py`](language/pack/fake/incomplete_language_pack.py) (`IncompleteLanguagePack`) | A builder of packs that miss one operation each, so the contract must name the missing operation. |
-| [`git_host.py`](git/host/fake/host.py) (`FakeGitHost`) | The reference Git host. It is complete and in memory, with no network, and it has every capability. Every host is checked against it too. |
+| [`host.py`](git/host/fake/host.py) (`FakeGitHost`) | The reference Git host. It is complete and in memory, with no network, and it has every capability. Every host is checked against it too. |
 | [`limited_git_host.py`](git/host/fake/limited_git_host.py) (`LimitedGitHost`) | A host that lacks five capabilities (automerge, accounts, workflows, issue forms and branch protection) and degrades each of their operations, so the degradation rule is checked. |
 | [`incomplete_git_host.py`](git/host/fake/incomplete_git_host.py) (`IncompleteGitHost`) | A builder of Git host classes that miss one operation or hook each, so the contract must name the missing one. |
-| [`pm_tool.py`](pm/fake/tool.py) (`FakePmToolAdapter`) | The reference project-management adapter. It is in memory, with no network, and it is complete. Every adapter is checked against it too. |
+| [`tool.py`](pm/fake/tool.py) (`FakePmToolAdapter`) | The reference project-management adapter. It is in memory, with no network, and it is complete. Every adapter is checked against it too. |
 | [`forgetful_pm_tool.py`](pm/fake/forgetful_pm_tool.py) (`ForgetfulPmToolAdapter`) | A broken adapter that the contract must fail on each check, naming the operation. |
 | [`incomplete_pm_tool.py`](pm/fake/incomplete_pm_tool.py) (`IncompletePmTool`) | A builder of project-management classes that miss one operation each, so the contract must name the missing one. |
 
@@ -523,7 +577,7 @@ A new adapter or pack joins the suite with no change to the tests:
    and reserved operations are checked the first time.
 
 A project-management adapter follows the same steps: it is written in `src/hscaffold/extension/adapter/pm/<tool>/`, subclassing
-`ProjectToolAdapter` of [`project_tool.py`](../../src/hscaffold/extension/adapter/pm/tool.py) with its `ID`, and it is
+`ProjectToolAdapter` of [`tool.py`](../../src/hscaffold/extension/adapter/pm/tool.py) with its `ID`, and it is
 registered under the `hscaffold.pm_tools` group of its package's entry points. The suite then checks it with the others.
 
 A first-party Git host or project-management adapter that calls a real service runs the contract against its own
@@ -542,8 +596,9 @@ is an example: it runs in [`git/host/gitlab/`](git/host/gitlab/), against the re
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `RecordedJiraApi` (104 edges),
-`RecordedBitbucketServer` (61), `body` (40), `FakeGitHost` (35), `TestJiraBoard` (32) and `FakePmToolAdapter` (28).
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `RecordedJiraApi` (107 edges),
+`RecordedGitHubApi` (85), `TrelloStandIn` (63), `RecordedBitbucketServer` (61), `RepositoryBoard` (51) and
+`ShortcutStandIn` (50).
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder tests/contract
@@ -576,6 +631,7 @@ tests/contract/
 │       ├── stand_in_tool.py             # StandInTool: records the call and prints a canned answer
 │       ├── test_contract.py             # TestHeadlessContract: the command line, the limits and the answer
 │       └── test_unavailable.py          # TestHeadlessUnavailable: a missing tool is refused with its fix
+├── ai/rule/test_layout.py               # TestRuleLayouts: the four rule layouts place one block, once
 ├── git/host/
 │   ├── conftest.py                      # Parametrises adapter_class over the fakes and the hosts with no suite of their own
 │   ├── contract.py                      # GitHostContract: the checks, one check_* per rule
@@ -586,7 +642,28 @@ tests/contract/
 │   │   ├── host.py
 │   │   ├── incomplete_git_host.py
 │   │   └── limited_git_host.py
+│   ├── bitbucket/                       # The Bitbucket adapter, run against its recorded API (see its table above)
+│   │   ├── conftest.py                  # serve(name): starts the recorded server and points the adapter at it
+│   │   ├── test_contract.py             # TestBitbucketContract
+│   │   ├── test_registration.py         # TestBitbucketRegistration
+│   │   ├── access/test_access.py        # TestBitbucketAccess
+│   │   ├── branch/test_branch.py        # TestBitbucketBranch
+│   │   ├── degradation/test_degradation.py  # TestBitbucketDegradation
+│   │   ├── failure/test_failure.py      # TestBitbucketFailure
+│   │   ├── pull/test_pull.py            # TestBitbucketPullRequest
+│   │   ├── restriction/test_restriction.py  # TestBitbucketRestriction
+│   │   ├── status/test_status.py        # TestBitbucketStatus
+│   │   ├── fake/                        # adapter/adapter.py, handler/handler.py, server/server.py
+│   │   └── recording/                   # access, branch, branch-restriction(-forbidden), check-status, contract, pull-request .yaml, and failure/*.yaml
+│   ├── gitlab/                          # The GitLab adapter, run against its recorded API
+│   │   ├── conftest.py                  # The token, the recorded server and the GitConfig
+│   │   ├── test_contract.py             # TestGitLabContract
+│   │   ├── test_documentation.py        # TestGitLabDocumentation
+│   │   ├── test_secrecy.py              # TestGitLabSecrecy
+│   │   ├── cassette/contract.yaml       # The recorded GitLab REST v4 answers of the contract
+│   │   └── recorded/                    # handler.py, server.py, test_server.py and cassette/sample.yaml
 │   ├── github/                          # The GitHub adapter, run against its recorded API
+│   │   ├── test_doctor.py               # TestDoctor: the scope warning of the doctor
 │   │   ├── conftest.py                  # Builds GitHubAdapter on the replay, with the token and the config of one project
 │   │   ├── test_contract.py             # TestGitHubContract: runs the Git host checks on GitHubAdapter
 │   │   ├── test_secret.py               # TestGitHubSecrecy: the token is in no log, answer or error
@@ -599,6 +676,7 @@ tests/contract/
 │       ├── conftest.py                  # Builds PlainGitAdapter on bare, clone and lonely repositories, with the offline fixture
 │       ├── test_branches.py             # TestPlainGitBranches: the branch listing and the deletion on the remote
 │       ├── test_contract.py             # TestPlainGitContract: runs the Git host checks, and the hosting calls answer off
+│       ├── test_offline.py              # TestOfflineFixture: the offline fixture refuses a non-loopback connection
 │       ├── test_done.py                 # TestPlainGitDone: the base branch and the merged check from Git alone
 │       └── test_push.py                 # TestPlainGitPush: the push, the no-remote answer and the refused push
 ├── interview/skill/
@@ -612,6 +690,7 @@ tests/contract/
 │   ├── test_registration.py             # TestLanguagePackRegistration: the entry-point registration
 │   └── fake/                            # The reference pack and the builder of incomplete packs
 │       ├── incomplete_language_pack.py
+│       ├── no_comment_style_pack.py
 │       └── pack.py
 └── pm/
     ├── conftest.py                      # Parametrises adapter_class over the fake and the adapters with no suite of their own
@@ -802,4 +881,4 @@ Linux.
 - [The adapters of the AI coding tools](../../src/hscaffold/extension/adapter/ai/README.md)
 - [The adapters of the Git hosts](../../src/hscaffold/extension/adapter/git/README.md)
 
-<p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of SimpleERP's ticket harness · AGPL-3.0</sub></p>
+<p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of SimpleERP's ticket harness · Apache-2.0</sub></p>

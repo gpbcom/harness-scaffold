@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -17,7 +17,7 @@
 > **Status:** T0.06 writes the loader, the writer and the three refusals of the file, `SEHarnessFileMissing`,
 > `SEHarnessFileUnparsable` and `SEHarnessFileUnreadable`, with `SEHarnessFileUnwritable` for the writer. T2.05 adds
 > `HarnessConfigFile.read_data`, which reads the file without validating it. The models the loader validates against are
-> in [`model/config/`](../../model/core/config/README.md). T2.12 adds `HarnessConfigFile.write_keys`, which sets dotted keys
+> in [`model/core/config/`](../../model/core/config/README.md). T2.12 adds `HarnessConfigFile.write_keys`, which sets dotted keys
 > such as `git.host` from the technical answers of the interview, and `SEHarnessFileKeyInvalid`, refused with exit code
 > `2`. The commands that call them come with the tickets that use them.
 
@@ -34,7 +34,7 @@
 
 `harness.yaml` is the file in which a project declares how the harness works on it. This folder is the only code that
 reads it and the only code that writes it: the commands of the engine call the loader to check a project's file, and the
-writer to create or change it. The models that describe its sections are in [`model/config/`](../../model/core/config/README.md),
+writer to create or change it. The models that describe its sections are in [`model/core/config/`](../../model/core/config/README.md),
 and the errors of the folder are in [`exception/`](exception/) under the `SEHarnessFileError` family.
 
 The folder sits in the `hscaffold` package of the [repository layout](../../../../docs/specs/03-technical/repository-layout.md),
@@ -99,7 +99,7 @@ flowchart LR
    a mapping file and `None` for an empty one, and never validates it. The setup wizard uses it to keep the answers that
    are already valid in the file, key by key. The file is not changed and no value of it is logged.
 4. **Validate.** `HarnessConfigFile.validate` gives the data to `HarnessConfig.model_validate`, the root model of
-   [`model/config/`](../../model/core/config/README.md). The first error of Pydantic becomes an
+   [`model/core/config/`](../../model/core/config/README.md). The first error of Pydantic becomes an
    `SEInvalidHarnessConfigException` that names the field, and `load` puts the path of the file in front of the cause, so
    that the person knows which file to fix.
 5. **Dump.** `HarnessConfigFile.dump` turns a model into YAML: `model_dump` in JSON mode,
@@ -112,8 +112,9 @@ flowchart LR
    `os.replace`. The replacement is one step: a reader sees the old file or the new one, never a half-written file. Any
    `OSError` removes the temporary file, leaves an existing target as it was and raises `SEHarnessFileUnwritable`, which
    names the file and the cause ([UC-F1-06](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md#error-flows)).
-8. **Languages.** An entry of `languages` is either a bare pack id or a mapping `{id, toolchain}`, and it is written back
-   as it was read: a bare id stays a bare id, and a mapping keeps its `toolchain`, or none when it has none
+8. **Languages.** An entry of `languages` is either a bare pack id or a mapping `{id, toolchain}`. It is written back by
+   its content, not by the form it was read in: an entry with no toolchain is written as a bare id, even when it was a
+   mapping `{id: python}`, and an entry with a toolchain is written as a mapping with both keys
    ([I-T01-02](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
 9. **Write keys.** `HarnessConfigFile.write_keys` takes a mapping of dotted keys, such as `git.host`, and their values. It
    reads the file as data (a missing file starts from nothing), and sets each key in a copy: a dotted key goes through
@@ -141,16 +142,35 @@ flowchart TD
 
 10. **Errors.** Every error of the folder derives from `SEHarnessFileError`, which derives from `SEError`, so the command
     line ends it with exit code `1`, except `SEHarnessFileKeyInvalid`, which ends it with exit code `2`. The family is in
-    [`exception/`](exception/).
+    [`exception/`](exception/harness_file_errors.py). The two errors of the models that `HarnessConfigFile` raises,
+    `SEInvalidHarnessConfigException` and `SEHarnessConfigCredential`, derive from `SEInvalidModelException`, so they end
+    the command with exit code `2`.
 
-| Error | Raised when | Nothing left behind |
-| --- | --- | --- |
-| `SEHarnessFileKeyInvalid` | A key or value written is refused, with the key, the value and the values expected (exit code `2`) | Nothing is written |
-| `SEHarnessFileMissing` | The path given to `load` or `read_data` does not exist | Nothing is read |
-| `SEHarnessFileUnreadable` | The path is a folder, cannot be read or is not UTF-8 | Nothing is changed |
-| `SEHarnessFileUnparsable` | The text is not valid YAML, with its line and column | Nothing is changed |
-| `SEHarnessConfigCredential` | A key of the model names a credential | No temporary file, the target untouched |
-| `SEHarnessFileUnwritable` | The temporary file cannot be written or moved onto the target | The temporary file is removed, the target keeps its old text |
+| Error | Raised by | Raised when | Left behind |
+| --- | --- | --- | --- |
+| `SEHarnessFileMissing` | `load`, `read_data` | The path does not exist (exit `1`) | Nothing is read |
+| `SEHarnessFileUnreadable` | `load`, `read_data`, `write_keys` | The path is a folder, cannot be read or is not UTF-8 (exit `1`) | Nothing is changed |
+| `SEHarnessFileUnparsable` | `load`, `read_data`, `write_keys` | The text is not valid YAML, with its line and column (exit `1`) | Nothing is changed |
+| `SEHarnessFileUnwritable` | `write`, `write_keys` | The temporary file cannot be written or moved onto the target (exit `1`) | The temporary file is removed, the target keeps its old text |
+| `SEHarnessFileKeyInvalid` | `write_keys` | A key or value is refused, with the key and the value, or the file holds no mapping (exit `2`) | Nothing is written |
+| `SEInvalidHarnessConfigException` | `validate`, `load` | Pydantic refuses the data; `load` puts the path of the file before the cause (exit `2`) | Nothing is changed |
+| `SEHarnessConfigCredential` | `dump`, `write`, `write_keys` | A key names a credential (exit `2`) | No temporary file, the target untouched |
+
+### The public methods of `HarnessConfigFile`
+
+| Method | Does |
+| --- | --- |
+| `load(path)` | Reads, parses and validates the file, and returns a `HarnessConfig` |
+| `read_data(path)` | Reads and parses the file without validating it |
+| `validate(data)` | Gives parsed data to `HarnessConfig.model_validate`, and turns the first Pydantic error into `SEInvalidHarnessConfigException` naming its field |
+| `dump(config)` | Renders a model as YAML text, refusing a credential key |
+| `write(config, path)` | Dumps a model and replaces the file atomically |
+| `write_keys(values, path)` | Sets dotted keys, validates the sections changed and writes only when something changed |
+
+The helpers `_read`, `_parse`, `_find_credential`, `_merge`, `_check_section`, `_check_leaves`, `_refuse_key` and
+`_replace` are the steps above: `_check_section` validates one top-level key against the matching field of
+`HarnessConfig`, and `_check_leaves` checks the keys given one by one, through the `validate_<field>` method of the
+model, when a section lacks required keys and so cannot be validated whole.
 
 ## 🕸️ Code graph
 
@@ -158,7 +178,7 @@ flowchart TD
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
-Three nodes are the hubs. `SEHarnessFileError` is the family that every refusal of the folder belongs to, with its four
+Three nodes are the hubs. `SEHarnessFileError` is the family that every refusal of the folder belongs to, with its five
 subclasses around it. `HarnessConfigFile` is the one class the commands use, and it bridges the family to the models.
 
 ```bash
@@ -173,9 +193,9 @@ src/hscaffold/core/config/
 ├── README.md                   # This page
 ├── __init__.py                 # Makes the package importable
 ├── file.py                     # HarnessConfigFile: read, parse, validate, credential guard and write
-└── exception/                  # The family SEHarnessFileError and its four refusals
+└── exception/                  # The family SEHarnessFileError and its five errors
     ├── __init__.py             # Re-exports the family through a sorted __all__
-    └── harness_file_errors.py  # SEHarnessFileError and its subclasses
+    └── harness_file_errors.py  # SEHarnessFileError and its five subclasses
 ```
 
 ## 🚀 Usage

@@ -6,7 +6,7 @@
 
 Every decision, one file each, grouped by area. D1 to D24 and D26 are the owner's answers in the founding
 interview of 2026-12-03 ([record](../../INTERVIEW.md)), D27 to D33 and D35 to D42 the owner's requests and answers after reading
-the first specifications and reviewing the first tickets, and D43 to D51 the owner's decisions of 2026-12-11 on V2 (workflows as data, a verified assignee, rules in any language, the scope and the compatibility rule, real prerequisites, approvals, telemetry and going public), and D52 the owner's decision of 2026-12-15 on tickets that run at once; D25 is proposed by Claude, and D34 was left to Claude by the owner.
+the first specifications and reviewing the first tickets, and D43 to D51 the owner's decisions of 2026-12-11 on V2 (workflows as data, a verified assignee, rules in any language, the scope and the compatibility rule, real prerequisites, approvals, telemetry and going public), D52 the owner's decision of 2026-12-15 on tickets that run at once, and D53 the owner's decision of 2026-12-16 on the icons of the documents; D25 is proposed by Claude, and D34 was left to Claude by the owner.
 
 ## Contents
 

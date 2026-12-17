@@ -13,7 +13,7 @@
 5. **NFR-ACC-05.** Screens must fit narrow terminals: forms and tables reflow under 80 columns and the tool stays readable down to 40 columns; no screen is wider than 100 columns.
 6. **NFR-ACC-06.** An error must say what happened and what to do, in a full sentence, and a question must have a default and a help text; non-interactive mode asks nothing.
 7. **NFR-ACC-07.** The colours used must keep a contrast of at least 4.5 to 1 on dark and light terminal backgrounds (Proposed), and the documentation site and the screenshots must meet WCAG 2.2 level AA, with a text alternative for every image (Proposed).
-8. **NFR-ACC-08.** The icons of the colourised terminal ([D32](../06-decisions/product/d32-colourised-terminal-with-icons.md)) must never carry a meaning alone: each goes with its word, so that a screen reader reads the word, and each becomes an ASCII marker where emoji cannot be shown ([REQ-T09-07](../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md), Proposed).
+8. **NFR-ACC-08.** The icons of the colourised terminal ([D32](../06-decisions/product/d32-colourised-terminal-with-icons.md)) must never carry a meaning alone: each goes with its word, so that a screen reader reads the word, and each becomes an ASCII marker where emoji cannot be shown ([REQ-T09-07](../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md), Proposed). The icons of the documents the engine writes ([D53](../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)) go with their words too ([REQ-T07-09](../03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)).
 
 ## Why
 

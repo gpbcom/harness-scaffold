@@ -24,14 +24,14 @@ after P5, Harness-Scaffold is built with a copy of SimpleERP's harness
 | P2 | [Language packs and project setup](phases/03-p2-language-packs-and-init.md) | `hscaffold init` sets up an empty Python, TypeScript or mixed project step by step, and replays from `harness.yaml`, and the requirements interview defines what the project needs | F1, F11, T2 | 3 | 13 |
 | P3 | [Rules and specifications](phases/04-p3-rules-and-specifications.md) | Rules with their enforcers rendered for each AI coding tool, the specifications module with its templates, checks and retro-specs, and the mock-ups and screenshots of graphical interfaces | F4, F7, F10, T12, T13 | 6 | 37 |
 | P4 | [Git hosts, project management and credentials](phases/05-p4-git-hosts-project-management-and-credentials.md) | The adapters of GitHub, GitLab, Bitbucket and plain Git, of GitHub Projects, Jira and GitLab boards, and the keyring | T3, T4, T8 | 3 | 17 |
-| P5 | [Orchestrator and tickets](phases/06-p5-orchestrator-and-tickets.md) | Tickets planned and run by agents in parallel through any AI coding tool's headless mode, verified, reviewed and committed once, and the specifications generated from the interview record | F5, F11 (UC-F4-04), T6 | 4 | 29 |
+| P5 | [Orchestrator and tickets](phases/06-p5-orchestrator-and-tickets.md) | Tickets planned and run by agents in parallel through any AI coding tool's headless mode, verified, reviewed and committed once, and the specifications generated from the interview record | F5, F11 (UC-F4-04), T6 | 4 | 30 |
 | P6 | [Board, GitFlow and release](phases/07-p6-board-gitflow-and-release.md) | The board kept in step with the tickets on every project-management tool, GitFlow with automerge, the release, and several people working together | F6, F9 | 4 | 16 |
 | P7 | [Project adoption](phases/08-p7-project-adoption.md) | `hscaffold adopt` installs the harness on an existing project, its rules extracted from four sources and confirmed, and its screens reverse engineered | F2, F10, T12 | 3 | 11 |
 | P8 | [QA persona fleet](phases/09-p8-qa-persona-fleet.md) | A generic QA persona fleet that tests a product black-box from its specifications, with deterministic verdicts | F8 | 1 | 7 |
 | P9 | [Distribution, documentation and 1.0](phases/10-p9-distribution-and-documentation.md) | Every install channel, the user manual and the technical documentation, and the 1.0 release | T10, T11 | 3 | 15 |
 | P10 | [SimpleERP on Harness-Scaffold](phases/11-p10-simpleerp-on-harness-scaffold.md) | SimpleERP's harness replaced by the engine, with no redundant code left, and a real ticket run end to end | All | 1 | 5 |
 
-**Total: 11 phases, 35 epics, 173 tickets.**
+**Total: 11 phases, 35 epics, 174 tickets.**
 
 ```mermaid
 flowchart LR
@@ -91,7 +91,7 @@ flowchart LR
 ### P5 Orchestrator and tickets
 
 - **E5.1 Orchestrator:** T5.01 Task graph and waves · T5.02 Agent runs through each AI coding tool's headless mode · T5.03 Worktrees and hand-offs · T5.04 Run journal and resume · T5.05 Progress report every two minutes
-- **E5.2 Tickets:** T5.06 Open and plan a ticket · T5.07 Run and integrate a ticket · T5.08 Done check from the language packs · T5.09 Review and the person's push approval · T5.10 Finish: one commit and its pull request · T5.11 Groups of tickets and the start rule · T5.12 Timings, tokens and the efficiency report · T5.21 Review lenses in parallel · T5.22 Plan questions: `covers`, the data model and the Compose file · T5.23 A verified assignee before a ticket is planned or run · T5.24 Fix routing, retries and the verdict file · T5.25 Progress states, turn counts and what each step ran on · T5.27 Parity with the bootstrap harness
+- **E5.2 Tickets:** T5.06 Open and plan a ticket · T5.07 Run and integrate a ticket · T5.08 Done check from the language packs · T5.09 Review and the person's push approval · T5.10 Finish: one commit and its pull request · T5.11 Groups of tickets and the start rule · T5.12 Timings, tokens and the efficiency report · T5.21 Review lenses in parallel · T5.22 Plan questions: `covers`, the data model and the Compose file · T5.23 A verified assignee before a ticket is planned or run · T5.24 Fix routing, retries and the verdict file · T5.25 Progress states, turn counts and what each step ran on · T5.27 Parity with the bootstrap harness · T5.30 The icons of every generated document, from one list
 - **E5.3 Specifications from the interview:** T5.13 Specifications generated from `INTERVIEW.md` by writer and reviewer agents · T5.28 Interview facilitation: panel, elicitation, PRFAQ and three bands · T5.29 The data model drafted from the personas and entities, and enforced
 - **E5.4 Workflows as data:** T5.15 Workflow packs: step kinds, the pack schema and the `default` pack · T5.16 One model catalogue per provider, and generic reasoning levels · T5.17 Provider neutrality checked on every adapter · T5.18 The `quick` and `thorough` packs, chosen per ticket · T5.19 Workflow commands: update, new, check and explain · T5.20 Agent kinds routed to several AI coding tools · T5.26 An adapter for an open, multi-provider coding agent
 

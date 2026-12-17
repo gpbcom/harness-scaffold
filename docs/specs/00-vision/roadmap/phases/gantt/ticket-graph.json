@@ -1176,7 +1176,8 @@
       "deps": [
         "T3.01",
         "T5.07",
-        "T5.08"
+        "T5.08",
+        "T5.30"
       ],
       "external": [],
       "area": "src/hscaffold/module/ticket/review/, src/hscaffold/module/ticket/push/approval/, tests/module/ticket/review/, tests/module/ticket/push/approval/",
@@ -1205,7 +1206,8 @@
     },
     "T5.12": {
       "deps": [
-        "T5.11"
+        "T5.11",
+        "T5.30"
       ],
       "external": [],
       "area": "src/hscaffold/module/ticket/timing/, src/hscaffold/module/rule/efficiency/, tests/module/ticket/timing/, tests/module/rule/efficiency/",
@@ -1217,7 +1219,8 @@
         "T3.05",
         "T3.06",
         "T3.07",
-        "T5.05"
+        "T5.05",
+        "T5.30"
       ],
       "external": [],
       "area": "src/hscaffold/module/spec/generation/, src/hscaffold/command/spec/generate.py, tests/module/spec/generation/",
@@ -1354,6 +1357,18 @@
       ],
       "external": [],
       "area": "src/hscaffold/module/spec/data/model/, tests/module/spec/data/model/",
+      "size": "M",
+      "sprint": "S16"
+    },
+    "T5.30": {
+      "deps": [
+        "T3.01",
+        "T3.07",
+        "T5.06",
+        "T5.28"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/document/, src/hscaffold/model/document/, src/hscaffold/module/spec/template/, src/hscaffold/module/spec/page/, src/hscaffold/module/rule/index/, src/hscaffold/module/ticket/opening/, src/hscaffold/module/ticket/plan/, tests/module/document/, tests/model/document/",
       "size": "M",
       "sprint": "S16"
     },

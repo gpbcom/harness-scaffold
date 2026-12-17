@@ -5,12 +5,12 @@ from logging import Logger, getLogger
 from typing import List, Optional
 
 # First-party imports
-from hscaffold.model.interview.catalog.catalog import Catalog
-from hscaffold.model.interview.project.fact.facts import ProjectFacts
-from hscaffold.model.interview.topic.condition.condition import TopicCondition
-from hscaffold.model.interview.topic.option.option import TopicOption
-from hscaffold.model.interview.topic.question.question import TopicQuestion
-from hscaffold.model.interview.topic.topic import Topic
+from hscaffold.model.module.setup.interview.catalog.catalog import Catalog
+from hscaffold.model.module.setup.interview.project.fact.facts import ProjectFacts
+from hscaffold.model.module.setup.interview.topic.condition.condition import TopicCondition
+from hscaffold.model.module.setup.interview.topic.option.option import TopicOption
+from hscaffold.model.module.setup.interview.topic.question.question import TopicQuestion
+from hscaffold.model.module.setup.interview.topic.topic import Topic
 
 
 class TopicSelection:

@@ -4,14 +4,14 @@ from __future__ import annotations
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Union
 
 # First-party imports
-from hscaffold.model.git.account.account import GitAccount
-from hscaffold.model.git.approval.approval import Approval
-from hscaffold.model.git.degradation.degradation import Degradation
-from hscaffold.model.git.enums import GitHostCapability
-from hscaffold.model.git.issue.issue import GitIssue
-from hscaffold.model.git.pipeline.file.file import PipelineFile
-from hscaffold.model.git.protection.protection import BranchProtection
-from hscaffold.model.git.run.workflow.run import WorkflowRun
+from hscaffold.model.extension.adapter.git.account.account import GitAccount
+from hscaffold.model.extension.adapter.git.approval.approval import Approval
+from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.git.enums import GitHostCapability
+from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
+from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
+from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
+from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 from tests.contract.git.host.fake.host import FakeGitHost
 
 

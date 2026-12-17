@@ -12,11 +12,11 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple, Union
 import pytest
 import yaml
 
-from hscaffold.model.language.pack.toolchain.command.command import ToolchainCommand
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.mode.mode import ModeProbe
+from hscaffold.model.extension.pack.toolchain.command.command import ToolchainCommand
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.setup.generation.generation import SetupGeneration
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.mode.mode import ModeProbe
 
 PROJECT_NAME = "demo-project"
 ENGINE_VERSION = "1.2.3"

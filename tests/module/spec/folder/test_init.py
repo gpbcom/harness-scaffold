@@ -8,15 +8,16 @@ from typing import Dict, List, Optional, Tuple
 import pytest
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.managed.generation.generation import Generation
-from hscaffold.managed.manifest.file import ManifestFile
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.managed.enums import ManagedFileKind
-from hscaffold.model.managed.file.file import ManagedFile
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
+from hscaffold.engine.managed.generation.generation import Generation
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.file.enums import ManagedFileKind
+from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.exception import SELifecycleConfigRefused
-from hscaffold.module.lifecycle.preview.screen import PreviewScreen
+from hscaffold.module.lifecycle.upgrade.preview.preview import PreviewScreen
 from hscaffold.module.spec.exception import (
     SESpecFolderForeignFile,
     SESpecFolderInvalid,
@@ -24,8 +25,7 @@ from hscaffold.module.spec.exception import (
     SESpecTemplateSectionRemoved,
 )
 from hscaffold.module.spec.folder.folder import SpecFolder
-from hscaffold.terminal.console.console import TerminalConsole
-from tests.lifecycle.tty import TtyProbe
+from tests.module.lifecycle.tty import TtyProbe
 
 
 class TestFolderInit:

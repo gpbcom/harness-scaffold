@@ -8,9 +8,9 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapter.git.github.github import GitHubAdapter
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.config.harness.config.config import HarnessConfig
+from hscaffold.extension.adapter.git.github.github import GitHubAdapter
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from tests.contract.git.host.github.replay.server import GitHubReplay
 
 

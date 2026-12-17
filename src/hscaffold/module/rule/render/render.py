@@ -6,10 +6,10 @@ from pathlib import Path
 from typing import ClassVar, List, Mapping, Optional, Sequence, Tuple
 
 # First-party imports
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.rule.rendering.rendering import RuleRendering
-from hscaffold.module.rule.render.layout.layout import RuleLayout
+from hscaffold.extension.adapter.ai.layout import RuleLayout
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.module.rule.rendering.rendering import RuleRendering
 from hscaffold.module.rule.render.source.source import RuleSource
 
 

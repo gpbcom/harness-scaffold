@@ -5,10 +5,10 @@ from pathlib import Path
 from typing import Callable, List, Type
 
 # First-party imports
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.run.agent.enums import AgentTier, AgentTool
-from hscaffold.model.run.agent.request.request import AgentRequest
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
+from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from tests.contract.ai.contract import AiAdapterContract
 
 

@@ -8,25 +8,25 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Set, Tuple
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.managed.drift.drift import DriftCheck
-from hscaffold.managed.manifest.file import ManifestFile
-from hscaffold.managed.override.folder import OverrideFolder
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.lifecycle.change.change import FileChange
-from hscaffold.model.lifecycle.change.enums import ChangeKind
-from hscaffold.model.lifecycle.preview.preview import ChangePreview
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.managed.drift.finding.enums import DriftState
-from hscaffold.model.managed.manifest.manifest import Manifest
-from hscaffold.module.lifecycle.backup.folder import BackupFolder
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.core.terminal.prompt.confirm import ConfirmPrompt
+from hscaffold.core.terminal.prompt.enums import ConfirmAnswer
+from hscaffold.engine.managed.drift.drift import DriftCheck
+from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
+from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.engine.managed.drift.finding.enums import DriftState
+from hscaffold.model.engine.managed.manifest.manifest import Manifest
+from hscaffold.model.module.lifecycle.change.change import FileChange
+from hscaffold.model.module.lifecycle.change.enums import ChangeKind
+from hscaffold.model.module.lifecycle.preview.preview import ChangePreview
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.lifecycle.backup.backup import BackupFolder
 from hscaffold.module.lifecycle.exception import SELifecyclePathOutsideScope, SELifecycleScopeMissing
-from hscaffold.module.lifecycle.lifecycle import LifecycleFlow
-from hscaffold.module.lifecycle.preview.screen import PreviewScreen
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.prompt.confirm import ConfirmPrompt
-from hscaffold.terminal.prompt.enums import ConfirmAnswer
-from hscaffold.terminal.theme.enums import LineKind
+from hscaffold.module.lifecycle.flow import LifecycleFlow
+from hscaffold.module.lifecycle.upgrade.preview.preview import PreviewScreen
 
 
 class Uninstall(LifecycleFlow):

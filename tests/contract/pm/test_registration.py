@@ -8,15 +8,15 @@ from typing import Callable
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.project_tool import ProjectToolAdapter
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.registry.enums import RegistryKind
-from hscaffold.registry.entry_point import EntryPointScanner
-from hscaffold.registry.exception import SERegistryContractError
-from hscaffold.registry.registry import Registry
+from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
+from hscaffold.extension.registry.entry_point import EntryPointScanner
+from hscaffold.extension.registry.exception import SERegistryContractError
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.registry.enums import RegistryKind
 from tests.contract.pm.contract import PmAdapterContract
 from tests.contract.pm.fake.tool import FakePmToolAdapter
-from tests.registry.throw_away_package import ThrowAwayPackage
+from tests.extension.registry.throw_away_package import ThrowAwayPackage
 
 
 class TestPmAdapterRegistration:

@@ -6,7 +6,7 @@ from logging import Logger, getLogger
 from typing import List, Optional
 
 # First-party imports
-from hscaffold.runnable.async_runnable import AsyncRunnable
+from hscaffold.core.runnable.asynchronous import AsyncRunnable
 
 
 class MachineProbe(AsyncRunnable):

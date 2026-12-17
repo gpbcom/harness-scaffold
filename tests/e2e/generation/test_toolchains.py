@@ -9,7 +9,7 @@ import pytest
 import yaml
 from pydantic import JsonValue
 
-from hscaffold.pack.python.python import PythonPack
+from hscaffold.extension.pack.python.python import PythonPack
 from tests.e2e.generation.helpers import (
     PROJECT_NAME,
     commands_of,

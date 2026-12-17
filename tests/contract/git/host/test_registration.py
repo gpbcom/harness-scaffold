@@ -8,15 +8,15 @@ from typing import Callable
 import pytest
 
 # First-party imports
-from hscaffold.adapter.git.host import GitHostAdapter
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.registry.enums import RegistryKind
-from hscaffold.registry.entry_point import EntryPointScanner
-from hscaffold.registry.exception import SERegistryContractError
-from hscaffold.registry.registry import Registry
+from hscaffold.extension.adapter.git.host import GitHostAdapter
+from hscaffold.extension.registry.entry_point import EntryPointScanner
+from hscaffold.extension.registry.exception import SERegistryContractError
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.extension.registry.enums import RegistryKind
 from tests.contract.git.host.contract import GitHostContract
 from tests.contract.git.host.fake.host import FakeGitHost
-from tests.registry.throw_away_package import ThrowAwayPackage
+from tests.extension.registry.throw_away_package import ThrowAwayPackage
 
 
 class TestGitHostRegistration:

@@ -4,10 +4,10 @@ from __future__ import annotations
 from typing import List, Optional, Union
 
 # First-party imports
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.degradation.degradation import Degradation
-from hscaffold.model.pm.enums import BoardItemKind, TicketState
-from hscaffold.model.pm.tool.account.account import ToolAccount
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 from tests.contract.pm.fake.tool import FakePmToolAdapter
 
 

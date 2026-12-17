@@ -37,7 +37,7 @@ Should for the screens of F2 to F8, must for the wizard and progress screens of 
 ## Tests
 
 - Unit tests of the wrapping and of the shortening, at widths 120, 79, 60 and 40, with fixed text (T0.09).
-- A snapshot test per screen, in `tests/terminal/`, which fails when a line is wider than the width it was drawn for.
+- A snapshot test per screen, in `tests/core/terminal/`, which fails when a line is wider than the width it was drawn for.
 - Run on the three systems, because the width reading differs on Windows.
 
 ## Open questions

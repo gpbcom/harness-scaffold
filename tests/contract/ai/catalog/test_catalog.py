@@ -7,8 +7,8 @@ from typing import Dict
 import pytest
 
 # First-party imports
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.run.agent.enums import AgentTier
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
 
 
 class TestCatalog:

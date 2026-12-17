@@ -6,11 +6,11 @@ from typing import Dict, List
 import pytest
 from pydantic import JsonValue
 
-from hscaffold.adapter.pm.shortcut.shortcut import ShortcutAdapter
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.enums import BoardItemKind, TicketState
-from hscaffold.model.pm.exception import SEProjectToolClaimedError
-from hscaffold.model.pm.tool.account.account import ToolAccount
+from hscaffold.extension.adapter.pm.shortcut.shortcut import ShortcutAdapter
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolClaimedError
+from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 from tests.contract.pm.shortcut.fake.server import ShortcutStandIn
 
 

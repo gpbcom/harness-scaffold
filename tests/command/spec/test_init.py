@@ -7,8 +7,8 @@ import pytest
 import yaml
 
 from hscaffold.command.hscaffold import HscaffoldCommand
-from hscaffold.exception.enums import ExitCode
-from hscaffold.terminal.error_report import ErrorReport
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.error.report import ErrorReport
 
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
 GUARDED = "hscaffold"

@@ -50,7 +50,7 @@ A refusal is `SEInvalidHarnessConfigException` or a subclass for one field (Prop
 
 ## Implementations
 
-One implementation, in `src/hscaffold/config/`, one class per model ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)). The first release has no alternative schema. A module adds its section with `register_section` from its own package, so the schema grows in P1 to P4 without a change to the others ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md)).
+One implementation, in `src/hscaffold/core/config/`, one class per model ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)). The first release has no alternative schema. A module adds its section with `register_section` from its own package, so the schema grows in P1 to P4 without a change to the others ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md)).
 
 ## Versioning
 
@@ -58,7 +58,7 @@ The file carries `project.config-version` (Proposed). The engine reads the curre
 
 ## Tests
 
-`tests/config/` loads a file with none of the keys added for V2 and checks that it is valid and gives today's defaults, and holds the six tests of every model of the coding rules (`test_defaults`, `test_full_valid_construction`, `test_none_becomes_the_default`, `test_rejects_bad_values`, `test_rejects_unknown_keys`, `test_round_trip`) and a test that a file with each secret-looking field is refused. All run on the three systems.
+`tests/core/config/` loads a file with none of the keys added for V2 and checks that it is valid and gives today's defaults, and holds the six tests of every model of the coding rules (`test_defaults`, `test_full_valid_construction`, `test_none_becomes_the_default`, `test_rejects_bad_values`, `test_rejects_unknown_keys`, `test_round_trip`) and a test that a file with each secret-looking field is refused. All run on the three systems.
 
 ## Open questions
 

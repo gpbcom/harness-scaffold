@@ -4,7 +4,7 @@ from typing import Type
 
 import pytest
 
-from hscaffold.exception.enums import ExitCode
+from hscaffold.core.exception.enums import ExitCode
 from hscaffold.module.rule.exception import (
     SERuleDefinitionUnreadableError,
     SERuleEnforcerRunError,

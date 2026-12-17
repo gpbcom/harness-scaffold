@@ -7,11 +7,11 @@ from typing import List
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.linear.linear import LinearAdapter
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.enums import BoardItemKind, TicketState
-from hscaffold.model.pm.exception import SEProjectToolClaimedError
-from hscaffold.model.pm.tool.account.account import ToolAccount
+from hscaffold.extension.adapter.pm.linear.linear import LinearAdapter
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolClaimedError
+from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 from tests.contract.pm.linear.fake.server import LinearStandIn
 
 

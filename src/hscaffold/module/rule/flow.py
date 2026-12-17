@@ -6,13 +6,13 @@ from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.config.exception import SEHarnessFileError
-from hscaffold.config.harness_config_file import HarnessConfigFile
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.config.harness.config.exception import SEInvalidHarnessConfigException
-from hscaffold.model.config.rule.config import RulesConfig
+from hscaffold.core.config.exception import SEHarnessFileError
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
+from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.module.rule.exception import SERuleConfigRefusedError, SERuleModuleOffError
-from hscaffold.terminal.console.console import TerminalConsole
 
 
 class RulesFlow:

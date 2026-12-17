@@ -6,19 +6,19 @@ from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional
 
 # First-party imports
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.adapter.ai.version.factory.factory import ToolVersionProbeFactory
-from hscaffold.model.ai.enums import AdapterCapability, FileKind
-from hscaffold.model.ai.exception import SEAdapterOutputUnreadable
-from hscaffold.model.ai.file.spec.spec import FileSpec
-from hscaffold.model.ai.headless.command.command import HeadlessCommand
-from hscaffold.model.ai.lack.lack import Lack
-from hscaffold.model.ai.scope.spec.spec import ScopeSpec
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.run.agent.enums import AgentTier
-from hscaffold.model.run.agent.output.output import AgentOutput
-from hscaffold.model.run.agent.request.request import AgentRequest
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.extension.adapter.ai.version.factory.factory import ToolVersionProbeFactory
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
+from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
+from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
+from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
+from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
+from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.model.extension.adapter.ai.scope.spec.spec import ScopeSpec
 
 
 class FakeAiToolAdapter(AiToolAdapter):

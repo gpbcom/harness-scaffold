@@ -8,11 +8,11 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 
 import yaml
 
-from hscaffold.exception.enums import ExitCode
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.module.ticket.opening.opening import TicketOpening
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.mode.mode import ModeProbe
-from tests.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
+from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
 
 
 class SampleProject:

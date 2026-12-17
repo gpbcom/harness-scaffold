@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.module.spec.check.check import SpecCheck
 from hscaffold.module.spec.exception import (
     SESpecFolderInvalid,
@@ -17,7 +18,6 @@ from hscaffold.module.spec.exception import (
     SESpecPageUnreadable,
 )
 from hscaffold.module.spec.folder.folder import SpecFolder
-from hscaffold.terminal.console.console import TerminalConsole
 from tests.module.spec.check.helpers import CheckProject
 
 

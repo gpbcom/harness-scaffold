@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.model.spec.id.id import SpecId
+from hscaffold.model.module.spec.id.id import SpecId
 from hscaffold.module.spec.exception import SESpecContentsUnparsable
 
 

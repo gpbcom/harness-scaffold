@@ -6,12 +6,12 @@ from logging import Logger, getLogger
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.module.lifecycle.lifecycle import LifecycleFlow
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.lifecycle.flow import LifecycleFlow
 from hscaffold.module.spec.exception import SESpecFolderInvalid, SESpecModuleOff
-from hscaffold.terminal.console.console import TerminalConsole
 
 
 class SpecFlow(LifecycleFlow):

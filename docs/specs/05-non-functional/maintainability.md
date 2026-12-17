@@ -54,7 +54,7 @@ Must for NFR-MAINT-01, 02, 03, 04, 05, 07 and 10. Should for NFR-MAINT-06, 08 an
 
 ## Tests
 
-`tests/convention/` runs on the repository and on broken fixtures ([P0](../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.02). `tests/contract/` runs on every registered pack and adapter. `tests/registry/` installs a throw-away package. The existing tests run unchanged after every V2 ticket. The documentation job builds the guides' examples. All run on the three systems.
+`tests/convention/` runs on the repository and on broken fixtures ([P0](../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.02). `tests/contract/` runs on every registered pack and adapter. `tests/extension/registry/` installs a throw-away package. The existing tests run unchanged after every V2 ticket. The documentation job builds the guides' examples. All run on the three systems.
 
 ## Open questions
 

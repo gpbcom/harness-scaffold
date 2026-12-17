@@ -3,7 +3,7 @@
 The GitHub adapter is the Git host adapter of Harness-Scaffold for GitHub, public or Enterprise Server. It implements the
 Git host interface of [I-T03-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
 on the GitHub REST and GraphQL APIs, as [REQ-T03-02](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)
-states. Its code is in `src/hscaffold/adapter/git/github/`, and its least-privilege token scopes are listed below, as
+states. Its code is in `src/hscaffold/extension/adapter/git/github/`, and its least-privilege token scopes are listed below, as
 [REQ-T08-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md) asks.
 
 ## Configuration
@@ -132,4 +132,4 @@ seconds, and retries at most 3 times.
 The tests replay a recorded GitHub API. Its recording is `tests/contract/git/host/github/recording/contract.json`, which
 holds each call's method, path, status, headers and body, with `{site}` standing for the configured address. The
 recording gives the `X-OAuth-Scopes` of the token as `repo, workflow`. The adapter's own tests are in
-`tests/adapter/git/github/`, and the contract suite of the registry runs against this recording.
+`tests/extension/adapter/git/github/`, and the contract suite of the registry runs against this recording.

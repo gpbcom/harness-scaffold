@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+# Standard library imports
+from typing import Dict, Type
+
+# Third-party imports
+import pytest
+from pydantic import JsonValue, ValidationError
+
+# First-party imports
+from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.extension.registry.source.enums import PackKind
+from hscaffold.model.extension.registry.source.manifest.exception import (
+    SEInvalidPackManifestException,
+    SEPackManifestInvalidEngine,
+    SEPackManifestInvalidKind,
+    SEPackManifestInvalidName,
+)
+from hscaffold.model.extension.registry.source.manifest.manifest import PackManifest
+from hscaffold.model.extension.registry.source.range.range import EngineRange
+
+
+def _data() -> Dict[str, JsonValue]:
+    return {"kind": "workflow", "name": "scrum-flow", "engine": ">=0.4,<0.6"}
+
+
+class TestPackManifest:
+    def test_defaults(self) -> None:
+        assert PackManifest.FILE_NAME == "hscaffold-pack.yaml"
+        assert PackManifest.NAME_PATTERN == r"^[a-z0-9]+(-[a-z0-9]+)*$"
+        with pytest.raises(ValidationError):
+            PackManifest.model_validate({})
+
+    def test_full_valid_construction(self) -> None:
+        manifest = PackManifest(kind=PackKind.RULE, name="house-rules", engine=">=0.4,<0.6")
+
+        assert manifest.kind is PackKind.RULE
+        assert manifest.name == "house-rules"
+        assert manifest.engine == ">=0.4,<0.6"
+
+    @pytest.mark.parametrize(
+        ("field", "exception"),
+        [
+            ("kind", SEPackManifestInvalidKind),
+            ("name", SEPackManifestInvalidName),
+            ("engine", SEPackManifestInvalidEngine),
+        ],
+    )
+    def test_none_becomes_the_default(self, field: str, exception: Type[Exception]) -> None:
+        data = _data()
+        data[field] = None
+
+        with pytest.raises(exception):
+            PackManifest.model_validate(data)
+
+    @pytest.mark.parametrize(
+        ("field", "value", "exception"),
+        [
+            ("kind", 5, SEPackManifestInvalidKind),
+            ("kind", "", SEPackManifestInvalidKind),
+            ("name", 5, SEPackManifestInvalidName),
+            ("name", "", SEPackManifestInvalidName),
+            ("engine", 5, SEPackManifestInvalidEngine),
+            ("engine", "", SEPackManifestInvalidEngine),
+        ],
+    )
+    def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
+        data = _data()
+        data[field] = value
+
+        with pytest.raises(exception):
+            PackManifest.model_validate(data)
+
+    def test_rejects_unknown_keys(self) -> None:
+        data = _data()
+        data["colour"] = "red"
+
+        with pytest.raises(ValidationError):
+            PackManifest.model_validate(data)
+
+    def test_round_trip(self) -> None:
+        manifest = PackManifest.model_validate(_data())
+
+        dumped = manifest.model_dump(mode="json")
+
+        assert dumped == _data()
+        assert PackManifest.model_validate(dumped) == manifest
+
+    @pytest.mark.parametrize("name", ["scrum", "scrum-flow", "pack-2", "a1-b2-c3"])
+    def test_a_kebab_case_name_is_accepted(self, name: str) -> None:
+        data = _data()
+        data["name"] = name
+
+        assert PackManifest.model_validate(data).name == name
+
+    @pytest.mark.parametrize("name", ["Scrum", "scrum_flow", "-scrum", "scrum-", "scrum--flow", "scrum flow", "a/b"])
+    def test_a_name_that_is_not_kebab_case_is_refused(self, name: str) -> None:
+        data = _data()
+        data["name"] = name
+
+        with pytest.raises(SEPackManifestInvalidName):
+            PackManifest.model_validate(data)
+
+    def test_a_kind_given_as_a_value_or_a_member_is_the_same(self) -> None:
+        by_value = PackManifest.model_validate({**_data(), "kind": "agent"})
+        by_member = PackManifest.model_validate({**_data(), "kind": PackKind.AGENT})
+
+        assert by_value.kind is PackKind.AGENT
+        assert by_value == by_member
+
+    def test_an_unknown_kind_is_refused(self) -> None:
+        with pytest.raises(SEPackManifestInvalidKind):
+            PackManifest.model_validate({**_data(), "kind": "adapter"})
+
+    @pytest.mark.parametrize("engine", ["0.4", ">=", ">=x", ">=0.4,", "=>0.4"])
+    def test_an_invalid_engine_range_is_refused(self, engine: str) -> None:
+        with pytest.raises(SEPackManifestInvalidEngine):
+            PackManifest.model_validate({**_data(), "engine": engine})
+
+    def test_the_engine_is_kept_as_the_engine_range_normalises_it(self) -> None:
+        manifest = PackManifest.model_validate({**_data(), "engine": ">= 0.4, <0.6"})
+
+        assert manifest.engine == ">=0.4,<0.6"
+
+    def test_engine_range_returns_the_range_of_the_engine(self) -> None:
+        engine_range = PackManifest.model_validate(_data()).engine_range()
+
+        assert engine_range == EngineRange(text=">=0.4,<0.6")
+        assert engine_range.contains("0.5.3") is True
+
+    def test_the_exceptions_are_invalid_model_exceptions(self) -> None:
+        for exception in (SEPackManifestInvalidEngine, SEPackManifestInvalidKind, SEPackManifestInvalidName):
+            assert issubclass(exception, SEInvalidPackManifestException)
+        assert issubclass(SEInvalidPackManifestException, SEInvalidModelException)
+
+    def test_a_manifest_cannot_be_changed_after_construction(self) -> None:
+        manifest = PackManifest.model_validate(_data())
+
+        with pytest.raises(ValidationError):
+            manifest.name = "other"

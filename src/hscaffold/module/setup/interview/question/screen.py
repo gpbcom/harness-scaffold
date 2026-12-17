@@ -5,11 +5,11 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
-from hscaffold.model.interview.question.option.option import QuestionOption
-from hscaffold.model.interview.question.question import InterviewQuestion
-from hscaffold.model.interview.record.topic.enums import InterviewPart
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.view.view import TerminalView
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.view.view import TerminalView
+from hscaffold.model.module.setup.interview.question.option.option import QuestionOption
+from hscaffold.model.module.setup.interview.question.question import InterviewQuestion
+from hscaffold.model.module.setup.interview.record.topic.enums import InterviewPart
 
 
 class QuestionScreen(TerminalView[InterviewQuestion]):

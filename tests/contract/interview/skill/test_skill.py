@@ -5,15 +5,15 @@ from typing import Dict, List, Tuple
 
 import pytest
 
-from hscaffold.managed.generation.generation import Generation
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.lifecycle.doctor.check.enums import CheckStatus
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.managed.enums import ManagedFileKind
-from hscaffold.model.managed.file.file import ManagedFile
+from hscaffold.engine.managed.generation.generation import Generation
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import ManagedFileKind
+from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.module.lifecycle.doctor.check.enums import CheckStatus
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.doctor.doctor import Doctor
-from hscaffold.module.lifecycle.upgrade.scope_render import ScopeRender
+from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
 
 
 class TestInterviewSkill:

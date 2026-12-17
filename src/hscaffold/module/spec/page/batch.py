@@ -10,8 +10,8 @@ from typing import List, Optional
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
-from hscaffold.model.spec.page.exception import SEInvalidSpecPageRequestException
-from hscaffold.model.spec.page.request import SpecPageRequest
+from hscaffold.model.module.spec.page.exception import SEInvalidSpecPageRequestException
+from hscaffold.model.module.spec.page.request import SpecPageRequest
 from hscaffold.module.spec.exception import SESpecPageRequestInvalid
 
 

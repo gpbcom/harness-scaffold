@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 # First-party imports
-from hscaffold.model.spec.id.id import SpecId
+from hscaffold.model.module.spec.id.id import SpecId
 from hscaffold.module.spec.exception import SESpecContentsUnparsable
 from hscaffold.module.spec.page.navigation.contents import SpecFolderContents
 

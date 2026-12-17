@@ -7,16 +7,16 @@ from pathlib import Path
 from typing import Callable, ClassVar, Optional, Sequence
 
 # First-party imports
-from hscaffold.exception import SEException
-from hscaffold.managed.digest.digest import ContentDigest
-from hscaffold.model.setup.state.state import SetupState
-from hscaffold.model.setup.step.step import SetupStep
+from hscaffold.core.exception import SEException
+from hscaffold.core.file.text.digest.digest import ContentDigest
+from hscaffold.core.file.text.write import AtomicWrite
+from hscaffold.model.module.setup.state.state import SetupState
+from hscaffold.model.module.setup.step.step import SetupStep
 from hscaffold.module.setup.generation.sequence.exception import (
     SESetupSequenceConfigUnreadable,
     SESetupSequenceStepFailed,
 )
-from hscaffold.module.setup.generation.state.atomic.write import AtomicWrite
-from hscaffold.module.setup.generation.state.file import SetupStateFile
+from hscaffold.module.setup.generation.sequence.state.state import SetupStateFile
 from hscaffold.module.setup.generation.step.run.factory.factory import StepRunFactory
 
 

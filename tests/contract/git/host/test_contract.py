@@ -4,10 +4,10 @@ from __future__ import annotations
 from typing import Type
 
 # First-party imports
-from hscaffold.adapter.git.host import GitHostAdapter
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.git.enums import GitCaller
+from hscaffold.extension.adapter.git.host import GitHostAdapter
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.git.enums import GitCaller
 from tests.contract.git.host.contract import GitHostContract
 
 

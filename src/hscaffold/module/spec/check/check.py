@@ -5,25 +5,25 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.spec.check.finding.finding import SpecFinding
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.progress.enums import StepState
+from hscaffold.core.terminal.progress.progress import ProgressTracker
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.spec.check.finding.finding import SpecFinding
 from hscaffold.module.spec.check.report.report import SpecCheckReport
-from hscaffold.module.spec.check.structure.flowchart import SpecFlowchartCheck
-from hscaffold.module.spec.check.structure.id import SpecIdCheck
-from hscaffold.module.spec.check.structure.link import SpecLinkCheck
-from hscaffold.module.spec.check.structure.navigation import SpecNavigationCheck
-from hscaffold.module.spec.check.structure.section import SpecSectionCheck
-from hscaffold.module.spec.check.tree.tree import SpecTree
+from hscaffold.module.spec.check.structure.page.flowchart import SpecFlowchartCheck
+from hscaffold.module.spec.check.structure.page.navigation import SpecNavigationCheck
+from hscaffold.module.spec.check.structure.page.section import SpecSectionCheck
+from hscaffold.module.spec.check.structure.reference.id import SpecIdCheck
+from hscaffold.module.spec.check.structure.reference.link import SpecLinkCheck
 from hscaffold.module.spec.exception import SESpecFolderMissing, SESpecPageUnreadable
 from hscaffold.module.spec.flow import SpecFlow
-from hscaffold.module.spec.page.template import PageTemplateSource
-from hscaffold.module.spec.template.section.check import TemplateSectionCheck
-from hscaffold.module.spec.template.set import SpecTemplateSet
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.progress.enums import StepState
-from hscaffold.terminal.progress.progress import ProgressTracker
+from hscaffold.module.spec.page.template.section.check import TemplateSectionCheck
+from hscaffold.module.spec.page.template.set import SpecTemplateSet
+from hscaffold.module.spec.page.template.template import PageTemplateSource
+from hscaffold.module.spec.tree.tree import SpecTree
 
 
 class SpecCheck(SpecFlow):

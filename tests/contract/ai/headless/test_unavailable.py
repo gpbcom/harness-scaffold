@@ -9,14 +9,14 @@ from typing import Dict
 import pytest
 
 # First-party imports
-from hscaffold.adapter.ai.cursor.cursor import CursorAdapter
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.run.agent.enums import AgentKind
-from hscaffold.orchestrator.run.agent.exception import SEAgentUnavailable
-from hscaffold.orchestrator.run.agent.factory.factory import AgentRunFactory
-from hscaffold.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.engine.orchestrator.run.agent.exception import SEAgentUnavailable
+from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
+from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class TestHeadlessUnavailable:

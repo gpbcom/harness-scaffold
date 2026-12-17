@@ -5,8 +5,8 @@ from logging import Logger, getLogger
 from typing import List, Optional
 
 # First-party imports
+from hscaffold.core.runnable.factory.factory import RunnableFactory
 from hscaffold.module.setup.check.machine.probe.probe import MachineProbe
-from hscaffold.runnable.factory.factory import RunnableFactory
 
 
 class MachineProbeFactory(RunnableFactory[MachineProbe]):

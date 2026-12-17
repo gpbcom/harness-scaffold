@@ -5,9 +5,9 @@ from abc import abstractmethod
 from pathlib import Path
 
 # First-party imports
-from hscaffold.model.setup.step.step import SetupStep
+from hscaffold.core.runnable.factory.factory import RunnableFactory
+from hscaffold.model.module.setup.step.step import SetupStep
 from hscaffold.module.setup.generation.step.run.run import StepRun
-from hscaffold.runnable.factory.factory import RunnableFactory
 
 
 class StepRunFactory(RunnableFactory[StepRun]):

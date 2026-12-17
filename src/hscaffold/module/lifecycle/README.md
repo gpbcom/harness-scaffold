@@ -41,11 +41,11 @@ home folder). Each scope has its own manifest of the files the engine wrote, and
 it touches anything.
 
 The commands are thin: a command class in `src/hscaffold/command/` calls one of the flows of this module, and the
-flows use the models of [`model/lifecycle/`](../../model/lifecycle/), the AI tool adapters of the toolset, the
-managed-file helpers of `hscaffold/managed/` and the terminal kit. The module writes its output only through the
+flows use the models of [`model/lifecycle/`](../../model/module/lifecycle/), the AI tool adapters of the toolset, the
+managed-file helpers of `hscaffold/engine/managed/` and the terminal kit. The module writes its output only through the
 terminal console, never with `print`.
 
-The three flows share one base class, [`LifecycleFlow`](lifecycle.py): it holds the roots of the scopes, the scope the
+The three flows share one base class, [`LifecycleFlow`](flow.py): it holds the roots of the scopes, the scope the
 person chose, the console and the logger, the constants they all use (`harness.yaml`, `--yes`, the backup stamp, the two
 scopes), and the steps they repeated: loading `harness.yaml` (refused with an `SELifecycleConfigRefused`), reading the
 manifest of a scope (refused with an `SELifecycleManifestUnreadable`), and naming a new backup folder. Each flow keeps
@@ -116,10 +116,10 @@ The upgrade flow, in the order it runs:
 
 1. **Read the configuration.** [`Upgrade`](upgrade/upgrade.py) loads `harness.yaml` through `HarnessConfigFile`, with
    `LifecycleFlow._load_config`. A missing or invalid file stops the flow with an `SELifecycleConfigRefused`.
-2. **Render the scope.** [`ScopeRender`](upgrade/scope_render.py) renders every managed file of the scope from its
+2. **Render the scope.** [`ScopeRender`](upgrade/render/render.py) renders every managed file of the scope from its
    templates, and merges the overrides of `.hscaffold/overrides/` on top with `render`. `render_raw` renders the same
    files before any override is merged, and returns the text of each one by path: it is the new render that the
-   three-way merge needs. The adapters come from [`Toolset`](toolset/toolset.py), which loads each AI tool adapter
+   three-way merge needs. The adapters come from [`Toolset`](../../extension/adapter/lookup/toolset/toolset.py), which loads each AI tool adapter
    through the registry and refuses a class that is no adapter (`SELifecycleAdapterInvalid`). A template is found where
    its adapter keeps it: through the adapter's own `templates()` when it has one, through the `templates.yaml` of its
    templates folder, or as the file of its folder named by the template id. Nothing is written by the render. At the
@@ -128,7 +128,7 @@ The upgrade flow, in the order it runs:
    that `init` writes, as [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)
    and [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
    require.
-3. **Diff against the disk and the manifest.** [`UpgradeDiff`](upgrade/diff.py) compares the render with the
+3. **Diff against the disk and the manifest.** [`UpgradeDiff`](upgrade/diff/diff.py) compares the render with the
    files on disk and with the manifest, and classifies each path (see the table below). It only reads.
 4. **Merge the overrides three ways.** [`UpgradeMerge`](upgrade/merge/merge.py) takes each overridden managed file, reads
    its base (the raw render saved by `UpgradeMerge.save_missing_bases` at the first confirmed write, never rewritten
@@ -137,16 +137,16 @@ The upgrade flow, in the order it runs:
    nothing to merge, and a file edited by hand (`drifted`) is skipped. A merge that only applies the engine's change
    and has no overlap is taken without a question when its resolution is already on disk, and otherwise offered like
    any other merge. Every offered merge, overlap or not, is asked about in the confirmation (`MERGE_QUESTION`).
-5. **Preview.** [`PreviewScreen`](preview/screen.py), built with the name of the command, prints the header, the pending
+5. **Preview.** [`PreviewScreen`](upgrade/preview/preview.py), built with the name of the command, prints the header, the pending
    changes, the orphans and the drifted files through the terminal console, in `display(preview)`. Then
-   [`MergeScreen`](preview/merge.py) prints the **Merged three ways** block, in `display(offered)`: each engine change
+   [`MergeScreen`](upgrade/preview/merge.py) prints the **Merged three ways** block, in `display(offered)`: each engine change
    kept with the team's text, each overlap with both sides (the team's text first), and each engine change a declined
    merge leaves out.
 6. **Confirm, per file, then per overlap.** Without `--yes`, the person is asked first about each drifted file, then
    about the merged files, one question per file, and then about each overlap of a file, with `team` recommended. The
    last question is whether to write the changes. `--yes` skips every question: the team's text is kept at each overlap,
    the file is named, and the exit code is `1`.
-7. **Back up.** [`BackupFolder`](backup/folder.py) copies each hand-edited file, byte for byte, under
+7. **Back up.** [`BackupFolder`](backup/backup.py) copies each hand-edited file, byte for byte, under
    `.hscaffold/backups/<UTC stamp>/` before it is replaced or removed. The backup is created only when there is
    something to copy.
 8. **Write.** The added and changed files are written, the merged files are written with the resolved text, the removed
@@ -197,7 +197,7 @@ The Git host section is the token-scope check of
 [REQ-T08-05](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md).
 `Doctor` reads the account and the scopes of the token through the adapter's `check_access()`, once, and compares them
 with the scopes the adapter declares. For GitLab, the declared scope is `api`, as
-[the GitLab adapter](../../adapter/git/gitlab/README.md) and its
+[the GitLab adapter](../../extension/adapter/git/gitlab/README.md) and its
 [technical page](../../../../docs/technical/adapters/gitlab.md) list. The lines are under the subject of the host
 (`gitlab`): an OK line with the account when every needed scope is held, a WARN line naming the missing scopes, and an
 INFO line for the scopes in excess. When the host does not give its scopes, the line is an INFO "not read", and the
@@ -205,7 +205,7 @@ doctor guesses nothing. A refused credential is a FAIL, and no token value is ev
 
 `diagnose()` and `doctor()` are coroutines, unlike the public methods of `Upgrade` and `Uninstall`: the check of each
 adapter awaits its `check_available()`, which reads the tool's version through a `ToolVersionProbe`, an
-`AsyncRunnable` of [`adapter/ai/version/`](../../adapter/ai/version/probe.py). The `doctor` command runs them with
+`AsyncRunnable` of [`adapter/ai/version/`](../../extension/adapter/ai/version/probe.py). The `doctor` command runs them with
 `asyncio.run`.
 
 [`DiagnosticPrinter`](doctor/diagnostic.py) writes that diagnostic as the report in `display(diagnostic)`,
@@ -247,29 +247,27 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/life
 
 ```text
 lifecycle/
-├── README.md                   # This page
-├── lifecycle.py                # LifecycleFlow: the base of the three flows, with what they share
-├── upgrade/                    # The upgrade flow, the diff of changes and the render of a scope
-│   ├── upgrade.py              # Upgrade: preview, merge, confirm, back up, write
-│   ├── diff.py                 # UpgradeDiff: classifies every path
-│   ├── scope_render.py         # ScopeRender: renders a scope, raw or with overrides merged
-│   └── merge/
-│       └── merge.py            # UpgradeMerge: merges each three-way override with its base and the new render
-├── preview/
-│   ├── screen.py               # PreviewScreen: the preview of a change
-│   └── merge.py                # MergeScreen: the "Merged three ways" block and its overlaps
-├── uninstall/
-│   └── uninstall.py            # Uninstall: one scope, manifest files only
-├── doctor/                     # The doctor run and its report
-│   ├── doctor.py               # Doctor: diagnoses, writes nothing
-│   └── diagnostic.py           # DiagnosticPrinter: the doctor report
-├── toolset/
-│   └── toolset.py              # Toolset: the AI tool adapters of the config
+├── .graphify/               # The code graph and its report
+├── README.md                # This page
+├── flow.py                  # LifecycleFlow: the base of the three flows, with what they share
 ├── backup/
-│   └── folder.py               # BackupFolder: copies before a replace
+│   └── backup.py            # BackupFolder: copies before a replace
+├── doctor/                  # The doctor run and its report
+│   ├── diagnostic.py        # DiagnosticPrinter: the doctor report
+│   └── doctor.py            # Doctor: diagnoses, writes nothing
 ├── exception/
-│   └── lifecycle_errors.py     # The SELifecycleError family
-└── .graphify/                  # The code graph and its report
+│   └── lifecycle_errors.py  # The SELifecycleError family
+├── uninstall/
+│   └── uninstall.py         # Uninstall: one scope, manifest files only
+└── upgrade/                 # The upgrade flow, the diff of changes and the render of a scope
+    ├── upgrade.py           # Upgrade: preview, merge, confirm, back up, write
+    ├── diff/diff.py         # UpgradeDiff: classifies every path
+    ├── merge/
+    │   └── merge.py         # UpgradeMerge: merges each three-way override with its base and the new render
+    ├── preview/
+    │   ├── merge.py         # MergeScreen: the "Merged three ways" block and its overlaps
+    │   └── preview.py       # PreviewScreen: the preview of a change
+    └── render/render.py     # ScopeRender: renders a scope, raw or with overrides merged
 ```
 
 ## 🚀 Usage
@@ -288,7 +286,7 @@ every file edited by hand, and keeps the team's text at each overlap, naming the
 ## ✅ Testing
 
 ```bash
-uv run --package hscaffold pytest tests/lifecycle -n 2
+uv run --package hscaffold pytest tests/module/lifecycle -n 2
 ```
 
 ## 📖 Related documentation

@@ -6,20 +6,20 @@ from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.rule.entry.entry import RuleEntry
-from hscaffold.model.rule.page.page import RulePage
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.file.text.rule.text import RuleText
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.model.module.rule.entry.entry import RuleEntry
+from hscaffold.model.module.rule.page.page import RulePage
 from hscaffold.module.rule.exception import (
     SERuleError,
     SERuleInputMissingError,
     SERuleStatementTooLongError,
 )
 from hscaffold.module.rule.flow import RulesFlow
-from hscaffold.module.rule.index.file import RuleIndexFile
-from hscaffold.module.rule.index.page_file import RulePageFile
-from hscaffold.module.rule.text import RuleText
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.theme.enums import LineKind
+from hscaffold.module.rule.index.index import RuleIndexFile
+from hscaffold.module.rule.index.page.page import RulePageFile
 
 
 class RuleCreation(RulesFlow):

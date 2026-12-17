@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # First-party imports
-from hscaffold.adapter.pm.shortcut.shortcut import ShortcutAdapter
+from hscaffold.extension.adapter.pm.shortcut.shortcut import ShortcutAdapter
 from tests.contract.pm.contract import PmAdapterContract
 
 

@@ -35,7 +35,7 @@ Must.
 
 ## Tests
 
-`tests/registry/` installs a throw-away package into a temporary environment and loads it; the contract suites of `tests/contract/` run on every registered pack and adapter. Run on the three systems ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.07).
+`tests/extension/registry/` installs a throw-away package into a temporary environment and loads it; the contract suites of `tests/contract/` run on every registered pack and adapter. Run on the three systems ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.07).
 
 ## Open questions
 

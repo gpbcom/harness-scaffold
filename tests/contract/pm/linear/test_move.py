@@ -8,13 +8,13 @@ from typing import List
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.linear.graphql.client import LinearGraphqlClient
-from hscaffold.adapter.pm.linear.linear import LinearAdapter
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.pm.enums import BoardItemKind, TicketState
-from hscaffold.model.pm.exception import SEProjectToolColumnError, SEProjectToolTransitionError
+from hscaffold.extension.adapter.pm.linear.client.client import LinearGraphqlClient
+from hscaffold.extension.adapter.pm.linear.linear import LinearAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolColumnError, SEProjectToolTransitionError
 from tests.contract.pm.linear.fake.server import LinearStandIn
 
 

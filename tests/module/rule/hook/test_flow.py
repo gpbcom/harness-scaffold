@@ -8,11 +8,11 @@ from typing import Dict, List, Optional, Tuple
 import pytest
 import yaml
 
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.config.rule.hook.config import RuleHooksConfig
-from hscaffold.model.rule.hook.decision.decision import HookDecision
-from hscaffold.model.rule.hook.enums import HookName, HookVerdict
-from hscaffold.module.rule.exception import SEHookUnknownError
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
+from hscaffold.model.module.rule.hook.decision.decision import HookDecision
+from hscaffold.model.module.rule.hook.enums import HookName, HookVerdict
+from hscaffold.module.rule.hook.exception import SEHookUnknownError
 from hscaffold.module.rule.hook.flow import HookFlow
 from tests.module.rule.hook.stand_in_hook import StandInHook
 

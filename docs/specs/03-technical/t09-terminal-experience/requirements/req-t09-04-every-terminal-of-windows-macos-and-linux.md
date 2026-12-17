@@ -37,7 +37,7 @@ Must: the first phase delivers the three-system CI, and every later phase relies
 
 ## Tests
 
-- CI matrix of three jobs (T0.03), each running the terminal tests of `tests/terminal/` with a pseudo-terminal on Linux and macOS and the console API or a redirected stream on Windows.
+- CI matrix of three jobs (T0.03), each running the terminal tests of `tests/core/terminal/` with a pseudo-terminal on Linux and macOS and the console API or a redirected stream on Windows.
 - Tests that set `LANG`, `PYTHONIOENCODING` and the Windows code page to a non-UTF-8 value.
 - The smoke tests of the installed binary in P9 ([REQ-T10-07](../../../03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md)).
 

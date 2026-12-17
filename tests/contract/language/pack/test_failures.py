@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 # First-party imports
-from hscaffold.pack.pack import LanguagePack
+from hscaffold.extension.pack.pack import LanguagePack
 from tests.contract.language.pack.contract import LanguagePackContract
 from tests.contract.language.pack.fake.incomplete_language_pack import IncompleteLanguagePack
 

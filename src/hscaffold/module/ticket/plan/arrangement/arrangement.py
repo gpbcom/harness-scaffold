@@ -6,10 +6,10 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.model.plan.enums import AgentRole
-from hscaffold.model.plan.task.task import PlanTask
-from hscaffold.orchestrator.exception import SEGraphFileShared
-from hscaffold.orchestrator.graph.graph import TaskGraph
+from hscaffold.engine.orchestrator.run.graph.exception import SEGraphFileShared
+from hscaffold.engine.orchestrator.run.graph.graph import TaskGraph
+from hscaffold.model.engine.orchestrator.run.graph.enums import AgentRole
+from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 
 
 class PlanArrangement:

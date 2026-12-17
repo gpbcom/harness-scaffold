@@ -7,7 +7,7 @@ from typing import Callable, Dict, Iterator, List, Optional
 import pytest
 
 # First-party imports
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from tests.contract.pm.jira.api.server import RecordedJiraApi
 
 

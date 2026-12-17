@@ -8,11 +8,11 @@ import pytest
 import yaml
 from pydantic import JsonValue
 
-from hscaffold.adapter.ai.codex.rule.layout import CodexRuleLayout
-from hscaffold.config.harness_config_file import HarnessConfigFile
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.module.rule.render.layout.layout import RuleLayout
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.extension.adapter.ai.codex.rule.layout import CodexRuleLayout
+from hscaffold.extension.adapter.ai.layout import RuleLayout
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.module.rule.render.render import RuleRender
 from hscaffold.module.rule.render.source.source import RuleSource
 from tests.module.rule.render.limited_layout import LimitedRuleLayout

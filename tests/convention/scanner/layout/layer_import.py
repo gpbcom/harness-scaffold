@@ -10,11 +10,11 @@ from tests.convention.helpers import SOURCE_FOLDER
 class LayerImportScanner(RuleScanner):
     """Each layer imports only the ones below it: ``command`` → the domains and modules → ``models`` (D37).
 
-    A file of ``model/`` imports, of the engine, only ``hscaffold.model`` and ``hscaffold.exception``, and never
+    A file of ``model/`` imports, of the engine, only ``hscaffold.model`` and ``hscaffold.core.exception``, and never
     ``logging``, because a model raises and never logs. No file outside ``command/`` imports ``hscaffold.command``.
     """
 
-    MODELS_IMPORTS: ClassVar[FrozenSet[str]] = frozenset({"model", "exception"})
+    MODELS_IMPORTS: ClassVar[FrozenSet[Tuple[str, ...]]] = frozenset({("model",), ("core", "exception")})
 
     def _targets(self, node: ast.AST, package: Tuple[str, ...]) -> List[Tuple[str, ...]]:
         if isinstance(node, ast.Import):
@@ -32,8 +32,8 @@ class LayerImportScanner(RuleScanner):
             return "model imports logging"
         if target[:1] != ("hscaffold",) or len(target) < 2:
             return ""
-        if layer == "model" and target[1] not in self.MODELS_IMPORTS:
-            return f"model imports hscaffold.{target[1]}"
+        if layer == "model" and not {target[1:2], target[1:3]} & self.MODELS_IMPORTS:
+            return f"model imports {'.'.join(target[:3])}"
         if layer != "command" and target[1] == "command":
             return f"{layer} imports hscaffold.command"
         return ""

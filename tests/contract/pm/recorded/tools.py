@@ -5,14 +5,14 @@ from pathlib import Path
 from typing import List, Type
 
 # First-party imports
-from hscaffold.adapter.pm.linear.graphql.client import LinearGraphqlClient
-from hscaffold.adapter.pm.linear.linear import LinearAdapter
-from hscaffold.adapter.pm.project_tool import ProjectToolAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.linear.client.client import LinearGraphqlClient
+from hscaffold.extension.adapter.pm.linear.linear import LinearAdapter
+from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from tests.contract.pm.linear.fake.server import LinearStandIn
-from tests.credential.keyring.stand_in_keyring import StandInKeyring
+from tests.core.credential.keyring.stand_in_keyring import StandInKeyring
 
 
 class RecordedTools:

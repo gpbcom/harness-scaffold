@@ -10,13 +10,13 @@ import pytest
 from pydantic import BaseModel
 
 # First-party imports
-from hscaffold.adapter.git.plain.plain import PlainGitAdapter
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.git.degradation.degradation import Degradation
-from hscaffold.model.git.enums import GitCaller, PullRequestState
-from hscaffold.model.git.protection.protection import BranchProtection
-from hscaffold.model.git.run.workflow.run import WorkflowRun
+from hscaffold.extension.adapter.git.plain.plain import PlainGitAdapter
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.git.enums import GitCaller, PullRequestState
+from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
+from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 from tests.contract.git.host.contract import GitHostContract
 
 

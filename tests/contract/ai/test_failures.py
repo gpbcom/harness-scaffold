@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 
 # First-party imports
-from hscaffold.model.ai.enums import AdapterCapability, FileKind
-from hscaffold.model.ai.exception import SEAdapterScopeUnsupported
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
+from hscaffold.model.extension.adapter.ai.exception import SEAdapterScopeUnsupported
 from tests.contract.ai.contract import AiAdapterContract
 from tests.contract.ai.fake.project_only_ai_tool import ProjectOnlyAiToolAdapter
 from tests.contract.ai.fake.silent_ai_tool import SilentAiToolAdapter

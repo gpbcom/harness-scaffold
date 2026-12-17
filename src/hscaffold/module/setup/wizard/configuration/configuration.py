@@ -5,10 +5,10 @@ from logging import Logger, getLogger
 from typing import Dict, List, Optional, Union
 
 # First-party imports
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.config.module.config import ModulesConfig
-from hscaffold.model.setup.wizard.answer.answers import WizardAnswers
-from hscaffold.module.setup.wizard.configuration.exception import SESetupConfigurationIncompleteError
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.module.config import ModulesConfig
+from hscaffold.model.module.setup.wizard.answer.answers import WizardAnswers
+from hscaffold.module.setup.wizard.exception import SESetupConfigurationIncompleteError
 
 
 class WizardConfiguration:

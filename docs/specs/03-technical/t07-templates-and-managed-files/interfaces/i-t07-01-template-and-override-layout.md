@@ -6,7 +6,7 @@
 
 ## Purpose
 
-The interface says how templates and overrides are laid out and how the engine turns them into the files of a scope: render, merge the overrides, compare with the manifest, write. It is implemented once, in `src/hscaffold/managed/`; the packs and the adapters supply templates and file lists to it ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)). The names are Proposed, except what T7 and [D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md) state: templates, a manifest with hashes, an overrides folder, a drift check.
+The interface says how templates and overrides are laid out and how the engine turns them into the files of a scope: render, merge the overrides, compare with the manifest, write. It is implemented once, in `src/hscaffold/engine/managed/`; the packs and the adapters supply templates and file lists to it ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)). The names are Proposed, except what T7 and [D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md) state: templates, a manifest with hashes, an overrides folder, a drift check.
 
 ## Operations
 
@@ -45,7 +45,7 @@ The interface says how templates and overrides are laid out and how the engine t
 
 ## Implementations
 
-One, in `src/hscaffold/managed/`. The templates are contributed by registered packs and adapters: a new adapter or pack adds a `templates/` folder and a `templates.yaml`, and no registration of its own. A third-party package's templates are found through the same entry point as its adapter ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)).
+One, in `src/hscaffold/engine/managed/`. The templates are contributed by registered packs and adapters: a new adapter or pack adds a `templates/` folder and a `templates.yaml`, and no registration of its own. A third-party package's templates are found through the same entry point as its adapter ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)).
 
 ## Versioning
 

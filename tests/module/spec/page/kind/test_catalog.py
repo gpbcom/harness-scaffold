@@ -8,10 +8,10 @@ from typing import ClassVar, List, Optional, Tuple
 import pytest
 
 # First-party imports
-from hscaffold.model.spec.kind.enums import SpecOwnerKind
+from hscaffold.model.module.spec.kind.enums import SpecOwnerKind
 from hscaffold.module.spec.exception import SESpecKindCatalogUnreadable, SESpecKindUnknown
-from hscaffold.module.spec.page.kind.catalog import SpecKindCatalog
-from hscaffold.module.spec.template.set import SpecTemplateSet
+from hscaffold.module.spec.page.kind.kind import SpecKindCatalog
+from hscaffold.module.spec.page.template.set import SpecTemplateSet
 
 
 class TestSpecKindCatalog:

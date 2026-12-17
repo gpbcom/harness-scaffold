@@ -23,7 +23,7 @@ Harness-Scaffold must colourise every output of `hscaffold` from one theme and g
 7. Given a personal setting `icons: auto|always|never` (Proposed), when it is `never`, then the markers of criterion 6 are used even in a rich terminal, when it is `always`, then icons are printed even when the encoding is not detected as UTF-8, and when it is `auto`, then the kit decides from the terminal, as `colour` does. The setting is personal, beside `colour` in [E-F9-05](../../../02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md), and is not a `harness.yaml` key. `NO_COLOR` and `--plain` win over `always`.
 8. Given a table or a column with an icon, when it is aligned, then every icon counts as two columns, so that the columns stay aligned and no line is wider than 100 columns, and at 40 columns the icon and its word wrap together ([REQ-T09-05](../../../03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)).
 9. Given any output, when the colour is stripped and the icons are replaced by their words, then no meaning is lost: each icon has its word on the same line, and a screen reader reads the word ([NFR-ACC-01](../../../05-non-functional/accessibility.md)).
-10. Given the source of the commands, when it is read, then the theme and the terminal's icon set exist only in `src/hscaffold/terminal/` and no command defines its own colour, icon or marker. The documents the engine writes take their icons from a list of their own ([REQ-T07-09](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)), and a state shown in both has the same icon and the same word.
+10. Given the source of the commands, when it is read, then the theme and the terminal's icon set exist only in `src/hscaffold/core/terminal/` and no command defines its own colour, icon or marker. The documents the engine writes take their icons from a list of their own ([REQ-T07-09](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)), and a state shown in both has the same icon and the same word.
 11. Given the snapshots of each terminal screen in rich mode and in plain mode, when the tests run on Windows, macOS and Linux, then every snapshot matches, the plain ones hold no ESC byte and no character outside ASCII, and the rich ones hold no icon without its word.
 
 ## Measure
@@ -40,9 +40,9 @@ Must: the owner decided it in [D32](../../../06-decisions/product/d32-colourised
 
 ## Tests
 
-- Unit tests of the theme, the icon set and the fallback choice (TTY, `NO_COLOR`, `--plain`, `TERM=dumb`, encoding, Windows code page, `icons` setting) in `tests/terminal/`, with the terminal kit of T0.09, on Windows, macOS and Linux.
+- Unit tests of the theme, the icon set and the fallback choice (TTY, `NO_COLOR`, `--plain`, `TERM=dumb`, encoding, Windows code page, `icons` setting) in `tests/core/terminal/`, with the terminal kit of T0.09, on Windows, macOS and Linux.
 - A snapshot of each terminal screen in rich and in plain mode, so that a change of look is seen in review.
-- A convention test that scans `src/` for a colour code, an emoji or a marker outside `src/hscaffold/terminal/`.
+- A convention test that scans `src/` for a colour code, an emoji or a marker outside `src/hscaffold/core/terminal/`.
 - A width test that counts each icon as two columns and fails on a line over 100 columns.
 
 ## Open questions

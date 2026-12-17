@@ -8,7 +8,9 @@ import pytest
 import yaml
 from pydantic import JsonValue
 
-from hscaffold.exception.enums import ExitCode
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.module.rule.exception import (
     SERuleIndexMalformedError,
     SERuleInputMissingError,
@@ -16,8 +18,6 @@ from hscaffold.module.rule.exception import (
     SERuleStatementTooLongError,
 )
 from hscaffold.module.rule.index.creation import RuleCreation
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.mode.mode import ModeProbe
 
 
 class TestRuleCreation:

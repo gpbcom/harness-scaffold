@@ -10,9 +10,9 @@ from _pytest.python import Metafunc
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 
 
 def pytest_generate_tests(metafunc: Metafunc) -> None:

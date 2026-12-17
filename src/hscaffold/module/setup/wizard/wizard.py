@@ -8,22 +8,22 @@ from pathlib import Path
 from typing import ClassVar, Dict, Mapping, Optional, Sequence
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.ai.availability.availability import ToolAvailability
-from hscaffold.model.setup.wizard.answer.answers import WizardAnswers
-from hscaffold.module.setup.check.folder.check import FolderCheck
-from hscaffold.module.setup.check.machine.check import MachineCheck
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
+from hscaffold.model.module.setup.wizard.answer.answers import WizardAnswers
+from hscaffold.module.setup.check.folder.folder import FolderCheck
+from hscaffold.module.setup.check.machine.machine import MachineCheck
 from hscaffold.module.setup.exception import SESetupNoTerminalError
-from hscaffold.module.setup.interview.answer.answers import InterviewAnswers
-from hscaffold.module.setup.screen.welcome.screen import WelcomeScreen
-from hscaffold.module.setup.wizard.step.ai.step import AiToolStep
-from hscaffold.module.setup.wizard.step.git.step import GitHostStep
-from hscaffold.module.setup.wizard.step.language.step import LanguageStep
-from hscaffold.module.setup.wizard.step.management.step import ManagementToolStep
-from hscaffold.module.setup.wizard.step.module.step import ModuleStep
-from hscaffold.module.setup.wizard.step.project.step import ProjectStep
-from hscaffold.registry.registry import Registry
-from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.module.setup.interview.answer.config.config import InterviewAnswers
+from hscaffold.module.setup.wizard.step.ai.tool import AiToolStep
+from hscaffold.module.setup.wizard.step.host.host import GitHostStep
+from hscaffold.module.setup.wizard.step.language.language import LanguageStep
+from hscaffold.module.setup.wizard.step.management.management import ManagementToolStep
+from hscaffold.module.setup.wizard.step.module.module import ModuleStep
+from hscaffold.module.setup.wizard.step.project.project import ProjectStep
+from hscaffold.module.setup.wizard.welcome.screen import WelcomeScreen
 
 
 class SetupWizard:

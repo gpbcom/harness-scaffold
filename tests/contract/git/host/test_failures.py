@@ -4,8 +4,8 @@ from __future__ import annotations
 import pytest
 
 # First-party imports
-from hscaffold.adapter.git.host import GitHostAdapter
-from hscaffold.model.config.git.config import GitConfig
+from hscaffold.extension.adapter.git.host import GitHostAdapter
+from hscaffold.model.core.config.git.config import GitConfig
 from tests.contract.git.host.contract import GitHostContract
 from tests.contract.git.host.fake.host import FakeGitHost
 from tests.contract.git.host.fake.incomplete_git_host import IncompleteGitHost

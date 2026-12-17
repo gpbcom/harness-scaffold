@@ -6,7 +6,7 @@ from typing import Callable, Dict
 import typer
 from typer.testing import Result
 
-from hscaffold.command.lifecycle import LifecycleCommand
+from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.command.ticket.ticket import TicketCommand
 from hscaffold.module.ticket.exception import SETicketItemUnknown, SETicketPlanNotApproved
 

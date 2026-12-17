@@ -8,10 +8,14 @@ from typing import List
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.trello.trello import TrelloAdapter
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, TicketState
-from hscaffold.model.pm.exception import SEProjectToolClaimedError, SEProjectToolError, SEProjectToolUnauthorizedError
+from hscaffold.extension.adapter.pm.trello.trello import TrelloAdapter
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import (
+    SEProjectToolClaimedError,
+    SEProjectToolError,
+    SEProjectToolUnauthorizedError,
+)
 from tests.contract.pm.contract import PmAdapterContract
 from tests.contract.pm.trello.server.server import TrelloStandIn
 

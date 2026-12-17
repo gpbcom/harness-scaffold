@@ -5,12 +5,12 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.lifecycle.doctor.check.enums import CheckSection, CheckStatus
-from hscaffold.model.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.theme.enums import LineKind
-from hscaffold.terminal.view.view import TerminalView
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.core.terminal.output.view.view import TerminalView
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.module.lifecycle.doctor.check.enums import CheckSection, CheckStatus
+from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
 
 
 class DiagnosticPrinter(TerminalView[Diagnostic]):

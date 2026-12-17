@@ -11,7 +11,7 @@ import typer
 from hscaffold.command.spec.check import SpecCheckCommand
 from hscaffold.command.spec.init import SpecInitCommand
 from hscaffold.command.spec.new import SpecNewCommand
-from hscaffold.terminal.package_version import PackageVersion
+from hscaffold.core.terminal.version.version import PackageVersion
 
 
 class SpecCommand:

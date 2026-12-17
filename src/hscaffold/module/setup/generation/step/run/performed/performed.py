@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Optional
 
 # First-party imports
-from hscaffold.model.setup.step.step import SetupStep
+from hscaffold.model.module.setup.step.step import SetupStep
 from hscaffold.module.setup.generation.step.performer.performer import StepPerformer
 from hscaffold.module.setup.generation.step.run.run import StepRun
 

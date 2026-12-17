@@ -6,30 +6,30 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.adapter.git.host_resolver import HostResolver
-from hscaffold.config.exception import SEHarnessFileError, SEHarnessFileMissing
-from hscaffold.config.harness_config_file import HarnessConfigFile
-from hscaffold.exception.enums import ExitCode
-from hscaffold.managed.drift.drift import DriftCheck
-from hscaffold.managed.drift.report import DriftReportPrinter
-from hscaffold.managed.exception import SEManifestFileError
-from hscaffold.managed.manifest.file import ManifestFile
-from hscaffold.managed.override.folder import OverrideFolder
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.config.harness.config.exception import SEInvalidHarnessConfigException
-from hscaffold.model.git.degradation.degradation import Degradation
-from hscaffold.model.git.exception import SEGitHostError, SEGitHostUnauthorizedError
-from hscaffold.model.lifecycle.doctor.check.check import DoctorCheck
-from hscaffold.model.lifecycle.doctor.check.enums import CheckSection, CheckStatus
-from hscaffold.model.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.managed.manifest.manifest import Manifest
+from hscaffold.core.config.exception import SEHarnessFileError, SEHarnessFileMissing
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.engine.managed.drift.drift import DriftCheck
+from hscaffold.engine.managed.drift.report import DriftReportPrinter
+from hscaffold.engine.managed.exception import SEManifestFileError
+from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
+from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.extension.adapter.lookup.lookup import HostResolver
+from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.registry.exception.registry_errors import SERegistryError
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
+from hscaffold.model.engine.managed.manifest.manifest import Manifest
+from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.git.exception import SEGitHostError, SEGitHostUnauthorizedError
+from hscaffold.model.module.lifecycle.doctor.check.check import DoctorCheck
+from hscaffold.model.module.lifecycle.doctor.check.enums import CheckSection, CheckStatus
+from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.doctor.diagnostic import DiagnosticPrinter
-from hscaffold.module.lifecycle.lifecycle import LifecycleFlow
-from hscaffold.module.lifecycle.toolset.toolset import Toolset
-from hscaffold.registry.exception.registry_errors import SERegistryError
-from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.module.lifecycle.flow import LifecycleFlow
 
 
 class Doctor(LifecycleFlow):

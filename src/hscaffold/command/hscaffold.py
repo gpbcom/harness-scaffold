@@ -9,22 +9,22 @@ from typing import Annotated, ClassVar, Optional
 import typer
 
 # First-party imports
-from hscaffold.command.credential.credentials import CredentialsCommand
-from hscaffold.command.doctor import DoctorCommand
-from hscaffold.command.hook.hook import HookCommand
-from hscaffold.command.init.init import InitCommand
-from hscaffold.command.interview.interview import InterviewCommand
+from hscaffold.command.credential.credential import CredentialsCommand
+from hscaffold.command.lifecycle.doctor import DoctorCommand
+from hscaffold.command.lifecycle.uninstall import UninstallCommand
+from hscaffold.command.lifecycle.upgrade import UpgradeCommand
+from hscaffold.command.rule.hook import HookCommand
 from hscaffold.command.rule.rule import RuleCommand
+from hscaffold.command.setup.init import InitCommand
+from hscaffold.command.setup.interview import InterviewCommand
 from hscaffold.command.spec.spec import SpecCommand
 from hscaffold.command.ticket.ticket import TicketCommand
-from hscaffold.command.uninstall import UninstallCommand
-from hscaffold.command.upgrade import UpgradeCommand
-from hscaffold.terminal.error_report import ErrorReport
-from hscaffold.terminal.log_setup import LogSetup
-from hscaffold.terminal.mode.mode import ModeProbe
-from hscaffold.terminal.package_version import PackageVersion
-from hscaffold.terminal.secret_mask import SecretMask
-from hscaffold.terminal.version_flag import VersionFlag
+from hscaffold.core.terminal.error.report import ErrorReport
+from hscaffold.core.terminal.log.mask import SecretMask
+from hscaffold.core.terminal.log.setup import LogSetup
+from hscaffold.core.terminal.output.mode.mode import ModeProbe
+from hscaffold.core.terminal.version.flag.flag import VersionFlag
+from hscaffold.core.terminal.version.version import PackageVersion
 
 
 class HscaffoldCommand:

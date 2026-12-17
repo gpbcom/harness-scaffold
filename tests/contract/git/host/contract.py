@@ -8,14 +8,14 @@ from typing import Callable, Dict, List, NoReturn, Sequence, Union
 from pydantic import BaseModel
 
 # First-party imports
-from hscaffold.adapter.git.host import GitHostAdapter
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.git.degradation.degradation import Degradation
-from hscaffold.model.git.enums import GitCaller, GitHostCapability, PullRequestState
-from hscaffold.model.git.exception import SEGitHostError, SEGitHostReservedError
-from hscaffold.model.git.protection.protection import BranchProtection
-from hscaffold.model.git.run.workflow.run import WorkflowRun
+from hscaffold.extension.adapter.git.host import GitHostAdapter
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.git.enums import GitCaller, GitHostCapability, PullRequestState
+from hscaffold.model.extension.adapter.git.exception import SEGitHostError, SEGitHostReservedError
+from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
+from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
 
 class GitHostContract:

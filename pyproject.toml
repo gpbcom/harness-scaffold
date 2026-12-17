@@ -12,30 +12,30 @@ dependencies = ["typer>=0.12", "pydantic>=2.14", "pyyaml>=6.0", "rich", "keyring
 hscaffold = "hscaffold.command.hscaffold:HscaffoldCommand.main"
 
 [project.entry-points."hscaffold.ai_tools"]
-claude-code = "hscaffold.adapter.ai.claude.code:ClaudeCodeAdapter"
-codex = "hscaffold.adapter.ai.codex.codex:CodexAdapter"
-gemini = "hscaffold.adapter.ai.gemini.gemini:GeminiAdapter"
-cursor = "hscaffold.adapter.ai.cursor.cursor:CursorAdapter"
-antigravity = "hscaffold.adapter.ai.antigravity.antigravity:AntigravityAdapter"
+claude-code = "hscaffold.extension.adapter.ai.claude.claude:ClaudeCodeAdapter"
+codex = "hscaffold.extension.adapter.ai.codex.codex:CodexAdapter"
+gemini = "hscaffold.extension.adapter.ai.gemini.gemini:GeminiAdapter"
+cursor = "hscaffold.extension.adapter.ai.cursor.cursor:CursorAdapter"
+antigravity = "hscaffold.extension.adapter.ai.antigravity.antigravity:AntigravityAdapter"
 
 [project.entry-points."hscaffold.git_hosts"]
-github = "hscaffold.adapter.git.github.github:GitHubAdapter"
-bitbucket = "hscaffold.adapter.git.bitbucket.bitbucket:BitbucketAdapter"
-gitlab = "hscaffold.adapter.git.gitlab.gitlab:GitLabAdapter"
-plain = "hscaffold.adapter.git.plain.plain:PlainGitAdapter"
+github = "hscaffold.extension.adapter.git.github.github:GitHubAdapter"
+bitbucket = "hscaffold.extension.adapter.git.bitbucket.bitbucket:BitbucketAdapter"
+gitlab = "hscaffold.extension.adapter.git.gitlab.gitlab:GitLabAdapter"
+plain = "hscaffold.extension.adapter.git.plain.plain:PlainGitAdapter"
 
 [project.entry-points."hscaffold.language_packs"]
-python = "hscaffold.pack.python.python:PythonPack"
-typescript = "hscaffold.pack.typescript.pack:TypeScriptPack"
+python = "hscaffold.extension.pack.python.python:PythonPack"
+typescript = "hscaffold.extension.pack.typescript.typescript:TypeScriptPack"
 
 [project.entry-points."hscaffold.pm_tools"]
-none = "hscaffold.adapter.pm.none.no_tool:NoToolAdapter"
-jira = "hscaffold.adapter.pm.jira.jira:JiraAdapter"
-linear = "hscaffold.adapter.pm.linear.linear:LinearAdapter"
-shortcut = "hscaffold.adapter.pm.shortcut.shortcut:ShortcutAdapter"
-notion = "hscaffold.adapter.pm.notion.notion:NotionAdapter"
-github-projects = "hscaffold.adapter.pm.github.project.project:GitHubProjectAdapter"
-trello = "hscaffold.adapter.pm.trello.trello:TrelloAdapter"
+none = "hscaffold.extension.adapter.pm.none.none:NoToolAdapter"
+jira = "hscaffold.extension.adapter.pm.jira.jira:JiraAdapter"
+linear = "hscaffold.extension.adapter.pm.linear.linear:LinearAdapter"
+shortcut = "hscaffold.extension.adapter.pm.shortcut.shortcut:ShortcutAdapter"
+notion = "hscaffold.extension.adapter.pm.notion.notion:NotionAdapter"
+github-projects = "hscaffold.extension.adapter.pm.github.github:GitHubProjectAdapter"
+trello = "hscaffold.extension.adapter.pm.trello.trello:TrelloAdapter"
 
 [project.urls]
 Repository = "https://github.com/gpbcom/harness-scaffold"

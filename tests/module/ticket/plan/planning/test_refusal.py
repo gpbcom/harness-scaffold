@@ -5,9 +5,10 @@ from pathlib import Path
 
 import pytest
 
+from hscaffold.engine.orchestrator.run.agent.exception import SEAgentUnavailable
 from hscaffold.module.ticket.exception import SETicketCheckFailed, SETicketPlanApproved, SETicketPlanInvalid
-from hscaffold.module.ticket.plan.file import TicketPlanFile
-from hscaffold.orchestrator.run.agent.exception import SEAgentUnavailable
+from hscaffold.module.ticket.plan.document.document import TicketPlanFile
+from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
 from tests.module.ticket.plan.planning.helpers import (
     BROKEN_TICKET,
     TICKET,
@@ -21,7 +22,6 @@ from tests.module.ticket.plan.planning.helpers import (
     prompts,
     valid_tasks,
 )
-from tests.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
 
 
 class TestTicketPlanningRefusal:

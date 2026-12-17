@@ -8,18 +8,18 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, TextIO
 
 # First-party imports
-from hscaffold.config.exception import SEHarnessFileError
-from hscaffold.config.harness_config_file import HarnessConfigFile
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.config.harness.config.exception import SEInvalidHarnessConfigException
-from hscaffold.model.config.rule.hook.config import RuleHooksConfig
-from hscaffold.model.rule.hook.decision.decision import HookDecision
-from hscaffold.model.rule.hook.enums import HookName, HookVerdict
-from hscaffold.model.rule.hook.event.event import HookEvent
-from hscaffold.module.rule.exception import SEHookEventUnreadableError, SEHookUnknownError
-from hscaffold.module.rule.hook.check.touched import CheckTouchedHook
+from hscaffold.core.config.exception import SEHarnessFileError
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
+from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
+from hscaffold.model.module.rule.hook.decision.decision import HookDecision
+from hscaffold.model.module.rule.hook.enums import HookName, HookVerdict
+from hscaffold.model.module.rule.hook.event.event import HookEvent
+from hscaffold.module.rule.hook.check.check import CheckTouchedHook
 from hscaffold.module.rule.hook.event.reader import HookEventReader
-from hscaffold.module.rule.hook.format.edited import FormatEditedHook
+from hscaffold.module.rule.hook.exception import SEHookEventUnreadableError, SEHookUnknownError
+from hscaffold.module.rule.hook.format.format import FormatEditedHook
 from hscaffold.module.rule.hook.hook import Hook
 
 

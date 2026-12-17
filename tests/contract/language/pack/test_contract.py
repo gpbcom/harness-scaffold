@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Type
 
 # First-party imports
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.pack.pack import LanguagePack
+from hscaffold.extension.pack.pack import LanguagePack
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from tests.contract.language.pack.contract import LanguagePackContract
 
 

@@ -1,0 +1,153 @@
+<p align="center">
+  <h1 align="center">🎫 <code>model/ticket/</code></h1>
+</p>
+
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
+
+<p align="center">
+  <b>The models of a roadmap ticket</b>: one <b>Pydantic model</b> for the row of a ticket as the roadmap states it, and
+  one for the prose that the ticket-writer answers, which <b>refuse</b> a malformed value and say <b>what to do</b> about
+  it.
+</p>
+
+> [!NOTE]
+> **Status:** T5.06 writes the two models that the opening of a ticket reads: `RoadmapTicketRow`, the row of a ticket
+> on its phase page, and `TicketDraft`, the prose answered by the ticket-writer, with their exceptions. The ticket module
+> reads them and writes `TICKET.md`. The ticket is specified by [E-F5-01](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-01-ticket.md), and the
+> opening of a ticket from the roadmap by [UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md).
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+A roadmap ticket is one unit of work of the roadmap, with an id such as `T5.06`, a title, the sprint and epic it belongs
+to, and the tickets that must be done before it. Its statement lives on the page of its phase in
+`docs/specs/00-vision/roadmap/phases/`. Opening a ticket reads that row, asks the ticket-writer for the prose that the
+ticket file needs, and writes `TICKET.md`. This folder holds the two Python models of that flow. Each entity has its own
+folder, as the one folder per entity (D580) rule asks:
+
+| Folder | Entity | What it is |
+| --- | --- | --- |
+| [`row/`](row/) | `RoadmapTicketRow` | One ticket row of the roadmap, as read from its phase page: its id, its title, its sprint, its epic, its prerequisites and its statement |
+| [`draft/`](draft/) | `TicketDraft` | What the ticket-writer answers: what the ticket delivers, how it is accepted, its linked sections, what it leaves out and its assumptions |
+
+The two models deliver the following specification:
+
+| Delivers | Specification |
+| --- | --- |
+| A ticket, from its roadmap row to its `TICKET.md`, with what it delivers and how it is accepted | [E-F5-01](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-01-ticket.md) |
+| Opening a ticket from the roadmap | [UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md) |
+| The layer rule of the models: Pydantic models, in `model/`, that never log | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
+| The README of this folder, with its graph, as every folder's README | [TKT-29](../../../../../docs/harness/rules/tkt-29.md) |
+
+The plan of a ticket, its tasks and their approval, is not in this folder. Its own models are in
+[`model/plan/`](../../engine/orchestrator/run/graph/).
+
+## 💼 Business logic
+
+- **A ticket id has one shape.** `RoadmapTicketRow.ID_PATTERN` accepts `T`, a phase number, a dot and two digits, as
+  `T5.06`, and nothing else. A row whose id does not match is refused, so that no other file takes its name.
+- **A row must say what it delivers and how it is accepted.** `delivers`, `where` and `done_when` are required and may
+  not be empty, because a ticket with no statement of its work or of its acceptance cannot be planned or checked.
+- **A ticket waits for its prerequisites, each named once.** `prerequisites` lists the ids of the tickets that must be
+  done first. An id that is repeated is refused, and an empty list is the default: the ticket has none.
+- **An epic is optional, and never blank.** A row of the roadmap may have no epic; when it has one, the text must not be
+  empty.
+- **The ticket-writer's answer is complete where it must be.** `delivers` and `criteria` are required and non-empty.
+  `sections`, `out_of_scope` and `assumptions` are optional, and an absent one becomes an empty value, while a value of
+  the wrong kind is refused.
+- **A row and a draft are frozen once read.** Neither can be changed after its validation, so that the ticket file is
+  written from the values that were checked.
+
+## ⚙️ How it works
+
+The opening of a ticket reads a row, then writes a draft into the ticket file. The two models check each value when they
+are built, and raise their own exception on the first one that is wrong.
+
+```mermaid
+flowchart LR
+    Phase["Phase page<br/>docs/specs/00-vision/roadmap/phases/"] -->|one row| Row["RoadmapTicketRow"]
+    Row -->|id, title, prerequisites| Ticket["TICKET.md"]
+    Writer["Ticket-writer answer"] -->|prose| Draft["TicketDraft"]
+    Draft -->|delivers, criteria, sections| Ticket
+    Row -. "refuses a bad value" .-> Errors["SERoadmapTicketRow...<br/>SETicketDraft...Exception"]
+    Draft -. "refuses a bad value" .-> Errors
+```
+
+1. **The row is read from its phase page.** The fields `id`, `title`, `phase_title`, `phase_page` and `sprint` are
+   required, and `epic` is optional. Each string field is stripped, and an empty one is refused. The `id` is checked
+   against `ID_PATTERN` in [`row/row.py`](row/row.py).
+2. **The prerequisites are checked.** `validate_prerequisites` in [`row/row.py`](row/row.py) accepts a list of ids, each
+   matching `ID_PATTERN`, and refuses a list with a repeated id. An absent list becomes `[]`.
+3. **The ticket-writer's answer is checked.** [`draft/draft.py`](draft/draft.py) requires `delivers` and `criteria` to
+   be non-empty strings. It turns an absent `sections` or `out_of_scope` into `""`, and an absent `assumptions` into an
+   empty list, and it strips every text.
+4. **Each model keeps its key names.** `TicketDraft` reads and writes its keys in kebab-case (`out-of-scope`), as D38
+   asks for the keys of the files the engine writes. Both models forbid an unknown key and are frozen.
+5. **A refusal names the field.** Each validator raises the exception of its field, in
+   [`row/exception/roadmap_ticket_row_exceptions.py`](row/exception/roadmap_ticket_row_exceptions.py) or
+   [`draft/exception/ticket_draft_exceptions.py`](draft/exception/ticket_draft_exceptions.py). Both families derive from
+   `SEInvalidModelException` of [`hscaffold.core.exception`](../../../core/exception/), and the model never logs.
+
+The models are read by the ticket module, [`module/ticket/`](../../../module/ticket/): `opening/roadmap/roadmap.py` builds
+a `RoadmapTicketRow` from its phase page, `opening/opening.py` validates the ticket-writer's answer into a `TicketDraft`
+and turns a refusal into a message, and `opening/template/template.py` renders `TICKET.md` from both. The tests of the
+two models are in
+[`tests/model/module/ticket/`](../../../../../tests/model/module/ticket/).
+
+## 🕸️ Code graph
+
+![Code graph of the ticket models](.graphify/graph.svg)
+
+Each node is a class or a file, and each edge is a link between them: an inheritance, a call or an import. A node's
+colour is its community, the group of nodes that are linked together. A dashed edge is an inference, not a line of the
+code. The exceptions of each model form their own family, under its base class.
+
+The most connected nodes, from [`.graphify/GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md):
+
+- `SEInvalidRoadmapTicketRowException` and `RoadmapTicketRow`, 13 edges each: the family of the row and its model.
+- `TicketDraft` and `SEInvalidTicketDraftException`, 8 edges each: the family of the draft and its model.
+
+The graph is redrawn with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/ticket`.
+
+## 📁 Structure
+
+```text
+ticket/
+├── .graphify/                                # The code graph of this folder, drawn by readmes.py
+├── README.md                                 # This page
+├── __init__.py                               # Package marker, no code
+├── draft/                                    # TicketDraft, what the ticket-writer answers
+│   ├── __init__.py                           # Package marker, no code
+│   ├── draft.py                              # TicketDraft and its validators
+│   └── exception/                            # The exceptions of the draft
+│       ├── __init__.py                       # Re-exports the exceptions of the draft
+│       └── ticket_draft_exceptions.py        # SEInvalidTicketDraftException and its fields
+└── row/                                      # RoadmapTicketRow, one row of the roadmap
+    ├── __init__.py                           # Package marker, no code
+    ├── row.py                                # RoadmapTicketRow, its ID_PATTERN and its validators
+    └── exception/                            # The exceptions of the row
+        ├── __init__.py                       # Re-exports the exceptions of the row
+        └── roadmap_ticket_row_exceptions.py  # SEInvalidRoadmapTicketRowException and its fields
+```
+
+## 📖 Related documentation
+
+- [Ticket specification, E-F5-01](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-01-ticket.md)
+- [Opening a ticket from the roadmap, UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)
+- [Layer rule of the models, D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
+- [The rule that every README explains its folder, TKT-29](../../../../../docs/harness/rules/tkt-29.md)
+- [The plan models, in `model/plan/`](../../engine/orchestrator/run/graph/)
+- [The rule models, in `model/rule/`](../rule/), the sibling folder written the same way

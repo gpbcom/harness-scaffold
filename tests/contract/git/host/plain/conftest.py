@@ -11,10 +11,10 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapter.git.plain.plain import PlainGitAdapter
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.git.enums import GitCaller
+from hscaffold.extension.adapter.git.plain.plain import PlainGitAdapter
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.git.enums import GitCaller
 
 
 @pytest.fixture

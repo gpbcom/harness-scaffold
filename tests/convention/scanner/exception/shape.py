@@ -16,7 +16,7 @@ class ExceptionShapeScanner(RuleScanner):
     other classes deriving from it. The three roots of the hierarchy are exempt in one file, and only there.
     """
 
-    ROOTS_FILE: ClassVar[str] = "src/hscaffold/exception/base_exceptions.py"
+    ROOTS_FILE: ClassVar[str] = "src/hscaffold/core/exception/base_exceptions.py"
     ROOTS: ClassVar[FrozenSet[str]] = frozenset({"SEException", "SEError", "SEInvalidModelException"})
     WORD_BOUNDARY: ClassVar[re.Pattern[str]] = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 

@@ -23,7 +23,7 @@ class TestCheckTouchedSelection:
         return run_hook(worker, "--dry-run").stdout.splitlines()
 
     def test_an_engine_change_runs_mypy_as_ci_runs_it_for_the_engine(self, tmp_path: Path) -> None:
-        lines = self.dry_run(tmp_path, {}, ["src/hscaffold/config/loader.py"])
+        lines = self.dry_run(tmp_path, {}, ["src/hscaffold/core/config/loader.py"])
         expected = "mypy engine: uv run mypy src tests --exclude ^tests/(harness|ci)/"
         assert expected in lines
 

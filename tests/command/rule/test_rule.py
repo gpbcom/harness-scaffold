@@ -8,7 +8,7 @@ import typer
 from typer.testing import CliRunner, Result
 
 from hscaffold.command.hscaffold import HscaffoldCommand
-from hscaffold.command.lifecycle import LifecycleCommand
+from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.command.rule.rule import RuleCommand
 
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}

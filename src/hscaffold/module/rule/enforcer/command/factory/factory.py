@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 # First-party imports
+from hscaffold.core.runnable.factory.factory import RunnableFactory
 from hscaffold.module.rule.enforcer.command.run import EnforcerCommandRun
-from hscaffold.runnable.factory.factory import RunnableFactory
 
 
 class EnforcerCommandRunFactory(RunnableFactory[EnforcerCommandRun]):

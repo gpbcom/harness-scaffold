@@ -10,24 +10,27 @@ from tests.convention.helpers import SOURCE_FOLDER
 class PackAdapterImportScanner(RuleScanner):
     """A pack or an adapter imports the engine's interfaces, never another pack or adapter.
 
-    A pack is ``hscaffold/pack/<name>/``, an adapter ``hscaffold/adapter/<kind>/<name>/``. The modules above them
-    (``hscaffold.pack``, ``hscaffold.adapter.<kind>``) are the interfaces, and may be imported.
+    A pack is ``hscaffold/extension/pack/<name>/``, an adapter ``hscaffold/extension/adapter/<kind>/<name>/``. The
+    modules above them (``hscaffold.extension.pack``, ``hscaffold.extension.adapter.<kind>``) are the interfaces, and
+    may be imported.
     """
 
     def _leaf(self, parts: Tuple[str, ...]) -> Optional[Tuple[str, ...]]:
         """Return the pack or adapter folder a module path is in, or None when it is an interface or neither."""
-        base = self.root / SOURCE_FOLDER
-        if len(parts) >= 2 and parts[0] == "pack" and (base / "pack" / parts[1]).is_dir():
-            return parts[:2]
-        if len(parts) >= 3 and parts[0] == "adapter" and (base / "adapter" / parts[1] / parts[2]).is_dir():
-            return parts[:3]
+        if parts[:1] != ("extension",):
+            return None
+        base = self.root / SOURCE_FOLDER / "extension"
+        if len(parts) >= 3 and parts[1] == "pack" and (base / "pack" / parts[2]).is_dir():
+            return parts[1:3]
+        if len(parts) >= 4 and parts[1] == "adapter" and (base / "adapter" / parts[2] / parts[3]).is_dir():
+            return parts[1:4]
         return None
 
     def _own(self, parts: Tuple[str, ...]) -> Optional[Tuple[str, ...]]:
-        if len(parts) >= 3 and parts[0] == "pack":
-            return parts[:2]
-        if len(parts) >= 4 and parts[0] == "adapter":
-            return parts[:3]
+        if len(parts) >= 4 and parts[:2] == ("extension", "pack"):
+            return parts[1:3]
+        if len(parts) >= 5 and parts[:2] == ("extension", "adapter"):
+            return parts[1:4]
         return None
 
     def _targets(self, node: ast.AST, package: Tuple[str, ...]) -> List[Tuple[str, ...]]:

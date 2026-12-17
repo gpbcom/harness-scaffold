@@ -105,7 +105,7 @@ class TestStalePlanPaths:
             'List `FileSpec(kind=RULE, path=".claude/rules/index.md", template="claude-code/rules/index")`, '
             "then `.claude/settings.json` and `.github/workflows/hscaffold.yml`, with their kinds."
         )
-        task = a_task("K02", brief, files=["tests/adapter/ai/claude_code/test_claude_code_adapter_files.py"])
+        task = a_task("K02", brief, files=["tests/extension/adapter/ai/claude_code/test_claude_code_adapter_files.py"])
         task["interface"] = 'The rules index is `path=".claude/rules/index.md"` in the project the adapter writes.'
         write_plan(make_tree(tmp_path), [task])
         result = run_check(tmp_path)
@@ -113,7 +113,7 @@ class TestStalePlanPaths:
 
     def test_a_product_task_still_runs_its_done_when_commands_against_the_repository(self, tmp_path: Path) -> None:
         done_when = "`python3 .claude/scripts/rules/index.py check` prints nothing."
-        files = ["tests/adapter/ai/claude_code/test_claude_code_adapter_files.py"]
+        files = ["tests/extension/adapter/ai/claude_code/test_claude_code_adapter_files.py"]
         write_plan(make_tree(tmp_path), [a_task("K02", "Do it.", files=files, done_when=done_when)])
         assert "K02: its done_when cites .claude/scripts/rules/index.py" in run_check(tmp_path).stdout
 

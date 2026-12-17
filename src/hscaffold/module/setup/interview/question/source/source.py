@@ -4,8 +4,8 @@ from __future__ import annotations
 from typing import List, Protocol
 
 # First-party imports
-from hscaffold.model.interview.question.question import InterviewQuestion
-from hscaffold.model.interview.record.topic.topic import InterviewTopic
+from hscaffold.model.module.setup.interview.question.question import InterviewQuestion
+from hscaffold.model.module.setup.interview.record.topic.topic import InterviewTopic
 
 
 class QuestionSource(Protocol):

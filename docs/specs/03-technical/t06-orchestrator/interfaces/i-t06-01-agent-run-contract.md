@@ -45,7 +45,7 @@ A request without `reasoning` or `max_turns` is run as today ([D47](../../../06-
 
 ## Implementations
 
-One: the orchestrator of `src/hscaffold/orchestrator/`, used by the ticket commands ([F5](../../../02-functional/f05-tickets/README.md)), the adoption agent ([F2](../../../02-functional/f02-project-adoption/README.md)), the retro-specs ([F4](../../../02-functional/f04-specifications/README.md)) and the QA fleet ([F8](../../../02-functional/f08-qa-persona-fleet/README.md)). A test uses a stand-in runner that implements the same operations without a process. There is no registration: a module asks for the orchestrator, and a different tool is a different adapter, not a different orchestrator ([D13](../../../06-decisions/technical/d13-engine-orchestrator.md)).
+One: the orchestrator of `src/hscaffold/engine/orchestrator/`, used by the ticket commands ([F5](../../../02-functional/f05-tickets/README.md)), the adoption agent ([F2](../../../02-functional/f02-project-adoption/README.md)), the retro-specs ([F4](../../../02-functional/f04-specifications/README.md)) and the QA fleet ([F8](../../../02-functional/f08-qa-persona-fleet/README.md)). A test uses a stand-in runner that implements the same operations without a process. There is no registration: a module asks for the orchestrator, and a different tool is a different adapter, not a different orchestrator ([D13](../../../06-decisions/technical/d13-engine-orchestrator.md)).
 
 ## Versioning
 

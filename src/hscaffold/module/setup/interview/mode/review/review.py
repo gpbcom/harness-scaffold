@@ -6,17 +6,17 @@ from logging import Logger, getLogger
 from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.interview.record.enums import RecordStatus
-from hscaffold.model.interview.record.record import InterviewRecord
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.module.setup.interview.answer.key.carrier import InterviewKeyCarrier
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.exception import SETerminalNonInteractiveError
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.setup.interview.record.enums import RecordStatus
+from hscaffold.model.module.setup.interview.record.record import InterviewRecord
+from hscaffold.module.setup.interview.answer.config.carrier import InterviewKeyCarrier
 from hscaffold.module.setup.interview.exception import SEInterviewConfirmerMissing, SEInterviewRecordUnsettled
 from hscaffold.module.setup.interview.mode.report.report import InterviewReport
 from hscaffold.module.setup.interview.mode.report.screen.screen import InterviewReportScreen
-from hscaffold.module.setup.interview.record.file import InterviewRecordFile
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.exception import SETerminalNonInteractiveError
+from hscaffold.module.setup.interview.record.record import InterviewRecordFile
 
 
 class InterviewReview:

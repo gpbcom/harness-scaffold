@@ -4,14 +4,14 @@ from __future__ import annotations
 from typing import Dict, List, Union
 
 # First-party imports
-from hscaffold.adapter.pm.none.no_tool import NoToolAdapter
-from hscaffold.adapter.pm.notion.notion import NotionAdapter
-from hscaffold.adapter.pm.project_tool import ProjectToolAdapter
-from hscaffold.adapter.pm.tool_lookup import PmToolLookup
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.pm.enums import PmCapability
-from hscaffold.model.registry.enums import RegistryKind
-from hscaffold.registry.registry import Registry
+from hscaffold.extension.adapter.lookup.tool_lookup import PmToolLookup
+from hscaffold.extension.adapter.pm.none.none import NoToolAdapter
+from hscaffold.extension.adapter.pm.notion.notion import NotionAdapter
+from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.pm.enums import PmCapability
+from hscaffold.model.extension.registry.enums import RegistryKind
 from tests.contract.pm.notion.server.server import NotionStandIn
 
 

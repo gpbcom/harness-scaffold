@@ -4,8 +4,8 @@ from __future__ import annotations
 from typing import ClassVar
 
 # First-party imports
-from hscaffold.exception import SEError
-from hscaffold.exception.enums import ExitCode
+from hscaffold.core.exception import SEError
+from hscaffold.core.exception.enums import ExitCode
 
 
 class SERepositoryInitError(SEError):

@@ -5,14 +5,14 @@ from typing import Dict, List
 import pytest
 from pydantic import JsonValue
 
-from hscaffold.adapter.pm.linear.graphql.client import LinearGraphqlClient
-from hscaffold.adapter.pm.linear.linear import LinearAdapter
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.degradation.degradation import Degradation
-from hscaffold.model.pm.enums import BoardItemKind, FiledIssueKind, LinkKind
-from hscaffold.model.pm.exception import SEProjectToolRefusedError
-from hscaffold.model.pm.tool.account.account import ToolAccount
+from hscaffold.extension.adapter.pm.linear.client.client import LinearGraphqlClient
+from hscaffold.extension.adapter.pm.linear.linear import LinearAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, FiledIssueKind, LinkKind
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
+from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 from tests.contract.pm.linear.fake.server import LinearStandIn
 
 

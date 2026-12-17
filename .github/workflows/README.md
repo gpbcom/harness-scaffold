@@ -100,7 +100,7 @@ flowchart LR
    systems from it: Linux on a pull request, `ubuntu-latest`, `macos-latest` and `windows-latest` at night, at a
    release and on a `full-matrix` run, with `fail-fast: false`. It sets up uv with Python 3.11, pnpm 10 and Node 22, then runs `uv sync --locked`. On Linux only, it installs the
    Chromium system libraries with `npx --yes playwright@1.65.2 install-deps chromium`. It then runs
-   `pytest tests/pack/typescript -n 2` on the other tests, then the generated projects in one process
+   `pytest tests/extension/pack/typescript -n 2` on the other tests, then the generated projects in one process
    (`-p no:xdist`), because each project's e2e server holds port 4173, with `HSCAFFOLD_NODE_PROJECTS=1`
    ([`ci.yml`](ci.yml)). The `checks` job does not
    run these command runs: the generated-project test skips them unless that variable is set to `1`, so the `checks` job
@@ -115,7 +115,7 @@ flowchart LR
    itself has succeeded, and it fails when no file is found ([`ci.yml`](ci.yml)).
 6. **`keyring`.** The job waits for `scope`, runs only when the scope says the code changed, and takes its systems from
    it, as the `typescript-pack` job does. It sets `HSCAFFOLD_REAL_KEYRING=1`, installs the locked environment with
-   `uv sync --locked`, and runs `pytest tests/credential/real/keyring -p no:xdist`. On Linux only, it installs
+   `uv sync --locked`, and runs `pytest tests/core/credential/real/keyring -p no:xdist`. On Linux only, it installs
    `gnome-keyring` and `dbus-x11`, then runs the tests inside `dbus-run-session`, where `gnome-keyring-daemon` is
    unlocked to give an open Secret Service ([`ci.yml`](ci.yml)). The `checks` job skips that test, so the real keyring
    is used only here.

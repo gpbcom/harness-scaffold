@@ -6,13 +6,13 @@ from logging import Logger, getLogger
 from typing import ClassVar, List, Optional, Sequence
 
 # First-party imports
-from hscaffold.model.interview.answer.answer import InterviewAnswer
-from hscaffold.model.interview.answer.enums import AnswerState
-from hscaffold.model.interview.question.question import InterviewQuestion
-from hscaffold.model.interview.record.enums import RecordStatus
-from hscaffold.model.interview.record.record import InterviewRecord
-from hscaffold.model.interview.record.topic.enums import TopicState
-from hscaffold.model.interview.record.topic.topic import InterviewTopic
+from hscaffold.model.module.setup.interview.answer.answer import InterviewAnswer
+from hscaffold.model.module.setup.interview.answer.enums import AnswerState
+from hscaffold.model.module.setup.interview.question.question import InterviewQuestion
+from hscaffold.model.module.setup.interview.record.enums import RecordStatus
+from hscaffold.model.module.setup.interview.record.record import InterviewRecord
+from hscaffold.model.module.setup.interview.record.topic.enums import TopicState
+from hscaffold.model.module.setup.interview.record.topic.topic import InterviewTopic
 from hscaffold.module.setup.interview.exception import (
     SEInterviewOptionUnknown,
     SEInterviewReasonMissing,

@@ -26,9 +26,9 @@
 > creates the specifications folder from its templates with `spec init`, a page with its next free ID with `spec new`, and
 > checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). The sub-group
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
-> [`credential/`](credential/credentials.py). Its command name and its actions are Proposed, and may change before
+> [`credential/`](credential/credential.py). Its command name and its actions are Proposed, and may change before
 > the roadmap settles them. The sub-command `hook`, built by T3.03, runs one hook of the catalogue for an AI coding
-> tool, with the tool's event on the standard input, in [`hook/`](hook/hook.py). The sub-group `ticket`, built by
+> tool, with the tool's event on the standard input, in [`hook/`](rule/hook.py). The sub-group `ticket`, built by
 > T5.06, opens a ticket of the roadmap with `ticket open`, writes its plan with `ticket plan` and checks its approval
 > with `ticket run`, in [`ticket/`](ticket/ticket.py). The run of the approved plan comes with T5.07. The sub-commands
 > `adopt`, `board`, `release` and `qa` come in later phases of the roadmap, with the rest of
@@ -52,9 +52,9 @@ runs it from a terminal; the engine's modules do the work behind it. The folder 
 [repository layout](../../../docs/specs/03-technical/repository-layout.md), and the package is described in its
 [README](../README.md).
 
-It imports the terminal kit's [`VersionFlag`](../terminal/version_flag.py), [`ErrorReport`](../terminal/error_report.py),
-[`LogSetup`](../terminal/log_setup.py), [`SecretMask`](../terminal/secret_mask.py) and
-[`PackageVersion`](../terminal/package_version.py), and the lifecycle modules of [`module/lifecycle/`](../module/lifecycle/README.md)
+It imports the terminal kit's [`VersionFlag`](../core/terminal/version/flag/flag.py), [`ErrorReport`](../core/terminal/error/report.py),
+[`LogSetup`](../core/terminal/log/setup.py), [`SecretMask`](../core/terminal/log/mask.py) and
+[`PackageVersion`](../core/terminal/version/version.py), and the lifecycle modules of [`module/lifecycle/`](../module/lifecycle/README.md)
 that the three lifecycle commands call. Nothing imports it except the console script declared in
 [`pyproject.toml`](../../../pyproject.toml).
 
@@ -139,7 +139,7 @@ flowchart LR
     credentials --> credset[CredentialsCommand.set_credential]
     credentials --> credshow[CredentialsCommand.show_credential]
     credentials --> credremove[CredentialsCommand.remove_credential]
-    credset --> credstore[CredentialStore in src/hscaffold/credential]
+    credset --> credstore[CredentialStore in src/hscaffold/core/credential]
     credshow --> credstore
     credremove --> credstore
     app --> ticket[TicketCommand.register, ticket group]
@@ -185,25 +185,25 @@ flowchart LR
    - `UpgradeCommand`, as `upgrade`;
    - `UninstallCommand`, as `uninstall`;
    - `DoctorCommand`, as `doctor`;
-   - `InitCommand`, as `init`, in [`init/`](init/init.py), a sub-folder of its own because this folder reached its five files;
+   - `InitCommand`, as `init`, in [`init/`](setup/init.py), a sub-folder of its own because this folder reached its five files;
    - `InterviewCommand`, as `interview`.
 
    With no argument, Typer prints the help, in plain text when `ModeProbe.help_markup()` finds plain mode (no terminal,
    `NO_COLOR`, `TERM=dumb`).
 4. **The guard.** `ErrorReport.guard` runs the application and returns `0` when it returns. An `SE` exception is
    written to stderr by `ErrorReport.write`, which returns its exit code: `1` for a failed run or check, `2` for a
-   usage or configuration error ([`error_report.py`](../terminal/error_report.py)).
+   usage or configuration error ([`error_report.py`](../core/terminal/error/report.py)).
 5. **The root callback.** `_root` declares the `--version` option, eager so that it is handled first, and hands its
    value to `VersionFlag.show`, in [`hscaffold.py`](hscaffold.py). `VersionFlag.show` writes
-   `hscaffold <version>` to standard output and ends the command, in [`version_flag.py`](../terminal/version_flag.py).
+   `hscaffold <version>` to standard output and ends the command, in [`version_flag.py`](../core/terminal/version/flag/flag.py).
 6. **The version.** `PackageVersion.read` returns the version of the installed `harness-scaffold` distribution from
-   its metadata, in [`package_version.py`](../terminal/package_version.py). It is no command, so it sits in the
+   its metadata, in [`package_version.py`](../core/terminal/version/version.py). It is no command, so it sits in the
    terminal kit beside `VersionFlag`.
 7. **The lifecycle commands.** The three command classes subclass `LifecycleCommand`, in
-   [`lifecycle.py`](lifecycle.py). Each one has one public method, which takes its Typer options and is given to Typer
+   [`lifecycle.py`](lifecycle/lifecycle.py). Each one has one public method, which takes its Typer options and is given to Typer
    by `callback()`. It calls its module with the `ScopeRoots` of the project folder and the home folder (`_roots()`),
    then `_leave()` logs the code the module returns at `INFO` and ends the command with `ctx.exit` and that code
-   ([`upgrade.py`](upgrade.py), [`uninstall.py`](uninstall.py), [`doctor.py`](doctor.py)).
+   ([`upgrade.py`](lifecycle/upgrade.py), [`uninstall.py`](lifecycle/uninstall.py), [`doctor.py`](lifecycle/doctor.py)).
    - **`upgrade`** takes `--scope`, `--dry-run` and `--yes`, and calls `Upgrade` in
      [`module/lifecycle/upgrade/`](../module/lifecycle/upgrade/upgrade.py). Without `--scope` it upgrades the scopes that `harness.yaml` lists.
    - **`uninstall`** takes `--scope`, `--dry-run`, `--yes` and `--purge-overrides`, and calls `Uninstall` in
@@ -244,23 +244,23 @@ flowchart LR
    - `0`: no breach;
    - `1`: one breach or more, or a module that is off;
    - `2`: no usable `harness.yaml`, a folder that is missing or invalid, or an unreadable page.
-9. **The init command.** [`InitCommand`](init/init.py) subclasses `LifecycleCommand`, takes one optional argument,
+9. **The init command.** [`InitCommand`](setup/init.py) subclasses `LifecycleCommand`, takes one optional argument,
    `FOLDER` (the current folder when omitted), and the option `--config FILE`. Its method `init` builds `SetupLaunch` in
-   [`module/setup/flow/launch/`](../module/setup/flow/launch/launch.py) with the folder, the file and the version, and
+   [`module/setup/flow/launch/`](../module/setup/init/init.py) with the folder, the file and the version, and
    runs its coroutine `launch()` once with `asyncio.run`, then `_leave()` ends the command with the code the launch
    returns. `SetupLaunch.launch()` runs in this order:
-   - first, [`SetupInterruption`](../module/setup/flow/interruption/interruption.py) resumes a setup that an earlier run left
+   - first, [`SetupInterruption`](../module/setup/init/resume/interruption/interruption.py) resumes a setup that an earlier run left
      in `.hscaffold/setup.json`, before any question. A refused resume (a missing or changed `harness.yaml`) exits `1`,
      a resume the person declines changes nothing and exits `0`, and a resumed setup ends with the done screen;
-   - then, without `--config`, [`InitFlow`](../module/setup/flow/init/flow.py) runs the interactive setup. The
+   - then, without `--config`, [`InitFlow`](../module/setup/init/flow.py) runs the interactive setup. The
      wizard ([`SetupWizard`](../module/setup/wizard/wizard.py)) asks the steps and keeps the answers in memory. The
      summary is built from them by [`WizardConfiguration`](../module/setup/wizard/configuration/configuration.py) and
-     [`SetupPreview`](../module/setup/summary/preview/preview.py), and [`SummaryConfirmation`](../module/setup/summary/confirmation/confirmation.py)
+     [`SetupPreview`](../module/setup/init/summary/preview/preview.py), and [`SummaryConfirmation`](../module/setup/init/summary/confirmation/confirmation.py)
      asks for the confirmation. Each edit runs the chosen step and shows the summary again, until the person answers yes
      or no. On yes, `harness.yaml` is saved and [`SetupGeneration`](../module/setup/generation/generation.py) generates
      the files, one step at a time, then shows the done screen. Nothing is written before the summary is confirmed
      ([BR-F1-01](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md));
-   - or, with `--config`, [`SetupReplay`](../module/setup/flow/replay/replay.py) runs, which asks no question
+   - or, with `--config`, [`SetupReplay`](../module/setup/init/replay/replay.py) runs, which asks no question
      ([BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)),
      with or without a terminal.
 
@@ -273,7 +273,7 @@ flowchart LR
      or an invalid interview answer;
    - `130`: the person pressed Ctrl+C. Before the summary is confirmed nothing was written; during the generation the
      finished steps are kept, and the next run resumes them.
-10. **The interview.** [`InterviewCommand`](interview/interview.py) subclasses `LifecycleCommand` and takes five
+10. **The interview.** [`InterviewCommand`](setup/interview.py) subclasses `LifecycleCommand` and takes five
    options: `--tool`, which names one AI coding tool of `harness.yaml` (every configured one when it is omitted), and
    four modes, `--report`, `--resume`, `--review` and `--topic <id>`. Its method `interview` builds `Interview` in
    [`module/setup/interview/`](../module/setup/interview/interview.py) with the `ScopeRoots` of the project, the
@@ -296,7 +296,7 @@ flowchart LR
    - `new TITLE`, with `--statement`, `--why`, `--check` and `--non-interactive`, calls `RuleCreation` of
      [`module/rule/index/`](../module/rule/index/creation.py) (UC-F7-01);
    - `enforce ID`, with `--kind`, `--path`, `--what` and `--remove`, calls `RuleEnforcement` of
-     [`module/rule/registry/`](../module/rule/registry/enforcement.py) (UC-F7-02);
+     [`module/rule/registry/`](../module/rule/enforcer/registry/registry.py) (UC-F7-02);
    - `check`, with `--only ID`, calls `RuleCheckFlow` of [`module/rule/check/`](../module/rule/check/flow.py),
      which prints the report of [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md).
      `RuleCheckFlow.check` is a coroutine, as it proves each rule on its examples through the async enforcer runs, so the
@@ -311,10 +311,10 @@ flowchart LR
 12. **The toolset.** `UpgradeCommand` and `DoctorCommand` take a `Toolset` in their constructor, so that a test can pass
    its own, and the module builds the default one when none is given. `HscaffoldCommand` takes the version reader, a
    probe and a logger, and `UninstallCommand` takes no toolset.
-14. **The credentials group.** [`CredentialsCommand`](credential/credentials.py) holds no logic. Its `register` method
+14. **The credentials group.** [`CredentialsCommand`](credential/credential.py) holds no logic. Its `register` method
    builds a Typer group named `credentials`, with three sub-commands, and adds it to the application that
    `HscaffoldCommand.application()` builds. Each sub-command calls one method of `CredentialStore`, in
-   [`credential/`](../credential/store.py), which reads the environment first and then the keyring, and never logs a
+   [`credential/`](../core/credential/store.py), which reads the environment first and then the keyring, and never logs a
    token ([REQ-T08-01](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md),
    [REQ-T08-02](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
    - `set NAME` asks for the token with a hidden Typer prompt, so that it is never an option or an argument and is never
@@ -365,35 +365,34 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/command
 
 ```text
 src/hscaffold/command/
-├── README.md                   # This page
-├── __init__.py                 # Makes the folder a package
-├── hscaffold.py                # HscaffoldCommand: the Typer application, its root callback, its sub-commands and the console-script entry
-├── lifecycle.py                # LifecycleCommand: the base of the three sub-commands, their roots, exit and registration
-├── upgrade.py                  # UpgradeCommand: the upgrade sub-command, with --scope, --dry-run and --yes
-├── uninstall.py                # UninstallCommand: the uninstall sub-command, with --scope, --dry-run, --yes and --purge-overrides
-├── doctor.py                   # DoctorCommand: the doctor sub-command, with --scope and --drift-only
-├── init/                       # The init sub-command, in its own folder
-│   ├── __init__.py             # Makes the folder a package
-│   └── init.py                 # InitCommand: the init sub-command, with the optional FOLDER argument
-├── interview/                  # The interview sub-command, in its own folder
-│   ├── __init__.py             # Makes the folder a package
-│   └── interview.py            # InterviewCommand: the interview sub-command, with --tool, --report, --resume, --review and --topic
-├── spec/                       # The spec group, in its own folder
-│   ├── __init__.py             # Makes the folder a package
-│   ├── spec.py                 # SpecCommand: the spec group, which registers its sub-commands on the application
-│   ├── check.py                # SpecCheckCommand: the spec check sub-command, with --folder, calling SpecCheck
-│   ├── init.py                 # SpecInitCommand: the spec init sub-command, with --folder and --yes
-│   └── new.py                  # SpecNewCommand: the spec new sub-command, with <kind>, --owner, --title, --batch and --folder
-├── credential/                 # The credentials group, in its own folder, as commands/ holds five files
-│   ├── __init__.py             # Makes the folder a package
-│   └── credentials.py          # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
-├── hook/                       # The hook sub-command, in its own folder
-│   ├── __init__.py             # Makes the folder a package
-│   └── hook.py                 # HookCommand: the hook sub-command, with NAME, --list, --tool and --mode, calling HookFlow
-├── ticket/                     # The ticket group, in its own folder
-│   ├── __init__.py             # Makes the folder a package
-│   └── ticket.py               # TicketCommand: the ticket group, with open, plan and run, calling the ticket modules
-└── .graphify/                  # The code graph of this folder, drawn by readmes.py
+├── .graphify/         # The code graph of this folder, drawn by readmes.py
+├── README.md          # This page
+├── __init__.py        # Makes the folder a package
+├── hscaffold.py       # HscaffoldCommand: the Typer application, its root callback, its sub-commands and the console-script entry
+├── credential/        # The credentials group
+│   ├── __init__.py    # Makes the folder a package
+│   └── credential.py  # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
+├── lifecycle/         # The upgrade, doctor and uninstall sub-commands, and their base
+│   ├── doctor.py      # DoctorCommand: the doctor sub-command, with --scope and --drift-only
+│   ├── lifecycle.py   # LifecycleCommand: the base of the three sub-commands, their roots, exit and registration
+│   ├── uninstall.py   # UninstallCommand: the uninstall sub-command, with --scope, --dry-run, --yes and --purge-overrides
+│   └── upgrade.py     # UpgradeCommand: the upgrade sub-command, with --scope, --dry-run and --yes
+├── rule/              # The hook sub-command
+│   ├── __init__.py    # Makes the folder a package
+│   └── hook.py        # HookCommand: the hook sub-command, with NAME, --list, --tool and --mode, calling HookFlow
+├── setup/             # The init and interview sub-commands
+│   ├── __init__.py    # Makes the folder a package
+│   ├── init.py        # InitCommand: the init sub-command, with the optional FOLDER argument
+│   └── interview.py   # InterviewCommand: the interview sub-command, with --tool, --report, --resume, --review and --topic
+├── spec/              # The spec group
+│   ├── __init__.py    # Makes the folder a package
+│   ├── check.py       # SpecCheckCommand: the spec check sub-command, with --folder, calling SpecCheck
+│   ├── init.py        # SpecInitCommand: the spec init sub-command, with --folder and --yes
+│   ├── new.py         # SpecNewCommand: the spec new sub-command, with <kind>, --owner, --title, --batch and --folder
+│   └── spec.py        # SpecCommand: the spec group, which registers its sub-commands on the application
+└── ticket/            # The ticket group
+    ├── __init__.py    # Makes the folder a package
+    └── ticket.py      # TicketCommand: the ticket group, with open, plan and run, calling the ticket modules
 ```
 
 ## 🚀 Usage

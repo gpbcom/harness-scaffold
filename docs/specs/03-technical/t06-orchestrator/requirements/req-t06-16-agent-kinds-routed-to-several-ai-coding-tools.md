@@ -36,7 +36,7 @@ Should.
 
 ## Tests
 
-`tests/orchestrator/routing/` runs the `default` pack routed across two stand-in adapters and with no routing, on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.20).
+`tests/engine/orchestrator/routing/` runs the `default` pack routed across two stand-in adapters and with no routing, on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.20).
 
 ## Open questions
 

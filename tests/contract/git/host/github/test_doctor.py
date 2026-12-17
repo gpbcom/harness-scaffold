@@ -10,19 +10,19 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapter.git.host import GitHostAdapter
-from hscaffold.adapter.git.host_resolver import HostResolver
-from hscaffold.model.lifecycle.doctor.check.check import DoctorCheck
-from hscaffold.model.lifecycle.doctor.check.enums import CheckSection, CheckStatus
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.extension.adapter.git.host import GitHostAdapter
+from hscaffold.extension.adapter.lookup.lookup import HostResolver
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.module.lifecycle.doctor.check.check import DoctorCheck
+from hscaffold.model.module.lifecycle.doctor.check.enums import CheckSection, CheckStatus
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.doctor.doctor import Doctor
-from hscaffold.registry.registry import Registry
-from hscaffold.terminal.console.console import TerminalConsole
 from tests.contract.git.host.github.replay.server import GitHubReplay
-from tests.lifecycle.doctor.helpers import HARNESS_YAML, VERSION
-from tests.lifecycle.echo import EchoAdapter
-from tests.lifecycle.fixed_toolset import FixedToolset
-from tests.lifecycle.tty import TtyProbe
+from tests.module.lifecycle.doctor.helpers import HARNESS_YAML, VERSION
+from tests.module.lifecycle.echo import EchoAdapter
+from tests.module.lifecycle.fixed_toolset import FixedToolset
+from tests.module.lifecycle.tty import TtyProbe
 
 USER: Dict[str, JsonValue] = {"login": "octocat", "id": 1, "type": "User", "name": "monalisa octocat"}
 

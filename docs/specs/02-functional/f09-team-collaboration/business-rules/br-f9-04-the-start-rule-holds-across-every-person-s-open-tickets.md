@@ -18,7 +18,7 @@ The start rule of a ticket reads the open tickets and pull requests of every per
 |---|---|
 | Ana has `T6.10` Running on `src/hscaffold/module/ticket/`, Ben starts `T6.11` on the same folder | Refused, and the line names Ana and her ticket |
 | Ben starts a ticket on another folder | Allowed |
-| Ana's pull request is open and changes `src/hscaffold/adapter/pm/project_tool.py`, and Ben's plan lists it | Held by the file lock, naming Ana's pull request |
+| Ana's pull request is open and changes `src/hscaffold/extension/adapter/pm/tool.py`, and Ben's plan lists it | Held by the file lock, naming Ana's pull request |
 | Ana's pull request is open and changes only `pyproject.toml` among the files of Ben's plan | Allowed: the file is mergeable, and the second to merge keeps the lines of both |
 | Ana's ticket is In review on the board | Still counts as open until its pull request is merged |
 | The Git host or the board cannot be reached | The start is refused with the reason, never allowed by guess (Proposed) |

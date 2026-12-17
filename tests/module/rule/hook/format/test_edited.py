@@ -6,9 +6,9 @@ from typing import List
 
 import pytest
 
-from hscaffold.model.config.rule.hook.config import RuleHooksConfig
-from hscaffold.model.rule.hook.enums import HookName, HookVerdict
-from hscaffold.module.rule.hook.format.edited import FormatEditedHook
+from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
+from hscaffold.model.module.rule.hook.enums import HookName, HookVerdict
+from hscaffold.module.rule.hook.format.format import FormatEditedHook
 from tests.module.rule.hook.format.helpers import (
     FAIL,
     REWRITE,

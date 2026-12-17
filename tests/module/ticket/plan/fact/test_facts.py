@@ -5,10 +5,10 @@ from pathlib import Path
 from typing import List
 
 # First-party imports
-from hscaffold.model.plan.task.task import PlanTask
-from hscaffold.model.ticket.row.row import RoadmapTicketRow
-from hscaffold.module.ticket.plan.fact.facts import PlannerFacts
-from hscaffold.module.ticket.plan.file import TicketPlanFile
+from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
+from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.module.ticket.plan.document.document import TicketPlanFile
+from hscaffold.module.ticket.plan.fact.fact import PlannerFacts
 
 
 class TestPlannerFacts:

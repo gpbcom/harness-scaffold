@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from hscaffold.model.rule.enforcer.command.command import EnforcerCommand
-from hscaffold.model.rule.enforcer.command.enums import OutputFormat
-from hscaffold.model.rule.enforcer.enforcer import Enforcer
-from hscaffold.model.rule.enforcer.pattern.enums import PatternPresence, PatternTarget
-from hscaffold.model.rule.enforcer.pattern.pattern import EnforcerPattern
-from hscaffold.model.rule.enums import EnforcerKind
-from hscaffold.module.rule.enforcer.judge import EnforcerJudge
+from hscaffold.model.module.rule.enforcer.command.command import EnforcerCommand
+from hscaffold.model.module.rule.enforcer.command.enums import OutputFormat
+from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
+from hscaffold.model.module.rule.enforcer.pattern.enums import PatternPresence, PatternTarget
+from hscaffold.model.module.rule.enforcer.pattern.pattern import EnforcerPattern
+from hscaffold.model.module.rule.enums import EnforcerKind
+from hscaffold.module.rule.enforcer.enforcer import EnforcerJudge
 from hscaffold.module.rule.exception import SERuleEnforcerRunError
 
 TOOL = """\

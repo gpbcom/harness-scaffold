@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 # First-party imports
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.config.rule.config import RulesConfig
-from hscaffold.module.rule.index.file import RuleIndexFile
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.rule.config import RulesConfig
+from hscaffold.module.rule.index.index import RuleIndexFile
 from hscaffold.module.setup.generation.pack.set import PackSet
 
 

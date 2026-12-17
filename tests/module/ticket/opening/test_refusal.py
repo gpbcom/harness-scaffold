@@ -12,8 +12,8 @@ from hscaffold.module.ticket.exception import (
     SETicketUnspecified,
 )
 from hscaffold.module.ticket.opening.opening import TicketOpening
+from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
 from tests.module.ticket.opening.helpers import SampleProject
-from tests.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
 
 
 class TestRefusal:

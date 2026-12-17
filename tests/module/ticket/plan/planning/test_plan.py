@@ -3,11 +3,12 @@ from __future__ import annotations
 from asyncio import run
 from pathlib import Path
 
-from hscaffold.exception.enums import ExitCode
-from hscaffold.module.ticket.opening.progress.file import TicketProgressFile
-from hscaffold.module.ticket.plan.file import TicketPlanFile
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.engine.orchestrator.run.graph.graph import TaskGraph
+from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.plan.planning import TicketPlanning
-from hscaffold.orchestrator.graph.graph import TaskGraph
+from hscaffold.module.ticket.progress.progress import TicketProgressFile
+from tests.engine.orchestrator.run.graph.helpers import AGENT_ROLES
 from tests.module.ticket.plan.planning.helpers import (
     TICKET,
     a_task,
@@ -19,7 +20,6 @@ from tests.module.ticket.plan.planning.helpers import (
     prompts,
     valid_tasks,
 )
-from tests.orchestrator.graph.helpers import AGENT_ROLES
 
 
 class TestTicketPlanning:

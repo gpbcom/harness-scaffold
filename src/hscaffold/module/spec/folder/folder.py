@@ -6,32 +6,32 @@ from pathlib import Path
 from typing import ClassVar, Dict, Iterable, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.managed.generation.generation import Generation
-from hscaffold.managed.override.folder import OverrideFolder
-from hscaffold.managed.template.template import TemplateRenderer
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.lifecycle.change.change import FileChange
-from hscaffold.model.lifecycle.change.enums import ChangeKind
-from hscaffold.model.lifecycle.preview.preview import ChangePreview
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.managed.enums import ManagedFileKind
-from hscaffold.model.managed.file.file import ManagedFile
-from hscaffold.model.managed.manifest.manifest import Manifest
-from hscaffold.model.managed.override.report import OverrideReport
-from hscaffold.model.spec.template.enums import SpecTemplateKind
-from hscaffold.module.lifecycle.backup.folder import BackupFolder
-from hscaffold.module.lifecycle.preview.screen import PreviewScreen
-from hscaffold.module.lifecycle.upgrade.diff import UpgradeDiff
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.core.terminal.prompt.confirm import ConfirmPrompt
+from hscaffold.core.terminal.prompt.enums import ConfirmAnswer
+from hscaffold.engine.managed.file.template.template import TemplateRenderer
+from hscaffold.engine.managed.generation.generation import Generation
+from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import ManagedFileKind
+from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.engine.managed.manifest.manifest import Manifest
+from hscaffold.model.engine.managed.override.report import OverrideReport
+from hscaffold.model.module.lifecycle.change.change import FileChange
+from hscaffold.model.module.lifecycle.change.enums import ChangeKind
+from hscaffold.model.module.lifecycle.preview.preview import ChangePreview
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.spec.template.enums import SpecTemplateKind
+from hscaffold.module.lifecycle.backup.backup import BackupFolder
+from hscaffold.module.lifecycle.upgrade.diff.diff import UpgradeDiff
+from hscaffold.module.lifecycle.upgrade.preview.preview import PreviewScreen
 from hscaffold.module.spec.exception import SESpecFolderForeignFile
 from hscaffold.module.spec.flow import SpecFlow
-from hscaffold.module.spec.template.section.check import TemplateSectionCheck
-from hscaffold.module.spec.template.set import SpecTemplateSet
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.prompt.confirm import ConfirmPrompt
-from hscaffold.terminal.prompt.enums import ConfirmAnswer
-from hscaffold.terminal.theme.enums import LineKind
+from hscaffold.module.spec.page.template.section.check import TemplateSectionCheck
+from hscaffold.module.spec.page.template.set import SpecTemplateSet
 
 
 class SpecFolder(SpecFlow):

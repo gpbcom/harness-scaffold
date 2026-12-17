@@ -6,22 +6,22 @@ from logging import Logger
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Union
 
 # First-party imports
-from hscaffold.adapter.git.host import GitHostAdapter
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.git.access.access import GitAccess
-from hscaffold.model.git.account.account import GitAccount
-from hscaffold.model.git.approval.approval import Approval
-from hscaffold.model.git.branch.branch import GitBranch
-from hscaffold.model.git.degradation.degradation import Degradation
-from hscaffold.model.git.enums import CheckState, GitCaller, GitHostCapability, PullRequestState
-from hscaffold.model.git.exception import SEGitHostNotFoundError, SEGitHostRefusedError
-from hscaffold.model.git.issue.issue import GitIssue
-from hscaffold.model.git.pipeline.file.file import PipelineFile
-from hscaffold.model.git.protection.protection import BranchProtection
-from hscaffold.model.git.pull.request.request import PullRequest
-from hscaffold.model.git.run.check.run import CheckRun
-from hscaffold.model.git.run.workflow.run import WorkflowRun
+from hscaffold.extension.adapter.git.host import GitHostAdapter
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.git.access.access import GitAccess
+from hscaffold.model.extension.adapter.git.account.account import GitAccount
+from hscaffold.model.extension.adapter.git.approval.approval import Approval
+from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
+from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.git.enums import CheckState, GitCaller, GitHostCapability, PullRequestState
+from hscaffold.model.extension.adapter.git.exception import SEGitHostNotFoundError, SEGitHostRefusedError
+from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
+from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
+from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
+from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
+from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
 
 class FakeGitHost(GitHostAdapter):

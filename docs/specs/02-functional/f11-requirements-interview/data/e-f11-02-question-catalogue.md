@@ -65,7 +65,7 @@ coverage test fails first ([BR-F11-02](../../../02-functional/f11-requirements-i
   YAML file for the functional part and one for the technical part (Proposed). It is the same for both scopes
   ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)): it ships with the tool, never in the project
   or the user's configuration.
-- **A pack's fragment:** `interview.yaml` in the pack's folder, `src/hscaffold/pack/<pack>/` for a first-party pack, or
+- **A pack's fragment:** `interview.yaml` in the pack's folder, `src/hscaffold/extension/pack/<pack>/` for a first-party pack, or
   in a third-party pack's own package (Proposed).
 - **In the project:** nothing but the record, which names the catalogue version, and `specs.interview.topics` in
   `harness.yaml` (Proposed key), the topics or parts a run asks, by default every topic whose condition holds.

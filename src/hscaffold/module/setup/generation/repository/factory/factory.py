@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Optional
 
 # First-party imports
+from hscaffold.core.runnable.factory.factory import RunnableFactory
 from hscaffold.module.setup.generation.repository.init import RepositoryInit
-from hscaffold.runnable.factory.factory import RunnableFactory
 
 
 class RepositoryInitFactory(RunnableFactory[RepositoryInit]):

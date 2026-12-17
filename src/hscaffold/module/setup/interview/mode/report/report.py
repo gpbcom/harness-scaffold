@@ -10,14 +10,14 @@ import yaml
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.interview.answer.enums import AnswerState
-from hscaffold.model.interview.record.enums import RecordStatus
-from hscaffold.model.interview.record.record import InterviewRecord
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.setup.interview.answer.enums import AnswerState
+from hscaffold.model.module.setup.interview.record.enums import RecordStatus
+from hscaffold.model.module.setup.interview.record.record import InterviewRecord
 from hscaffold.module.setup.interview.mode.report.screen.screen import InterviewReportScreen
-from hscaffold.module.setup.interview.record.file import InterviewRecordFile
-from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.module.setup.interview.record.record import InterviewRecordFile
 
 
 class InterviewReport:

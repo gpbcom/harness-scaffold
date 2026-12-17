@@ -28,28 +28,50 @@ class TestCheckTouchedLayout:
         return run_hook(worker, "--dry-run").stdout.splitlines()
 
     def test_an_engine_change_lists_ruff_mypy_and_the_mirrored_tests_and_the_conventions(self, tmp_path: Path) -> None:
-        source = "src/hscaffold/config/loader.py"
+        source = "src/hscaffold/core/config/loader.py"
         before = self.dry_run(tmp_path / "a", [source], [])
         assert any(line.endswith(f"uv run ruff check {source}") for line in before)
         assert any(line.endswith(f"uv run ruff format --check {source}") for line in before)
         assert any(line.endswith(ENGINE_MYPY) for line in before)
         assert not any("pytest" in line for line in before)
-        after = self.dry_run(tmp_path / "b", [source], ["tests/config", "tests/convention", "tests/layout"])
+        after = self.dry_run(tmp_path / "b", [source], ["tests/core/config", "tests/convention", "tests/layout"])
         runs = [line for line in after if line.startswith("pytest ")]
-        assert any(line.endswith(PYTEST.format(folder="tests/config")) for line in runs)
+        assert any(line.endswith(PYTEST.format(folder="tests/core/config")) for line in runs)
         assert any(line.endswith(PYTEST.format(folder="tests/convention")) for line in runs)
         assert not any("tests/layout" in line for line in runs)
         assert not any(line.endswith(PYTEST.format(folder="tests")) for line in runs)
 
+    @pytest.mark.parametrize(
+        ("source", "folder"),
+        [
+            ("src/hscaffold/command/spec/new.py", "tests/command"),
+            ("src/hscaffold/model/core/config/git.py", "tests/model"),
+            ("src/hscaffold/core/git/process/process.py", "tests/core/git"),
+            ("src/hscaffold/engine/managed/drift/drift.py", "tests/engine/managed"),
+            ("src/hscaffold/extension/registry/registry.py", "tests/extension/registry"),
+            ("src/hscaffold/module/spec/flow.py", "tests/module/spec"),
+        ],
+    )
+    def test_a_folder_of_a_layer_runs_its_own_tests_and_not_those_of_the_layer(
+        self, tmp_path: Path, source: str, folder: str
+    ) -> None:
+        lines = self.dry_run(tmp_path, [source], [folder])
+        runs = [line for line in lines if line.startswith("pytest ")]
+        assert len(runs) == 1
+        assert runs[0].endswith(PYTEST.format(folder=folder))
+
     def test_an_engine_change_without_a_mirrored_test_folder_runs_only_the_conventions(self, tmp_path: Path) -> None:
-        lines = self.dry_run(tmp_path, ["src/hscaffold/config/loader.py"], ["tests/convention"])
+        lines = self.dry_run(tmp_path, ["src/hscaffold/core/config/loader.py"], ["tests/convention"])
         runs = [line for line in lines if line.startswith("pytest ")]
         assert len(runs) == 1
         assert runs[0].endswith(PYTEST.format(folder="tests/convention"))
 
     @pytest.mark.parametrize(
         ("test_file", "folder"),
-        [("tests/config/test_loader.py", "tests/config"), ("tests/convention/test_layers.py", "tests/convention")],
+        [
+            ("tests/core/config/test_loader.py", "tests/core/config"),
+            ("tests/convention/test_layers.py", "tests/convention"),
+        ],
     )
     def test_a_change_only_under_tests_lists_ruff_and_the_collection_but_no_test_run(
         self, tmp_path: Path, test_file: str, folder: str

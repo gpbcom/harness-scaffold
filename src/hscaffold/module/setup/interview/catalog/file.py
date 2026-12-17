@@ -3,120 +3,152 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Sequence
+from typing import Generic, Optional, Type, TypeVar
 
 # Third-party imports
-from pydantic import JsonValue
+import yaml
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
-from hscaffold.model.interview.catalog.catalog import Catalog
-from hscaffold.module.setup.exception import SEInterviewFileInvalid, SEInterviewVersionMismatch
-from hscaffold.module.setup.interview.catalog.fragment.file import FragmentFile
-from hscaffold.module.setup.interview.file import InterviewFile
+from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.module.setup.interview.model import InterviewModel
+from hscaffold.module.setup.exception import (
+    SEInterviewFileInvalid,
+    SEInterviewFileMissing,
+    SEInterviewFileUnparsable,
+    SEInterviewFileUnreadable,
+)
+
+InterviewModelT = TypeVar("InterviewModelT", bound=InterviewModel)
 
 
-class CatalogFile(InterviewFile[Catalog]):
-    """The question catalogue shipped with the tool, with the fragments of the chosen packs.
+class InterviewFile(Generic[InterviewModelT]):
+    """Reads one YAML data file of the interview into its model.
 
     Attributes:
-        FUNCTIONAL_FILE (ClassVar[str]): The file of the functional part.
-        TECHNICAL_FILE (ClassVar[str]): The file of the technical part.
-        folder (Path): The folder of the two parts.
-        packs_folder (Path): The folder that holds one folder per pack.
-        fragments (FragmentFile): The reader that adds a pack's fragment.
+        model (Type[InterviewModelT]): The model the data of the file is validated against.
         logger (Logger): The logger of the file.
 
     Notes:
-        - **No value of the files is logged**, only paths and IDs.
+        - **No value of the file and no YAML text is ever logged**, only paths and type names.
     """
 
-    FUNCTIONAL_FILE: ClassVar[str] = "functional.yaml"
-    TECHNICAL_FILE: ClassVar[str] = "technical.yaml"
-
-    def __init__(
-        self,
-        folder: Optional[Path] = None,
-        packs_folder: Optional[Path] = None,
-        fragments: Optional[FragmentFile] = None,
-        logger: Optional[Logger] = None,
-    ) -> None:
-        """Create the reader of the catalogue.
+    def __init__(self, model: Type[InterviewModelT], logger: Optional[Logger] = None) -> None:
+        """Create the reader of one kind of interview file.
 
         Args:
-            folder (Optional[Path]): The folder of the two parts, the one of this file by default.
-            packs_folder (Optional[Path]): The folder of the packs, ``hscaffold/pack`` by default.
-            fragments (Optional[FragmentFile]): The reader of fragments, a new one by default.
+            model (Type[InterviewModelT]): The model the data of the file is validated against.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
-        super().__init__(Catalog)
+        self.model = model
         self.logger = logger if logger else getLogger(__name__)
-        self.folder = folder if folder else Path(__file__).resolve().parent
-        self.packs_folder = packs_folder if packs_folder else Path(__file__).resolve().parents[4] / "pack"
-        self.fragments = fragments if fragments else FragmentFile()
 
     ############################
     # Internal Helpers Methods #
     ############################
 
-    def _part(self, path: Path) -> Dict[str, JsonValue]:
-        """Read one part of the catalogue.
+    def _read(self, path: Path) -> str:
+        """Read the text of the file as UTF-8.
 
         Args:
-            path (Path): The file of the part.
+            path (Path): The file to read.
 
         Returns:
-            Dict[str, JsonValue]: The mapping with a version and a list of topics.
+            str: The text of the file.
 
         Raises:
-            SEInterviewFileInvalid: If the file is not a mapping of a version and a list of topics.
+            SEInterviewFileMissing: If the path does not exist.
+            SEInterviewFileUnreadable: If the path is a folder, cannot be read or is not UTF-8.
         """
-        data = self._parse(path, self._read(path))
-        if isinstance(data, dict) and "version" in data and isinstance(data.get("topics"), list):
-            return data
-        self.logger.error("The file %s is not a mapping of a version and topics.", path)
-        raise SEInterviewFileInvalid(
-            f"{path} is not a mapping of a version and a list of topics.",
-            "Write the file as a mapping with the keys version and topics.",
-        )
+        self.logger.debug("Reading %s.", path)
+        if not path.exists():
+            self.logger.error("The file %s does not exist.", path)
+            raise SEInterviewFileMissing(
+                f"The file {path} does not exist.",
+                "Create it, or restore it from the pack.",
+            )
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            self.logger.error("Cannot read %s: %s.", path, type(error).__name__)
+            raise SEInterviewFileUnreadable(
+                f"Cannot read {path}.",
+                "Check that it is a file in UTF-8 that you may read.",
+            ) from error
+
+    def _parse(self, path: Path, text: str) -> JsonValue:
+        """Parse YAML text.
+
+        Args:
+            path (Path): The file the text comes from, named in the refusal.
+            text (str): The YAML text.
+
+        Returns:
+            JsonValue: The parsed data.
+
+        Raises:
+            SEInterviewFileUnparsable: If the text is not valid YAML.
+        """
+        self.logger.debug("Parsing %s.", path)
+        try:
+            data: JsonValue = yaml.safe_load(text)
+        except yaml.YAMLError as error:
+            self.logger.error("Cannot parse %s: %s.", path, type(error).__name__)
+            mark = getattr(error, "problem_mark", None)
+            where = f" at line {mark.line + 1}" if mark is not None else ""
+            raise SEInterviewFileUnparsable(
+                f"Cannot parse {path}{where}.",
+                "Fix the YAML syntax of the file.",
+            ) from error
+        return data
+
+    def _validate(self, path: Path, data: JsonValue) -> InterviewModelT:
+        """Validate parsed data against the model.
+
+        Args:
+            path (Path): The file the data comes from, named in the refusal.
+            data (JsonValue): The parsed content of the file.
+
+        Returns:
+            InterviewModelT: The validated model.
+
+        Raises:
+            SEInterviewFileInvalid: If the data does not validate, its cause naming the path and the reason.
+        """
+        self.logger.debug("Validating %s.", path)
+        try:
+            return self.model.model_validate(data)
+        except SEInvalidModelException as error:
+            self.logger.error("Refused %s: %s.", path, type(error).__name__)
+            raise SEInterviewFileInvalid(f"{path}: {error.cause}", error.action) from error
+        except ValidationError as error:
+            first = error.errors()[0]
+            location = ".".join(str(part) for part in first["loc"]) or "the file"
+            self.logger.error("Invalid %s in %s.", location, path)
+            raise SEInterviewFileInvalid(
+                f"Invalid {location} in {path}.",
+                "Check the file against the schema of its model.",
+            ) from error
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def load(self, packs: Sequence[str] = ()) -> Catalog:
-        """Load the catalogue and add the fragments of the chosen packs.
+    def read(self, path: Path) -> InterviewModelT:
+        """Read, parse and validate one interview file.
 
         Args:
-            packs (Sequence[str]): The IDs of the chosen packs, in the order their fragments are added.
+            path (Path): The file to read.
 
         Returns:
-            The catalogue, functional topics first.
+            InterviewModelT: The validated model.
 
         Raises:
-            SEInterviewFileMissing: If a part does not exist.
-            SEInterviewFileUnreadable: If a part cannot be read.
-            SEInterviewFileUnparsable: If a part is not valid YAML.
-            SEInterviewFileInvalid: If a part has the wrong shape, or the catalogue does not validate.
-            SEInterviewVersionMismatch: If the two parts have different versions.
-            SEInterviewFragmentRefused: If a pack's fragment is refused.
+            SEInterviewFileMissing: If the path does not exist.
+            SEInterviewFileUnreadable: If the path is a folder, cannot be read or is not UTF-8.
+            SEInterviewFileUnparsable: If the text is not valid YAML.
+            SEInterviewFileInvalid: If the data does not validate.
         """
-        functional_path = self.folder / self.FUNCTIONAL_FILE
-        technical_path = self.folder / self.TECHNICAL_FILE
-        functional = self._part(functional_path)
-        technical = self._part(technical_path)
-        if functional["version"] != technical["version"]:
-            self.logger.error("The files %s and %s have different versions.", functional_path, technical_path)
-            raise SEInterviewVersionMismatch(
-                f"The files {functional_path} and {technical_path} have different versions.",
-                "Give both parts of the catalogue the same version.",
-            )
-        topics: List[JsonValue] = []
-        for part in (functional, technical):
-            items = part["topics"]
-            if isinstance(items, list):
-                topics.extend(items)
-        catalog = self._validate(self.folder, {"version": functional["version"], "topics": topics})
-        for pack in packs:
-            catalog = self.fragments.add(catalog, pack, self.packs_folder / pack)
-        self.logger.info("Loaded the catalogue of %s with %d packs.", self.folder, len(packs))
-        return catalog
+        model = self._validate(path, self._parse(path, self._read(path)))
+        self.logger.info("Read %s.", path)
+        return model

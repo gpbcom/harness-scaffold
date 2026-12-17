@@ -7,12 +7,12 @@ from re import compile as compile_pattern
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.config.exception import SEHarnessFileError
-from hscaffold.config.harness_config_file import HarnessConfigFile
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.config.harness.config.exception import SEInvalidHarnessConfigException
+from hscaffold.core.config.exception import SEHarnessFileError
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
 from hscaffold.module.ticket.exception import SETicketConfigRefused, SETicketIdInvalid, SETicketModuleOff
-from hscaffold.terminal.console.console import TerminalConsole
 
 
 class TicketFlow:

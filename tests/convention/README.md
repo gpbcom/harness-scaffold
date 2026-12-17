@@ -111,19 +111,19 @@ python3 .claude/scripts/docs/readmes.py graph --folder tests/convention
 
 ```text
 tests/convention/
-├── README.md                    # This page
-├── base/                        # The shared scanner base and the fixture loader
-├── catalog/                     # The list of rules, with their scanners and fixtures
-├── fixtures/                    # One broken fixture per rule, and clean/, which passes them all
-├── scanner/                     # One scanner per rule, in a folder per topic
-│   ├── shape/                   # File shape: classes, folders, entities, module level
-│   ├── name/                    # Names: kebab-case, units
-│   └── ...                      # annotations, banners, docstrings, imports, logs, layout...
-├── helpers.py                   # The constants the rules share
-├── test_agent_md.py             # AGENT.md keeps its table of rules
-├── test_broken_fixtures.py      # Every broken fixture is refused, once, by its rule
-├── test_new_package.py          # A new package is covered without change
-└── test_repository_conventions.py # The repository itself passes every rule
+├── README.md                       # This page
+├── helpers.py                      # The constants the rules share
+├── test_agent_md.py                # AGENT.md keeps its table of rules
+├── test_broken_fixtures.py         # Every broken fixture is refused, once, by its rule
+├── test_new_package.py             # A new package is covered without change
+├── test_repository_conventions.py  # The repository itself passes every rule
+├── base/                           # The shared scanner base and the fixture loader
+├── catalog/                        # The list of rules, with their scanners and fixtures
+├── fixtures/                       # One broken fixture per rule, and clean/, which passes them all
+└── scanner/                        # One scanner per rule, in a folder per topic
+    ├── ...                         # annotations, banners, docstrings, imports, logs, layout...
+    ├── name/                       # Names: kebab-case, units
+    └── shape/                      # File shape: classes, folders, entities, module level
 ```
 
 ## ✅ Testing

@@ -4,8 +4,8 @@ from typing import Type
 
 import pytest
 
-from hscaffold.exception import SEError
-from hscaffold.exception.enums import ExitCode
+from hscaffold.core.exception import SEError
+from hscaffold.core.exception.enums import ExitCode
 from hscaffold.module.ticket.exception import (
     SETicketAgentAnswerInvalid,
     SETicketCheckFailed,

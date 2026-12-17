@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 # First-party imports
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.spec.page.creation import SpecPageCreation
 
 

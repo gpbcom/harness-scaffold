@@ -8,7 +8,7 @@ from typing import Annotated, Callable, ClassVar, Optional
 import typer
 
 # First-party imports
-from hscaffold.command.lifecycle import LifecycleCommand
+from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.module.spec.page.creation import SpecPageCreation
 
 

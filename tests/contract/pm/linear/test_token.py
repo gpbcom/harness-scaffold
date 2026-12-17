@@ -5,21 +5,21 @@ from typing import List
 
 import pytest
 
-from hscaffold.adapter.pm.linear.graphql.client import LinearGraphqlClient
-from hscaffold.adapter.pm.linear.linear import LinearAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, TicketState
-from hscaffold.model.pm.exception import (
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.linear.client.client import LinearGraphqlClient
+from hscaffold.extension.adapter.pm.linear.linear import LinearAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolRateLimitedError,
     SEProjectToolRefusedError,
     SEProjectToolUnauthorizedError,
     SEProjectToolUnreachableError,
 )
-from hscaffold.model.pm.tool.account.account import ToolAccount
+from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 from tests.contract.pm.linear.fake.server import LinearStandIn
-from tests.credential.keyring.stand_in_keyring import StandInKeyring
+from tests.core.credential.keyring.stand_in_keyring import StandInKeyring
 
 
 class TestLinearToken:

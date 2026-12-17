@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
-from hscaffold.model.ticket.draft.draft import TicketDraft
-from hscaffold.model.ticket.row.row import RoadmapTicketRow
-from hscaffold.module.ticket.opening.placeholder.file import PlaceholderFile
+from hscaffold.engine.managed.file.template.placeholder.placeholder import PlaceholderFile
+from hscaffold.model.module.ticket.draft.draft import TicketDraft
+from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
 
 
 class TicketTemplate:

@@ -5,11 +5,11 @@ from logging import Logger, getLogger
 from typing import List, Optional, Tuple
 
 # First-party imports
-from hscaffold.model.lifecycle.doctor.check.enums import CheckStatus
-from hscaffold.model.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
+from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.model.module.lifecycle.doctor.check.enums import CheckStatus
+from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.doctor.doctor import Doctor
-from hscaffold.module.lifecycle.toolset.toolset import Toolset
 from hscaffold.module.setup.check.verification.exception import SESetupVerificationProblems
 
 

@@ -219,7 +219,7 @@ flowchart TD
 ```
 
 1. **Write the file.** [`write_harness`](replay/conftest.py) writes a valid `harness.yaml` with
-   [`HarnessConfigFile`](../../src/hscaffold/config/harness_config_file.py), or the raw data a test gives it, such as an
+   [`HarnessConfigFile`](../../src/hscaffold/core/config/file.py), or the raw data a test gives it, such as an
    invalid value or a token.
 2. **Run the script.** [`run`](replay/conftest.py) calls the console script found beside the interpreter, and returns
    its exit code, its standard output and its standard error.
@@ -262,8 +262,8 @@ flowchart TD
    nothing.
 4. **Revisit.** [`InterviewRevisit`](../../src/hscaffold/module/setup/interview/mode/revisit/revisit.py) saves a new answer
    for a confirmed topic, keeps the old one in its history, and sends the record back to review.
-5. **Carry the keys.** [`InterviewKeyCarrier`](../../src/hscaffold/module/setup/interview/answer/key/carrier.py)
-   writes the answers that set `harness.yaml`, and [`InterviewAnswers`](../../src/hscaffold/module/setup/interview/answer/answers.py)
+5. **Carry the keys.** [`InterviewKeyCarrier`](../../src/hscaffold/module/setup/interview/answer/config/carrier.py)
+   writes the answers that set `harness.yaml`, and [`InterviewAnswers`](../../src/hscaffold/module/setup/interview/answer/config/config.py)
    records where they came from, so that [`SetupWizard`](../../src/hscaffold/module/setup/wizard/wizard.py) does not ask them again.
 
 The temporary folders are the ones of pytest, under its own `tmp_path`, and the interview tests use a home folder beside the project.
@@ -285,24 +285,24 @@ python3 .claude/scripts/docs/readmes.py graph --folder tests/e2e
 
 ```text
 e2e/
-├── README.md                   # This page
-├── replay/                     # The replay of a harness.yaml through the hscaffold script
-│   ├── conftest.py             # The run, write_harness, harness_data and tree_of fixtures
-│   ├── test_outcomes.py        # TestReplayOutcomes: the bytes, the toolchain, the plain output and the second run
-│   └── test_refusals.py        # TestReplayRefusals: the refusals, the token and the project folder
-├── init/                       # hscaffold init under a pseudo-terminal, from the screens to the resume
-│   ├── conftest.py             # The starter, the wizard answers and the skip rules
-│   ├── terminal_session.py     # TerminalSession: the child process on a pseudo-terminal
-│   ├── test_setup.py           # TestInitSetup: the screens in order and the saved harness.yaml
-│   ├── test_refusals.py        # TestInitRefusals: no at the summary and Ctrl+C
-│   ├── test_resume.py          # TestInitResume: the killed setup and the finished one
-│   └── test_replay.py          # TestInitReplay: the replay of harness.yaml with --config
-├── generation/                 # The generation of a project, checked end to end
-│   ├── helpers.py              # write_config, roots, generate, run_command, require, tree
-│   ├── test_outcomes.py        # TestOutcomes: the plain output, the failures, the skips and the determinism
-│   └── test_toolchains.py      # TestToolchains: the toolchain commands, doctor, the manifest and the credentials
-└── interview/                  # The interview flow of F11, checked on its record
-    └── test_flow.py            # TestInterviewFlow: the report, the resume, the revisit and the scripted keys
+├── README.md                # This page
+├── generation/              # The generation of a project, checked end to end
+│   ├── helpers.py           # write_config, roots, generate, run_command, require, tree
+│   ├── test_outcomes.py     # TestOutcomes: the plain output, the failures, the skips and the determinism
+│   └── test_toolchains.py   # TestToolchains: the toolchain commands, doctor, the manifest and the credentials
+├── init/                    # hscaffold init under a pseudo-terminal, from the screens to the resume
+│   ├── conftest.py          # The starter, the wizard answers and the skip rules
+│   ├── terminal_session.py  # TerminalSession: the child process on a pseudo-terminal
+│   ├── test_refusals.py     # TestInitRefusals: no at the summary and Ctrl+C
+│   ├── test_replay.py       # TestInitReplay: the replay of harness.yaml with --config
+│   ├── test_resume.py       # TestInitResume: the killed setup and the finished one
+│   └── test_setup.py        # TestInitSetup: the screens in order and the saved harness.yaml
+├── interview/               # The interview flow of F11, checked on its record
+│   └── test_flow.py         # TestInterviewFlow: the report, the resume, the revisit and the scripted keys
+└── replay/                  # The replay of a harness.yaml through the hscaffold script
+    ├── conftest.py          # The run, write_harness, harness_data and tree_of fixtures
+    ├── test_outcomes.py     # TestReplayOutcomes: the bytes, the toolchain, the plain output and the second run
+    └── test_refusals.py     # TestReplayRefusals: the refusals, the token and the project folder
 ```
 
 ## 🚀 Usage

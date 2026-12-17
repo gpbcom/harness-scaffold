@@ -11,11 +11,11 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapter.git.bitbucket.api.api import BitbucketApi
-from hscaffold.adapter.git.bitbucket.bitbucket import BitbucketAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.git.exception import (
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.git.bitbucket.bitbucket import BitbucketAdapter
+from hscaffold.extension.adapter.git.bitbucket.client.client import BitbucketApi
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.extension.adapter.git.exception import (
     SEGitHostError,
     SEGitHostNotFoundError,
     SEGitHostRateLimitedError,

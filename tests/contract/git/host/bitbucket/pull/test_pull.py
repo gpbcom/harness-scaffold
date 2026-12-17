@@ -9,11 +9,11 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.git.degradation.degradation import Degradation
-from hscaffold.model.git.enums import CheckState, GitCaller, PullRequestState
-from hscaffold.model.git.exception import SEGitHostRefusedError
-from hscaffold.model.git.pull.request.request import PullRequest
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.git.enums import CheckState, GitCaller, PullRequestState
+from hscaffold.model.extension.adapter.git.exception import SEGitHostRefusedError
+from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
 from tests.contract.git.host.bitbucket.fake.adapter.adapter import RecordedBitbucketHost
 from tests.contract.git.host.bitbucket.fake.server.server import RecordedBitbucketServer
 

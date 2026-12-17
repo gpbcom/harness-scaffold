@@ -37,7 +37,7 @@ Must.
 
 ## Tests
 
-`tests/contract/` and `tests/adapter/pm/jira/` against a recorded Jira API, including a workflow that forbids a transition ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.10).
+`tests/contract/` and `tests/extension/adapter/pm/jira/` against a recorded Jira API, including a workflow that forbids a transition ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.10).
 
 ## Open questions
 

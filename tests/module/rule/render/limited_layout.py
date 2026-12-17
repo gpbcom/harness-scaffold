@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import ClassVar, Optional
 
-from hscaffold.module.rule.render.layout.layout import RuleLayout
+from hscaffold.extension.adapter.ai.layout import RuleLayout
 
 
 class LimitedRuleLayout(RuleLayout):

@@ -9,11 +9,11 @@ import pytest
 from pydantic import BaseModel
 
 # First-party imports
-from hscaffold.adapter.git.gitlab.gitlab import GitLabAdapter
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.git.enums import GitCaller
-from hscaffold.model.git.exception import SEGitHostError, SEGitHostUnauthorizedError
-from hscaffold.model.git.protection.protection import BranchProtection
+from hscaffold.extension.adapter.git.gitlab.gitlab import GitLabAdapter
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.extension.adapter.git.enums import GitCaller
+from hscaffold.model.extension.adapter.git.exception import SEGitHostError, SEGitHostUnauthorizedError
+from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from tests.contract.git.host.gitlab.recorded.server import RecordedGitLab
 
 

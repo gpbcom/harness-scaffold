@@ -6,11 +6,11 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.spec.check.check import SpecCheck
-from hscaffold.terminal.console.console import TerminalConsole
-from tests.lifecycle.tty import TtyProbe
+from tests.module.lifecycle.tty import TtyProbe
 
 
 class CheckProject:
@@ -34,7 +34,9 @@ class CheckProject:
         "- id: claude-code\n"
         "  scope: project\n"
     )
-    TEMPLATES = Path(__file__).resolve().parents[4] / "src" / "hscaffold" / "module" / "spec" / "template" / "pages"
+    TEMPLATES = (
+        Path(__file__).resolve().parents[4] / "src" / "hscaffold" / "module" / "spec" / "page" / "template" / "pages"
+    )
     FOLDER = "docs/specs"
     OVERRIDE = ".hscaffold/overrides/docs/specs/_templates/business-rule.md"
     FEATURE = "02-functional/f04-specifications"

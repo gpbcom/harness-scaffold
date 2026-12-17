@@ -5,23 +5,29 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
 
 # First-party imports
-from hscaffold.adapter.pm.project_tool import ProjectToolAdapter
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.pm.access.check.check import AccessCheck
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.pm.degradation.degradation import Degradation
-from hscaffold.model.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, PmCapability, TicketState
-from hscaffold.model.pm.exception import (
+from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.extension.adapter.pm.access.check.check import AccessCheck
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.pm.enums import (
+    BoardItemKind,
+    FiledIssueKind,
+    LinkKind,
+    PmCapability,
+    TicketState,
+)
+from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolClaimedError,
     SEProjectToolColumnError,
     SEProjectToolRefusedError,
     SEProjectToolTransitionError,
 )
-from hscaffold.model.pm.filed.issue.issue import FiledIssue
-from hscaffold.model.pm.item.link.link import ItemLink
-from hscaffold.model.pm.project.board.board import ProjectBoard
-from hscaffold.model.pm.tool.account.account import ToolAccount
+from hscaffold.model.extension.adapter.pm.filed.issue.issue import FiledIssue
+from hscaffold.model.extension.adapter.pm.item.link.link import ItemLink
+from hscaffold.model.extension.adapter.pm.project.board.board import ProjectBoard
+from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 
 
 class FakePmToolAdapter(ProjectToolAdapter):

@@ -37,7 +37,7 @@ Must.
 
 ## Tests
 
-`tests/config/` loads valid, unknown-key, wrong-value, wrong-type, secret and malformed files, on Windows, macOS and Linux, and compares the messages' parts. A round trip test runs on each model ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.06).
+`tests/core/config/` loads valid, unknown-key, wrong-value, wrong-type, secret and malformed files, on Windows, macOS and Linux, and compares the messages' parts. A round trip test runs on each model ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.06).
 
 ## Open questions
 

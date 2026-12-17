@@ -37,7 +37,7 @@ Must.
 
 ## Tests
 
-`tests/pack/generic/` and `tests/contract/language/pack/` run the suite on the generic pack with commands of a stand-in project, and an `adopt` test proposes them from marker files. Run on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.28).
+`tests/extension/pack/generic/` and `tests/contract/language/pack/` run the suite on the generic pack with commands of a stand-in project, and an `adopt` test proposes them from marker files. Run on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.28).
 
 ## Open questions
 

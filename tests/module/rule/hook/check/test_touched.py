@@ -6,15 +6,15 @@ from pathlib import Path
 from typing import List, Optional
 
 # First-party imports
-from hscaffold.model.config.rule.hook.config import RuleHooksConfig
-from hscaffold.model.language.pack.enums import CostClass
-from hscaffold.model.language.pack.hook.check.check import HookCheck
-from hscaffold.model.language.pack.hook.set.set import HookSet
-from hscaffold.model.rule.hook.decision.decision import HookDecision
-from hscaffold.model.rule.hook.enums import HookName, HookVerdict
-from hscaffold.model.rule.hook.event.event import HookEvent
+from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
+from hscaffold.model.extension.pack.enums import CostClass
+from hscaffold.model.extension.pack.hook.check.check import HookCheck
+from hscaffold.model.extension.pack.hook.set.set import HookSet
+from hscaffold.model.module.rule.hook.decision.decision import HookDecision
+from hscaffold.model.module.rule.hook.enums import HookName, HookVerdict
+from hscaffold.model.module.rule.hook.event.event import HookEvent
+from hscaffold.module.rule.hook.check.check import CheckTouchedHook
 from hscaffold.module.rule.hook.check.round import FixRound
-from hscaffold.module.rule.hook.check.touched import CheckTouchedHook
 from tests.module.rule.hook.check.helpers import GIT_REQUIRED, a_repository, check_scripts, git_dir_of, write_file
 
 

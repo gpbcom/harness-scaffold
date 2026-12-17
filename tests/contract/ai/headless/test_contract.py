@@ -11,13 +11,13 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.run.agent.enums import AgentKind, AgentStatus, AgentTier
-from hscaffold.model.run.agent.request.request import AgentRequest
-from hscaffold.model.run.agent.result.result import AgentResult
-from hscaffold.orchestrator.run.agent.exception import SEAgentOutputUnreadable
-from hscaffold.orchestrator.run.agent.factory.factory import AgentRunFactory
-from hscaffold.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.engine.orchestrator.run.agent.exception import SEAgentOutputUnreadable
+from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
+from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatus, AgentTier
+from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.model.extension.adapter.ai.run.result.result import AgentResult
 from tests.contract.ai.headless.stand_in_tool import StandInTool
 
 

@@ -1,30 +1,30 @@
 # Graph Report - rule
 
 ## Corpus Check
-- 48 files · ~17,557 words
+- 47 files · ~16,667 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 625 nodes · 999 edges · 39 communities (3 shown, 36 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 26 edges (avg confidence: 0.95)
+- 608 nodes · 962 edges · 41 communities (2 shown, 39 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 24 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- touched.py
-- RuleLayout
-- RuleText
 - rule_errors.py
 - CheckTouchedHook
 - RulePageFile
+- .renderings
 - RuleCheck
 - RuleReportScreen
-- hook_errors.py
 - CommandOutputReader
-- RuleProof
 - RuleIndexFile
+- Hook
+- RuleProof
+- EnforcementRegistryFile
+- HookEventReader
 - EnforcerCommandRun
 - FormatEditedHook
-- EnforcementRegistryFile
+- .__init__
 - EnforcerJudge
 - HookSetFile
 - RulesFlow
@@ -32,63 +32,59 @@
 - FixRound
 
 ## God Nodes (most connected - your core abstractions)
-1. `RuleText` - 19 edges
+1. `RuleIndexFile` - 19 edges
 2. `SERuleError` - 18 edges
-3. `RuleIndexFile` - 16 edges
-4. `RuleCheck` - 15 edges
-5. `EnforcerJudge` - 14 edges
-6. `RulePageFile` - 14 edges
-7. `CommandOutputReader` - 13 edges
-8. `CheckTouchedHook` - 13 edges
-9. `RuleLayout` - 13 edges
-10. `EnforcementRegistryFile` - 12 edges
+3. `RuleCheck` - 15 edges
+4. `CommandOutputReader` - 13 edges
+5. `EnforcerJudge` - 13 edges
+6. `EnforcementRegistryFile` - 13 edges
+7. `CheckTouchedHook` - 13 edges
+8. `RulePageFile` - 13 edges
+9. `RuleReportScreen` - 11 edges
+10. `RuleProof` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `RuleCheck` --uses--> `RuleDefinitionFile`  [INFERRED]
-  check/check.py → definition/file.py
+- `RuleCheck` --uses--> `EnforcementRegistryFile`  [INFERRED]
+  check/check.py → enforcer/registry/file.py
+- `RuleCheck` --uses--> `RuleIndexFile`  [INFERRED]
+  check/check.py → index/index.py
 - `RuleCheck` --uses--> `RulePageFile`  [INFERRED]
-  check/check.py → index/page_file.py
-- `RuleCheck` --uses--> `RuleText`  [INFERRED]
-  check/check.py → text.py
+  check/check.py → index/page/page.py
 - `RuleEnforcement` --uses--> `RuleCheck`  [INFERRED]
-  registry/enforcement.py → check/check.py
+  enforcer/registry/registry.py → check/check.py
 - `RuleCheckFlow` --uses--> `RuleProof`  [INFERRED]
   check/flow.py → enforcer/proof.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (39 total, 36 thin omitted)
+## Communities (41 total, 39 thin omitted)
 
-### Community 2 - "RuleLayout"
-Cohesion: 0.06
-Nodes (3): RuleLayout, RuleRender, RuleSource
-
-### Community 4 - "rule_errors.py"
+### Community 1 - "rule_errors.py"
 Cohesion: 0.09
 Nodes (16): SERuleConfigRefusedError, SERuleDefinitionUnreadableError, SERuleEnforcerKindUnknownError, SERuleEnforcerPathMissingError, SERuleEnforcerRunError, SERuleError, SERuleFileUnreadableError, SERuleFileUnwritableError (+8 more)
 
-### Community 9 - "hook_errors.py"
-Cohesion: 0.10
-Nodes (5): SEHookError, SEHookEventUnreadableError, SEHookSetUnreadableError, SEHookUnknownError, HookEventReader
+### Community 13 - "HookEventReader"
+Cohesion: 0.09
+Nodes (5): HookEventReader, SEHookError, SEHookEventUnreadableError, SEHookSetUnreadableError, SEHookUnknownError
 
 ## Knowledge Gaps
-- **36 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **39 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `RuleText` connect `RuleText` to `typing`, `RulePageFile`, `RuleCheck`, `RuleIndexFile`, `EnforcementRegistryFile`, `EnforcerJudge`?**
-  _High betweenness centrality (0.120) - this node is a cross-community bridge._
-- **Are the 7 inferred relationships involving `RuleText` (e.g. with `RuleCheck` and `RuleDefinitionFile`) actually correct?**
-  _`RuleText` has 7 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `RuleIndexFile` connect `RuleIndexFile` to `typing`, `RulePageFile`, `.renderings`, `RuleCheck`, `RuleReportScreen`, `.__init__`?**
+  _High betweenness centrality (0.124) - this node is a cross-community bridge._
+- **Are the 4 inferred relationships involving `RuleIndexFile` (e.g. with `RuleCheck` and `RuleEnforcement`) actually correct?**
+  _`RuleIndexFile` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `typing` be split into smaller, more focused modules?**
-  _Cohesion score 0.06329113924050633 - nodes in this community are weakly interconnected._
-- **Why does `EnforcerJudge` connect `EnforcerJudge` to `typing`, `RuleText`, `CommandOutputReader`, `RuleProof`, `EnforcerCommandRun`?**
+  _Cohesion score 0.06493506493506493 - nodes in this community are weakly interconnected._
+- **Why does `RuleCheck` connect `RuleCheck` to `typing`, `RulePageFile`, `RuleReportScreen`, `RuleIndexFile`, `EnforcementRegistryFile`, `.__init__`?**
   _High betweenness centrality (0.102) - this node is a cross-community bridge._
-- **Should `touched.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.05429864253393665 - nodes in this community are weakly interconnected._
-- **Why does `RuleIndexFile` connect `RuleIndexFile` to `typing`, `RuleLayout`, `RuleText`, `RulePageFile`, `RuleReportScreen`?**
-  _High betweenness centrality (0.094) - this node is a cross-community bridge._
-- **Should `RuleLayout` be split into smaller, more focused modules?**
-  _Cohesion score 0.06342494714587738 - nodes in this community are weakly interconnected._
+- **Should `rule_errors.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.0855614973262032 - nodes in this community are weakly interconnected._
+- **Why does `RuleProof` connect `RuleProof` to `typing`, `EnforcerJudge`, `RuleCheck`?**
+  _High betweenness centrality (0.085) - this node is a cross-community bridge._
+- **Should `CheckTouchedHook` be split into smaller, more focused modules?**
+  _Cohesion score 0.08021390374331551 - nodes in this community are weakly interconnected._

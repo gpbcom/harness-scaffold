@@ -53,4 +53,4 @@ The owner, on 2026-12-11, accepting the recommended option, with the compatibili
 
 ---
 
-⬅️ [D42 CI minutes spent where they find faults](d42-ci-minutes-spent-where-they-find-faults.md) · ⬆️ [Up](README.md)
+⬅️ [D42 CI minutes spent where they find faults](d42-ci-minutes-spent-where-they-find-faults.md) · ⬆️ [Up](README.md) · ➡️ [D54 The engine's code in layers, and one class per entity or action](d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)

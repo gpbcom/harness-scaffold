@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 # First-party imports
-from hscaffold.orchestrator.worktree.exception import SEWorktreeGitFailedError
-from hscaffold.orchestrator.worktree.process.process import GitProcess
+from hscaffold.core.git.process.process import GitProcess
+from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeGitFailedError
 
 
 class WorkerChange:

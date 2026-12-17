@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import List, Tuple
 
 # First-party imports
-from hscaffold.model.spec.page.request import SpecPageRequest
-from hscaffold.module.spec import template as shipped_templates
+from hscaffold.model.module.spec.page.request import SpecPageRequest
+from hscaffold.module.spec.page import template as shipped_templates
 from tests.module.spec.page.creation.helpers import CreationProject
 
 

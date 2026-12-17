@@ -1,0 +1,111 @@
+from __future__ import annotations
+
+# Standard library imports
+from pathlib import Path
+
+# Third-party imports
+import pytest
+
+# First-party imports
+from hscaffold.extension.adapter.ai.gemini.gemini import GeminiAdapter
+from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
+from hscaffold.model.extension.catalog.enums import ReasoningKind, ReasoningLevel
+
+
+class TestGeminiAdapterLacks:
+    def test_gemini_lacks_structured_output_reasoning_levels_and_the_turn_limit_in_order(self) -> None:
+        lacks = GeminiAdapter().lacks()
+
+        assert [lack.capability for lack in lacks] == [
+            AdapterCapability.STRUCTURED_OUTPUT,
+            AdapterCapability.REASONING_LEVELS,
+            AdapterCapability.TURN_LIMIT,
+        ]
+        assert all(lack.replacement.strip() and lack.message.strip() for lack in lacks)
+
+    def test_the_derived_lacks_have_the_texts_of_the_interface(self) -> None:
+        reasoning, turns = GeminiAdapter().lacks()[1:]
+
+        assert reasoning.replacement == "The tier's model alone, with the provider's default reasoning."
+        assert reasoning.message == "Gemini CLI has no setting for a reasoning level, so the level is ignored."
+        assert turns.replacement == "The engine's time limit, the timeout_s of the request, stands in for the turns."
+        assert turns.message == "Gemini CLI has no turn limit, so the engine's time limit stands in for it."
+
+    def test_the_catalogue_provider_is_google(self) -> None:
+        assert GeminiAdapter.CATALOG_PROVIDER == "google"
+
+    @pytest.mark.parametrize(
+        ("tier", "model"),
+        [
+            (AgentTier.STRONG, "gemini-2.5-pro"),
+            (AgentTier.MID, "gemini-2.5-flash"),
+            (AgentTier.LIGHT, "gemini-2.5-flash-lite"),
+        ],
+    )
+    def test_each_tier_gives_its_model_from_the_catalogue(self, tier: AgentTier, model: str) -> None:
+        assert GeminiAdapter().model_for_tier(tier) == model
+
+    @pytest.mark.parametrize(
+        ("level", "value"),
+        [(ReasoningLevel.LOW, "1024"), (ReasoningLevel.MEDIUM, "8192"), (ReasoningLevel.HIGH, "24576")],
+    )
+    def test_the_provider_has_a_thinking_budget_for_each_level(self, level: ReasoningLevel, value: str) -> None:
+        setting = GeminiAdapter().setting_for_reasoning(level)
+
+        assert setting is not None
+        assert setting.kind == ReasoningKind.THINKING_BUDGET
+        assert setting.level == level
+        assert setting.value == value
+
+    def test_no_capability_gap_is_left_unreported(self) -> None:
+        assert GeminiAdapter().capability_gaps() == []
+
+    def test_the_capabilities_are_every_one_but_structured_output_reasoning_levels_and_the_turn_limit(self) -> None:
+        expected = frozenset(AdapterCapability) - {
+            AdapterCapability.STRUCTURED_OUTPUT,
+            AdapterCapability.REASONING_LEVELS,
+            AdapterCapability.TURN_LIMIT,
+        }
+
+        assert expected == GeminiAdapter.CAPABILITIES
+
+    def test_no_capability_is_both_implemented_and_lacking(self) -> None:
+        lacking = {lack.capability for lack in GeminiAdapter().lacks()}
+
+        assert not (set(GeminiAdapter.CAPABILITIES) & lacking)
+
+    def test_an_empty_folder_has_no_instruction_files(self, tmp_path: Path) -> None:
+        assert GeminiAdapter().instruction_files(tmp_path) == []
+
+    def test_a_missing_folder_has_no_instruction_files(self, tmp_path: Path) -> None:
+        assert GeminiAdapter().instruction_files(tmp_path / "missing") == []
+
+    def test_the_instruction_files_are_listed_in_order_and_left_unchanged(self, tmp_path: Path) -> None:
+        agents = tmp_path / ".gemini" / "agents"
+        agents.mkdir(parents=True)
+        (tmp_path / "GEMINI.md").write_text("root", encoding="utf-8")
+        (tmp_path / ".gemini" / "GEMINI.md").write_text("tool", encoding="utf-8")
+        (agents / "b.md").write_text("b", encoding="utf-8")
+        (agents / "a.md").write_text("a", encoding="utf-8")
+        (agents / "notes.txt").write_text("n", encoding="utf-8")
+        before = sorted(str(path.relative_to(tmp_path)) for path in tmp_path.rglob("*"))
+
+        files = GeminiAdapter().instruction_files(tmp_path)
+
+        assert files == [
+            tmp_path / "GEMINI.md",
+            tmp_path / ".gemini" / "GEMINI.md",
+            tmp_path / ".gemini" / "agents" / "a.md",
+            tmp_path / ".gemini" / "agents" / "b.md",
+        ]
+        assert sorted(str(path.relative_to(tmp_path)) for path in tmp_path.rglob("*")) == before
+        assert (agents / "a.md").read_text(encoding="utf-8") == "a"
+
+    def test_the_forbidden_actions_are_the_six_git_actions_without_repeat(self) -> None:
+        actions = GeminiAdapter().forbidden_actions()
+
+        assert actions == list(GeminiAdapter.FORBIDDEN_ACTIONS)
+        assert actions == ["git commit", "git merge", "git rebase", "git stash", "git reset", "git push"]
+        assert len(set(actions)) == len(actions)
+        assert all(action.strip() for action in actions)

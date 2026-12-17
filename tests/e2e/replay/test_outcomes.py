@@ -4,8 +4,8 @@ from pathlib import Path
 
 from pydantic import JsonValue
 
-from hscaffold.config.harness_config_file import HarnessConfigFile
-from hscaffold.pack.python.python import PythonPack
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.extension.pack.python.python import PythonPack
 from tests.e2e.replay.conftest import ConfigWriter, DataFactory, Runner, TreeReader
 
 

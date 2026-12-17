@@ -11,8 +11,8 @@ from urllib.parse import unquote, urlparse
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.model.rule.enforcer.command.command import EnforcerCommand
-from hscaffold.model.rule.enforcer.command.enums import OutputFormat
+from hscaffold.model.module.rule.enforcer.command.command import EnforcerCommand
+from hscaffold.model.module.rule.enforcer.command.enums import OutputFormat
 from hscaffold.module.rule.exception import SERuleEnforcerRunError
 
 

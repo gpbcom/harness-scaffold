@@ -6,14 +6,16 @@ from logging import Logger, getLogger
 from typing import ClassVar, List, Optional
 
 # First-party imports
-from hscaffold.config.harness_config_file import HarnessConfigFile
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.config.ai.tool.enums import AiToolId
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.interview.finding.finding import ScanFinding
-from hscaffold.model.interview.record.record import InterviewRecord
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.module.lifecycle.toolset.toolset import Toolset
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.exception import SETerminalNonInteractiveError
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.model.core.config.ai.tool.enums import AiToolId
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.setup.interview.finding.finding import ScanFinding
+from hscaffold.model.module.setup.interview.record.record import InterviewRecord
 from hscaffold.module.setup.interview.answer.recorder import AnswerRecorder
 from hscaffold.module.setup.interview.exception import SEInterviewOptionsConflict, SEInterviewToolMissing
 from hscaffold.module.setup.interview.mode.report.report import InterviewReport
@@ -22,10 +24,8 @@ from hscaffold.module.setup.interview.mode.review.review import InterviewReview
 from hscaffold.module.setup.interview.mode.revisit.revisit import InterviewRevisit
 from hscaffold.module.setup.interview.question.proposal.scan import ProposalScan
 from hscaffold.module.setup.interview.question.source.source import QuestionSource
-from hscaffold.module.setup.interview.record.file import InterviewRecordFile
+from hscaffold.module.setup.interview.record.record import InterviewRecordFile
 from hscaffold.module.setup.interview.skill.install import InterviewSkillInstall
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.exception import SETerminalNonInteractiveError
 
 
 class Interview:

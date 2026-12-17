@@ -7,15 +7,15 @@ from typing import List, NoReturn, Optional, Sequence, Tuple, Type, Union
 from pydantic import BaseModel
 
 # First-party imports
-from hscaffold.adapter.pm.project_tool import ProjectToolAdapter
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.pm.degradation.degradation import Degradation
-from hscaffold.model.pm.description.description import ToolDescription
-from hscaffold.model.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, PmCapability
-from hscaffold.model.pm.exception import SEProjectToolClaimedError, SEProjectToolTransitionError
-from hscaffold.model.pm.item.link.link import ItemLink
-from hscaffold.model.pm.tool.account.account import ToolAccount
+from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.pm.description.description import ToolDescription
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, PmCapability
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolClaimedError, SEProjectToolTransitionError
+from hscaffold.model.extension.adapter.pm.item.link.link import ItemLink
+from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 
 
 class PmAdapterContract:

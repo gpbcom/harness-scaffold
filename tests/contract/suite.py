@@ -9,8 +9,8 @@ class AdapterSuite:
 
     Notes:
         - A first-party adapter that calls a real service runs the contract against its own recording, in the test
-          folder that mirrors its package: ``hscaffold.adapter.pm.jira.adapter`` runs in ``tests/contract/pm/jira/``
-          when that folder holds a ``conftest.py``.
+          folder that mirrors its package: ``hscaffold.extension.adapter.pm.jira.adapter`` runs in
+          ``tests/contract/pm/jira/`` when that folder holds a ``conftest.py``.
         - The generic suite leaves such an adapter out, since it would build it with no recording and reach the real
           service.
     """

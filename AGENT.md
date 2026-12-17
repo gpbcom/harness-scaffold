@@ -18,36 +18,36 @@ graphify graphs of "READMEs". The engine is one package, `src/hscaffold/`, laid 
 - Nothing reads `sys.argv`: Typer's entry does. The console script of `pyproject.toml` points to a static method of
   `command/`, because nothing sits at module level.
 
-**Models (D37):** Pydantic models, never dataclasses, in `src/hscaffold/model/<domain>/<entity>/` with their enums
-and exceptions. Layers: `command` → domains and `module` → `model`, which imports only `hscaffold.model` and
-`hscaffold.exception` and never logs. No `@classmethod` in `src/`.
+**Layers (D54):** `command` → `module` → `engine` → `extension` → `core` → `model`, each using only those below it.
+
+**Models (D37):** Pydantic models, never dataclasses, in `model/<layer>/<folder>/<entity>/` with their enums and
+exceptions. They import only `hscaffold.model` and `hscaffold.core.exception`, and never log. No `@classmethod` in `src/`.
 
 **Data names (D38):** enum values, the keys of the files the engine reads or writes, other data and the names of
 files that are not Python are kebab-case (`ai-tool`). Python names keep snake_case.
 
-**Layout rule:** a pack (`hscaffold/pack/<name>/`) or an adapter (`hscaffold/adapter/<kind>/<name>/`) imports the
+**Layout rule:** a pack (`extension/pack/<name>/`) or an adapter (`extension/adapter/<kind>/<name>/`) imports the
 engine's interfaces, and never another pack or adapter.
 
 **One class and one file per entity:** every operation on one entity (read, validate, write...) is a method of one
 class in one file, never a loader beside a writer or a reader beside a saver: `HarnessConfigFile` reads and writes
-`harness.yaml`. A source file's several test classes still share a folder of its name.
+`harness.yaml`. Several test classes of a file share a folder of its name.
 
-**Entity folders:** the feature folder is the first folder below `src/hscaffold/`, the second below `model/`,
-`module/` and `pack/`, the third below `adapter/`. Its own files are about no entity; a folder below it is one,
-its parts in sub-folders (`manifest/entry/`).
+**Entity folders:** a feature folder is the first below its layer (`core/config/`), deeper in `model/`, `pack/` and
+`adapter/`. Its files are about no entity; a folder below it is one, its parts in sub-folders (`manifest/entry/`).
 
 **Folder names:** every folder is one singular word; several words nest (`git/host`), runs go under `run/`.
 
-**File names:** a Python file's name never starts with the name of a folder it sits in, nor with its singular:
-`spec/init.py`, never `spec_init.py`. A file named exactly
-like its entity (`folder/folder.py`) is fine. This reverses D580's file names below. Exempt: `<model>_exceptions.py`,
+**File names:** a Python file's name never starts with the name of a folder it sits in, nor its singular:
+`spec/init.py`, never `spec_init.py`. A file named like its entity (`folder/folder.py`) is fine. This reverses D580's
+file names below. Exempt: `<model>_exceptions.py`,
 `<domain>_errors.py`, `__init__.py`, `conftest.py`, `helpers.py`, `enums.py`, `tests/harness/` and `tests/ci/`.
 
 **Loggers:** a class that logs stores its own logger, `self.logger = logger if logger else getLogger(__name__)`,
 and never hands it to `super().__init__`: its base makes its own, so each class logs under its own module's name.
 
 **Exceptions:** the roots of the hierarchy, `SEException`, `SEError` and `SEInvalidModelException`, are the only
-exceptions that fit no grouped file, in `src/hscaffold/exception/base_exceptions.py` only.
+exceptions that fit no grouped file, in `core/exception/base_exceptions.py` only.
 
 **The convention tests** are in `tests/convention/` (`uv run pytest tests/convention -n 2`). Each rule's scanner reads
 every Python file of `src/hscaffold/` and `tests/`, so a new package is covered unchanged. Its broken fixture (`*.py.txt`,

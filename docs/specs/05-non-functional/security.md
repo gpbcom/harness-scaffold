@@ -55,7 +55,7 @@ Must for NFR-SEC-01 to NFR-SEC-06 and NFR-SEC-09. Must for NFR-SEC-07 in the QA 
 
 ## Tests
 
-`tests/credential/` runs every command at DEBUG with a known token and searches every output and file for it, on the three systems, with each OS keyring or its test backend ([REQ-T08-03](../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)). Adapter tests try each reserved action with an agent credential on a stand-in host. File tests use traversal paths and symbolic links (symbolic links need a privilege on Windows, so that test uses a junction there). The install scripts are tested with a tampered binary ([P9](../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md)).
+`tests/core/credential/` runs every command at DEBUG with a known token and searches every output and file for it, on the three systems, with each OS keyring or its test backend ([REQ-T08-03](../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)). Adapter tests try each reserved action with an agent credential on a stand-in host. File tests use traversal paths and symbolic links (symbolic links need a privilege on Windows, so that test uses a junction there). The install scripts are tested with a tampered binary ([P9](../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md)).
 
 ## Open questions
 

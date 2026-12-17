@@ -25,7 +25,7 @@ class PlanSharedFiles:
     Notes:
         - **Every README folder above the plan's files that holds a project of its own has one task owning both its
           ``README.md`` and its ``.graphify/``** (TKT-29): in P0, five runs stopped for a plan change on a README or a
-          graph no task owned (T0.05's ``src/hscaffold/terminal`` graph among them).
+          graph no task owned (T0.05's ``src/hscaffold/core/terminal`` graph among them).
         - A container folder's README is left out: its graph is derived and its README text is shared by every ticket
           below it, so that holding it in every plan would run those tickets one at a time (TKT-16). A task blocked by
           it is given it at run time (``ticket_tree.py adopt``).

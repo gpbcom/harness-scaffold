@@ -8,13 +8,13 @@ from typing import Callable
 import pytest
 
 # First-party imports
-from hscaffold.model.registry.enums import RegistryKind
-from hscaffold.pack.pack import LanguagePack
-from hscaffold.registry.entry_point import EntryPointScanner
-from hscaffold.registry.exception import SERegistryContractError
-from hscaffold.registry.registry import Registry
+from hscaffold.extension.pack.pack import LanguagePack
+from hscaffold.extension.registry.entry_point import EntryPointScanner
+from hscaffold.extension.registry.exception import SERegistryContractError
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.extension.registry.enums import RegistryKind
 from tests.contract.language.pack.fake.pack import FakeLanguagePack
-from tests.registry.throw_away_package import ThrowAwayPackage
+from tests.extension.registry.throw_away_package import ThrowAwayPackage
 
 
 class TestLanguagePackRegistration:

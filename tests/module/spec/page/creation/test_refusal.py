@@ -8,8 +8,8 @@ from typing import Optional
 import pytest
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.spec.page.request import SpecPageRequest
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.model.module.spec.page.request import SpecPageRequest
 from hscaffold.module.lifecycle.exception import SELifecycleConfigRefused
 from hscaffold.module.spec.exception import (
     SESpecContentsUnparsable,

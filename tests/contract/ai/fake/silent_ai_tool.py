@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import ClassVar, List
 
 # First-party imports
-from hscaffold.model.ai.lack.lack import Lack
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 from tests.contract.ai.fake.tool import FakeAiToolAdapter
 
 

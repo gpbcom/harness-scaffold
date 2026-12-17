@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.core.exception import SEError
+
+
+class SEProgressError(SEError):
+    """Base class for every error raised while reporting the progress of a run."""
+
+
+class SEProgressSourceError(SEProgressError):
+    """Raised when the journal of a run cannot be read for the report."""

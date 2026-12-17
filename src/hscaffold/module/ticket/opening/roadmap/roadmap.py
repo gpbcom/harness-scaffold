@@ -11,9 +11,9 @@ from re import compile as compile_pattern
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
-from hscaffold.managed.exception import SETextFileUnreadable
-from hscaffold.managed.text.file import TextFile
-from hscaffold.model.ticket.row.row import RoadmapTicketRow
+from hscaffold.core.file.text.exception import SETextFileUnreadable
+from hscaffold.core.file.text.text import TextFile
+from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
 from hscaffold.module.ticket.exception import SETicketRoadmapUnreadable, SETicketUnknown
 
 

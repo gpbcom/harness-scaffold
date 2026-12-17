@@ -1,0 +1,334 @@
+<p align="center">
+  <h1 align="center">🧾 <code>model/config/</code></h1>
+</p>
+
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
+
+<p align="center">
+  <b>The models of <code>harness.yaml</code></b>: one <b>Pydantic model</b> per section of the file, which
+  <b>refuses</b> an unknown key, a credential or a missing required key, and says <b>what to do</b> about it.
+</p>
+
+> [!NOTE]
+> **Status:** T0.06 writes the models of every section of `harness.yaml`, with their enums and their exceptions. T2.06
+> adds the `languages` entry, a bare pack id or `{id, toolchain}`, and its toolchain checks. T5.05 adds the
+> `orchestrator` section, whose limits the runs of tickets will read. `HarnessConfig` does not read that section yet:
+> T5.07 makes it. T3.03 adds the `hooks` keys of `rules` (`format`, `check` and `max-fix-rounds`), with their model
+> [`RuleHooksConfig`](rule/hook/config.py). The loader that reads the file and the commands that write it come with the
+> tickets that use them. The configuration is
+> specified by [E-F1-01](../../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
+> and [I-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+`harness.yaml` is the one file in which a project declares how the harness works on it: its name, its repository, its
+project management tool, the AI tools that read its rules, and the modules switched on. This folder holds the models
+that read that file. Each section of the file has its own folder, and one entity per folder, as the
+[one folder per entity](../../../../docs/specs/06-decisions/technical/d580-one-folder-per-entity.md) rule asks:
+
+| Folder | Entity | Section of `harness.yaml` |
+| --- | --- | --- |
+| [`harness/config/`](harness/config/) | `HarnessConfig`, the whole file | the root |
+| [`project/`](project/) | `ProjectConfig` | `project` |
+| [`git/`](git/) | `GitConfig` | `git` |
+| [`pm/`](pm/) | `ProjectManagementConfig` | `project-management` |
+| [`language/`](language/) | `LanguageConfig`, one per language pack | `languages` (each entry) |
+| [`ai/tool/`](ai/tool/) | `AiToolConfig`, one per AI tool | `ai-tools` |
+| [`module/`](module/) | `ModulesConfig` | `modules` |
+| [`orchestrator/`](orchestrator/) | `OrchestratorConfig` | `orchestrator`, optional (Proposed) |
+| [`rule/`](rule/) | `RulesConfig` | `rules`, optional |
+| [`rule/hook/`](rule/hook/) | `RuleHooksConfig` | `rules.hooks`, optional |
+
+[`harness_section.py`](harness_section.py) holds `HarnessSection`, the base class that every section shares. It is the
+only file of this folder about no entity.
+
+The models deliver the following specifications:
+
+| Delivers | Specification |
+| --- | --- |
+| The keys, their values and their defaults of `harness.yaml` | [E-F1-01](../../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) |
+| The schema of the file, section by section | [I-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md) |
+| A file validated, with a clear error for each problem | [REQ-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md) |
+| No credential written to the file | [BR-F1-06](../../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md) |
+| The AI tools a file may name, the Antigravity CLI included (Proposed) | [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md) |
+| A language's toolchain chosen per pack, in the wizard | [D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) |
+| The limits on agents, CPU and memory, and the progress report every two minutes (Proposed) | [REQ-T06-08](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md), [REQ-T06-06](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) |
+| The machine is never saturated (Proposed) | [BR-F5-09](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
+| The layer rule of the models | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
+
+## 💼 Business logic
+
+- **A project declares its setup in one file.** A person sets the name, the repository, the tool and the AI tools once,
+  and every command reads the same answer ([E-F1-01](../../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
+- **No credential is ever written to the file** ([BR-F1-06](../../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+  A key whose name holds a credential word (`credential`, `key`, `passphrase`, `password`, `secret` or `token`) is
+  refused. A key ending in `-key` is allowed, because it only names an entry of the keyring that holds the secret.
+- **An AI tool is named by its id,** and the files of each tool are installed at the scope the entry gives, as
+  [UC-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md)
+  describes. The ids the file may name are `claude-code`, `codex`, `gemini`, `cursor` and `antigravity`. The
+  Antigravity CLI id is **Proposed**: it stays until [Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md)
+  is answered, and [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)
+  describes its adapter.
+- **Languages are added by a pack, never by the engine.** `languages` holds only the ids of the installed language
+  packs, which the registry finds ([REQ-T02-01](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md),
+  [REQ-T01-05](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
+  The engine names no language, so an invalid list asks for "the ids of the installed language packs" and never
+  names one.
+- **A language can pin its toolchain.** An entry is either a bare pack id, or `{id, toolchain}` when the person chose a
+  toolchain other than the pack's default in the wizard ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
+  A toolchain the pack does not declare is refused, and the error names the toolchains the pack does declare.
+  Each entry is written back as it was read: a default toolchain is written as the bare id, so the file stays short
+  ([E-F1-01](../../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
+- **A project's rules are found where it says.** The optional `rules` section names the index of the rules, the folder
+  of their pages and the enforcement registry, and the prefix of a rule id. Its defaults are the paths of a project that
+  does not write the section. Every key is Proposed until [UC-F7-01](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md)
+  is built, and a path that leaves the repository is refused, so a rule file never sits outside the project.
+- **A project chooses what the hooks do after an edit.** The optional `hooks` key of `rules` switches on the formatting
+  of each edited file (`format`) and the check of the touched parts before hand-back (`check`), and sets how many rounds
+  a worker is sent back to fix a failed check (`max-fix-rounds`). A hook that finds its tool missing never fails the
+  edit ([BR-F7-03](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)),
+  and the hook use case is [UC-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md).
+- **The machine is never saturated.** The optional `orchestrator` section sets how many agents run at once, and the
+  CPU and memory use above which no new agent starts, and the seconds between two progress reports. A running agent is
+  never stopped for a limit, only no new one starts ([BR-F5-09](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md),
+  [REQ-T06-08](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)).
+  The defaults are 8 agents, 85 percent of CPU, 80 percent of memory and a report every 120 seconds, all Proposed
+  ([REQ-T06-06](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md)).
+- **An unknown key is refused,** so that a typing mistake never passes unnoticed, and a missing required key is refused
+  too ([REQ-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
+
+The fields, their values and their defaults:
+
+| Section | Field | Rule and values | Default |
+| --- | --- | --- | --- |
+| root | `project` | Required, a `project` section | none |
+| root | `languages` | A list, possibly empty, of entries each either a non-empty id of an installed language pack or `{id, toolchain}`, with each id once, found through the registry ([REQ-T02-01](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [REQ-T01-05](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)) | none, required |
+| root | `git` | Required, a `git` section | none |
+| root | `project-management` | Required, a `project-management` section | none |
+| root | `ai-tools` | A list, possibly empty, each AI tool id once | none, required |
+| root | `modules` | A `modules` section | all modules on, but `qa` |
+| `project` | `name` | Required, from 1 to 100 characters | none |
+| `project` | `description` | At most 200 characters | none |
+| `git` | `host` | One of `github`, `gitlab`, `bitbucket`, `plain` | none, required |
+| `git` | `main-branch` | A valid branch name, the branch that holds the releases | `main` |
+| `git` | `development-branch` | A valid branch name, different from `main-branch`, that integrates the work | `develop` |
+| `git` | `site` | An `http` or `https` address of a self-hosted instance, with no space; a trailing `/` is dropped | none |
+| `git` | `repository` | Two or more non-empty segments joined by `/`, such as `owner/name`, with no `..`, space or `.git` ending | none |
+| `git` | `automerge-label` | A non-empty label with no comma, the label that asks for a merge once the checks pass | none |
+| `project-management` | `tool` | One of `github-projects`, `jira`, `gitlab`, `linear`, `notion`, `shortcut`, `trello`, `none` | none, required |
+| `project-management` | `site` | An `http` or `https` address with no space | none |
+| `project-management` | `project` | The name of the project in the tool, with no space at its ends. For `notion`, the database the integration is shared with (Proposed, [REQ-T04-10](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)) | none |
+| `languages` item | `id`, `toolchain` | A bare pack id, or a mapping with `id` and an optional `toolchain`, a non-empty name the pack declares ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | none, `toolchain` defaults to the pack's first |
+| `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor`, and `antigravity` (Antigravity CLI, Proposed until [Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered, see [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)) | none, required |
+| `ai-tools` item | `scope` | `project` (in the project) or `global` (in the user's home), as [E-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) sets them | none, required |
+| `modules` | `tickets`, `specs`, `board`, `rules` | A boolean | `true` |
+| `modules` | `qa` | A boolean | `false` |
+| root | `rules` | An optional `rules` section, absent unless the file writes it | none, absent |
+| `rules` | `index-path` | A relative path inside the repository, with no `..`, no backslash and no drive letter (Proposed key, [UC-F7-01](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md)) | `.harness/rules/index.md` |
+| `rules` | `pages-dir` | A relative path inside the repository, as `index-path` (Proposed key) | `.harness/rules/pages` |
+| `rules` | `registry-path` | A relative path inside the repository, as `index-path` (Proposed key) | `.harness/rules/enforcement.json` |
+| `rules` | `id-prefix` | Upper-case letters and digits, starting with a letter, such as `RULE` (Proposed key) | `RULE` |
+| `orchestrator` | `max-agents` | An integer of at least 1, the most agents that run at once (Proposed key) | `8` |
+| `orchestrator` | `max-cpu-percent` | An integer from 1 to 100, the CPU load above which no agent starts (Proposed key) | `85` |
+| `orchestrator` | `max-memory-percent` | An integer from 1 to 100, the memory use above which no agent starts (Proposed key) | `80` |
+| `orchestrator` | `report-interval-s` | An integer of at least 1, the seconds between two progress reports (Proposed key) | `120` |
+| `rules.hooks` | `format` | A boolean, whether a hook formats each edited file | `true` |
+| `rules.hooks` | `check` | A boolean, whether a hook checks the touched parts before hand-back | `true` |
+| `rules.hooks` | `max-fix-rounds` | An integer from 0 to 10, the most rounds a worker is sent back to fix a failed check (Proposed key) | `2` |
+| `rules` | `statement-lines-max` | A whole number from 1 to 20, the most lines of a rule's statement in the index (default 3, Proposed key) | `3` |
+
+A branch name is refused when it is empty, holds `..`, a space or one of `~^:?*[\`, starts with `-` or `/`, or ends with
+`/`, `.` or `.lock`. The order of the fields in the models is the order of the written file.
+
+## ⚙️ How it works
+
+The models form one tree. The root, `HarnessConfig`, holds one model per section, and each section model derives from
+`HarnessSection`, which checks the keys before any field is read.
+
+```mermaid
+classDiagram
+    direction TB
+    class HarnessSection {
+        +SECTION str
+        +CREDENTIAL_WORDS tuple
+        +KEYRING_SUFFIX str
+        +is_credential(key) bool
+        +validate_keys(value) JsonValue
+    }
+    class HarnessConfig {
+        +project ProjectConfig
+        +languages list
+        +language_ids list
+        +check_toolchains(toolchains) None
+        +without_default_toolchains(toolchains) HarnessConfig
+        +git GitConfig
+        +project_management ProjectManagementConfig
+        +ai_tools list
+        +modules ModulesConfig
+        +rules RulesConfig
+    }
+    class OrchestratorConfig {
+        +max_agents int
+        +max_cpu_percent int
+        +max_memory_percent int
+        +report_interval_s int
+    }
+    class LanguageConfig {
+        +id str
+        +toolchain str
+        +check_toolchain(toolchains) None
+        +without_default_toolchain(toolchains) LanguageConfig
+        +serialize_entry() str
+    }
+    class ProjectConfig
+    class GitConfig
+    class ProjectManagementConfig
+    class AiToolConfig
+    class ModulesConfig
+    class RulesConfig
+    class RuleHooksConfig {
+        +format bool
+        +check bool
+        +fix_rounds int
+    }
+    HarnessSection <|-- HarnessConfig
+    HarnessSection <|-- OrchestratorConfig
+    HarnessSection <|-- ProjectConfig
+    HarnessSection <|-- GitConfig
+    HarnessSection <|-- ProjectManagementConfig
+    HarnessSection <|-- AiToolConfig
+    HarnessSection <|-- ModulesConfig
+    HarnessSection <|-- RulesConfig
+    HarnessSection <|-- LanguageConfig
+    HarnessConfig *-- ProjectConfig
+    HarnessConfig *-- LanguageConfig
+    HarnessConfig *-- GitConfig
+    HarnessConfig *-- ProjectManagementConfig
+    HarnessConfig *-- AiToolConfig
+    HarnessConfig *-- ModulesConfig
+    HarnessConfig *-- RulesConfig
+    RulesConfig *-- RuleHooksConfig
+    HarnessSection <|-- RuleHooksConfig
+    HarnessConfig ..> OrchestratorConfig : not read yet, T5.07
+```
+
+The mechanism, in the order it runs:
+
+1. **The keys are checked first.** `HarnessSection.validate_keys` is a `mode="before"` model validator. It accepts an
+   instance of the model as it is, and otherwise requires a mapping. It refuses, in this order, a credential key
+   (`SEHarnessConfigCredential`), an unknown key (`SEHarnessConfigUnknownKey`) and a missing required field
+   (`SEHarnessConfigMissingKey`). It is the only place these checks happen, so every section gets them the same way
+   ([`harness_section.py`](harness_section.py)).
+   The keys of the file are kebab-case ([D38](../../../../../docs/specs/06-decisions/technical/d38-kebab-case-data-names.md)) while
+   the fields keep their snake_case names: `HarnessSection` sets an alias generator that turns `_` into `-`, validates by
+   alias only and serialises by alias, so `main-branch` is read and written, and `main_branch` is refused as an unknown
+   key.
+2. **Each field is validated by its own validator.** A `@field_validator` named `validate_<field>` checks the value and
+   raises its model's own exception, for example `SEGitConfigInvalidHost` for `git.host`. Every such exception derives
+   from the model's `SEInvalid<Model>Exception`, which derives from `SEInvalidHarnessConfigException`, so a caller can
+   catch the whole file or one section ([`harness/config/exception/`](harness/config/exception/),
+   [`git/exception/`](git/exception/) and the other `exception/` folders).
+3. **The rules across fields are checked last.** `GitConfig` refuses equal branches, and `HarnessConfig` refuses an AI
+   tool named twice in its `ai-tools` list and a `languages` list with a repeated id. Each check is a
+   `@model_validator(mode="after")`, or a validator that sees the whole value.
+4. **A language entry keeps its shape.** `HarnessConfig.validate_languages` turns each bare id into an `{id}` mapping,
+   and `LanguageConfig` validates `id` and `toolchain` with their own exceptions
+   (`SELanguageConfigInvalidId`, `SELanguageConfigInvalidToolchain`). Its `serialize_entry` writes an entry without a
+   toolchain as the bare id, and one with a toolchain as `{id, toolchain}`, so a file read and written again keeps its
+   form ([`language/config.py`](language/config.py)).
+5. **The toolchains are checked against the packs.** `HarnessConfig.check_toolchains` takes the toolchains each pack
+   declares, by pack id, and each `LanguageConfig.check_toolchain` refuses a toolchain its pack does not declare with
+   `SELanguageConfigUnknownToolchain`, which names the pack's toolchains. A pack that is not in the mapping is not
+   checked here. `HarnessConfig.without_default_toolchains` returns a copy in which a toolchain that is its pack's first
+   is dropped, so the default is written as the bare id ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
+6. **The orchestrator section is validated alone.** `OrchestratorConfig` follows the same steps, but no field of
+   `HarnessConfig` holds it yet, so `harness.yaml` never reads it: T5.07 adds that field. Each limit is an integer, a
+   boolean is refused, and `None` takes the default. Its exceptions derive from `SEInvalidOrchestratorConfigException`
+   ([`orchestrator/exception/`](orchestrator/exception/)).
+7. **The hooks section is checked alone.** `RuleHooksConfig` follows the same steps. `format` and `check` are booleans,
+   and `fix_rounds` is an integer from `FIX_ROUNDS_MIN` to `FIX_ROUNDS_MAX`, read under the key `max-fix-rounds`, with
+   the default 2. `RulesConfig.validate_hooks` accepts it as a mapping or as a model
+   ([`rule/hook/config.py`](rule/hook/config.py)).
+8. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
+   ([D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
+   only `hscaffold.model` and `hscaffold.core.exception`, and no `@classmethod` is written: validators take `cls` as the
+   first argument of `field_validator`, which the project's ruff configuration allows.
+
+The enums of each section sit in its folder's `enums.py`: [`git/enums.py`](git/enums.py),
+[`ai/tool/enums.py`](ai/tool/enums.py) and [`pm/enums.py`](pm/enums.py), each a
+`StrEnum` marked `@unique`.
+
+## 🕸️ Code graph
+
+![Code graph of model/config](.graphify/graph.svg)
+
+The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
+inheritance, and a dashed edge is a link the analysis infers. The most connected nodes (the god nodes) are listed in
+[`.graphify/GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md). Redraw both with:
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/core/config
+```
+
+## 📁 Structure
+
+```text
+config/
+├── __init__.py         # Package marker, no code
+├── harness_section.py  # HarnessSection, the base of every section and its key checks
+├── ai/
+│   └── tool/           # AiToolConfig, one entry of the ai-tools list
+│       ├── config.py   # Id and scope
+│       ├── enums.py    # AiToolId and AiToolScope
+│       └── exception/  # The errors of an AI tool entry
+├── git/                # GitConfig, the git section
+│   ├── config.py       # Host, branches and their name rules
+│   ├── enums.py        # GitHost, the hosts the engine knows
+│   └── exception/      # The errors of the git section
+├── harness/
+│   └── config/         # HarnessConfig, the whole of harness.yaml
+│       ├── config.py   # The root model and its list and rule checks
+│       └── exception/  # The errors of the root, grouped by family
+├── language/           # LanguageConfig, one entry of the languages list
+│   ├── config.py       # Pack id and toolchain, their checks and their written form
+│   └── exception/      # The errors of a language entry
+├── module/             # ModulesConfig, the modules switched on or off
+│   ├── config.py       # The five flags and their defaults
+│   └── exception/      # The errors of the modules section
+├── orchestrator/       # OrchestratorConfig, the orchestrator section (Proposed)
+│   ├── config.py       # The agent, CPU, memory and report limits
+│   └── exception/      # The errors of the orchestrator section
+├── pm/                 # ProjectManagementConfig, the project management section
+│   ├── config.py       # Tool, site and project
+│   ├── enums.py        # ProjectManagementTool, the tools the engine knows
+│   └── exception/      # The errors of the project management section
+├── project/            # ProjectConfig, the project section
+│   ├── config.py       # Name and description, with their bounds
+│   └── exception/      # The errors of the project section
+└── rule/               # RulesConfig, the optional rules section
+    ├── config.py       # The index, pages folder, registry, id prefix and line limit
+    ├── exception/      # The errors of the rules section
+    └── hook/           # RuleHooksConfig, the hooks section under rules
+        ├── config.py   # Format, check and the fix rounds
+        └── exception/  # The errors of the hooks section
+```
+
+## 📖 Related documentation
+
+- [`src/hscaffold/model/README.md`](../../README.md): the model layer, which this folder is part of.
+- [`src/hscaffold/core/exception/README.md`](../../../core/exception/README.md): the roots every error derives from.
+- [Repository layout](../../../../../docs/specs/03-technical/repository-layout.md): where the package sits in the engine.

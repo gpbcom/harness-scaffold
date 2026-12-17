@@ -8,7 +8,7 @@ from re import compile as compile_pattern
 from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.module.ticket.opening.item.index import SpecItemIndex
+from hscaffold.module.ticket.opening.check.index import SpecItemIndex
 
 
 class TicketCheck:

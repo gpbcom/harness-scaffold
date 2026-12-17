@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.notion.notion import NotionAdapter
+from hscaffold.extension.adapter.pm.notion.notion import NotionAdapter
 from tests.contract.pm.contract import PmAdapterContract
 
 

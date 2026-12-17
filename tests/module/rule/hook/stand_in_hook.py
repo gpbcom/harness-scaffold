@@ -5,10 +5,10 @@ from logging import Logger
 from typing import List, Optional
 
 # First-party imports
-from hscaffold.model.config.rule.hook.config import RuleHooksConfig
-from hscaffold.model.rule.hook.decision.decision import HookDecision
-from hscaffold.model.rule.hook.enums import HookName
-from hscaffold.model.rule.hook.event.event import HookEvent
+from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
+from hscaffold.model.module.rule.hook.decision.decision import HookDecision
+from hscaffold.model.module.rule.hook.enums import HookName
+from hscaffold.model.module.rule.hook.event.event import HookEvent
 from hscaffold.module.rule.hook.hook import Hook
 
 

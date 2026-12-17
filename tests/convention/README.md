@@ -56,7 +56,7 @@ breach is found the same way every time, before a merge, and that the engine sta
 | Names (kebab-case data, units in names, `SE` exceptions) | Files and keys read the same to people and to the engine |
 | Typing and docstrings | The engine's public surface is typed and documented (D577) |
 | Logging and messages | Every failure is traceable before it is raised |
-| Harness-Scaffold rules (Typer only in `command/`, layer imports) | The engine keeps its layers, and its command line stays in one place (D37) |
+| Harness-Scaffold rules (Typer only in `command/`, layer imports) | The engine keeps its layers (D54), and its command line stays in one place |
 
 ### No folder name as a file prefix
 
@@ -66,6 +66,14 @@ and its **singular**, so `request_budgets/` bans `request_budgets_` and `request
 only `es`, so `indexes/` bans `index_`. The clean fixture
 [`fixtures/clean/src/hscaffold/module/rule/index/`](fixtures/clean/src/hscaffold/module/rule/index/) shows it.
 The scanner [`entity_folder.py`](scanner/shape/entity_folder.py) holds that rule, which reverses D580.
+
+### Each layer uses only the ones below it
+
+The engine is in layers (D54): `command` → `module` → `engine` → `extension` → `core` → `model`. A file imports its own
+layer and the ones below it, never one above, and no Python file sits beside them. `model/` uses nothing of `core/` but
+the root exceptions, and never logs (D37). Without the test, one import added in a hurry would turn the layers back into
+folders side by side. The scanner is [`layer_import.py`](scanner/layout/layer_import.py), and
+[`test_layer_import.py`](scanner/layout/test_layer_import.py) tries every pair of layers in both directions.
 
 ## ⚙️ How it works
 
@@ -90,7 +98,10 @@ flowchart LR
    temporary tree as `.py` by [`base/fixture_tree.py`](base/fixture_tree.py), so that no tool reads it as code, and the
    scanner must refuse it exactly once and name the file. The clean fixture, [`fixtures/clean/`](fixtures/clean), follows
    every rule and must pass them all.
-4. **The catalogue** of the rules, in [`catalog/`](catalog), lists each rule with its scanner and its fixture, and
+4. **The layer rule** reads every import of `src/hscaffold/`, absolute or relative, at the top of a file or inside a
+   function, and compares the layer of the file with the layer it names. [`layer_import.py`](scanner/layout/layer_import.py)
+   holds the order of the layers in `LAYERS`.
+5. **The catalogue** of the rules, in [`catalog/`](catalog), lists each rule with its scanner and its fixture, and
    [`helpers.py`](helpers.py) holds the constants the rules share, such as the folders whose names only look alike.
 
 ## 🕸️ Code graph

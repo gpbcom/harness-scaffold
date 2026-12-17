@@ -75,7 +75,7 @@ harness-scaffold/
   `record/topic/` for the topic of a record and `topic/` for the topic of the catalogue; the setup module groups its
   folders by what they do under `module/setup/{init,check,wizard,generation,interview}/`.
 - `command/` holds no logic: each command class calls a module (Proposed).
-- **The code is in layers** ([D54](../06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)), and each one uses only the ones below it: `command/` → `module/` → `engine/` → `extension/` → `core/` → `model/`. No folder is added beside them, and `model/` and `tests/` have the same folders as the code they describe or test.
+- **The code is in layers** ([D54](../06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)), and each one uses only the ones below it: `command/` → `module/` → `engine/` → `extension/` → `core/` → `model/`. No folder is added beside them, and `model/` and `tests/` have the same folders as the code they describe or test. The `layer-imports` test of `tests/convention/` holds both rules.
 - `model/` imports only `model/` and `core/exception/`, never logs, and no method of `src/` is a class method ([D37](../06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
 - A pack or an adapter imports the engine's interfaces, never another pack or adapter (Proposed).
 - Templates live beside the pack or adapter that renders them, in its `templates/` folder (Proposed): template folders are data, named as the AI tools dictate, and follow the kebab-case rule of D38 rather than the folder rule above.

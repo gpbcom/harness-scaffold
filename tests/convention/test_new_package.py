@@ -11,8 +11,8 @@ from tests.convention.catalog.rule_catalog import RuleCatalog
 class TestNewPackage:
     RULES = RuleCatalog().rules()
     NEW_PACKAGES = (
-        "src/hscaffold/brand",
-        "src/hscaffold/brand/nested/deeper",
+        "src/hscaffold/core/brand",
+        "src/hscaffold/core/brand/nested/deeper",
         "src/hscaffold/module/brand",
         "src/hscaffold/extension/pack/brand",
         "src/hscaffold/extension/adapter/git/brand",

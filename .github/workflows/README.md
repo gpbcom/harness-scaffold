@@ -152,7 +152,7 @@ Needs `scope`, `code` true, over `systems`, 40 minutes, `fail-fast: false`, env 
 (Python 3.11), `pnpm/action-setup@v4` (pnpm 10) and `actions/setup-node@v4` (Node 22), runs `uv sync --locked`. On Linux
 only it runs `npx --yes playwright@1.65.2 install-deps chromium`. It then runs
 `pytest tests/extension/pack/typescript -n 2 --ignore=tests/extension/pack/typescript/generated/project`, and the
-generated projects apart with `pytest tests/extension/pack/typescript/generated/project -p no:xdist`, because the
+generated projects apart with `pytest tests/extension/pack/typescript/generated/project tests/module/ticket/done/check/project/test_typescript.py -p no:xdist` (the second file runs the done check of T5.08 on a generated TypeScript project), because the
 projects' end-to-end servers share one port. Without the variable, the generated-project test skips; with it, a missing
 `node`, `npm`, `npx` or `pnpm` fails.
 

@@ -218,7 +218,7 @@ jobs:
       - name: Tests
         run: uv run pytest tests/extension/pack/typescript -n 2 --ignore=tests/extension/pack/typescript/generated/project
       - name: Generated projects, in one process
-        run: uv run pytest tests/extension/pack/typescript/generated/project -p no:xdist
+        run: uv run pytest tests/extension/pack/typescript/generated/project tests/module/ticket/done/check/project/test_typescript.py -p no:xdist
 
   keyring:
     name: Keyring · ${{ matrix.os }}

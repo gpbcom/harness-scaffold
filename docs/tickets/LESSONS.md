@@ -100,6 +100,7 @@ happened, so that each problem is closed once and never met twice
 | [L-98](#l-98) | 2026-12-17 | A failing test no task owns gets no fixer, and the run stops without naming it | 🟢 Closed |
 | [L-99](#l-99) | 2026-12-17 | A problem a finished task reports in another file is lost | 🟢 Closed |
 | [L-100](#l-100) | 2026-12-17 | A test that takes a real adapter as its example of one not built yet breaks when it is built | 🔴 Open |
+| [L-101](#l-101) | 2026-12-17 | An agent that starts in a sub-folder of the main checkout is taken for a worker | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1170,3 +1171,17 @@ happened, so that each problem is closed once and never met twice
 - **Fix:** T4.11's plan gives the test to K06, to build its own registry; no check finds the next such test before its
   adapter is built
 - **Rule:** [TKT-4](../../.claude/rules/tickets.md#tkt-4)
+
+### <a id="l-101"></a>L-101: An agent that starts in a sub-folder of the main checkout is taken for a worker
+
+- **Status:** 🟢 Closed
+- **Seen:** T4.11, integration of the review fixes, 2026-12-17 at 18:41
+- **What happened:** The session's current folder was docs/tickets/T5.28/tests-evidences, and the runner of T4.11
+  inherited it. At its hand-back, check_touched.py ran the tests of T5.28's uncommitted files in the main checkout, and
+  held T4.11 for about 2.5 minutes until the hook was stopped by hand
+- **Cause:** worktree_info compared the git directory with --git-common-dir, which git gives relative to the folder it
+  runs in, while the code resolved it against the top of the checkout
+- **Fix:** The common directory is asked for as an absolute path, as the other scripts do: an agent in any folder of the
+  main checkout runs no check
+- **Test:** `tests/harness/check_touched/test_check_touched.py`
+- **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)

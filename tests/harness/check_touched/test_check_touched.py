@@ -38,6 +38,27 @@ class TestCheckTouched:
         assert result.stdout == ""
         assert result.stderr == ""
 
+    def test_a_sub_folder_of_the_main_working_tree_is_not_checked(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path, catalogue_text([failing_rule()]))
+        (main / "bad.txt").write_text("FAIL\n", encoding="utf-8")
+        folder = main / "docs" / "tickets"
+        folder.mkdir(parents=True)
+        result = run_hook(folder)
+        assert result.returncode == 0
+        assert result.stdout == ""
+        assert result.stderr == ""
+        assert not (git_dir(main) / COUNTER_NAME).exists()
+
+    def test_a_sub_folder_of_a_worktree_is_checked(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path, catalogue_text([failing_rule()]))
+        worker = add_worktree(main, tmp_path)
+        (worker / "bad.txt").write_text("FAIL\n", encoding="utf-8")
+        folder = worker / "docs" / "tickets"
+        folder.mkdir(parents=True)
+        result = run_hook(folder)
+        assert result.returncode == 2
+        assert "no-fail" in result.stderr
+
     def test_a_directory_outside_git_is_not_checked(self, tmp_path: Path) -> None:
         outside = tmp_path / "outside"
         outside.mkdir()

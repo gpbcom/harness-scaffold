@@ -546,6 +546,11 @@
     "what": "the timings and the progress report count each API call once, and measure the context of each step's first call (LV-P0-15)"
    },
    {
+    "kind": "test",
+    "path": "tests/harness/progress/transcripts/test_agent_start.py",
+    "what": "an agent's time starts at its own task, never at a message copied from the conversation (L-96)"
+   },
+   {
     "kind": "agent",
     "path": ".claude/agents/scribe.md",
     "what": "the scribe writes event rows with progress.py event, never by hand, only when a workflow asks it to; it keeps TICKET.md's status, PLAN.md's Push line, REVIEW.md and the follow-ups"

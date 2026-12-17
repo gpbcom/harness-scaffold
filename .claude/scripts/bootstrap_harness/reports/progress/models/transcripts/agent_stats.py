@@ -10,7 +10,7 @@ class AgentStats(NamedTuple):
     Attributes:
         model (str): Its model, empty when unknown.
         used (int): Its input and output tokens.
-        duration (Optional[float]): The seconds between its first and last row, ``None`` without rows.
+        duration (Optional[float]): The seconds between its first and last own row, ``None`` without rows.
     """
 
     model: str

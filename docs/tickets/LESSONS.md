@@ -95,6 +95,8 @@ happened, so that each problem is closed once and never met twice
 | [L-93](#l-93) | 2026-12-09 | A merged ticket's card stays In review on the board | 🟢 Closed |
 | [L-94](#l-94) | 2026-12-14 | A run hands a convention scanner to a worker | 🔴 Open |
 | [L-95](#l-95) | 2026-12-14 | The verdict sends a pytest failure to files named in captured DEBUG lines | 🔴 Open |
+| [L-96](#l-96) | 2026-12-17 | A report shows agents running for 16 hours when they took minutes | 🟢 Closed |
+| [L-97](#l-97) | 2026-12-17 | The saved times of a ticket leave out its commit and its publication | 🔴 Open |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1098,3 +1100,30 @@ happened, so that each problem is closed once and never met twice
   instead of the failing test file and the path the assertion names
 - **Fix:** The coordinator wrapped the line; the verdict should ignore captured log lines and keep the test file and the
   paths of the assertion message
+
+### <a id="l-96"></a>L-96: A report shows agents running for 16 hours when they took minutes
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.06, second run, 2026-12-17 09:05
+- **What happened:** Every agent of the run showed about 971 minutes, and the ticket's worked time 17 hours, while each
+  agent had taken from a few seconds to 7 minutes. No earlier run was really affected: over the 5,478 workflow agents
+  measured, the other wrong starts were a millisecond early
+- **Cause:** Claude Code copies the messages the person queued into each agent's transcript, and the workflow relays
+  their request in a row before the task. Both keep the moment the person wrote them, and the reader took the earliest
+  row as the agent's start
+- **Fix:** TranscriptReader leaves the copied rows out of every time, so an agent starts at its own task; measured
+  again, the start of every agent is the moment of its task
+- **Test:** `tests/harness/progress/transcripts/test_agent_start.py`
+- **Rule:** [TKT-10](../../.claude/rules/tickets.md#tkt-10)
+
+### <a id="l-97"></a>L-97: The saved times of a ticket leave out its commit and its publication
+
+- **Status:** 🔴 Open
+- **Seen:** All 71 merged tickets, measured again on 2026-12-17
+- **What happened:** The timings of every merged ticket ended while its last step, the integrator's finish, was still
+  running: 66 seconds were missing for the median ticket and 22 minutes for the longest, with the tokens of that step
+- **Cause:** ticket_tree.py finish commits PROGRESS.md, so the timings are written before the commit, while the step
+  that commits is still running, and nothing writes them again
+- **Fix:** The timings of the 71 tickets were measured again and committed; the harness should write them again after
+  the merge
+- **Rule:** [TKT-10](../../.claude/rules/tickets.md#tkt-10)

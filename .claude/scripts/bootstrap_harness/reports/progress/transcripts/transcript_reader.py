@@ -2,10 +2,11 @@ from __future__ import annotations
 
 # Standard library imports
 import json
+import re
 from datetime import datetime
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Set, Tuple
+from typing import ClassVar, Dict, List, Optional, Pattern, Set, Tuple
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
@@ -21,12 +22,17 @@ class TranscriptReader:
     Attributes:
         TOKEN_KINDS (Tuple[Tuple[str, str], ...]): Each usage field of a transcript with its short name.
         CONTEXT_KINDS (Tuple[str, ...]): The usage fields a call reads before it answers: the context it starts from.
+        COPIED_ATTACHMENT (str): The type of the attachment rows copied from the conversation into a transcript.
+        COPIED_REQUEST (Pattern[str]): How the row that relays the person's request to an agent starts.
         logger (Logger): Logger instance.
 
     Notes:
         - **A transcript writes one row per content block of a reply, each with the reply's whole usage**: the rows
           of one message id are counted once, and a row without an id is a call of its own. Summing the rows counted a
           reply two or three times (2.4 times on average over 200 transcripts of P0).
+        - **A transcript may start with rows copied from the conversation**, stamped when the person wrote them, hours
+          before the agent: the messages they queued and the request the workflow relays. An agent's moments leave
+          them out, so its time starts at its own task (L-96).
         - The class is silent, because it reads every row of every transcript.
     """
 
@@ -41,6 +47,8 @@ class TranscriptReader:
         "cache_creation_input_tokens",
         "cache_read_input_tokens",
     )
+    COPIED_ATTACHMENT: ClassVar[str] = "queued_command"
+    COPIED_REQUEST: ClassVar[Pattern[str]] = re.compile(r"\[Workflow harness \S+ user request\]")
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the reader.
@@ -108,6 +116,45 @@ class TranscriptReader:
         message = row.get("message")
         content = message.get("content") if isinstance(message, dict) else None
         return [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
+
+    def _is_copied(self, row: JsonTypes.Object) -> bool:
+        """Tell whether a row was copied from the conversation, so that its moment is not the agent's.
+
+        Args:
+            row (JsonTypes.Object): The row.
+
+        Returns:
+            bool: ``True`` for a message the person queued and for the request the workflow relays.
+
+        Notes:
+            - Runs for every event: its outcome is logged one level up by ``agent_stats`` and ``agent_window``.
+        """
+        attachment = row.get("attachment")
+        if isinstance(attachment, dict) and attachment.get("type") == self.COPIED_ATTACHMENT:
+            return True
+        message = row.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        texts = [content] if isinstance(content, str) else [block.get("text") for block in self._blocks_of(row)[:1]]
+        return row.get("type") == "user" and any(
+            isinstance(text, str) and self.COPIED_REQUEST.match(text) is not None for text in texts
+        )
+
+    def _span_of(self, rows: List[JsonTypes.Object]) -> Tuple[Optional[float], Optional[float]]:
+        """Return an agent's first and last moment, from its task on.
+
+        Args:
+            rows (List[JsonTypes.Object]): The rows of its transcript.
+
+        Returns:
+            Tuple[Optional[float], Optional[float]]: The earliest and the latest moment of its own rows, ``None`` twice
+                when none has one.
+
+        Notes:
+            - Runs for every event: its outcome is logged one level up by ``agent_stats`` and ``agent_window``.
+        """
+        stamps = [self.stamp_of(row) for row in rows if not self._is_copied(row)]
+        moments = [moment for moment in stamps if moment is not None]
+        return (min(moments), max(moments)) if moments else (None, None)
 
     def _timeout_of(self, tool_input: JsonTypes.Value) -> Optional[float]:
         """Return a tool call's timeout in seconds.
@@ -263,13 +310,13 @@ class TranscriptReader:
             agent_id (str): The agent.
 
         Returns:
-            AgentStats: Its model, its input and output tokens and the seconds between its first and last row.
+            AgentStats: Its model, its input and output tokens and the seconds between its first and last own row.
         """
         self.logger.debug("Returning the model, the tokens and the duration of an agent of a run.")
         rows = self._rows_of(run, agent_id)
-        moments = [moment for moment in (self.stamp_of(row) for row in rows) if moment is not None]
+        first_at, last_at = self._span_of(rows)
         used = sum(call.usage["input_tokens"] + call.usage["output_tokens"] for call in self.api_calls(rows))
-        duration = (max(moments) - min(moments)) if moments else None
+        duration = last_at - first_at if first_at is not None and last_at is not None else None
         return AgentStats(self._model_of(run, agent_id), used, duration)
 
     def agent_window(self, run: Path, agent_id: str) -> AgentWindow:
@@ -292,16 +339,14 @@ class TranscriptReader:
         )
         model = self._model_of(run, agent_id)
         rows = self._rows_of(run, agent_id)
-        moments = [moment for moment in (self.stamp_of(row) for row in rows) if moment is not None]
+        first_at, last_at = self._span_of(rows)
         used = {short_name: 0 for _, short_name in self.TOKEN_KINDS}
         calls = self.api_calls(rows)
         for call in calls:
             for key, short_name in self.TOKEN_KINDS:
                 used[short_name] += call.usage[key]
         first_context = sum(calls[0].usage[key] for key in self.CONTEXT_KINDS) if calls else 0
-        return AgentWindow(
-            min(moments) if moments else None, max(moments) if moments else None, used, model, first_context
-        )
+        return AgentWindow(first_at, last_at, used, model, first_context)
 
     def agent_activity(self, run: Path, agent_id: str) -> AgentActivity:
         """Return the type, the moments, the turns and the pending tool call of an agent of a run.
@@ -315,12 +360,12 @@ class TranscriptReader:
         """
         self.logger.debug("Returning the type, the moments, the turns and the pending tool call of an agent.")
         rows = self._rows_of(run, agent_id)
-        moments = [moment for moment in (self.stamp_of(row) for row in rows) if moment is not None]
+        first_at, last_at = self._span_of(rows)
         name, since, timeout_s = self._pending_of(rows)
         return AgentActivity(
             self._type_of(run, agent_id),
-            min(moments) if moments else None,
-            max(moments) if moments else None,
+            first_at,
+            last_at,
             len(self.api_calls(rows)),
             name,
             since,

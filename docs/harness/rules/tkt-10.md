@@ -38,6 +38,10 @@ What the timings measure, they measure once and in full:
 - **each API call counts once.** A transcript writes one row per content block of a reply, each with the reply's
   whole usage, 2.4 rows a reply on average over 200 transcripts of P0; summing the rows gave P0 845.75M tokens for
   483.25M (1.75 times). The rows of one message id are one call. Figures written before 2026-11-28 are higher for it, until `timings --write` runs again;
+- **an agent's time starts at its own task** (L-96). Claude Code copies the messages the person queued into each
+  agent's transcript, and the workflow relays the person's request in a row before the task; both keep the moment the
+  person wrote them, hours earlier. `TranscriptReader` leaves those rows out of every time: the agents' table, the
+  saved timings and the age of a running agent. The wait for a free slot (TKT-35) comes after the task, so it counts;
 - **📦 the context of each step's first call** (smallest, median, largest): what a step reads before it does
   anything (system prompt, tools, instruction files, brief), the fixed context every step pays (LV-P0-15);
 - **the person's code review** (TKT-18): `progress.py review --ticket <ID> --start` when the person starts reading
@@ -51,7 +55,8 @@ What the timings measure, they measure once and in full:
 
 **Check:** `PROGRESS.md` of every ticket has the timings block, updated after its last run; the tests of
 `tests/harness/progress/` pass (event rows written once and in order, a table made when missing, each API call
-counted once, the first-call context, the code review events, the coordinator's work split by branch, the timings
-written into `--file`), and those of `tests/harness/workflows/events/` (the workflows write their rows with
-`progress.py event` and the scribe appends none, a row with quotes, `$` and backticks reaches the table unchanged, a
-checkout without the command gets its rows from the scribe).
+counted once, an agent's time started at its own task, the first-call context, the code review events, the
+coordinator's work split by branch, the timings written into `--file`), and those of
+`tests/harness/workflows/events/` (the workflows write their rows with `progress.py event` and the scribe appends
+none, a row with quotes, `$` and backticks reaches the table unchanged, a checkout without the command gets its rows
+from the scribe).

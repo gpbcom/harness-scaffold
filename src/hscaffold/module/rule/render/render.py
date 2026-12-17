@@ -9,24 +9,27 @@ from typing import ClassVar, List, Mapping, Optional, Sequence, Tuple
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.module.rule.rendering.rendering import RuleRendering
-from hscaffold.module.rule.render.source.source import RuleSource
+from hscaffold.module.rule.index.index import RuleIndexFile
+from hscaffold.module.setup.generation.pack.set import PackSet
 
 
 class RuleRender:
-    """Place the rule lines in the file of each chosen AI coding tool, shortened to its limit.
+    """Place the rules of a project and of its packs in the file of each chosen AI tool, shortened to its limit.
 
     Attributes:
         TEMPLATE_ID (ClassVar[str]): The template the manifest names for a file the rules render alone.
         HEADING (ClassVar[str]): The heading of the block.
         EMPTY_LINE (ClassVar[str]): The line of a block with no rule.
-        source (RuleSource): The source of the rule lines.
+        packs (PackSet): The language packs of a configuration.
         layouts (Optional[List[RuleLayout]]): The layouts given at construction, ``None`` to take those of the adapters.
         logger (Logger): The logger of the class.
 
     Notes:
         - **No file is written**: the class only builds texts.
         - **A rule is never cut silently**: each one is named in the block and in a ``WARNING``.
+        - **No content of a rule is logged at INFO**, only counts and keys.
     """
 
     TEMPLATE_ID: ClassVar[str] = "rules"
@@ -35,18 +38,18 @@ class RuleRender:
 
     def __init__(
         self,
-        source: Optional[RuleSource] = None,
+        packs: Optional[PackSet] = None,
         layouts: Optional[Sequence[RuleLayout]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the render.
 
         Args:
-            source (Optional[RuleSource]): The source of the lines, a new one when ``None``.
+            packs (Optional[PackSet]): The language packs, a new set when ``None``.
             layouts (Optional[Sequence[RuleLayout]]): The layouts replacing the adapters', ``None`` to use theirs.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
-        self.source = source if source else RuleSource()
+        self.packs = packs if packs else PackSet()
         self.layouts: Optional[List[RuleLayout]] = list(layouts) if layouts is not None else None
         self.logger = logger if logger else getLogger(__name__)
 
@@ -77,9 +80,77 @@ class RuleRender:
         parts.append(layout.END_MARKER)
         return "\n".join(parts) + "\n"
 
+    def _own_lines(self, config: HarnessConfig, project_root: Path) -> List[Tuple[str, str]]:
+        """List the lines of the project's own rules.
+
+        Args:
+            config (HarnessConfig): The configuration of the project.
+            project_root (Path): The root of the project.
+
+        Returns:
+            List[Tuple[str, str]]: The key and line of each own rule that is not retired.
+
+        Raises:
+            SETextFileUnreadable: If the index cannot be read.
+            SERuleIndexMalformedError: If an entry of the index is malformed.
+        """
+        if not config.modules.rules:
+            self.logger.debug("The rules module is off, so the project has no own rule.")
+            return []
+        settings = config.rules if config.rules else RulesConfig()
+        path = project_root / settings.index_path
+        if not path.exists():
+            self.logger.debug("The index %s does not exist.", path)
+            return []
+        result: List[Tuple[str, str]] = []
+        for entry in RuleIndexFile(project_root).entries(path):
+            if entry.retired:
+                continue
+            statement = " ".join(entry.statement.splitlines())
+            line = f"- **{entry.id}** **{entry.title}.** {statement} See `{settings.pages_dir}/{entry.id}.md`."
+            result.append((entry.id, line))
+        return result
+
+    def _pack_lines(self, config: HarnessConfig) -> List[Tuple[str, str]]:
+        """List the lines of the rules of the chosen language packs.
+
+        Args:
+            config (HarnessConfig): The configuration of the project.
+
+        Returns:
+            List[Tuple[str, str]]: The key and line of each pack rule.
+        """
+        result: List[Tuple[str, str]] = []
+        for pack in self.packs.packs(config):
+            pack_id = pack.describe().id
+            for rule in pack.rules():
+                key = f"{pack_id}:{rule.name}"
+                result.append((key, f"- **{key}** {rule.statement}"))
+            self.logger.debug("Read the rules of the pack %s.", pack_id)
+        return result
+
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def lines(self, config: HarnessConfig, project_root: Path) -> List[Tuple[str, str]]:
+        """List the rule lines of a project.
+
+        Args:
+            config (HarnessConfig): The configuration of the project.
+            project_root (Path): The root of the project.
+
+        Returns:
+            List[Tuple[str, str]]: The key and Markdown line of each rule, the own ones first.
+
+        Raises:
+            SETextFileUnreadable: If the index cannot be read.
+            SERuleIndexMalformedError: If an entry of the index is malformed.
+        """
+        own = self._own_lines(config, project_root)
+        packed = self._pack_lines(config)
+        self.logger.info("Listed %d own rules and %d pack rules.", len(own), len(packed))
+        return own + packed
 
     def layout(self, tool_id: str, offered: Sequence[RuleLayout] = ()) -> Optional[RuleLayout]:
         """Find the layout of a tool.
@@ -164,7 +235,7 @@ class RuleRender:
                 wanted.append(other)
         if not wanted:
             return []
-        lines = self.source.lines(config, project_root)
+        lines = self.lines(config, project_root)
         result = [self.rendering(item, lines, texts.get(item.PATH)) for item in wanted]
         self.logger.info("Rendered the rules for %d files.", len(result))
         return sorted(result, key=lambda item: item.path)

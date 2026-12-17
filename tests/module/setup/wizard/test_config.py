@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+# Standard library imports
+from pathlib import Path
+from typing import List, Optional
+
+# Third-party imports
+import pytest
+
+# First-party imports
+from hscaffold.model.core.config.ai.tool.config import AiToolConfig
+from hscaffold.model.core.config.ai.tool.enums import AiToolId, AiToolScope
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.core.config.git.enums import GitHost
+from hscaffold.model.core.config.module.config import ModulesConfig
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.core.config.pm.enums import ProjectManagementTool
+from hscaffold.model.core.config.project.config import ProjectConfig
+from hscaffold.model.module.setup.language.choice.choice import LanguageChoice
+from hscaffold.model.module.setup.wizard.answer.answers import WizardAnswers
+from hscaffold.module.setup.wizard.exception import SESetupConfigurationIncompleteError
+from hscaffold.module.setup.wizard.wizard import SetupWizard
+
+PROJECT = ProjectConfig(name="acme-api")
+GIT = GitConfig(host=GitHost.GITHUB)
+MANAGEMENT = ProjectManagementConfig(tool=ProjectManagementTool.NONE)
+TOOLS = [
+    AiToolConfig(id=AiToolId.CODEX, scope=AiToolScope.PROJECT),
+    AiToolConfig(id=AiToolId.CLAUDE_CODE, scope=AiToolScope.GLOBAL),
+]
+
+
+def answers(
+    project: Optional[ProjectConfig] = PROJECT,
+    git: Optional[GitConfig] = GIT,
+    management: Optional[ProjectManagementConfig] = MANAGEMENT,
+    languages: Optional[List[LanguageChoice]] = None,
+    modules: Optional[ModulesConfig] = None,
+) -> WizardAnswers:
+    return WizardAnswers(
+        project=project,
+        languages=languages if languages is not None else [LanguageChoice(id="python")],
+        git=git,
+        project_management=management,
+        ai_tools=TOOLS,
+        modules=modules,
+    )
+
+
+class TestWizardConfig:
+    def test_full_answers_give_a_config_equal_to_them(self) -> None:
+        config = SetupWizard().build_config(answers())
+        assert config.project == PROJECT
+        assert config.git == GIT
+        assert config.project_management == MANAGEMENT
+        assert config.ai_tools == TOOLS
+
+    def test_the_languages_keep_their_toolchains_and_their_order(self) -> None:
+        choices = [LanguageChoice(id="python"), LanguageChoice(id="typescript", toolchain="npm")]
+        config = SetupWizard().build_config(answers(languages=choices))
+        assert [(language.id, language.toolchain) for language in config.languages] == [
+            ("python", None),
+            ("typescript", "npm"),
+        ]
+
+    def test_missing_modules_become_the_default_modules(self) -> None:
+        assert SetupWizard().build_config(answers(modules=None)).modules == ModulesConfig()
+
+    def test_given_modules_are_kept(self) -> None:
+        modules = ModulesConfig()
+        assert SetupWizard().build_config(answers(modules=modules)).modules == modules
+
+    @pytest.mark.parametrize(
+        ("missing", "key"),
+        [("project", "project"), ("git", "git"), ("management", "project-management")],
+    )
+    def test_a_missing_section_is_refused_with_its_key(self, missing: str, key: str) -> None:
+        with pytest.raises(SESetupConfigurationIncompleteError) as raised:
+            SetupWizard().build_config(answers(**{missing: None}))
+        assert key in raised.value.cause
+        assert raised.value.action == "Answer every step of the wizard, then confirm the summary."
+
+    def test_building_writes_nothing(self, tmp_path: Path) -> None:
+        SetupWizard().build_config(answers())
+        assert list(tmp_path.iterdir()) == []

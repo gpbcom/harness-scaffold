@@ -12,7 +12,6 @@ from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.module.ticket.exception import SETicketPlanUnreadable
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
-from hscaffold.module.ticket.plan.document.screen.screen import PlanScreen
 
 TICKET = "T1.01"
 TITLE = "Open and plan a ticket"
@@ -47,13 +46,13 @@ class TestScreen:
         plan.write(TITLE, tasks if tasks is not None else self._tasks())
         return plan
 
-    def _screen(self, columns: Optional[int] = None) -> Tuple[PlanScreen, io.StringIO]:
+    def _printing(self, plan: TicketPlanFile, columns: Optional[int] = None) -> Tuple[TicketPlanFile, io.StringIO]:
         stream = io.StringIO()
         environment: Dict[str, str] = {} if columns is None else {"COLUMNS": str(columns)}
         if columns is not None:
             stream.isatty = lambda: True  # type: ignore[method-assign]
         probe = ModeProbe(environment=environment, stdout=stream, plain=True)
-        return PlanScreen(console=TerminalConsole(probe=probe)), stream
+        return TicketPlanFile(plan.folder, console=TerminalConsole(probe=probe)), stream
 
     def _show(
         self,
@@ -62,8 +61,8 @@ class TestScreen:
         held_by: Optional[List[str]] = None,
         assumptions: Optional[List[str]] = None,
     ) -> List[str]:
-        screen, stream = self._screen(columns)
-        screen.show(TICKET, TITLE, plan, LOCATION, held_by or [], assumptions or [])
+        printing, stream = self._printing(plan, columns)
+        printing.show(TITLE, LOCATION, held_by or [], assumptions or [])
         return stream.getvalue().splitlines()
 
     def _rewrite_first_line(self, plan: TicketPlanFile, line: str) -> None:
@@ -200,7 +199,7 @@ class TestScreen:
         assert "src/x/README.md" in task
 
     def test_the_narrow_limit_is_79_columns(self) -> None:
-        assert PlanScreen.NARROW_COLS_MAX == 79
+        assert TicketPlanFile.NARROW_COLS_MAX == 79
 
     def test_the_plain_output_holds_no_escape_code_and_the_status_is_a_word(self, tmp_path: Path) -> None:
         text = "\n".join(self._show(self._plan(tmp_path), columns=100))

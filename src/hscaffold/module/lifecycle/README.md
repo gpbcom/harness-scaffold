@@ -49,8 +49,8 @@ The three flows share one base class, [`LifecycleFlow`](flow.py): it holds the r
 person chose, the console and the logger, the constants they all use (`harness.yaml`, `--yes`, the backup stamp, the two
 scopes), and the steps they repeated: loading `harness.yaml` (refused with an `SELifecycleConfigRefused`), reading the
 manifest of a scope (refused with an `SELifecycleManifestUnreadable`), and naming a new backup folder. Each flow keeps
-its own public method, `upgrade()`, `uninstall()` or `doctor()`, which its command calls. The screens it prints,
-`PreviewScreen`, `MergeScreen` and `DiagnosticPrinter`, are `TerminalView`s of the terminal kit, each with one `display()`.
+its own public method, `upgrade()`, `uninstall()` or `doctor()`, which its command calls. `Upgrade` and `Uninstall` print
+their changes through `UpgradePreview`, a `TerminalView` of the terminal kit, and `Doctor` prints its own report.
 
 | Delivers | Specification |
 | --- | --- |
@@ -98,11 +98,11 @@ flowchart TD
     cfg --> render[ScopeRender.render]
     cfg --> raw[ScopeRender.render_raw]
     render --> diff[UpgradeDiff]
-    raw --> merge[UpgradeMerge]
+    raw --> merge[Upgrade.merges]
     merge --> offer{Already taken on disk?}
     offer -- yes, no overlap --> diff
-    offer -- no, offered --> screen[MergeScreen: Merged three ways]
-    diff --> preview[PreviewScreen]
+    offer -- no, offered --> screen[UpgradePreview.display_merges: Merged three ways]
+    diff --> preview[UpgradePreview.display]
     preview --> screen
     screen --> ask{Confirmed?}
     ask -- no, or no terminal --> stop[Nothing written, unmerged changes listed]
@@ -131,16 +131,16 @@ The upgrade flow, in the order it runs:
    require.
 3. **Diff against the disk and the manifest.** [`UpgradeDiff`](upgrade/diff/diff.py) compares the render with the
    files on disk and with the manifest, and classifies each path (see the table below). It only reads.
-4. **Merge the overrides three ways.** [`UpgradeMerge`](upgrade/merge/merge.py) takes each overridden managed file, reads
-   its base (the raw render saved by `UpgradeMerge.save_missing_bases` at the first confirmed write, never rewritten
+4. **Merge the overrides three ways.** [`Upgrade.merges`](upgrade/upgrade.py) takes each overridden managed file, reads
+   its base (the raw render saved by `Upgrade.save_missing_bases` at the first confirmed write, never rewritten
    after), and merges the team's override with the new raw render through `ThreeWayMerge`. Only an override whose mode
    is three-way is merged, and a plain override is never merged. A file whose base already equals the new render has
    nothing to merge, and a file edited by hand (`drifted`) is skipped. A merge that only applies the engine's change
    and has no overlap is taken without a question when its resolution is already on disk, and otherwise offered like
    any other merge. Every offered merge, overlap or not, is asked about in the confirmation (`MERGE_QUESTION`).
-5. **Preview.** [`PreviewScreen`](upgrade/preview/preview.py), built with the name of the command, prints the header, the pending
+5. **Preview.** [`UpgradePreview`](upgrade/preview/preview.py), built with the name of the command, prints the header, the pending
    changes, the orphans and the drifted files through the terminal console, in `display(preview)`. Then
-   [`MergeScreen`](upgrade/preview/merge.py) prints the **Merged three ways** block, in `display(offered)`: each engine change
+   it prints the **Merged three ways** block, in `display_merges(offered)`: each engine change
    kept with the team's text, each overlap with both sides (the team's text first), and each engine change a declined
    merge leaves out.
 6. **Confirm, per file, then per overlap.** Without `--yes`, the person is asked first about each drifted file, then
@@ -209,8 +209,8 @@ adapter awaits its `check_available()`, which reads the tool's version through a
 `AsyncRunnable` of [`adapter/ai/version/`](../../extension/adapter/ai/version/probe.py). The `doctor` command runs them with
 `asyncio.run`.
 
-[`DiagnosticPrinter`](doctor/diagnostic.py) writes that diagnostic as the report in `display(diagnostic)`,
-section by section, with the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
+`doctor()` then prints that diagnostic as the report, in `Doctor.display(diagnostic)`, section by section, with
+the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
 
 ### Errors and exit codes
 
@@ -237,7 +237,7 @@ with `FAILURE` (1) when it kept the team's text at an overlap under `--yes`, or 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
 a dashed edge a link graphify inferred rather than read. Its most connected nodes are `Upgrade`, `Uninstall`,
-`Doctor` and `LifecycleFlow`. The [graph report](.graphify/GRAPH_REPORT.md) lists its
+`Doctor`, `UpgradePreview` and `LifecycleFlow`. The [graph report](.graphify/GRAPH_REPORT.md) lists its
 communities.
 
 ```bash
@@ -253,9 +253,8 @@ lifecycle/
 ├── flow.py                  # LifecycleFlow: the base of the three flows, with what they share
 ├── backup/
 │   └── backup.py            # BackupFolder: copies before a replace
-├── doctor/                  # The doctor run and its report
-│   ├── diagnostic.py        # DiagnosticPrinter: the doctor report
-│   └── doctor.py            # Doctor: diagnoses, writes nothing
+├── doctor/
+│   └── doctor.py            # Doctor: diagnoses, prints its report, writes nothing
 ├── exception/
 │   └── lifecycle_errors.py  # The SELifecycleError family
 ├── uninstall/
@@ -263,11 +262,7 @@ lifecycle/
 └── upgrade/                 # The upgrade flow, the diff of changes and the render of a scope
     ├── upgrade.py           # Upgrade: preview, merge, confirm, back up, write
     ├── diff/diff.py         # UpgradeDiff: classifies every path
-    ├── merge/
-    │   └── merge.py         # UpgradeMerge: merges each three-way override with its base and the new render
-    ├── preview/
-    │   ├── merge.py         # MergeScreen: the "Merged three ways" block and its overlaps
-    │   └── preview.py       # PreviewScreen: the preview of a change
+    ├── preview/preview.py   # UpgradePreview: the preview of a change, the "Merged three ways" block and its overlaps
     └── render/render.py     # ScopeRender: renders a scope, raw or with overrides merged
 ```
 

@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 import re
+import unicodedata
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # Third-party imports
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
@@ -29,14 +31,10 @@ from hscaffold.module.spec.exception import (
     SESpecPageUnwritable,
 )
 from hscaffold.module.spec.flow import SpecFlow
-from hscaffold.module.spec.page.batch import PageBatchFile
 from hscaffold.module.spec.page.id.id import SpecIdAllocator
-from hscaffold.module.spec.page.id.record import RetiredIdRecord
 from hscaffold.module.spec.page.kind.kind import SpecKindCatalog
-from hscaffold.module.spec.page.name import PageFileName
-from hscaffold.module.spec.page.navigation.contents import SpecFolderContents
 from hscaffold.module.spec.page.navigation.navigation import SpecPageNavigation
-from hscaffold.module.spec.page.template.template import PageTemplateSource
+from hscaffold.module.spec.page.template.template import SpecPageTemplate
 
 
 class SpecPageCreation(SpecFlow):
@@ -46,6 +44,8 @@ class SpecPageCreation(SpecFlow):
         COMMAND (ClassVar[str]): The name of the command.
         README (ClassVar[str]): The name of the README of a folder.
         OWNER_PATTERN (ClassVar[str]): The pattern of an owner, a capability or a technical capability.
+        SUFFIX (ClassVar[str]): The suffix of a page.
+        NAME_CHARS_MAX (ClassVar[int]): The most characters of a file name, its suffix included.
         lock_timeout_s (Optional[float]): The time to wait for the ID lock, its default when ``None``.
         catalog(SpecKindCatalog): The kinds of page.
         logger (Logger): Logger instance.
@@ -54,12 +54,15 @@ class SpecPageCreation(SpecFlow):
         - **Every refusal comes before the lock is taken, and the lock is always released.**
         - **A page, its neighbours, its README and the ID record are written in one transaction**, the record last, so
           that a failure writes nothing and takes no ID.
+        - The file name of a page is valid on Windows, macOS and Linux.
         - **No content of a file is logged**, only paths and counts.
     """
 
     COMMAND: ClassVar[str] = "spec new"
     README: ClassVar[str] = "README.md"
     OWNER_PATTERN: ClassVar[str] = r"^(F[1-9][0-9]*|T[0-9]{2})$"
+    SUFFIX: ClassVar[str] = ".md"
+    NAME_CHARS_MAX: ClassVar[int] = 100
 
     def __init__(
         self,
@@ -195,8 +198,9 @@ class SpecPageCreation(SpecFlow):
             SESpecIdRecordUnreadable: When the record cannot be read.
         """
         specs_root = self.root / self.folder
-        spec_id: SpecId = SpecIdAllocator().next_id(kind, request.owner, folder)
-        name = PageFileName().file_name(spec_id, request.title)
+        allocator = SpecIdAllocator()
+        spec_id: SpecId = allocator.next_id(kind, request.owner, folder)
+        name = self.file_name(spec_id, request.title)
         page_path = folder / name
         if page_path.exists():
             self.logger.error("The page %s already exists.", page_path)
@@ -211,16 +215,53 @@ class SpecPageCreation(SpecFlow):
         previous = self._previous_page(kind, request.owner, folder, spec_id.number)
         footer = navigation.footer(navigation.link(previous) if previous else None)
         breadcrumb = navigation.breadcrumb(specs_root, folder, f"{kind.icon} {label}")
-        template = PageTemplateSource(self.root, self.folder)
-        page = template.page(template.text(kind, config), f"# {kind.icon} {label}", breadcrumb, footer)
+        template = SpecPageTemplate()
+        page = template.page(
+            template.text(self.root, self.folder, kind, config), f"# {kind.icon} {label}", breadcrumb, footer
+        )
         texts: Dict[Path, str] = {page_path: page}
         if previous is not None:
             texts[previous] = navigation.linked(previous.read_text(encoding="utf-8"), previous, f"[{label}]({name})")
-        texts[readme] = SpecFolderContents().added(readme_text, readme, kind.icon, spec_id, request.title, name)
-        record = RetiredIdRecord()
-        texts[folder / record.FILE_NAME] = record.render(folder, spec_id)
+        texts[readme] = navigation.listed(readme_text, readme, kind.icon, spec_id, request.title, name)
+        texts[folder / allocator.RECORD_NAME] = allocator.record_with(folder, spec_id)
         self.logger.debug("Computed %d texts for %s.", len(texts), spec_id.text)
         return texts, spec_id.text, page_path.relative_to(self.root).as_posix()
+
+    def _batch_items(self, path: Path) -> List[JsonValue]:
+        """Read the raw objects of a batch file.
+
+        Args:
+            path (Path): The batch file.
+
+        Returns:
+            List[JsonValue]: The non-empty list the file holds.
+
+        Raises:
+            SESpecPageRequestInvalid: If the file is missing, unreadable, not UTF-8, not JSON or not a non-empty list.
+        """
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            self.logger.error("The batch file %s cannot be read: %s", path, type(error).__name__)
+            raise SESpecPageRequestInvalid(
+                f"The batch file {path} cannot be read.",
+                "Give a readable UTF-8 file.",
+            ) from error
+        try:
+            data: JsonValue = json.loads(text)
+        except ValueError as error:
+            self.logger.error("The batch file %s is not JSON: %s", path, type(error).__name__)
+            raise SESpecPageRequestInvalid(
+                f"The batch file {path} is not valid JSON.",
+                "Fix the JSON syntax of the file.",
+            ) from error
+        if not isinstance(data, list) or not data:
+            self.logger.error("The batch file %s is not a non-empty list.", path)
+            raise SESpecPageRequestInvalid(
+                f"The batch file {path} is not a non-empty list.",
+                "Write the file as a JSON list with one object per page.",
+            )
+        return data
 
     def _requests(
         self, kind: Optional[str], owner: Optional[str], title: Optional[str], batch: Optional[str]
@@ -246,7 +287,7 @@ class SpecPageCreation(SpecFlow):
                     "A batch file was given with a kind or a title.",
                     "Give either a batch file, or a kind and a title.",
                 )
-            return PageBatchFile().read(self.root / batch)
+            return self.read_batch(self.root / batch)
         if kind is None or title is None:
             self.logger.error("No batch, and no kind or no title.")
             raise SESpecPageRequestInvalid(
@@ -265,6 +306,76 @@ class SpecPageCreation(SpecFlow):
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def slug(self, title: str) -> str:
+        """Fold a title to a slug of lower-case ASCII letters, digits and dashes.
+
+        Args:
+            title (str): The title of the page.
+
+        Returns:
+            str: The slug, which is empty when the title holds no ASCII letter or digit.
+        """
+        folded = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii").lower()
+        slug = re.sub(r"[^a-z0-9]+", "-", folded).strip("-")
+        self.logger.debug("Folded the title to the slug %s.", slug)
+        return slug
+
+    def file_name(self, spec_id: SpecId, title: str) -> str:
+        """Build the file name of a page.
+
+        Args:
+            spec_id (SpecId): The ID of the page.
+            title (str): The title of the page.
+
+        Returns:
+            str: ``<id>-<slug>.md``, within ``NAME_CHARS_MAX`` characters.
+
+        Raises:
+            SESpecPageRequestInvalid: If the slug of the title is empty.
+        """
+        slug = self.slug(title)
+        if not slug:
+            self.logger.error("The title %r holds no ASCII letter or digit.", title)
+            raise SESpecPageRequestInvalid(
+                f"The title {title!r} holds no ASCII letter or digit.",
+                "Give the page a title with at least one letter or digit.",
+            )
+        head = f"{spec_id.slug}-"
+        room = self.NAME_CHARS_MAX - len(head) - len(self.SUFFIX)
+        if len(slug) > room:
+            window = slug[: room + 1]
+            cut = window.rfind("-")
+            slug = window[:cut] if cut > 0 else slug[:room]
+            self.logger.warning("The file name of %s is cut to %d characters.", spec_id.text, self.NAME_CHARS_MAX)
+        name = f"{head}{slug}{self.SUFFIX}"
+        self.logger.info("Named the page %s.", name)
+        return name
+
+    def read_batch(self, path: Path) -> List[SpecPageRequest]:
+        """Read the page requests of the batch file of ``--batch``, a JSON list with one object per page.
+
+        Args:
+            path (Path): The batch file.
+
+        Returns:
+            List[SpecPageRequest]: The requests, in file order.
+
+        Raises:
+            SESpecPageRequestInvalid: If the file is invalid or an object is refused.
+        """
+        requests: List[SpecPageRequest] = []
+        for index, item in enumerate(self._batch_items(path)):
+            try:
+                requests.append(SpecPageRequest.model_validate(item))
+            except (SEInvalidSpecPageRequestException, ValidationError, ValueError) as error:
+                self.logger.error("Object %d of %s is refused: %s", index, path, type(error).__name__)
+                raise SESpecPageRequestInvalid(
+                    f"Object {index} of the batch file {path} is refused: {error}",
+                    "Fix the object.",
+                ) from error
+        self.logger.info("Read %d page requests from %s.", len(requests), path)
+        return requests
 
     def owner_folder(self, kind: SpecKind, owner: Optional[str]) -> Path:
         """Find the folder a page of a kind and owner goes in, creating nothing.

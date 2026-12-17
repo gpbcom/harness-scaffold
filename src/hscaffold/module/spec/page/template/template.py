@@ -3,68 +3,126 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional
+from typing import ClassVar, List, Optional, Set
+
+# Third-party imports
+import yaml
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.module.spec.kind.kind import SpecKind
+from hscaffold.model.module.spec.template.exception import SEInvalidSpecTemplateException
 from hscaffold.model.module.spec.template.template import SpecTemplate
-from hscaffold.module.spec.exception import SESpecTemplateSetUnreadable
-from hscaffold.module.spec.page.template.section.check import TemplateSectionCheck
-from hscaffold.module.spec.page.template.set import SpecTemplateSet
+from hscaffold.module.spec.exception import (
+    SESpecTemplateNoSection,
+    SESpecTemplateSectionRemoved,
+    SESpecTemplateSetUnreadable,
+)
 
 
-class PageTemplateSource:
-    """The template of a kind, the project's override first, and the text of a new page built from it.
+class SpecPageTemplate:
+    """The templates of the specification pages: the shipped ones, the project's overrides and a new page's text.
 
     Attributes:
+        CATALOG_FILE (ClassVar[str]): The name of the file that lists the shipped templates.
+        LIST_KEY (ClassVar[str]): The key of the list of entries.
         TEMPLATES_FOLDER (ClassVar[str]): The folder of the page templates, below the specifications folder.
         STATUS_PREFIX (ClassVar[str]): The start of a status line.
         STATUS (ClassVar[str]): The status of a new page.
-        root (Path): The project root.
-        folder (str): The specifications folder relative to the root, with ``/`` separators.
-        template_set (SpecTemplateSet): The shipped templates.
-        section_check (TemplateSectionCheck): The check of an overriding template.
-        logger (Logger): The logger of the source.
+        SECTION_PREFIX (ClassVar[str]): The start of a level-two heading.
+        FENCE (ClassVar[str]): The start of a code fence line.
+        folder (Path): The folder of ``templates.yaml`` and of the shipped template files.
+        logger (Logger): The logger of the templates.
 
     Notes:
-        - No content of a file is logged, only paths and counts.
+        - **No template text is logged**, only paths, IDs and counts.
+        - An overriding template must keep the sections a page needs. The check of existing pages is not done here.
     """
 
+    CATALOG_FILE: ClassVar[str] = "templates.yaml"
+    LIST_KEY: ClassVar[str] = "templates"
     TEMPLATES_FOLDER: ClassVar[str] = "_templates"
     STATUS_PREFIX: ClassVar[str] = "**Status:**"
     STATUS: ClassVar[str] = "⬜ to specify"
+    SECTION_PREFIX: ClassVar[str] = "## "
+    FENCE: ClassVar[str] = "```"
 
-    def __init__(
-        self,
-        root: Path,
-        folder: str,
-        template_set: Optional[SpecTemplateSet] = None,
-        section_check: Optional[TemplateSectionCheck] = None,
-        logger: Optional[Logger] = None,
-    ) -> None:
-        """Create the source.
+    def __init__(self, folder: Optional[Path] = None, logger: Optional[Logger] = None) -> None:
+        """Create the reader of the templates.
 
         Args:
-            root (Path): The project root.
-            folder (str): The specifications folder relative to the root, with ``/`` separators.
-            template_set (Optional[SpecTemplateSet]): The templates, a new set when ``None``.
-            section_check (Optional[TemplateSectionCheck]): The section check, a new one when ``None``.
+            folder (Optional[Path]): The folder of ``templates.yaml``, the one of this file by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.logger = logger if logger else getLogger(__name__)
-        self.root = root
-        self.folder = folder
-        self.template_set = template_set if template_set else SpecTemplateSet()
-        self.section_check = section_check if section_check else TemplateSectionCheck()
+        self.folder = folder if folder else Path(__file__).resolve().parent
 
     ############################
     # Internal Helpers Methods #
     ############################
 
-    def _entry(self, template_id: str) -> SpecTemplate:
+    def _items(self) -> List[JsonValue]:
+        """Read the raw entries of ``templates.yaml``.
+
+        Returns:
+            List[JsonValue]: The list held under ``templates``.
+
+        Raises:
+            SESpecTemplateSetUnreadable: If the file is missing, unreadable, not YAML or not a mapping with a list.
+        """
+        path = self.folder / self.CATALOG_FILE
+        self.logger.debug("Reading the template set %s.", path)
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            self.logger.error("The template set %s cannot be read: %s", path, type(error).__name__)
+            raise SESpecTemplateSetUnreadable(
+                f"{path} cannot be read.",
+                "Restore the file as UTF-8 text.",
+            ) from error
+        try:
+            data: JsonValue = yaml.safe_load(text)
+        except yaml.YAMLError as error:
+            self.logger.error("The template set %s is not YAML: %s", path, type(error).__name__)
+            raise SESpecTemplateSetUnreadable(
+                f"{path} is not valid YAML.",
+                "Fix the YAML syntax of the file.",
+            ) from error
+        items = data.get(self.LIST_KEY) if isinstance(data, dict) else None
+        if not isinstance(items, list):
+            self.logger.error("The template set %s holds no list under %s.", path, self.LIST_KEY)
+            raise SESpecTemplateSetUnreadable(
+                f"{path} is not a mapping with a list under {self.LIST_KEY}.",
+                f"Write the file as a mapping with the key {self.LIST_KEY} holding a list.",
+            )
+        return items
+
+    def _validated(self, item: JsonValue) -> SpecTemplate:
+        """Validate one raw entry.
+
+        Args:
+            item (JsonValue): The raw entry.
+
+        Returns:
+            SpecTemplate: The validated entry.
+
+        Raises:
+            SESpecTemplateSetUnreadable: If the model refuses the entry.
+        """
+        try:
+            return SpecTemplate.model_validate(item)
+        except (SEInvalidSpecTemplateException, ValidationError, ValueError) as error:
+            self.logger.error("An entry of the template set is refused: %s", type(error).__name__)
+            raise SESpecTemplateSetUnreadable(
+                f"{self.folder / self.CATALOG_FILE} holds an entry that is refused: {error}",
+                "Fix the entry.",
+            ) from error
+
+    def _find(self, template_id: str) -> SpecTemplate:
         """Find the shipped entry of a template id.
 
         Args:
@@ -76,7 +134,7 @@ class PageTemplateSource:
         Raises:
             SESpecTemplateSetUnreadable: When no entry has the id.
         """
-        for entry in self.template_set.entries():
+        for entry in self.entries():
             if entry.id == template_id:
                 return entry
         self.logger.error("No shipped template has the id %s.", template_id)
@@ -89,10 +147,110 @@ class PageTemplateSource:
     # Publicly Exposed Methods #
     ############################
 
-    def text(self, kind: SpecKind, config: HarnessConfig) -> str:
+    def entries(self) -> List[SpecTemplate]:
+        """Read the entries of ``templates.yaml``.
+
+        Returns:
+            List[SpecTemplate]: The validated entries, in file order.
+
+        Raises:
+            SESpecTemplateSetUnreadable: If the file is unreadable or invalid, two entries share an id or a target,
+                or a template file does not exist.
+        """
+        entries = [self._validated(item) for item in self._items()]
+        ids: Set[str] = set()
+        targets: Set[str] = set()
+        for entry in entries:
+            if entry.id in ids:
+                self.logger.error("The template set %s holds the id %s twice.", self.folder, entry.id)
+                raise SESpecTemplateSetUnreadable(
+                    f"{self.folder / self.CATALOG_FILE} holds the id {entry.id} twice.",
+                    "Give each entry its own id.",
+                )
+            if entry.target in targets:
+                self.logger.error("The template set %s holds the target %s twice.", self.folder, entry.target)
+                raise SESpecTemplateSetUnreadable(
+                    f"{self.folder / self.CATALOG_FILE} holds the target {entry.target} twice.",
+                    "Give each entry its own target.",
+                )
+            if not (self.folder / entry.file).is_file():
+                self.logger.error("The template set %s names the missing file %s.", self.folder, entry.file)
+                raise SESpecTemplateSetUnreadable(
+                    f"{self.folder / self.CATALOG_FILE} names the missing file {entry.file}.",
+                    "Add the file or remove the entry.",
+                )
+            ids.add(entry.id)
+            targets.add(entry.target)
+        self.logger.info("Read %d template entries from %s.", len(entries), self.folder)
+        return entries
+
+    def templates(self) -> List[Template]:
+        """Give the entries as the templates a renderer renders.
+
+        Returns:
+            List[Template]: One template per entry, in file order.
+
+        Raises:
+            SESpecTemplateSetUnreadable: If the set is unreadable or invalid.
+        """
+        templates = [
+            Template(id=entry.id, version=entry.version, path=self.folder / entry.file) for entry in self.entries()
+        ]
+        self.logger.debug("Built %d templates from %s.", len(templates), self.folder)
+        return templates
+
+    def sections(self, text: str) -> List[str]:
+        """List the level-two headings of a template text, in order.
+
+        Args:
+            text (str): The template text.
+
+        Returns:
+            List[str]: Each line that starts with ``## `` outside code fences, right-stripped.
+        """
+        found: List[str] = []
+        fenced = False
+        for line in text.splitlines():
+            if line.lstrip().startswith(self.FENCE):
+                fenced = not fenced
+            elif not fenced and line.startswith(self.SECTION_PREFIX):
+                found.append(line.rstrip())
+        self.logger.debug("Found %d sections.", len(found))
+        return found
+
+    def check_sections(self, template: SpecTemplate, text: str, source: str) -> None:
+        """Refuse an override that has no section or drops a required one.
+
+        Args:
+            template (SpecTemplate): The shipped template the override replaces.
+            text (str): The text of the override.
+            source (str): The path of the override, shown to the person.
+
+        Raises:
+            SESpecTemplateNoSection: If the text has no ``## `` section.
+            SESpecTemplateSectionRemoved: If a required section of the template is missing.
+        """
+        found = self.sections(text)
+        if not found:
+            self.logger.error("The override %s has no section.", source)
+            raise SESpecTemplateNoSection(
+                f"The override {source} has no section.",  # noqa: E501
+                "Add the sections of the shipped template to the override.",
+            )
+        for required in template.required_sections:
+            if required not in found:
+                self.logger.error("The override %s drops the section %s.", source, required)
+                raise SESpecTemplateSectionRemoved(
+                    f"The override {source} drops the required section {required}.",  # noqa: E501
+                    f"Put the section {required} back in the override.",
+                )
+
+    def text(self, root: Path, specs_folder: str, kind: SpecKind, config: HarnessConfig) -> str:
         """Return the template of a kind: the project's override if there is one, else the shipped one.
 
         Args:
+            root (Path): The project root.
+            specs_folder (str): The specifications folder relative to the root, with ``/`` separators.
             kind (SpecKind): The kind of the page.
             config (HarnessConfig): The validated ``harness.yaml``.
 
@@ -107,13 +265,13 @@ class PageTemplateSource:
             SESpecTemplateNoSection: When an override has no section.
             SESpecTemplateSectionRemoved: When an override lacks a required section.
         """
-        entry = self._entry(kind.template)
-        shipped = TemplateRenderer(self.template_set.templates()).render(entry.id, config).text
-        path = f"{self.folder}/{self.TEMPLATES_FOLDER}/{entry.id}.md"
-        report = OverrideFolder(self.root).merge_all({path: shipped})
+        entry = self._find(kind.template)
+        shipped = TemplateRenderer(self.templates()).render(entry.id, config).text
+        path = f"{specs_folder}/{self.TEMPLATES_FOLDER}/{entry.id}.md"
+        report = OverrideFolder(root).merge_all({path: shipped})
         merged = report.merged[path]
         if path in report.applied:
-            self.section_check.check(entry, merged, f"{OverrideFolder.DEFAULT_FOLDER}/{path}")
+            self.check_sections(entry, merged, f"{OverrideFolder.DEFAULT_FOLDER}/{path}")
             self.logger.info("Using the override of the template %s.", entry.id)
         else:
             self.logger.debug("Using the shipped template %s.", entry.id)

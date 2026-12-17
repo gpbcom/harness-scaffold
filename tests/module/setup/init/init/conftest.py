@@ -9,7 +9,7 @@ import pytest
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.extension.registry.registry import Registry
-from hscaffold.module.setup.init.flow import InitFlow
+from hscaffold.module.setup.init.init import InitFlow
 from tests.module.lifecycle.tty import TtyProbe
 
 # The welcome, the project name and description, Python with its default toolchain, the plain Git host and its two

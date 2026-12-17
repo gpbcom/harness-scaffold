@@ -12,12 +12,12 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.model.module.setup.interview.catalog.catalog import Catalog
 from hscaffold.model.module.setup.interview.coverage.coverage import Coverage
-from hscaffold.module.setup.exception import (
+from hscaffold.module.setup.interview.catalog.coverage.coverage import CoverageFile
+from hscaffold.module.setup.interview.exception import (
     SEInterviewFileInvalid,
     SEInterviewFileMissing,
     SEInterviewFileUnparsable,
 )
-from hscaffold.module.setup.interview.catalog.coverage.coverage import CoverageFile
 
 
 def a_catalog() -> Catalog:

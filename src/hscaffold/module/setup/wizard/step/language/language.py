@@ -9,6 +9,7 @@ from typing import ClassVar, Dict, List, Mapping, Optional
 # First-party imports
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.core.terminal.prompt.choice.choice import ChoicePrompt
 from hscaffold.core.terminal.prompt.choice.multiple import MultipleChoicePrompt
 from hscaffold.core.terminal.prompt.confirm import ConfirmPrompt
 from hscaffold.core.terminal.prompt.enums import ConfirmAnswer
@@ -18,8 +19,11 @@ from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.module.setup.language.choice.choice import LanguageChoice
 from hscaffold.model.module.setup.wizard.answer.answers import WizardAnswers
-from hscaffold.module.setup.exception import SESetupInterviewAnswerInvalidError, SESetupNoPackError
-from hscaffold.module.setup.wizard.step.language.question import ToolchainQuestion
+from hscaffold.module.setup.exception import (
+    SESetupInterviewAnswerInvalidError,
+    SESetupNoPackError,
+    SESetupToolchainUnknownError,
+)
 from hscaffold.module.setup.wizard.step.step import WizardStep
 
 
@@ -32,13 +36,13 @@ class LanguageStep(WizardStep):
         KEY (ClassVar[str]): The answer the step gives.
         LOADING_LINE (ClassVar[str]): The line written while the registry is read.
         registry (Registry): The registry the packs are found through.
-        toolchains (ToolchainQuestion): The question about the toolchain of a pack.
         environment (Mapping[str, str]): The environment whose ``PATH`` is searched for tools.
         installed (Optional[List[LanguagePack]]): The packs loaded, ``None`` until they are read.
         logger (Logger): The logger of the step.
 
     Notes:
         - **The engine holds no pack name**: every pack listed comes from the registry and ``describe()``.
+        - **The first toolchain a pack declares is its default**, held as no toolchain at all in the choice.
     """
 
     NUMBER: ClassVar[int] = 2
@@ -50,7 +54,6 @@ class LanguageStep(WizardStep):
         self,
         console: TerminalConsole,
         registry: Registry,
-        toolchains: Optional[ToolchainQuestion] = None,
         environment: Optional[Mapping[str, str]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
@@ -59,14 +62,12 @@ class LanguageStep(WizardStep):
         Args:
             console (TerminalConsole): The console to write and read through.
             registry (Registry): The registry the packs are found through.
-            toolchains (Optional[ToolchainQuestion]): The toolchain question, a new one by default.
             environment (Optional[Mapping[str, str]]): The environment, ``os.environ`` by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__(console)
         self.logger = logger if logger else getLogger(__name__)
         self.registry = registry
-        self.toolchains = toolchains if toolchains else ToolchainQuestion(console)
         self.environment: Mapping[str, str] = environment if environment is not None else os.environ
         self.installed: Optional[List[LanguagePack]] = None
 
@@ -83,7 +84,7 @@ class LanguageStep(WizardStep):
         Returns:
             List[str]: The programs of its first toolchain.
         """
-        return self.toolchains.tools(pack, pack.describe().toolchains[0])
+        return self.tools(pack, pack.describe().toolchains[0])
 
     def _toolchain_of(self, pack: LanguagePack, choice: LanguageChoice) -> str:
         """Give the toolchain a choice runs.
@@ -106,7 +107,7 @@ class LanguageStep(WizardStep):
         """
         path = self.environment.get("PATH", "")
         name = pack.describe().name
-        for tool in self.toolchains.tools(pack, self._toolchain_of(pack, choice)):
+        for tool in self.tools(pack, self._toolchain_of(pack, choice)):
             if shutil.which(tool, path=path) is None:
                 self.logger.warning("%s was not found, needed by the %s pack.", tool, name)
                 self.console.line(LineKind.WARNING, f"{tool} was not found, needed by the {name} pack.")
@@ -154,7 +155,7 @@ class LanguageStep(WizardStep):
                     break
         chosen: List[LanguageChoice] = []
         for name in picked:
-            choice = self.toolchains.choose(by_name[name])
+            choice = self.choose_toolchain(by_name[name])
             self._warn_missing(by_name[name], choice)
             chosen.append(choice)
         self.logger.info("Chose %d languages.", len(chosen))
@@ -181,7 +182,7 @@ class LanguageStep(WizardStep):
                     "Install its pack, or answer the languages again.",
                 )
             if choice.toolchain is not None:
-                self.toolchains.validate(by_id[choice.id], choice.toolchain)
+                self.validate_toolchain(by_id[choice.id], choice.toolchain)
         self.logger.debug("The %d languages of the interview are installed.", len(answers.languages))
         return answers
 
@@ -230,3 +231,69 @@ class LanguageStep(WizardStep):
         self.installed = loaded
         self.logger.info("Loaded %d language packs.", len(loaded))
         return loaded
+
+    def tools(self, pack: LanguagePack, toolchain: str) -> List[str]:
+        """List the programs a toolchain runs.
+
+        Args:
+            pack (LanguagePack): The pack.
+            toolchain (str): The toolchain, declared by the pack.
+
+        Returns:
+            List[str]: The distinct first arguments of the toolchain's commands, in order.
+        """
+        found: List[str] = []
+        for command in pack.commands(toolchain):
+            program = command.arguments[0]
+            if program not in found:
+                found.append(program)
+        self.logger.debug("The toolchain %s runs %d programs.", toolchain, len(found))
+        return found
+
+    def validate_toolchain(self, pack: LanguagePack, toolchain: str) -> str:
+        """Check that a toolchain is one the pack declares.
+
+        Args:
+            pack (LanguagePack): The pack.
+            toolchain (str): The toolchain to check.
+
+        Returns:
+            str: The toolchain, unchanged.
+
+        Raises:
+            SESetupToolchainUnknownError: If the pack does not declare the toolchain.
+        """
+        description = pack.describe()
+        if toolchain in description.toolchains:
+            self.logger.debug("The toolchain %s is declared by %s.", toolchain, description.id)
+            return toolchain
+        self.logger.error("The toolchain %s is not declared by %s.", toolchain, description.id)
+        raise SESetupToolchainUnknownError(
+            f"The pack {description.id} declares no toolchain {toolchain!r}, only {', '.join(description.toolchains)}.",
+            "Choose one of the declared toolchains.",
+        )
+
+    def choose_toolchain(self, pack: LanguagePack) -> LanguageChoice:
+        """Ask the toolchain of a pack, unless it declares only one.
+
+        Args:
+            pack (LanguagePack): The pack.
+
+        Returns:
+            LanguageChoice: The pack with no toolchain for its first one, else with the toolchain named.
+        """
+        description = pack.describe()
+        names = list(description.toolchains)
+        if len(names) <= 1:
+            self.logger.debug("The pack %s has one toolchain, not asked.", description.id)
+            return LanguageChoice(id=description.id)
+        self.console.write(f"Which toolchain should the {description.name} pack use?")
+        width = max(len(name) for name in names)
+        for position, name in enumerate(names):
+            mark = "(o)" if position == 0 else "( )"
+            self.console.text(f"{mark} {name.ljust(width)}   {', '.join(self.tools(pack, name))}")
+        answer = ChoicePrompt(self.console, "Toolchain", self.KEY, choices=names, default=names[0]).ask()
+        self.logger.info("The toolchain %s was chosen for %s.", answer, description.id)
+        if answer == names[0]:
+            return LanguageChoice(id=description.id)
+        return LanguageChoice(id=description.id, toolchain=answer)

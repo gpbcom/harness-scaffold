@@ -23,7 +23,7 @@ from hscaffold.model.module.setup.step.enums import SetupStepState
 from hscaffold.module.setup.generation.generation import SetupGeneration
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.sequence.exception import SESetupSequenceStepFailed
-from hscaffold.module.setup.generation.sequence.plan.plan import SetupPlan
+from hscaffold.module.setup.generation.sequence.sequence import SetupSequence
 from hscaffold.module.setup.generation.sequence.state.state import SetupStateFile
 from hscaffold.module.setup.generation.step.performer.performer import StepPerformer
 
@@ -93,7 +93,7 @@ class TestSetupGeneration:
         assert "\x1b" not in text
         assert lines[0].lstrip().startswith(f"init: Generating {NAME}")
         assert f"Setup finished: {NAME}" in text
-        for step in SetupPlan(PackSet(), AdapterLookup()).steps(config):
+        for step in SetupSequence(roots.project).steps(config):
             assert len([line for line in lines if step.title in line]) >= 2, step.id
         assert "adapter not available yet" in text
         assert "module not available yet" in text

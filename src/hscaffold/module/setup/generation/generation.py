@@ -9,6 +9,7 @@ from typing import Callable, ClassVar, List, Optional, Sequence, Tuple
 from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind, ThemeRole
 from hscaffold.core.terminal.progress.progress import ProgressTracker
 from hscaffold.core.terminal.version.version import PackageVersion
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
@@ -17,21 +18,27 @@ from hscaffold.model.core.config.pm.enums import ProjectManagementTool
 from hscaffold.model.extension.adapter.ai.enums import FileKind
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.setup.check.verification.exception import SESetupVerificationProblems
-from hscaffold.module.setup.generation.completion.screen import CompletionScreen
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.sequence.exception import SESetupSequenceStepFailed
-from hscaffold.module.setup.generation.sequence.plan.plan import SetupPlan
 from hscaffold.module.setup.generation.sequence.sequence import SetupSequence
 from hscaffold.module.setup.generation.step.performer.performer import StepPerformer
 from hscaffold.module.setup.generation.step.run.performed.factory.factory import PerformedStepFactory
 
 
 class SetupGeneration:
-    """The generation ``hscaffold init`` runs once the summary is confirmed and ``harness.yaml`` is saved.
+    """The generation ``hscaffold init`` runs once the summary is confirmed, up to its done screen.
 
     Attributes:
         COMMAND (ClassVar[str]): The command that shows the screens.
-        CONFIG_FILE (ClassVar[str]): The name of the configuration file read from the project.
+        CONFIG_FILE (ClassVar[str]): The configuration file read from the project, which a replay reads again.
+        MANIFEST_FOLDER (ClassVar[str]): The folder of the manifest of the managed files.
+        REPLAY_PURPOSE (ClassVar[str]): What the replay file is for.
+        MANIFEST_PURPOSE (ClassVar[str]): What the manifest folder is for.
+        COMMIT_STEP (ClassVar[str]): The commit advice, which the tool never runs.
+        COMMIT_PURPOSE (ClassVar[str]): What the commit advice means.
+        CREDENTIALS_STEP (ClassVar[str]): The step that sets the credentials.
+        DOCTOR_STEP (ClassVar[str]): The command that checks the installation.
+        DOCTOR_PURPOSE (ClassVar[str]): What the check command is for.
         roots (ScopeRoots): The project and home folders.
         engine_version (str): The version of the engine that generates the files.
         packs (PackSet): The language packs.
@@ -42,11 +49,20 @@ class SetupGeneration:
 
     Notes:
         - ``harness.yaml`` is read first: without it, nothing is written or printed (BR-F1-01).
+        - The done screen (S-F1-05) is the result, the key files, the problems and the next steps.
         - ``KeyboardInterrupt`` is never caught, so that the setup state stays for a resume.
     """
 
     COMMAND: ClassVar[str] = "init"
     CONFIG_FILE: ClassVar[str] = "harness.yaml"
+    MANIFEST_FOLDER: ClassVar[str] = ".hscaffold/"
+    REPLAY_PURPOSE: ClassVar[str] = "your answers: replay them with `hscaffold init --config harness.yaml`"
+    MANIFEST_PURPOSE: ClassVar[str] = "the manifest of the managed files"
+    COMMIT_STEP: ClassVar[str] = 'git add -A && git commit -m "Set up the harness"'
+    COMMIT_PURPOSE: ClassVar[str] = "the first commit is yours"
+    CREDENTIALS_STEP: ClassVar[str] = "Set the credentials your adapters need: see the manual, Credentials."
+    DOCTOR_STEP: ClassVar[str] = "hscaffold doctor"
+    DOCTOR_PURPOSE: ClassVar[str] = "check the installation at any time"
 
     def __init__(
         self,
@@ -76,6 +92,45 @@ class SetupGeneration:
         self.console = console if console else TerminalConsole()
         self.clock = clock if clock else time.monotonic
         self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _result_line(self, written: int, seconds: float, skipped: int, healthy: bool) -> str:
+        """Build the result line.
+
+        Args:
+            written (int): The number of files written.
+            seconds (float): The duration of the setup, in seconds.
+            skipped (int): The number of steps skipped.
+            healthy (bool): Whether the check found no problem.
+
+        Returns:
+            str: The result line.
+        """
+        noun = "step" if skipped == 1 else "steps"
+        verdict = "healthy" if healthy else "with problems"
+        self.logger.debug("Built the result line for %d skipped %s.", skipped, noun)
+        return f"{written} files written in {seconds:.1f} s, {skipped} {noun} skipped. `hscaffold doctor`: {verdict}."
+
+    def _next_steps(self, commands: Sequence[Tuple[str, str]]) -> List[Tuple[str, str]]:
+        """List the next steps, in order.
+
+        Args:
+            commands (Sequence[Tuple[str, str]]): The commands of the chosen toolchains, with their purposes.
+
+        Returns:
+            List[Tuple[str, str]]: Each step with its purpose, empty when it has none.
+        """
+        self.logger.debug("Listing the next steps after %d commands.", len(commands))
+        return [
+            (f"cd {self.roots.project}", ""),
+            *commands,
+            (self.COMMIT_STEP, self.COMMIT_PURPOSE),
+            (self.CREDENTIALS_STEP, ""),
+            (self.DOCTOR_STEP, self.DOCTOR_PURPOSE),
+        ]
 
     ############################
     # Publicly Exposed Methods #
@@ -122,6 +177,56 @@ class SetupGeneration:
         self.logger.debug("Listed the key files of %d AI tools.", len(rows))
         return rows
 
+    def show_done(
+        self,
+        project: str,
+        written: int,
+        seconds: float,
+        skipped: Sequence[Tuple[str, str]],
+        files: Sequence[Tuple[str, str]],
+        commands: Sequence[Tuple[str, str]],
+        problems: Sequence[Tuple[str, str]],
+    ) -> ExitCode:
+        """Print the done screen (S-F1-05).
+
+        Args:
+            project (str): The name of the project.
+            written (int): The number of files written.
+            seconds (float): The duration of the setup, in seconds.
+            skipped (Sequence[Tuple[str, str]]): The title and the reason of each step skipped.
+            files (Sequence[Tuple[str, str]]): The names and the purpose of each key file.
+            commands (Sequence[Tuple[str, str]]): The command and the purpose of each next step of the toolchains.
+            problems (Sequence[Tuple[str, str]]): The problems with their fixes, a fix being empty when there is none.
+
+        Returns:
+            ExitCode: ``SUCCESS`` when there is no problem, else ``FAILURE``.
+        """
+        healthy = not problems
+        title = f"Setup finished: {project}" if healthy else f"Setup finished with problems: {project}"
+        self.console.header(self.COMMAND, "Done and next steps")
+        self.console.line(LineKind.DONE if healthy else LineKind.FAILED, title)
+        self.console.write(self._result_line(written, seconds, len(skipped), healthy))
+        self.console.text("Files", ThemeRole.ACCENT)
+        rows = [(self.CONFIG_FILE, self.REPLAY_PURPOSE), (self.MANIFEST_FOLDER, self.MANIFEST_PURPOSE), *files]
+        self.console.table(rows, ("File", "What it is for"))
+        if skipped:
+            self.console.text("Skipped", ThemeRole.ACCENT)
+            for step, reason in skipped:
+                self.console.line(LineKind.SKIPPED, f"{step}: {reason}.")
+        if problems:
+            self.console.text("Problems", ThemeRole.ACCENT)
+            for problem, fix in problems:
+                self.console.line(LineKind.FAILED, problem)
+                if fix:
+                    self.console.line(LineKind.NEXT_STEP, fix)
+        self.console.text("Next steps", ThemeRole.ACCENT)
+        for number, (step, purpose) in enumerate(self._next_steps(commands), start=1):
+            self.console.write(f"{number}. {step}: {purpose}" if purpose else f"{number}. {step}")
+        self.logger.info(
+            "Showed the done screen of %s with %d skipped steps and %d problems.", project, len(skipped), len(problems)
+        )
+        return ExitCode.SUCCESS if healthy else ExitCode.FAILURE
+
     def finish(
         self,
         config: HarnessConfig,
@@ -143,9 +248,8 @@ class SetupGeneration:
         skipped = list(performer.skipped)
         if config.project_management.tool != ProjectManagementTool.NONE:
             skipped.append((config.project_management.tool.value, StepPerformer.ADAPTER_UNAVAILABLE))
-        code = CompletionScreen(self.console).show(
+        code = self.show_done(
             project=config.project.name,
-            project_root=self.roots.project,
             written=performer.written,
             seconds=self.clock() - started,
             skipped=skipped,
@@ -167,14 +271,14 @@ class SetupGeneration:
             SESetupSequenceStepFailed: When a step failed for another reason than verification problems.
         """
         config = HarnessConfigFile().load(self.roots.project / self.CONFIG_FILE)
-        steps = SetupPlan(self.packs, self.lookup).steps(config)
+        sequence = SetupSequence(self.roots.project, self.packs, self.lookup)
+        steps = sequence.steps(config)
         start = self.clock()
         self.console.header(self.COMMAND, f"Generating {config.project.name}")
         tracker = ProgressTracker(self.console, len(steps), self.clock)
         performer = StepPerformer(config, self.roots, self.engine_version, tracker, self.packs, self.lookup)
-        sequence = SetupSequence(self.roots.project, PerformedStepFactory(performer))
         try:
-            await sequence.play(sequence.begin(steps, self.engine_version))
+            await sequence.play(sequence.begin(steps, self.engine_version), PerformedStepFactory(performer))
         except SESetupSequenceStepFailed as error:
             if not isinstance(error.__cause__, SESetupVerificationProblems):
                 self.logger.error("A setup step failed: %s.", type(error).__name__)

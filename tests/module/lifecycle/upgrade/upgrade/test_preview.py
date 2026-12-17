@@ -12,7 +12,7 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.model.module.lifecycle.change.enums import ChangeKind
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
-from hscaffold.module.lifecycle.upgrade.preview.preview import PreviewScreen
+from hscaffold.module.lifecycle.upgrade.preview.preview import UpgradePreview
 from hscaffold.module.lifecycle.upgrade.upgrade import Upgrade
 from tests.module.lifecycle.upgrade.upgrade.helpers import (
     AGENT_PATH,
@@ -85,7 +85,7 @@ class TestUpgradePreview:
 
         upgrade.upgrade()
 
-        assert PreviewScreen.WORDS[ChangeKind.ADDED] in probe.output.getvalue()
+        assert UpgradePreview.WORDS[ChangeKind.ADDED] in probe.output.getvalue()
 
     def test_a_second_run_prints_already_up_to_date_and_changes_nothing(
         self, roots: ScopeRoots, project: Path, home: Path, templates: Path, specs: List[FileSpec]
@@ -97,7 +97,7 @@ class TestUpgradePreview:
         code = upgrade.upgrade()
 
         assert code == ExitCode.SUCCESS
-        assert PreviewScreen.UP_TO_DATE in probe.output.getvalue()
+        assert UpgradePreview.UP_TO_DATE in probe.output.getvalue()
         assert (snapshot(project), snapshot(home)) == before
 
     def test_an_up_to_date_run_asks_no_question(

@@ -7,7 +7,7 @@ import pytest
 
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.module.setup.exception import SESetupFolderHoldsProjectError
-from hscaffold.module.setup.init.flow import InitFlow
+from hscaffold.module.setup.init.init import InitFlow
 from hscaffold.module.setup.wizard.wizard import SetupWizard
 from tests.module.setup.init.init.conftest import FlowBuilder, InterruptedInput, Snapshot
 

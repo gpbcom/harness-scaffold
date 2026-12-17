@@ -580,7 +580,7 @@
         "T1.03"
       ],
       "external": [],
-      "area": "src/hscaffold/module/spec/folder/, src/hscaffold/module/spec/page/template/, src/hscaffold/command/spec/init.py, docs/specs/_templates/, tests/module/spec/folder/, tests/module/spec/page/template/",
+      "area": "src/hscaffold/module/spec/folder/, src/hscaffold/module/spec/page/template/, src/hscaffold/command/spec/spec.py, docs/specs/_templates/, tests/module/spec/folder/, tests/module/spec/page/template/",
       "size": "M",
       "sprint": "S09"
     },
@@ -589,7 +589,7 @@
         "T3.05"
       ],
       "external": [],
-      "area": "src/hscaffold/module/spec/page/, src/hscaffold/module/spec/page/id/, src/hscaffold/command/spec/new.py, tests/module/spec/page/, tests/module/spec/page/id/",
+      "area": "src/hscaffold/module/spec/page/, src/hscaffold/module/spec/page/id/, src/hscaffold/command/spec/spec.py, tests/module/spec/page/, tests/module/spec/page/id/",
       "size": "M",
       "sprint": "S09"
     },
@@ -674,7 +674,7 @@
         "T1.10"
       ],
       "external": [],
-      "area": "src/hscaffold/engine/managed/merge/, src/hscaffold/module/lifecycle/upgrade/preview/, src/hscaffold/module/lifecycle/upgrade/, tests/engine/managed/merge/, tests/module/lifecycle/upgrade/preview/, tests/module/lifecycle/upgrade/diff/",
+      "area": "src/hscaffold/engine/managed/merge/, src/hscaffold/module/lifecycle/upgrade/preview/, src/hscaffold/module/lifecycle/upgrade/, tests/engine/managed/merge/, tests/module/lifecycle/upgrade/preview/, tests/module/lifecycle/upgrade/",
       "size": "M",
       "sprint": "S09"
     },
@@ -683,7 +683,7 @@
         "T3.06"
       ],
       "external": [],
-      "area": "src/hscaffold/module/spec/check/, src/hscaffold/command/spec/check.py, docs/specs/, tests/module/spec/check/",
+      "area": "src/hscaffold/module/spec/check/, src/hscaffold/command/spec/spec.py, docs/specs/, tests/module/spec/check/",
       "size": "M",
       "sprint": "S10"
     },
@@ -845,7 +845,7 @@
         "T3.07"
       ],
       "external": [],
-      "area": "src/hscaffold/module/spec/clarification/, src/hscaffold/model/module/spec/clarification/, src/hscaffold/module/spec/check/, src/hscaffold/command/spec/check.py, tests/module/spec/clarification/",
+      "area": "src/hscaffold/module/spec/clarification/, src/hscaffold/model/module/spec/clarification/, src/hscaffold/module/spec/check/, src/hscaffold/command/spec/spec.py, tests/module/spec/clarification/",
       "size": "M",
       "sprint": "S10"
     },
@@ -1150,7 +1150,7 @@
         "T5.05"
       ],
       "external": [],
-      "area": "src/hscaffold/engine/orchestrator/limit/credit/, tests/engine/orchestrator/credit/",
+      "area": "src/hscaffold/engine/orchestrator/limit/credit/, tests/engine/orchestrator/limit/credit/",
       "size": "M",
       "sprint": "S15"
     },
@@ -1168,7 +1168,7 @@
         "T5.02"
       ],
       "external": [],
-      "area": "src/hscaffold/module/setup/interview/facilitation/, tests/module/setup/init/resume/interview/facilitation/",
+      "area": "src/hscaffold/module/setup/interview/facilitation/, tests/module/setup/interview/facilitation/",
       "size": "M",
       "sprint": "S15"
     },
@@ -1601,7 +1601,7 @@
         "T7.01"
       ],
       "external": [],
-      "area": "src/hscaffold/module/adoption/pipeline/, src/hscaffold/extension/adapter/git/github/protection/, src/hscaffold/extension/adapter/git/gitlab/reader/protection/, src/hscaffold/extension/adapter/git/bitbucket/protection/, tests/module/adoption/pipeline/",
+      "area": "src/hscaffold/module/adoption/pipeline/, src/hscaffold/extension/adapter/git/github/protection/, src/hscaffold/extension/adapter/git/gitlab/protection/, src/hscaffold/extension/adapter/git/bitbucket/protection/, tests/module/adoption/pipeline/",
       "size": "M",
       "sprint": "S19"
     },

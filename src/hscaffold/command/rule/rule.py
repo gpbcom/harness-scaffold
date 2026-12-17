@@ -10,9 +10,9 @@ import typer
 
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
-from hscaffold.module.rule.check.flow import RuleCheckFlow
+from hscaffold.module.rule.check.check import RuleCheck
 from hscaffold.module.rule.enforcer.registry.registry import RuleEnforcement
-from hscaffold.module.rule.index.creation import RuleCreation
+from hscaffold.module.rule.index.index import RuleIndexFile
 
 
 class RuleCommand(LifecycleCommand):
@@ -111,7 +111,7 @@ class RuleCommand(LifecycleCommand):
             non_interactive (bool): Never ask.
         """
         self.logger.debug("Rule new, title %s, non-interactive %s.", title, non_interactive)
-        code = RuleCreation(self._roots().project).create(title, statement, why, check, non_interactive)
+        code = RuleIndexFile(self._roots().project).create(title, statement, why, check, non_interactive)
         self._leave(ctx, code)
 
     def enforce(
@@ -149,5 +149,5 @@ class RuleCommand(LifecycleCommand):
             only (Optional[str]): Id of the one rule to check, every rule when ``None``.
         """
         self.logger.debug("Rule check, only %s.", only)
-        code = asyncio.run(RuleCheckFlow(self._roots().project).check(only))
+        code = asyncio.run(RuleCheck(self._roots().project).check(only))
         self._leave(ctx, code)

@@ -94,7 +94,7 @@ class TestRuleCheck:
             {"RULE-1": [("test", "tests/test_a.py"), ("agent", "agents/reviewer.md")]},
             ["tests/test_a.py", "agents/reviewer.md"],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert report.passed
         assert [entry.id for entry in report.entries] == ["RULE-1"]
         assert report.page_count == 1
@@ -109,7 +109,7 @@ class TestRuleCheck:
             {"RULE-1": [("script", "scripts/check.py")]},
             ["scripts/check.py"],
         )
-        assert RuleCheck().inspect(tmp_path, RulesConfig()).passed
+        assert RuleCheck(tmp_path).inspect(RulesConfig()).passed
 
     def test_a_rule_with_an_agent_only_is_reading_only(self, tmp_path: Path) -> None:
         self.project(
@@ -119,19 +119,19 @@ class TestRuleCheck:
             {"RULE-3": [("agent", "agents/reviewer.md")]},
             ["agents/reviewer.md"],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.READING_ONLY]
         assert report.findings[0].rule_id == "RULE-3"
 
     def test_a_rule_with_no_registry_entry_is_unenforced(self, tmp_path: Path) -> None:
         self.project(tmp_path, [self.entry_line("RULE-4")], {"RULE-4": self.page("RULE-4")}, {})
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.UNENFORCED]
         assert report.findings[0].rule_id == "RULE-4"
 
     def test_a_missing_registry_file_leaves_every_rule_unenforced(self, tmp_path: Path) -> None:
         self.project(tmp_path, [self.entry_line("RULE-4")], {"RULE-4": self.page("RULE-4")})
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.UNENFORCED]
 
     def test_a_deleted_test_file_names_its_path(self, tmp_path: Path) -> None:
@@ -142,7 +142,7 @@ class TestRuleCheck:
             {"RULE-5": [("test", "tests/rules/test_old.py"), ("script", "scripts/check.py")]},
             ["scripts/check.py"],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.PATH_NOT_FOUND]
         finding = report.findings[0]
         assert finding.rule_id == "RULE-5"
@@ -156,7 +156,7 @@ class TestRuleCheck:
             {"RULE-5": self.page("RULE-5")},
             {"RULE-5": [("test", "tests/a.py"), ("script", "scripts/b.py")]},
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert [finding.subject for finding in report.findings] == ["tests/a.py", "scripts/b.py"]
 
     def test_a_missing_page_names_its_path_and_the_index_line(self, tmp_path: Path) -> None:
@@ -167,7 +167,7 @@ class TestRuleCheck:
             {"RULE-6": [("script", "scripts/check.py")]},
             ["scripts/check.py"],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.PAGE_MISSING]
         finding = report.findings[0]
         assert finding.rule_id == "RULE-6"
@@ -185,7 +185,7 @@ class TestRuleCheck:
             {"RULE-1": [("script", "scripts/check.py")]},
             ["scripts/check.py"],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.PAGE_PART_MISSING]
         assert report.findings[0].rule_id == "RULE-1"
         assert report.findings[0].subject == part
@@ -200,7 +200,7 @@ class TestRuleCheck:
             {"RULE-7": [("script", "scripts/check.py")]},
             ["scripts/check.py"],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.STATEMENT_TOO_LONG]
         finding = report.findings[0]
         assert finding.rule_id == "RULE-7"
@@ -217,7 +217,7 @@ class TestRuleCheck:
             {"RULE-7": [("script", "scripts/check.py")]},
             ["scripts/check.py"],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig.model_validate({"statement-lines-max": 4}))
+        report = RuleCheck(tmp_path).inspect(RulesConfig.model_validate({"statement-lines-max": 4}))
         assert report.passed
         assert report.statement_lines_max == 4
 
@@ -229,7 +229,7 @@ class TestRuleCheck:
             {"RULE-1": [("script", "scripts/check.py")]},
             ["scripts/check.py"],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.PAGE_UNLISTED]
         assert report.findings[0].rule_id == "RULE-9"
         assert report.findings[0].subject == f"{self.PAGES}/RULE-9.md"
@@ -243,7 +243,7 @@ class TestRuleCheck:
             {"RULE-1": [("script", "scripts/check.py")], "RULE-8": [("script", "scripts/check.py")]},
             ["scripts/check.py"],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.ENTRY_UNKNOWN]
         finding = report.findings[0]
         assert finding.rule_id == "RULE-8"
@@ -258,7 +258,7 @@ class TestRuleCheck:
             {"RULE-9": [("script", "scripts/check.py")]},
             ["scripts/check.py"],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert [(finding.kind, finding.rule_id) for finding in report.findings] == [
             (FindingKind.PAGE_MISSING, "RULE-1"),
             (FindingKind.UNENFORCED, "RULE-1"),
@@ -269,7 +269,7 @@ class TestRuleCheck:
 
     def test_a_retired_rule_gets_no_finding(self, tmp_path: Path) -> None:
         self.project(tmp_path, [self.entry_line("RULE-5", retired=True)], {}, {})
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert report.passed
         assert [entry.id for entry in report.entries] == ["RULE-5"]
 
@@ -280,28 +280,28 @@ class TestRuleCheck:
             {"RULE-1": self.page("RULE-1"), "RULE-2": self.page("RULE-2")},
             {},
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig(), only="RULE-2")
+        report = RuleCheck(tmp_path).inspect(RulesConfig(), only="RULE-2")
         assert [entry.id for entry in report.entries] == ["RULE-2"]
         assert [finding.rule_id for finding in report.findings] == ["RULE-2"]
 
     def test_only_an_unknown_rule_is_refused(self, tmp_path: Path) -> None:
         self.project(tmp_path, [self.entry_line("RULE-1")], {"RULE-1": self.page("RULE-1")}, {})
         with pytest.raises(SERuleUnknownError):
-            RuleCheck().inspect(tmp_path, RulesConfig(), only="RULE-77")
+            RuleCheck(tmp_path).inspect(RulesConfig(), only="RULE-77")
 
     def test_an_invalid_registry_is_refused(self, tmp_path: Path) -> None:
         self.project(tmp_path, [self.entry_line("RULE-1")], {"RULE-1": self.page("RULE-1")})
         self.write(tmp_path / self.REGISTRY, "{ not json")
         with pytest.raises(SERuleRegistryUnreadableError):
-            RuleCheck().inspect(tmp_path, RulesConfig())
+            RuleCheck(tmp_path).inspect(RulesConfig())
 
     def test_a_malformed_index_is_refused(self, tmp_path: Path) -> None:
         self.write(tmp_path / self.INDEX, "# Rules\n\n- [**RULE-1**](pages/RULE-1.md) **Title.** No anchor.\n")
         with pytest.raises(SERuleIndexMalformedError):
-            RuleCheck().inspect(tmp_path, RulesConfig())
+            RuleCheck(tmp_path).inspect(RulesConfig())
 
     def test_a_missing_index_gives_an_empty_report(self, tmp_path: Path) -> None:
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert report.entries == []
         assert report.passed
 
@@ -316,7 +316,7 @@ class TestRuleCheck:
             json.dumps({"rules": {"RULE-1": [{"kind": "script", "path": "s.py", "what": "Checks."}]}}),
         )
         self.write(tmp_path / "s.py", "x\n")
-        report = RuleCheck().inspect(tmp_path, settings)
+        report = RuleCheck(tmp_path).inspect(settings)
         assert report.passed
         assert report.registry_path == "docs/registry.json"
 
@@ -328,7 +328,7 @@ class TestRuleCheck:
             {"RULE-1": [("agent", "agents/a.md")]},
         )
         before = self.snapshot(tmp_path)
-        RuleCheck().inspect(tmp_path, RulesConfig())
+        RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.snapshot(tmp_path) == before
 
     def test_two_hundred_rules_are_inspected_in_under_two_seconds(self, tmp_path: Path) -> None:
@@ -341,7 +341,7 @@ class TestRuleCheck:
             ["tests/test_all.py"],
         )
         started = time.perf_counter()
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         elapsed_s = time.perf_counter() - started
         assert report.passed
         assert len(report.entries) == 200
@@ -355,7 +355,7 @@ class TestRuleCheck:
             {"RULE-1": [("script", "scripts/check.py")]},
             ["scripts/check.py"],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert report.passed
         assert report.findings == []
         assert [question.kind for question in report.questions] == [FindingKind.EXAMPLES_MISSING]
@@ -367,13 +367,13 @@ class TestRuleCheck:
 
     def test_a_retired_rule_gets_no_question(self, tmp_path: Path) -> None:
         self.project(tmp_path, [self.entry_line("RULE-5", retired=True)], {}, {})
-        assert RuleCheck().inspect(tmp_path, RulesConfig()).questions == []
+        assert RuleCheck(tmp_path).inspect(RulesConfig()).questions == []
 
     def test_a_valid_rule_file_is_kept_in_the_definitions_and_asks_nothing(self, tmp_path: Path) -> None:
         self.project(tmp_path, [self.entry_line("RULE-1")], {"RULE-1": self.page("RULE-1")}, {})
         self.examples(tmp_path)
         self.definition(tmp_path, "RULE-1", [{"kind": "pattern", "pattern": "forbidden", "what": "No forbidden."}])
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert report.passed
         assert report.questions == []
         assert [definition.id for definition in report.definitions] == ["RULE-1"]
@@ -385,7 +385,7 @@ class TestRuleCheck:
     def test_an_invalid_rule_file_is_a_finding_and_no_question(self, tmp_path: Path) -> None:
         self.project(tmp_path, [self.entry_line("RULE-1")], {"RULE-1": self.page("RULE-1")}, {})
         self.write(tmp_path / self.PAGES / "RULE-1.yaml", "id: RULE-1\nexamples: nope\n")
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.RULE_FILE_INVALID]
         finding = report.findings[0]
         assert finding.rule_id == "RULE-1"
@@ -403,7 +403,7 @@ class TestRuleCheck:
             broken="examples/absent-broken.txt",
             clean="examples/absent-clean.txt",
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.PATH_NOT_FOUND, FindingKind.PATH_NOT_FOUND]
         assert {finding.subject for finding in report.findings} == {
             "examples/absent-broken.txt",
@@ -422,7 +422,7 @@ class TestRuleCheck:
                 {"kind": "review", "path": "docs/absent.md", "what": "A person reads."},
             ],
         )
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert self.kinds(report) == [FindingKind.PATH_NOT_FOUND]
         assert report.findings[0].subject == "docs/absent.md"
         assert report.findings[0].file == f"{self.PAGES}/RULE-1.yaml"
@@ -431,19 +431,19 @@ class TestRuleCheck:
         self.project(tmp_path, [self.entry_line("RULE-1")], {"RULE-1": self.page("RULE-1")}, {})
         self.examples(tmp_path)
         self.definition(tmp_path, "RULE-1", [{"kind": "pattern", "pattern": "forbidden", "what": "No forbidden."}])
-        assert RuleCheck().inspect(tmp_path, RulesConfig()).passed
+        assert RuleCheck(tmp_path).inspect(RulesConfig()).passed
 
     def test_a_rule_file_enforcer_counts_against_unenforced(self, tmp_path: Path) -> None:
         self.project(tmp_path, [self.entry_line("RULE-1")], {"RULE-1": self.page("RULE-1")}, {})
         self.examples(tmp_path)
         self.definition(tmp_path, "RULE-1", [{"kind": "pattern", "pattern": "forbidden", "what": "No forbidden."}])
-        assert FindingKind.UNENFORCED not in self.kinds(RuleCheck().inspect(tmp_path, RulesConfig()))
+        assert FindingKind.UNENFORCED not in self.kinds(RuleCheck(tmp_path).inspect(RulesConfig()))
 
     def test_a_rule_whose_only_enforcer_is_a_review_in_its_rule_file_is_reading_only(self, tmp_path: Path) -> None:
         self.project(tmp_path, [self.entry_line("RULE-1")], {"RULE-1": self.page("RULE-1")}, {}, ["docs/r.md"])
         self.examples(tmp_path)
         self.definition(tmp_path, "RULE-1", [{"kind": "review", "path": "docs/r.md", "what": "A person reads."}])
-        assert self.kinds(RuleCheck().inspect(tmp_path, RulesConfig())) == [FindingKind.READING_ONLY]
+        assert self.kinds(RuleCheck(tmp_path).inspect(RulesConfig())) == [FindingKind.READING_ONLY]
 
     def test_a_review_in_the_registry_is_reading_only(self, tmp_path: Path) -> None:
         self.project(
@@ -453,7 +453,7 @@ class TestRuleCheck:
             {"RULE-1": [("review", "docs/r.md")]},
             ["docs/r.md"],
         )
-        assert self.kinds(RuleCheck().inspect(tmp_path, RulesConfig())) == [FindingKind.READING_ONLY]
+        assert self.kinds(RuleCheck(tmp_path).inspect(RulesConfig())) == [FindingKind.READING_ONLY]
 
     def test_a_review_beside_a_rule_file_pattern_is_enforced(self, tmp_path: Path) -> None:
         self.project(
@@ -465,14 +465,14 @@ class TestRuleCheck:
         )
         self.examples(tmp_path)
         self.definition(tmp_path, "RULE-1", [{"kind": "pattern", "pattern": "forbidden", "what": "No forbidden."}])
-        assert RuleCheck().inspect(tmp_path, RulesConfig()).passed
+        assert RuleCheck(tmp_path).inspect(RulesConfig()).passed
 
     def test_a_yaml_file_beside_the_pages_is_not_an_unlisted_page(self, tmp_path: Path) -> None:
         self.project(tmp_path, [self.entry_line("RULE-1")], {"RULE-1": self.page("RULE-1")}, {})
         self.examples(tmp_path)
         self.definition(tmp_path, "RULE-1", [{"kind": "pattern", "pattern": "forbidden", "what": "No forbidden."}])
         self.definition(tmp_path, "RULE-9", [{"kind": "pattern", "pattern": "forbidden", "what": "No forbidden."}])
-        report = RuleCheck().inspect(tmp_path, RulesConfig())
+        report = RuleCheck(tmp_path).inspect(RulesConfig())
         assert FindingKind.PAGE_UNLISTED not in self.kinds(report)
         assert report.page_count == 1
 
@@ -485,9 +485,9 @@ class TestRuleCheck:
         )
         self.examples(tmp_path)
         self.definition(tmp_path, "RULE-1", [{"kind": "pattern", "pattern": "forbidden", "what": "No forbidden."}])
-        report = RuleCheck().inspect(tmp_path, RulesConfig(), only="RULE-2")
+        report = RuleCheck(tmp_path).inspect(RulesConfig(), only="RULE-2")
         assert [question.rule_id for question in report.questions] == ["RULE-2"]
         assert report.definitions == []
-        report = RuleCheck().inspect(tmp_path, RulesConfig(), only="RULE-1")
+        report = RuleCheck(tmp_path).inspect(RulesConfig(), only="RULE-1")
         assert report.questions == []
         assert [definition.id for definition in report.definitions] == ["RULE-1"]

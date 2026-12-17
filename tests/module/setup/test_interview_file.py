@@ -9,13 +9,13 @@ import pytest
 
 # First-party imports
 from hscaffold.model.module.setup.interview.topic.option.option import TopicOption
-from hscaffold.module.setup.exception import (
+from hscaffold.module.setup.interview.catalog.file import InterviewFile
+from hscaffold.module.setup.interview.exception import (
     SEInterviewFileInvalid,
     SEInterviewFileMissing,
     SEInterviewFileUnparsable,
     SEInterviewFileUnreadable,
 )
-from hscaffold.module.setup.interview.catalog.file import InterviewFile
 
 SECRET: str = "topsecretvalue"
 

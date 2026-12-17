@@ -19,8 +19,7 @@ from hscaffold.model.module.rule.enums import EnforcerKind, FindingKind
 from hscaffold.model.module.rule.example.example import RuleExamples
 from hscaffold.model.module.rule.finding.finding import RuleFinding
 from hscaffold.model.module.rule.report.report import RuleReport
-from hscaffold.module.rule.enforcer.enforcer import EnforcerJudge
-from hscaffold.module.rule.enforcer.proof import RuleProof
+from hscaffold.module.rule.enforcer.enforcer import RuleEnforcer
 
 TOOL = """\
 import os
@@ -39,7 +38,7 @@ CLEAN = "examples/clean.txt"
 RULE_FILE = ".harness/rules/pages/RULE-1.yaml"
 
 
-class TestRuleProof:
+class TestProof:
     @pytest.fixture
     def root(self, tmp_path: Path) -> Path:
         root = tmp_path.resolve()
@@ -77,12 +76,12 @@ class TestRuleProof:
         )
 
     def _prove(self, root: Path, report: RuleReport) -> RuleReport:
-        return run(RuleProof().prove(root, RulesConfig(), report))
+        return run(RuleEnforcer().prove(root, RulesConfig(), report))
 
     @pytest.mark.parametrize("kind", ["command", "pattern", "test"])
     def test_a_rule_that_fails_on_its_broken_example_naming_it_adds_no_finding(self, root: Path, kind: str) -> None:
         enforcer = self._enforcer(root, kind)
-        outcome = run(EnforcerJudge().judge(enforcer, root, BROKEN))
+        outcome = run(RuleEnforcer().judge(enforcer, root, BROKEN))
         assert outcome.failed is True
         assert outcome.names(BROKEN)
         proved = self._prove(root, self._report([enforcer]))
@@ -90,7 +89,7 @@ class TestRuleProof:
 
     @pytest.mark.parametrize("kind", ["command", "pattern", "test"])
     def test_a_rule_that_passes_on_its_clean_example_adds_no_finding(self, root: Path, kind: str) -> None:
-        outcome = run(EnforcerJudge().judge(self._enforcer(root, kind), root, CLEAN))
+        outcome = run(RuleEnforcer().judge(self._enforcer(root, kind), root, CLEAN))
         assert outcome.failed is False
         proved = self._prove(root, self._report([self._enforcer(root, kind)]))
         assert proved.findings == []

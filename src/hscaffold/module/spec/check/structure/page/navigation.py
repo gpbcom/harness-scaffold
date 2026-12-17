@@ -10,7 +10,7 @@ from urllib.parse import unquote
 from hscaffold.model.module.spec.check.enums import SpecCheckName
 from hscaffold.model.module.spec.check.finding.finding import SpecFinding
 from hscaffold.module.spec.check.structure.structure import StructuralCheck
-from hscaffold.module.spec.page.template.template import PageTemplateSource
+from hscaffold.module.spec.page.template.template import SpecPageTemplate
 from hscaffold.module.spec.tree.document.document import SpecDocument
 from hscaffold.module.spec.tree.tree import SpecTree
 
@@ -105,7 +105,7 @@ class SpecNavigationCheck(StructuralCheck):
             )
         if document.title() is None:
             found.append(self._finding(document, 1, 'No title. Write one "# " heading.'))
-        if not any(line.startswith(PageTemplateSource.STATUS_PREFIX) for line in document.structural_lines):
+        if not any(line.startswith(SpecPageTemplate.STATUS_PREFIX) for line in document.structural_lines):
             found.append(
                 self._finding(document, document.title_line, 'No status line. Write "**Status:**" below the title.')
             )

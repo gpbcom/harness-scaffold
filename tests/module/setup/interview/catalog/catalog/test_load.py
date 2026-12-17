@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from hscaffold.module.setup.exception import (
+from hscaffold.module.setup.interview.exception import (
     SEInterviewFileInvalid,
     SEInterviewFileMissing,
     SEInterviewVersionMismatch,

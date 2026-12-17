@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from hscaffold.command.hscaffold import HscaffoldCommand
-from hscaffold.command.spec.new import SpecNewCommand
+from hscaffold.command.spec.spec import SpecCommand
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.error.report import ErrorReport
 
@@ -18,7 +18,7 @@ RULES = "docs/specs/02-functional/f04-specifications/business-rules"
 KINDS = "uc, fl, br, e, s, req, i, d, q"
 
 
-class TestSpecNewCommand:
+class TestSpecNew:
     def _write_harness(self, folder: Path) -> None:
         data = {
             "project": {"name": "demo-project", "description": "A project for the spec new tests"},
@@ -192,8 +192,7 @@ class TestSpecNewCommand:
     @pytest.mark.parametrize(
         ("name", "expected"),
         [
-            ("NAME", "new"),
-            ("HELP", "Create a specification page with its next free ID."),
+            ("NEW_HELP", "Create a specification page with its next free ID."),
             ("KIND_HELP", "Kind of the page: uc, fl, br, e, s, req, i, d or q."),
             ("OWNER_HELP", "Capability that owns the page, F<n> or T<nn>, none for d and q."),
             ("TITLE_HELP", "Title of the page."),
@@ -201,5 +200,5 @@ class TestSpecNewCommand:
             ("FOLDER_HELP", "Folder of the specifications, docs/specs when omitted."),
         ],
     )
-    def test_the_names_and_helps_are_the_pinned_ones(self, name: str, expected: Optional[str]) -> None:
-        assert getattr(SpecNewCommand, name) == expected
+    def test_the_helps_are_the_pinned_ones(self, name: str, expected: Optional[str]) -> None:
+        assert getattr(SpecCommand, name) == expected

@@ -12,11 +12,11 @@ import typer
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.core.terminal.version.version import PackageVersion
-from hscaffold.module.setup.init.init import SetupLaunch
+from hscaffold.module.setup.init.init import InitFlow
 
 
 class InitCommand(LifecycleCommand):
-    """Command class of ``hscaffold init``, which holds no logic and calls the setup launch.
+    """Command class of ``hscaffold init``, which holds no logic and calls the init flow.
 
     Attributes:
         NAME (str): Name of the command.
@@ -77,4 +77,4 @@ class InitCommand(LifecycleCommand):
             config (Optional[Path]): Configuration file to replay, ``None`` for the wizard.
         """
         self.logger.debug("Init, folder %s, config %s.", folder, config)
-        self._leave(ctx, asyncio.run(SetupLaunch(folder, config, self.version.read()).launch()))
+        self._leave(ctx, asyncio.run(InitFlow(folder, config, self.version.read()).launch()))

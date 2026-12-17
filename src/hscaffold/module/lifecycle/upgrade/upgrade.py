@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Mapping, Optional, Sequence, Set, Tuple
@@ -15,6 +16,9 @@ from hscaffold.core.terminal.prompt.enums import ConfirmAnswer
 from hscaffold.engine.managed.exception import SEGenerationFileUnwritable
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.generation.generation import Generation
+from hscaffold.engine.managed.override.exception import SEOverrideInvalid
+from hscaffold.engine.managed.override.merge.exception import SEMergeBaseUnreadable
+from hscaffold.engine.managed.override.merge.folder import MergeBaseFolder
 from hscaffold.engine.managed.override.merge.merge import ThreeWayMerge
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
@@ -24,6 +28,8 @@ from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.engine.managed.merge.enums import OverlapChoice
 from hscaffold.model.engine.managed.merge.merge import FileMerge
+from hscaffold.model.engine.managed.override.enums import OverrideMode
+from hscaffold.model.engine.managed.override.override import Override
 from hscaffold.model.engine.managed.override.report import OverrideReport
 from hscaffold.model.module.lifecycle.change.change import FileChange
 from hscaffold.model.module.lifecycle.change.enums import ChangeKind
@@ -32,14 +38,12 @@ from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.backup.backup import BackupFolder
 from hscaffold.module.lifecycle.flow import LifecycleFlow
 from hscaffold.module.lifecycle.upgrade.diff.diff import UpgradeDiff
-from hscaffold.module.lifecycle.upgrade.merge.merge import UpgradeMerge
-from hscaffold.module.lifecycle.upgrade.preview.merge import MergeScreen
-from hscaffold.module.lifecycle.upgrade.preview.preview import PreviewScreen
+from hscaffold.module.lifecycle.upgrade.preview.preview import UpgradePreview
 from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
 
 
 class Upgrade(LifecycleFlow):
-    """The flow behind ``hscaffold upgrade``: preview the changes, confirm, then write.
+    """The flow behind ``hscaffold upgrade``: preview the changes, merge the overrides, confirm, then write.
 
     Attributes:
         COMMAND (ClassVar[str]): The name of the command.
@@ -58,6 +62,8 @@ class Upgrade(LifecycleFlow):
         assume_yes (bool): Whether to write without asking, skipping every file edited by hand.
         lookup (AdapterLookup): The adapters of the configuration.
         console (TerminalConsole): The console everything is printed and asked through.
+        screen (UpgradePreview): The screen that prints the preview and the merges.
+        resolver (ThreeWayMerge): The three-way merge of an override, its base and the engine's new render.
         logger (Logger): Logger instance.
 
     Notes:
@@ -109,6 +115,8 @@ class Upgrade(LifecycleFlow):
         self.dry_run = dry_run
         self.assume_yes = assume_yes
         self.lookup = lookup if lookup else AdapterLookup()
+        self.screen = UpgradePreview(self.COMMAND, self.console)
+        self.resolver = ThreeWayMerge()
 
     ############################
     # Internal Helpers Methods #
@@ -181,6 +189,60 @@ class Upgrade(LifecycleFlow):
             self.logger.debug("Cannot read %s as text.", path)
             return None
 
+    def _normalised(self, text: str) -> str:
+        """Normalise the line ends of a text to a line feed.
+
+        Args:
+            text (str): The text.
+
+        Returns:
+            str: The text with line feed line ends.
+        """
+        return text.replace("\r\n", "\n").replace("\r", "\n")
+
+    def _parsable(self, path: str, content: str) -> bool:
+        """Tell whether the text of an override can be merged for its file type.
+
+        Args:
+            path (str): The managed file's path.
+            content (str): The text of the override.
+
+        Returns:
+            bool: ``False`` for a ``.json`` file whose override is not valid JSON, which is warned about.
+        """
+        if not path.lower().endswith(".json"):
+            return True
+        try:
+            json.loads(content)
+        except ValueError:
+            self.logger.warning("Skipped the merge of %s, whose override is not valid JSON.", path)
+            return False
+        return True
+
+    def _three_way(self, folder: OverrideFolder, path: str) -> Optional[Override]:
+        """Read the override of a path and keep it only when it is three-way.
+
+        Args:
+            folder (OverrideFolder): The overrides folder of the scope.
+            path (str): The managed file's path.
+
+        Returns:
+            Optional[Override]: The override, or ``None`` when absent, not three-way or invalid.
+        """
+        try:
+            override = folder.read(path)
+        except SEOverrideInvalid:
+            self.logger.warning("Skipped the override of %s, which is invalid.", path)
+            return None
+        if override is None:
+            return None
+        match override.mode:
+            case OverrideMode.THREE_WAY:
+                return override
+            case _:
+                self.logger.debug("The override of %s is not three-way.", path)
+                return None
+
     def _offered(
         self,
         root: Path,
@@ -190,7 +252,7 @@ class Upgrade(LifecycleFlow):
         raw: Mapping[str, str],
         manifest: Optional[Manifest],
         preview: ChangePreview,
-        merger: UpgradeMerge,
+        folder: OverrideFolder,
     ) -> Tuple[List[Tuple[ManagedFile, bytes]], List[FileMerge], ChangePreview]:
         """Find the merges to offer, and show the merges already taken as unchanged files.
 
@@ -202,7 +264,7 @@ class Upgrade(LifecycleFlow):
             raw (Mapping[str, str]): The raw render of the scope, by path.
             manifest (Optional[Manifest]): The manifest read before.
             preview (ChangePreview): The preview of the files as rendered.
-            merger (UpgradeMerge): The merge step of the scope.
+            folder (OverrideFolder): The overrides folder of the scope.
 
         Returns:
             Tuple[List[Tuple[ManagedFile, bytes]], List[FileMerge], ChangePreview]: The files, the merges to offer
@@ -212,14 +274,13 @@ class Upgrade(LifecycleFlow):
             - A merge with an overlap is always offered, since its resolution on the team's side equals the override.
         """
         drifted = {change.path for change in preview.drifted}
-        resolver = ThreeWayMerge()
         offered: List[FileMerge] = []
         taken: Dict[str, bytes] = {}
-        for merge in merger.merges(raw):
+        for merge in self.merges(root, folder, raw):
             if merge.path in drifted:
                 self.logger.debug("Skipped the merge of %s, which was edited by hand.", merge.path)
                 continue
-            text = resolver.resolve(merge)
+            text = self.resolver.resolve(merge)
             if not merge.has_overlap and self._on_disk(root, merge.path) == text:
                 taken[merge.path] = text.encode("utf-8")
             else:
@@ -241,9 +302,8 @@ class Upgrade(LifecycleFlow):
             List[OverlapChoice]: The choice of each overlap, in order.
         """
         choices: List[OverlapChoice] = []
-        screen = MergeScreen(self.console)
         for hunk in merge.overlaps:
-            screen.display_overlap(merge, hunk)
+            self.screen.display_overlap(merge, hunk)
             question = self.OVERLAP_QUESTION.format(line=hunk.start_line, path=merge.path)
             options = [OverlapChoice.TEAM.value, OverlapChoice.ENGINE.value]
             answer = ChoicePrompt(
@@ -262,15 +322,14 @@ class Upgrade(LifecycleFlow):
         Returns:
             Dict[str, str]: The resolved text of each accepted merge, by path.
         """
-        resolver = ThreeWayMerge()
         accepted: Dict[str, str] = {}
         for merge in offered:
             question = self.MERGE_QUESTION.format(path=merge.path)
             match ConfirmPrompt(self.console, question, self.YES_OPTION, default=False).ask():
                 case ConfirmAnswer.YES:
-                    accepted[merge.path] = resolver.resolve(merge, self._choices(merge))
+                    accepted[merge.path] = self.resolver.resolve(merge, self._choices(merge))
                 case _:
-                    MergeScreen(self.console).display_unmerged(merge)
+                    self.screen.display_unmerged(merge)
         self.logger.debug("Accepted %d of %d merges.", len(accepted), len(offered))
         return accepted
 
@@ -283,14 +342,13 @@ class Upgrade(LifecycleFlow):
         Returns:
             Tuple[Dict[str, str], bool]: The resolved text of each merge by path, and whether an overlap was kept.
         """
-        resolver = ThreeWayMerge()
         kept = False
         for merge in offered:
             if merge.has_overlap:
                 self.console.line(LineKind.WARNING, self.OVERLAP_KEPT.format(path=merge.path))
                 kept = True
         self.logger.debug("Took %d merges on the team's side.", len(offered))
-        return {merge.path: resolver.resolve(merge) for merge in offered}, kept
+        return {merge.path: self.resolver.resolve(merge) for merge in offered}, kept
 
     def _apply(
         self,
@@ -302,7 +360,7 @@ class Upgrade(LifecycleFlow):
         manifest: Optional[Manifest],
         merged: Mapping[str, str],
         raw: Mapping[str, str],
-        merger: UpgradeMerge,
+        folder: OverrideFolder,
     ) -> str:
         """Write the changes of one scope.
 
@@ -315,7 +373,7 @@ class Upgrade(LifecycleFlow):
             manifest (Optional[Manifest]): The manifest read before.
             merged (Mapping[str, str]): The resolved text of each accepted merge, by path.
             raw (Mapping[str, str]): The raw render of the scope, by path.
-            merger (UpgradeMerge): The merge step of the scope.
+            folder (OverrideFolder): The overrides folder of the scope.
 
         Returns:
             str: The sentence that says what was written.
@@ -338,7 +396,7 @@ class Upgrade(LifecycleFlow):
             if kinds[file.path] in (ChangeKind.ADDED, ChangeKind.CHANGED, ChangeKind.UNCHANGED) or file.path in replaced
         ]
         Generation(root, scope, self.engine_version).generate(batch)
-        merger.save_missing_bases(raw)
+        self.save_missing_bases(root, folder, raw)
         written = len([file for file, _ in batch if kinds[file.path] != ChangeKind.UNCHANGED])
         skipped = len(preview.drifted) - len(replaced)
         count = len([file for file, _ in batch if file.path in merged])
@@ -368,11 +426,11 @@ class Upgrade(LifecycleFlow):
         renderer = ScopeRender(root, scope, self.lookup)
         files, overrides = renderer.render(config, self.scope)
         raw = renderer.render_raw(config, self.scope)
-        merger = UpgradeMerge(root, OverrideFolder(root, comment_styles=renderer.packs.comment_styles(config)))
+        folder = OverrideFolder(root, comment_styles=renderer.packs.comment_styles(config))
         preview = UpgradeDiff(root).compare(scope, files, overrides, manifest, self.engine_version)
-        files, offered, preview = self._offered(root, scope, files, overrides, raw, manifest, preview, merger)
-        PreviewScreen(self.COMMAND, self.console).display(preview)
-        MergeScreen(self.console).display(offered)
+        files, offered, preview = self._offered(root, scope, files, overrides, raw, manifest, preview, folder)
+        self.screen.display(preview)
+        self.screen.display_merges(offered)
         if self.dry_run or (preview.is_up_to_date and not offered):
             self.logger.info("Wrote nothing for the %s scope.", scope.value)
             return ExitCode.SUCCESS
@@ -397,13 +455,79 @@ class Upgrade(LifecycleFlow):
                 self.console.line(LineKind.INFORMATION, self.DECLINED)
                 return ExitCode.SUCCESS
             case ConfirmAnswer.YES:
-                sentence = self._apply(root, scope, files, preview, replaced, manifest, merged, raw, merger)
+                sentence = self._apply(root, scope, files, preview, replaced, manifest, merged, raw, folder)
                 self.console.line(LineKind.DONE, sentence)
         return ExitCode.FAILURE if kept or len(preview.drifted) > len(replaced) else ExitCode.SUCCESS
 
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def merges(self, root: Path, folder: OverrideFolder, raw: Mapping[str, str]) -> List[FileMerge]:
+        """Merge each three-way override with its base and the new raw render.
+
+        Args:
+            root (Path): The root of the scope.
+            folder (OverrideFolder): The overrides folder of the scope.
+            raw (Mapping[str, str]): The raw render of the scope, by path.
+
+        Returns:
+            List[FileMerge]: The merges of the paths whose base differs from the raw render, sorted by path.
+
+        Notes:
+            - It only reads.
+        """
+        bases = MergeBaseFolder(root)
+        found: List[FileMerge] = []
+        for path in sorted(raw):
+            override = self._three_way(folder, path)
+            if override is None or not self._parsable(path, override.content):
+                continue
+            try:
+                base = bases.read(path)
+            except SEMergeBaseUnreadable:
+                self.logger.warning("Skipped the merge of %s, whose base is unreadable.", path)
+                continue
+            if base is None:
+                self.logger.debug("No base for %s yet.", path)
+                continue
+            if self._normalised(base) == self._normalised(raw[path]):
+                self.logger.debug("The base of %s equals the new render.", path)
+                continue
+            found.append(self.resolver.merge(path, base, override.content, raw[path]))
+        self.logger.debug("Found %d merges.", len(found))
+        return found
+
+    def save_missing_bases(self, root: Path, folder: OverrideFolder, raw: Mapping[str, str]) -> List[str]:
+        """Save the raw render as the base of each three-way override that has none.
+
+        Args:
+            root (Path): The root of the scope.
+            folder (OverrideFolder): The overrides folder of the scope.
+            raw (Mapping[str, str]): The raw render of the scope, by path.
+
+        Returns:
+            List[str]: The paths whose base was saved, sorted.
+
+        Notes:
+            - It writes only the bases folder.
+        """
+        bases = MergeBaseFolder(root)
+        saved: List[str] = []
+        for path in sorted(raw):
+            if self._three_way(folder, path) is None:
+                continue
+            try:
+                known = bases.read(path)
+            except SEMergeBaseUnreadable:
+                self.logger.warning("Kept the unreadable base of %s.", path)
+                continue
+            if known is not None:
+                continue
+            bases.save(path, raw[path])
+            saved.append(path)
+            self.logger.info("Saved the base of %s.", path)
+        return saved
 
     def upgrade(self) -> ExitCode:
         """Upgrade the managed files of every scope of the configured tools.

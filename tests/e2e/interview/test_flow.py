@@ -16,7 +16,6 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.module.setup.interview.record.enums import RecordStatus
 from hscaffold.model.module.setup.interview.record.record import InterviewRecord
-from hscaffold.module.setup.interview.answer.config.carrier import InterviewKeyCarrier
 from hscaffold.module.setup.interview.answer.config.config import InterviewAnswers
 from hscaffold.module.setup.interview.answer.recorder import AnswerRecorder
 from hscaffold.module.setup.interview.mode.resume.resume import InterviewResume
@@ -140,7 +139,7 @@ class TestInterviewFlow:
         record = recorder.choose(record, source.questions("TT-01")[0], "python", "Ana", DAY)
         record = recorder.choose(record, source.questions("TT-02")[0], "gitlab", "Ana", DAY)
         self._write(scope.project, record)
-        InterviewKeyCarrier().carry(record, scope.project)
+        InterviewAnswers().carry(record, scope.project)
         data = yaml.safe_load((scope.project / "harness.yaml").read_text(encoding="utf-8"))
         assert "languages" in data
         assert data["git"]["host"] == "gitlab"

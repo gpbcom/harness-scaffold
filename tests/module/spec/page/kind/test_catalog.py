@@ -11,7 +11,7 @@ import pytest
 from hscaffold.model.module.spec.kind.enums import SpecOwnerKind
 from hscaffold.module.spec.exception import SESpecKindCatalogUnreadable, SESpecKindUnknown
 from hscaffold.module.spec.page.kind.kind import SpecKindCatalog
-from hscaffold.module.spec.page.template.set import SpecTemplateSet
+from hscaffold.module.spec.page.template.template import SpecPageTemplate
 
 
 class TestSpecKindCatalog:
@@ -53,7 +53,7 @@ class TestSpecKindCatalog:
         assert actual == self.SHIPPED
 
     def test_every_template_names_a_shipped_template(self) -> None:
-        ids = {entry.id for entry in SpecTemplateSet().entries()}
+        ids = {entry.id for entry in SpecPageTemplate().entries()}
 
         for kind in SpecKindCatalog().kinds():
             assert kind.template in ids

@@ -16,7 +16,7 @@ from hscaffold.model.core.config.pm.enums import ProjectManagementTool
 from hscaffold.model.core.config.pm.exception import SEInvalidProjectManagementConfigException
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.module.setup.wizard.answer.answers import WizardAnswers
-from hscaffold.module.setup.check.credential.token.token import TokenCheck
+from hscaffold.module.setup.check.credential.credential import CredentialScan
 from hscaffold.module.setup.wizard.step.step import WizardStep
 
 
@@ -33,7 +33,7 @@ class ManagementToolStep(WizardStep):
         NOT_BUILT (ClassVar[str]): The mark of a tool whose adapter is not installed.
         TOKEN_REFUSED (ClassVar[str]): The line written when a token is typed as an answer.
         registry (Registry): The registry that tells which adapters are installed.
-        tokens (TokenCheck): The check that spots a typed token.
+        credentials (CredentialScan): The scan that spots a typed token.
         logger (Logger): The logger of the step.
 
     Notes:
@@ -58,7 +58,7 @@ class ManagementToolStep(WizardStep):
         self,
         console: TerminalConsole,
         registry: Registry,
-        tokens: Optional[TokenCheck] = None,
+        credentials: Optional[CredentialScan] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the step.
@@ -66,12 +66,12 @@ class ManagementToolStep(WizardStep):
         Args:
             console (TerminalConsole): The console to write and read through.
             registry (Registry): The registry of the installed adapters.
-            tokens (Optional[TokenCheck]): The token check, a default one when ``None``.
+            credentials (Optional[CredentialScan]): The credential scan, a default one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__(console)
         self.registry = registry
-        self.tokens = tokens if tokens else TokenCheck()
+        self.credentials = credentials if credentials else CredentialScan()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -131,7 +131,7 @@ class ManagementToolStep(WizardStep):
         """
         while True:
             typed = TextPrompt(self.console, "Site address", "project-management.site").ask()
-            if self.tokens.looks_like_token(typed):
+            if self.credentials.looks_like_token(typed):
                 self.logger.debug("The site was refused as it looks like a token.")
                 self.console.line(LineKind.WARNING, self.TOKEN_REFUSED)
                 continue
@@ -153,7 +153,7 @@ class ManagementToolStep(WizardStep):
         """
         while True:
             typed = TextPrompt(self.console, "Project key", "project-management.project").ask()
-            if self.tokens.looks_like_token(typed):
+            if self.credentials.looks_like_token(typed):
                 self.logger.debug("The project key was refused as it looks like a token.")
                 self.console.line(LineKind.WARNING, self.TOKEN_REFUSED)
                 continue

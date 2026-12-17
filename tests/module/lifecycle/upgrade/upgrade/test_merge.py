@@ -11,7 +11,7 @@ import pytest
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
-from hscaffold.module.lifecycle.upgrade.preview.merge import MergeScreen
+from hscaffold.module.lifecycle.upgrade.preview.preview import UpgradePreview
 from hscaffold.module.lifecycle.upgrade.upgrade import Upgrade
 from tests.module.lifecycle.upgrade.upgrade.helpers import AGENT_PATH, build_upgrade, install, snapshot, write_templates
 
@@ -74,8 +74,8 @@ class TestUpgradeMerge:
         output = probe.output.getvalue()
         assert code == ExitCode.SUCCESS
         assert (project / AGENT_PATH).read_text(encoding="utf-8") == self.BOTH_BODY
-        assert MergeScreen.TITLE in output
-        assert MergeScreen.MERGED_LINE.format(path=AGENT_PATH, line=self.TAIL_LINE) in output
+        assert UpgradePreview.MERGE_TITLE in output
+        assert UpgradePreview.MERGED_LINE.format(path=AGENT_PATH, line=self.TAIL_LINE) in output
         assert Upgrade.MERGE_QUESTION.format(path=AGENT_PATH) in output
 
     @pytest.mark.parametrize(
@@ -97,8 +97,8 @@ class TestUpgradeMerge:
         code = upgrade.upgrade()
 
         output = probe.output.getvalue()
-        team_side = MergeScreen.TEAM_SIDE.format(line=self.INTRO_LINE)
-        engine_side = MergeScreen.ENGINE_SIDE.format(line=self.INTRO_LINE)
+        team_side = UpgradePreview.TEAM_SIDE.format(line=self.INTRO_LINE)
+        engine_side = UpgradePreview.ENGINE_SIDE.format(line=self.INTRO_LINE)
         question = Upgrade.OVERLAP_QUESTION.format(line=self.INTRO_LINE, path=AGENT_PATH)
         assert code == ExitCode.SUCCESS
         assert output.index(team_side) < output.index(engine_side) < output.index(question)
@@ -187,7 +187,7 @@ class TestUpgradeMerge:
 
         assert code == ExitCode.SUCCESS
         assert (project / AGENT_PATH).read_bytes() == managed_before
-        assert MergeScreen.UNMERGED_LINE.format(path=AGENT_PATH, line=self.TAIL_LINE) in probe.output.getvalue()
+        assert UpgradePreview.UNMERGED_LINE.format(path=AGENT_PATH, line=self.TAIL_LINE) in probe.output.getvalue()
 
     def test_without_a_terminal_and_without_yes_nothing_is_written_bases_included(
         self, roots: ScopeRoots, project: Path, home: Path, templates: Path, specs: List[FileSpec]
@@ -239,5 +239,5 @@ class TestUpgradeMerge:
         output = probe.output.getvalue()
         assert code == ExitCode.SUCCESS
         assert (project / AGENT_PATH).read_bytes() == override_bytes
-        assert MergeScreen.TITLE not in output
+        assert UpgradePreview.MERGE_TITLE not in output
         assert Upgrade.MERGE_QUESTION.format(path=AGENT_PATH) not in output

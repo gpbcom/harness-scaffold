@@ -17,10 +17,10 @@ from hscaffold.module.rule.exception import (
     SERulePageExistsError,
     SERuleStatementTooLongError,
 )
-from hscaffold.module.rule.index.creation import RuleCreation
+from hscaffold.module.rule.index.index import RuleIndexFile
 
 
-class TestRuleCreation:
+class TestCreation:
     INDEX_PATH: ClassVar[str] = ".harness/rules/index.md"
     PAGES_DIR: ClassVar[str] = ".harness/rules/pages"
 
@@ -74,7 +74,8 @@ class TestRuleCreation:
         self.project(tmp_path, entries=12)
         console, _, _ = self.console()
 
-        code = RuleCreation(tmp_path, console=console).create("Tests first", "Write tests first.", "Fewer bugs.", "CI.")
+        index = RuleIndexFile(tmp_path, console=console)
+        code = index.create("Tests first", "Write tests first.", "Fewer bugs.", "CI.")
 
         assert code == ExitCode.SUCCESS
         lines = (tmp_path / self.INDEX_PATH).read_text(encoding="utf-8").splitlines()
@@ -89,7 +90,7 @@ class TestRuleCreation:
         self.project(tmp_path, entries=5, retired_last=True)
         console, _, _ = self.console()
 
-        RuleCreation(tmp_path, console=console).create("Next", "Statement.", "Why.", "Check.")
+        RuleIndexFile(tmp_path, console=console).create("Next", "Statement.", "Why.", "Check.")
 
         assert (tmp_path / self.PAGES_DIR / "RULE-6.md").is_file()
         assert not (tmp_path / self.PAGES_DIR / "RULE-5.md").exists()
@@ -100,7 +101,7 @@ class TestRuleCreation:
         before = self.snapshot(tmp_path)
 
         with pytest.raises(SERuleStatementTooLongError) as caught:
-            RuleCreation(tmp_path, console=console).create("Long", "a\nb\nc\nd", "Why.", "Check.")
+            RuleIndexFile(tmp_path, console=console).create("Long", "a\nb\nc\nd", "Why.", "Check.")
 
         assert "4" in str(caught.value)
         assert "3" in str(caught.value)
@@ -115,7 +116,7 @@ class TestRuleCreation:
         before = self.snapshot(tmp_path)
 
         with pytest.raises(SERulePageExistsError) as caught:
-            RuleCreation(tmp_path, console=console).create("Stray", "Statement.", "Why.", "Check.")
+            RuleIndexFile(tmp_path, console=console).create("Stray", "Statement.", "Why.", "Check.")
 
         assert "RULE-13.md" in str(caught.value)
         assert self.snapshot(tmp_path) == before
@@ -134,7 +135,7 @@ class TestRuleCreation:
         before = self.snapshot(tmp_path)
 
         with pytest.raises(SERuleInputMissingError) as caught:
-            RuleCreation(tmp_path, console=console).create(
+            RuleIndexFile(tmp_path, console=console).create(
                 "Title",
                 statement=values["statement"],
                 why=values["why"],
@@ -151,7 +152,7 @@ class TestRuleCreation:
         self.project(tmp_path, entries=1)
         console, out, _ = self.console("Asked statement.\nAsked why.\nAsked check.\n")
 
-        code = RuleCreation(tmp_path, console=console).create("Title")
+        code = RuleIndexFile(tmp_path, console=console).create("Title")
 
         assert code == ExitCode.SUCCESS
         assert "Statement" in out.getvalue()
@@ -163,7 +164,7 @@ class TestRuleCreation:
         console, _, _ = self.console("\n")
 
         with pytest.raises(SERuleInputMissingError):
-            RuleCreation(tmp_path, console=console).create("Title")
+            RuleIndexFile(tmp_path, console=console).create("Title")
 
     def test_a_malformed_index_is_refused_and_nothing_is_written(self, tmp_path: Path) -> None:
         self.project(tmp_path, entries=2)
@@ -173,7 +174,7 @@ class TestRuleCreation:
         before = self.snapshot(tmp_path)
 
         with pytest.raises(SERuleIndexMalformedError) as caught:
-            RuleCreation(tmp_path, console=console).create("Title", "S.", "W.", "C.")
+            RuleIndexFile(tmp_path, console=console).create("Title", "S.", "W.", "C.")
 
         assert "5" in str(caught.value)
         assert self.snapshot(tmp_path) == before
@@ -182,7 +183,7 @@ class TestRuleCreation:
         self.project(tmp_path)
         console, _, _ = self.console()
 
-        RuleCreation(tmp_path, console=console).create("First", "S.", "W.", "C.")
+        RuleIndexFile(tmp_path, console=console).create("First", "S.", "W.", "C.")
 
         text = (tmp_path / self.INDEX_PATH).read_text(encoding="utf-8")
         assert text.startswith("# Rules")
@@ -192,7 +193,7 @@ class TestRuleCreation:
         self.project(tmp_path, entries=12)
         console, out, _ = self.console()
 
-        RuleCreation(tmp_path, console=console).create("Tests first", "S.", "W.", "C.")
+        RuleIndexFile(tmp_path, console=console).create("Tests first", "S.", "W.", "C.")
 
         printed = out.getvalue()
         assert "RULE-13" in printed
@@ -202,7 +203,7 @@ class TestRuleCreation:
         self.project(tmp_path, rules_section={"id-prefix": "TKT"})
         console, _, _ = self.console()
 
-        RuleCreation(tmp_path, console=console).create("First", "S.", "W.", "C.")
+        RuleIndexFile(tmp_path, console=console).create("First", "S.", "W.", "C.")
 
         assert "**TKT-1**" in (tmp_path / self.INDEX_PATH).read_text(encoding="utf-8")
         assert (tmp_path / self.PAGES_DIR / "TKT-1.md").is_file()
@@ -212,6 +213,6 @@ class TestRuleCreation:
         console, _, _ = self.console()
         lines: List[str] = ["a", "b", "c"]
 
-        code = RuleCreation(tmp_path, console=console).create("Three", "\n".join(lines), "W.", "C.")
+        code = RuleIndexFile(tmp_path, console=console).create("Three", "\n".join(lines), "W.", "C.")
 
         assert code == ExitCode.SUCCESS

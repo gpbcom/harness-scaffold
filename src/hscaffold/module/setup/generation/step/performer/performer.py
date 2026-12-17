@@ -19,8 +19,7 @@ from hscaffold.model.module.setup.step.step import SetupStep
 from hscaffold.module.setup.check.verification.verification import SetupVerification
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.repository.factory.factory import RepositoryInitFactory
-from hscaffold.module.setup.generation.step.file.file import StepRender
-from hscaffold.module.setup.generation.step.file.writer.writer import StepWriter
+from hscaffold.module.setup.generation.step.file.file import StepFiles
 
 
 class StepPerformer:
@@ -35,8 +34,7 @@ class StepPerformer:
         tracker (ProgressTracker): Shows the progress of each step.
         packs (PackSet): The language packs of the configuration.
         lookup (AdapterLookup): The AI tool adapters.
-        render (StepRender): Renders the files of a step.
-        writer (StepWriter): Writes the files of a step and lists them in the manifest.
+        files (StepFiles): Renders the files of a step, writes them and lists them in the manifest.
         verification (SetupVerification): Verifies the generated project.
         written (int): The number of files written so far.
         skipped (List[Tuple[str, str]]): The title and the reason of each step skipped.
@@ -81,8 +79,7 @@ class StepPerformer:
         self.tracker = tracker
         self.packs = packs if packs else PackSet()
         self.lookup = lookup if lookup else AdapterLookup()
-        self.render = StepRender(self.lookup, packs=self.packs)
-        self.writer = StepWriter(engine_version)
+        self.files = StepFiles(engine_version, self.lookup, packs=self.packs)
         self.verification = SetupVerification(roots, engine_version, self.lookup)
         self.written = 0
         self.skipped: List[Tuple[str, str]] = []
@@ -112,8 +109,8 @@ class StepPerformer:
         """
         self.logger.debug("Writing the skeleton of pack %s.", name)
         pack = self.packs.pack(self.config, name)
-        files = self.render.skeleton(self.config, pack, self.packs.folders(self.config, pack), project_root)
-        self.writer.write(project_root, AiToolScope.PROJECT, files, self._on_file)
+        files = self.files.render_skeleton(self.config, pack, self.packs.folders(self.config, pack), project_root)
+        self.files.write(project_root, AiToolScope.PROJECT, files, self._on_file)
 
     def _harness(self, name: str, project_root: Path) -> None:
         """Write the files of one AI tool at one scope.
@@ -128,8 +125,8 @@ class StepPerformer:
         adapter = next(item for item in adapters if tool == item.ID)
         self.logger.debug("Writing the files of %s at scope %s.", tool, scope.value)
         root = project_root if scope == AiToolScope.PROJECT else self.roots.of(scope)
-        files = self.render.harness(self.config, adapter, scope, root)
-        self.writer.write(root, scope, files, self._on_file)
+        files = self.files.render_harness(self.config, adapter, scope, root)
+        self.files.write(root, scope, files, self._on_file)
 
     async def _dispatch(self, step: SetupStep, project_root: Path) -> Optional[str]:
         """Do the work of a step by its kind.

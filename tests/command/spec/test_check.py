@@ -7,7 +7,7 @@ import pytest
 import yaml
 
 from hscaffold.command.hscaffold import HscaffoldCommand
-from hscaffold.command.spec.check import SpecCheckCommand
+from hscaffold.command.spec.spec import SpecCommand
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.error.report import ErrorReport
 
@@ -17,7 +17,7 @@ PAGE = "02-functional/f04-specifications/business-rules/br-f4-01-a-rule.md"
 SECTIONS = ["Statement", "Why", "Examples", "Applies to", "Exceptions", "Configurable", "Open questions"]
 
 
-class TestSpecCheckCommand:
+class TestSpecCheck:
     def _write_harness(self, folder: Path) -> None:
         data = {
             "project": {"name": "demo-project", "description": "A project for the spec check tests"},
@@ -139,10 +139,9 @@ class TestSpecCheckCommand:
     @pytest.mark.parametrize(
         ("name", "expected"),
         [
-            ("NAME", "check"),
-            ("HELP", "Check the specifications: sections, IDs, links, navigation and flowcharts."),
+            ("CHECK_HELP", "Check the specifications: sections, IDs, links, navigation and flowcharts."),
             ("FOLDER_HELP", "Folder of the specifications, docs/specs when omitted."),
         ],
     )
-    def test_the_names_and_helps_are_the_pinned_ones(self, name: str, expected: Optional[str]) -> None:
-        assert getattr(SpecCheckCommand, name) == expected
+    def test_the_helps_are_the_pinned_ones(self, name: str, expected: Optional[str]) -> None:
+        assert getattr(SpecCommand, name) == expected

@@ -10,15 +10,17 @@ from typing import ClassVar, List, Optional
 from hscaffold.model.module.spec.id.id import SpecId
 from hscaffold.model.module.spec.kind.enums import SpecOwnerKind
 from hscaffold.model.module.spec.kind.kind import SpecKind
-from hscaffold.module.spec.page.id.record import RetiredIdRecord
+from hscaffold.module.spec.exception import SESpecIdRecordUnreadable
 
 
 class SpecIdAllocator:
-    """The next free ID of a kind and owner.
+    """The next free ID of a kind and owner, and the record of every ID given, so that an ID is never reused.
 
     Attributes:
         README_NAME (ClassVar[str]): The name of the folder README.
-        record (RetiredIdRecord): The record of the IDs already given.
+        RECORD_NAME (ClassVar[str]): The name of the record, beside the folder README.
+        RECORD_HEADER (ClassVar[str]): The text written above the list of the record.
+        RECORD_ENTRY (ClassVar[str]): The pattern of one ID listed in the record.
         logger (Logger): Logger instance.
 
     Notes:
@@ -26,15 +28,18 @@ class SpecIdAllocator:
     """
 
     README_NAME: ClassVar[str] = "README.md"
+    RECORD_NAME: ClassVar[str] = "ids.md"
+    RECORD_HEADER: ClassVar[str] = (
+        "# Given IDs\n\nThis file is written by `hscaffold spec new` and must not be edited.\n\n"
+    )
+    RECORD_ENTRY: ClassVar[str] = r"^- (\S+)\s*$"
 
-    def __init__(self, record: Optional[RetiredIdRecord] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the allocator.
 
         Args:
-            record (Optional[RetiredIdRecord]): The record of given IDs, a new one when ``None``.
             logger (Optional[Logger]): Logger instance.
         """
-        self.record = record if record else RetiredIdRecord()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -87,6 +92,31 @@ class SpecIdAllocator:
         paths = folder.rglob("*") if kind.owner == SpecOwnerKind.NONE else folder.iterdir()
         return [path.name for path in paths if path.is_file()]
 
+    def _record_text(self, folder: Path) -> Optional[str]:
+        """Read the record file.
+
+        Args:
+            folder (Path): The specifications folder.
+
+        Returns:
+            Optional[str]: The text, or ``None`` when the file does not exist.
+
+        Raises:
+            SESpecIdRecordUnreadable: If the file cannot be read or is not UTF-8.
+        """
+        path = folder / self.RECORD_NAME
+        if not path.is_file():
+            self.logger.debug("No record at %s.", path)
+            return None
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            self.logger.error("The record %s cannot be read: %s.", path, type(error).__name__)
+            raise SESpecIdRecordUnreadable(
+                f"The record {path} cannot be read.",  # noqa: E501
+                "Check that it is a UTF-8 text file you can read.",
+            ) from error
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -108,6 +138,50 @@ class SpecIdAllocator:
             return None
         return SpecId(prefix=kind.prefix, owner=owner, number=number, digits=kind.digits)
 
+    def recorded(self, folder: Path) -> List[str]:
+        """List the IDs of the record.
+
+        Args:
+            folder (Path): The specifications folder.
+
+        Returns:
+            List[str]: The ID texts, in file order, empty when the file does not exist.
+
+        Raises:
+            SESpecIdRecordUnreadable: If the file cannot be read or is not UTF-8.
+        """
+        text = self._record_text(folder)
+        if text is None:
+            return []
+        found: List[str] = []
+        for line in text.splitlines():
+            match = re.match(self.RECORD_ENTRY, line)
+            if match:
+                found.append(match.group(1))
+        self.logger.debug("Read %d IDs from the record of %s.", len(found), folder)
+        return found
+
+    def record_with(self, folder: Path, spec_id: SpecId) -> str:
+        """Write the text of the record with one more ID, without writing the file.
+
+        Args:
+            folder (Path): The specifications folder.
+            spec_id (SpecId): The ID to append.
+
+        Returns:
+            str: The record text, with ``RECORD_HEADER`` first when the file does not exist yet.
+
+        Raises:
+            SESpecIdRecordUnreadable: If the file cannot be read or is not UTF-8.
+        """
+        text = self._record_text(folder)
+        if text is None:
+            text = self.RECORD_HEADER
+        elif not text.endswith("\n"):
+            text += "\n"
+        self.logger.debug("Rendered the record of %s with %s.", folder, spec_id.text)
+        return f"{text}- {spec_id.text}\n"
+
     def next_id(self, kind: SpecKind, owner: Optional[str], folder: Path) -> SpecId:
         """Find the next free ID of a kind and owner.
 
@@ -124,7 +198,7 @@ class SpecIdAllocator:
         """
         pattern = self._pattern(kind, owner)
         numbers: List[int] = []
-        for name in self._names(kind, folder) + self.record.read(folder):
+        for name in self._names(kind, folder) + self.recorded(folder):
             number = self._number(name, pattern)
             if number is not None:
                 numbers.append(number)

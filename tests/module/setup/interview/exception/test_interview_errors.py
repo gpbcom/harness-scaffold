@@ -13,6 +13,11 @@ from hscaffold.module.setup.interview import exception as interview_exceptions
 from hscaffold.module.setup.interview.exception import (
     SEInterviewConfirmerMissing,
     SEInterviewError,
+    SEInterviewFileInvalid,
+    SEInterviewFileMissing,
+    SEInterviewFileUnparsable,
+    SEInterviewFileUnreadable,
+    SEInterviewFragmentRefused,
     SEInterviewMarkersUnreadable,
     SEInterviewOptionsConflict,
     SEInterviewOptionUnknown,
@@ -24,11 +29,17 @@ from hscaffold.module.setup.interview.exception import (
     SEInterviewRecordUnwritable,
     SEInterviewToolMissing,
     SEInterviewTopicUnknown,
+    SEInterviewVersionMismatch,
 )
 
 NAMES: List[str] = [
     "SEInterviewConfirmerMissing",
     "SEInterviewError",
+    "SEInterviewFileInvalid",
+    "SEInterviewFileMissing",
+    "SEInterviewFileUnparsable",
+    "SEInterviewFileUnreadable",
+    "SEInterviewFragmentRefused",
     "SEInterviewMarkersUnreadable",
     "SEInterviewOptionUnknown",
     "SEInterviewOptionsConflict",
@@ -40,10 +51,16 @@ NAMES: List[str] = [
     "SEInterviewRecordUnwritable",
     "SEInterviewToolMissing",
     "SEInterviewTopicUnknown",
+    "SEInterviewVersionMismatch",
 ]
 EXIT_CODES: List[Tuple[Type[SEInterviewError], ExitCode]] = [
     (SEInterviewConfirmerMissing, ExitCode.USAGE),
     (SEInterviewError, ExitCode.FAILURE),
+    (SEInterviewFileInvalid, ExitCode.FAILURE),
+    (SEInterviewFileMissing, ExitCode.FAILURE),
+    (SEInterviewFileUnparsable, ExitCode.FAILURE),
+    (SEInterviewFileUnreadable, ExitCode.FAILURE),
+    (SEInterviewFragmentRefused, ExitCode.FAILURE),
     (SEInterviewMarkersUnreadable, ExitCode.FAILURE),
     (SEInterviewOptionUnknown, ExitCode.USAGE),
     (SEInterviewOptionsConflict, ExitCode.USAGE),
@@ -55,6 +72,7 @@ EXIT_CODES: List[Tuple[Type[SEInterviewError], ExitCode]] = [
     (SEInterviewRecordUnwritable, ExitCode.FAILURE),
     (SEInterviewToolMissing, ExitCode.USAGE),
     (SEInterviewTopicUnknown, ExitCode.USAGE),
+    (SEInterviewVersionMismatch, ExitCode.FAILURE),
 ]
 
 
@@ -63,7 +81,7 @@ class TestInterviewErrors:
     def test_each_error_is_importable_from_the_package(self, name: str) -> None:
         assert hasattr(interview_exceptions, name)
 
-    def test_the_package_exports_the_thirteen_names_sorted(self) -> None:
+    def test_the_package_exports_its_names_sorted(self) -> None:
         assert interview_exceptions.__all__ == NAMES
         assert interview_exceptions.__all__ == sorted(interview_exceptions.__all__)
 
@@ -75,6 +93,7 @@ class TestInterviewErrors:
         self, error_class: Type[SEInterviewError], exit_code: ExitCode
     ) -> None:
         assert issubclass(error_class, SEInterviewError)
+        assert issubclass(error_class, SEError)
         assert exit_code == error_class.EXIT_CODE
         assert error_class("cause.", "action.").exit_code == exit_code
 

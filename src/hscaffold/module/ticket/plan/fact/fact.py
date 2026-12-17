@@ -11,25 +11,26 @@ from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
 from hscaffold.module.ticket.exception import SETicketPlanUnreadable
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
-from hscaffold.module.ticket.plan.fact.holding.holding import TicketHolding
 
 
 class PlannerFacts:
-    """The facts the planner must know before it plans, gathered by script (UC-F5-02, step 3, error flow 5).
+    """The facts the planner must know before it plans, such as the files other open tickets hold (UC-F5-02, step 3).
 
     Attributes:
         FILE_NAME (ClassVar[str]): The file, relative to the folder of the ticket.
         WHERE_PATH (ClassVar[re.Pattern[str]]): A path between backticks in the ``where`` of a row.
         root (Path): The root of the project.
         tickets (Path): The folder of the tickets.
-        holding (TicketHolding): The reader of the other plans.
         text_file (TextFile): The writer of the file.
         logger (Logger): The logger of the class.
 
     Notes:
-        - The same inputs give the same bytes: no time, everything sorted.
+        - The facts are gathered by script, so the same inputs give the same bytes: no time, everything sorted.
         - The language packs declare no folder limit yet,
           so a folder is given with its number of files and no verdict.
+        - The files held only inform: the start rule that holds a run is not here, and nothing is refused.
+        - An open ticket has a ``PLAN.md`` whose push line is not ``APPROVED``.
+        - A plan that cannot be read is logged at ``WARNING`` and skipped.
     """
 
     FILE_NAME: ClassVar[str] = "tests-evidences/planner-facts.md"
@@ -39,7 +40,6 @@ class PlannerFacts:
         self,
         root: Path,
         tickets: Path,
-        holding: Optional[TicketHolding] = None,
         text_file: Optional[TextFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
@@ -48,13 +48,11 @@ class PlannerFacts:
         Args:
             root (Path): The root of the project.
             tickets (Path): The folder of the tickets.
-            holding (Optional[TicketHolding]): The holding reader, a new one when ``None``.
             text_file (Optional[TextFile]): The text file to use, a new one when ``None``.
             logger (Optional[Logger]): The logger of the class.
         """
         self.root = root
         self.tickets = tickets
-        self.holding = holding if holding else TicketHolding(tickets)
         self.text_file = text_file if text_file else TextFile()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -158,9 +156,74 @@ class PlannerFacts:
         self.logger.debug("Writing %d prerequisites.", len(row.prerequisites))
         return lines if row.prerequisites else [*lines, "None."]
 
+    def _held_files(self, folder: Path) -> Optional[List[str]]:
+        """Read the files of one ticket's plan if the ticket is open.
+
+        Args:
+            folder (Path): The folder of the ticket.
+
+        Returns:
+            Optional[List[str]]: The sorted files, or ``None``
+                when the ticket is not open or its plan is unreadable.
+        """
+        plan = TicketPlanFile(folder)
+        if not plan.exists():
+            self.logger.debug("No plan in %s.", folder)
+            return None
+        try:
+            if plan.push() == "APPROVED":
+                self.logger.debug("The push of %s is approved.", folder.name)
+                return None
+            tasks = plan.tasks()
+        except SETicketPlanUnreadable:
+            self.logger.warning("Skipped the unreadable plan of %s.", folder.name)
+            return None
+        return sorted({path for task in tasks for path in task.files})
+
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def held(self, ticket_id: str) -> Dict[str, List[str]]:
+        """Give the files each other open ticket lists.
+
+        Args:
+            ticket_id (str): The ticket asked about, which is left out.
+
+        Returns:
+            Dict[str, List[str]]: Each other open ticket, sorted, with its sorted files.
+        """
+        held: Dict[str, List[str]] = {}
+        if not self.tickets.is_dir():
+            self.logger.debug("No tickets folder at %s.", self.tickets)
+            return held
+        for folder in sorted(self.tickets.iterdir()):
+            if folder.name == ticket_id or not folder.is_dir():
+                continue
+            files = self._held_files(folder)
+            if files is not None:
+                held[folder.name] = files
+        self.logger.debug("Found %d other open tickets.", len(held))
+        return held
+
+    def holders(self, ticket_id: str, files: List[str]) -> List[str]:
+        """Name each other open ticket that holds one of the files.
+
+        Args:
+            ticket_id (str): The ticket asked about, which is left out.
+            files (List[str]): The files to look for.
+
+        Returns:
+            List[str]: One ``T1.02 (<file>, <file>)`` per ticket, with its shared files sorted.
+        """
+        wanted = set(files)
+        holders: List[str] = []
+        for other, held in self.held(ticket_id).items():
+            shared = [path for path in held if path in wanted]
+            if shared:
+                holders.append(f"{other} ({', '.join(shared)})")
+        self.logger.debug("Found %d holders of %d files.", len(holders), len(files))
+        return holders
 
     def write(self, row: RoadmapTicketRow) -> Path:
         """Write the planner's facts of a ticket.
@@ -171,7 +234,7 @@ class PlannerFacts:
         Returns:
             Path: The file written.
         """
-        held = self.holding.held(row.id)
+        held = self.held(row.id)
         lines = [f"# Planner facts of {row.id}", ""]
         for section in (self._open(held), self._shared(held), self._folders(row), self._prerequisites(row)):
             lines += [*section, ""]

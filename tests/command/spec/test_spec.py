@@ -4,9 +4,6 @@ import typer
 from typer.testing import CliRunner
 
 from hscaffold.command.hscaffold import HscaffoldCommand
-from hscaffold.command.spec.check import SpecCheckCommand
-from hscaffold.command.spec.init import SpecInitCommand
-from hscaffold.command.spec.new import SpecNewCommand
 from hscaffold.command.spec.spec import SpecCommand
 
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
@@ -29,46 +26,46 @@ class TestSpecCommand:
         group = self._group()
         assert group.typer_instance is not None
         commands = {command.name: command for command in group.typer_instance.registered_commands}
-        assert SpecInitCommand.NAME in commands
-        assert commands[SpecInitCommand.NAME].help == SpecInitCommand.HELP
+        assert "init" in commands
+        assert commands["init"].help == SpecCommand.INIT_HELP
 
     def test_the_spec_group_holds_the_new_command_with_its_help(self) -> None:
         group = self._group()
         assert group.typer_instance is not None
         commands = {command.name: command for command in group.typer_instance.registered_commands}
-        assert SpecNewCommand.NAME in commands
-        assert commands[SpecNewCommand.NAME].help == SpecNewCommand.HELP
+        assert "new" in commands
+        assert commands["new"].help == SpecCommand.NEW_HELP
 
     def test_the_spec_group_holds_the_check_command_with_its_help(self) -> None:
         group = self._group()
         assert group.typer_instance is not None
         commands = {command.name: command for command in group.typer_instance.registered_commands}
-        assert SpecCheckCommand.NAME in commands
-        assert commands[SpecCheckCommand.NAME].help == SpecCheckCommand.HELP
+        assert "check" in commands
+        assert commands["check"].help == SpecCommand.CHECK_HELP
 
     def test_spec_help_lists_check(self) -> None:
         app = HscaffoldCommand().application()
         result = CliRunner().invoke(app, ["spec", "--help"], env=ENVIRONMENT)
         assert result.exit_code == 0
-        assert SpecCheckCommand.NAME in result.output
-        assert SpecCheckCommand.HELP.split(":")[0] in " ".join(result.output.split())
+        assert "check" in result.output
+        assert SpecCommand.CHECK_HELP.split(":")[0] in " ".join(result.output.split())
 
     def test_spec_help_lists_new(self) -> None:
         app = HscaffoldCommand().application()
         result = CliRunner().invoke(app, ["spec", "--help"], env=ENVIRONMENT)
         assert result.exit_code == 0
-        assert SpecNewCommand.NAME in result.output
-        assert SpecNewCommand.HELP.split(".")[0] in " ".join(result.output.split())
+        assert "new" in result.output
+        assert SpecCommand.NEW_HELP.split(".")[0] in " ".join(result.output.split())
 
     def test_spec_help_lists_init(self) -> None:
         app = HscaffoldCommand().application()
         result = CliRunner().invoke(app, ["spec", "--help"], env=ENVIRONMENT)
         assert result.exit_code == 0
-        assert SpecInitCommand.NAME in result.output
-        assert SpecInitCommand.HELP.split(".")[0] in " ".join(result.output.split())
+        assert "init" in result.output
+        assert SpecCommand.INIT_HELP.split(".")[0] in " ".join(result.output.split())
 
-    def test_the_names_and_helps_are_the_pinned_ones(self) -> None:
+    def test_the_names_are_the_pinned_ones(self) -> None:
+        group = self._group()
+        assert group.typer_instance is not None
         assert SpecCommand.NAME == "spec"
-        assert SpecInitCommand.NAME == "init"
-        assert SpecNewCommand.NAME == "new"
-        assert SpecCheckCommand.NAME == "check"
+        assert [command.name for command in group.typer_instance.registered_commands] == ["init", "new", "check"]

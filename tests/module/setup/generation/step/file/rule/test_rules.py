@@ -12,10 +12,10 @@ from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
-from hscaffold.module.setup.generation.step.file.file import StepRender
+from hscaffold.module.setup.generation.step.file.file import StepFiles
 
 
-class TestStepRenderRules:
+class TestStepFilesRules:
     PATHS: Dict[str, str] = {
         "claude-code": ".claude/rules/index.md",
         "codex": "AGENTS.md",
@@ -46,7 +46,7 @@ class TestStepRenderRules:
         root = self._root(tmp_path)
         batch = []
         for adapter in lookup.ai_tools(config, scope, None):
-            batch.extend(StepRender(lookup).harness(config, adapter, scope, root))
+            batch.extend(StepFiles("0.1.0", lookup).render_harness(config, adapter, scope, root))
         return {managed.path: (managed, data) for managed, data in batch}
 
     def test_every_chosen_tool_gets_the_rules_block_with_the_python_rules(self, tmp_path: Path) -> None:

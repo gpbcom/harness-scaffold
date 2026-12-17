@@ -108,7 +108,7 @@ class HscaffoldCommand:
         RuleCommand().register(app)
         CredentialsCommand().register(app)
         HookCommand().register(app)
-        SpecCommand(version=self.version).add_to(app)
+        SpecCommand(version=self.version).register(app)
         TicketCommand().register(app)
         self.logger.debug("Built the %s application.", self.NAME)
         return app

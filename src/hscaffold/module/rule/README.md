@@ -18,12 +18,12 @@
 > [!NOTE]
 > **Status:** built by T3.01 for the rule index, the rule pages, the enforcement registry and the three commands
 > `hscaffold rule new`, `rule enforce` and `rule check`. The gap check `GapCheck` is built and tested, but no command
-> runs it yet. T3.02 built the rendering of the rules for each AI coding tool (`RuleRender`, with `RuleSource` and the
+> runs it yet. T3.02 built the rendering of the rules for each AI coding tool (`RuleRender`, with the
 > `RuleLayout` of each tool), which builds the texts and writes no file yet. T3.03 built the two hooks that format
 > edited files and check the touched parts (`hook/`), run by `hscaffold hook format-edited` and
-> `hscaffold hook check-touched`. T3.23 reads the rule files of the new format (`RuleDefinitionFile`), runs the
-> provable enforcers of a rule on its examples (`enforcer/`: `EnforcerCommandRun`, its factory, `CommandOutputReader`,
-> `EnforcerJudge` and `RuleProof`), and makes `rule check` ask for the missing examples without changing its exit code.
+> `hscaffold hook check-touched`. T3.23 reads the rule files of the new format (`RulePageFile.read_definition`),
+> runs the provable enforcers of a rule on its examples (`enforcer/`: `RuleEnforcer`, with `EnforcerCommandRun` and its
+> factory), and makes `rule check` ask for the missing examples without changing its exit code.
 > `rule check` now runs its coroutine once with `asyncio.run`. What comes next: the byte budget of what every session
 > loads (T3.04), the structural rules (T3.24), a rule added from the chat (T3.25) and the rule packs (T3.26).
 
@@ -113,32 +113,25 @@ command group.
 
 ```mermaid
 flowchart LR
-    cmd[RuleCommand] --> create[RuleCreation]
+    cmd[RuleCommand] --> create[RuleIndexFile.create]
     cmd --> enforce[RuleEnforcement]
-    cmd --> flow[RuleCheckFlow]
+    cmd --> check[RuleCheck]
     create --> index[(index.md)]
     create --> pages[(pages/RULE-n.md)]
     enforce --> registry[(enforcement.json)]
-    enforce --> check[RuleCheck]
-    flow --> check
+    enforce --> check
     check --> index
     check --> pages
     check --> registry
-    check --> defs[RuleDefinitionFile]
-    defs --> rulefiles[(pages/RULE-n.yaml)]
+    check --> rulefiles[(pages/RULE-n.yaml)]
     check --> report[RuleReport]
-    flow --> proof[RuleProof]
-    proof --> judge[EnforcerJudge]
-    judge --> run[EnforcerCommandRun]
-    judge --> reader[CommandOutputReader]
+    check --> proof[RuleEnforcer.prove]
+    proof --> run[EnforcerCommandRun]
     proof --> report
-    flow --> screen[RuleReportScreen]
-    report --> screen
     gap[GapCheck] -. reads the registry .-> registry
-    render[RuleRender] --> source[RuleSource]
-    render --> layout[RuleLayout]
-    source --> index
-    source --> packs[(language packs)]
+    render[RuleRender] --> layout[RuleLayout]
+    render --> index
+    render --> packs[(language packs)]
     layout --> files[(instruction files of each tool)]
 ```
 
@@ -151,7 +144,7 @@ flowchart LR
    headings and prose. An anchor that is not the ID in lower case is refused.
 3. **The page.** [`RulePageFile`](index/page/page.py) writes one page per rule with three parts, in order,
    `## Rule`, `## Why` and `## Check`, and reads back which of them are missing.
-4. **The creation.** [`RuleCreation`](index/creation.py) asks for the missing statement, why and check (or refuses
+4. **The creation.** [`RuleIndexFile.create`](index/index.py) asks for the missing statement, why and check (or refuses
    them under `--non-interactive`), refuses a statement over `statement_lines_max` lines, writes the page, then appends
    the index entry. When the append fails, it removes the page it just wrote. The text is written by
    [`TextFile.replace_text`](../../core/file/text/text.py), which writes UTF-8 with LF line ends atomically and does nothing when the file already
@@ -163,37 +156,37 @@ flowchart LR
    anything is written: the path must be an existing path below the project root. It adds or removes one enforcer,
    writes the registry only when its bytes change, then runs the check on that rule and prints its report. The kinds
    `command` and `pattern` are refused here, as they are written in a rule file beside the page, not in the registry.
-7. **The rule files.** [`RuleDefinitionFile`](index/page/definition/file.py) reads the rule file of each rule, `<rules.pages-dir>/<ID>.yaml`,
-   as a `RuleDefinition`. It only reads: a missing file gives a question, and a file that is not a valid rule gives the
+7. **The rule files.** [`RulePageFile.read_definition`](index/page/page.py) reads the rule file of each rule,
+   `<rules.pages-dir>/<ID>.yaml`, as a `RuleDefinition`. It only reads: a missing file gives a question, and a file that is not a valid rule gives the
    finding `rule-file-invalid`. Each path the rule file names (its examples and the paths of its enforcers) must exist,
    or it gives `path-not-found`. The text of a file is never logged, only its path.
-8. **The check.** [`RuleCheck`](check/check.py) reads the index, the pages, the registry and the rule files, and returns a
+8. **The check.** [`RuleCheck.inspect`](check/check.py) reads the index, the pages, the registry and the rule files, and returns a
    report of findings, each with a kind from `FindingKind`. For each rule that is not retired, it reports the missing page,
    the missing parts of a page, a statement over the limit, a rule with no enforcer (`unenforced`), an enforcer whose path
    does not exist (`path-not-found`), and a rule whose enforcers are all readings (`reading-only`). It also reports
    the pages no index lists (`page-unlisted`) and the registry rules the index does not know (`entry-unknown`). A rule of
    today's format with no rule file gets a question (`examples-missing`), which goes to `questions`, never to `findings`.
-9. **The proof.** [`RuleProof`](enforcer/proof.py) runs each provable enforcer of each rule file on its broken and its
+9. **The proof.** [`RuleEnforcer.prove`](enforcer/enforcer.py) runs each provable enforcer of each rule file on its broken and its
    clean example. A broken example that passes is `broken-example-passes`, a clean one that is flagged is
    `clean-example-flagged`, and an enforcer that cannot run is `enforcer-unrunnable`. A `pattern` enforcer runs in the
    process, and a `command` or `test` enforcer runs through an `EnforcerCommandRun` built by its factory, which gives
-   the file in the environment variable `HSCAFFOLD_RULE_FILE`. [`EnforcerJudge`](enforcer/enforcer.py) decides each run and
-   [`CommandOutputReader`](enforcer/command/reader.py) reads the files a tool's output names. A `review` or an `agent`
+   the file in the environment variable `HSCAFFOLD_RULE_FILE`. Its `judge` decides each run,
+   and its `output_files` reads the files a tool's output names. A `review` or an `agent`
    enforcer is never run. The proof returns a copy of the report, and changes no file.
-10. **The check flow.** [`RuleCheckFlow`](check/flow.py) runs the check and then the proof, for every rule or for the one
-   named by `--only`, and passes the report to [`RuleReportScreen`](check/report_screen.py), which prints it as the
+10. **The report.** [`RuleCheck.check`](check/check.py) runs the check and then the proof, for every rule or for the one
+   named by `--only`, and prints the report, in `show`, as the
    [S-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md)
-   report. The flow returns success when the report passed, and failure otherwise. Questions are printed and never change
+   report. It returns success when the report passed, and failure otherwise. Questions are printed and never change
    that result. [`rule check`](../../command/rule/rule.py) runs the coroutine `check` once with `asyncio.run`.
 11. **The gap check.** [`GapCheck`](check/gap/gap.py) reads a `GapChange`, which names the fix paths, the test paths,
    the rule IDs, and the tests that already pass without the fix. It refuses the change with a finding when there is no fix,
    no test, no rule, a test that passes without the fix, or a rule whose registered enforcers do not include one of its
    tests. It reads, runs and writes nothing: the caller measures which tests pass without the fix.
-12. **The source of the rule lines.** [`RuleSource`](render/source/source.py) lists the lines of the project's own rules
+12. **The rule lines.** [`RuleRender.lines`](render/render.py) lists the lines of the project's own rules
     from the index, skipping the retired ones, each as a bold ID and title, its statement and a pointer to its page, when
     `modules.rules` is on and the index exists. It then lists the rules of each chosen language pack, keyed by the pack
     ID and the rule name, so a pack rule and an own rule never share a key.
-13. **The rendering of each tool.** [`RuleRender`](render/render.py) builds the block of the rules for each chosen tool,
+13. **The rendering of each tool.** [`RuleRender.renderings`](render/render.py) builds the block of the rules for each chosen tool,
     from the start marker to the end marker and under the heading `## Rules`. It renders the file of the tool and the
     files of the other chosen tools that exist, sorted by path. For each one it drops the last rules, one at a time,
     until the text fits the byte limit of the tool, and the block names every rule left out. It writes no file: it
@@ -217,15 +210,15 @@ tool-specific wiring, which writes `hscaffold hook <name>` into the tool's setti
 flowchart TD
     tool[AI coding tool] -->|"hscaffold hook format-edited"| flow[HookFlow]
     tool -->|"hscaffold hook check-touched"| flow
-    flow --> reader[HookEventReader]
+    flow --> event[the JSON event of the tool]
     flow --> config[(harness.yaml: rules.hooks)]
     flow --> formatter[FormatEditedHook]
     flow --> checker[CheckTouchedHook]
     formatter --> sets[(hook/hook-set.yaml of each pack)]
     checker --> sets
     formatter --> fmt[formatter command, file only]
-    checker --> change[WorkerChange: git status of the worktree]
-    checker --> rounds[(FixRound counter in the git dir)]
+    checker --> change[git status of the worktree]
+    checker --> rounds[(fix round counter in the git dir)]
     checker --> light[light checks, heavy ones left to the verifier]
     formatter --> verdict{verdict}
     light --> verdict
@@ -233,7 +226,7 @@ flowchart TD
     verdict -->|refuse or report| back[messages on stderr, exit 2]
 ```
 
-1. **The event.** [`HookEventReader`](hook/event/reader.py) reads the JSON the tool writes on standard input. It needs
+1. **The event.** [`HookFlow.read_event`](hook/flow.py) reads the JSON the tool writes on standard input. It needs
    a `cwd` string, and it keeps the edited file (`tool_input.file_path`, or `notebook_path`) only when that file lies
    inside `cwd`, as a POSIX path relative to it. An unreadable event is a warning, and the hook does nothing.
 2. **The settings.** [`HookFlow`](hook/flow.py) reads `harness.yaml` in `cwd`. An unusable file gives the defaults and a
@@ -249,13 +242,13 @@ flowchart TD
    alone, with a time limit of `TIMEOUT_S`. A missing tool, a timeout or a failure never refuses: the message names the
    tool and the file, a failed or timed out formatter writes the file back as it was, and the verdict is always allow
    ([BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
-6. **The check hook.** [`CheckTouchedHook`](hook/check/check.py) asks [`WorkerChange`](hook/check/change.py) for the
+6. **The check hook.** [`CheckTouchedHook`](hook/check/check.py) asks Git for the
    linked worktree of `cwd` and the files it changed (`git status`, without the deleted ones). A main checkout, or a
    folder outside Git, allows. For each check of each set whose pattern matches a changed file, it runs the check with
    `{files}` replaced by the matched paths. A check whose needs are missing or whose cost is heavy is a note, not a run:
    heavy checks are left to the verifier, as hooks have no heavy-work slot.
 7. **The fix rounds.** When a light check fails, the hook sends the failure back to the worker with the tail of its output
-   and `FIX_MESSAGE`, and counts the round in [`FixRound`](hook/check/round.py), a decimal file in the worker's git dir.
+   and `FIX_MESSAGE`, and counts the round in `ROUND_FILE_NAME`, a decimal file in the worker's git dir.
    After `max-fix-rounds` rounds the hook allows with a note that the verifier will report the failures. No failure resets
    the counter.
 8. **The answer.** [`HookFlow`](hook/flow.py) prints the messages of the decision on stderr. An `allow` verdict ends with
@@ -278,8 +271,8 @@ flowchart TD
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are the error family
-`SERuleError`, `RuleIndexFile`, `RuleCheck`, `EnforcerJudge`, `RulePageFile` and `CommandOutputReader`, with
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are
+`RuleEnforcer`, `RuleIndexFile`, `RuleCheck`, the error family `SERuleError` and `RulePageFile`, with
 `CheckTouchedHook` among the most connected of the hooks; the [graph report](.graphify/GRAPH_REPORT.md) lists its
 communities.
 
@@ -294,18 +287,17 @@ rule/
 ├── README.md             # This page
 ├── __init__.py           # The package
 ├── flow.py               # What every rules command shares: root, configuration, paths
-├── check/                # rule check: the report of every rule, its flow and its screen
+├── check/                # RuleCheck: rule check, the gaps of every rule and their report
 │   └── gap/              # GapCheck: the gap change of UC-F7-05
-├── enforcer/             # The proof of each rule on its examples: the judge, the command run and its output reader
-│   ├── enforcer.py       # EnforcerJudge, which runs one enforcer on one file
-│   ├── proof.py          # RuleProof, which proves each rule file on its broken and clean examples
-│   ├── command/          # The command enforcer: EnforcerCommandRun, its factory and CommandOutputReader
+├── enforcer/             # The proof of each rule on its examples, and the enforcement registry
+│   ├── enforcer.py       # RuleEnforcer: runs an enforcer on a file, proves each rule file on its examples
+│   ├── command/          # The command enforcer: EnforcerCommandRun and its factory
 │   └── registry/         # The enforcement registry: its file and the enforce flow
 ├── exception/            # The SERuleError family, its errors and its exit codes, and the SEHook*Error family
 ├── hook/                 # The hooks of the AI coding tools: format-edited and check-touched, and their flow
-├── index/                # The index and the pages: creation, file and page file
-│   └── page/definition/  # RuleDefinitionFile, the reader of the rule file of each rule (<ID>.yaml)
-└── render/               # The rules rendered for each AI coding tool: the source, the render and the layouts
+├── index/                # RuleIndexFile: the index read and appended, and rule new
+│   └── page/             # RulePageFile: the page of each rule, and its rule file (<ID>.yaml)
+└── render/               # RuleRender: the rules of the project and its packs, rendered for each AI coding tool
 ```
 
 ## 🚀 Usage
@@ -325,7 +317,7 @@ print through the terminal kit, and their logs go to stderr.
 
 **Rule files.** A rule of the new format has a rule file beside its page, `<rules.pages-dir>/<ID>.yaml`, which names its
 examples and its enforcers. A `command` or a `pattern` enforcer is written here, not with `rule enforce`, which refuses
-those two kinds. The file below is an example of the shape that `RuleDefinitionFile` reads:
+those two kinds. The file below is an example of the shape that `RulePageFile.read_definition` reads:
 
 ```yaml
 id: RULE-2
@@ -362,7 +354,7 @@ hscaffold hook check-touched   # before a worker hands back: checks its touched 
 ```
 
 Claude Code runs them from its settings (`PostToolUse` for `format-edited`, `SubagentStop` for `check-touched`), the
-adapter writing the commands. The command `hscaffold hook <name>` (`command/hook/hook.py`) calls `HookFlow.answer`,
+adapter writing the commands. The command `hscaffold hook <name>` (`command/rule/hook.py`) calls `HookFlow.answer`,
 which runs the hook named by `<name>` and returns its exit code. A hook writes its messages to stderr, and its exit code tells the tool whether to go on:
 `0` lets it go on, and `2` sends the messages back to the tool. The hooks never fail on a missing tool
 ([BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).

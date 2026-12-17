@@ -17,7 +17,7 @@ from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.exception import SELifecycleConfigRefused
-from hscaffold.module.lifecycle.upgrade.preview.preview import PreviewScreen
+from hscaffold.module.lifecycle.upgrade.preview.preview import UpgradePreview
 from hscaffold.module.spec.exception import (
     SESpecFolderForeignFile,
     SESpecFolderInvalid,
@@ -142,7 +142,7 @@ class TestFolderInit:
 
         assert code == ExitCode.SUCCESS
         assert self._snapshot(project) == before
-        assert PreviewScreen.UP_TO_DATE in output
+        assert UpgradePreview.UP_TO_DATE in output
 
     def test_an_override_replaces_the_template_and_the_preview_marks_it(self, tmp_path: Path) -> None:
         override_text = self._use_case_text(tmp_path) + "\nOur own footer.\n"

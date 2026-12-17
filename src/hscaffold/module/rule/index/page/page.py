@@ -3,29 +3,39 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Tuple
+from typing import ClassVar, List, NoReturn, Optional, Tuple
+
+# Third-party imports
+import yaml
+from pydantic import ValidationError
 
 # First-party imports
+from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.core.file.text.exception import SETextFileUnreadable
 from hscaffold.core.file.text.text import TextFile
+from hscaffold.model.module.rule.definition.definition import RuleDefinition
 from hscaffold.model.module.rule.page.page import RulePage
-from hscaffold.module.rule.exception import SERulePageExistsError
+from hscaffold.module.rule.exception import SERuleDefinitionUnreadableError, SERulePageExistsError
 
 
 class RulePageFile:
-    """The page of a rule, written once, in its Rule, Why and Check parts.
+    """The page of a rule, written once in its Rule, Why and Check parts, and the rule file beside it.
 
     Attributes:
         PARTS (ClassVar[Tuple[str, ...]]): The parts of a page, in order.
         SUFFIX (ClassVar[str]): The suffix of a page file.
+        DEFINITION_SUFFIX (ClassVar[str]): The suffix of a rule file, the definition of the new format.
         text (TextFile): The reader and writer of the files.
         logger (Logger): The logger of the class.
 
     Notes:
+        - A rule file is only read here: its writer is the ``rule-add`` command's.
         - **No rule text is logged**, only paths and IDs.
     """
 
     PARTS: ClassVar[Tuple[str, ...]] = ("Rule", "Why", "Check")
     SUFFIX: ClassVar[str] = ".md"
+    DEFINITION_SUFFIX: ClassVar[str] = ".yaml"
 
     def __init__(self, text: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None:
         """Create the page file.
@@ -54,6 +64,20 @@ class RulePageFile:
         prefix, _, number = rule_id.rpartition("-")
         return (prefix, int(number) if number.isdigit() else 0)
 
+    def _refuse_definition(self, cause: str, path: Path, error: Optional[BaseException] = None) -> NoReturn:
+        """Log an unusable rule file and raise its error.
+
+        Args:
+            cause (str): The sentence that says what is wrong.
+            path (Path): The rule file, named in the log.
+            error (Optional[BaseException]): The error that led to the refusal.
+
+        Raises:
+            SERuleDefinitionUnreadableError: Always.
+        """
+        self.logger.error("The rule file %s is unusable.", path)
+        raise SERuleDefinitionUnreadableError(cause, "Fix the rule file.") from error
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -69,6 +93,18 @@ class RulePageFile:
             Path: The page file.
         """
         return folder / f"{rule_id}{self.SUFFIX}"
+
+    def definition_path(self, pages_dir: Path, rule_id: str) -> Path:
+        """Give the path of the rule file of a rule.
+
+        Args:
+            pages_dir (Path): The folder of the rule pages.
+            rule_id (str): The rule ID.
+
+        Returns:
+            Path: The rule file, beside the page of the rule.
+        """
+        return pages_dir / f"{rule_id}{self.DEFINITION_SUFFIX}"
 
     def render_page(self, page: RulePage) -> str:
         """Render a page.
@@ -143,3 +179,40 @@ class RulePageFile:
                 "Choose another rule, or edit the page by hand.",
             )
         return self.text.replace_text(path, self.render_page(page))
+
+    def read_definition(self, path: Path) -> Optional[RuleDefinition]:
+        """Read a rule file into its definition.
+
+        Args:
+            path (Path): The rule file.
+
+        Returns:
+            Optional[RuleDefinition]: The definition, or ``None`` when the file does not exist.
+
+        Raises:
+            SERuleDefinitionUnreadableError: If the file is not UTF-8 or YAML, is not a mapping, is refused by the
+                model, or holds an ID that is not its file name.
+        """
+        if not path.exists():
+            self.logger.debug("No rule file at %s.", path)
+            return None
+        try:
+            content = self.text.read(path)
+        except SETextFileUnreadable as error:
+            self._refuse_definition(f"Cannot read the rule file {path}.", path, error)
+        try:
+            data = yaml.safe_load(content)
+        except yaml.YAMLError as error:
+            mark = getattr(error, "problem_mark", None)
+            where = f" at line {mark.line + 1}" if mark is not None else ""
+            self._refuse_definition(f"Invalid YAML in {path}{where}.", path, error)
+        if not isinstance(data, dict):
+            self._refuse_definition(f"The rule file {path} is not a mapping.", path)
+        try:
+            definition = RuleDefinition.model_validate(data)
+        except (SEInvalidModelException, ValidationError) as error:
+            self._refuse_definition(f"The rule file {path} is invalid.", path, error)
+        if definition.id != path.stem:
+            self._refuse_definition(f"The ID {definition.id!r} of {path} is not its file name.", path)
+        self.logger.info("Read the rule file %s.", path)
+        return definition

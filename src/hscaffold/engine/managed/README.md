@@ -417,7 +417,7 @@ flowchart TD
    returns `None` when no base exists, and refuses a path that is absolute, holds a `..` segment or resolves outside the
    bases folder with `SEMergeBaseUnreadable`. A base that is not UTF-8 is refused the same way. The base's byte order
    mark is removed on read. [`MergeBaseFolder.save`](override/merge/folder.py) writes a base and never touches the
-   overrides folder. It is called only by [`UpgradeMerge.save_missing_bases`](../../module/lifecycle/upgrade/merge/merge.py),
+   overrides folder. It is called only by [`Upgrade.save_missing_bases`](../../module/lifecycle/upgrade/upgrade.py),
    once, when a three-way override has no base, at a confirmed upgrade write. An existing base is never rewritten.
 2. **Read the override.** The override is recognised by its first line, the three-way header of its type:
    `<!-- hscaffold-override: three-way -->` in Markdown, for example, or `# hscaffold-override: three-way` in YAML, with
@@ -437,7 +437,7 @@ flowchart TD
    written for the managed file, and the override keeps its content and its header for the next generation.
 
 > [!IMPORTANT]
-> `hscaffold upgrade` runs the three-way merge through [`UpgradeMerge`](../../module/lifecycle/upgrade/merge/merge.py).
+> `hscaffold upgrade` runs the three-way merge through [`Upgrade`](../../module/lifecycle/upgrade/upgrade.py).
 > The generation is not merged: [`OverrideFolder`](override/override.py), in `Generation` and init, still writes a
 > three-way override as a replace, as before.
 

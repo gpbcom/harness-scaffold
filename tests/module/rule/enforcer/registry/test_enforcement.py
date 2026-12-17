@@ -78,7 +78,7 @@ class TestRuleEnforcement:
         assert [(item.kind.value, item.path) for item in registry.enforcers("RULE-3")] == [
             ("test", "tests/rules/test_index.py")
         ]
-        report = RuleCheck().inspect(tmp_path, RulesConfig(), only="RULE-3")
+        report = RuleCheck(tmp_path).inspect(RulesConfig(), only="RULE-3")
         assert report.passed
         rows = [line for line in stream.getvalue().splitlines() if line.startswith("RULE-3")]
         assert len(rows) == 1
@@ -183,7 +183,7 @@ class TestRuleEnforcement:
 
         registry = EnforcementRegistryFile().load(tmp_path / REGISTRY)
         assert registry.enforcers("RULE-3") == []
-        report = RuleCheck().inspect(tmp_path, RulesConfig(), only="RULE-3")
+        report = RuleCheck(tmp_path).inspect(RulesConfig(), only="RULE-3")
         kinds: List[FindingKind] = [finding.kind for finding in report.findings]
         assert kinds == [FindingKind.UNENFORCED]
 
@@ -225,7 +225,7 @@ class TestRuleEnforcement:
         ]
         assert code == ExitCode.FAILURE
         assert "reading only" in stream.getvalue()
-        report = RuleCheck().inspect(tmp_path, RulesConfig(), only="RULE-3")
+        report = RuleCheck(tmp_path).inspect(RulesConfig(), only="RULE-3")
         assert [finding.kind for finding in report.findings] == [FindingKind.READING_ONLY]
 
     def test_a_review_beside_a_test_passes(self, tmp_path: Path) -> None:

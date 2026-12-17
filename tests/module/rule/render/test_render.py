@@ -14,7 +14,6 @@ from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.module.rule.render.render import RuleRender
-from hscaffold.module.rule.render.source.source import RuleSource
 from tests.module.rule.render.limited_layout import LimitedRuleLayout
 from tests.module.rule.render.stand_in_layout import StandInRuleLayout
 
@@ -46,7 +45,7 @@ class TestRuleRender:
     def test_a_chosen_tool_gets_one_rendering_with_its_path_and_the_block(self, tmp_path: Path) -> None:
         config = self.config()
         render = self.render([StandInRuleLayout()])
-        lines = RuleSource().lines(config, tmp_path)
+        lines = RuleRender().lines(config, tmp_path)
 
         renderings = render.renderings(config, "claude-code", AiToolScope.PROJECT, tmp_path, {})
 

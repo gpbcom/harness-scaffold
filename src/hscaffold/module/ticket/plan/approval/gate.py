@@ -6,9 +6,7 @@ from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.module.ticket.exception import SETicketPlanMissing, SETicketPlanNotApproved, SETicketPlanStale
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
@@ -22,7 +20,6 @@ class PlanApprovalGate(TicketFlow):
         APPROVED_EVENT (ClassVar[str]): The start of the event recorded when an approved plan passes.
         DIGEST_MARK (ClassVar[str]): The text before the fingerprint of the approved graph, in that event.
         VOID_EVENT (ClassVar[str]): The event recorded when an approval is void.
-        NOT_BUILT (ClassVar[str]): The sentence shown while running a plan is not built.
         logger (Logger): The logger of the gate.
 
     Notes:
@@ -36,9 +33,6 @@ class PlanApprovalGate(TicketFlow):
     APPROVED_EVENT: ClassVar[str] = "Plan approved"
     DIGEST_MARK: ClassVar[str] = " (graph "
     VOID_EVENT: ClassVar[str] = "Approval void: the plan changed after its view was written"
-    NOT_BUILT: ClassVar[str] = (
-        "The plan of {ticket} is approved, but running a plan is not available yet: nothing was built."
-    )
 
     def __init__(
         self,
@@ -150,21 +144,3 @@ class PlanApprovalGate(TicketFlow):
             return
         progress.add_event(f"{self.APPROVED_EVENT}{self.DIGEST_MARK}{digest})")
         self.logger.info("Recorded the approval of %s.", identifier)
-
-    def answer(self, ticket_id: str) -> ExitCode:
-        """Check the gate, then say that running a plan is not built yet.
-
-        Args:
-            ticket_id (str): The ID of the ticket.
-
-        Returns:
-            ExitCode: ``ExitCode.FAILURE``, as nothing was built.
-
-        Raises:
-            SETicketError: As ``check`` does.
-        """
-        identifier = self.ticket_id(ticket_id)
-        self.check(identifier)
-        self.console.line(LineKind.INFORMATION, self.NOT_BUILT.format(ticket=identifier))
-        self.logger.info("Built nothing for %s.", identifier)
-        return ExitCode.FAILURE

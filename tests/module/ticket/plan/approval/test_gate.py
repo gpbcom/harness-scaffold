@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import io
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List
 
 import pytest
 
-from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
@@ -56,10 +55,10 @@ class TestPlanApprovalGate:
         (tmp_path / "harness.yaml").write_text(HARNESS_YAML, encoding="utf-8")
         return tmp_path
 
-    def _gate(self, root: Path) -> Tuple[PlanApprovalGate, io.StringIO]:
+    def _gate(self, root: Path) -> PlanApprovalGate:
         stream = io.StringIO()
         probe = ModeProbe(environment={"NO_COLOR": "1"}, stdout=stream, stdin=io.StringIO(""), non_interactive=True)
-        return PlanApprovalGate(root, console=TerminalConsole(probe=probe)), stream
+        return PlanApprovalGate(root, console=TerminalConsole(probe=probe))
 
     def _write(self, root: Path, brief: str = BRIEF) -> TicketPlanFile:
         folder = root / "docs" / "tickets" / TICKET
@@ -92,7 +91,7 @@ class TestPlanApprovalGate:
         root = self._project(tmp_path)
         self._write(root)
         before = self._snapshot(root)
-        gate, _ = self._gate(root)
+        gate = self._gate(root)
         with pytest.raises(SETicketPlanNotApproved) as caught:
             gate.check(TICKET)
         message = str(caught.value)
@@ -102,7 +101,7 @@ class TestPlanApprovalGate:
 
     def test_a_missing_plan_is_refused(self, tmp_path: Path) -> None:
         root = self._project(tmp_path)
-        gate, _ = self._gate(root)
+        gate = self._gate(root)
         with pytest.raises(SETicketPlanMissing):
             gate.check(TICKET)
 
@@ -110,7 +109,7 @@ class TestPlanApprovalGate:
         root = self._project(tmp_path)
         self._write(root)
         self._approve(root)
-        gate, _ = self._gate(root)
+        gate = self._gate(root)
         gate.check(TICKET)
         gate.check(TICKET)
         assert len(self._events(root, PlanApprovalGate.APPROVED_EVENT)) == 1
@@ -120,7 +119,7 @@ class TestPlanApprovalGate:
         plan = self._write(root)
         path = self._approve(root)
         self._edit_block(path, "Do something else.")
-        gate, _ = self._gate(root)
+        gate = self._gate(root)
         with pytest.raises(SETicketPlanStale):
             gate.check(TICKET)
         assert not plan.approved()
@@ -132,7 +131,7 @@ class TestPlanApprovalGate:
         root = self._project(tmp_path)
         self._write(root)
         path = self._approve(root)
-        gate, _ = self._gate(root)
+        gate = self._gate(root)
         gate.check(TICKET)
         self._edit_block(path, "Do something else.")
         with pytest.raises(SETicketPlanStale):
@@ -146,7 +145,7 @@ class TestPlanApprovalGate:
         root = self._project(tmp_path)
         plan = self._write(root)
         path = self._approve(root)
-        gate, _ = self._gate(root)
+        gate = self._gate(root)
         gate.check(TICKET)
         plan.write("Sample", [a_task("K01", "test-writer", []), a_task("K02", "implementer", ["K01"])][:1])
         self._approve(root)
@@ -164,26 +163,21 @@ class TestPlanApprovalGate:
         text = path.read_text(encoding="utf-8")
         assert text.count(BRIEF) == 2
         path.write_text(text.replace(BRIEF, "Do something else."), encoding="utf-8")
-        gate, _ = self._gate(root)
+        gate = self._gate(root)
         with pytest.raises(SETicketPlanStale):
             gate.check(TICKET)
         assert not plan.approved()
         assert len(self._events(root, PlanApprovalGate.VOID_EVENT)) == 1
         assert self._events(root, PlanApprovalGate.APPROVED_EVENT) == []
 
-    def test_answering_for_an_approved_plan_fails_and_says_nothing_was_built(self, tmp_path: Path) -> None:
-        root = self._project(tmp_path)
-        self._write(root)
-        self._approve(root)
-        before = set(self._snapshot(root))
-        gate, stream = self._gate(root)
-        assert gate.answer(TICKET) == ExitCode.FAILURE
-        assert "nothing was built" in stream.getvalue()
-        assert set(self._snapshot(root)) - before == {str(root / "docs" / "tickets" / TICKET / "PROGRESS.md")}
+    def test_the_gate_has_neither_an_answer_nor_a_not_built_message(self, tmp_path: Path) -> None:
+        gate = self._gate(self._project(tmp_path))
+        assert not hasattr(gate, "answer")
+        assert not hasattr(PlanApprovalGate, "NOT_BUILT")
 
     @pytest.mark.parametrize("text", ["", "T1", "1.01", "T1.1", "ticket"])
     def test_an_invalid_ticket_id_is_refused(self, tmp_path: Path, text: str) -> None:
         root = self._project(tmp_path)
-        gate, _ = self._gate(root)
+        gate = self._gate(root)
         with pytest.raises(SETicketIdInvalid):
             gate.check(text)

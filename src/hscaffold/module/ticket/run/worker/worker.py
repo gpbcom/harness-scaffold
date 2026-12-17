@@ -1,0 +1,224 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, Dict, List, Optional
+
+# Third-party imports
+from pydantic import JsonValue
+
+# First-party imports
+from hscaffold.core.runnable.asynchronous import AsyncRunnable
+from hscaffold.engine.orchestrator.run.agent.agent import AgentRun
+from hscaffold.engine.orchestrator.run.agent.exception import SEAgentRunError
+from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
+from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.engine.orchestrator.worktree.handoff.exception import SEHandoffCommittedError
+from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
+from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
+from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
+from hscaffold.model.engine.orchestrator.worktree.handoff.exception import SEInvalidHandoffException
+from hscaffold.model.engine.orchestrator.worktree.handoff.handoff import Handoff
+from hscaffold.model.engine.orchestrator.worktree.worktree import Worktree
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatus
+from hscaffold.model.extension.adapter.ai.run.result.result import AgentResult
+from hscaffold.module.ticket.run.load.load import TicketTestLoad
+from hscaffold.module.ticket.run.prompt.prompt import WorkerPrompt
+
+
+class TaskWorker(AsyncRunnable):
+    """One worker: one task, run by one agent in a worktree of its own (BR-F5-04).
+
+    Attributes:
+        TIMEOUT_S (ClassVar[int]): The time the agent may take, in seconds.
+        TESTS_AGENT (ClassVar[str]): The agent kind whose files must load once the task is done.
+        BLOCKED_KEY (ClassVar[str]): The key of the answer that lists what blocks the task.
+        ASSUMPTIONS_KEY (ClassVar[str]): The key of the answer that lists the assumptions.
+        PROBLEM_KEY (ClassVar[str]): The key of the answer that says why the task failed.
+        root (Path): The main checkout.
+        ticket_id (str): The identifier of the ticket.
+        task (PlanTask): The task to run.
+        adapter (AiToolAdapter): The adapter of the tool that runs the agent.
+        load (TicketTestLoad): What checks that the tests of a test-writer load.
+        instruction (str): The instruction added to the prompt.
+        worktree (Optional[Worktree]): The worktree, ``None`` until ``initialize()`` creates it.
+        handoff (Optional[Handoff]): The saved hand-off, of status done or blocked, ``None`` otherwise.
+        problem (str): Why there is no hand-off, empty when there is one.
+        logger (Logger): The logger of the worker.
+
+    Notes:
+        - The hand-off is saved before the tests are loaded, because the loading leaves caches in the worktree.
+        - **No prompt, answer or problem text is logged**, only ids, statuses and counts.
+        - An ``SEGitError`` is raised, every other failure of the task becomes ``problem``.
+    """
+
+    TIMEOUT_S: ClassVar[int] = 3600
+    TESTS_AGENT: ClassVar[str] = "test-writer"
+    BLOCKED_KEY: ClassVar[str] = "blocked-by"
+    ASSUMPTIONS_KEY: ClassVar[str] = "assumptions"
+    PROBLEM_KEY: ClassVar[str] = "problem"
+
+    def __init__(
+        self,
+        root: Path,
+        ticket_id: str,
+        task: PlanTask,
+        adapter: AiToolAdapter,
+        load: TicketTestLoad,
+        instruction: str = "",
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the worker, not started yet.
+
+        Args:
+            root (Path): The main checkout.
+            ticket_id (str): The identifier of the ticket.
+            task (PlanTask): The task to run.
+            adapter (AiToolAdapter): The adapter of the tool that runs the agent.
+            load (TicketTestLoad): What checks that the tests of a test-writer load.
+            instruction (str): The instruction added to the prompt.
+            logger (Optional[Logger]): The logger to use, a module logger when ``None``.
+        """
+        super().__init__()
+        self.root = root
+        self.ticket_id = ticket_id
+        self.task = task
+        self.adapter = adapter
+        self.load = load
+        self.instruction = instruction
+        self.worktree: Optional[Worktree] = None
+        self.handoff: Optional[Handoff] = None
+        self.problem = ""
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _strings(self, key: str, answer: Optional[Dict[str, JsonValue]]) -> List[str]:
+        """Read the non-empty strings of a list of the answer.
+
+        Args:
+            key (str): The key of the list.
+            answer (Optional[Dict[str, JsonValue]]): The structured answer, if any.
+
+        Returns:
+            List[str]: The non-empty strings, empty when the key holds no list.
+        """
+        value = answer.get(key) if answer else None
+        if not isinstance(value, list):
+            return []
+        found = [item for item in value if isinstance(item, str) and item]
+        self.logger.debug("The answer lists %d entries under %s.", len(found), key)
+        return found
+
+    def _failure(self, answer: Optional[Dict[str, JsonValue]]) -> str:
+        """Give the problem of a failed answer.
+
+        Args:
+            answer (Optional[Dict[str, JsonValue]]): The structured answer, if any.
+
+        Returns:
+            str: Its ``problem`` text, else a sentence that names the task.
+        """
+        text = answer.get(self.PROBLEM_KEY) if answer else None
+        if isinstance(text, str) and text.strip():
+            self.logger.debug("The failed answer of task %s gives its problem.", self.task.id)
+            return text
+        self.logger.debug("The failed answer of task %s gives no problem.", self.task.id)
+        return f"The agent of task {self.task.id} failed."
+
+    async def _agent(self, worktree: Worktree) -> Optional[AgentResult]:
+        """Run the agent in the worktree.
+
+        Args:
+            worktree (Worktree): The worktree of the task.
+
+        Returns:
+            Optional[AgentResult]: The result of the run, ``None`` when it set none.
+
+        Raises:
+            SEAgentRunError: If the agent cannot run or answer.
+        """
+        prompt = WorkerPrompt().worker(self.ticket_id, self.task, self.instruction)
+        request = AgentRunRequestBuilder().build(
+            self.task.id, AgentKind(self.task.agent), prompt, str(worktree.path), self.TIMEOUT_S
+        )
+        self.logger.debug("Running the agent of task %s on tier %s.", self.task.id, request.tier.value)
+        run = AgentRunFactory(self.adapter, request).create()
+        await run.execute()
+        return run.result
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    async def initialize(self) -> None:
+        """Create the worktree of the task.
+
+        Raises:
+            SEGitError: If the worktree cannot be created.
+        """
+        self.worktree = await WorktreeFolder(self.root, self.ticket_id).create(self.task.id)
+
+    async def run(self) -> None:
+        """Run the agent, save its hand-off, then load the tests of a test-writer that is done.
+
+        Raises:
+            SEGitError: If Git fails.
+        """
+        worktree = self.worktree
+        if worktree is None:
+            self.problem = f"Task {self.task.id} has no worktree."
+            return
+        try:
+            outcome = await self._agent(worktree)
+        except SEAgentRunError as error:
+            self.logger.warning("The agent of task %s did not run: %s.", self.task.id, type(error).__name__)
+            self.problem = str(error)
+            return
+        if outcome is None:
+            self.problem = f"The agent of task {self.task.id} gave no result."
+            return
+        answer = outcome.output.result
+        raw = answer.get(AgentRun.STATUS_KEY) if answer else None
+        if raw is not None and raw not in {kind.value for kind in AgentStatus}:
+            self.logger.warning("The answer of task %s holds an unknown status.", self.task.id)
+            self.problem = f"The agent of task {self.task.id} gave an answer with an unknown status."
+            return
+        match outcome.status:
+            case AgentStatus.DONE:
+                status = HandoffStatus.DONE
+            case AgentStatus.BLOCKED:
+                status = HandoffStatus.BLOCKED
+            case AgentStatus.FAILED:
+                self.problem = self._failure(answer)
+                self.logger.warning("The agent of task %s failed.", self.task.id)
+                return
+        files = HandoffFile(self.root, self.ticket_id)
+        try:
+            self.handoff = await files.save(
+                worktree,
+                status,
+                self._strings(self.BLOCKED_KEY, answer),
+                self._strings(self.ASSUMPTIONS_KEY, answer),
+            )
+        except (SEHandoffCommittedError, SEInvalidHandoffException) as error:
+            self.logger.warning("No hand-off for task %s: %s.", self.task.id, type(error).__name__)
+            self.problem = str(error)
+            return
+        if status == HandoffStatus.DONE and self.task.agent == self.TESTS_AGENT:
+            text = await self.load.check(worktree.path, self.task)
+            if text:
+                await files.remove(self.task.id)
+                self.handoff = None
+                self.problem = text
+                self.logger.warning("The tests of task %s do not load.", self.task.id)
+
+    async def close(self) -> None:
+        """Remove the worktree, safely when there is none."""
+        if self.worktree is not None:
+            await WorktreeFolder(self.root, self.ticket_id).remove(self.worktree)

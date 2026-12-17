@@ -274,7 +274,7 @@ The temporary folders are the ones of pytest, under its own `tmp_path`, and the 
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the tests of this folder: each node is a
 test, a helper or a class, each colour a community of tests that use each other, and a dashed edge a link graphify inferred
-rather than read. The [graph report](.graphify/GRAPH_REPORT.md) lists its communities and its most connected nodes. Its most
+rather than read. Its most
 connected nodes are `TestOutcomes`, `TestInterviewFlow`, `generate()`, `TestToolchains` and `write_config()`.
 
 ```bash

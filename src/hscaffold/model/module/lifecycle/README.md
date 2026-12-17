@@ -170,7 +170,7 @@ The folder imports only `hscaffold.model` and `hscaffold.core.exception`, as the
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
 inheritance, and a dashed edge is a link the analysis infers. Here almost every edge is extracted from the code, and the
 communities are the models with their exceptions. The most connected nodes (the god nodes) are `ChangePreview`,
-`FileChange`, `Diagnostic` and `DoctorCheck`, listed in [`.graphify/GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md). Redraw both with:
+`FileChange`, `Diagnostic` and `DoctorCheck`. Redraw it with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/lifecycle

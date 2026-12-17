@@ -185,8 +185,7 @@ that line, except to void it. [`PlanApprovalGate`](plan/approval/gate.py) is the
 
 Each node is a class or a function, and its colour is its community. An edge is a call or a use, and a dashed edge is one
 that graphify inferred rather than read. The most connected nodes are the error base `SETicketError`, the flows
-`TicketOpening` and `TicketPlanning`, and the file classes `TicketPlanFile` and `TicketProgressFile`. The full report is
-[`GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md). Redraw the graph with
+`TicketOpening` and `TicketPlanning`, and the file classes `TicketPlanFile` and `TicketProgressFile`. Redraw the graph with
 `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/ticket`.
 
 ## 📁 Structure

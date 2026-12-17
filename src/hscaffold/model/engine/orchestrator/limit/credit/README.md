@@ -145,10 +145,9 @@ folder, under a base class of their own.
 ![graphify graph of model/credit](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
-out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `CreditWait`, `CreditGrant`,
-`CreditBudget`, the base exceptions of the grants and the waits, and `CreditHold`; the
-[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `CreditWait`, `CreditGrant`,
+`CreditBudget`, the base exceptions of the grants and the waits, and `CreditHold`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/engine/orchestrator/limit/credit

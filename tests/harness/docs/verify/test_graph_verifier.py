@@ -16,8 +16,7 @@ from tests.harness.docs.helpers import CODE, FOLDER, SCRIPT, repository, sources
 from tests.harness.docs.verify.fixed_drawer import FixedDrawer
 
 SVG = ".graphify/graph.svg"
-REPORT = ".graphify/GRAPH_REPORT.md"
-GRAPH = {SVG: "<svg>drawn</svg>\n", REPORT: "# Graph report\n"}
+GRAPH = {SVG: "<svg>drawn</svg>\n"}
 COMMITTED = {f"{FOLDER}/{name}": text for name, text in GRAPH.items()}
 
 
@@ -50,13 +49,12 @@ class TestGraphVerifier:
         keep = tmp_path / "kept"
         GraphVerifier(tree, FixedDrawer(tree, GRAPH), keep=keep).verify([FOLDER])
         assert (keep / FOLDER / SVG).read_text(encoding="utf-8") == GRAPH[SVG]
-        assert not (keep / FOLDER / REPORT).exists()
 
     def test_a_missing_graph_is_reported_and_the_drawn_one_is_removed(self, tmp_path: Path) -> None:
         root = a_tree(tmp_path, {})
         tree = sources(root)
         problems = GraphVerifier(tree, FixedDrawer(tree, GRAPH)).verify([FOLDER])
-        assert [problem.split(":")[0] for problem in problems] == [f"{FOLDER}/{SVG}", f"{FOLDER}/{REPORT}"]
+        assert [problem.split(":")[0] for problem in problems] == [f"{FOLDER}/{SVG}"]
         assert not (root / FOLDER / SVG).exists()
 
     def test_a_folder_without_code_is_not_drawn(self, tmp_path: Path) -> None:

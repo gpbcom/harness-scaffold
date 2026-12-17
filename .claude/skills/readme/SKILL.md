@@ -20,7 +20,8 @@ professional as the root `README.md`, which is its model, and follows `templates
    ```
 
    It writes `<folder>/.graphify/graph.svg` (stamped with the digest of its sources and its node count) and
-   `<folder>/.graphify/GRAPH_REPORT.md` (communities, god nodes). Draw it again whenever the folder's code changes.
+   prints the most connected nodes (the god nodes), for the README. No report is kept: no Markdown file but `README.md`
+   sits beside the code. Draw it again whenever the folder's code changes.
    The graphs of the container folders above it (`backend/shared` above `backend/shared/outbox`, `backend` above
    both) belong to no ticket: `ticket_tree.py integrate` redraws them, and `finish` commits them drawn from the
    ticket's own files (TKT-16, TKT-29). Outside a ticket, draw them yourself.
@@ -33,7 +34,7 @@ professional as the root `README.md`, which is its model, and follows `templates
    | 🔭 Overview | What the folder is, who uses it, where it sits in SimpleERP (D438), and the specification IDs it delivers, each a link |
    | 💼 Business logic | The rules it enforces in business terms, with their IDs (`BR-F6-01`, `REQ-T01-01`, `Dnnn`): why a company needs them |
    | ⚙️ How it works | At least one Mermaid diagram (flowchart, sequence or class), then the mechanism step by step in the order it runs, each step linked to its file |
-   | 🕸️ Code graph | `![...](.graphify/graph.svg)`, how to read it (node, colour, dashed edge), its god nodes from `GRAPH_REPORT.md`, the link to that report and the command that redraws it. When the graph is empty, a line `> No code graph: <why>` instead of the image |
+   | 🕸️ Code graph | `![...](.graphify/graph.svg)`, how to read it (node, colour, dashed edge), its god nodes as the command prints them, and the command that redraws it. When the graph is empty, a line `> No code graph: <why>` instead of the image |
    | 📁 Structure | The tree of the folder in a ```` ```text ```` block, one comment per entry |
    | Then, as they apply | 🚀 Usage, 🔧 Configuration, ✅ Testing, 📖 Related documentation, and a centred footer |
 

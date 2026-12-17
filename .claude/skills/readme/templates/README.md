@@ -60,8 +60,8 @@ flowchart LR
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are <god nodes from
-`.graphify/GRAPH_REPORT.md`>; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are <the god nodes
+that the command below prints>.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder <folder>

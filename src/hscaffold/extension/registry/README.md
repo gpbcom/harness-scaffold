@@ -150,7 +150,7 @@ The engine holds no list of the names of packs and adapters: [NFR-MAINT-02](../.
 
 ![Code graph of the registry](.graphify/graph.svg)
 
-Each node is a class or a function, coloured by its community. A solid edge is a call or an import; a dashed edge is a weaker link. The largest nodes are the most connected ones (see [`GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md) for the communities and the god nodes). Redraw it with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/registry` after any change to this folder's code.
+Each node is a class or a function, coloured by its community. A solid edge is a call or an import; a dashed edge is a weaker link. The largest nodes are the most connected ones. Redraw it with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/registry` after any change to this folder's code.
 
 ## 📁 Structure
 

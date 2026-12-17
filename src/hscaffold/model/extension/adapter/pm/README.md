@@ -142,10 +142,9 @@ The mechanism, in the order it runs:
 ![graphify graph of model/pm_adapters](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
-out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are ``BoardItem`` (19 edges),
-``SEInvalidBoardItemException`` (16 edges), ``ColumnMapping`` (12 edges) and ``PmModel`` (12 edges); the
-[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read. Its most connected nodes are ``BoardItem`` (19 edges),
+``SEInvalidBoardItemException`` (16 edges), ``ColumnMapping`` (12 edges) and ``PmModel`` (12 edges).
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/extension/adapter/pm

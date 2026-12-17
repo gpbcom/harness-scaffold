@@ -28,14 +28,18 @@ class GraphDrawer:
         NUMPY_DISPATCH (str): The CPU features the pinned NumPy picks at run time on x86-64, all turned off.
         X86_64 (Tuple[str, ...]): The names ``platform.machine()`` gives an x86-64 machine.
         PINNED_MATHS (Dict[str, str]): The environment that holds the maths to one code on every x86-64 machine.
-        GRAPH_REPORT (str): The report graphify writes with the graph, relative to its folder.
+        GOD_NODE (re.Pattern[str]): A line of the most connected nodes in graphify's report.
         MATPLOTLIBRC (str): The matplotlib settings that make a graph drawn twice the same.
         sources (ReadmeSources): The folders and the code files of the tree.
+        most_connected (List[str]): The most connected nodes of the last graph drawn, such as ``Store (12 edges)``.
         logger (Logger): Logger instance.
 
     Notes:
-        - **A graph drawn twice is the same**: the tools are pinned, the date of the SVG and of the report are removed
-          and the SVG carries the digest of its sources, so that a graph tells when it has gone stale.
+        - **A graph drawn twice is the same**: the tools are pinned, the date of the SVG is removed and the SVG carries
+          the digest of its sources, so that a graph tells when it has gone stale.
+        - **Only the SVG is kept.** graphify also writes a Markdown report, ``GRAPH_REPORT.md``: no Markdown file but a
+          README sits beside the code, so its most connected nodes are read for the README and the report is dropped.
+          One an older drawing left is removed.
         - The code is copied to a temporary folder without its tests, drawn there and removed with it (TKT-27). Each
           file is copied as ``ReadmeSources.content`` gives it, the bytes its digest is made of, so that the graph
           is drawn from exactly what the stamp covers.
@@ -62,7 +66,7 @@ class GraphDrawer:
         "OPENBLAS_NUM_THREADS": "1",
         "OMP_NUM_THREADS": "1",
     }
-    GRAPH_REPORT: ClassVar[str] = f"{ReadmeSources.GRAPH_FOLDER}/GRAPH_REPORT.md"
+    GOD_NODE: ClassVar[re.Pattern[str]] = re.compile(r"^\d+\. `([^`]+)` - (\d+) edges?$", re.M)
     MATPLOTLIBRC: ClassVar[str] = "svg.hashsalt: simpleerp\nsvg.fonttype: none\n"
 
     def __init__(self, sources: Optional[ReadmeSources] = None, logger: Optional[Logger] = None) -> None:
@@ -74,6 +78,7 @@ class GraphDrawer:
         """
         self.logger = logger if logger else getLogger(__name__)
         self.sources = sources if sources else ReadmeSources(logger=self.logger)
+        self.most_connected: List[str] = []
 
     ############################
     # Internal Helpers Methods #
@@ -132,18 +137,20 @@ class GraphDrawer:
         (target / "graph.svg").write_text(svg, encoding="utf-8")
         self.logger.debug("Wrote the graph of %s with %d nodes.", folder, nodes)
 
-    def _write_report(self, out: Path, target: Path, temp: str) -> None:
-        """Write graphify's report of a folder, without its date or its temporary path.
+    def _god_nodes(self, out: Path) -> List[str]:
+        """Read the most connected nodes of a graph in graphify's report.
 
         Args:
             out (Path): The folder graphify wrote its output to.
-            target (Path): The path of the report to write.
-            temp (str): The temporary path to remove from the report.
+
+        Returns:
+            List[str]: Each node with its number of edges, the most connected first, empty without a report.
         """
-        report = (out / "GRAPH_REPORT.md").read_text(encoding="utf-8")
-        report = re.sub(r"^(# Graph Report - [^\n(]*?)\s*\(\d{4}-\d{2}-\d{2}\)", r"\1", report, count=1, flags=re.M)
-        (target / "GRAPH_REPORT.md").write_text(report.replace(temp, "."), encoding="utf-8")
-        self.logger.debug("Wrote the graph report in %s.", target)
+        report = out / "GRAPH_REPORT.md"
+        text = report.read_text(encoding="utf-8") if report.is_file() else ""
+        nodes = [f"{name} ({edges} edges)" for name, edges in self.GOD_NODE.findall(text)]
+        self.logger.debug("Read %d most connected nodes.", len(nodes))
+        return nodes
 
     ############################
     # Publicly Exposed Methods #
@@ -200,6 +207,7 @@ class GraphDrawer:
             target = root / folder / ReadmeSources.GRAPH_FOLDER
             target.mkdir(parents=True, exist_ok=True)
             self._write_svg(folder, files, out, target)
-            self._write_report(out, target, temp)
+            (target / "GRAPH_REPORT.md").unlink(missing_ok=True)
+            self.most_connected = self._god_nodes(out)
         self.logger.info("Drew the graph of %s.", folder)
         return root / folder / ReadmeSources.GRAPH_SVG

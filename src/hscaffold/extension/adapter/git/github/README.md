@@ -156,8 +156,7 @@ out. Each node is a class, a method or a template key, coloured by its community
 and a dashed edge is a link graphify inferred rather than read.
 
 Its most connected nodes are `GitHubAdapter`, `GitHubAnswer` and `GitHubClient`. `GitHubAdapter` is
-the bridge between the client and the answer reader, so a change to either one reaches the public operations. The full
-[graph report](.graphify/GRAPH_REPORT.md) lists its communities. The graph is redrawn with:
+the bridge between the client and the answer reader, so a change to either one reaches the public operations. The graph is redrawn with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/git/github
@@ -168,7 +167,6 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/a
 ```text
 github/
 ├── .graphify/
-│   ├── GRAPH_REPORT.md          # Its communities and god nodes
 │   └── graph.svg                # The code graph of this folder
 ├── README.md                    # This page
 ├── __init__.py                  # The package, with no code of its own

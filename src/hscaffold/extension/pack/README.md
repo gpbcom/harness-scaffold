@@ -127,7 +127,7 @@ nothing in the engine, so the same hook runs on every AI coding tool through `hs
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
 dashed edge a link graphify inferred rather than read. The graph holds the `LanguagePack` interface and the code of both
-packs, whose facades `PythonPack` and `TypeScriptPack` are the most connected nodes. The [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+packs, whose facades `PythonPack` and `TypeScriptPack` are the most connected nodes.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/pack

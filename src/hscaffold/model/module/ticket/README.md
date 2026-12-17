@@ -115,7 +115,7 @@ Each node is a class or a file, and each edge is a link between them: an inherit
 colour is its community, the group of nodes that are linked together. A dashed edge is an inference, not a line of the
 code. The exceptions of each model form their own family, under its base class.
 
-The most connected nodes, from [`.graphify/GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md):
+The most connected nodes:
 
 - `SEInvalidRoadmapTicketRowException` and `RoadmapTicketRow`, 13 edges each: the family of the row and its model.
 - `TicketDraft` and `SEInvalidTicketDraftException`, 8 edges each: the family of the draft and its model.

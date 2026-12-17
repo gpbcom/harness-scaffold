@@ -235,10 +235,9 @@ with `FAILURE` (1) when it kept the team's text at an overlap under `--yes`, or 
 ![graphify graph of lifecycle](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
-out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `Upgrade`, `Uninstall`,
-`Doctor`, `UpgradePreview` and `LifecycleFlow`. The [graph report](.graphify/GRAPH_REPORT.md) lists its
-communities.
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `Upgrade`, `Uninstall`, `Doctor`,
+`UpgradePreview` and `LifecycleFlow`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/lifecycle

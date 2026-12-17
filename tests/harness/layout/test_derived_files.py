@@ -61,7 +61,7 @@ class TestDerivedFiles:
             (IMPORTERS, True),
             (f"./{IMPORTERS}", True),
             ("backend/.graphify/graph.svg", True),
-            ("backend/shared/.graphify/GRAPH_REPORT.md", True),
+            ("backend/shared/.graphify/graph.svg", True),
             ("backend/shared/.graphify/", True),
             ("backend/shared/outbox/.graphify/graph.svg", False),
             ("backend/README.md", False),
@@ -164,7 +164,7 @@ class TestDerivedFiles:
         monkeypatch.setenv("PATH", with_fake_uvx(tmp_path))
         written, notes = DerivedFiles().refresh(root, [code])
         assert notes == []
-        assert written == ["frontend/app/.graphify/GRAPH_REPORT.md", "frontend/app/.graphify/graph.svg"]
+        assert written == ["frontend/app/.graphify/graph.svg"]
         assert graph_problems(root, "frontend/app") == []
 
     @pytest.mark.parametrize(

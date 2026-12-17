@@ -17,7 +17,7 @@ from tests.harness.ticket_tree.fixer_files.helpers import TASKS, plan_files, pla
 from tests.harness.ticket_tree.helpers import TICKET, TICKET_FOLDER, git, run_json
 
 README = "backend/svc/README.md"
-GRAPH = ["backend/svc/.graphify/GRAPH_REPORT.md", "backend/svc/.graphify/graph.svg"]
+GRAPH = ["backend/svc/.graphify/graph.svg"]
 CONTAINER_README = "backend/README.md"
 NEW_PACKAGE = "backend/new"
 

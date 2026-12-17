@@ -138,8 +138,8 @@ Every write is repeatable, so a second run changes nothing that is already there
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are the ones in
-[`.graphify/GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md), which lists its communities.
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are
+`GitHubProjectAdapter` and `GitHubApiClient`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/pm/github

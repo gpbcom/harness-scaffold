@@ -8,7 +8,6 @@ from bootstrap_harness.tickets.tree.documents.changes_table import ChangesTable
 from tests.harness.ticket_tree.helpers import documents_problems, git, make_repo, run, run_json, worker_writes
 
 GRAPH = "backend/.graphify/graph.svg"
-REPORT = "backend/.graphify/GRAPH_REPORT.md"
 MANY = "many.txt"
 LINE_COUNT = 60
 
@@ -19,7 +18,7 @@ def changed_every_other_line() -> str:
 
 
 class TestTicketTreeChangesGenerated:
-    @pytest.mark.parametrize("path", [GRAPH, REPORT, "uv.lock", "frontend/pnpm-lock.yaml"])
+    @pytest.mark.parametrize("path", [GRAPH, "uv.lock", "frontend/pnpm-lock.yaml"])
     def test_a_generated_file_gets_one_link_and_no_line_ranges(self, tmp_path: Path, path: str) -> None:
         main = make_repo(tmp_path)
         run_json(main, "prepare")

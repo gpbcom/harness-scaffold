@@ -27,7 +27,8 @@ if args[0] == "update":
     out = pathlib.Path(args[1]) / "graphify-out"
     out.mkdir(parents=True, exist_ok=True)
     (out / "graph.json").write_text(json.dumps({{"nodes": [{{"id": "a"}}]}}), encoding="utf-8")
-    (out / "GRAPH_REPORT.md").write_text("# Graph Report - corpus\\n", encoding="utf-8")
+    nodes = "1. `Store` - 12 edges\\n2. `Outbox` - 1 edges\\n"
+    (out / "GRAPH_REPORT.md").write_text("# Graph Report - corpus\\n\\n" + nodes, encoding="utf-8")
 elif args[0] == "export":
     graph = pathlib.Path(args[args.index("--graph") + 1])
     (graph.parent / "graph.svg").write_text('<?xml version="1.0"?>\\n<svg></svg>\\n', encoding="utf-8")

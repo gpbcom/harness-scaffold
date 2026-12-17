@@ -256,10 +256,9 @@ paths. The command is a list of arguments run in the project root, never a shell
 ![graphify graph of python](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
-out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected node is `PythonPack`, which holds
-every operation of the pack; `PackRuleCatalog` of the packs' folder reads its rules and lists the convention suite. The
-[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read. Its most connected node is `PythonPack`, which holds every
+operation of the pack; `PackRuleCatalog` of the packs' folder reads its rules and lists the convention suite.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/pack/python

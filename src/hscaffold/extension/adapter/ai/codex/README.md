@@ -176,10 +176,9 @@ The approval policy and the sandbox are the defaults of the template. The MCP se
 ![graphify graph of the Codex adapter](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
-out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `CodexAdapter` (17 edges),
-`CodexOutputReader` (11 edges) and the methods of `CodexAdapter` that build the files and the command. The
-[graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `CodexAdapter` (17 edges),
+`CodexOutputReader` (11 edges) and the methods of `CodexAdapter` that build the files and the command.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/ai/codex

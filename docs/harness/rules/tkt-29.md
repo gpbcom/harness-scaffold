@@ -15,7 +15,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   **tree** of the folder. How it works holds at least one **Mermaid** diagram.
 - Code graph shows the folder's **graphify** graph, `.graphify/graph.svg`, drawn from its code without its tests by
   `python3 .claude/scripts/docs/readmes.py graph --folder <folder>` with a pinned graphify, and stamped with the digest
-  of its sources and its node count. When the graph is empty (no code yet, or only Terraform), the line
+  of its sources and its node count. **It is the only file drawn**: graphify's own report, `GRAPH_REPORT.md`, is never
+  kept, since no Markdown file but `README.md` sits beside the code, and the command prints the most connected nodes
+  for the README instead. When the graph is empty (no code yet, or only Terraform), the line
   `> No code graph: <why>` replaces the image.
 - A ticket that adds a package writes its README; a ticket that changes a folder's code updates its README and
   redraws its graph. The planner gives that work to a `doc-writer` task, the reviewer reads the READMEs against the
@@ -28,9 +30,8 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   **The same refresh redraws the stale graph of every README folder above the ticket's changes**, a leaf's too, and
   the git pre-commit hook does it for a commit made by hand (TKT-13), so a stale graph never costs a review round.
 - **The task that owns a project's README owns its graph too**, in the plan (`check_plan.py`) and at run time:
-  `ticket_tree.py adopt`, which gives a blocked task a README no task owns, gives it `.graphify/graph.svg` and
-  `.graphify/GRAPH_REPORT.md` of the same folder, and refuses the README when another task or another open ticket holds
-  one of them (L-92). A container's README is given alone, since its graph is derived.
+  `ticket_tree.py adopt`, which gives a blocked task a README no task owns, gives it the `.graphify/graph.svg` of the
+  same folder, and refuses the README when another task or another open ticket holds one of them (L-92). A container's README is given alone, since its graph is derived.
 - **CI checks every graph outside the harness** (job `graphs` of `ci.yml`, on every run whatever changed):
   `readmes.py check` on every README, then `readmes.py verify --changed`, which redraws each graph the change reaches
   with the pinned graphify and compares it byte for byte with the committed one (`GraphVerifier`), and writes the
@@ -64,7 +65,7 @@ by a version range alone.
 
 **Check:** `tests/harness/docs/verify/` (a graph edited by hand or missing fails with the command, the committed one
 is written back, a change reaches only the folders above it), `tests/harness/docs/drawer/` (NumPy and OpenBLAS draw
-with their baseline kernels on one thread) and `tests/ci/workflows/test_ci_workflow.py` (the
+with their baseline kernels on one thread, and a drawing leaves the SVG and no report) and `tests/ci/workflows/test_ci_workflow.py` (the
 `graphs` job checks then verifies on every run) pass; `python3 .claude/scripts/docs/readmes.py check` prints nothing;
 the tests of
 `tests/harness/docs/test_readmes.py` (the shape, the diagram, a missing, stale or empty graph, and every README of the

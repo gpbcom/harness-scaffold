@@ -165,7 +165,7 @@ The models do not log. They raise, and the orchestrator logs the failure before 
 ![Code graph of model/progress/](.graphify/graph.svg)
 
 Each dot is a class or a function, drawn from the code of this folder without its tests. Edges show which class uses
-which. The most connected classes, from [`GRAPH_REPORT.md`](.graphify/GRAPH_REPORT.md), are `RunSnapshot`,
+which. The most connected classes are `RunSnapshot`,
 `ProgressAgentLine`, `ProgressReport` and `MachineReading`, and the exception bases of their models. The graph is redrawn
 with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/engine/orchestrator/run/progress`.
 

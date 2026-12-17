@@ -101,8 +101,8 @@ never longer than 60 seconds, and each call has a timeout of 30 seconds.
 ```mermaid
 flowchart LR
     Command[Engine command] --> Adapter[NotionAdapter]
-    Adapter --> Schema[NotionDatabase]
-    Adapter --> Pages[NotionPage]
+    Adapter --> Reader[NotionReader]
+    Reader --> Client
     Adapter --> Client[NotionClient]
     Client --> Store[Credential store]
     Client --> Api[Notion API]
@@ -119,11 +119,11 @@ The steps, in the order they run:
 2. **Read the token.** [`NotionClient._token`](client/client.py) reads the `notion` credential from the store on each call.
    A missing or unreadable token raises `SEProjectToolUnauthorizedError`, with the command that sets it. The token is sent
    in the header of the call and never logged.
-3. **Read the schema.** [`NotionDatabase`](reader/database/database.py) reads the database once per instance. It finds the
+3. **Read the schema.** [`NotionReader`](reader/reader.py) reads the database once per instance. It finds the
    `Status`, `Kind`, `Labels`, `Parent` and `Blocked by` properties by name and by type, and records which of them exist.
 4. **Send the call.** [`NotionClient.request`](client/client.py) sends one call to the Notion API. On a 429 or a 5xx answer
    it waits and tries again, up to three retries, and raises `SEProjectToolRateLimitedError` when Notion still answers 429.
-5. **Shape the pages.** [`NotionPage`](reader/reader.py) builds the properties of a page: the title with the roadmap ID, the
+5. **Shape the pages.** `NotionReader` builds the properties of a page: the title with the roadmap ID, the
    `Kind` select, the `Status` property, the people and relation properties, the labels and the body as paragraphs. It also
    reads a page back into a `BoardItem`, finding its kind, its state, its assignee and its links.
 6. **Operate.** [`NotionAdapter`](notion.py) runs the operation on the schema and the pages. `create_item` finds a page by its
@@ -154,9 +154,7 @@ notion/
 ├── client/
 │   └── client.py        # NotionClient: the calls, the token and the retries
 └── reader/
-    ├── reader.py        # NotionPage: the properties of a page, read and written
-    └── database/
-        └── database.py  # NotionDatabase: the schema of the database and its properties
+    └── reader.py        # NotionReader: the schema of the database, and the properties of a page, read and written
 ```
 
 ## 🚀 Usage

@@ -10,7 +10,7 @@ import typer
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.core.terminal.version.version import PackageVersion
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.module.lifecycle.upgrade.upgrade import Upgrade
 
@@ -25,7 +25,7 @@ class UpgradeCommand(LifecycleCommand):
         DRY_RUN_HELP (str): Help of the ``--dry-run`` option.
         YES_HELP (str): Help of the ``--yes`` option.
         version (PackageVersion): Reader of the installed version.
-        toolset (Optional[Toolset]): Toolset to use, ``None`` lets the upgrade build its own.
+        lookup (Optional[AdapterLookup]): Adapter lookup to use, ``None`` lets the upgrade build its own.
         logger (Logger): Logger instance.
     """
 
@@ -40,20 +40,20 @@ class UpgradeCommand(LifecycleCommand):
     def __init__(
         self,
         version: Optional[PackageVersion] = None,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the command.
 
         Args:
             version (Optional[PackageVersion]): Reader of the version, a default one when ``None``.
-            toolset (Optional[Toolset]): Toolset to use, kept as given.
+            lookup (Optional[AdapterLookup]): Adapter lookup to use, kept as given.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         super().__init__()
         self.logger = logger if logger else getLogger(__name__)
         self.version = version or PackageVersion()
-        self.toolset = toolset
+        self.lookup = lookup
 
     ############################
     # Publicly Exposed Methods #
@@ -83,5 +83,5 @@ class UpgradeCommand(LifecycleCommand):
             assume_yes (bool): Whether to apply the changes without asking.
         """
         self.logger.debug("Upgrade, scope %s, dry run %s, yes %s.", scope, dry_run, assume_yes)
-        code = Upgrade(self._roots(), self.version.read(), scope, dry_run, assume_yes, self.toolset).upgrade()
+        code = Upgrade(self._roots(), self.version.read(), scope, dry_run, assume_yes, self.lookup).upgrade()
         self._leave(ctx, code)

@@ -15,10 +15,7 @@ from pydantic import JsonValue
 from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
 from hscaffold.extension.adapter.git.gitlab.client.client import GitLabApi
-from hscaffold.extension.adapter.git.gitlab.reader.job import PipelineJobReader
-from hscaffold.extension.adapter.git.gitlab.reader.protection.protection import ProtectedBranchReader
-from hscaffold.extension.adapter.git.gitlab.reader.reader import GitLabAccountReader
-from hscaffold.extension.adapter.git.gitlab.reader.request import MergeRequestReader
+from hscaffold.extension.adapter.git.gitlab.reader.reader import GitLabReader
 from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -52,10 +49,7 @@ class GitLabAdapter(GitHostAdapter):
         DEGRADED_OPERATIONS (ClassVar[Tuple[str, ...]]): The operations that may return a degradation.
         ISSUE_FOLDER (ClassVar[str]): The folder of the issue templates in a project.
         api (GitLabApi): The HTTP client of the GitLab REST API.
-        requests (MergeRequestReader): The reader of merge requests.
-        jobs (PipelineJobReader): The reader of pipeline jobs.
-        protections (ProtectedBranchReader): The reader of protected branches.
-        accounts (GitLabAccountReader): The reader of accounts.
+        reader (GitLabReader): The reader of GitLab's answers.
         git (GitProcess): The Git runner of a push.
         logger (Logger): Logger of the adapter.
 
@@ -93,10 +87,7 @@ class GitLabAdapter(GitHostAdapter):
         super().__init__(config, caller)
         self.logger = logger if logger else getLogger(__name__)
         self.api = GitLabApi(config.site, config.repository)
-        self.requests = MergeRequestReader()
-        self.jobs = PipelineJobReader()
-        self.protections = ProtectedBranchReader()
-        self.accounts = GitLabAccountReader()
+        self.reader = GitLabReader()
         self.git = GitProcess()
 
     ############################
@@ -176,7 +167,7 @@ class GitLabAdapter(GitHostAdapter):
         """
         jobs = self.api.get_all(operation, self._path(operation, f"/pipelines/{pipeline_id}/jobs"))
         self.logger.debug("Read %d jobs of the pipeline %s.", len(jobs), pipeline_id)
-        return self.jobs.to_checks(jobs)
+        return self.reader.to_checks(jobs)
 
     def _notes_of(self, number: int) -> List[Approval]:
         """Read the approvals of one merge request from its notes.
@@ -194,7 +185,7 @@ class GitLabAdapter(GitHostAdapter):
             {"sort": "asc", "order_by": "created_at"},
         )
         self.logger.debug("Read %d notes of the merge request %d.", len(notes), number)
-        return self.requests.to_approvals(notes)
+        return self.reader.to_approvals(notes)
 
     def _optional(self, operation: str, path: str) -> JsonValue:
         """Read a resource that GitLab may not give.
@@ -273,7 +264,7 @@ class GitLabAdapter(GitHostAdapter):
         operation = "merge_pull_request"
         data = self.api.put(operation, self._path(operation, f"/merge_requests/{number}/merge"), {})
         self.logger.info("Merged the merge request %d.", number)
-        return self.requests.to_pull_request(self._object(operation, data), [], [])
+        return self.reader.to_pull_request(self._object(operation, data), [], [])
 
     def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
         """Write the protection of one branch.
@@ -328,7 +319,7 @@ class GitLabAdapter(GitHostAdapter):
         variables: List[JsonValue] = [{"key": key, "value": inputs[key]} for key in sorted(inputs)]
         data = self.api.post(operation, self._path(operation, "/pipeline"), {"ref": ref, "variables": variables})
         self.logger.info("Started the pipeline %s on %s.", name, ref)
-        return self.jobs.to_run(self._object(operation, data), name)
+        return self.reader.to_run(self._object(operation, data), name)
 
     def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
         """Create one release.
@@ -380,7 +371,7 @@ class GitLabAdapter(GitHostAdapter):
             Union[GitAccess, Degradation]: The account, the scopes and the scopes needed, or the degradation.
         """
         operation = "check_access"
-        account = self.accounts.to_account(self._object(operation, self.api.get(operation, "/user")))
+        account = self.reader.to_account(self._object(operation, self.api.get(operation, "/user")))
         try:
             token = self._object(operation, self.api.get(operation, "/personal_access_tokens/self"))
         except SEGitHostNotFoundError:
@@ -399,7 +390,7 @@ class GitLabAdapter(GitHostAdapter):
             Union[GitAccount, Degradation]: The account.
         """
         operation = "current_account"
-        account = self.accounts.to_account(self._object(operation, self.api.get(operation, "/user")))
+        account = self.reader.to_account(self._object(operation, self.api.get(operation, "/user")))
         self.logger.debug("The token belongs to %s.", account.login)
         return account
 
@@ -415,7 +406,7 @@ class GitLabAdapter(GitHostAdapter):
         operation = "find_account"
         found = self._first(operation, self.api.get(operation, "/users", {"username": handle}))
         self.logger.debug("Looked for the account %s: found %s.", handle, found is not None)
-        return self.accounts.to_account(found) if found else None
+        return self.reader.to_account(found) if found else None
 
     def list_branches(self) -> Union[List[GitBranch], Degradation]:
         """List the branches of the repository.
@@ -452,7 +443,7 @@ class GitLabAdapter(GitHostAdapter):
             ),
         )
         self.logger.debug("Looked for the merge request of %s: found %s.", branch, found is not None)
-        return self.requests.to_pull_request(found, [], []) if found else None
+        return self.reader.to_pull_request(found, [], []) if found else None
 
     def open_pull_request(
         self, branch: str, base: str, title: str, body: str, draft: bool = False
@@ -493,7 +484,7 @@ class GitLabAdapter(GitHostAdapter):
             self.logger.error("GitLab refused to open the merge request of %s.", branch)
             raise
         self.logger.info("Opened a merge request for the branch %s.", branch)
-        return self.requests.to_pull_request(self._object(operation, data), [], [])
+        return self.reader.to_pull_request(self._object(operation, data), [], [])
 
     def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         """Read one merge request with its checks and approvals.
@@ -511,7 +502,7 @@ class GitLabAdapter(GitHostAdapter):
         if isinstance(pipeline, dict) and "id" in pipeline:
             checks = self._jobs_of(operation, pipeline["id"])
         self.logger.debug("Read %d checks of the merge request %d.", len(checks), number)
-        return self.requests.to_pull_request(data, checks, self._notes_of(number))
+        return self.reader.to_pull_request(data, checks, self._notes_of(number))
 
     def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
         """List the merge requests in one state.
@@ -524,10 +515,10 @@ class GitLabAdapter(GitHostAdapter):
         """
         operation = "list_pull_requests"
         items = self.api.get_all(
-            operation, self._path(operation, "/merge_requests"), {"state": self.requests.state_query(state)}
+            operation, self._path(operation, "/merge_requests"), {"state": self.reader.state_query(state)}
         )
         self.logger.debug("Listed %d merge requests.", len(items))
-        return [self.requests.to_pull_request(self._object(operation, item), [], []) for item in items]
+        return [self.reader.to_pull_request(self._object(operation, item), [], []) for item in items]
 
     def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
         """Create a label when the project has none of that name.
@@ -633,7 +624,7 @@ class GitLabAdapter(GitHostAdapter):
         push = self._optional(operation, self._path(operation, "/push_rule"))
         push_rule = self._object(operation, push) if isinstance(push, dict) else ({} if push is None else None)
         approval_rules = rules if isinstance(rules, list) else None
-        return self.protections.to_protection(branch, protected, project, approval_rules, push_rule)
+        return self.reader.to_protection(branch, protected, project, approval_rules, push_rule)
 
     def approvals(self, number: int) -> Union[List[Approval], Degradation]:
         """List the approvals of a merge request.
@@ -740,4 +731,4 @@ class GitLabAdapter(GitHostAdapter):
         operation = "follow_run"
         data = self.api.get(operation, self._path(operation, f"/pipelines/{run.id}"))
         self.logger.debug("Followed the run %s.", run.id)
-        return self.jobs.to_run(self._object(operation, data), run.workflow)
+        return self.reader.to_run(self._object(operation, data), run.workflow)

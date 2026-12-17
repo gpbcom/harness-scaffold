@@ -32,12 +32,12 @@ ACTION = "Run hscaffold credentials set gitlab, or set HSCAFFOLD_GITLAB_TOKEN."
 
 class TestGitLabApi:
     def test_the_base_url_is_the_site_and_the_api_path(self, api: GitLabApi, recorded: RecordedGitLab) -> None:
-        assert api.base_url() == f"{recorded.url}/api/v4"
+        assert api.api_address == f"{recorded.url}/api/v4"
 
     def test_the_default_site_is_gitlab_com(self, store: CredentialStore) -> None:
         api = GitLabApi(None, None, store)
-        assert api.site == GitLabApi.DEFAULT_SITE == "https://gitlab.com"
-        assert api.base_url() == "https://gitlab.com/api/v4"
+        assert api.address == GitLabApi.DEFAULT_SITE == "https://gitlab.com"
+        assert api.api_address == "https://gitlab.com/api/v4"
 
     def test_the_project_path_encodes_the_repository(self, api: GitLabApi) -> None:
         assert api.project_path("read") == PROJECT
@@ -108,7 +108,7 @@ class TestGitLabApi:
             api.get("read", "/throttled")
         assert raised.value.adapter_id == "gitlab"
         assert raised.value.operation == "read"
-        assert len(recorded.received) == GitLabApi.RETRY_MAX + 1
+        assert len(recorded.received) == GitLabApi.RETRIES_MAX + 1
 
     @pytest.mark.parametrize(
         ("path", "error"),
@@ -239,4 +239,4 @@ class TestGitLabApi:
         assert GitLabApi.API_PATH == "/api/v4"
         assert GitLabApi.TOKEN_HEADER == "PRIVATE-TOKEN"
         assert GitLabApi.PAGE_SIZE_ITEMS == 100
-        assert GitLabApi.RETRY_MAX == 3
+        assert GitLabApi.RETRIES_MAX == 3

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from hscaffold.core.config.file import HarnessConfigFile
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.setup.generation.pack.set import PackSet
@@ -42,7 +42,7 @@ def interrupted(roots: ScopeRoots, config: HarnessConfig) -> Path:
     """A project whose setup stopped after its first step."""
     roots.project.mkdir(parents=True)
     HarnessConfigFile().write(config, roots.project / "harness.yaml")
-    steps = SetupPlan(PackSet(), Toolset()).steps(config)
+    steps = SetupPlan(PackSet(), AdapterLookup()).steps(config)
     state = SetupSequence(roots.project, ScriptedStepRunner()).begin(steps, "0.1.0")
     now = datetime.now(UTC)
     first = state.ordered_steps()[0].as_pending().as_running(now).as_done(now)

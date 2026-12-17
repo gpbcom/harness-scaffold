@@ -14,7 +14,6 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.core.credential.store import CredentialStore
 from hscaffold.extension.adapter.pm.linear.client.client import LinearGraphqlClient
-from hscaffold.extension.adapter.pm.linear.client.query import LinearQuery
 from hscaffold.model.core.credential.enums import CredentialName
 from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolError,
@@ -46,7 +45,7 @@ class TestLinearGraphqlClient:
         return LinearGraphqlClient(endpoint=url, store=store, retry_wait_s=0.0, timeout_s=5.0)
 
     def viewer(self, client: LinearGraphqlClient) -> Dict[str, JsonValue]:
-        return client.execute(OPERATION, "Viewer", LinearQuery.VIEWER, {})
+        return client.execute(OPERATION, "Viewer", LinearGraphqlClient.VIEWER, {})
 
     def test_execute_returns_the_data_object_of_a_viewer_call(self, stand_in: LinearStandIn) -> None:
         data = self.viewer(self.client_for(stand_in.url, LinearStandIn.TOKEN))
@@ -55,8 +54,12 @@ class TestLinearGraphqlClient:
         assert viewer["id"] == "viewer-1"
 
     def test_the_request_carries_the_operation_name_the_query_and_the_variables(self, stand_in: LinearStandIn) -> None:
-        self.client_for(stand_in.url, LinearStandIn.TOKEN).execute(OPERATION, "Team", LinearQuery.TEAM, {"key": "ENG"})
-        assert stand_in.requests == [{"operationName": "Team", "query": LinearQuery.TEAM, "variables": {"key": "ENG"}}]
+        self.client_for(stand_in.url, LinearStandIn.TOKEN).execute(
+            OPERATION, "Team", LinearGraphqlClient.TEAM, {"key": "ENG"}
+        )
+        assert stand_in.requests == [
+            {"operationName": "Team", "query": LinearGraphqlClient.TEAM, "variables": {"key": "ENG"}}
+        ]
 
     def test_an_api_key_is_sent_as_the_authorization_header_itself(self, stand_in: LinearStandIn) -> None:
         self.viewer(self.client_for(stand_in.url, LinearStandIn.TOKEN))
@@ -99,7 +102,7 @@ class TestLinearGraphqlClient:
         stand_in.fail_next(400, "RATELIMITED", 4)
         with pytest.raises(SEProjectToolRateLimitedError):
             self.viewer(self.client_for(stand_in.url, LinearStandIn.TOKEN))
-        assert len(stand_in.requests) == 1 + LinearGraphqlClient.RETRY_COUNT
+        assert len(stand_in.requests) == 1 + LinearGraphqlClient.RETRIES_MAX
 
     def test_a_closed_port_is_unreachable_and_names_the_operation(self) -> None:
         with socket.socket() as probe:
@@ -113,7 +116,7 @@ class TestLinearGraphqlClient:
     def test_another_graphql_error_is_refused_and_quotes_its_message(self, stand_in: LinearStandIn) -> None:
         client = self.client_for(stand_in.url, LinearStandIn.TOKEN)
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            client.execute(OPERATION, "Issue", LinearQuery.ISSUE, {"id": MISSING_ID})
+            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID})
         assert "Entity not found: Issue" in str(raised.value)
 
     @pytest.mark.parametrize(
@@ -141,7 +144,7 @@ class TestLinearGraphqlClient:
     def test_a_refused_error_names_the_adapter_and_the_operation(self, stand_in: LinearStandIn) -> None:
         client = self.client_for(stand_in.url, LinearStandIn.TOKEN)
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            client.execute(OPERATION, "Issue", LinearQuery.ISSUE, {"id": MISSING_ID})
+            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID})
         assert raised.value.adapter_id == "linear"
         assert raised.value.operation == OPERATION
 
@@ -154,7 +157,7 @@ class TestLinearGraphqlClient:
         stand_in.fail_next(429, None, 1)
         texts.append(repr(self.viewer(client)))
         with pytest.raises(SEProjectToolRefusedError) as refused:
-            client.execute(OPERATION, "Issue", LinearQuery.ISSUE, {"id": MISSING_ID})
+            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID})
         texts.append(str(refused.value))
         stand_in.fail_next(401, None)
         with pytest.raises(SEProjectToolUnauthorizedError) as unauthorized:
@@ -182,10 +185,10 @@ class TestLinearGraphqlClient:
         ],
     )
     def test_each_document_declares_its_pinned_operation_name(self, member: str, name: str) -> None:
-        assert name in getattr(LinearQuery, member)
+        assert name in getattr(LinearGraphqlClient, member)
 
     def test_the_issue_documents_select_the_parent_and_the_titles_the_reader_reads(self) -> None:
-        for document in (LinearQuery.ISSUE, LinearQuery.ISSUES):
+        for document in (LinearGraphqlClient.ISSUE, LinearGraphqlClient.ISSUES):
             assert "parent { id title }" in document
             assert "inverseRelations(first: " in document
             assert "nodes { type issue { id title } }" in document
@@ -217,8 +220,8 @@ class TestLinearGraphqlClient:
         return total
 
     def test_each_connection_of_the_issues_query_carries_a_first_and_the_cost_stays_under_the_limit(self) -> None:
-        tree = GraphqlSelection().parse(LinearQuery.ISSUES)
-        assert re.search(r"\bfirst: \d+, after", LinearQuery.ISSUES)
+        tree = GraphqlSelection().parse(LinearGraphqlClient.ISSUES)
+        assert re.search(r"\bfirst: \d+, after", LinearGraphqlClient.ISSUES)
         fields = tree["fields"]
         assert isinstance(fields, dict)
         issues = fields["issues"]

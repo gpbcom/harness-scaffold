@@ -8,8 +8,6 @@ import pytest
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.extension.adapter.git.host import GitHostAdapter
-from hscaffold.extension.adapter.lookup.lookup import HostResolver
-from hscaffold.extension.registry.entry_point import EntryPointScanner
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.module.lifecycle.doctor.check.check import DoctorCheck
@@ -19,7 +17,7 @@ from hscaffold.module.lifecycle.doctor.doctor import Doctor
 from tests.extension.registry.throw_away_package import ThrowAwayPackage
 from tests.module.lifecycle.doctor.helpers import VERSION
 from tests.module.lifecycle.echo import EchoAdapter
-from tests.module.lifecycle.fixed_toolset import FixedToolset
+from tests.module.lifecycle.fixed_lookup import FixedLookup
 from tests.module.lifecycle.tty import TtyProbe
 
 SECRET = "ghp_standin00000000000000000000000000000"
@@ -34,7 +32,7 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _diagnose(roots: ScopeRoots, site: Path, answer: Optional[str], drift_only: bool = False) -> List[DoctorCheck]:
-    registry = Registry(contracts=[GitHostAdapter.CONTRACT], scanner=EntryPointScanner(paths=[str(site)]))
+    registry = Registry(contracts=[GitHostAdapter.CONTRACT], paths=[str(site)])
     if answer is not None:
         source = (
             "from tests.module.lifecycle.doctor.git.stand_in_host import StandInHost\n"
@@ -44,21 +42,20 @@ def _diagnose(roots: ScopeRoots, site: Path, answer: Optional[str], drift_only: 
         ThrowAwayPackage(site, "stand-in-host").module(module, source).declare(
             RegistryKind.GIT_HOST.group, "github", f"{module}:Host"
         ).install()
-    toolset = FixedToolset({"claude-code": EchoAdapter((), None, ())}, roots.project / "templates")
+    lookup = FixedLookup({"claude-code": EchoAdapter((), None, ())}, roots.project / "templates", registry)
     doctor = Doctor(
         roots,
         VERSION,
         drift_only=drift_only,
-        toolset=toolset,
+        lookup=lookup,
         console=TerminalConsole(probe=TtyProbe(interactive=False)),
-        resolver=HostResolver(registry),
     )
     diagnostic = asyncio.run(doctor.diagnose())
     return [check for check in diagnostic.checks if check.section == CheckSection.GIT_HOST]
 
 
 def _sections(roots: ScopeRoots, site: Path) -> List[CheckSection]:
-    registry = Registry(contracts=[GitHostAdapter.CONTRACT], scanner=EntryPointScanner(paths=[str(site)]))
+    registry = Registry(contracts=[GitHostAdapter.CONTRACT], paths=[str(site)])
     source = (
         "from tests.module.lifecycle.doctor.git.stand_in_host import StandInHost\n"
         "Host = StandInHost.scenario('unreachable')\n"
@@ -66,13 +63,12 @@ def _sections(roots: ScopeRoots, site: Path) -> List[CheckSection]:
     ThrowAwayPackage(site, "stand-in-host").module("stand_in_down", source).declare(
         RegistryKind.GIT_HOST.group, "github", "stand_in_down:Host"
     ).install()
-    toolset = FixedToolset({"claude-code": EchoAdapter((), None, ())}, roots.project / "templates")
+    lookup = FixedLookup({"claude-code": EchoAdapter((), None, ())}, roots.project / "templates", registry)
     doctor = Doctor(
         roots,
         VERSION,
-        toolset=toolset,
+        lookup=lookup,
         console=TerminalConsole(probe=TtyProbe(interactive=False)),
-        resolver=HostResolver(registry),
     )
     return [check.section for check in asyncio.run(doctor.diagnose()).checks]
 

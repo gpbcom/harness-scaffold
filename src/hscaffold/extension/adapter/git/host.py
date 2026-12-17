@@ -1,11 +1,16 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from abc import ABC, abstractmethod
 from logging import Logger, getLogger
+from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
 
 # First-party imports
+from hscaffold.core.git.command.command import GitCommand
+from hscaffold.core.git.command.factory.factory import GitCommandFactory
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.git.access.access import GitAccess
@@ -15,7 +20,11 @@ from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.git.description.description import GitHostDescription
 from hscaffold.model.extension.adapter.git.enums import GitCaller, GitHostCapability, PullRequestState
-from hscaffold.model.extension.adapter.git.exception import SEGitHostReservedError
+from hscaffold.model.extension.adapter.git.exception import (
+    SEGitHostRefusedError,
+    SEGitHostReservedError,
+    SEGitHostUnreachableError,
+)
 from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
@@ -40,6 +49,9 @@ class GitHostAdapter(ABC):
         CAPABILITY_OPERATIONS (ClassVar[Dict[GitHostCapability, Tuple[str, ...]]]): The operations each capability
             stands for.
         CONTRACT (ClassVar[RegistryContract]): The contract the registry checks a Git host adapter against.
+        GIT_REMOTE (ClassVar[str]): The remote a branch is pushed to through Git.
+        GIT_EXECUTABLE (ClassVar[str]): The Git executable of a push through Git.
+        GIT_TIMEOUT_S (ClassVar[int]): The time one Git invocation of a push may take, in seconds.
         config (GitConfig): The Git configuration.
         caller (GitCaller): Who calls the adapter.
         logger (Logger): Logger of the adapter.
@@ -110,6 +122,9 @@ class GitHostAdapter(ABC):
         interface_versions=["1"],
         operations=list(OPERATIONS),
     )
+    GIT_REMOTE: ClassVar[str] = "origin"
+    GIT_EXECUTABLE: ClassVar[str] = "git"
+    GIT_TIMEOUT_S: ClassVar[int] = 120
 
     def __init__(
         self,
@@ -131,6 +146,81 @@ class GitHostAdapter(ABC):
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _run_git(self, folder: Path, arguments: List[str]) -> GitCommand:
+        """Run one Git invocation in a folder and return it, finished.
+
+        Args:
+            folder (Path): The repository folder.
+            arguments (List[str]): The arguments given to Git.
+
+        Returns:
+            GitCommand: The command, with its ``exit_code``, ``stdout`` and ``stderr`` read.
+
+        Raises:
+            SEGitHostUnreachableError: If Git cannot start or times out.
+        """
+        self.logger.debug("Running git %s in %s.", arguments[0], folder)
+        command = GitCommandFactory(self.GIT_EXECUTABLE, arguments, folder, self.GIT_TIMEOUT_S).create()
+        try:
+            asyncio.run(command.execute())
+        except SEGitError as error:
+            self.logger.error("Git %s did not finish for %s.", arguments[0], self.ID)
+            raise SEGitHostUnreachableError(
+                self.ID,
+                "push_branch",
+                "Git could not run or took too long.",
+                "Check that Git is installed and that the remote answers, then push again.",
+            ) from error
+        return command
+
+    def _check_git(self, command: GitCommand, branch: str) -> None:
+        """Raise the refusal when a Git invocation exited non-zero.
+
+        Args:
+            command (GitCommand): The finished command.
+            branch (str): The branch being pushed.
+
+        Raises:
+            SEGitHostRefusedError: If the exit code is not zero, with a cause that quotes Git's last non-empty error
+                line.
+        """
+        if command.exit_code == 0:
+            return
+        lines = [line.strip() for line in command.stderr.decode("utf-8", errors="replace").splitlines() if line.strip()]
+        last = lines[-1] if lines else "no message"
+        self.logger.error("Git %s exited with %s for branch %s.", command.sub_command, command.exit_code, branch)
+        raise SEGitHostRefusedError(
+            self.ID,
+            "push_branch",
+            f"Git refused to push {branch}: {last}.",
+            "Fix what Git reports, then push again.",
+        )
+
+    def _push_with_git(self, folder: Path, branch: str) -> GitBranch:
+        """Push one branch of a folder to the remote with its upstream through Git, and read its commit.
+
+        Args:
+            folder (Path): The repository folder.
+            branch (str): The local branch to push.
+
+        Returns:
+            GitBranch: The branch with the commit it points to.
+
+        Raises:
+            SEGitHostRefusedError: If the push or the read of the commit exits non-zero.
+            SEGitHostUnreachableError: If Git cannot start or times out.
+
+        Notes:
+            - **It never judges whether a branch is long-lived**: ``push_branch`` refuses that before it.
+        """
+        pushed = self._run_git(folder, ["push", "--set-upstream", self.GIT_REMOTE, branch])
+        self._check_git(pushed, branch)
+        read = self._run_git(folder, ["rev-parse", branch])
+        self._check_git(read, branch)
+        commit = read.stdout.decode("utf-8", errors="replace").strip()
+        self.logger.info("Pushed %s at %s to %s.", branch, commit, self.GIT_REMOTE)
+        return GitBranch(name=branch, commit=commit)
 
     @abstractmethod
     def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:

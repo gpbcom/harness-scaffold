@@ -48,7 +48,7 @@ class TestJiraClient:
     def test_the_authorization_is_basic_from_the_email_and_the_token(self, api: RecordedJiraApi) -> None:
         client = self._client(api)
         raw = f"{RecordedJiraApi.EMAIL}:{RecordedJiraApi.TOKEN}".encode()
-        assert client.authorization == "Basic " + base64.b64encode(raw).decode("ascii")
+        assert client.basic == "Basic " + base64.b64encode(raw).decode("ascii")
         assert client.adapter_id == "jira"
 
     def test_a_204_answer_returns_none(self, api: RecordedJiraApi) -> None:
@@ -100,10 +100,10 @@ class TestJiraClient:
     def test_a_rate_limit_that_lasts_is_raised_after_the_retries(
         self, start_api: Callable[..., RecordedJiraApi]
     ) -> None:
-        api = start_api(rate_limited=JiraClient.RETRY_MAX + 1)
+        api = start_api(rate_limited=JiraClient.RETRIES_MAX + 1)
         with pytest.raises(SEProjectToolRateLimitedError):
             self._client(api).request("whoami", "GET", "/myself")
-        assert len(api.requests) == JiraClient.RETRY_MAX + 1
+        assert len(api.requests) == JiraClient.RETRIES_MAX + 1
 
     def test_a_closed_port_is_unreachable_and_names_the_host(self) -> None:
         site = self._closed_site()
@@ -162,7 +162,7 @@ class TestJiraClient:
     def test_a_rate_limit_error_is_logged_before_it_is_raised(
         self, start_api: Callable[..., RecordedJiraApi], caplog: pytest.LogCaptureFixture
     ) -> None:
-        api = start_api(rate_limited=JiraClient.RETRY_MAX + 1)
+        api = start_api(rate_limited=JiraClient.RETRIES_MAX + 1)
         with caplog.at_level(logging.DEBUG), pytest.raises(SEProjectToolRateLimitedError):
             self._client(api).request("whoami", "GET", "/myself")
         assert [record for record in caplog.records if record.levelno == logging.ERROR]
@@ -170,7 +170,7 @@ class TestJiraClient:
     def test_neither_the_email_nor_the_token_is_in_an_error_or_a_log(
         self, api: RecordedJiraApi, caplog: pytest.LogCaptureFixture
     ) -> None:
-        secrets = [RecordedJiraApi.EMAIL, RecordedJiraApi.TOKEN, self._client(api).authorization]
+        secrets = [RecordedJiraApi.EMAIL, RecordedJiraApi.TOKEN, self._client(api).basic]
         raw = f"{RecordedJiraApi.EMAIL}:{RecordedJiraApi.TOKEN}"
         secrets.append(base64.b64encode(raw.encode("utf-8")).decode("ascii"))
         texts = []

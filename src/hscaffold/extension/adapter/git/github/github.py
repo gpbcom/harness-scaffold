@@ -14,7 +14,6 @@ from hscaffold.core.credential.store import CredentialStore
 from hscaffold.extension.adapter.git.github.client.client import GitHubClient
 from hscaffold.extension.adapter.git.github.reader.reader import GitHubAnswer
 from hscaffold.extension.adapter.git.host import GitHostAdapter
-from hscaffold.extension.adapter.git.push import BranchPush
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.git.access.access import GitAccess
@@ -54,7 +53,7 @@ class GitHubAdapter(GitHostAdapter):
         MERGE_MUTATION (ClassVar[str]): The GraphQL document that turns native auto-merge on.
         client (GitHubClient): The REST and GraphQL client.
         answer (GitHubAnswer): The reader of GitHub's bodies.
-        pusher (BranchPush): The push of a branch through Git.
+        folder (Path): The repository folder the pushes run in.
         logger (Logger): Logger of the adapter.
 
     Notes:
@@ -110,7 +109,7 @@ class GitHubAdapter(GitHostAdapter):
         self.logger = logger if logger else getLogger(__name__)
         self.client = GitHubClient(config, store)
         self.answer = GitHubAnswer()
-        self.pusher = BranchPush(self.ID, folder)
+        self.folder = folder if folder is not None else Path.cwd()
 
     ############################
     # Internal Helpers Methods #
@@ -230,7 +229,7 @@ class GitHubAdapter(GitHostAdapter):
         """
         repository = self._repository(operation)
         self.ensure_label(self.PERSON_LABEL, self.PERSON_LABEL_COLOUR)
-        self.client.call(
+        self.client.request(
             operation, "POST", f"{repository}/issues/{number}/labels", body={"labels": [self.PERSON_LABEL]}
         )
         reason = (
@@ -238,7 +237,7 @@ class GitHubAdapter(GitHostAdapter):
             "The token of the engine has no workflow scope, so it cannot merge them. "
             "A person reviews and merges it."
         )
-        self.client.call(operation, "POST", f"{repository}/issues/{number}/comments", body={"body": reason})
+        self.client.request(operation, "POST", f"{repository}/issues/{number}/comments", body={"body": reason})
         self.logger.info("Left the pull request %d to a person.", number)
         return self.degrade(
             operation,
@@ -272,7 +271,7 @@ class GitHubAdapter(GitHostAdapter):
             Union[GitBranch, Degradation]: The pushed branch.
         """
         self.logger.debug("Pushing the branch %s.", branch)
-        return self.pusher.push(branch)
+        return self._push_with_git(self.folder, branch)
 
     def _delete_branch(self, name: str) -> Optional[Degradation]:
         """Delete one branch on GitHub.
@@ -286,7 +285,7 @@ class GitHubAdapter(GitHostAdapter):
         operation = "delete_branch"
         path = f"{self._repository(operation)}/git/refs/heads/{quote(name, safe='/')}"
         try:
-            self.client.call(operation, "DELETE", path)
+            self.client.request(operation, "DELETE", path)
         except SEGitHostRefusedError:
             return self.degrade(operation, f"GitHub refused to delete the branch {name}.", "The branch is kept.")
         self.logger.info("Deleted the branch %s.", name)
@@ -302,7 +301,7 @@ class GitHubAdapter(GitHostAdapter):
             Union[PullRequest, Degradation]: The pull request after the merge.
         """
         operation = "merge_pull_request"
-        self.client.call(operation, "PUT", f"{self._repository(operation)}/pulls/{number}/merge")
+        self.client.request(operation, "PUT", f"{self._repository(operation)}/pulls/{number}/merge")
         self.logger.info("Merged the pull request %d.", number)
         return self.get_pull_request(number)
 
@@ -318,10 +317,10 @@ class GitHubAdapter(GitHostAdapter):
         """
         operation = "set_branch_protection"
         path = f"{self._repository(operation)}/branches/{quote(branch, safe='/')}/protection"
-        self.client.call(operation, "PUT", path, body=self.answer.protection_body(rules))
+        self.client.request(operation, "PUT", path, body=self.answer.protection_body(rules))
         if rules.signed_commits:
             self.logger.debug("Requiring signed commits on %s.", branch)
-            self.client.call(operation, "POST", f"{path}/required_signatures")
+            self.client.request(operation, "POST", f"{path}/required_signatures")
         self.logger.info("Set the protection of the branch %s.", branch)
         return None
 
@@ -339,9 +338,9 @@ class GitHubAdapter(GitHostAdapter):
         operation = "start_workflow"
         path = f"{self._repository(operation)}/actions/workflows/{quote(name, safe='')}"
         body: JsonValue = {"ref": ref, "inputs": dict(inputs)}
-        self.client.call(operation, "POST", f"{path}/dispatches", body=body)
+        self.client.request(operation, "POST", f"{path}/dispatches", body=body)
         query = {"branch": ref, "event": "workflow_dispatch", "per_page": "1"}
-        runs = self._object(operation, self.client.call(operation, "GET", f"{path}/runs", query=query))
+        runs = self._object(operation, self.client.request(operation, "GET", f"{path}/runs", query=query))
         listed = runs.get("workflow_runs")
         if not isinstance(listed, list) or not listed:
             return self.degrade(
@@ -364,7 +363,7 @@ class GitHubAdapter(GitHostAdapter):
         """
         operation = "create_release"
         body: JsonValue = {"tag_name": tag, "name": tag, "body": notes}
-        self.client.call(operation, "POST", f"{self._repository(operation)}/releases", body=body)
+        self.client.request(operation, "POST", f"{self._repository(operation)}/releases", body=body)
         self.logger.info("Created the release %s.", tag)
         return None
 
@@ -412,7 +411,7 @@ class GitHubAdapter(GitHostAdapter):
             Optional[Union[GitAccount, Degradation]]: The account, or ``None`` when GitHub has none.
         """
         try:
-            body = self.client.call("find_account", "GET", f"/users/{quote(handle, safe='')}")
+            body = self.client.request("find_account", "GET", f"/users/{quote(handle, safe='')}")
         except SEGitHostNotFoundError:
             self.logger.debug("GitHub has no account %s.", handle)
             return None
@@ -445,7 +444,7 @@ class GitHubAdapter(GitHostAdapter):
         repository = self._repository(operation)
         owner = repository.split("/")[2]
         query = {"state": "open", "head": f"{owner}:{branch}"}
-        found = self.client.call(operation, "GET", f"{repository}/pulls", query=query)
+        found = self.client.request(operation, "GET", f"{repository}/pulls", query=query)
         if not isinstance(found, list) or not found:
             self.logger.debug("No open pull request for %s.", branch)
             return None
@@ -477,7 +476,7 @@ class GitHubAdapter(GitHostAdapter):
                 return existing
             return self._apply_automerge(existing, label)
         sent: JsonValue = {"head": branch, "base": base, "title": title, "body": body, "draft": draft}
-        created = self.client.call(operation, "POST", f"{self._repository(operation)}/pulls", body=sent)
+        created = self.client.request(operation, "POST", f"{self._repository(operation)}/pulls", body=sent)
         pull = self.answer.pull_request(created).model_copy(update={"base": base})
         self.logger.info("Opened the pull request %d for %s.", pull.number, branch)
         if draft:
@@ -494,7 +493,7 @@ class GitHubAdapter(GitHostAdapter):
             Union[PullRequest, Degradation]: The pull request.
         """
         operation = "get_pull_request"
-        data = self.client.call(operation, "GET", f"{self._repository(operation)}/pulls/{number}")
+        data = self.client.request(operation, "GET", f"{self._repository(operation)}/pulls/{number}")
         checks = self.check_status(self._head_sha(operation, data))
         approvals = self.approvals(number)
         self.logger.debug("Read the pull request %d.", number)
@@ -533,9 +532,9 @@ class GitHubAdapter(GitHostAdapter):
         operation = "ensure_label"
         repository = self._repository(operation)
         try:
-            self.client.call(operation, "GET", f"{repository}/labels/{quote(name, safe='')}")
+            self.client.request(operation, "GET", f"{repository}/labels/{quote(name, safe='')}")
         except SEGitHostNotFoundError:
-            self.client.call(operation, "POST", f"{repository}/labels", body={"name": name, "color": colour})
+            self.client.request(operation, "POST", f"{repository}/labels", body={"name": name, "color": colour})
             self.logger.info("Created the label %s.", name)
             return None
         self.logger.debug("The label %s exists.", name)
@@ -565,7 +564,7 @@ class GitHubAdapter(GitHostAdapter):
                 _, scopes = self.client.user(operation)
                 if "workflow" not in scopes:
                     return self._hand_to_person(operation, number)
-        self.client.call(operation, "POST", f"{repository}/issues/{number}/labels", body={"labels": [label]})
+        self.client.request(operation, "POST", f"{repository}/issues/{number}/labels", body={"labels": [label]})
         self.logger.info("Labelled the pull request %d with %s.", number, label)
         return None
 
@@ -580,7 +579,7 @@ class GitHubAdapter(GitHostAdapter):
         """
         operation = "enable_automerge"
         repository = self._repository(operation)
-        settings = self._object(operation, self.client.call(operation, "GET", repository))
+        settings = self._object(operation, self.client.request(operation, "GET", repository))
         if not self._flag(settings, "allow_auto_merge"):
             outcome = self.label_pull_request(number, self.automerge_label())
             instead = (
@@ -589,7 +588,7 @@ class GitHubAdapter(GitHostAdapter):
                 else "The label is on, and the project's own workflow merges once the checks pass."
             )
             return self.degrade(operation, "The repository has no native auto-merge.", instead)
-        pull = self._object(operation, self.client.call(operation, "GET", f"{repository}/pulls/{number}"))
+        pull = self._object(operation, self.client.request(operation, "GET", f"{repository}/pulls/{number}"))
         if self._flag(settings, "allow_merge_commit"):
             method = "MERGE"
         elif self._flag(settings, "allow_squash_merge"):
@@ -623,11 +622,11 @@ class GitHubAdapter(GitHostAdapter):
         target = ref
         self.logger.debug("Reading the checks of %s.", ref)
         if ref.isdigit():
-            pull = self.client.call(operation, "GET", f"{repository}/pulls/{ref}")
+            pull = self.client.request(operation, "GET", f"{repository}/pulls/{ref}")
             target = self._head_sha(operation, pull)
         path = f"{repository}/commits/{quote(target, safe='/')}"
-        runs = self.client.call(operation, "GET", f"{path}/check-runs")
-        statuses = self.client.call(operation, "GET", f"{path}/status")
+        runs = self.client.request(operation, "GET", f"{path}/check-runs")
+        statuses = self.client.request(operation, "GET", f"{path}/status")
         return self.answer.check_runs(runs, statuses)
 
     def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
@@ -642,7 +641,7 @@ class GitHubAdapter(GitHostAdapter):
         operation = "read_branch_protection"
         path = f"{self._repository(operation)}/branches/{quote(branch, safe='/')}/protection"
         try:
-            data = self.client.call(operation, "GET", path)
+            data = self.client.request(operation, "GET", path)
         except SEGitHostNotFoundError:
             self.logger.info("The branch %s is not protected.", branch)
             return BranchProtection(branch=branch, notes=["The branch is not protected."])
@@ -696,7 +695,7 @@ class GitHubAdapter(GitHostAdapter):
         path = f"{self._repository(operation)}/milestones"
         for item in self.client.pages(operation, path, {"state": "open"}):
             if isinstance(item, dict) and item.get("title") == name and isinstance(item.get("number"), int):
-                self.client.call(operation, "PATCH", f"{path}/{item['number']}", body={"state": "closed"})
+                self.client.request(operation, "PATCH", f"{path}/{item['number']}", body={"state": "closed"})
                 self.logger.info("Closed the milestone %s.", name)
                 return None
         raise self._unsupported(
@@ -719,7 +718,7 @@ class GitHubAdapter(GitHostAdapter):
         """
         operation = "create_issue"
         sent: JsonValue = {"title": title, "body": body, "labels": list(labels)}
-        created = self.client.call(operation, "POST", f"{self._repository(operation)}/issues", body=sent)
+        created = self.client.request(operation, "POST", f"{self._repository(operation)}/issues", body=sent)
         self.logger.info("Created the issue %r.", title)
         return self.answer.issue(created)
 
@@ -760,6 +759,6 @@ class GitHubAdapter(GitHostAdapter):
             Union[WorkflowRun, Degradation]: The run.
         """
         operation = "follow_run"
-        data = self.client.call(operation, "GET", f"{self._repository(operation)}/actions/runs/{run.id}")
+        data = self.client.request(operation, "GET", f"{self._repository(operation)}/actions/runs/{run.id}")
         self.logger.debug("Read the run %s of %s.", run.id, run.workflow)
         return self.answer.workflow_run(data, run.workflow)

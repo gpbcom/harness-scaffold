@@ -13,7 +13,7 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.core.terminal.progress.progress import ProgressTracker
 from hscaffold.core.terminal.version.version import PackageVersion
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.setup.check.verification.exception import SESetupVerificationProblems
@@ -41,7 +41,7 @@ class SetupInterruption:
         engine_version (str): The version of the engine that generates the files.
         config_given (bool): Whether ``--config`` was given, which means no question is asked.
         packs (PackSet): The language packs.
-        toolset (Toolset): The adapters.
+        lookup (AdapterLookup): The adapters.
         console (TerminalConsole): The writer of the screens.
         clock (Callable[[], float]): Gives the time in seconds.
         state_file (SetupStateFile): The file that holds the setup state.
@@ -64,7 +64,7 @@ class SetupInterruption:
         engine_version: Optional[str] = None,
         config_given: bool = False,
         packs: Optional[PackSet] = None,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         console: Optional[TerminalConsole] = None,
         clock: Optional[Callable[[], float]] = None,
         logger: Optional[Logger] = None,
@@ -76,7 +76,7 @@ class SetupInterruption:
             engine_version (Optional[str]): The engine version, the installed one when ``None``.
             config_given (bool): Whether ``--config`` was given.
             packs (Optional[PackSet]): The language packs, ``PackSet()`` when ``None``.
-            toolset (Optional[Toolset]): The adapters, ``Toolset()`` when ``None``.
+            lookup (Optional[AdapterLookup]): The adapters, ``AdapterLookup()`` when ``None``.
             console (Optional[TerminalConsole]): The writer, ``TerminalConsole()`` when ``None``.
             clock (Optional[Callable[[], float]]): The time source, ``time.monotonic`` when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
@@ -85,7 +85,7 @@ class SetupInterruption:
         self.engine_version = engine_version if engine_version else PackageVersion().read()
         self.config_given = config_given
         self.packs = packs if packs else PackSet()
-        self.toolset = toolset if toolset else Toolset()
+        self.lookup = lookup if lookup else AdapterLookup()
         self.console = console if console else TerminalConsole()
         self.clock = clock if clock else time.monotonic
         self.state_file = SetupStateFile()
@@ -126,16 +126,16 @@ class SetupInterruption:
                 f"Cannot resume: {path} is missing or no longer valid.",
                 self.CONFIG_ACTION,
             ) from error
-        steps = SetupPlan(self.packs, self.toolset).steps(config)
+        steps = SetupPlan(self.packs, self.lookup).steps(config)
         self.console.header(self.COMMAND, f"Generating {config.project.name}")
         tracker = ProgressTracker(self.console, len(steps), self.clock)
-        performer = StepPerformer(config, self.roots, self.engine_version, tracker, self.packs, self.toolset)
+        performer = StepPerformer(config, self.roots, self.engine_version, tracker, self.packs, self.lookup)
         started = self.clock()
         generation = SetupGeneration(
             self.roots,
             engine_version=self.engine_version,
             packs=self.packs,
-            toolset=self.toolset,
+            lookup=self.lookup,
             console=self.console,
             clock=self.clock,
         )

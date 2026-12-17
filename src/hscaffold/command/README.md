@@ -307,9 +307,9 @@ flowchart LR
    `--non-interactive` or the rules module switched off. The group holds no logic: the verdicts of
    [BR-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)
    live in `RuleCheck`, and the gap check of UC-F7-05 is not a sub-command yet.
-12. **The toolset.** `UpgradeCommand` and `DoctorCommand` take a `Toolset` in their constructor, so that a test can pass
+12. **The lookup.** `UpgradeCommand` and `DoctorCommand` take an `AdapterLookup` in their constructor, so that a test can pass
    its own, and the module builds the default one when none is given. `HscaffoldCommand` takes the version reader, a
-   probe and a logger, and `UninstallCommand` takes no toolset.
+   probe and a logger, and `UninstallCommand` takes no lookup.
 14. **The credentials group.** [`CredentialsCommand`](credential/credential.py) holds no logic. Its `register` method
    builds a Typer group named `credentials`, with three sub-commands, and adds it to the application that
    `HscaffoldCommand.application()` builds. Each sub-command calls one method of `CredentialStore`, in

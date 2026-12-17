@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 # First-party imports
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.setup.summary.file.group.group import SummaryFileGroup
 from hscaffold.model.module.setup.summary.summary import SetupSummary
@@ -19,7 +19,7 @@ class SetupPreview:
 
     Attributes:
         packs (PackSet): The language packs of a configuration.
-        toolset (Toolset): The AI tool adapters of a configuration.
+        lookup (AdapterLookup): The AI tool adapters of a configuration.
         builder (SummaryBuilder): The builder of the summary and its groups.
         logger (Logger): Logger instance.
     """
@@ -27,7 +27,7 @@ class SetupPreview:
     def __init__(
         self,
         packs: Optional[PackSet] = None,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         builder: Optional[SummaryBuilder] = None,
         logger: Optional[Logger] = None,
     ) -> None:
@@ -35,12 +35,12 @@ class SetupPreview:
 
         Args:
             packs (Optional[PackSet]): The pack set. ``None`` means a default one.
-            toolset (Optional[Toolset]): The toolset. ``None`` means a default one.
+            lookup (Optional[AdapterLookup]): The lookup. ``None`` means a default one.
             builder (Optional[SummaryBuilder]): The summary builder. ``None`` means a default one.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when it is ``None``.
         """
         self.packs = packs if packs else PackSet()
-        self.toolset = toolset if toolset else Toolset()
+        self.lookup = lookup if lookup else AdapterLookup()
         self.builder = builder if builder else SummaryBuilder()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -73,7 +73,7 @@ class SetupPreview:
             groups.append(self.builder.pack_group(pack, config, self.packs.folders(config, pack)))
         for tool in config.ai_tools:
             adapters = [
-                adapter for adapter in self.toolset.adapters(config, tool.scope, None) if tool.id.value == adapter.ID
+                adapter for adapter in self.lookup.ai_tools(config, tool.scope, None) if tool.id.value == adapter.ID
             ]
             if not adapters:
                 self.logger.warning("No adapter for the AI tool %s.", tool.id.value)

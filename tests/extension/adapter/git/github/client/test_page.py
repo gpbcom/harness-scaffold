@@ -48,4 +48,4 @@ class TestGitHubClientPages:
 
     def test_an_empty_body_is_none(self, connect: Connect) -> None:
         client, _ = connect([{"method": "DELETE", "path": PATH, "status": 204}])
-        assert client.call("delete", "DELETE", "/repos/octo/demo/pulls") is None
+        assert client.request("delete", "DELETE", "/repos/octo/demo/pulls") is None

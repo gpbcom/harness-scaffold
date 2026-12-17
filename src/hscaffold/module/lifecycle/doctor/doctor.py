@@ -14,8 +14,7 @@ from hscaffold.engine.managed.drift.drift import DriftCheck
 from hscaffold.engine.managed.exception import SEManifestFileError
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.override.override import OverrideFolder
-from hscaffold.extension.adapter.lookup.lookup import HostResolver
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.registry.exception.registry_errors import SERegistryError
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -41,8 +40,7 @@ class Doctor(LifecycleFlow):
         engine_version (str): The version of the running engine.
         scope (Optional[AiToolScope]): The only scope to examine, or ``None`` for both.
         drift_only (bool): Whether only the manifests and the drift are checked.
-        toolset (Toolset): The adapters of the configuration.
-        resolver (HostResolver): Finds the Git host adapter of the configuration.
+        lookup (AdapterLookup): The adapters of the configuration.
         git_host (bool): Whether the Git host section is checked.
         console (TerminalConsole): The console the report is printed through.
         logger (Logger): Logger instance.
@@ -63,9 +61,8 @@ class Doctor(LifecycleFlow):
         engine_version: str,
         scope: Optional[AiToolScope] = None,
         drift_only: bool = False,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         console: Optional[TerminalConsole] = None,
-        resolver: Optional[HostResolver] = None,
         git_host: bool = True,
         logger: Optional[Logger] = None,
     ) -> None:
@@ -76,9 +73,8 @@ class Doctor(LifecycleFlow):
             engine_version (str): The version of the running engine.
             scope (Optional[AiToolScope]): The only scope to examine, or ``None`` for both.
             drift_only (bool): Whether to check only the manifests and the drift.
-            toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
+            lookup (Optional[AdapterLookup]): The adapters, a new lookup when ``None``.
             console (Optional[TerminalConsole]): The console to print through, a new one when ``None``.
-            resolver (Optional[HostResolver]): Finds the Git host adapter, a new resolver when ``None``.
             git_host (bool): Whether to check the Git host credential, ``False`` for the setup verification.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
@@ -86,8 +82,7 @@ class Doctor(LifecycleFlow):
         self.logger = logger if logger else getLogger(__name__)
         self.engine_version = engine_version
         self.drift_only = drift_only
-        self.toolset = toolset if toolset else Toolset()
-        self.resolver = resolver if resolver else HostResolver()
+        self.lookup = lookup if lookup else AdapterLookup()
         self.git_host = git_host
 
     ############################
@@ -197,7 +192,7 @@ class Doctor(LifecycleFlow):
         section = CheckSection.GIT_HOST
         host = config.git.host.value
         try:
-            adapter = self.resolver.adapter(config)
+            adapter = self.lookup.git_host(config)
         except SERegistryError as error:
             self.logger.warning("The Git host %s cannot be loaded: %s.", host, type(error).__name__)
             return [
@@ -293,7 +288,7 @@ class Doctor(LifecycleFlow):
         """
         section = self.SECTIONS[scope]
         try:
-            adapters = self.toolset.adapters(config, scope, self.scope)
+            adapters = self.lookup.ai_tools(config, scope, self.scope)
         except SERegistryError as error:
             self.logger.warning("The adapters of the %s scope cannot be loaded: %s.", scope.value, type(error).__name__)
             subjects = ", ".join(entry.id.value for entry in config.ai_tools if entry.scope == scope)

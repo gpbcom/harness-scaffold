@@ -85,7 +85,7 @@ The steps, in the order they run:
    the URL key of the organisation. The states are checked against `project-management.columns` by ``check_columns``.
 3. **Send GraphQL.** [`LinearGraphqlClient`](client/client.py) reads the token from the store at its first call, and
    sends each document to ``https://api.linear.app/graphql`` with the standard library. A rate limit (HTTP 429, or the
-   ``RATELIMITED`` code) waits ``RETRY_WAIT_S`` and retries, at most ``RETRY_COUNT`` times, then raises
+   ``RATELIMITED`` code) waits ``RETRY_WAIT_S`` and retries, at most ``RETRIES_MAX`` times, then raises
    ``SEProjectToolRateLimitedError``.
 4. **Read the items.** [`LinearIssueReader`](reader/reader.py) turns each Linear issue into a ``BoardItem``, with its
    state mapped back to a column, its labels and its assignee.
@@ -153,10 +153,9 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/a
 linear/
 ├── __init__.py      # The package of the Linear adapter
 ├── linear.py        # LinearAdapter: the adapter, entry point linear
-├── client/          # The GraphQL client and its queries
+├── client/          # The GraphQL client and its documents
 │   ├── __init__.py  # The package of the GraphQL client
-│   ├── client.py    # LinearGraphqlClient: sends the documents, retries rate limits
-│   └── query.py     # LinearQuery: the GraphQL documents
+│   └── client.py    # LinearGraphqlClient: the GraphQL documents, sent and retried on a rate limit
 └── reader/          # The issues read as board items
     ├── __init__.py  # The package of the issue reader
     └── reader.py    # LinearIssueReader: a Linear issue as a BoardItem

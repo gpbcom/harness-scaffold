@@ -18,7 +18,7 @@ from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
 from hscaffold.module.rule.render.render import RuleRender
 from tests.module.lifecycle.echo import EchoAdapter
-from tests.module.lifecycle.fixed_toolset import FixedToolset
+from tests.module.lifecycle.fixed_lookup import FixedLookup
 
 
 class TestScopeRender:
@@ -43,8 +43,8 @@ class TestScopeRender:
         (templates / "plain.tpl").write_text("Plain\n", encoding="utf-8")
         root = tmp_path / "scope"
         root.mkdir(exist_ok=True)
-        toolset = FixedToolset({"claude-code": EchoAdapter(specs=specs)}, templates)
-        return ScopeRender(root, AiToolScope.PROJECT, toolset, rules if rules else RuleRender(layouts=[]))
+        lookup = FixedLookup({"claude-code": EchoAdapter(specs=specs)}, templates)
+        return ScopeRender(root, AiToolScope.PROJECT, lookup, rules if rules else RuleRender(layouts=[]))
 
     def test_each_file_is_rendered_with_its_managed_file_fields(self, tmp_path: Path) -> None:
         render = self._render(tmp_path, [self._spec("CLAUDE.md", "greeting.tpl")])

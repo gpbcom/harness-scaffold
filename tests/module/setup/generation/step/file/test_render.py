@@ -8,7 +8,7 @@ import pytest
 from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.engine.managed.exception import SETemplateNotFound, SETemplateVariableMissing
 from hscaffold.engine.managed.override.override import OverrideFolder
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.pack.python.python import PythonPack
 from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -92,9 +92,9 @@ class TestStepRender:
 
     def test_the_harness_of_claude_code_gives_the_paths_of_the_adapter(self, tmp_path: Path) -> None:
         config = self._config()
-        toolset = Toolset()
-        adapter = toolset.adapters(config, AiToolScope.PROJECT, None)[0]
-        files = StepRender(toolset).harness(config, adapter, AiToolScope.PROJECT, self._root(tmp_path))
+        lookup = AdapterLookup()
+        adapter = lookup.ai_tools(config, AiToolScope.PROJECT, None)[0]
+        files = StepRender(lookup).harness(config, adapter, AiToolScope.PROJECT, self._root(tmp_path))
         expected = sorted(spec.path for spec in adapter.files(config, AiToolScope.PROJECT))
         assert [managed.path for managed, _ in files] == expected
         assert "CLAUDE.md" in expected
@@ -103,9 +103,9 @@ class TestStepRender:
     def test_two_renders_give_the_same_bytes(self, tmp_path: Path) -> None:
         config = self._config()
         root = self._root(tmp_path)
-        toolset = Toolset()
-        adapter = toolset.adapters(config, AiToolScope.PROJECT, None)[0]
-        render = StepRender(toolset)
+        lookup = AdapterLookup()
+        adapter = lookup.ai_tools(config, AiToolScope.PROJECT, None)[0]
+        render = StepRender(lookup)
         first = render.harness(config, adapter, AiToolScope.PROJECT, root)
         assert first == render.harness(config, adapter, AiToolScope.PROJECT, root)
         assert render.skeleton(config, PythonPack(), ["."], root) == render.skeleton(config, PythonPack(), ["."], root)
@@ -113,10 +113,10 @@ class TestStepRender:
     def test_nothing_is_written_under_the_scope_root(self, tmp_path: Path) -> None:
         config = self._config()
         root = self._root(tmp_path)
-        toolset = Toolset()
-        adapter = toolset.adapters(config, AiToolScope.PROJECT, None)[0]
+        lookup = AdapterLookup()
+        adapter = lookup.ai_tools(config, AiToolScope.PROJECT, None)[0]
         before = self._tree(tmp_path)
-        StepRender(toolset).skeleton(config, PythonPack(), ["."], root)
-        StepRender(toolset).harness(config, adapter, AiToolScope.PROJECT, root)
+        StepRender(lookup).skeleton(config, PythonPack(), ["."], root)
+        StepRender(lookup).harness(config, adapter, AiToolScope.PROJECT, root)
         assert self._tree(tmp_path) == before
         assert list(root.iterdir()) == []

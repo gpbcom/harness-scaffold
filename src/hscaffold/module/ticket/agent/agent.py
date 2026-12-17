@@ -13,7 +13,7 @@ from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatus
@@ -27,7 +27,7 @@ class TicketAgent:
         TIMEOUT_S (ClassVar[int]): The time one agent run may take, in seconds.
         root (Path): The project root the agent works in.
         adapter (Optional[AiToolAdapter]): The adapter to use, or ``None`` to load the first configured tool.
-        toolset (Toolset): The loader of the adapters.
+        lookup (AdapterLookup): The loader of the adapters.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -40,7 +40,7 @@ class TicketAgent:
         self,
         root: Path,
         adapter: Optional[AiToolAdapter] = None,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the agent call.
@@ -48,12 +48,12 @@ class TicketAgent:
         Args:
             root (Path): The project root the agent works in.
             adapter (Optional[AiToolAdapter]): The adapter to use, the first configured tool when ``None``.
-            toolset (Optional[Toolset]): The loader of the adapters, a new one when ``None``.
+            lookup (Optional[AdapterLookup]): The loader of the adapters, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
         self.adapter = adapter
-        self.toolset = toolset if toolset else Toolset()
+        self.lookup = lookup if lookup else AdapterLookup()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -75,7 +75,7 @@ class TicketAgent:
         if self.adapter is not None:
             self.logger.debug("Using the adapter given.")
             return self.adapter
-        adapters = self.toolset.adapters(config, AiToolScope.PROJECT, AiToolScope.PROJECT)
+        adapters = self.lookup.ai_tools(config, AiToolScope.PROJECT, AiToolScope.PROJECT)
         if not adapters:
             self.logger.error("The configuration lists no AI tool.")
             raise SETicketToolMissing(

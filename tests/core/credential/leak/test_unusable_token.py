@@ -31,7 +31,7 @@ class TestUnusableToken:
         [
             (
                 CredentialName.BITBUCKET,
-                lambda store, site: BitbucketApi("team/shop", site, store).scopes("check"),
+                lambda store, site: BitbucketApi("team/shop", site, store).user("check"),
                 SEGitHostUnauthorizedError,
             ),
             (

@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
+from hscaffold.extension.pack.catalog import PackRuleCatalog
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.pack.typescript.code.scanner import TypeScriptCodeItemScanner
-from hscaffold.extension.pack.typescript.rule.catalog import TypeScriptRuleCatalog
 from hscaffold.extension.pack.typescript.settings.eslint import EslintSettingReader
 from hscaffold.extension.pack.typescript.settings.prettier import PrettierSettingReader
 from hscaffold.extension.pack.typescript.settings.reader import SettingReader
@@ -40,7 +40,7 @@ class TypeScriptPack(LanguagePack):
         CONFIG_PATTERNS (ClassVar[Tuple[str, ...]]): The name patterns of the tools' configuration files.
         INSTRUCTIONS (ClassVar[Dict[str, Tuple[str, ...]]]): The instructions given to each kind of agent.
         logger (Logger): Logger instance.
-        catalog(TypeScriptRuleCatalog): The rules the pack enforces, read from its catalogue.
+        catalog(PackRuleCatalog): The rules the pack enforces, read from its catalogue.
         toolchain (TypeScriptToolchain): The commands, checks, hooks and CI steps.
         skeleton_builder (TypeScriptSkeleton): The skeleton files.
         readers (List[SettingReader]): The readers of the configuration files.
@@ -98,7 +98,7 @@ class TypeScriptPack(LanguagePack):
         """
         super().__init__()
         self.logger = logger if logger else getLogger(__name__)
-        self.catalog = TypeScriptRuleCatalog()
+        self.catalog = PackRuleCatalog(Path(__file__).resolve().parent)
         self.toolchain = TypeScriptToolchain()
         self.skeleton_builder = TypeScriptSkeleton()
         self.readers: List[SettingReader] = [

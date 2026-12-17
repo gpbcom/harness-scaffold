@@ -12,7 +12,7 @@ from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.upgrade.upgrade import Upgrade
 from tests.module.lifecycle.echo import EchoAdapter
-from tests.module.lifecycle.fixed_toolset import FixedToolset
+from tests.module.lifecycle.fixed_lookup import FixedLookup
 from tests.module.lifecycle.tty import TtyProbe
 
 INSTRUCTIONS_PATH = "CLAUDE.md"
@@ -78,14 +78,14 @@ def build_upgrade(
     assume_yes: bool = False,
 ) -> Tuple[Upgrade, TtyProbe]:
     probe = TtyProbe(answers=answers, interactive=interactive)
-    toolset = FixedToolset({"claude-code": EchoAdapter(specs)}, templates)
+    lookup = FixedLookup({"claude-code": EchoAdapter(specs)}, templates)
     upgrade = Upgrade(
         roots,
         ENGINE_VERSION,
         scope=scope,
         dry_run=dry_run,
         assume_yes=assume_yes,
-        toolset=toolset,
+        lookup=lookup,
         console=TerminalConsole(probe=probe),
     )
     return upgrade, probe

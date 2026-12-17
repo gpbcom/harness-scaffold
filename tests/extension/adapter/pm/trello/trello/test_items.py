@@ -7,7 +7,8 @@ from typing import Callable
 import pytest
 
 # First-party imports
-from hscaffold.extension.adapter.pm.trello.reader.description import CardDescription
+from hscaffold.extension.adapter.pm.trello.client.client import TrelloApi
+from hscaffold.extension.adapter.pm.trello.reader.reader import TrelloReader
 from hscaffold.extension.adapter.pm.trello.trello import TrelloAdapter
 from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
 from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
@@ -101,7 +102,7 @@ class TestTrelloAdapterItems:
         assert read.assignee is not None
         assert read.assignee.id == account.id
         text = str(trello_stand_in.card(child.tool_id)["desc"])
-        assert "Rewritten body." in CardDescription().body_of(text)
+        assert "Rewritten body." in TrelloReader(TrelloApi(), "").body_of(text)
 
     def test_close_item_closes_the_card_and_keeps_its_list_and_members(
         self, trello_adapter: TrelloAdapter, new_card: Callable[..., BoardItem]

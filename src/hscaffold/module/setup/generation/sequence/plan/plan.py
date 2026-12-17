@@ -8,7 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.ai.tool.config import AiToolConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -25,7 +25,7 @@ class SetupPlan:
         VERIFY_TITLE (ClassVar[str]): The title of the last step.
         MODULE_NAMES (ClassVar[Tuple[str, ...]]): The modules that have a step, in order.
         packs (PackSet): The language packs of the configuration.
-        toolset (Toolset): The AI tool adapters of the configuration.
+        lookup (AdapterLookup): The AI tool adapters of the configuration.
         logger (Logger): Logger instance.
 
     Notes:
@@ -40,18 +40,18 @@ class SetupPlan:
     def __init__(
         self,
         packs: Optional[PackSet] = None,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the plan.
 
         Args:
             packs (Optional[PackSet]): The packs. ``None`` means a default set.
-            toolset (Optional[Toolset]): The toolset. ``None`` means a default toolset.
+            lookup (Optional[AdapterLookup]): The lookup. ``None`` means a default lookup.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when it is ``None``.
         """
         self.packs = packs if packs else PackSet()
-        self.toolset = toolset if toolset else Toolset()
+        self.lookup = lookup if lookup else AdapterLookup()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -137,7 +137,7 @@ class SetupPlan:
             Dict[str, JsonValue]: The row, with no file when no adapter has the tool's id.
         """
         scope = entry.scope.value
-        for adapter in self.toolset.adapters(config, entry.scope, None):
+        for adapter in self.lookup.ai_tools(config, entry.scope, None):
             if entry.id.value == adapter.ID:
                 paths = sorted({spec.path for spec in adapter.files(config, entry.scope)})
                 self.logger.debug("Planned the %s step with %d files.", entry.id.value, len(paths))

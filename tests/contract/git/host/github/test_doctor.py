@@ -11,9 +11,6 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.extension.adapter.git.host import GitHostAdapter
-from hscaffold.extension.adapter.lookup.lookup import HostResolver
-from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.module.lifecycle.doctor.check.check import DoctorCheck
 from hscaffold.model.module.lifecycle.doctor.check.enums import CheckSection, CheckStatus
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
@@ -21,7 +18,7 @@ from hscaffold.module.lifecycle.doctor.doctor import Doctor
 from tests.contract.git.host.github.replay.server import GitHubReplay
 from tests.module.lifecycle.doctor.helpers import HARNESS_YAML, VERSION
 from tests.module.lifecycle.echo import EchoAdapter
-from tests.module.lifecycle.fixed_toolset import FixedToolset
+from tests.module.lifecycle.fixed_lookup import FixedLookup
 from tests.module.lifecycle.tty import TtyProbe
 
 USER: Dict[str, JsonValue] = {"login": "octocat", "id": 1, "type": "User", "name": "monalisa octocat"}
@@ -54,9 +51,8 @@ class TestDoctor:
         doctor = Doctor(
             ScopeRoots(project=project, home=tmp_path / "home"),
             VERSION,
-            toolset=FixedToolset({"claude-code": EchoAdapter((), None, ())}, project / "templates"),
+            lookup=FixedLookup({"claude-code": EchoAdapter((), None, ())}, project / "templates"),
             console=TerminalConsole(probe=TtyProbe(interactive=False)),
-            resolver=HostResolver(Registry(contracts=[GitHostAdapter.CONTRACT])),
         )
         diagnostic = asyncio.run(doctor.diagnose())
         return [check for check in diagnostic.checks if check.section == CheckSection.GIT_HOST]

@@ -75,8 +75,7 @@ The adapter lets a company see its roadmap where its developers already work, an
 flowchart LR
     engine[Harness engine] --> adapter[GitHubProjectAdapter]
     adapter --> client[GitHubApiClient]
-    client --> library[QueryLibrary]
-    library --> documents[(query/*.graphql)]
+    client --> documents[(query/*.graphql)]
     client --> store[CredentialStore]
     store --> keyring[(OS keyring or HSCAFFOLD_GITHUB_TOKEN)]
     client --> graphql[GitHub GraphQL API]
@@ -88,13 +87,13 @@ flowchart LR
 2. **The client is built at first use.** `_api` in [`project.py`](github.py) builds a [`GitHubApiClient`](client/client.py)
    from `project-management.site`: `api.github.com` for `github.com`, or `/api/graphql` and `/api/v3` of the host of a
    GitHub Enterprise server.
-3. **The documents are read by name.** [`QueryLibrary`](client/query/library.py) reads one `.graphql` file per operation from
+3. **The documents are read by name.** `GitHubApiClient.document` reads one `.graphql` file per operation from
    [`query/`](client/query/), so that a GraphQL document is never written in Python.
-4. **The token is read once.** `_authorization` in [`client.py`](client/client.py) reads the `github` credential through
+4. **The token is read once.** [`GitHubApiClient`](client/client.py) reads the `github` credential through
    `CredentialStore` at the first request: the environment variable `HSCAFFOLD_GITHUB_TOKEN` first, then the keyring.
    A missing token is refused by name, before any request is sent.
 5. **Each operation is one or more requests.** `graphql` and `rest` send the request, retry a rate limit up to
-   `RETRIES_MAX` times with a wait of at most `WAIT_S_MAX` seconds, and turn an HTTP or GraphQL failure into one of the
+   `RETRIES_MAX` times with a wait of at most `RETRY_WAIT_S_MAX` seconds, and turn an HTTP or GraphQL failure into one of the
    project-management errors (`SEProjectToolUnauthorizedError`, `SEProjectToolRateLimitedError`,
    `SEProjectToolUnreachableError`, `SEProjectToolRefusedError`).
 6. **The project is found or created once.** `ensure_project` and `board_url` read the project titled with
@@ -155,12 +154,10 @@ src/hscaffold/extension/adapter/pm/github/
 ├── github.py            # GitHubProjectAdapter: the operations of the interface
 └── client/
     ├── __init__.py
-    ├── client.py        # GitHubApiClient: GraphQL and REST calls, retries, failures
+    ├── client.py        # GitHubApiClient: the documents by name, GraphQL and REST calls, failures
     └── query/
         ├── __init__.py
-        ├── *.graphql    # One document per operation (Projects, Issue, SetStatus, AddSubIssue...)
-        ├── ...
-        └── library.py   # QueryLibrary: reads the .graphql documents by name
+        └── *.graphql    # One document per operation (Projects, Issue, SetStatus, AddSubIssue...)
 ```
 
 ## 🚀 Usage

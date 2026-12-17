@@ -93,9 +93,8 @@ flowchart LR
    through the root model `HarnessConfig` of [`model/core/config/README.md`](model/core/config/README.md), and writes it back with
    the same class, which refuses a credential before anything is written. Its refusals derive from `SEError`.
 6. **The registry.** [`registry/`](extension/registry/README.md) scans the entry points of the groups `hscaffold.language_packs`,
-   `hscaffold.git_hosts`, `hscaffold.pm_tools` and `hscaffold.ai_tools` with `EntryPointScanner`, checks that a class
-   speaks the interface its kind requires with `ContractVerifier`, and hands the class to the command that asked for it
-   through `Registry`. Its models are in [`model/registry/`](model/extension/registry/).
+   `hscaffold.git_hosts`, `hscaffold.pm_tools` and `hscaffold.ai_tools` with `Registry`, which checks that a class
+   speaks the interface its kind requires, and hands it to the command that asked for it. Its models are in [`model/registry/`](model/extension/registry/).
 7. **The managed files.** [`managed/`](engine/managed/README.md) fills a template with the validated `harness.yaml`:
    `TemplateRenderer` finds the template by its id, renders every placeholder and writes the result, and `TextFile` is
    the only code that reads and writes text, as UTF-8 with LF line ends and no byte order mark. The refusals derive from

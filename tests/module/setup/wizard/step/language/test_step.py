@@ -8,7 +8,6 @@ import pytest
 
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.extension.registry.entry_point import EntryPointScanner
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.module.setup.language.choice.choice import LanguageChoice
@@ -98,7 +97,7 @@ class TestLanguageStep:
     ) -> None:
         group = RegistryKind.LANGUAGE_PACK.group
         ThrowAwayPackage(site, "broken-pack").declare(group, "broken", "no_such_module_anywhere:Pack").install()
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]))
+        registry = Registry(paths=[str(site)])
         console, probe = console_for("")
         step = LanguageStep(console, registry, environment={"PATH": ""})
         assert step.packs() == []

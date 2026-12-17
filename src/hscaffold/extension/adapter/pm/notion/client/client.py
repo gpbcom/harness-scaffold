@@ -2,44 +2,38 @@ from __future__ import annotations
 
 # Standard library imports
 import json
-import time
-import urllib.error
-import urllib.request
-from http.client import HTTPException
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, Optional, Tuple
+from typing import ClassVar, Dict, Optional, Tuple, Type
 
 # Third-party imports
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.core.credential.exception import SECredentialKeyringError, SECredentialMissingError
 from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.http.pm import ProjectToolClient
 from hscaffold.model.core.credential.enums import CredentialName
 from hscaffold.model.extension.adapter.pm.exception import (
-    SEProjectToolRateLimitedError,
+    SEProjectToolError,
     SEProjectToolRefusedError,
     SEProjectToolUnauthorizedError,
     SEProjectToolUnreachableError,
 )
 
 
-class NotionClient:
+class NotionClient(ProjectToolClient):
     """Sends calls to the Notion API with the token of the credential store.
 
     Attributes:
         ADAPTER_ID (ClassVar[str]): The id of the adapter, named by every error.
+        SERVICE (ClassVar[str]): The name of the tool, as a person reads it.
+        CREDENTIAL (ClassVar[CredentialName]): The credential holding the token.
         API_URL (ClassVar[str]): The address of the Notion API.
         API_VERSION (ClassVar[str]): The version of the Notion API sent in every call.
-        CREDENTIAL (ClassVar[CredentialName]): The credential holding the token.
-        SET_COMMAND (ClassVar[str]): The command that stores the token.
-        RETRIES_MAX (ClassVar[int]): The retries after a 429 or a 5xx answer.
-        RETRY_WAIT_S_MAX (ClassVar[float]): The longest wait between two attempts, in seconds.
-        RETRY_WAIT_DEFAULT_S (ClassVar[float]): The wait when the answer has no usable ``Retry-After``, in seconds.
-        TIMEOUT_S (ClassVar[float]): The timeout of one call, in seconds.
-        api_url (str): The address of the API, with no trailing slash.
-        credentials (CredentialStore): The store the token is read from at each call.
-        timeout_s (float): The timeout of one call, in seconds.
+        CREDENTIAL_ACTION (ClassVar[str]): The sentence that says how to store the token.
+        UNREACHABLE_CAUSE (ClassVar[str]): The cause of a request with no answer.
+        UNREACHABLE_ACTION (ClassVar[str]): What a person does about a request with no answer.
+        RATE_CAUSE (ClassVar[str]): The cause of a rate limit that outlasts the retries.
+        RATE_ACTION (ClassVar[str]): What a person does about a rate limit.
         logger (Logger): Logger of the client.
 
     Notes:
@@ -47,14 +41,15 @@ class NotionClient:
     """
 
     ADAPTER_ID: ClassVar[str] = "notion"
+    SERVICE: ClassVar[str] = "Notion"
+    CREDENTIAL: ClassVar[CredentialName] = CredentialName.NOTION
     API_URL: ClassVar[str] = "https://api.notion.com"
     API_VERSION: ClassVar[str] = "2022-06-28"
-    CREDENTIAL: ClassVar[CredentialName] = CredentialName.NOTION
-    SET_COMMAND: ClassVar[str] = "hscaffold credentials set notion"
-    RETRIES_MAX: ClassVar[int] = 3
-    RETRY_WAIT_S_MAX: ClassVar[float] = 60.0
-    RETRY_WAIT_DEFAULT_S: ClassVar[float] = 1.0
-    TIMEOUT_S: ClassVar[float] = 30.0
+    CREDENTIAL_ACTION: ClassVar[str] = "Store the notion token with hscaffold credentials set {credential}."
+    UNREACHABLE_CAUSE: ClassVar[str] = "Notion cannot be reached ({problem})."
+    UNREACHABLE_ACTION: ClassVar[str] = "Check the network and the status of Notion, then run it again."
+    RATE_CAUSE: ClassVar[str] = "Notion still answered 429 after the retries."
+    RATE_ACTION: ClassVar[str] = "Wait a few minutes, then run the command again."
 
     def __init__(
         self,
@@ -71,157 +66,54 @@ class NotionClient:
             timeout_s (Optional[float]): The timeout of one call in seconds, ``TIMEOUT_S`` when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
-        self.api_url: str = (api_url if api_url else self.API_URL).rstrip("/")
-        self.credentials: CredentialStore = credentials if credentials else CredentialStore()
-        self.timeout_s: float = timeout_s if timeout_s is not None else self.TIMEOUT_S
+        super().__init__(api_url if api_url else self.API_URL, credentials, timeout_s)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
 
-    def _unauthorised(self, operation: str, cause: str) -> SEProjectToolUnauthorizedError:
-        """Build the error of a missing, unusable or refused token.
-
-        Args:
-            operation (str): The operation that failed.
-            cause (str): The sentence that says what went wrong.
-
-        Returns:
-            SEProjectToolUnauthorizedError: The error to raise.
-        """
-        return SEProjectToolUnauthorizedError(
-            self.ADAPTER_ID, operation, cause, f"Store the notion token with {self.SET_COMMAND}."
-        )
-
-    def _unreachable(self, operation: str, cause: str) -> SEProjectToolUnreachableError:
-        """Build the error of an API that cannot be reached.
-
-        Args:
-            operation (str): The operation that failed.
-            cause (str): The sentence that says what went wrong.
-
-        Returns:
-            SEProjectToolUnreachableError: The error to raise.
-        """
-        return SEProjectToolUnreachableError(
-            self.ADAPTER_ID, operation, cause, "Check the network and the status of Notion, then run it again."
-        )
-
-    def _message(self, raw: bytes) -> str:
-        """Read the ``message`` of an error body, defensively.
-
-        Args:
-            raw (bytes): The body of the answer.
-
-        Returns:
-            str: The message of Notion, or an empty string when there is none.
-        """
-        try:
-            payload = json.loads(raw.decode("utf-8", errors="replace"))
-        except ValueError:
-            self.logger.debug("The error body is not JSON.")
-            return ""
-        message = payload.get("message") if isinstance(payload, dict) else None
-        return message.strip() if isinstance(message, str) else ""
-
-    def _wait_s(self, retry_after: Optional[str]) -> float:
-        """Return how long to wait before the next attempt.
-
-        Args:
-            retry_after (Optional[str]): The ``Retry-After`` header, in seconds.
-
-        Returns:
-            float: The wait in seconds, at most ``RETRY_WAIT_S_MAX``.
-        """
-        wait_s = self.RETRY_WAIT_DEFAULT_S
-        if retry_after is not None:
-            try:
-                wait_s = float(retry_after.strip())
-            except ValueError:
-                self.logger.debug("The Retry-After header is not a number of seconds.")
-        return max(0.0, min(wait_s, self.RETRY_WAIT_S_MAX))
-
     def _token(self, operation: str) -> str:
-        """Read the token from the store.
+        """Return the token, read from the store at each call so that no field holds it.
 
         Args:
-            operation (str): The operation about to run.
+            operation (str): The operation that needs it.
 
         Returns:
             str: The token.
-
-        Raises:
-            SEProjectToolUnauthorizedError: If the store has no token or its keyring fails.
         """
-        try:
-            return self.credentials.read_token(self.CREDENTIAL).secret()
-        except SECredentialMissingError as error:
-            self.logger.error("Notion operation %r failed: unauthorised.", operation)
-            raise self._unauthorised(operation, "The notion credential is not stored.") from error
-        except SECredentialKeyringError as error:
-            self.logger.error("Notion operation %r failed: unauthorised.", operation)
-            raise self._unauthorised(operation, "The keyring cannot give the notion credential.") from error
+        return self._secret(operation, self.CREDENTIAL)
 
-    def _send(
-        self, operation: str, method: str, path: str, data: Optional[bytes], token: str
-    ) -> Tuple[int, bytes, Optional[str]]:
-        """Send one call.
+    def _wait_s(self, status: int, headers: Dict[str, str], raw: bytes, retries: int) -> Optional[float]:
+        """Return the wait after a rate limit or a failure of Notion itself.
 
         Args:
-            operation (str): The operation that runs.
-            method (str): The HTTP method.
-            path (str): The path of the call.
-            data (Optional[bytes]): The encoded body.
-            token (str): The token, used for the header only.
-
-        Returns:
-            Tuple[int, bytes, Optional[str]]: The status, the body and the ``Retry-After`` header.
-
-        Raises:
-            SEProjectToolUnreachableError: If the API cannot be reached.
-        """
-        headers = {
-            "Authorization": f"Bearer {token}",
-            "Notion-Version": self.API_VERSION,
-            "Content-Type": "application/json",
-        }
-        call = urllib.request.Request(f"{self.api_url}{path}", data=data, headers=headers, method=method)
-        try:
-            try:
-                with urllib.request.urlopen(call, timeout=self.timeout_s) as answer:  # noqa: S310
-                    return int(answer.status), answer.read(), None
-            except urllib.error.HTTPError as error:
-                try:
-                    return int(error.code), error.read(), error.headers.get("Retry-After")
-                finally:
-                    error.close()
-        except (OSError, HTTPException) as error:
-            self.logger.error("Notion operation %r failed: unreachable.", operation)
-            raise self._unreachable(operation, f"Notion cannot be reached ({type(error).__name__}).") from error
-
-    def _decode(self, operation: str, raw: bytes) -> Dict[str, JsonValue]:
-        """Decode the JSON object of a successful answer.
-
-        Args:
-            operation (str): The operation that ran.
+            status (int): The HTTP status.
+            headers (Dict[str, str]): The headers of the answer, with lower-case names.
             raw (bytes): The body of the answer.
+            retries (int): The number of retries already made.
 
         Returns:
-            Dict[str, JsonValue]: The decoded object.
-
-        Raises:
-            SEProjectToolUnreachableError: If the body is not a JSON object.
+            Optional[float]: The wait in seconds after a 429 or a 5xx, ``None`` for any other answer.
         """
-        try:
-            payload = json.loads(raw.decode("utf-8"))
-        except ValueError as error:
-            self.logger.error("Notion operation %r failed: unreachable.", operation)
-            raise self._unreachable(operation, "Notion answered with a body that is not JSON.") from error
-        if not isinstance(payload, dict):
-            self.logger.error("Notion operation %r failed: unreachable.", operation)
-            raise self._unreachable(operation, "Notion answered with a body that is not a JSON object.")
-        return payload
+        return self._asked_wait_s(headers, self.retry_wait_s) if status == 429 or status >= 500 else None
+
+    def _exhausted(self, operation: str, status: int, retries: int) -> Tuple[Type[SEProjectToolError], str, str]:
+        """Say which error ends a call that every retry left without an answer.
+
+        Args:
+            operation (str): The operation that failed.
+            status (int): The HTTP status of the last answer.
+            retries (int): The number of retries made.
+
+        Returns:
+            Tuple[Type[SEProjectToolError], str, str]: Unreachable after a 5xx, and rate-limited after a 429.
+        """
+        if status == 429:
+            self.logger.debug("Notion still rate-limits %s.", operation)
+            return super()._exhausted(operation, status, retries)
+        cause = f"Notion still answered {status} after the retries."
+        return SEProjectToolUnreachableError, cause, self.UNREACHABLE_ACTION
 
     ############################
     # Publicly Exposed Methods #
@@ -244,54 +136,41 @@ class NotionClient:
         Raises:
             SEProjectToolUnauthorizedError: If the token is missing or Notion answers 401 or 403.
             SEProjectToolRefusedError: If Notion answers another 4xx but 429.
-            SEProjectToolRateLimitedError: If Notion still answers 429 after the retries.
-            SEProjectToolUnreachableError: If Notion cannot be reached or still answers 5xx after the retries.
+            SEProjectToolUnreachableError: If the answer is not a JSON object.
         """
-        token = self._token(operation)
+        headers = {
+            "Authorization": f"Bearer {self._token(operation)}",
+            "Notion-Version": self.API_VERSION,
+            "Content-Type": "application/json",
+        }
         data = json.dumps(body).encode("utf-8") if body is not None else None
-        status = 0
-        for attempt in range(self.RETRIES_MAX + 1):
-            status, raw, retry_after = self._send(operation, method, path, data, token)
-            if 200 <= status < 300:
-                self.logger.debug("Notion answered %d to %s %s.", status, method, path)
-                return self._decode(operation, raw)
-            if status in (401, 403):
-                self.logger.error("Notion operation %r failed: unauthorised.", operation)
-                raise self._unauthorised(operation, f"Notion refused the notion credential with status {status}.")
-            if status != 429 and status < 500:
-                message = self._message(raw)
-                cause = (
-                    f"Notion refused the call with status {status}: {message}"
-                    if message
-                    else (f"Notion refused the call with status {status}.")
-                )
-                self.logger.error("Notion operation %r was refused with status %d.", operation, status)
-                raise SEProjectToolRefusedError(
-                    self.ADAPTER_ID, operation, cause, "Fix the request or the Notion setup, then run it again."
-                )
-            if attempt < self.RETRIES_MAX:
-                wait_s = self._wait_s(retry_after)
-                self.logger.warning(
-                    "Notion answered %d to %s %s: waiting %.1f s before retry %d.",
-                    status,
-                    method,
-                    path,
-                    wait_s,
-                    attempt + 1,
-                )
-                time.sleep(wait_s)
-        if status == 429:
-            self.logger.error(
-                "Notion operation %r is still rate limited after %d retries.", operation, self.RETRIES_MAX
-            )
-            raise SEProjectToolRateLimitedError(
-                self.ADAPTER_ID,
+        self.logger.debug("Notion %s %s for %s.", method, path, operation)
+        status, _, raw = self._send(operation, method, self.address + path, headers, data)
+        answer = self._loaded(raw)
+        if status in (401, 403):
+            raise self._unsupported(
+                SEProjectToolUnauthorizedError,
                 operation,
-                "Notion still answered 429 after the retries.",
-                "Wait a few minutes, then run the command again.",
+                f"Notion refused the notion credential with status {status}.",
+                self._text(self.CREDENTIAL_ACTION, operation),
             )
-        self.logger.error("Notion operation %r failed: unreachable.", operation)
-        raise self._unreachable(operation, f"Notion still answered {status} after the retries.")
+        if not 200 <= status < 300:
+            found = answer.get("message") if isinstance(answer, dict) else None
+            message = found.strip() if isinstance(found, str) else ""
+            raise self._unsupported(
+                SEProjectToolRefusedError,
+                operation,
+                f"Notion refused the call with status {status}" + (f": {message}" if message else "."),
+                "Fix the request or the Notion setup, then run it again.",
+            )
+        if not isinstance(answer, dict):
+            raise self._unsupported(
+                SEProjectToolUnreachableError,
+                operation,
+                "Notion answered with a body that is not a JSON object.",
+                self.UNREACHABLE_ACTION,
+            )
+        return answer
 
     def get(self, operation: str, path: str) -> Dict[str, JsonValue]:
         """Send a GET call.

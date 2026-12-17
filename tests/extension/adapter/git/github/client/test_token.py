@@ -22,14 +22,14 @@ Connect = Callable[[List[Dict[str, JsonValue]]], Tuple[GitHubClient, GitHubRepla
 class TestGitHubClientToken:
     def test_the_authorization_header_is_a_bearer_token_from_the_store(self, connect: Connect) -> None:
         client, server = connect([{"method": "GET", "path": "/api/v3/user", "status": 200, "body": {}}])
-        client.call("read", "GET", "/user")
+        client.request("read", "GET", "/user")
         assert server.requests[0]["authorization"] == f"Bearer {TOKEN}"
 
     def test_a_missing_token_is_unauthorized_and_says_how_to_set_it(self, connect: Connect) -> None:
         client, _ = connect([{"method": "GET", "path": "/api/v3/user", "status": 200, "body": {}}])
         client.store = CredentialStore(environment={}, backend=keyring.backends.null.Keyring())
         with pytest.raises(SEGitHostUnauthorizedError) as caught:
-            client.call("read", "GET", "/user")
+            client.request("read", "GET", "/user")
         text = str(caught.value)
         assert "github" in text
         assert "hscaffold credentials set github" in text
@@ -40,7 +40,7 @@ class TestGitHubClientToken:
             [{"method": "GET", "path": "/api/v3/user", "status": 401, "body": {"message": "Bad credentials"}}]
         )
         with pytest.raises(SEGitHostUnauthorizedError) as caught:
-            client.call("read", "GET", "/user")
+            client.request("read", "GET", "/user")
         assert caught.value.adapter_id == "github"
         assert caught.value.operation == "read"
 
@@ -54,9 +54,9 @@ class TestGitHubClientToken:
             ]
         )
         caplog.set_level(logging.DEBUG)
-        client.call("read", "GET", "/user")
+        client.request("read", "GET", "/user")
         with pytest.raises(SEGitHostUnauthorizedError) as caught:
-            client.call("read", "GET", "/user")
+            client.request("read", "GET", "/user")
         assert TOKEN not in str(caught.value)
         assert all(TOKEN not in record.getMessage() for record in caplog.records)
         assert all(TOKEN not in str(record.args) for record in caplog.records)

@@ -65,20 +65,14 @@ It applies [D3](../../../../docs/specs/06-decisions/product/d3-language-packs.md
 ```mermaid
 flowchart LR
     Caller[Command or module] --> Registry[Registry]
-    Registry --> Scanner[EntryPointScanner]
-    Registry --> Verifier[ContractVerifier]
-    Scanner --> Entry[RegistryEntry]
-    Scanner --> Kind[RegistryKind]
-    Verifier --> Contract[RegistryContract]
-    Verifier --> Entry
+    Registry --> Entry[RegistryEntry]
+    Registry --> Kind[RegistryKind]
+    Registry --> Contract[RegistryContract]
     Registry --> Errors[SERegistryError family]
 
     Caller --> PackSource[PackSource]
     PackSource --> PackRepository[PackRepository]
-    PackSource --> TagSignature[TagSignature]
     PackSource --> PackManifestFile[PackManifestFile]
-    PackSource --> NeutralityCheck[NeutralityCheck]
-    PackSource --> ContentDigest[ContentDigest]
     PackSource --> PackStore[PackStore]
     PackSource --> PackLockFile[PackLockFile]
     PackSource --> SourceErrors[SEPackSourceError family]
@@ -86,18 +80,18 @@ flowchart LR
 
 The steps of the entry points, in the order they run:
 
-1. **Scan.** [`EntryPointScanner.scan`](entry_point.py) reads the installed distributions (on `sys.path` by default, or on the folders it is given) and keeps the entry points of one kind's group. Each becomes a [`RegistryEntry`](../../model/extension/registry/entry/entry.py). A name declared twice for one kind raises `SERegistryDuplicateNameError`.
-2. **Lazy loading.** The scanner never calls `EntryPoint.load`: **listing imports nothing**. A package's module is imported only when its class is asked for, so a slow or broken package costs nothing to list.
+1. **Scan.** [`Registry.scan`](registry.py) reads the installed distributions (on `sys.path` by default, or on the folders it is given) and keeps the entry points of one kind's group. Each becomes a [`RegistryEntry`](../../model/extension/registry/entry/entry.py). A name declared twice for one kind raises `SERegistryDuplicateNameError`.
+2. **Lazy loading.** The scan never calls `EntryPoint.load`: **listing imports nothing**. A package's module is imported only when its class is asked for, so a slow or broken package costs nothing to list.
 3. **Find.** [`Registry`](registry.py) looks the name up for the kind. An absent name raises `SERegistryUnknownNameError` (exit code 2).
 4. **Import.** `Registry` loads the target. An import failure raises `SERegistryImportError`, and a target that is not a class raises `SERegistryContractError`.
-5. **Check the contract.** [`ContractVerifier.verify`](contract.py) reads the implementation's `INTERFACE_VERSION` (a `str`, Proposed as `"1"`). The engine must speak that version, and every operation the kind's [`RegistryContract`](../../model/extension/registry/contract/contract.py) lists must be present and callable. Otherwise it raises `SERegistryContractError`. **A class that fails is refused whole, never half loaded.**
+5. **Check the contract.** `Registry.verify` reads the implementation's `INTERFACE_VERSION` (a `str`, Proposed as `"1"`). The engine must speak that version, and every operation the kind's [`RegistryContract`](../../model/extension/registry/contract/contract.py) lists must be present and callable. Otherwise it raises `SERegistryContractError`. **A class that fails is refused whole, never half loaded.**
 6. **Return.** `Registry.get` returns the class, `Registry.describe` the entry with its interface version, and `Registry.check` the version alone. `Registry.reload` reads the entry points again, for a package installed while the engine runs.
 
 The steps of a data pack, held by [`PackSource`](source/source.py), in the order they run:
 
 1. **Refuse a credential.** The source is checked first. A source with a password, or a user name on an `http` or `https` URL, raises `SEPackSourceCredentialError` before Git is run.
 2. **Preview.** `PackSource.preview` makes a temporary folder under `.hscaffold/` and fetches the pack into it. Without a version, [`PackRepository`](source/repository/repository.py) lists the tags, newest first, and clones the first one whose engine range contains the engine. [`PackManifestFile`](source/manifest/manifest.py) reads `hscaffold-pack.yaml`, and the kind must be the one the person asked for.
-3. **Verify.** [`TagSignature`](source/repository/signature.py) reads the signature of the tag, which Git verifies against the keys the person's own Git trusts. A workflow pack goes through [`NeutralityCheck`](source/neutral/check.py), and [`ContentDigest`](source/store/digest/digest.py) hashes the files of the folder as `sha256:<64 hex digits>`.
+3. **Verify.** `PackRepository.signature_of` reads the signature of the tag, which Git verifies against the keys the person's own Git trusts. A workflow pack goes through `PackManifestFile.ensure_neutral`, and [`PackStore.hash_of`](source/store/store.py) hashes the files of the folder as `sha256:<64 hex digits>`.
 4. **Describe.** The preview holds a [`PackPin`](../../model/extension/registry/source/pin/pin.py), the files and the folder. Nothing else has changed.
 5. **Install.** `PackSource.install` refuses an unsigned pack whose name was not confirmed. [`PackStore`](source/store/store.py) then copies the checkout into `.hscaffold/packs/<kind>/<name>/`, and the lock is written only when the stored copy hashes to the pin ([`PackLockFile`](source/lock/lock.py), `hscaffold.lock`). A failure puts the store back as it was.
 6. **Discard.** `PackSource.discard` removes the checkout of a declined or dry-run preview. Every install removes its checkout too, whatever the outcome.
@@ -164,9 +158,7 @@ Each node is a class or a function, coloured by its community. A solid edge is a
 registry/
 ├── .graphify/              # the code graph and its report
 ├── __init__.py             # the package
-├── contract.py             # ContractVerifier: checks INTERFACE_VERSION and the operations of the contract
-├── entry_point.py          # EntryPointScanner: reads the entry points of one kind's group, imports nothing
-├── registry.py             # Registry: names, get, describe, check and reload
+├── registry.py             # Registry: scans the entry points, checks the contract, gives the class
 ├── exception/              # the SERegistryError family, one grouped file
 │   ├── __init__.py         # re-exports every error
 │   └── registry_errors.py  # SERegistryError and its four subclasses
@@ -175,11 +167,9 @@ registry/
     ├── source.py           # PackSource: preview, install, discard, remove and pinned
     ├── exception/          # the SEPackSourceError family, one grouped file
     ├── lock/               # PackLockFile: reads and writes hscaffold.lock
-    ├── manifest/           # PackManifestFile: reads hscaffold-pack.yaml of a checkout
-    ├── neutral/            # NeutralityCheck and vendor.yaml, the word list for a workflow pack
-    ├── repository/         # PackRepository (tags and clone) and TagSignature (signature of a tag)
-    └── store/              # PackStore: the copies of the packs in .hscaffold/packs/
-        └── digest/         # ContentDigest: lists and hashes the files of a folder
+    ├── manifest/           # PackManifestFile: reads hscaffold-pack.yaml, and refuses a word of vendor.yaml
+    ├── repository/         # PackRepository: the tags of a pack, its clone and the signature of a tag
+    └── store/              # PackStore: the copies of the packs in .hscaffold/packs/, listed and hashed
 ```
 
 The models the layer reads and returns are in [`model/registry/`](../../model/extension/registry/): `RegistryKind` in `enums.py`, `RegistryEntry` in `entry/`, `RegistryContract` in `contract/`, each with its model exceptions. The models of a data pack are in [`model/registry/source/`](../../model/extension/registry/source/): `PackKind` in `enums.py`, and `PackManifest` in [`manifest/`](../../model/extension/registry/source/manifest/manifest.py), `PackPin` in [`pin/`](../../model/extension/registry/source/pin/pin.py), `PackLock` in [`lock/`](../../model/extension/registry/source/lock/lock.py), `PackPreview` in [`preview/`](../../model/extension/registry/source/preview/preview.py), `EngineRange` in [`range/`](../../model/extension/registry/source/range/range.py) and `VendorCatalog` in [`vendor/`](../../model/extension/registry/source/vendor/vendor.py), each with its model exceptions.

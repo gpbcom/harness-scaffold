@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from typing import List
 
-from hscaffold.extension.pack.typescript.rule.catalog import TypeScriptRuleCatalog
 from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
 from hscaffold.model.extension.pack.rule.rule import PackRule
 
 
-class TestTypeScriptRuleCatalog:
+class TestTypeScriptPackRules:
     RULES: List[PackRule] = [
         PackRule(
             name="typescript-strict",
@@ -28,20 +27,17 @@ class TestTypeScriptRuleCatalog:
         ),
     ]
 
-    def test_the_catalogue_file_is_rules_yaml(self) -> None:
-        assert TypeScriptRuleCatalog.CATALOG_FILE == "rules.yaml"
-
     def test_the_five_rules_come_in_order_with_their_statements_and_enforcers(self) -> None:
-        assert TypeScriptRuleCatalog().rules() == self.RULES
+        assert TypeScriptPack().catalog.rules() == self.RULES
 
     def test_the_rule_names_are_in_the_order_of_the_catalogue(self) -> None:
-        names = [rule.name for rule in TypeScriptRuleCatalog().rules()]
+        names = [rule.name for rule in TypeScriptPack().rules()]
         assert names == ["typescript-strict", "eslint-clean", "prettier-formatted", "unit-tests-pass", "e2e-tests-pass"]
 
     def test_the_rules_are_stable_from_one_call_to_the_next(self) -> None:
-        catalog = TypeScriptRuleCatalog()
+        catalog = TypeScriptPack().catalog
         assert catalog.rules() == catalog.rules()
-        assert TypeScriptRuleCatalog().rules() == catalog.rules()
+        assert TypeScriptPack().catalog.rules() == catalog.rules()
 
-    def test_the_pack_gives_the_rules_of_the_catalogue(self) -> None:
-        assert TypeScriptPack().rules() == TypeScriptRuleCatalog().rules()
+    def test_the_pack_has_no_convention_suite(self) -> None:
+        assert TypeScriptPack().catalog.files("") == []

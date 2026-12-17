@@ -10,8 +10,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.extension.adapter.pm.notion.client.client import NotionClient
-from hscaffold.extension.adapter.pm.notion.reader.database.database import NotionDatabase
-from hscaffold.extension.adapter.pm.notion.reader.reader import NotionPage
+from hscaffold.extension.adapter.pm.notion.reader.reader import NotionReader
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
 from hscaffold.model.extension.adapter.pm.access.check.check import AccessCheck
@@ -47,7 +46,7 @@ class NotionAdapter(ProjectToolAdapter):
         NEEDED (ClassVar[Tuple[str, ...]]): The capabilities of the integration the adapter needs.
         PAGE_PATH (ClassVar[str]): The path of one page, to format with its id.
         client (NotionClient): The client of the Notion API.
-        database (Optional[NotionDatabase]): The schema of the database, ``None`` until first read.
+        reader (Optional[NotionReader]): The reader of the database and its pages, ``None`` until the schema is read.
         logger (Logger): Logger of the adapter.
 
     Notes:
@@ -87,7 +86,7 @@ class NotionAdapter(ProjectToolAdapter):
         """
         super().__init__(project, mapping)
         self.client = client if client else NotionClient()
-        self.database: Optional[NotionDatabase] = None
+        self.reader: Optional[NotionReader] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -114,31 +113,21 @@ class NotionAdapter(ProjectToolAdapter):
             )
         return self.project.project
 
-    def _schema(self, operation: str) -> NotionDatabase:
-        """Return the schema of the database, read once per instance.
+    def _reader(self, operation: str) -> NotionReader:
+        """Return the reader of the database and its pages, its schema read once per instance.
 
         Args:
             operation (str): The operation that needs it.
 
         Returns:
-            NotionDatabase: The schema.
+            NotionReader: The reader.
         """
-        if self.database is None:
+        if self.reader is None:
             database_id = self._database_id(operation)
-            self.database = NotionDatabase(self.client.get(operation, f"/v1/databases/{quote(database_id, safe='')}"))
+            payload = self.client.get(operation, f"/v1/databases/{quote(database_id, safe='')}")
+            self.reader = NotionReader(payload, self.mapping)
             self.logger.debug("Read the schema of the database %s.", database_id)
-        return self.database
-
-    def _pages(self, operation: str) -> NotionPage:
-        """Return the translation of the pages of the database.
-
-        Args:
-            operation (str): The operation that needs it.
-
-        Returns:
-            NotionPage: The translation, on the cached schema and the mapping.
-        """
-        return NotionPage(self._schema(operation), self.mapping)
+        return self.reader
 
     def _entries(self, value: JsonValue) -> List[Dict[str, JsonValue]]:
         """Return the objects of a JSON list.
@@ -168,19 +157,19 @@ class NotionAdapter(ProjectToolAdapter):
         self.logger.debug("Read the key %s of a payload.", key)
         return value if isinstance(value, str) else None
 
-    def _title_property(self, schema: NotionDatabase, title: str) -> Dict[str, JsonValue]:
+    def _title_property(self, reader: NotionReader, title: str) -> Dict[str, JsonValue]:
         """Build the title property of a page.
 
         Args:
-            schema (NotionDatabase): The schema of the database.
+            reader (NotionReader): The reader of the database.
             title (str): The title.
 
         Returns:
             Dict[str, JsonValue]: The title property.
         """
         content: List[JsonValue] = [{"type": "text", "text": {"content": title}}]
-        self.logger.debug("Built the title property %s.", schema.title_property)
-        return {schema.title_property: {"title": content}}
+        self.logger.debug("Built the title property %s.", reader.title_property)
+        return {reader.title_property: {"title": content}}
 
     def _query(self, operation: str, criteria: Optional[Dict[str, JsonValue]] = None) -> List[Dict[str, JsonValue]]:
         """Query the database, following the cursor of every page of results.
@@ -209,17 +198,17 @@ class NotionAdapter(ProjectToolAdapter):
         self.logger.debug("The query of %s found %d pages.", operation, len(pages))
         return pages
 
-    def _title_filter(self, schema: NotionDatabase, condition: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
+    def _title_filter(self, reader: NotionReader, condition: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
         """Build the filter of a title condition.
 
         Args:
-            schema (NotionDatabase): The schema of the database.
+            reader (NotionReader): The reader of the database.
             condition (Dict[str, JsonValue]): The condition, such as ``{"starts_with": "T4.14"}``.
 
         Returns:
             Dict[str, JsonValue]: The filter.
         """
-        return {"property": schema.title_property, "title": condition}
+        return {"property": reader.title_property, "title": condition}
 
     def _read_page(self, operation: str, tool_id: str) -> Dict[str, JsonValue]:
         """Read one page.
@@ -247,12 +236,14 @@ class NotionAdapter(ProjectToolAdapter):
         self.logger.debug("Patching %d properties of the page %s.", len(properties), tool_id)
         return self.client.patch(operation, self.PAGE_PATH.format(tool_id), {"properties": properties})
 
-    def _roadmap_ids(self, operation: str, pages: NotionPage, payloads: List[Dict[str, JsonValue]]) -> Dict[str, str]:
+    def _roadmap_ids(
+        self, operation: str, reader: NotionReader, payloads: List[Dict[str, JsonValue]]
+    ) -> Dict[str, str]:
         """Resolve the page ids of some pages and of their relations to roadmap IDs.
 
         Args:
             operation (str): The operation that needs it.
-            pages (NotionPage): The translation of the pages.
+            reader (NotionReader): The reader of the database.
             payloads (List[Dict[str, JsonValue]]): The pages.
 
         Returns:
@@ -261,13 +252,15 @@ class NotionAdapter(ProjectToolAdapter):
         known: Dict[str, str] = {}
         for payload in payloads:
             page_id = self._text(payload, "id")
-            roadmap_id = pages.roadmap_id_of(pages.title_of(payload))
+            roadmap_id = reader.roadmap_id_of(reader.title_of(payload))
             if page_id is not None and roadmap_id is not None:
                 known[page_id] = roadmap_id
-        related = [page_id for payload in payloads for kind in LinkKind for page_id in pages.related_ids(payload, kind)]
+        related = [
+            page_id for payload in payloads for kind in LinkKind for page_id in reader.related_ids(payload, kind)
+        ]
         for page_id in dict.fromkeys(related):
             if page_id not in known:
-                roadmap_id = pages.roadmap_id_of(pages.title_of(self._read_page(operation, page_id)))
+                roadmap_id = reader.roadmap_id_of(reader.title_of(self._read_page(operation, page_id)))
                 if roadmap_id is not None:
                     known[page_id] = roadmap_id
         self.logger.debug("Resolved %d roadmap IDs.", len(known))
@@ -283,9 +276,9 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             BoardItem: The item.
         """
-        pages = self._pages(operation)
+        reader = self._reader(operation)
         self.logger.debug("Reading a page as an item for %s.", operation)
-        return pages.item(payload, self._roadmap_ids(operation, pages, [payload]))
+        return reader.item(payload, self._roadmap_ids(operation, reader, [payload]))
 
     def _link_name(self, kind: LinkKind) -> str:
         """Return the relation property name of a link kind.
@@ -298,9 +291,9 @@ class NotionAdapter(ProjectToolAdapter):
         """
         match kind:
             case LinkKind.PARENT:
-                return NotionDatabase.PARENT_PROPERTY
+                return NotionReader.PARENT_PROPERTY
             case LinkKind.BLOCKED_BY:
-                return NotionDatabase.BLOCKED_BY_PROPERTY
+                return NotionReader.BLOCKED_BY_PROPERTY
 
     def _no_people(self, operation: str) -> Degradation:
         """Report that the database has no people property.
@@ -344,7 +337,7 @@ class NotionAdapter(ProjectToolAdapter):
             BoardItem: The item read from the answer.
         """
         self.logger.debug("Setting the status of %s to %s.", tool_id, column)
-        answer = self._patch_page(operation, tool_id, self._pages(operation).status(column))
+        answer = self._patch_page(operation, tool_id, self._reader(operation).status(column))
         return self._item(operation, answer)
 
     def _match(self, user: Dict[str, JsonValue], wanted: str, handle: str) -> Optional[ToolAccount]:
@@ -372,13 +365,12 @@ class NotionAdapter(ProjectToolAdapter):
         return ToolAccount(id=account_id, display_name=name if name else account_id, handle=handle)
 
     def _create_issue(
-        self, schema: NotionDatabase, pages: NotionPage, title: str, body: str, labels: List[str], kind: FiledIssueKind
+        self, reader: NotionReader, title: str, body: str, labels: List[str], kind: FiledIssueKind
     ) -> Dict[str, JsonValue]:
         """Create the page of a filed issue.
 
         Args:
-            schema (NotionDatabase): The schema of the database.
-            pages (NotionPage): The translation of the pages.
+            reader (NotionReader): The reader of the database.
             title (str): The title, fingerprint included.
             body (str): The body.
             labels (List[str]): The labels.
@@ -387,14 +379,14 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Dict[str, JsonValue]: The JSON of the created page.
         """
-        properties = self._title_property(schema, title)
-        properties.update(pages.labels(list(dict.fromkeys([*labels, kind.value]))))
-        children: List[JsonValue] = list(pages.paragraphs(body))
+        properties = self._title_property(reader, title)
+        properties.update(reader.labels(list(dict.fromkeys([*labels, kind.value]))))
+        children: List[JsonValue] = list(reader.paragraphs(body))
         self.logger.debug("Creating the issue page %s.", title)
         return self.client.post(
             "file_issue",
             "/v1/pages",
-            {"parent": {"database_id": schema.tool_id}, "properties": properties, "children": children},
+            {"parent": {"database_id": reader.tool_id}, "properties": properties, "children": children},
         )
 
     ############################
@@ -411,7 +403,7 @@ class NotionAdapter(ProjectToolAdapter):
             SEProjectToolUnauthorizedError: When the token is missing or refused.
         """
         bot = self.client.get("check_access", "/v1/users/me")
-        self._schema("check_access")
+        self._reader("check_access")
         account_id = self._text(bot, "id")
         name = self._text(bot, "name")
         account = ToolAccount(id=account_id, display_name=name if name else account_id) if account_id else None
@@ -427,9 +419,9 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: When the database is not found or not shared with the integration.
         """
-        schema = self._schema("ensure_project")
-        self.logger.info("Found the database %s.", schema.tool_id)
-        return ProjectBoard(tool_id=schema.tool_id, name=schema.name if schema.name else schema.tool_id, url=schema.url)
+        reader = self._reader("ensure_project")
+        self.logger.info("Found the database %s.", reader.tool_id)
+        return ProjectBoard(tool_id=reader.tool_id, name=reader.name if reader.name else reader.tool_id, url=reader.url)
 
     def columns(self) -> Union[List[str], Degradation]:
         """List the status options in order.
@@ -437,15 +429,15 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Union[List[str], Degradation]: The options, a degradation when there is no status property.
         """
-        schema = self._schema("columns")
-        self.logger.debug("The database has %d statuses.", len(schema.status_options))
-        if schema.status_property is None:
+        reader = self._reader("columns")
+        self.logger.debug("The database has %d statuses.", len(reader.status_options))
+        if reader.status_property is None:
             return self._degrade(
                 "columns",
                 "The database has no status property.",
                 "Add a status property to the database in Notion.",
             )
-        return list(schema.status_options)
+        return list(reader.status_options)
 
     def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Find the states whose status is missing, each logged at ``WARNING`` by the schema.
@@ -456,7 +448,7 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             List[TicketState]: The states whose status is missing.
         """
-        return self._schema("check_columns").missing_statuses(mapping)
+        return self._reader("check_columns").missing_statuses(mapping)
 
     def create_item(
         self, kind: BoardItemKind, roadmap_id: str, title: str, body: str, labels: List[str], milestone: Optional[str]
@@ -474,25 +466,24 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Union[BoardItem, Degradation]: The item, the existing one when there is one.
         """
-        schema = self._schema("create_item")
-        pages = self._pages("create_item")
-        criteria = self._title_filter(schema, {"starts_with": roadmap_id})
+        reader = self._reader("create_item")
+        criteria = self._title_filter(reader, {"starts_with": roadmap_id})
         for payload in self._query("create_item", criteria):
-            if pages.roadmap_id_of(pages.title_of(payload)) == roadmap_id:
+            if reader.roadmap_id_of(reader.title_of(payload)) == roadmap_id:
                 self.logger.debug("The page of %s exists already.", roadmap_id)
                 return self._item("create_item", payload)
         if milestone is not None:
             self.logger.debug("The milestone %s is ignored: Notion has no milestones.", milestone)
-        if kind == BoardItemKind.PHASE and schema.kind_property is None:
+        if kind == BoardItemKind.PHASE and reader.kind_property is None:
             self.logger.info("The phase %s is kept by its ID, as the database has no Kind property.", roadmap_id)
-        properties = pages.properties(kind, pages.page_title(roadmap_id, title), labels)
-        if self.mapping is not None and self.mapping.backlog in schema.status_options:
-            properties.update(pages.status(self.mapping.backlog))
-        children: List[JsonValue] = list(pages.paragraphs(body))
+        properties = reader.properties(kind, reader.page_title(roadmap_id, title), labels)
+        if self.mapping is not None and self.mapping.backlog in reader.status_options:
+            properties.update(reader.status(self.mapping.backlog))
+        children: List[JsonValue] = list(reader.paragraphs(body))
         answer = self.client.post(
             "create_item",
             "/v1/pages",
-            {"parent": {"database_id": schema.tool_id}, "properties": properties, "children": children},
+            {"parent": {"database_id": reader.tool_id}, "properties": properties, "children": children},
         )
         self.logger.info("Created the page of %s.", roadmap_id)
         return self._item("create_item", answer)
@@ -509,11 +500,10 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Union[BoardItem, Degradation]: The item.
         """
-        schema = self._schema("update_item")
-        pages = self._pages("update_item")
+        reader = self._reader("update_item")
         current = self._item("update_item", self._read_page("update_item", tool_id))
-        properties = self._title_property(schema, pages.page_title(current.roadmap_id, title))
-        properties.update(pages.labels([*current.labels, *(label for label in labels if label not in current.labels)]))
+        properties = self._title_property(reader, reader.page_title(current.roadmap_id, title))
+        properties.update(reader.labels([*current.labels, *(label for label in labels if label not in current.labels)]))
         answer = self._patch_page("update_item", tool_id, properties)
         self.logger.info("Updated the page of %s.", current.roadmap_id)
         return self._item("update_item", answer)
@@ -541,13 +531,15 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolUnreachableError: When Notion cannot be reached.
         """
-        pages = self._pages("list_items")
+        reader = self._reader("list_items")
         payloads = [
-            payload for payload in self._query("list_items") if pages.roadmap_id_of(pages.title_of(payload)) is not None
+            payload
+            for payload in self._query("list_items")
+            if reader.roadmap_id_of(reader.title_of(payload)) is not None
         ]
-        known = self._roadmap_ids("list_items", pages, payloads)
+        known = self._roadmap_ids("list_items", reader, payloads)
         self.logger.debug("Listed %d items.", len(payloads))
-        return [pages.item(payload, known) for payload in payloads]
+        return [reader.item(payload, known) for payload in payloads]
 
     def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         """Link two pages through a relation property.
@@ -560,17 +552,17 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Union[ItemLink, Degradation]: The link, a degradation when the relation property is missing.
         """
-        name = self._schema("link").relation_property(kind)
+        name = self._reader("link").relation_property(kind)
         if name is None:
             return self._degrade(
                 "link",
                 f"The database has no {self._link_name(kind)} relation property.",
                 "Add the relation property by hand, or call add_relation_properties once you confirm.",
             )
-        pages = self._pages("link")
-        existing = pages.related_ids(self._read_page("link", from_id), kind)
+        reader = self._reader("link")
+        existing = reader.related_ids(self._read_page("link", from_id), kind)
         if to_id not in existing:
-            self._patch_page("link", from_id, pages.relation(kind, [*existing, to_id]))
+            self._patch_page("link", from_id, reader.relation(kind, [*existing, to_id]))
         self.logger.info("Linked %s to %s through %s.", from_id, to_id, name)
         return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=name, exact=True)
 
@@ -592,9 +584,9 @@ class NotionAdapter(ProjectToolAdapter):
             cause = "The adapter has no column mapping."
             self.logger.error("%s failed %s: %s", self.ID, "move_item", cause)
             raise SEProjectToolColumnError(self.ID, "move_item", cause, "Set the board columns in harness.yaml.")
-        schema = self._schema("move_item")
+        reader = self._reader("move_item")
         column = self.mapping.column_for(state)
-        if column not in schema.status_options:
+        if column not in reader.status_options:
             cause = f"The status {column!r} of the state {state.value} does not exist."
             self.logger.error("%s failed %s: %s", self.ID, "move_item", cause)
             raise SEProjectToolColumnError(
@@ -614,7 +606,7 @@ class NotionAdapter(ProjectToolAdapter):
                 self.ID,
                 "move_item",
                 cause,
-                f"Move the page to one of the allowed statuses: {', '.join(schema.status_options)}.",
+                f"Move the page to one of the allowed statuses: {', '.join(reader.status_options)}.",
             ) from error
         self.logger.info("Moved %s from %s to %s.", tool_id, current, column)
         return item
@@ -631,8 +623,8 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: When there is no mapping or the done status is missing.
         """
-        schema = self._schema("close_item")
-        if self.mapping is None or self.mapping.done not in schema.status_options:
+        reader = self._reader("close_item")
+        if self.mapping is None or self.mapping.done not in reader.status_options:
             cause = "The done status does not exist in the database."
             self.logger.error("%s failed %s: %s", self.ID, "close_item", cause)
             raise SEProjectToolRefusedError(
@@ -684,20 +676,20 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: ``None`` when done, a degradation without a Labels property.
         """
-        schema = self._schema("ensure_labels")
-        if schema.labels_property is None:
+        reader = self._reader("ensure_labels")
+        if reader.labels_property is None:
             return self._no_labels("ensure_labels")
-        missing = [label for label in dict.fromkeys(labels) if label not in schema.label_options]
+        missing = [label for label in dict.fromkeys(labels) if label not in reader.label_options]
         if not missing:
             self.logger.debug("Every label exists already.")
             return None
-        options: List[JsonValue] = [{"name": name} for name in [*schema.label_options, *missing]]
+        options: List[JsonValue] = [{"name": name} for name in [*reader.label_options, *missing]]
         self.client.patch(
             "ensure_labels",
-            f"/v1/databases/{schema.tool_id}",
-            {"properties": {schema.labels_property: {"multi_select": {"options": options}}}},
+            f"/v1/databases/{reader.tool_id}",
+            {"properties": {reader.labels_property: {"multi_select": {"options": options}}}},
         )
-        self.database = None
+        self.reader = None
         self.logger.info("Added %d labels to the database.", len(missing))
         return None
 
@@ -714,8 +706,8 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolClaimedError: When another account holds the page.
         """
-        pages = self._pages("assign")
-        if self._schema("assign").people_property is None:
+        reader = self._reader("assign")
+        if reader.people_property is None:
             return self._no_people("assign")
         payload = self._read_page("assign", tool_id)
         holder = self._item("assign", payload).assignee
@@ -728,7 +720,7 @@ class NotionAdapter(ProjectToolAdapter):
         if holder is not None:
             self.logger.debug("The page %s is assigned to the account already.", tool_id)
             return self._item("assign", payload)
-        answer = self._patch_page("assign", tool_id, pages.people([account.id]))
+        answer = self._patch_page("assign", tool_id, reader.people([account.id]))
         self.logger.info("Assigned %s to %s.", tool_id, account.display_name)
         return self._item("assign", answer)
 
@@ -741,9 +733,9 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: ``None`` when done, a degradation without a people property.
         """
-        if self._schema("unassign").people_property is None:
+        if self._reader("unassign").people_property is None:
             return self._no_people("unassign")
-        self._patch_page("unassign", tool_id, self._pages("unassign").people([]))
+        self._patch_page("unassign", tool_id, self._reader("unassign").people([]))
         self.logger.info("Removed the assignee of %s.", tool_id)
         return None
 
@@ -782,14 +774,14 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: ``None`` when done, a degradation without a Labels property.
         """
-        if self._schema("remove_label").labels_property is None:
+        if self._reader("remove_label").labels_property is None:
             return self._no_labels("remove_label")
         current = self._item("remove_label", self._read_page("remove_label", tool_id)).labels
         if label not in current:
             self.logger.debug("The page %s has no label %s.", tool_id, label)
             return None
         self._patch_page(
-            "remove_label", tool_id, self._pages("remove_label").labels([name for name in current if name != label])
+            "remove_label", tool_id, self._reader("remove_label").labels([name for name in current if name != label])
         )
         self.logger.info("Removed the label %s from %s.", label, tool_id)
         return None
@@ -812,12 +804,9 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: When Notion answers with a page that has no id.
         """
-        schema = self._schema("file_issue")
-        pages = self._pages("file_issue")
-        found = self._query("file_issue", self._title_filter(schema, {"contains": f"[{fingerprint}]"}))
-        payload = (
-            found[0] if found else self._create_issue(schema, pages, f"{title} [{fingerprint}]", body, labels, kind)
-        )
+        reader = self._reader("file_issue")
+        found = self._query("file_issue", self._title_filter(reader, {"contains": f"[{fingerprint}]"}))
+        payload = found[0] if found else self._create_issue(reader, f"{title} [{fingerprint}]", body, labels, kind)
         tool_id = self._text(payload, "id")
         if tool_id is None:
             cause = "Notion answered with a page that has no id."
@@ -832,7 +821,7 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Optional[str]: The URL of the database.
         """
-        return self._schema("board_url").url
+        return self._reader("board_url").url
 
     def add_relation_properties(self) -> List[str]:
         """Add the relation properties the database lacks, once the person confirmed.
@@ -840,17 +829,17 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             List[str]: The names added, empty when none was missing.
         """
-        schema = self._schema("add_relation_properties")
-        missing = schema.missing_relations()
+        reader = self._reader("add_relation_properties")
+        missing = reader.missing_relations()
         if not missing:
             self.logger.debug("Both relation properties exist already.")
             return []
         self.client.patch(
             "add_relation_properties",
-            f"/v1/databases/{schema.tool_id}",
-            {"properties": schema.relation_schema()},
+            f"/v1/databases/{reader.tool_id}",
+            {"properties": reader.relation_schema()},
         )
-        self.database = None
-        self._schema("add_relation_properties")
+        self.reader = None
+        self._reader("add_relation_properties")
         self.logger.info("Added the relation properties %s.", missing)
         return missing

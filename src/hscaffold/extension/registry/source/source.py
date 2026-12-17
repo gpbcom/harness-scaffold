@@ -22,10 +22,7 @@ from hscaffold.extension.registry.source.exception import (
 )
 from hscaffold.extension.registry.source.lock.lock import PackLockFile
 from hscaffold.extension.registry.source.manifest.manifest import PackManifestFile
-from hscaffold.extension.registry.source.neutral.check import NeutralityCheck
 from hscaffold.extension.registry.source.repository.repository import PackRepository
-from hscaffold.extension.registry.source.repository.signature import TagSignature
-from hscaffold.extension.registry.source.store.digest.digest import ContentDigest
 from hscaffold.extension.registry.source.store.store import PackStore
 from hscaffold.model.extension.registry.source.enums import PackKind
 from hscaffold.model.extension.registry.source.manifest.manifest import PackManifest
@@ -42,17 +39,14 @@ class PackSource:
         TEMP_PREFIX (ClassVar[str]): The prefix of a temporary checkout's name.
         root (Path): The project root.
         engine_version (Optional[str]): The engine's version, read on first need when ``None``.
-        repository (PackRepository): Lists the tags of a source and clones one.
-        signature (TagSignature): Reads and verifies the signature of a tag.
-        manifests (PackManifestFile): Loads the manifest of a checkout.
-        neutrality (NeutralityCheck): Checks that a workflow pack names no provider, tool or model.
-        digest (ContentDigest): Lists and hashes the files of a folder.
-        store (PackStore): The pack store of the project.
+        repository (PackRepository): Lists the tags of a source, clones one and checks its signature.
+        manifests (PackManifestFile): Loads the manifest of a checkout, and checks that a workflow pack is neutral.
+        store (PackStore): The pack store of the project, which lists and hashes the files of a pack.
         lock (PackLockFile): The lock file of the project.
         logger (Logger): Logger of the class.
 
     Notes:
-        - It runs no code of a pack, and Git only through ``PackRepository`` and ``TagSignature``.
+        - It runs no code of a pack, and Git only through ``PackRepository``.
         - **It never logs a source or a credential.**
         - It is no runnable: the work of ``preview`` is one awaited call of the registry.
     """
@@ -71,10 +65,7 @@ class PackSource:
         self.root = root
         self.engine_version = engine_version
         self.repository = PackRepository()
-        self.signature = TagSignature()
         self.manifests = PackManifestFile()
-        self.neutrality = NeutralityCheck()
-        self.digest = ContentDigest()
         self.store = PackStore(root)
         self.lock = PackLockFile()
         self.logger = logger if logger else getLogger(__name__)
@@ -166,7 +157,7 @@ class PackSource:
             SEPackSourceWriteError: When the stored copy does not hash to the pin's hash.
         """
         folder = self.store.folder(pin.kind, pin.name)
-        if self.digest.hash_of(folder) != pin.hash:
+        if self.store.hash_of(folder) != pin.hash:
             self.logger.error("The stored copy of %s does not match its hash.", pin.name)
             raise SEPackSourceWriteError(
                 f"The stored copy in {folder} does not match the hash of the pin.",
@@ -247,7 +238,7 @@ class PackSource:
                 f"The manifest of {manifest.name} is of kind {manifest.kind.value}, not {kind.value}.",
                 "Install the pack with the kind its manifest names.",
             )
-        signature = await self.signature.signature_of(source, folder, tag)
+        signature = await self.repository.signature_of(source, folder, tag)
         if not self._fits(manifest):
             self.logger.error("The engine range of %s excludes the engine.", manifest.name)
             raise SEPackSourceEngineRangeError(
@@ -256,7 +247,7 @@ class PackSource:
                 "Choose a version of the pack that fits the engine, or change the engine.",
             )
         if kind == PackKind.WORKFLOW:
-            self.neutrality.ensure_neutral(folder)
+            self.manifests.ensure_neutral(folder, self.store.files(folder))
         pin = PackPin(
             kind=kind,
             name=manifest.name,
@@ -264,11 +255,11 @@ class PackSource:
             version=tag,
             engine=manifest.engine,
             signature=signature,
-            hash=self.digest.hash_of(folder),
+            hash=self.store.hash_of(folder),
             previous=self._previous(kind, manifest.name, tag),
         )
         self.logger.info("Previewed %s %s at %s.", kind.value, pin.name, tag)
-        return PackPreview(pin=pin, files=self.digest.files(folder), checkout=folder)
+        return PackPreview(pin=pin, files=self.store.files(folder), checkout=folder)
 
     ############################
     # Publicly Exposed Methods #
@@ -286,7 +277,7 @@ class PackSource:
         pins = list(self.lock.read(self.root).packs)
         for pin in pins:
             folder = self.store.folder(pin.kind, pin.name)
-            if not self.store.holds(pin.kind, pin.name) or self.digest.hash_of(folder) != pin.hash:
+            if not self.store.holds(pin.kind, pin.name) or self.store.hash_of(folder) != pin.hash:
                 self.logger.error("The store does not match the lock for %s.", pin.name)
                 raise SEPackSourceLockError(
                     f"The stored pack {pin.name} does not match the field hash of the lock.",

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from hscaffold.module.lifecycle.exception.lifecycle_errors import (
-    SELifecycleAdapterInvalid,
     SELifecycleBackupFailed,
     SELifecycleConfigRefused,
     SELifecycleError,
@@ -11,7 +10,6 @@ from hscaffold.module.lifecycle.exception.lifecycle_errors import (
 )
 
 __all__ = [
-    "SELifecycleAdapterInvalid",
     "SELifecycleBackupFailed",
     "SELifecycleConfigRefused",
     "SELifecycleError",

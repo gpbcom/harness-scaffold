@@ -66,13 +66,17 @@ flowchart TD
 
 1. **A project names its tools.** `harness.yaml` holds the Git host, the project-management tool, the AI tools and the
    language packs.
-2. **Each name is looked up.** [`lookup.py`](adapter/lookup/lookup.py) finds the Git host adapter,
-   [`tool_lookup.py`](adapter/lookup/tool_lookup.py) the project-management one and
-   [`toolset.py`](adapter/lookup/toolset/toolset.py) the AI ones, none of them naming a tool in its code.
+2. **Each name is looked up.** [`AdapterLookup`](adapter/lookup/lookup.py) finds the Git host adapter, the
+   project-management one and the AI ones, and names no tool in its code.
 3. **The registry loads it.** [`registry/`](registry/README.md) reads the entry points of the installed packages, checks
    the class against its interface, and returns it.
 4. **The engine calls the interface.** [`host.py`](adapter/git/host.py), [`tool.py`](adapter/pm/tool.py) and
    [`tool.py`](adapter/ai/tool.py) are the interfaces of the three kinds of adapter.
+5. **The adapter calls its service.** Every client of a Git host or of a project-management tool subclasses the one
+   [`HttpClient`](adapter/http/client.py). It reads the token from the credential store at the first call, sends the
+   request, waits and sends it again when the service limits the rate, and turns each failure into an error of the
+   adapter's family. [`GitHostClient`](adapter/http/git.py) and [`ProjectToolClient`](adapter/http/pm.py) name the errors
+   of each family, and a client holds only what its own service does differently.
 
 ## 🕸️ Code graph
 
@@ -97,7 +101,8 @@ src/hscaffold/extension/
 ├── adapter/
 │   ├── ai/                 # claude, codex, gemini, cursor and antigravity, and their interface
 │   ├── git/                # github, gitlab, bitbucket and plain, and their interface
-│   ├── lookup/             # HostResolver, PmToolLookup and Toolset: from harness.yaml to the adapter
+│   ├── http/               # HttpClient: the one HTTP client under every Git host and project-management client
+│   ├── lookup/             # AdapterLookup: from harness.yaml to the adapter
 │   └── pm/                 # github, gitlab, jira, linear, notion, shortcut, trello and none, and their interface
 ├── catalog/                # ProviderCatalogFile, and one YAML file per provider in data/
 ├── pack/                   # python and typescript, and the interface of a pack

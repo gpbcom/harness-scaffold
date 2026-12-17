@@ -140,6 +140,7 @@ pack/
 ├── .graphify/             # The code graph and its report
 ├── README.md              # This page
 ├── __init__.py            # Empty: the package of the packs
+├── catalog.py             # PackRuleCatalog: reads a pack's rules, lists its convention suite
 ├── pack.py                # LanguagePack: the interface every pack implements
 ├── python/                # The Python pack
 │   ├── README.md

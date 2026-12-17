@@ -9,7 +9,6 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.extension.adapter.pm.linear.client.client import LinearGraphqlClient
-from hscaffold.extension.adapter.pm.linear.client.query import LinearQuery
 from hscaffold.extension.adapter.pm.linear.reader.reader import LinearIssueReader
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
@@ -214,7 +213,7 @@ class LinearAdapter(ProjectToolAdapter):
             Dict[str, JsonValue]: The issue node.
         """
         self.logger.debug("Reading the issue %s.", tool_id)
-        data = self.client.execute(operation, "Issue", LinearQuery.ISSUE, {"id": tool_id})
+        data = self.client.execute(operation, "Issue", LinearGraphqlClient.ISSUE, {"id": tool_id})
         return self._object(data.get("issue"))
 
     def _item(self, operation: str, node: Dict[str, JsonValue]) -> BoardItem:
@@ -253,7 +252,9 @@ class LinearAdapter(ProjectToolAdapter):
             BoardItem: The updated item.
         """
         self.logger.debug("Updating the issue %s for %s.", tool_id, operation)
-        data = self.client.execute(operation, "IssueUpdate", LinearQuery.ISSUE_UPDATE, {"id": tool_id, "input": fields})
+        data = self.client.execute(
+            operation, "IssueUpdate", LinearGraphqlClient.ISSUE_UPDATE, {"id": tool_id, "input": fields}
+        )
         return self._item(operation, self._object(self._object(data.get("issueUpdate")).get("issue")))
 
     def _label_ids(self, operation: str, names: List[str]) -> List[str]:
@@ -271,7 +272,9 @@ class LinearAdapter(ProjectToolAdapter):
         for name in names:
             if name not in self.labels:
                 variables: Dict[str, JsonValue] = {"input": {"teamId": self._text(team.get("id")), "name": name}}
-                data = self.client.execute(operation, "IssueLabelCreate", LinearQuery.ISSUE_LABEL_CREATE, variables)
+                data = self.client.execute(
+                    operation, "IssueLabelCreate", LinearGraphqlClient.ISSUE_LABEL_CREATE, variables
+                )
                 created = self._object(self._object(data.get("issueLabelCreate")).get("issueLabel"))
                 self.labels[name] = self._text(created.get("id"))
                 self.logger.info("Created the Linear label %s.", name)
@@ -291,7 +294,7 @@ class LinearAdapter(ProjectToolAdapter):
         nodes: List[Dict[str, JsonValue]] = []
         cursor: Optional[str] = None
         while True:
-            data = self.client.execute(operation, "Projects", LinearQuery.PROJECTS, {"after": cursor})
+            data = self.client.execute(operation, "Projects", LinearGraphqlClient.PROJECTS, {"after": cursor})
             page = self._object(data.get("projects"))
             nodes.extend(self._nodes(page))
             cursor = self._next_cursor(page)
@@ -330,7 +333,7 @@ class LinearAdapter(ProjectToolAdapter):
         cursor = self._next_cursor(page)
         while cursor is not None:
             variables: Dict[str, JsonValue] = {"id": self._text(team.get("id")), "after": cursor}
-            data = self.client.execute(operation, "TeamLabels", LinearQuery.TEAM_LABELS, variables)
+            data = self.client.execute(operation, "TeamLabels", LinearGraphqlClient.TEAM_LABELS, variables)
             page = self._object(self._object(data.get("team")).get("labels"))
             nodes.extend(self._nodes(page))
             cursor = self._next_cursor(page)
@@ -351,7 +354,7 @@ class LinearAdapter(ProjectToolAdapter):
         cursor: Optional[str] = None
         while True:
             variables: Dict[str, JsonValue] = {"teamId": team_id, "after": cursor}
-            data = self.client.execute(operation, "Issues", LinearQuery.ISSUES, variables)
+            data = self.client.execute(operation, "Issues", LinearGraphqlClient.ISSUES, variables)
             page = self._object(data.get("issues"))
             nodes.extend(self._nodes(page))
             cursor = self._next_cursor(page)
@@ -405,7 +408,7 @@ class LinearAdapter(ProjectToolAdapter):
                 "No team key is set in project-management.project",
                 "Set project-management.project in harness.yaml to the key of the Linear team.",
             )
-        data = self.client.execute(operation, "Team", LinearQuery.TEAM, {"key": key})
+        data = self.client.execute(operation, "Team", LinearGraphqlClient.TEAM, {"key": key})
         teams = self._nodes(data.get("teams"))
         if not teams:
             raise self._unsupported(
@@ -432,7 +435,7 @@ class LinearAdapter(ProjectToolAdapter):
         nodes: List[Dict[str, JsonValue]] = []
         cursor: Optional[str] = None
         while True:
-            data = self.client.execute("find_account", "Users", LinearQuery.USERS, {"after": cursor})
+            data = self.client.execute("find_account", "Users", LinearGraphqlClient.USERS, {"after": cursor})
             page = self._object(data.get("users"))
             nodes.extend(self._nodes(page))
             cursor = self._next_cursor(page)
@@ -532,7 +535,7 @@ class LinearAdapter(ProjectToolAdapter):
         project_id = self._project_id("create_item", milestone)
         if project_id:
             fields["projectId"] = project_id
-        data = self.client.execute("create_item", "IssueCreate", LinearQuery.ISSUE_CREATE, {"input": fields})
+        data = self.client.execute("create_item", "IssueCreate", LinearGraphqlClient.ISSUE_CREATE, {"input": fields})
         item = self._item("create_item", self._object(self._object(data.get("issueCreate")).get("issue")))
         self.logger.info("Created the issue %s.", roadmap_id)
         return item
@@ -599,7 +602,9 @@ class LinearAdapter(ProjectToolAdapter):
                 tool_link = self.PARENT_LINK
             case LinkKind.BLOCKED_BY:
                 fields: Dict[str, JsonValue] = {"issueId": to_id, "relatedIssueId": from_id, "type": self.BLOCKS_LINK}
-                self.client.execute("link", "IssueRelationCreate", LinearQuery.ISSUE_RELATION_CREATE, {"input": fields})
+                self.client.execute(
+                    "link", "IssueRelationCreate", LinearGraphqlClient.ISSUE_RELATION_CREATE, {"input": fields}
+                )
                 tool_link = self.BLOCKS_LINK
         self.logger.info("Linked %s to %s as %s.", from_id, to_id, tool_link)
         return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=tool_link, exact=True)
@@ -689,7 +694,7 @@ class LinearAdapter(ProjectToolAdapter):
                 return None
             team_id = self._text(self._team("ensure_milestone").get("id"))
             variables: Dict[str, JsonValue] = {"input": {"name": name, "teamIds": [team_id]}}
-            self.client.execute("ensure_milestone", "ProjectCreate", LinearQuery.PROJECT_CREATE, variables)
+            self.client.execute("ensure_milestone", "ProjectCreate", LinearGraphqlClient.PROJECT_CREATE, variables)
         except SEProjectToolRefusedError:
             self.ensure_labels([name])
             return self._degrade(
@@ -716,7 +721,9 @@ class LinearAdapter(ProjectToolAdapter):
                         "id": self._text(project.get("id")),
                         "input": {"state": "completed"},
                     }
-                    self.client.execute("close_milestone", "ProjectUpdate", LinearQuery.PROJECT_UPDATE, variables)
+                    self.client.execute(
+                        "close_milestone", "ProjectUpdate", LinearGraphqlClient.PROJECT_UPDATE, variables
+                    )
                     self.logger.info("Completed the Linear project %s.", name)
                     return None
         except SEProjectToolRefusedError:
@@ -844,7 +851,7 @@ class LinearAdapter(ProjectToolAdapter):
                 "description": f"{body}\n\n{marker}",
                 "labelIds": list(self._label_ids("file_issue", labels)),
             }
-            data = self.client.execute("file_issue", "IssueCreate", LinearQuery.ISSUE_CREATE, {"input": fields})
+            data = self.client.execute("file_issue", "IssueCreate", LinearGraphqlClient.ISSUE_CREATE, {"input": fields})
             node = self._object(self._object(data.get("issueCreate")).get("issue"))
             self.logger.info("Filed the issue of the fingerprint %s.", fingerprint)
         return FiledIssue(
@@ -861,7 +868,7 @@ class LinearAdapter(ProjectToolAdapter):
             AccessCheck: The account, with the permissions granted and needed.
         """
         self.logger.debug("Checking the access of the token.")
-        data = self.client.execute("check_access", "Viewer", LinearQuery.VIEWER, {})
+        data = self.client.execute("check_access", "Viewer", LinearGraphqlClient.VIEWER, {})
         viewer = self._object(data.get("viewer"))
         self._team("check_access")
         account = ToolAccount(id=self._text(viewer.get("id")), display_name=self._text(viewer.get("name")))

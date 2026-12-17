@@ -8,15 +8,14 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.extension.adapter.pm.notion.reader.database.database import NotionDatabase
-from hscaffold.extension.adapter.pm.notion.reader.reader import NotionPage
+from hscaffold.extension.adapter.pm.notion.reader.reader import NotionReader
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, LinkKind, TicketState
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 
 
-class TestNotionPage:
+class TestNotionReaderPages:
     STATUSES = ["Backlog", "Ready", "Planned", "Running", "In review", "Done"]
 
     def _database_payload(self, status_type: str = "status", bare: bool = False) -> Dict[str, JsonValue]:
@@ -51,9 +50,8 @@ class TestNotionPage:
             done="Done",
         )
 
-    def _page(self, status_type: str = "status", bare: bool = False, with_mapping: bool = True) -> NotionPage:
-        database = NotionDatabase(self._database_payload(status_type, bare))
-        return NotionPage(database, self._mapping() if with_mapping else None)
+    def _page(self, status_type: str = "status", bare: bool = False, with_mapping: bool = True) -> NotionReader:
+        return NotionReader(self._database_payload(status_type, bare), self._mapping() if with_mapping else None)
 
     def _payload(
         self,
@@ -323,12 +321,12 @@ class TestNotionPage:
         assert self._page().paragraphs(body) == []
 
     def test_paragraphs_cuts_a_long_text_into_chunks_of_the_maximum_length(self) -> None:
-        size = NotionPage.TEXT_LENGTH_MAX
+        size = NotionReader.TEXT_LENGTH_MAX
         text = "a" * size + "b" * size + "c"
 
         assert self._page().paragraphs(text) == [self._block("a" * size, "b" * size, "c")]
 
     def test_paragraphs_keeps_a_text_of_the_maximum_length_in_one_chunk(self) -> None:
-        text = "a" * NotionPage.TEXT_LENGTH_MAX
+        text = "a" * NotionReader.TEXT_LENGTH_MAX
 
         assert self._page().paragraphs(text) == [self._block(text)]

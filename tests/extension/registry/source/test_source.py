@@ -23,7 +23,6 @@ from hscaffold.extension.registry.source.exception import (
 )
 from hscaffold.extension.registry.source.lock.lock import PackLockFile
 from hscaffold.extension.registry.source.source import PackSource
-from hscaffold.extension.registry.source.store.digest.digest import ContentDigest
 from hscaffold.extension.registry.source.store.store import PackStore
 from hscaffold.model.extension.registry.source.enums import PackKind
 from hscaffold.model.extension.registry.source.pin.pin import PackPin
@@ -79,7 +78,7 @@ class TestPackSource:
         assert pin.previous is None
         folder = PackStore(root).folder(PackKind.RULE, "demo")
         assert (folder / "rules" / "one.md").read_bytes() == b"one\n"
-        assert ContentDigest().hash_of(folder) == pin.hash
+        assert PackStore(root).hash_of(folder) == pin.hash
         assert packs.pinned() == [pin]
         assert PackLockFile().read(root).packs == [pin]
         assert self._pack_folders(root) == []

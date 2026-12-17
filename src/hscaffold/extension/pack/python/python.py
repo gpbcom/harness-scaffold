@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
+from hscaffold.extension.pack.catalog import PackRuleCatalog
 from hscaffold.extension.pack.pack import LanguagePack
-from hscaffold.extension.pack.python.rule.catalog import PythonRuleCatalog
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
@@ -45,7 +45,7 @@ class PythonPack(LanguagePack):
         TEST_TEMPLATE (ClassVar[str]): The template of the first test.
         TEST_FILE (ClassVar[str]): The path of the first test, in a folder.
         PACKAGE_FALLBACK (ClassVar[str]): The package name when the project name leaves nothing usable.
-        catalog(PythonRuleCatalog): The rules of the pack and the convention suite that enforces them.
+        catalog(PackRuleCatalog): The rules of the pack and the convention suite that enforces them.
         logger (Logger): Logger instance.
 
     Notes:
@@ -94,7 +94,7 @@ class PythonPack(LanguagePack):
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         super().__init__()
-        self.catalog = PythonRuleCatalog()
+        self.catalog = PackRuleCatalog(Path(__file__).resolve().parent)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################

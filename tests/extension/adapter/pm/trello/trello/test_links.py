@@ -7,7 +7,8 @@ from typing import Callable
 import pytest
 
 # First-party imports
-from hscaffold.extension.adapter.pm.trello.reader.description import CardDescription
+from hscaffold.extension.adapter.pm.trello.client.client import TrelloApi
+from hscaffold.extension.adapter.pm.trello.reader.reader import TrelloReader
 from hscaffold.extension.adapter.pm.trello.trello import TrelloAdapter
 from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
 from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
@@ -16,7 +17,7 @@ from tests.contract.pm.trello.server.server import TrelloStandIn
 
 
 class TestTrelloAdapterLinks:
-    KEYS = {LinkKind.PARENT: CardDescription.PARENT_KEY, LinkKind.BLOCKED_BY: CardDescription.BLOCKED_BY_KEY}
+    KEYS = {LinkKind.PARENT: TrelloReader.PARENT_KEY, LinkKind.BLOCKED_BY: TrelloReader.BLOCKED_BY_KEY}
     REASONS = {LinkKind.PARENT: "Trello has no parent link.", LinkKind.BLOCKED_BY: "Trello has no blocked-by link."}
 
     @pytest.mark.parametrize("kind", [LinkKind.PARENT, LinkKind.BLOCKED_BY])
@@ -51,7 +52,7 @@ class TestTrelloAdapterLinks:
         assert target.url is not None
         trello_adapter.link(kind, source.tool_id, target.tool_id)
         text = str(trello_stand_in.card(source.tool_id)["desc"])
-        assert CardDescription().values_of(text, self.KEYS[kind]) == [f"E4.2 {target.url}"]
+        assert TrelloReader(TrelloApi(), "").values_of(text, self.KEYS[kind]) == [f"E4.2 {target.url}"]
         assert trello_stand_in.attachments(source.tool_id) == [target.url]
 
     @pytest.mark.parametrize("kind", [LinkKind.PARENT, LinkKind.BLOCKED_BY])
@@ -69,7 +70,7 @@ class TestTrelloAdapterLinks:
         trello_adapter.link(kind, source.tool_id, target.tool_id)
         trello_adapter.link(kind, source.tool_id, target.tool_id)
         text = str(trello_stand_in.card(source.tool_id)["desc"])
-        assert len(CardDescription().values_of(text, self.KEYS[kind])) == 1
+        assert len(TrelloReader(TrelloApi(), "").values_of(text, self.KEYS[kind])) == 1
         assert len(trello_stand_in.attachments(source.tool_id)) == 1
 
     def test_read_item_gives_the_parent_and_the_blockers(

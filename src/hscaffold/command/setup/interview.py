@@ -10,7 +10,7 @@ import typer
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.core.terminal.version.version import PackageVersion
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolId
 from hscaffold.module.setup.interview.interview import Interview
 
@@ -27,7 +27,7 @@ class InterviewCommand(LifecycleCommand):
         REVIEW_HELP (str): Help of the ``--review`` option.
         TOPIC_HELP (str): Help of the ``--topic`` option.
         version (PackageVersion): Reader of the installed version.
-        toolset (Optional[Toolset]): Toolset to use, ``None`` lets the interview build its own.
+        lookup (Optional[AdapterLookup]): Adapter lookup to use, ``None`` lets the interview build its own.
         logger (Logger): Logger instance.
     """
 
@@ -47,20 +47,20 @@ class InterviewCommand(LifecycleCommand):
     def __init__(
         self,
         version: Optional[PackageVersion] = None,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the command.
 
         Args:
             version (Optional[PackageVersion]): Reader of the version, a default one when ``None``.
-            toolset (Optional[Toolset]): Toolset to use, kept as given.
+            lookup (Optional[AdapterLookup]): Adapter lookup to use, kept as given.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         super().__init__()
         self.logger = logger if logger else getLogger(__name__)
         self.version = version or PackageVersion()
-        self.toolset = toolset
+        self.lookup = lookup
 
     ############################
     # Publicly Exposed Methods #
@@ -96,7 +96,7 @@ class InterviewCommand(LifecycleCommand):
         self.logger.debug(
             "Interview, tool %s, report %s, resume %s, review %s, topic %s.", tool, report, resume, review, topic
         )
-        code = Interview(self._roots(), self.version.read(), tool, toolset=self.toolset).dispatch(
+        code = Interview(self._roots(), self.version.read(), tool, lookup=self.lookup).dispatch(
             report, resume, review, topic
         )
         self._leave(ctx, code)

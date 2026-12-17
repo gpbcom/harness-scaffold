@@ -9,7 +9,6 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.adapter.git.host import GitHostAdapter
-from hscaffold.extension.registry.entry_point import EntryPointScanner
 from hscaffold.extension.registry.exception import SERegistryContractError
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.git.config import GitConfig
@@ -21,7 +20,7 @@ from tests.extension.registry.throw_away_package import ThrowAwayPackage
 
 class TestGitHostRegistration:
     def _registry(self, site: Path) -> Registry:
-        return Registry(contracts=[GitHostAdapter.CONTRACT], scanner=EntryPointScanner(paths=[str(site)]))
+        return Registry(contracts=[GitHostAdapter.CONTRACT], paths=[str(site)])
 
     def test_an_adapter_declared_in_the_group_is_listed_loaded_and_passes_the_contract(
         self, site: Path, install_package: Callable[[str], ThrowAwayPackage], git_config: GitConfig

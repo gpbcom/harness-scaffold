@@ -7,7 +7,7 @@ from typing import Dict
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.extension.adapter.lookup.tool_lookup import PmToolLookup
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
 from hscaffold.extension.adapter.pm.trello.trello import TrelloAdapter
 from hscaffold.extension.registry.registry import Registry
@@ -38,12 +38,12 @@ class TestTrelloRegistration:
         assert registry.get(RegistryKind.PM_TOOL, "trello") is TrelloAdapter
 
     def test_a_trello_config_gives_a_trello_adapter_on_the_named_board(self) -> None:
-        adapter = PmToolLookup().adapter(self._config())
+        adapter = AdapterLookup().project_tool(self._config())
 
         assert isinstance(adapter, TrelloAdapter)
         assert adapter.project is not None
         assert adapter.project.project == self.BOARD
-        assert adapter.board is not None
+        assert adapter.reader.name == self.BOARD
 
     def test_the_contract_passes_with_no_board_set_and_no_network(self, column_mapping: ColumnMapping) -> None:
         PmAdapterContract().check_all(TrelloAdapter, column_mapping)

@@ -8,7 +8,7 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.extension.adapter.git.gitlab.reader.protection.protection import ProtectedBranchReader
+from hscaffold.extension.adapter.git.gitlab.reader.reader import GitLabReader
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 
 PROTECTED: Dict[str, JsonValue] = {"id": 1, "name": "main", "allow_force_push": False}
@@ -29,10 +29,10 @@ def read(
     push_rule: Optional[Dict[str, JsonValue]] = PUSH_RULE,
     branch: str = "main",
 ) -> BranchProtection:
-    return ProtectedBranchReader().to_protection(branch, protected, project, rules, push_rule)
+    return GitLabReader().to_protection(branch, protected, project, rules, push_rule)
 
 
-class TestProtectedBranchReader:
+class TestGitLabReaderProtection:
     def test_a_fully_described_branch_has_no_note_but_the_pipeline_one(self) -> None:
         protection = read()
         assert protection.branch == "main"

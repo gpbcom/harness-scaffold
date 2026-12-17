@@ -11,7 +11,7 @@ from typing import Callable, ClassVar, List, Mapping, Optional, Sequence
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.setup.summary.enums import SummaryChoice, SummaryStep
@@ -98,7 +98,7 @@ class InitFlow:
             self.folder, version, self.registry, self.console, self.environment, self.built_modules
         )
         self.configuration = WizardConfiguration()
-        self.preview = SetupPreview(PackSet(self.registry), Toolset(self.registry))
+        self.preview = SetupPreview(PackSet(self.registry), AdapterLookup(self.registry))
         self.confirmation = SummaryConfirmation(self.console)
         self.created: List[Path] = []
         self.logger = logger if logger else getLogger(__name__)
@@ -206,7 +206,7 @@ class InitFlow:
             self.roots,
             engine_version=self.version if self.version else None,
             packs=self.preview.packs,
-            toolset=self.preview.toolset,
+            lookup=self.preview.lookup,
             console=self.console,
             clock=self.clock,
         )

@@ -10,7 +10,6 @@ import pytest
 
 # First-party imports
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.extension.registry.entry_point import EntryPointScanner
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.registry.enums import RegistryKind
 from tests.extension.registry.throw_away_package import ThrowAwayPackage
@@ -37,14 +36,14 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 def registry(site: Path) -> Registry:
     group = RegistryKind.LANGUAGE_PACK.group
     ThrowAwayPackage(site, "fake-packs").declare(group, "multi", MULTI).declare(group, "solo", SINGLE).install()
-    return Registry(scanner=EntryPointScanner(paths=[str(site)]))
+    return Registry(paths=[str(site)])
 
 
 @pytest.fixture
 def empty_registry(tmp_path: Path) -> Registry:
     folder = tmp_path / "empty"
     folder.mkdir()
-    return Registry(scanner=EntryPointScanner(paths=[str(folder)]))
+    return Registry(paths=[str(folder)])
 
 
 @pytest.fixture

@@ -11,7 +11,7 @@ from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
@@ -85,7 +85,7 @@ class SetupReplay:
         self.credentials = CredentialScan()
         self.names = RegistryCheck(self.registry)
         self.folder_check = FolderCheck()
-        self.summary = UnattendedSummary(self.console, PackSet(self.registry), Toolset(self.registry))
+        self.summary = UnattendedSummary(self.console, PackSet(self.registry), AdapterLookup(self.registry))
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -139,7 +139,7 @@ class SetupReplay:
             self.roots,
             engine_version=self.engine_version,
             packs=PackSet(self.registry),
-            toolset=Toolset(self.registry),
+            lookup=AdapterLookup(self.registry),
             console=self.console,
         )
         code = await generation.generate()

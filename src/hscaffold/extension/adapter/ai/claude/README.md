@@ -134,7 +134,7 @@ classDiagram
     class TemplateRenderer
     class Generation
     class ManifestFile
-    class EntryPointScanner
+    class Registry
     class ClaudeCodeRuleLayout {
         +TOOL_ID = "claude-code"
         +PATH = ".claude/rules/index.md"
@@ -151,7 +151,7 @@ classDiagram
     TemplateRenderer ..> Template : renders each one
     Generation ..> TemplateRenderer : writes the batch
     Generation ..> ManifestFile : records what was written
-    EntryPointScanner ..> ClaudeCodeAdapter : finds it by hscaffold.ai_tools
+    Registry ..> ClaudeCodeAdapter : finds it by hscaffold.ai_tools
 ```
 
 The rules go into `.claude/rules/index.md`. [`rule/layout.py`](rule/layout.py) names that path and the size limit of `ClaudeCodeRuleLayout`, and the base class [`RuleLayout`](../layout.py) writes the block between the rules markers.

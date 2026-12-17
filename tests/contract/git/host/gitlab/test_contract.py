@@ -9,7 +9,7 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.extension.adapter.git.gitlab.gitlab import GitLabAdapter
 from hscaffold.extension.adapter.git.host import GitHostAdapter
-from hscaffold.extension.adapter.lookup.lookup import HostResolver
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -78,7 +78,7 @@ class TestGitLabContract:
         assert "gitlab" in registry.names(RegistryKind.GIT_HOST)
         assert registry.get(RegistryKind.GIT_HOST, "gitlab") is GitLabAdapter
 
-    def test_the_resolver_gives_the_gitlab_adapter_for_a_gitlab_host(self) -> None:
+    def test_the_lookup_gives_the_gitlab_adapter_for_a_gitlab_host(self) -> None:
         data: Dict[str, JsonValue] = {
             "project": {"name": "demo"},
             "languages": ["fake"],
@@ -87,4 +87,4 @@ class TestGitLabContract:
             "ai-tools": [{"id": "claude-code", "scope": "project"}],
         }
 
-        assert HostResolver().adapter_class(HarnessConfig.model_validate(data)) is GitLabAdapter
+        assert AdapterLookup().git_host_class(HarnessConfig.model_validate(data)) is GitLabAdapter

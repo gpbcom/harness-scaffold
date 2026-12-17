@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Dict, List, Union
 
 # First-party imports
-from hscaffold.extension.adapter.lookup.tool_lookup import PmToolLookup
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.adapter.pm.none.none import NoToolAdapter
 from hscaffold.extension.adapter.pm.notion.notion import NotionAdapter
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
@@ -37,12 +37,12 @@ class TestNotionRegistration:
     def test_the_lookup_builds_a_notion_adapter_for_the_notion_tool(self) -> None:
         config = self._config({"tool": "notion", "project": NotionStandIn.DATABASE_ID})
 
-        adapter = PmToolLookup().adapter(config)
+        adapter = AdapterLookup().project_tool(config)
 
         assert isinstance(adapter, NotionAdapter)
 
     def test_the_lookup_still_builds_the_no_tool_adapter_for_none(self) -> None:
-        adapter = PmToolLookup().adapter(self._config({"tool": "none"}))
+        adapter = AdapterLookup().project_tool(self._config({"tool": "none"}))
 
         assert isinstance(adapter, NoToolAdapter)
 

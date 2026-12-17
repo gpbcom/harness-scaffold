@@ -16,7 +16,7 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.core.terminal.progress.progress import ProgressTracker
 from hscaffold.engine.managed.override.override import OverrideFolder
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.setup.step.enums import SetupStepState
@@ -93,7 +93,7 @@ class TestSetupGeneration:
         assert "\x1b" not in text
         assert lines[0].lstrip().startswith(f"init: Generating {NAME}")
         assert f"Setup finished: {NAME}" in text
-        for step in SetupPlan(PackSet(), Toolset()).steps(config):
+        for step in SetupPlan(PackSet(), AdapterLookup()).steps(config):
             assert len([line for line in lines if step.title in line]) >= 2, step.id
         assert "adapter not available yet" in text
         assert "module not available yet" in text
@@ -160,7 +160,7 @@ class TestSetupGeneration:
         config = self.write_config(roots)
         generation = self.generation(roots, output)
         performer = StepPerformer(
-            config, roots, "1.2.3", ProgressTracker(generation.console, 1, generation.clock), PackSet(), Toolset()
+            config, roots, "1.2.3", ProgressTracker(generation.console, 1, generation.clock), PackSet(), AdapterLookup()
         )
         assert generation.finish(config, performer, generation.clock(), []) == ExitCode.SUCCESS
         assert f"Setup finished: {NAME}" in output.getvalue()

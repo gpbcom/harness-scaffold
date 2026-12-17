@@ -13,7 +13,7 @@ import yaml
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -31,7 +31,7 @@ class StepRender:
     Attributes:
         PACK_TEMPLATE_VERSION (str): The version given to the templates of a pack.
         TEMPLATES_FOLDER (str): The folder of a pack's templates, beside its module.
-        toolset (Toolset): The adapters of the configuration.
+        lookup (AdapterLookup): The adapters of the configuration.
         rules (RuleRender): The renderer of the rules into each tool's instruction file.
         packs (PackSet): The language packs of the configuration.
         logger (Logger): Logger instance.
@@ -48,7 +48,7 @@ class StepRender:
 
     def __init__(
         self,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         rules: Optional[RuleRender] = None,
         packs: Optional[PackSet] = None,
         logger: Optional[Logger] = None,
@@ -56,12 +56,12 @@ class StepRender:
         """Create the renderer.
 
         Args:
-            toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
+            lookup (Optional[AdapterLookup]): The adapters, a new lookup when ``None``.
             rules (Optional[RuleRender]): The rule renderer, a new one when ``None``.
             packs (Optional[PackSet]): The language packs, a new set when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
-        self.toolset = toolset if toolset else Toolset()
+        self.lookup = lookup if lookup else AdapterLookup()
         self.rules = rules if rules else RuleRender()
         self.packs = packs if packs else PackSet()
         self.logger = logger if logger else getLogger(__name__)
@@ -204,7 +204,7 @@ class StepRender:
         Returns:
             List[Tuple[ManagedFile, bytes]]: Each managed file with its final content, sorted by path.
         """
-        folder = self.toolset.templates_folder(adapter)
+        folder = self.lookup.templates_folder(adapter)
         texts: Dict[str, str] = {}
         origins: Dict[str, Tuple[str, str, ManagedFileKind]] = {}
         for spec in adapter.files(config, scope):
@@ -212,7 +212,7 @@ class StepRender:
             texts[spec.path] = TemplateRenderer(known).render(spec.template, config).text
             origins[spec.path] = (adapter.ID, spec.template, ManagedFileKind(spec.kind.value))
             self.logger.debug("Rendered %s for %s.", spec.path, adapter.ID)
-        offered = [layout for tool in self.toolset.adapters(config, scope, scope) if (layout := tool.rule_layout())]
+        offered = [layout for tool in self.lookup.ai_tools(config, scope, scope) if (layout := tool.rule_layout())]
         for rendering in self.rules.renderings(config, adapter.ID, scope, scope_root, texts, offered):
             texts[rendering.path] = rendering.text
             origins.setdefault(rendering.path, (adapter.ID, RuleRender.TEMPLATE_ID, ManagedFileKind.RULE))

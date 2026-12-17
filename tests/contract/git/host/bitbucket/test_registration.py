@@ -11,7 +11,7 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.extension.adapter.git.bitbucket.bitbucket import BitbucketAdapter
 from hscaffold.extension.adapter.git.host import GitHostAdapter
-from hscaffold.extension.adapter.lookup.lookup import HostResolver
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.registry.enums import RegistryKind
@@ -23,7 +23,7 @@ class TestBitbucketRegistration:
 
         assert registry.get(RegistryKind.GIT_HOST, "bitbucket") is BitbucketAdapter
 
-    def test_the_resolver_gives_the_bitbucket_adapter_for_the_bitbucket_host(self) -> None:
+    def test_the_lookup_gives_the_bitbucket_adapter_for_the_bitbucket_host(self) -> None:
         data: Dict[str, JsonValue] = {
             "project": {"name": "demo"},
             "languages": ["fake"],
@@ -32,7 +32,7 @@ class TestBitbucketRegistration:
             "ai-tools": [{"id": "claude-code", "scope": "project"}],
         }
 
-        assert HostResolver().adapter_class(HarnessConfig.model_validate(data)) is BitbucketAdapter
+        assert AdapterLookup().git_host_class(HarnessConfig.model_validate(data)) is BitbucketAdapter
 
     def test_pyproject_declares_the_adapter_in_the_git_hosts_group(self) -> None:
         path = Path(__file__).resolve().parents[5] / "pyproject.toml"

@@ -11,7 +11,7 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.progress.progress import ProgressTracker
 from hscaffold.core.terminal.version.version import PackageVersion
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.pm.enums import ProjectManagementTool
 from hscaffold.model.extension.adapter.ai.enums import FileKind
@@ -35,7 +35,7 @@ class SetupGeneration:
         roots (ScopeRoots): The project and home folders.
         engine_version (str): The version of the engine that generates the files.
         packs (PackSet): The language packs.
-        toolset (Toolset): The adapters.
+        lookup (AdapterLookup): The adapters.
         console (TerminalConsole): The writer of the screens.
         clock (Callable[[], float]): Gives the time in seconds.
         logger (Logger): The logger of the generation.
@@ -53,7 +53,7 @@ class SetupGeneration:
         roots: ScopeRoots,
         engine_version: Optional[str] = None,
         packs: Optional[PackSet] = None,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         console: Optional[TerminalConsole] = None,
         clock: Optional[Callable[[], float]] = None,
         logger: Optional[Logger] = None,
@@ -64,7 +64,7 @@ class SetupGeneration:
             roots (ScopeRoots): The project and home folders.
             engine_version (Optional[str]): The engine version, the installed one when ``None``.
             packs (Optional[PackSet]): The language packs, ``PackSet()`` when ``None``.
-            toolset (Optional[Toolset]): The adapters, ``Toolset()`` when ``None``.
+            lookup (Optional[AdapterLookup]): The adapters, ``AdapterLookup()`` when ``None``.
             console (Optional[TerminalConsole]): The writer, ``TerminalConsole()`` when ``None``.
             clock (Optional[Callable[[], float]]): The time source, ``time.monotonic`` when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
@@ -72,7 +72,7 @@ class SetupGeneration:
         self.roots = roots
         self.engine_version = engine_version if engine_version else PackageVersion().read()
         self.packs = packs if packs else PackSet()
-        self.toolset = toolset if toolset else Toolset()
+        self.lookup = lookup if lookup else AdapterLookup()
         self.console = console if console else TerminalConsole()
         self.clock = clock if clock else time.monotonic
         self.logger = logger if logger else getLogger(__name__)
@@ -114,7 +114,7 @@ class SetupGeneration:
         rows: List[Tuple[str, str]] = []
         for entry in config.ai_tools:
             scope = entry.scope
-            adapters = self.toolset.adapters(config, scope, None)
+            adapters = self.lookup.ai_tools(config, scope, None)
             adapter = next(item for item in adapters if entry.id.value == item.ID)
             names = [spec.path for spec in adapter.files(config, scope) if spec.kind == FileKind.INSTRUCTIONS]
             names.extend(f"{folder}/" for folder in adapter.tool_folders(scope))
@@ -167,11 +167,11 @@ class SetupGeneration:
             SESetupSequenceStepFailed: When a step failed for another reason than verification problems.
         """
         config = HarnessConfigFile().load(self.roots.project / self.CONFIG_FILE)
-        steps = SetupPlan(self.packs, self.toolset).steps(config)
+        steps = SetupPlan(self.packs, self.lookup).steps(config)
         start = self.clock()
         self.console.header(self.COMMAND, f"Generating {config.project.name}")
         tracker = ProgressTracker(self.console, len(steps), self.clock)
-        performer = StepPerformer(config, self.roots, self.engine_version, tracker, self.packs, self.toolset)
+        performer = StepPerformer(config, self.roots, self.engine_version, tracker, self.packs, self.lookup)
         sequence = SetupSequence(self.roots.project, PerformedStepFactory(performer))
         try:
             await sequence.play(sequence.begin(steps, self.engine_version))

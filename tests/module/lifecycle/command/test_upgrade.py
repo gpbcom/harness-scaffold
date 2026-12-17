@@ -13,17 +13,17 @@ from hscaffold.command.lifecycle.upgrade import UpgradeCommand
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from tests.module.lifecycle.command.helpers import MANAGED_PATHS, snapshot
 from tests.module.lifecycle.echo import EchoAdapter
-from tests.module.lifecycle.fixed_toolset import FixedToolset
+from tests.module.lifecycle.fixed_lookup import FixedLookup
 
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "120", "TERM": "dumb"}
 
 
 class TestUpgradeCommand:
     def application(self, specs: List[FileSpec], templates: Path) -> typer.Typer:
-        toolset = FixedToolset({"claude-code": EchoAdapter(specs)}, templates)
+        lookup = FixedLookup({"claude-code": EchoAdapter(specs)}, templates)
         app = typer.Typer(add_completion=False)
         app.callback()(self.nothing)
-        UpgradeCommand(toolset=toolset).register(app)
+        UpgradeCommand(lookup=lookup).register(app)
         return app
 
     def nothing(self) -> None:

@@ -47,20 +47,20 @@ class TestShortcutRestClient:
     def test_the_defaults_of_the_constructor(self, keyring: StandInKeyring) -> None:
         store = CredentialStore(environment={}, backend=keyring, masks=[])
         client = ShortcutRestClient(store=store)
-        assert client.endpoint == "https://api.app.shortcut.com/api/v3"
+        assert client.address == "https://api.app.shortcut.com/api/v3"
         assert client.store is store
         assert client.retry_wait_s == 2.0
         assert client.timeout_s == 30.0
         assert ShortcutRestClient.TOKEN_HEADER == "Shortcut-Token"
         assert ShortcutRestClient.ADAPTER_ID == "shortcut"
-        assert ShortcutRestClient.RETRY_COUNT == 3
+        assert ShortcutRestClient.RETRIES_MAX == 3
         assert keyring.calls == []
 
     def test_a_default_store_is_created_when_none_is_given(self) -> None:
         assert isinstance(ShortcutRestClient().store, CredentialStore)
 
     def test_a_trailing_slash_of_the_endpoint_is_removed(self) -> None:
-        assert ShortcutRestClient(endpoint="http://localhost:1/api/v3/").endpoint == "http://localhost:1/api/v3"
+        assert ShortcutRestClient(endpoint="http://localhost:1/api/v3/").address == "http://localhost:1/api/v3"
 
     def test_a_get_returns_the_parsed_json(self, client: ShortcutRestClient) -> None:
         answer = client.request("read-identity", "GET", "/member")

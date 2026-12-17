@@ -79,7 +79,7 @@ sequenceDiagram
     autonumber
     participant Engine as Engine command
     participant Adapter as GitLabAdapter
-    participant Reader as MergeRequestReader
+    participant Reader as GitLabReader
     participant Api as GitLabApi
     participant Store as Credential store
     participant GitLab as GitLab REST API v4
@@ -91,7 +91,7 @@ sequenceDiagram
     Api->>GitLab: POST /projects/{path}/merge_requests, PRIVATE-TOKEN header
     alt 429 rate limit
         GitLab-->>Api: 429 and Retry-After
-        Api->>GitLab: retry, at most RETRY_MAX times
+        Api->>GitLab: retry, at most RETRIES_MAX times
     end
     GitLab-->>Api: 201 merge request
     Api-->>Adapter: parsed JSON object
@@ -104,15 +104,13 @@ The adapter, in the order an operation runs:
 
 1. **The interface.** [`GitLabAdapter`](gitlab.py) subclasses `GitHostAdapter` of [`adapter/git/`](../host.py). It has
    one method per operation of the interface, and a `CAPABILITIES` set that is every capability but `PIPELINE`.
-2. **The client.** [`GitLabApi`](client/client.py) makes every call with the standard library. It builds the address from
+2. **The client.** [`GitLabApi`](client/client.py) makes every call through the [HTTP client](../../http/client.py) the adapters share. It builds the address from
    `git.site` (`https://gitlab.com` by default) and `/api/v4`, percent-encodes the project path, and reads the token from
    the credential store at the first call. A paginated read goes through `get_all`, a page of `PAGE_SIZE_ITEMS` at a time.
-   A rate limit is retried at most `RETRY_MAX` times, and only addresses of `http` or `https` are opened.
-3. **The readers.** Each reader turns one GitLab object into the engine's models, and nothing else:
-   [`MergeRequestReader`](reader/request.py) for merge requests and approvals,
-   [`PipelineJobReader`](reader/job.py) for the jobs of a pipeline as checks,
-   [`ProtectedBranchReader`](reader/protection/protection.py) for the protected branch with its approval and push rules, and
-   [`GitLabAccountReader`](reader/reader.py) for the account of the token and the accounts that are found.
+   A rate limit is retried at most `RETRIES_MAX` times, and only addresses of `http` or `https` are opened.
+3. **The reader.** [`GitLabReader`](reader/reader.py) turns GitLab's objects into the engine's models, and nothing else:
+   merge requests and approvals, the jobs of a pipeline as checks, the protected branch with its approval and push
+   rules, the account of the token and the accounts that are found.
 4. **The operations.** Each operation checks its answer with `_object` or `_first`, and asks the client for the
    path it needs. `open_pull_request` opens the merge request, or returns the open one of the branch. `enable_automerge`
    sets `merge_when_pipeline_succeeds`. `check_status` reads the jobs of the latest pipeline of a ref. `read_branch_protection`
@@ -148,11 +146,7 @@ gitlab/
 ├── client/
 │   └── client.py          # GitLabApi: the REST calls, the token, the retries and the pages
 └── reader/
-    ├── job.py             # PipelineJobReader: the jobs of a pipeline, as checks
-    ├── reader.py          # GitLabAccountReader: the account of the token and other accounts
-    ├── request.py         # MergeRequestReader: merge requests and approvals
-    └── protection/
-        └── protection.py  # ProtectedBranchReader: a protected branch and its rules
+    └── reader.py          # GitLabReader: merge requests, approvals, checks, accounts and protected branches
 ```
 
 ## 🔧 Configuration

@@ -41,7 +41,7 @@ home folder). Each scope has its own manifest of the files the engine wrote, and
 it touches anything.
 
 The commands are thin: a command class in `src/hscaffold/command/` calls one of the flows of this module, and the
-flows use the models of [`model/lifecycle/`](../../model/module/lifecycle/), the AI tool adapters of the toolset, the
+flows use the models of [`model/lifecycle/`](../../model/module/lifecycle/), the AI tool adapters of the lookup, the
 managed-file helpers of `hscaffold/engine/managed/` and the terminal kit. The module writes its output only through the
 terminal console, never with `print`.
 
@@ -120,8 +120,8 @@ The upgrade flow, in the order it runs:
    templates, and merges the overrides of `.hscaffold/overrides/` on top with `render`. The header that opts a file in
    is read in the comment style that the chosen language packs declare for its type. `render_raw` renders the same
    files before any override is merged, and returns the text of each one by path: it is the new render that the
-   three-way merge needs. The adapters come from [`Toolset`](../../extension/adapter/lookup/toolset/toolset.py), which loads each AI tool adapter
-   through the registry and refuses a class that is no adapter (`SELifecycleAdapterInvalid`). A template is found where
+   three-way merge needs. The adapters come from [`AdapterLookup`](../../extension/adapter/lookup/lookup.py), which loads each AI tool adapter
+   through the registry and refuses a class that is no adapter (`SELookupAdapterInvalidError`). A template is found where
    its adapter keeps it: through the adapter's own `templates()` when it has one, through the `templates.yaml` of its
    templates folder, or as the file of its folder named by the template id. Nothing is written by the render. At the
    project scope only, the rules of the project and of its chosen language packs are placed in the instruction file of
@@ -219,14 +219,14 @@ Every error of this module is an `SELifecycleError`, and its `EXIT_CODE` is the 
 | Error | Raised when | Exit code |
 | --- | --- | --- |
 | `SELifecycleError` | The base class of every lifecycle error | `FAILURE` (1) |
-| `SELifecycleAdapterInvalid` | The registry gives a class that is no AI tool adapter | `USAGE` (2) |
 | `SELifecycleBackupFailed` | A backup copy cannot be read or written | `FAILURE` (1) |
 | `SELifecycleConfigRefused` | `harness.yaml` is missing, unreadable, unparsable or invalid | `USAGE` (2) |
 | `SELifecycleManifestUnreadable` | The manifest of a scope cannot be read or parsed | `FAILURE` (1) |
 | `SELifecyclePathOutsideScope` | A manifest entry resolves outside the scope root | `FAILURE` (1) |
 | `SELifecycleScopeMissing` | An uninstall is asked for without `--scope` | `USAGE` (2) |
 
-The errors are grouped in [`exception/lifecycle_errors.py`](exception/lifecycle_errors.py). The doctor does not raise
+The errors are grouped in [`exception/lifecycle_errors.py`](exception/lifecycle_errors.py). A class of the registry that is
+no AI tool adapter is refused by the lookup instead, with `SELookupAdapterInvalidError` and the exit code `USAGE` (2). The doctor does not raise
 them: it reports them as failures and its exit code is `SUCCESS` (0) only for a healthy installation. The upgrade exits
 with `FAILURE` (1) when it kept the team's text at an overlap under `--yes`, or when a drifted file was skipped.
 
@@ -236,8 +236,8 @@ with `FAILURE` (1) when it kept the team's text at an overlap under `--yes`, or 
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `Upgrade` (20 edges), `Uninstall`
-(18), `Doctor` (14), `Toolset` (13) and `LifecycleFlow` (12). The [graph report](.graphify/GRAPH_REPORT.md) lists its
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are `Upgrade`, `Uninstall`,
+`Doctor` and `LifecycleFlow`. The [graph report](.graphify/GRAPH_REPORT.md) lists its
 communities.
 
 ```bash

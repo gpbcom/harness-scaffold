@@ -12,7 +12,7 @@ import yaml
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
@@ -29,7 +29,7 @@ class ScopeRender:
     Attributes:
         scope_root (Path): The root folder of the scope.
         scope (AiToolScope): The scope.
-        toolset (Toolset): The adapters of the configuration.
+        lookup (AdapterLookup): The adapters of the configuration.
         rules (RuleRender): The renderer of the rules into each tool's instruction file.
         packs (PackSet): The language packs of the configuration.
         logger (Logger): Logger instance.
@@ -47,7 +47,7 @@ class ScopeRender:
         self,
         scope_root: Path,
         scope: AiToolScope,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         rules: Optional[RuleRender] = None,
         packs: Optional[PackSet] = None,
         logger: Optional[Logger] = None,
@@ -57,14 +57,14 @@ class ScopeRender:
         Args:
             scope_root (Path): The root folder of the scope.
             scope (AiToolScope): The scope.
-            toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
+            lookup (Optional[AdapterLookup]): The adapters, a new lookup when ``None``.
             rules (Optional[RuleRender]): The rule renderer, a new one when ``None``.
             packs (Optional[PackSet]): The language packs, a new set when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         self.scope_root = scope_root
         self.scope = scope
-        self.toolset = toolset if toolset else Toolset()
+        self.lookup = lookup if lookup else AdapterLookup()
         self.rules = rules if rules else RuleRender()
         self.packs = packs if packs else PackSet()
         self.logger = logger if logger else getLogger(__name__)
@@ -117,16 +117,16 @@ class ScopeRender:
         """
         texts: Dict[str, str] = {}
         origins: Dict[str, Tuple[str, str, ManagedFileKind]] = {}
-        adapters = self.toolset.adapters(config, self.scope, chosen)
+        adapters = self.lookup.ai_tools(config, self.scope, chosen)
         for adapter in adapters:
-            folder = self.toolset.templates_folder(adapter)
+            folder = self.lookup.templates_folder(adapter)
             for spec in adapter.files(config, self.scope):
                 known = self._known(adapter, folder, spec.template, spec.template_version)
                 texts[spec.path] = TemplateRenderer(known).render(spec.template, config).text
                 origins[spec.path] = (adapter.ID, spec.template, ManagedFileKind(spec.kind.value))
                 self.logger.debug("Rendered %s for %s.", spec.path, adapter.ID)
         offered = [
-            layout for tool in self.toolset.adapters(config, self.scope, self.scope) if (layout := tool.rule_layout())
+            layout for tool in self.lookup.ai_tools(config, self.scope, self.scope) if (layout := tool.rule_layout())
         ]
         for adapter in adapters:
             for rendering in self.rules.renderings(config, adapter.ID, self.scope, self.scope_root, texts, offered):

@@ -7,7 +7,6 @@ from typing import Callable, List, Tuple
 import pytest
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.extension.registry.entry_point import EntryPointScanner
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.module.setup.language.choice.choice import LanguageChoice
@@ -52,7 +51,7 @@ class TestLanguageRegistration:
         ThrowAwayPackage(site, "third-party-cobol").module(module, THIRD_PARTY).declare(
             group, "cobol", f"{module}:Pack"
         ).install()
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]))
+        registry = Registry(paths=[str(site)])
         step = LanguageStep(TerminalConsole(probe=TtyProbe()), registry, environment={"PATH": ""})
         assert registry.names(RegistryKind.LANGUAGE_PACK) == ["cobol"]
         assert [pack.describe().id for pack in step.packs()] == ["cobol"]
@@ -65,7 +64,7 @@ class TestLanguageRegistration:
         ThrowAwayPackage(site, "third-party-chosen").module(module, THIRD_PARTY).declare(
             group, "cobol", f"{module}:Pack"
         ).install()
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]))
+        registry = Registry(paths=[str(site)])
         console, probe = console_for("1\n")
         step = LanguageStep(console, registry, environment={"PATH": ""})
         result = step.answer(WizardAnswers())

@@ -7,14 +7,14 @@ from typing import Callable, Dict, List, Union
 import pytest
 
 # First-party imports
-from hscaffold.extension.registry.contract import ContractVerifier
 from hscaffold.extension.registry.exception import SERegistryContractError
+from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.registry.contract.contract import RegistryContract
 from hscaffold.model.extension.registry.entry.entry import RegistryEntry
 from hscaffold.model.extension.registry.enums import RegistryKind
 
 
-class TestContractVerifier:
+class TestRegistryContract:
     def _entry(self) -> RegistryEntry:
         return RegistryEntry(
             kind=RegistryKind.LANGUAGE_PACK,
@@ -35,26 +35,26 @@ class TestContractVerifier:
         return type("Pack", (), namespace)
 
     def test_the_version_attribute_is_interface_version(self) -> None:
-        assert ContractVerifier.VERSION_ATTRIBUTE == "INTERFACE_VERSION"
+        assert Registry.VERSION_ATTRIBUTE == "INTERFACE_VERSION"
 
     def test_a_supported_version_is_returned(self) -> None:
         implementation = self._implementation({"INTERFACE_VERSION": "1", "run": lambda self: None})
         contract = self._contract(["1"], ["run"])
 
-        assert ContractVerifier().verify(self._entry(), implementation, contract) == "1"
+        assert Registry(contracts=[contract]).verify(self._entry(), implementation) == "1"
 
     def test_the_previous_version_is_accepted(self) -> None:
         implementation = self._implementation({"INTERFACE_VERSION": "1", "run": lambda self: None})
         contract = self._contract(["2", "1"], ["run"])
 
-        assert ContractVerifier().verify(self._entry(), implementation, contract) == "1"
+        assert Registry(contracts=[contract]).verify(self._entry(), implementation) == "1"
 
     def test_an_unsupported_version_is_refused_with_both_sides(self) -> None:
         implementation = self._implementation({"INTERFACE_VERSION": "9", "run": lambda self: None})
         contract = self._contract(["2", "1"], ["run"])
 
         with pytest.raises(SERegistryContractError) as raised:
-            ContractVerifier().verify(self._entry(), implementation, contract)
+            Registry(contracts=[contract]).verify(self._entry(), implementation)
 
         cause = raised.value.cause
         for expected in ("9", "2", "1", "python", "hscaffold-python"):
@@ -76,7 +76,7 @@ class TestContractVerifier:
         contract = self._contract(["2", "1"], ["run"])
 
         with pytest.raises(SERegistryContractError) as raised:
-            ContractVerifier().verify(self._entry(), implementation, contract)
+            Registry(contracts=[contract]).verify(self._entry(), implementation)
 
         cause = raised.value.cause
         for expected in ("2", "1", "python", "hscaffold-python"):
@@ -94,7 +94,7 @@ class TestContractVerifier:
         contract = self._contract(["1"], ["run"])
 
         with pytest.raises(SERegistryContractError) as raised:
-            ContractVerifier().verify(self._entry(), implementation, contract)
+            Registry(contracts=[contract]).verify(self._entry(), implementation)
 
         cause = raised.value.cause
         for expected in ("run", "python", "hscaffold-python"):
@@ -105,7 +105,7 @@ class TestContractVerifier:
         contract = self._contract(["1"], ["run", "stop", "start"])
 
         with pytest.raises(SERegistryContractError) as raised:
-            ContractVerifier().verify(self._entry(), implementation, contract)
+            Registry(contracts=[contract]).verify(self._entry(), implementation)
 
         assert "stop" in raised.value.cause
         assert "start" not in raised.value.cause

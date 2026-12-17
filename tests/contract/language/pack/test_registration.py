@@ -9,7 +9,6 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.pack.pack import LanguagePack
-from hscaffold.extension.registry.entry_point import EntryPointScanner
 from hscaffold.extension.registry.exception import SERegistryContractError
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.registry.enums import RegistryKind
@@ -19,7 +18,7 @@ from tests.extension.registry.throw_away_package import ThrowAwayPackage
 
 class TestLanguagePackRegistration:
     def _registry(self, site: Path) -> Registry:
-        return Registry(contracts=[LanguagePack.CONTRACT], scanner=EntryPointScanner(paths=[str(site)]))
+        return Registry(contracts=[LanguagePack.CONTRACT], paths=[str(site)])
 
     def test_a_pack_declared_in_the_group_is_listed_and_loaded_without_changing_the_engine(
         self, site: Path, install_package: Callable[[str], ThrowAwayPackage]

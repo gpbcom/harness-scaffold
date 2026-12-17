@@ -9,7 +9,7 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.pack.pack import LanguagePack
-from hscaffold.extension.registry.contract import ContractVerifier
+from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.registry.contract.contract import RegistryContract
 from hscaffold.model.extension.registry.entry.entry import RegistryEntry
 from hscaffold.model.extension.registry.enums import RegistryKind
@@ -87,6 +87,6 @@ class TestLanguagePack:
         assert isinstance(pack.logger, Logger)
 
     def test_the_verifier_accepts_a_full_subclass_and_returns_its_version(self) -> None:
-        verified = ContractVerifier().verify(self._entry(), self._subclass(), LanguagePack.CONTRACT)
+        verified = Registry(contracts=[LanguagePack.CONTRACT]).verify(self._entry(), self._subclass())
 
         assert verified == "1"

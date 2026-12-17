@@ -7,7 +7,7 @@ from typing import Callable, List
 
 # First-party imports
 from hscaffold.core.credential.store import CredentialStore
-from hscaffold.extension.adapter.lookup.tool_lookup import PmToolLookup
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.adapter.pm.none.none import NoToolAdapter
 from hscaffold.extension.adapter.pm.shortcut.client.client import ShortcutRestClient
 from hscaffold.extension.adapter.pm.shortcut.reader.reader import ShortcutStoryReader
@@ -75,7 +75,7 @@ class TestShortcutAdapter:
         adapter = ShortcutAdapter(mapping=mapping)
 
         assert isinstance(adapter.client, ShortcutRestClient)
-        assert adapter.client.endpoint == ShortcutRestClient.ENDPOINT
+        assert adapter.client.address == ShortcutRestClient.ENDPOINT
         assert isinstance(adapter.reader, ShortcutStoryReader)
         assert adapter.reader.mapping == mapping
         assert adapter.mapping == mapping
@@ -115,7 +115,7 @@ class TestShortcutAdapter:
     ) -> None:
         config = harness_config_for("shortcut")
 
-        adapter = PmToolLookup().adapter(config)
+        adapter = AdapterLookup().project_tool(config)
 
         assert isinstance(adapter, ShortcutAdapter)
         assert adapter.project == config.project_management
@@ -124,7 +124,7 @@ class TestShortcutAdapter:
     def test_the_lookup_still_gives_the_no_tool_adapter_for_a_project_not_on_shortcut(
         self, harness_config_for: Callable[[str], HarnessConfig]
     ) -> None:
-        adapter = PmToolLookup().adapter(harness_config_for("none"))
+        adapter = AdapterLookup().project_tool(harness_config_for("none"))
 
         assert isinstance(adapter, NoToolAdapter)
 

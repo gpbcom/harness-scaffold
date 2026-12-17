@@ -5,7 +5,7 @@ from typing import Callable
 
 # First-party imports
 from hscaffold.core.credential.store import CredentialStore
-from hscaffold.extension.adapter.lookup.tool_lookup import PmToolLookup
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.adapter.pm.linear.client.client import LinearGraphqlClient
 from hscaffold.extension.adapter.pm.linear.linear import LinearAdapter
 from hscaffold.extension.adapter.pm.none.none import NoToolAdapter
@@ -87,7 +87,7 @@ class TestLinearAdapter:
     def test_the_lookup_builds_it_from_a_linear_configuration(
         self, harness_config_for: Callable[[str], HarnessConfig]
     ) -> None:
-        adapter = PmToolLookup().adapter(harness_config_for("linear"))
+        adapter = AdapterLookup().project_tool(harness_config_for("linear"))
 
         assert isinstance(adapter, LinearAdapter)
         assert adapter.project is not None
@@ -96,4 +96,4 @@ class TestLinearAdapter:
     def test_the_lookup_still_builds_the_no_tool_adapter_for_none(
         self, harness_config_for: Callable[[str], HarnessConfig]
     ) -> None:
-        assert isinstance(PmToolLookup().adapter(harness_config_for("none")), NoToolAdapter)
+        assert isinstance(AdapterLookup().project_tool(harness_config_for("none")), NoToolAdapter)

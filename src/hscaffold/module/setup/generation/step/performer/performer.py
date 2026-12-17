@@ -9,7 +9,7 @@ from typing import ClassVar, List, Optional, Tuple
 from hscaffold.core.exception import SEException
 from hscaffold.core.terminal.progress.enums import StepState
 from hscaffold.core.terminal.progress.progress import ProgressTracker
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
@@ -34,7 +34,7 @@ class StepPerformer:
         engine_version (str): The version of the engine that generates the files.
         tracker (ProgressTracker): Shows the progress of each step.
         packs (PackSet): The language packs of the configuration.
-        toolset (Toolset): The AI tool adapters.
+        lookup (AdapterLookup): The AI tool adapters.
         render (StepRender): Renders the files of a step.
         writer (StepWriter): Writes the files of a step and lists them in the manifest.
         verification (SetupVerification): Verifies the generated project.
@@ -61,7 +61,7 @@ class StepPerformer:
         engine_version: str,
         tracker: ProgressTracker,
         packs: Optional[PackSet] = None,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the performer.
@@ -72,7 +72,7 @@ class StepPerformer:
             engine_version (str): The version of the engine that generates the files.
             tracker (ProgressTracker): Shows the progress of each step.
             packs (Optional[PackSet]): The language packs, ``PackSet()`` when ``None``.
-            toolset (Optional[Toolset]): The adapters, ``Toolset()`` when ``None``.
+            lookup (Optional[AdapterLookup]): The adapters, ``AdapterLookup()`` when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.config = config
@@ -80,10 +80,10 @@ class StepPerformer:
         self.engine_version = engine_version
         self.tracker = tracker
         self.packs = packs if packs else PackSet()
-        self.toolset = toolset if toolset else Toolset()
-        self.render = StepRender(self.toolset, packs=self.packs)
+        self.lookup = lookup if lookup else AdapterLookup()
+        self.render = StepRender(self.lookup, packs=self.packs)
         self.writer = StepWriter(engine_version)
-        self.verification = SetupVerification(roots, engine_version, self.toolset)
+        self.verification = SetupVerification(roots, engine_version, self.lookup)
         self.written = 0
         self.skipped: List[Tuple[str, str]] = []
         self.diagnostic: Optional[Diagnostic] = None
@@ -124,7 +124,7 @@ class StepPerformer:
         """
         tool, _, scope_name = name.rpartition(":")
         scope = AiToolScope(scope_name)
-        adapters = self.toolset.adapters(self.config, scope, None)
+        adapters = self.lookup.ai_tools(self.config, scope, None)
         adapter = next(item for item in adapters if tool == item.ID)
         self.logger.debug("Writing the files of %s at scope %s.", tool, scope.value)
         root = project_root if scope == AiToolScope.PROJECT else self.roots.of(scope)

@@ -11,8 +11,7 @@ from pydantic import JsonValue
 from hscaffold.core.credential.exception import SECredentialError
 from hscaffold.core.credential.store import CredentialStore
 from hscaffold.extension.adapter.pm.jira.client.client import JiraClient
-from hscaffold.extension.adapter.pm.jira.reader.reader import IssueFields
-from hscaffold.extension.adapter.pm.jira.reader.walk import TransitionWalk
+from hscaffold.extension.adapter.pm.jira.reader.reader import JiraReader
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
 from hscaffold.model.core.credential.enums import CredentialName
@@ -60,8 +59,7 @@ class JiraAdapter(ProjectToolAdapter):
         SETTINGS_ACTION (ClassVar[str]): What a person does when the site or the project is not set.
         credentials (CredentialStore): The store the token is read from.
         client (Optional[JiraClient]): The client, built at the first call that needs it.
-        fields (Optional[IssueFields]): The reader of issue JSON, built with the client.
-        walk (TransitionWalk): The walk through the workflow.
+        reader (Optional[JiraReader]): The reader of Jira's JSON, built with the client.
         logger (Logger): Logger of the adapter.
 
     Notes:
@@ -142,8 +140,7 @@ class JiraAdapter(ProjectToolAdapter):
         super().__init__(project, mapping)
         self.credentials = credentials if credentials else CredentialStore()
         self.client: Optional[JiraClient] = None
-        self.fields: Optional[IssueFields] = None
-        self.walk = TransitionWalk()
+        self.reader: Optional[JiraReader] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -174,22 +171,22 @@ class JiraAdapter(ProjectToolAdapter):
             )
         return site.rstrip("/"), key
 
-    def _connect(self, operation: str) -> Tuple[JiraClient, IssueFields]:
+    def _connect(self, operation: str) -> Tuple[JiraClient, JiraReader]:
         """Return the client and the issue reader, building them at the first call.
 
         Args:
             operation (str): The operation that needs them.
 
         Returns:
-            Tuple[JiraClient, IssueFields]: The client and the issue reader.
+            Tuple[JiraClient, JiraReader]: The client and the issue reader.
 
         Raises:
             SEProjectToolRefusedError: If the site or the project is not set.
             SEProjectToolUnauthorizedError: If the credential is missing or is not ``<email>:<api-token>``.
         """
         site, _ = self._settings(operation)
-        if self.client is not None and self.fields is not None:
-            return self.client, self.fields
+        if self.client is not None and self.reader is not None:
+            return self.client, self.reader
         try:
             secret = self.credentials.read_token(CredentialName.JIRA).secret()
         except SECredentialError as error:
@@ -210,8 +207,8 @@ class JiraAdapter(ProjectToolAdapter):
             )
         self.logger.debug("Built the Jira client for %s.", CredentialToken.variable_of(CredentialName.JIRA))
         self.client = JiraClient(site, email.strip(), token.strip(), adapter_id=self.ID)
-        self.fields = IssueFields(site)
-        return self.client, self.fields
+        self.reader = JiraReader(site)
+        return self.client, self.reader
 
     def _call(
         self,
@@ -237,14 +234,14 @@ class JiraAdapter(ProjectToolAdapter):
         client, _ = self._connect(operation)
         return client.request(operation, method, path, query, body, self.PERMISSIONS.get(operation, ()))
 
-    def _reader(self, operation: str) -> IssueFields:
+    def _reader(self, operation: str) -> JiraReader:
         """Return the issue reader.
 
         Args:
             operation (str): The operation that needs it.
 
         Returns:
-            IssueFields: The reader.
+            JiraReader: The reader.
         """
         self.logger.debug("Reading the issue reader for %s.", operation)
         _, reader = self._connect(operation)
@@ -500,13 +497,14 @@ class JiraAdapter(ProjectToolAdapter):
                 "Add the status to the workflow or change the column mapping.",
             )
         current = self._status_of(operation, self._issue(operation, tool_id))
+        reader = self._reader(operation)
         visited = [current]
         for step in range(len(ColumnMapping.STATES)):
             if current.casefold() == target.casefold():
                 break
-            available = self.walk.read(self._call(operation, "GET", f"/issue/{tool_id}/transitions"))
-            waypoints = self.walk.waypoints(mapping, self._connect(operation)[1].state_of(mapping, current), state)
-            chosen = self.walk.choose(available, target, waypoints, visited)
+            available = reader.transitions(self._call(operation, "GET", f"/issue/{tool_id}/transitions"))
+            waypoints = reader.waypoints(mapping, reader.state_of(mapping, current), state)
+            chosen = reader.next_transition(available, target, waypoints, visited)
             if chosen is None:
                 allowed = ", ".join(entry[2] for entry in available) or "none"
                 raise self._unsupported(

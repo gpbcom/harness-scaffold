@@ -2,62 +2,69 @@ from __future__ import annotations
 
 # Standard library imports
 import json
-import time
+import re
 from logging import Logger, getLogger
+from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple, Type
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
 # Third-party imports
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.core.credential.exception import SECredentialKeyringError, SECredentialMissingError
 from hscaffold.core.credential.store import CredentialStore
-from hscaffold.extension.adapter.pm.github.client.query.library import QueryLibrary
+from hscaffold.extension.adapter.http.pm import ProjectToolClient
 from hscaffold.model.core.credential.enums import CredentialName
 from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolError,
-    SEProjectToolRateLimitedError,
     SEProjectToolRefusedError,
     SEProjectToolUnauthorizedError,
     SEProjectToolUnreachableError,
 )
 
 
-class GitHubApiClient:
+class GitHubApiClient(ProjectToolClient):
     """Send the GraphQL and REST requests of the GitHub Projects adapter, and map their failures to its errors.
 
     Attributes:
         ADAPTER_ID (ClassVar[str]): The id of the adapter that errors name.
+        SERVICE (ClassVar[str]): The name of the tool, as a person reads it.
         CREDENTIAL (ClassVar[CredentialName]): The credential that holds the token.
-        RETRIES_MAX (ClassVar[int]): The most times a rate-limited request is sent again.
-        WAIT_S_MAX (ClassVar[float]): The longest wait before a retry, in seconds.
-        TIMEOUT_S (ClassVar[float]): The timeout of one request, in seconds.
+        RETRY_WAIT_S (ClassVar[float]): The wait before a retry when GitHub names none, in seconds.
         USER_AGENT (ClassVar[str]): The ``User-Agent`` header.
+        CREDENTIAL_CAUSE (ClassVar[str]): The cause of a missing token.
+        CREDENTIAL_ACTION (ClassVar[str]): The sentence that says how to store the token.
+        UNREACHABLE_CAUSE (ClassVar[str]): The cause of a request with no answer.
+        UNREACHABLE_ACTION (ClassVar[str]): What a person does about a request with no answer.
+        RATE_CAUSE (ClassVar[str]): The cause of a rate limit that outlasts the retries.
+        RATE_ACTION (ClassVar[str]): What a person does about a rate limit.
+        QUERY_OPERATION (ClassVar[str]): The operation that the error of a missing document names.
+        QUERY_SUFFIX (ClassVar[str]): The suffix of the file of a GraphQL document.
         graphql_url (str): The address of the GraphQL endpoint.
-        rest_url (str): The address that REST paths are added to.
-        store (CredentialStore): The store the token is read from.
-        library (QueryLibrary): The GraphQL documents.
+        folder (Path): The folder of the GraphQL documents, one file per operation.
         granted_scopes (Optional[List[str]]): The scopes of the token, from the last answer, None when it names none.
-        requests_sent (int): The HTTP requests sent, retries included.
-        bearer (Optional[str]): The ``Authorization`` header, held once the token is read.
         logger (Logger): The logger of the class.
     """
 
     ADAPTER_ID: ClassVar[str] = "github-projects"
+    SERVICE: ClassVar[str] = "GitHub"
     CREDENTIAL: ClassVar[CredentialName] = CredentialName.GITHUB
-    RETRIES_MAX: ClassVar[int] = 3
-    WAIT_S_MAX: ClassVar[float] = 60.0
-    TIMEOUT_S: ClassVar[float] = 30.0
+    RETRY_WAIT_S: ClassVar[float] = 0.0
     USER_AGENT: ClassVar[str] = "hscaffold"
+    CREDENTIAL_CAUSE: ClassVar[str] = "No token is available for the {credential} credential ({problem})."
+    CREDENTIAL_ACTION: ClassVar[str] = "Set the variable {variable}, or run hscaffold credentials set {credential}."
+    UNREACHABLE_CAUSE: ClassVar[str] = "GitHub did not answer ({problem})."
+    UNREACHABLE_ACTION: ClassVar[str] = "Check the network and the site, then try again."
+    RATE_CAUSE: ClassVar[str] = "GitHub still rate-limits the calls after several retries."
+    RATE_ACTION: ClassVar[str] = "Wait a while, then try again."
+    QUERY_OPERATION: ClassVar[str] = "query"
+    QUERY_SUFFIX: ClassVar[str] = ".graphql"
 
     def __init__(
         self,
         graphql_url: str,
         rest_url: str,
         store: Optional[CredentialStore] = None,
-        library: Optional[QueryLibrary] = None,
+        folder: Optional[Path] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the client, which sends nothing and reads no token.
@@ -66,16 +73,13 @@ class GitHubApiClient:
             graphql_url (str): The address of the GraphQL endpoint.
             rest_url (str): The address that REST paths are added to.
             store (Optional[CredentialStore]): The credential store, a new one by default.
-            library (Optional[QueryLibrary]): The GraphQL documents, the packaged ones by default.
+            folder (Optional[Path]): The folder of the GraphQL documents, the packaged one by default.
             logger (Optional[Logger]): The logger of the class.
         """
+        super().__init__(rest_url, store)
         self.graphql_url = graphql_url
-        self.rest_url = rest_url
-        self.store = store if store is not None else CredentialStore()
-        self.library = library if library is not None else QueryLibrary()
+        self.folder = folder if folder is not None else Path(__file__).resolve().parent / "query"
         self.granted_scopes: Optional[List[str]] = None
-        self.requests_sent = 0
-        self.bearer: Optional[str] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -110,24 +114,6 @@ class GitHubApiClient:
         self.logger.debug("The answer holds no message.")
         return fallback
 
-    def _parse(self, text: str) -> JsonValue:
-        """Parse the body of an answer.
-
-        Args:
-            text (str): The body.
-
-        Returns:
-            JsonValue: The parsed JSON, None when the body is empty or is not JSON.
-        """
-        if not text.strip():
-            return None
-        try:
-            parsed: JsonValue = json.loads(text)
-        except ValueError:
-            self.logger.debug("The answer is not JSON.")
-            return None
-        return parsed
-
     def _first_error(self, payload: JsonValue) -> Optional[Dict[str, JsonValue]]:
         """Find the first GraphQL error of an answer.
 
@@ -144,29 +130,23 @@ class GitHubApiClient:
                 return errors[0]
         return None
 
-    def _rate_wait(self, status: int, headers: Dict[str, str], payload: JsonValue) -> Optional[float]:
+    def _wait_s(self, status: int, headers: Dict[str, str], raw: bytes, retries: int) -> Optional[float]:
         """Tell whether an answer is a rate limit, and how long to wait.
 
         Args:
             status (int): The HTTP status.
             headers (Dict[str, str]): The headers, with lower-case names.
-            payload (JsonValue): The parsed answer.
+            raw (bytes): The body of the answer.
+            retries (int): The number of retries already made.
 
         Returns:
             Optional[float]: The seconds to wait, None when the answer is no rate limit.
         """
-        retry_after = headers.get("retry-after")
-        wait = 0.0
-        if retry_after is not None:
-            try:
-                wait = max(float(retry_after), 0.0)
-            except ValueError:
-                self.logger.debug("The Retry-After header is not a number.")
-        limited = status in (403, 429) and (retry_after is not None or headers.get("x-ratelimit-remaining") == "0")
-        first = self._first_error(payload)
-        if limited or (first is not None and first.get("type") == "RATE_LIMITED"):
-            self.logger.debug("The answer is a rate limit, to wait %.1f s.", wait)
-            return wait
+        asked = "retry-after" in headers or headers.get("x-ratelimit-remaining") == "0"
+        first = self._first_error(self._loaded(raw))
+        if (status in (403, 429) and asked) or (first is not None and first.get("type") == "RATE_LIMITED"):
+            self.logger.debug("The answer of status %d is a rate limit.", status)
+            return self._asked_wait_s(headers, self.retry_wait_s)
         return None
 
     def _status_failure(self, status: int, payload: JsonValue) -> Optional[Tuple[Type[SEProjectToolError], str, str]]:
@@ -226,38 +206,30 @@ class GitHubApiClient:
             "Check the request and the project settings.",
         )
 
-    def _authorization(self, operation: str) -> str:
-        """Read the token at the first request.
+    def _file_name(self, name: str) -> str:
+        """Turn an operation name into its file name.
 
         Args:
-            operation (str): The adapter operation.
+            name (str): The operation name in PascalCase.
 
         Returns:
-            str: The ``Authorization`` header.
-
-        Raises:
-            SEProjectToolUnauthorizedError: When the store has no token.
+            str: The file name in kebab-case, such as ``create-project.graphql``.
         """
-        if self.bearer is None:
-            try:
-                token = self.store.read_token(self.CREDENTIAL)
-            except (SECredentialMissingError, SECredentialKeyringError) as error:
-                cause = f"No token is available for the github credential ({type(error).__name__})."
-                self.logger.error("%s failed %s: %s", self.ADAPTER_ID, operation, cause)
-                raise SEProjectToolUnauthorizedError(
-                    self.ADAPTER_ID,
-                    operation,
-                    cause,
-                    "Set the variable HSCAFFOLD_GITHUB_TOKEN, or run hscaffold credentials set github.",
-                ) from error
-            self.bearer = f"bearer {token.secret()}"
-            self.logger.debug("Read the github token.")
-        return self.bearer
+        return re.sub(r"(?<!^)(?=[A-Z])", "-", name).lower() + self.QUERY_SUFFIX
 
-    def _attempt(
-        self, operation: str, method: str, url: str, body: Optional[Dict[str, JsonValue]]
-    ) -> Tuple[int, Dict[str, str], str]:
-        """Send one HTTP request.
+    def _operation_name(self, path: Path) -> str:
+        """Turn a document file into its operation name.
+
+        Args:
+            path (Path): The document file.
+
+        Returns:
+            str: The operation name in PascalCase.
+        """
+        return "".join(part.capitalize() for part in path.name[: -len(self.QUERY_SUFFIX)].split("-"))
+
+    def _call(self, operation: str, method: str, url: str, body: Optional[Dict[str, JsonValue]]) -> JsonValue:
+        """Send one request, and note the scopes of the token.
 
         Args:
             operation (str): The adapter operation.
@@ -266,108 +238,66 @@ class GitHubApiClient:
             body (Optional[Dict[str, JsonValue]]): The JSON body, None for none.
 
         Returns:
-            Tuple[int, Dict[str, str], str]: The status, the headers with lower-case names and the body.
+            JsonValue: The parsed answer, None when it is empty or is not JSON.
 
         Raises:
-            SEProjectToolUnreachableError: When there is no answer.
+            SEProjectToolError: When the status is not one of a success.
         """
         headers = {
-            "Authorization": self._authorization(operation),
+            "Authorization": f"bearer {self._token(operation)}",
             "Content-Type": "application/json",
             "Accept": "application/vnd.github+json",
             "User-Agent": self.USER_AGENT,
         }
         data = json.dumps(body).encode("utf-8") if body is not None else None
-        request = Request(url, data=data, headers=headers, method=method)  # noqa: S310
-        self.requests_sent += 1
-        self.logger.debug("Sending %s %s for %s.", method, url, operation)
-        try:
-            with urlopen(request, timeout=self.TIMEOUT_S) as response:  # noqa: S310
-                status = int(response.status)
-                answered = {key.lower(): value for key, value in response.headers.items()}
-                text = response.read().decode("utf-8", errors="replace")
-        except HTTPError as error:
-            status = int(error.code)
-            answered = {key.lower(): value for key, value in error.headers.items()}
-            try:
-                text = error.read().decode("utf-8", errors="replace")
-            except OSError:
-                text = ""
-        except OSError as error:
-            cause = f"GitHub did not answer ({type(error).__name__})."
-            self.logger.error("%s failed %s: %s", self.ADAPTER_ID, operation, cause)
-            raise SEProjectToolUnreachableError(
-                self.ADAPTER_ID, operation, cause, "Check the network and the site, then try again."
-            ) from error
+        self.logger.debug("Sending %s for %s.", method, operation)
+        status, answered, raw = self._send(operation, method, url, headers, data)
         scopes = answered.get("x-oauth-scopes")
         self.granted_scopes = (
             [item.strip() for item in scopes.split(",") if item.strip()] if scopes is not None else None
         )
-        return status, answered, text
-
-    def _send(self, operation: str, method: str, url: str, body: Optional[Dict[str, JsonValue]]) -> JsonValue:
-        """Send a request, retrying a rate limit, and check its HTTP status.
-
-        Args:
-            operation (str): The adapter operation.
-            method (str): The HTTP method.
-            url (str): The address.
-            body (Optional[Dict[str, JsonValue]]): The JSON body, None for none.
-
-        Returns:
-            JsonValue: The parsed answer, None when it is empty.
-
-        Raises:
-            SEProjectToolRateLimitedError: When the rate limit lasts through every retry.
-            SEProjectToolError: When the status is a failure.
-        """
-        retries = 0
-        while True:
-            status, headers, text = self._attempt(operation, method, url, body)
-            payload = self._parse(text)
-            wait = self._rate_wait(status, headers, payload)
-            if wait is None:
-                failure = self._status_failure(status, payload)
-                if failure is not None:
-                    self.logger.error("%s failed %s: %s", self.ADAPTER_ID, operation, failure[1])
-                    raise failure[0](self.ADAPTER_ID, operation, failure[1], failure[2])
-                return payload
-            if retries >= self.RETRIES_MAX:
-                cause = "GitHub still rate-limits the calls after several retries."
-                self.logger.error("%s failed %s: %s", self.ADAPTER_ID, operation, cause)
-                raise SEProjectToolRateLimitedError(self.ADAPTER_ID, operation, cause, "Wait a while, then try again.")
-            retries += 1
-            seconds = min(wait, self.WAIT_S_MAX)
-            self.logger.warning("GitHub rate-limits %s, so it waits %.1f s (retry %d).", operation, seconds, retries)
-            time.sleep(seconds)
-
-    def _checked(self, operation: str, name: str, body: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
-        """Send a GraphQL request and check its ``errors`` and its data.
-
-        Args:
-            operation (str): The adapter operation.
-            name (str): The operation name of the document.
-            body (Dict[str, JsonValue]): The JSON body.
-
-        Returns:
-            Dict[str, JsonValue]: The ``data`` object.
-
-        Raises:
-            SEProjectToolError: When the answer holds an error or no data.
-        """
-        payload = self._send(operation, "POST", self.graphql_url, body)
-        failure = self._graphql_failure(payload)
-        if failure is None:
-            data = payload.get("data") if isinstance(payload, dict) else None
-            if isinstance(data, dict):
-                return data
-            failure = (SEProjectToolRefusedError, f"GitHub answered {name} with no data.", "Try again later.")
-        self.logger.error("%s failed %s: %s", self.ADAPTER_ID, operation, failure[1])
-        raise failure[0](self.ADAPTER_ID, operation, failure[1], failure[2])
+        payload = self._loaded(raw)
+        failure = self._status_failure(status, payload)
+        if failure is not None:
+            raise self._unsupported(failure[0], operation, failure[1], failure[2])
+        return payload
 
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def document(self, name: str) -> str:
+        """Read the document of one operation.
+
+        Args:
+            name (str): The operation name in PascalCase, such as ``CreateProject``.
+
+        Returns:
+            str: The text of the document.
+
+        Raises:
+            SEProjectToolRefusedError: When there is no document of that name.
+        """
+        path = self.folder / self._file_name(name)
+        if not name.isalnum() or not path.is_file():
+            raise self._unsupported(
+                SEProjectToolRefusedError,
+                self.QUERY_OPERATION,
+                f"The library has no GraphQL document named {name!r}.",
+                "Use one of the operation names of the library.",
+            )
+        self.logger.debug("Read the GraphQL document %s.", name)
+        return path.read_text(encoding="utf-8")
+
+    def names(self) -> List[str]:
+        """List the operations of the documents.
+
+        Returns:
+            List[str]: The operation names in PascalCase, sorted.
+        """
+        names = sorted(self._operation_name(path) for path in self.folder.glob(f"*{self.QUERY_SUFFIX}"))
+        self.logger.debug("Found %d GraphQL documents.", len(names))
+        return names
 
     def graphql(self, operation: str, name: str, variables: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
         """Run one GraphQL document.
@@ -379,15 +309,24 @@ class GitHubApiClient:
 
         Returns:
             Dict[str, JsonValue]: The ``data`` object of the answer.
+
+        Raises:
+            SEProjectToolError: When the answer holds an error or no data.
         """
         body: Dict[str, JsonValue] = {
-            "query": self.library.document(name),
+            "query": self.document(name),
             "variables": variables,
             "operationName": name,
         }
-        data = self._checked(operation, name, body)
+        payload = self._call(operation, "POST", self.graphql_url, body)
+        failure = self._graphql_failure(payload)
+        data = payload.get("data") if isinstance(payload, dict) else None
+        if failure is None and not isinstance(data, dict):
+            failure = (SEProjectToolRefusedError, f"GitHub answered {name} with no data.", "Try again later.")
+        if failure is not None:
+            raise self._unsupported(failure[0], operation, failure[1], failure[2])
         self.logger.debug("GitHub answered %s.", name)
-        return data
+        return data if isinstance(data, dict) else {}
 
     def rest(self, operation: str, method: str, path: str, body: Optional[Dict[str, JsonValue]] = None) -> JsonValue:
         """Call one REST endpoint.
@@ -401,6 +340,6 @@ class GitHubApiClient:
         Returns:
             JsonValue: The parsed answer, None when it is empty.
         """
-        payload = self._send(operation, method, self.rest_url + path, body)
+        payload = self._call(operation, method, self.address + path, body)
         self.logger.debug("GitHub answered %s %s.", method, path)
         return payload

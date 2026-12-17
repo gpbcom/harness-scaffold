@@ -78,7 +78,7 @@ the second pack that proves the interface is not Python's.
 
 The rules of the pack are the five quality gates of a generated project. They are listed in
 [`rule/rules.yaml`](rule/rules.yaml), one entry per rule with its `name`, its `statement` and its `enforcers`, the
-commands that check it. [`TypeScriptRuleCatalog`](rule/catalog.py) reads the file in its order, and `rules()` of
+commands that check it. [`PackRuleCatalog`](../catalog.py) reads the file in its order, and `rules()` of
 [`pack.py`](typescript.py) returns what it reads ([BR-F7-05](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)):
 
 | Rule | Statement | Enforcer |
@@ -156,7 +156,7 @@ flowchart LR
     pack --> recognition[Recognition of package.json]
     pack --> skeleton[TypeScriptSkeleton]
     pack --> toolchain[TypeScriptToolchain]
-    pack --> rules[TypeScriptRuleCatalog]
+    pack --> rules[PackRuleCatalog]
     pack --> hooks[(hook/hook-set.yaml)]
     rules --> ruleyaml[(rule/rules.yaml)]
     pack --> readers[Setting readers]
@@ -184,8 +184,8 @@ flowchart LR
    reads their settings: [`eslint.py`](settings/eslint.py),
    [`prettier.py`](settings/prettier.py) and [`tsconfig.py`](settings/tsconfig.py),
    all built on [`reader.py`](settings/reader.py). A file no reader accepts gives no settings.
-6. **The rules are read from their catalogue.** `rules()` hands the call to `TypeScriptRuleCatalog`, which reads
-   [`rule/rules.yaml`](rule/rules.yaml) in file order and gives one rule per entry ([`rule/catalog.py`](rule/catalog.py)).
+6. **The rules are read from their catalogue.** `rules()` hands the call to [`PackRuleCatalog`](../catalog.py), which every
+   pack shares. It reads [`rule/rules.yaml`](rule/rules.yaml) in file order and gives one rule per entry.
 7. **The scanner finds the code items.** [`TypeScriptCodeItemScanner`](code/scanner.py) reports the
    classes, functions and routes of a TypeScript or Vue file, leaving out the methods inside class bodies.
 
@@ -200,7 +200,7 @@ The folders work as follows:
   `common/pnpm-workspace.yaml.tpl` approves the build scripts of `esbuild` and `@parcel/watcher` for pnpm 11 and later,
   which ignore `pnpm.onlyBuiltDependencies` in `package.json`: the `default` and `jest` toolchains get it as
   `pnpm-workspace.yaml` beside `package.json`, and `npm` does not.
-- [`rule/`](rule/) holds the rules of the pack, in `rules.yaml`, and the catalogue that reads them.
+- [`rule/`](rule/) holds the rules of the pack, in `rules.yaml`.
 - [`settings/`](settings/) reads ESLint, Prettier and TypeScript configuration files.
 - [`code/item/`](code/) scans source files for their classes, functions and routes.
 
@@ -261,7 +261,6 @@ typescript/
 ├── hook/              # The hooks of the pack
 │   └── hook-set.yaml  # One formatter and three checks: pattern, command, needs, cost class
 ├── rule/              # The rules of the pack
-│   ├── catalog.py     # TypeScriptRuleCatalog: reads rules.yaml
 │   └── rules.yaml     # The five quality gates, with their enforcers
 ├── settings/          # Readers of the configuration files
 │   ├── eslint.py      # EslintSettingReader

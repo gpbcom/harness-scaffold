@@ -69,45 +69,35 @@ The adapter delivers:
 
 ## ⚙️ How it works
 
-`BitbucketAdapter` only composes its helpers. Each helper takes the one `BitbucketApi` client, which makes the HTTP
-calls and maps their failures.
+`BitbucketAdapter` composes one client and one reader. `BitbucketApi` makes the HTTP calls and maps their failures, and
+`BitbucketReader` asks it for what an operation needs and reads the answers.
 
 ```mermaid
 flowchart LR
     engine[Engine] --> adapter[BitbucketAdapter]
     adapter --> api[BitbucketApi]
-    adapter --> accounts[BitbucketAccounts]
-    adapter --> branches[BitbucketBranches]
-    adapter --> pulls[BitbucketPullRequests]
-    adapter --> statuses[BitbucketStatuses]
-    adapter --> restrictions[BitbucketRestrictions]
-    accounts --> api
-    branches --> api
-    pulls --> api
-    statuses --> api
-    restrictions --> api
+    adapter --> reader[BitbucketReader]
+    reader --> api
     api --> bitbucket[(Bitbucket Cloud API 2.0)]
     adapter -. degraded operation .-> degradation[Degradation, no call]
 ```
 
 1. **The adapter is built.** `BitbucketAdapter` takes the Git configuration and builds one `BitbucketApi` for its
-   repository and site, then the five helpers on it, in [`bitbucket.py`](bitbucket.py).
+   repository and site, then one `BitbucketReader` on it, in [`bitbucket.py`](bitbucket.py).
 2. **The token is read.** `BitbucketApi` takes the token from the environment variable `HSCAFFOLD_BITBUCKET_TOKEN`
-   first, then from the keyring, in [`api/api.py`](client/client.py). Without one, the call stops with an unauthorised
+   first, then from the keyring, in [`client/client.py`](client/client.py). Without one, the call stops with an unauthorised
    error that names the command to set it.
-3. **The call is made.** `BitbucketApi` sends the request with the standard library, only to `http` or `https`
+3. **The call is made.** `BitbucketApi` sends the request through the [HTTP client](../../http/client.py) the
+   adapters share, only to `http` or `https`
    addresses, and retries a rate-limited call after the wait the host gives. Paged answers are read page by page.
 4. **The failure is mapped.** A `401` or a `403` becomes `SEGitHostUnauthorizedError`, a `404` becomes
    `SEGitHostNotFoundError`, a `5xx` or an unreachable host becomes `SEGitHostUnreachableError`, a `429` that lasts
    through every try becomes `SEGitHostRateLimitedError`, and any other status or a non-JSON answer becomes
    `SEGitHostRefusedError`. All of them are members of the `SEGitHost*Error` family
    ([`model/git/exception/`](../../../../model/extension/adapter/git/exception/)).
-5. **The helper answers.** `BitbucketAccounts` reads the account behind the token and checks its scopes against
-   `NEEDED_SCOPES`, in [`account/account.py`](reader/reader.py). `BitbucketBranches` lists and deletes branches, in
-   [`branch/branch.py`](reader/branch/branch.py). `BitbucketPullRequests` opens, reads, lists and merges pull
-   requests, and reads their approvals, in [`pull/pull.py`](reader/pull/pull.py). `BitbucketStatuses` reads the build statuses of a reference, in
-   [`status/status.py`](reader/status/status.py). `BitbucketRestrictions` reads and writes the branch restrictions, in
-   [`restriction/restriction.py`](reader/restriction/restriction.py).
+5. **The reader answers.** [`BitbucketReader`](reader/reader.py) reads the account behind the token and checks its
+   scopes against `NEEDED_SCOPES`. It lists and deletes branches, opens, reads, lists and merges pull requests, reads
+   their approvals and the build statuses of a reference, and reads and writes the branch restrictions.
 6. **A degradation is built.** For an operation Bitbucket cannot do, `_degraded` takes the reason and the alternative
    from `REASONS` and `INSTEAD` and returns a `Degradation` through `degrade`, with no network call, in
    [`bitbucket.py`](bitbucket.py).
@@ -142,8 +132,8 @@ asked for, since Bitbucket Cloud has no signed-commit restriction (the other res
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `BitbucketAdapter` (37 edges),
-`BitbucketApi` (27), `BitbucketPullRequests` (18), `BitbucketStatuses` (12) and `BitbucketAccounts` (9); the
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `BitbucketAdapter`,
+`BitbucketReader` and `BitbucketApi`; the
 [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -156,19 +146,11 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/a
 src/hscaffold/extension/adapter/git/bitbucket/
 ├── README.md               # This page
 ├── __init__.py             # The package of the adapter
-├── bitbucket.py            # BitbucketAdapter: composes the helpers, degrades what Bitbucket cannot do
+├── bitbucket.py            # BitbucketAdapter: the operations, degrades what Bitbucket cannot do
 ├── client/
 │   └── client.py           # BitbucketApi: the HTTP client, the token and the error mapping
 └── reader/
-    ├── reader.py           # BitbucketAccounts: the token's account, lookups and the scopes
-    ├── branch/
-    │   └── branch.py       # BitbucketBranches: list and delete branches
-    ├── pull/
-    │   └── pull.py         # BitbucketPullRequests: open, read, list and merge pull requests, read approvals
-    ├── restriction/
-    │   └── restriction.py  # BitbucketRestrictions: read and write the branch restrictions
-    └── status/
-        └── status.py       # BitbucketStatuses: build statuses of a reference or a pull request
+    └── reader.py           # BitbucketReader: accounts, branches, pull requests, statuses and restrictions
 ```
 
 ## 🔧 Configuration
@@ -181,7 +163,7 @@ The token is not in the configuration. It comes from one of two places, in this 
 1. the environment variable `HSCAFFOLD_BITBUCKET_TOKEN`;
 2. the keyring, once it is set with `hscaffold credentials set bitbucket`.
 
-The least-privilege scopes the token needs are the ones of `BitbucketAccounts.NEEDED_SCOPES`: `account`,
+The least-privilege scopes the token needs are the ones of `BitbucketReader.NEEDED_SCOPES`: `account`,
 `pullrequest:write`, `repository:admin` and `repository:write`. The `account` scope reads the account behind the token,
 `pullrequest:write` opens and merges pull requests, `repository:write` deletes branches, and `repository:admin` reads
 and writes the branch restrictions. The adapter reports the scopes the

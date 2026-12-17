@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Callable
 
 # First-party imports
-from hscaffold.extension.adapter.git.bitbucket.reader.reader import BitbucketAccounts
+from hscaffold.extension.adapter.git.bitbucket.reader.reader import BitbucketReader
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.extension.adapter.git.access.access import GitAccess
 from hscaffold.model.extension.adapter.git.account.account import GitAccount
@@ -22,7 +22,7 @@ class TestBitbucketAccess:
         assert isinstance(access, GitAccess)
         assert access.account.login == "ada"
         assert access.scopes == ["account", "pullrequest:write", "repository:write"]
-        assert access.needed_scopes == list(BitbucketAccounts.NEEDED_SCOPES)
+        assert access.needed_scopes == list(BitbucketReader.NEEDED_SCOPES)
         assert access.needed_scopes == ["account", "pullrequest:write", "repository:admin", "repository:write"]
         assert access.missing_scopes == ["repository:admin"]
 

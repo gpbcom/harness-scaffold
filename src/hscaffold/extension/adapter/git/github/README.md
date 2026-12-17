@@ -118,17 +118,17 @@ sequenceDiagram
 The mechanism, step by step, in the order it runs:
 
 1. **The adapter is built from the configuration.** `GitHubAdapter.__init__` takes the `GitConfig`, the caller
-   (`GitCaller`) and an optional store, and builds its client, its answer reader and its branch pusher
+   (`GitCaller`) and an optional store, and builds its client and its answer reader
    ([`github.py`](github.py)). A caller that is an agent is refused the reserved operations at the wrapper of each one.
 2. **The client reads the token and picks the address.** [`client/client.py`](client/client.py) (`GitHubClient`) reads
    the token from the store, from `HSCAFFOLD_GITHUB_TOKEN` first and then the OS keyring. It uses `https://api.github.com`
    for public GitHub, and `/api/v3` and `/api/graphql` under `git.site` for an Enterprise Server. It opens only `http` and
-   `https` addresses, with the standard library, and a timeout of 30 seconds.
+   `https` addresses, through the [HTTP client](../../http/client.py) the adapters share, with a timeout of 30 seconds.
 3. **Each call is sent once, then retried on a rate limit.** A rate limit is retried up to three times, waiting as long as
    GitHub asks and at most 60 seconds. A list is read page by page, following the `rel="next"` link.
 4. **Errors keep the cause and hide the secret.** A refused or unreachable call raises a `SEGitHostError` of its family,
    naming the operation, and never quotes the token or the body.
-5. **The answer is read into models.** [`answer/answer.py`](reader/reader.py) (`GitHubAnswer`) checks each body is the
+5. **The answer is read into models.** [`reader/reader.py`](reader/reader.py) (`GitHubAnswer`) checks each body is the
    object or array it expects, reads the head commit, the approvals and the latest run of each check, and builds the
    `PullRequest`, `GitBranch`, `CheckRun` and `BranchProtection` models. A malformed body raises rather than guessing.
 6. **Automerge and the label are applied.** `open_pull_request` creates the `automerge` label when it is missing, with
@@ -155,7 +155,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 out. Each node is a class, a method or a template key, coloured by its community. An edge is a call or an inheritance,
 and a dashed edge is a link graphify inferred rather than read.
 
-Its most connected nodes are `GitHubAdapter` (41 edges), `GitHubAnswer` (28) and `GitHubClient` (20). `GitHubAdapter` is
+Its most connected nodes are `GitHubAdapter`, `GitHubAnswer` and `GitHubClient`. `GitHubAdapter` is
 the bridge between the client and the answer reader, so a change to either one reaches the public operations. The full
 [graph report](.graphify/GRAPH_REPORT.md) lists its communities. The graph is redrawn with:
 

@@ -21,6 +21,5 @@ class RecordedBitbucketHost(BitbucketAdapter):
             repository="acme/demo",
             site=self.SITE_URL,
             store=CredentialStore(environment={"HSCAFFOLD_BITBUCKET_TOKEN": self.TOKEN}),
-            attempts=3,
         )
         super().__init__(config, caller, api=api, logger=logger)

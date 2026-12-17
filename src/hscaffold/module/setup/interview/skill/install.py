@@ -6,7 +6,7 @@ from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.engine.managed.generation.generation import Generation
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolId, AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
@@ -22,7 +22,7 @@ class InterviewSkillInstall:
         SKILL_NAME (str): The name of the skill, the end of its template id.
         roots (ScopeRoots): The root folder of each scope.
         engine_version (str): The version of the engine written in the manifests.
-        toolset (Toolset): The adapters of the configuration.
+        lookup (AdapterLookup): The adapters of the configuration.
         logger (Logger): Logger instance.
 
     Notes:
@@ -37,7 +37,7 @@ class InterviewSkillInstall:
         self,
         roots: ScopeRoots,
         engine_version: str,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the installer.
@@ -45,12 +45,12 @@ class InterviewSkillInstall:
         Args:
             roots (ScopeRoots): The root folder of each scope.
             engine_version (str): The version of the engine, written in the manifests.
-            toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
+            lookup (Optional[AdapterLookup]): The adapters, a new lookup when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         self.roots = roots
         self.engine_version = engine_version
-        self.toolset = toolset if toolset else Toolset()
+        self.lookup = lookup if lookup else AdapterLookup()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -76,7 +76,7 @@ class InterviewSkillInstall:
         Notes:
             - Nothing is written.
         """
-        rendered, _ = ScopeRender(self.roots.of(scope), scope, self.toolset).render(config)
+        rendered, _ = ScopeRender(self.roots.of(scope), scope, self.lookup).render(config)
         kept = [
             (managed, data)
             for managed, data in rendered
@@ -104,7 +104,7 @@ class InterviewSkillInstall:
             - A skill whose file exists is left as it is, even edited by hand or out of date.
         """
         written: List[str] = []
-        for scope in self.toolset.scopes(config, None):
+        for scope in self.lookup.scopes(config, None):
             root = self.roots.of(scope)
             missing = [
                 (managed, data)

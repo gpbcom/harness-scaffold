@@ -123,7 +123,7 @@ project-management:
   tool: none
 ```
 
-The lookup of [`PmToolLookup`](../../lookup/tool_lookup.py) then builds ``NoToolAdapter``, and each command reads the
+The lookup of [`AdapterLookup`](../../lookup/lookup.py) then builds ``NoToolAdapter``, and each command reads the
 degradation of the operation it asked for. The first run logs, at ``INFO``:
 
 ```text

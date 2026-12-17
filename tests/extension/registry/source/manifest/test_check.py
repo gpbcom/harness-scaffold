@@ -9,7 +9,8 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.registry.source.exception import SEPackSourceNotNeutralError
-from hscaffold.extension.registry.source.neutral.check import NeutralityCheck
+from hscaffold.extension.registry.source.manifest.manifest import PackManifestFile
+from hscaffold.extension.registry.source.store.store import PackStore
 from hscaffold.model.extension.registry.source.vendor.vendor import VendorCatalog
 
 
@@ -27,9 +28,13 @@ def write(folder: Path, name: str, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-class TestNeutralityCheck:
+def check(folder: Path) -> None:
+    PackManifestFile(catalog()).ensure_neutral(folder, PackStore(folder).files(folder))
+
+
+class TestPackManifestNeutrality:
     def test_the_catalogue_name_is_pinned(self) -> None:
-        assert NeutralityCheck.CATALOG_NAME == "vendor.yaml"
+        assert PackManifestFile.CATALOG_NAME == "vendor.yaml"
 
     @pytest.mark.parametrize(
         ("text", "word"),
@@ -40,33 +45,33 @@ class TestNeutralityCheck:
     ) -> None:
         write(tmp_path, "agents/lead.md", text)
         with pytest.raises(SEPackSourceNotNeutralError) as caught:
-            NeutralityCheck(catalog()).ensure_neutral(tmp_path)
+            check(tmp_path)
         assert "agents/lead.md" in caught.value.cause
         assert word in caught.value.cause.lower()
 
     @pytest.mark.parametrize("text", ["tier: strong\n", "reasoning: high\n", "the gptx engine\n", "agpt and gpt1x\n"])
     def test_neutral_text_is_accepted(self, tmp_path: Path, text: str) -> None:
         write(tmp_path, "workflow.yaml", text)
-        NeutralityCheck(catalog()).ensure_neutral(tmp_path)
+        check(tmp_path)
 
     def test_a_binary_file_is_skipped(self, tmp_path: Path) -> None:
         (tmp_path / "image.bin").write_bytes(b"\xff\xfe claude \x00\x80")
-        NeutralityCheck(catalog()).ensure_neutral(tmp_path)
+        check(tmp_path)
 
     def test_words_under_the_git_folder_are_ignored(self, tmp_path: Path) -> None:
         write(tmp_path, ".git/config", "url = anthropic\n")
         write(tmp_path, "workflow.yaml", "tier: strong\n")
-        NeutralityCheck(catalog()).ensure_neutral(tmp_path)
+        check(tmp_path)
 
     def test_the_first_file_in_sorted_order_is_the_one_named(self, tmp_path: Path) -> None:
         write(tmp_path, "b.md", "openai\n")
         write(tmp_path, "a.md", "codex\n")
         with pytest.raises(SEPackSourceNotNeutralError) as caught:
-            NeutralityCheck(catalog()).ensure_neutral(tmp_path)
+            check(tmp_path)
         assert "a.md" in caught.value.cause
 
     def test_the_words_are_the_catalogue_words(self) -> None:
-        assert NeutralityCheck(catalog()).words() == catalog().words()
+        assert PackManifestFile(catalog()).words() == catalog().words()
 
     @pytest.mark.parametrize(
         "word",
@@ -77,5 +82,5 @@ class TestNeutralityCheck:
         ],
     )  # fmt: skip
     def test_the_default_catalogue_holds_the_pinned_words(self, word: str) -> None:
-        words: List[str] = [item.lower() for item in NeutralityCheck().words()]
+        words: List[str] = [item.lower() for item in PackManifestFile().words()]
         assert word in words

@@ -45,8 +45,7 @@ This folder holds `JiraAdapter` and its collaborators:
 | --- | --- | --- |
 | `JiraAdapter` | [`jira.py`](jira.py) | The 21 operations of the interface, the permissions of each, and the error mapping of the operations |
 | `JiraClient` | [`client/client.py`](client/client.py) | The HTTP calls, with Basic authentication and the retries of a rate limit |
-| `IssueFields` | [`issue/fields.py`](reader/reader.py) | Reads an issue's JSON into a board item, and builds the JSON of a create or an update |
-| `TransitionWalk` | [`transition/walk.py`](reader/walk.py) | Chooses the next transition of a move, with no network call |
+| `JiraReader` | [`reader/reader.py`](reader/reader.py) | Reads an issue's JSON into a board item, builds the JSON of a create or an update, and chooses the next transition of a move, with no network call |
 
 The adapter sits in the adapter layer of the [repository layout](../../../../../../docs/specs/03-technical/repository-layout.md).
 It imports the engine's interfaces and models, and never another adapter. Its models are in [`model/pm/`](../../../../model/extension/adapter/pm/README.md).
@@ -123,8 +122,7 @@ flowchart LR
     Command[Engine command] --> Adapter[JiraAdapter]
     Adapter --> Store[CredentialStore]
     Adapter --> Client[JiraClient]
-    Adapter --> Fields[IssueFields]
-    Adapter --> Walk[TransitionWalk]
+    Adapter --> Reader[JiraReader]
     Client --> Jira[(Jira Cloud REST API v3)]
     Adapter --> Error[SEProjectToolError family]
 ```
@@ -146,14 +144,14 @@ The steps, in the order they run:
 6. **Map the errors.** A `401` or a `403` becomes `SEProjectToolUnauthorizedError`, naming the credential and the command
    that sets it. Any other status of 400 or more becomes `SEProjectToolRefusedError`, with Jira's own messages. A failure
    to reach the site becomes `SEProjectToolUnreachableError`, and an answer that is not JSON is refused.
-7. **Read the answers.** [`IssueFields`](reader/reader.py) turns an issue into a `BoardItem`. The roadmap ID is the
+7. **Read the answers.** [`JiraReader`](reader/reader.py) turns an issue into a `BoardItem`. The roadmap ID is the
    `T`, `E` or `P` ID at the start of the summary, and an issue without one is not a roadmap item. The kind comes from
    the hierarchy level of the issue type: a level of two or more is a phase, level one an epic, and level zero a ticket.
    The parent is read from the parent's summary, and the blockers from the `Blocks` links.
 8. **Search page by page.** [`JiraAdapter._search`](jira.py) asks `/search/jql` for 100 issues at a time and follows the
    `nextPageToken` until Jira says it is the last page.
 9. **Move through the workflow.** [`JiraAdapter._walk_to`](jira.py) maps the state to its status with the column
-   mapping. It reads the transitions the issue offers, and [`TransitionWalk.choose`](reader/walk.py) takes the
+   mapping. It reads the transitions the issue offers, and `JiraReader.next_transition` takes the
    transition to the target status when one exists. Otherwise it takes the transition to the nearest intermediate
    status that it has not visited yet. It repeats this at most once per ticket state. When no transition leads on, the
    error names the current status, the target status and the transitions the workflow allows.
@@ -187,8 +185,8 @@ the version only: the label is carried by the epics and tickets that the engine 
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `JiraAdapter` (45 edges),
-`IssueFields` (23 edges), `JiraClient` (12 edges) and `TransitionWalk` (7 edges). The [graph report](.graphify/GRAPH_REPORT.md)
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `JiraAdapter`,
+`JiraReader` and `JiraClient`. The [graph report](.graphify/GRAPH_REPORT.md)
 lists its communities.
 
 ```bash
@@ -206,8 +204,7 @@ jira/
 │   └── client.py    # JiraClient: the HTTP calls, Basic authentication and the rate-limit retries
 └── reader/
     ├── __init__.py
-    ├── reader.py    # IssueFields: reads issues into items, builds the create and update bodies
-    └── walk.py      # TransitionWalk: chooses the next transition of a move, offline
+    └── reader.py    # JiraReader: reads issues into items, builds the bodies, chooses the next transition
 ```
 
 ## 🚀 Usage

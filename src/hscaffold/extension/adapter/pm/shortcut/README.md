@@ -149,7 +149,7 @@ project-management:
   project: harness-team
 ```
 
-The lookup of [`PmToolLookup`](../../lookup/tool_lookup.py) then builds ``ShortcutAdapter``, and each command reads the degradation
+The lookup of [`AdapterLookup`](../../lookup/lookup.py) then builds ``ShortcutAdapter``, and each command reads the degradation
 of the operation it asked for.
 
 ## 🔧 Configuration

@@ -8,8 +8,6 @@ from typing import Dict, Mapping, Optional, Sequence, Tuple
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.engine.managed.generation.generation import Generation
 from hscaffold.extension.adapter.git.host import GitHostAdapter
-from hscaffold.extension.adapter.lookup.lookup import HostResolver
-from hscaffold.extension.registry.entry_point import EntryPointScanner
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.file.enums import ManagedFileKind
@@ -22,7 +20,7 @@ from hscaffold.module.lifecycle.doctor.doctor import Doctor
 from tests.extension.registry.throw_away_package import ThrowAwayPackage
 from tests.module.lifecycle.doctor.git.stand_in_host import StandInHost
 from tests.module.lifecycle.echo import EchoAdapter
-from tests.module.lifecycle.fixed_toolset import FixedToolset
+from tests.module.lifecycle.fixed_lookup import FixedLookup
 from tests.module.lifecycle.tty import TtyProbe
 
 VERSION = "1.2.3"
@@ -78,8 +76,8 @@ def snapshot(root: Path) -> Dict[str, Tuple[bytes, int]]:
     return result
 
 
-def held_resolver(site: Path) -> HostResolver:
-    """Build a resolver whose Git host holds every scope it needs, so that no real host is called."""
+def held_registry(site: Path) -> Registry:
+    """Build a registry whose Git host holds every scope it needs, so that no real host is called."""
     site.mkdir(parents=True, exist_ok=True)
     module = ModuleType("doctor_held_git_host")
     module.__dict__["Host"] = StandInHost.scenario("held")
@@ -89,7 +87,7 @@ def held_resolver(site: Path) -> HostResolver:
     ).declare(
         RegistryKind.GIT_HOST.group, "gitlab", "hscaffold.extension.adapter.git.gitlab.gitlab:GitLabAdapter"
     ).install()
-    return HostResolver(Registry(contracts=[GitHostAdapter.CONTRACT], scanner=EntryPointScanner(paths=[str(site)])))
+    return Registry(contracts=[GitHostAdapter.CONTRACT], paths=[str(site)])
 
 
 def a_doctor(
@@ -101,14 +99,17 @@ def a_doctor(
 ) -> Tuple[Doctor, TtyProbe]:
     """Build a doctor on real folders, a stand-in adapter and a non-interactive console."""
     probe = TtyProbe(interactive=False)
-    toolset = FixedToolset({"claude-code": EchoAdapter((), availability, lacks)}, roots.project / "templates")
+    lookup = FixedLookup(
+        {"claude-code": EchoAdapter((), availability, lacks)},
+        roots.project / "templates",
+        held_registry(roots.project.parent / "git-site"),
+    )
     doctor = Doctor(
         roots,
         VERSION,
         scope=scope,
         drift_only=drift_only,
-        toolset=toolset,
+        lookup=lookup,
         console=TerminalConsole(probe=probe),
-        resolver=held_resolver(roots.project.parent / "git-site"),
     )
     return doctor, probe

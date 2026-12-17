@@ -6,11 +6,7 @@ from typing import ClassVar, Dict, FrozenSet, List, Optional, Union
 
 # First-party imports
 from hscaffold.extension.adapter.git.bitbucket.client.client import BitbucketApi
-from hscaffold.extension.adapter.git.bitbucket.reader.branch.branch import BitbucketBranches
-from hscaffold.extension.adapter.git.bitbucket.reader.pull.pull import BitbucketPullRequests
-from hscaffold.extension.adapter.git.bitbucket.reader.reader import BitbucketAccounts
-from hscaffold.extension.adapter.git.bitbucket.reader.restriction.restriction import BitbucketRestrictions
-from hscaffold.extension.adapter.git.bitbucket.reader.status.status import BitbucketStatuses
+from hscaffold.extension.adapter.git.bitbucket.reader.reader import BitbucketReader
 from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -39,11 +35,7 @@ class BitbucketAdapter(GitHostAdapter):
         REASONS (ClassVar[Dict[str, str]]): Why Bitbucket cannot do each degraded operation.
         INSTEAD (ClassVar[Dict[str, str]]): What is done instead of each degraded operation.
         api (BitbucketApi): The HTTP client of the Bitbucket Cloud REST API.
-        accounts (BitbucketAccounts): The accounts of the host.
-        branches (BitbucketBranches): The branches of the repository.
-        pulls (BitbucketPullRequests): The pull requests of the repository.
-        statuses (BitbucketStatuses): The build statuses of the repository.
-        restrictions (BitbucketRestrictions): The branch restrictions of the repository.
+        reader (BitbucketReader): The reads and writes of the repository.
         logger (Logger): Logger of the adapter.
 
     Notes:
@@ -111,11 +103,7 @@ class BitbucketAdapter(GitHostAdapter):
         super().__init__(config, caller)
         self.logger = logger if logger else getLogger(__name__)
         self.api = api if api else BitbucketApi(repository=config.repository, site=config.site)
-        self.accounts = BitbucketAccounts(self.api)
-        self.branches = BitbucketBranches(self.api)
-        self.pulls = BitbucketPullRequests(self.api)
-        self.statuses = BitbucketStatuses(self.api)
-        self.restrictions = BitbucketRestrictions(self.api)
+        self.reader = BitbucketReader(self.api)
 
     ############################
     # Internal Helpers Methods #
@@ -153,7 +141,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Optional[Degradation]: ``None`` when done.
         """
-        self.branches.remove(name)
+        self.reader.remove_branch(name)
         self.logger.info("Deleted the branch %s.", name)
         return None
 
@@ -166,7 +154,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Union[PullRequest, Degradation]: The pull request after the merge.
         """
-        return self.pulls.merge(number)
+        return self.reader.merge_pull_request(number)
 
     def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
         """Write the restrictions of one branch.
@@ -178,7 +166,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Optional[Degradation]: The degradation when signed commits are asked for, else ``None``.
         """
-        self.restrictions.write_rules(branch, rules)
+        self.reader.write_protection(branch, rules)
         self.logger.info("Set the restrictions of the branch %s.", branch)
         if rules.signed_commits:
             return self._degraded("set_branch_protection")
@@ -219,7 +207,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Union[GitAccess, Degradation]: The account, the scopes of the token and the scopes needed.
         """
-        return self.accounts.access()
+        return self.reader.access()
 
     def current_account(self) -> Union[GitAccount, Degradation]:
         """Give the account the token belongs to.
@@ -227,7 +215,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Union[GitAccount, Degradation]: The account.
         """
-        return self.accounts.me()
+        return self.reader.me()
 
     def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
         """Find an account by its handle.
@@ -238,7 +226,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Optional[Union[GitAccount, Degradation]]: The account, or ``None`` when Bitbucket has none.
         """
-        return self.accounts.look_up(handle)
+        return self.reader.look_up(handle)
 
     def list_branches(self) -> Union[List[GitBranch], Degradation]:
         """List the branches of the repository.
@@ -246,7 +234,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Union[List[GitBranch], Degradation]: The branches.
         """
-        return self.branches.branches()
+        return self.reader.branches()
 
     def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
         """Find the open pull request of a branch.
@@ -257,7 +245,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Optional[Union[PullRequest, Degradation]]: The pull request, or ``None`` when none is open.
         """
-        return self.pulls.find_open(branch)
+        return self.reader.find_open_pull_request(branch)
 
     def open_pull_request(
         self, branch: str, base: str, title: str, body: str, draft: bool = False
@@ -274,7 +262,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Union[PullRequest, Degradation]: The pull request.
         """
-        return self.pulls.open_once(branch, base, title, body, draft)
+        return self.reader.open_pull_request(branch, base, title, body, draft)
 
     def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         """Read one pull request with its build statuses.
@@ -285,8 +273,8 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Union[PullRequest, Degradation]: The pull request, with its checks.
         """
-        pull = self.pulls.read(number)
-        checks = self.statuses.of_pull_request(number)
+        pull = self.reader.read_pull_request(number)
+        checks = self.reader.checks_of_pull_request(number)
         self.logger.debug("Read %d checks of the pull request %d.", len(checks), number)
         return pull.model_copy(update={"checks": checks})
 
@@ -299,7 +287,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Union[List[PullRequest], Degradation]: The pull requests.
         """
-        return self.pulls.in_state(state)
+        return self.reader.pull_requests_in_state(state)
 
     def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
         """Report that Bitbucket pull requests have no labels.
@@ -345,7 +333,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Union[List[CheckRun], Degradation]: The checks.
         """
-        return self.statuses.of_ref(ref)
+        return self.reader.checks_of_ref(ref)
 
     def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
         """Read the restrictions of a branch.
@@ -357,7 +345,7 @@ class BitbucketAdapter(GitHostAdapter):
             Union[BranchProtection, Degradation]: The protection, or the degradation when the token may not read it.
         """
         try:
-            return self.restrictions.read_rules(branch)
+            return self.reader.read_protection(branch)
         except SEGitHostUnauthorizedError:
             return self._degraded("read_branch_protection")
 
@@ -370,7 +358,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Union[List[Approval], Degradation]: The approvals.
         """
-        return self.pulls.approvals_of(number)
+        return self.reader.approvals_of(number)
 
     def milestones(self) -> Union[List[str], Degradation]:
         """Report that Bitbucket has no milestones.

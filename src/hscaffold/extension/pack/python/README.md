@@ -92,7 +92,7 @@ flowchart LR
     pack --> desc["describe: toolchains default, poetry"]
     pack --> skel["skeleton and toolchain_skeleton"]
     pack --> cmds["commands(toolchain): five per toolchain"]
-    pack --> rules["rules(): PythonRuleCatalog"]
+    pack --> rules["rules(): PackRuleCatalog"]
     pack --> hooks["hook/hook-set.yaml: one formatter, four checks"]
     skel --> tpl["templates/: pyproject, package __init__, first test"]
     skel --> conv["templates/convention/: scanners, fixtures, two tests"]
@@ -125,10 +125,10 @@ flowchart LR
    order install, format, lint, typecheck and test. `install`, `typecheck` and `test` are heavy work, the others light,
    and every command runs in the project root. An undeclared toolchain raises `SELanguagePackToolchainUnknownError`,
    which names the declared ones ([`python.py`](python.py)).
-6. **The rules are read from their catalogue.** `rules()` hands the call to `PythonRuleCatalog`, which reads
-   [`rule/rules.yaml`](rule/rules.yaml) and gives one rule per entry, each enforced by its scanner in the generated
-   `tests/convention/scanner/` folder ([`rule/catalog.py`](rule/catalog.py)).
-7. **The convention suite is written beside the project.** `PythonRuleCatalog.files()` lists the templates of the
+6. **The rules are read from their catalogue.** `rules()` hands the call to [`PackRuleCatalog`](../catalog.py), which every
+   pack shares. It reads [`rule/rules.yaml`](rule/rules.yaml) and gives one rule per entry, each enforced by its scanner
+   in the generated `tests/convention/scanner/` folder.
+7. **The convention suite is written beside the project.** `PackRuleCatalog.files()` lists the templates of the
    [`templates/convention/`](templates/convention) folder and names each target below `tests/convention/`. Nothing is
    written by the pack: the engine writes the listed files.
 
@@ -258,7 +258,7 @@ paths. The command is a list of arguments run in the project root, never a shell
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected node is `PythonPack`, which holds
-every operation of the pack; `PythonRuleCatalog` reads the rules and lists the convention suite. The
+every operation of the pack; `PackRuleCatalog` of the packs' folder reads its rules and lists the convention suite. The
 [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
@@ -277,8 +277,6 @@ python/
 ├── hook/                           # The hooks of the pack
 │   └── hook-set.yaml               # One formatter and four checks: pattern, command, needs, cost class
 ├── rule/                           # The rules of the pack
-│   ├── __init__.py                 # Empty: the package of the rules
-│   ├── catalog.py                  # PythonRuleCatalog: reads the rules, lists the convention suite
 │   └── rules.yaml                  # The forty rules: name, family and statement
 └── templates/                      # The files a skeleton is made of
     ├── package-init.py.tpl         # The package's __init__.py

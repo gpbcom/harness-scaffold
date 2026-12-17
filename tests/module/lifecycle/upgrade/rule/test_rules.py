@@ -6,7 +6,7 @@ from typing import Dict
 import pytest
 
 from hscaffold.core.config.file import HarnessConfigFile
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
@@ -28,10 +28,10 @@ class TestScopeRenderRules:
         )
 
     def _init(self, root: Path, config: HarnessConfig) -> Dict[str, bytes]:
-        toolset = Toolset()
+        lookup = AdapterLookup()
         out: Dict[str, bytes] = {}
-        for adapter in toolset.adapters(config, AiToolScope.PROJECT, None):
-            for managed, data in StepRender(toolset).harness(config, adapter, AiToolScope.PROJECT, root):
+        for adapter in lookup.ai_tools(config, AiToolScope.PROJECT, None):
+            for managed, data in StepRender(lookup).harness(config, adapter, AiToolScope.PROJECT, root):
                 out[managed.path] = data
         return out
 

@@ -8,7 +8,7 @@ import pytest
 from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.engine.managed.generation.generation import Generation
 from hscaffold.engine.managed.override.override import OverrideFolder
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
@@ -42,11 +42,11 @@ class TestStepRenderRules:
         return root
 
     def _render(self, tmp_path: Path, config: HarnessConfig, scope: AiToolScope = AiToolScope.PROJECT) -> Dict:
-        toolset = Toolset()
+        lookup = AdapterLookup()
         root = self._root(tmp_path)
         batch = []
-        for adapter in toolset.adapters(config, scope, None):
-            batch.extend(StepRender(toolset).harness(config, adapter, scope, root))
+        for adapter in lookup.ai_tools(config, scope, None):
+            batch.extend(StepRender(lookup).harness(config, adapter, scope, root))
         return {managed.path: (managed, data) for managed, data in batch}
 
     def test_every_chosen_tool_gets_the_rules_block_with_the_python_rules(self, tmp_path: Path) -> None:

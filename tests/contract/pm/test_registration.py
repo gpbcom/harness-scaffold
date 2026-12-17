@@ -9,7 +9,6 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
-from hscaffold.extension.registry.entry_point import EntryPointScanner
 from hscaffold.extension.registry.exception import SERegistryContractError
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
@@ -21,7 +20,7 @@ from tests.extension.registry.throw_away_package import ThrowAwayPackage
 
 class TestPmAdapterRegistration:
     def _registry(self, site: Path) -> Registry:
-        return Registry(contracts=[ProjectToolAdapter.CONTRACT], scanner=EntryPointScanner(paths=[str(site)]))
+        return Registry(contracts=[ProjectToolAdapter.CONTRACT], paths=[str(site)])
 
     def test_an_adapter_declared_in_the_group_is_listed_loaded_and_passes_every_check(
         self, site: Path, install_package: Callable[[str], ThrowAwayPackage], column_mapping: ColumnMapping

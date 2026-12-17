@@ -7,7 +7,7 @@ from typing import List, Optional
 
 # First-party imports
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.setup.summary.file.group.group import SummaryFileGroup
 from hscaffold.model.module.setup.summary.summary import SetupSummary
@@ -23,7 +23,7 @@ class UnattendedSummary:
     Attributes:
         console (TerminalConsole): The console the summary is printed on.
         packs (PackSet): The language packs of the configuration.
-        toolset (Toolset): The AI tool adapters of the configuration.
+        lookup (AdapterLookup): The AI tool adapters of the configuration.
         builder (SummaryBuilder): The builder of the summary and its groups.
         screen (SummaryScreen): The screen that prints the summary.
         logger (Logger): Logger instance.
@@ -33,7 +33,7 @@ class UnattendedSummary:
         self,
         console: Optional[TerminalConsole] = None,
         packs: Optional[PackSet] = None,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         builder: Optional[SummaryBuilder] = None,
         screen: Optional[SummaryScreen] = None,
         logger: Optional[Logger] = None,
@@ -43,14 +43,14 @@ class UnattendedSummary:
         Args:
             console (Optional[TerminalConsole]): The console. ``None`` means a default console.
             packs (Optional[PackSet]): The pack set. ``None`` means a default one.
-            toolset (Optional[Toolset]): The tool set. ``None`` means a default one.
+            lookup (Optional[AdapterLookup]): The lookup. ``None`` means a default one.
             builder (Optional[SummaryBuilder]): The builder. ``None`` means a default one.
             screen (Optional[SummaryScreen]): The screen. ``None`` means one on the console.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when it is ``None``.
         """
         self.console = console if console else TerminalConsole()
         self.packs = packs if packs else PackSet()
-        self.toolset = toolset if toolset else Toolset()
+        self.lookup = lookup if lookup else AdapterLookup()
         self.builder = builder if builder else SummaryBuilder()
         self.screen = screen if screen else SummaryScreen(self.console)
         self.logger = logger if logger else getLogger(__name__)
@@ -71,9 +71,9 @@ class UnattendedSummary:
         groups: List[SummaryFileGroup] = []
         for pack in self.packs.packs(config):
             groups.append(self.builder.pack_group(pack, config, self.packs.folders(config, pack)))
-        for scope in self.toolset.scopes(config, None):
+        for scope in self.lookup.scopes(config, None):
             tools = [tool for tool in config.ai_tools if tool.scope == scope]
-            for adapter, tool in zip(self.toolset.adapters(config, scope, None), tools, strict=False):
+            for adapter, tool in zip(self.lookup.ai_tools(config, scope, None), tools, strict=False):
                 groups.append(self.builder.ai_tool_group(adapter, tool, config))
         self.logger.debug("Listed %d file groups.", len(groups))
         return groups

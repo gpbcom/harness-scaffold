@@ -10,7 +10,7 @@ from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.exception import SETerminalNonInteractiveError
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolId
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
@@ -51,7 +51,7 @@ class Interview:
         tool (Optional[AiToolId]): The only tool to interview with, every tool when ``None``.
         source (Optional[QuestionSource]): The question catalogue, none when ``None``.
         today (date): The date written in the record.
-        toolset (Toolset): The adapters.
+        lookup (AdapterLookup): The adapters.
         console (TerminalConsole): The console the lines are printed through.
         logger (Logger): Logger instance.
 
@@ -86,7 +86,7 @@ class Interview:
         tool: Optional[AiToolId] = None,
         source: Optional[QuestionSource] = None,
         today: Optional[date] = None,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         console: Optional[TerminalConsole] = None,
         logger: Optional[Logger] = None,
     ) -> None:
@@ -98,7 +98,7 @@ class Interview:
             tool (Optional[AiToolId]): The only tool to interview with, every tool when ``None``.
             source (Optional[QuestionSource]): The question catalogue, none when ``None``.
             today (Optional[date]): The date of the record, today when ``None``.
-            toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
+            lookup (Optional[AdapterLookup]): The adapters, a new lookup when ``None``.
             console (Optional[TerminalConsole]): The console, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
@@ -107,7 +107,7 @@ class Interview:
         self.tool = tool
         self.source = source
         self.today = today if today else date.today()
-        self.toolset = toolset if toolset else Toolset()
+        self.lookup = lookup if lookup else AdapterLookup()
         self.console = console if console else TerminalConsole()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -223,7 +223,7 @@ class Interview:
         tools: List[AiToolId] = []
         if config is not None:
             tools = self._tools(config)
-            for path in InterviewSkillInstall(self.roots, self.engine_version, self.toolset).install(config, self.tool):
+            for path in InterviewSkillInstall(self.roots, self.engine_version, self.lookup).install(config, self.tool):
                 self.console.write(self.SKILL_WRITTEN.format(path=path))
         else:
             self.logger.debug("There is no %s, so no skill is written.", self.CONFIG_FILE)

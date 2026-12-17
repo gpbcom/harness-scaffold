@@ -68,9 +68,8 @@ and [REQ-T08-03](../../../../../../docs/specs/03-technical/t08-credentials-and-s
 ```mermaid
 flowchart LR
     Command[Engine command] --> Adapter[TrelloAdapter]
-    Adapter --> Board[TrelloBoard]
-    Adapter --> Description[CardDescription]
-    Board --> Api[TrelloApi]
+    Adapter --> Reader[TrelloReader]
+    Reader --> Api[TrelloApi]
     Adapter --> Api
     Api --> Store[Credential store]
     Api --> Trello[(Trello REST API)]
@@ -80,9 +79,9 @@ The steps, in the order they run:
 
 1. **Select.** The entry point ``trello``, in the group ``hscaffold.pm_tools`` of the [`pyproject.toml`](../../../../../../pyproject.toml),
    names [`TrelloAdapter`](trello.py). ``project-management.tool: trello`` selects it through the
-   [lookup](../../lookup/tool_lookup.py), and the adapter is built from the project-management section and the column mapping
+   [lookup](../../lookup/lookup.py), and the adapter is built from the project-management section and the column mapping
    ([I-T04-01](../../../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)).
-2. **Name the board.** ``project-management.project`` is the name of the board. [`TrelloBoard`](reader/reader.py) finds the board
+2. **Name the board.** ``project-management.project`` is the name of the board. [`TrelloReader`](reader/reader.py) finds the board
    by that name and reads its lists, labels and members. With no name set, the adapter builds with no board. Most operations then
    return the degradation ``No Trello board is set`` with the instruction to set ``project-management.project``, but
    ``list_items`` and ``check_columns`` return an empty list, ``find_account`` and ``board_url`` return ``None``, and
@@ -91,7 +90,7 @@ The steps, in the order they run:
    and the parameters of a POST or a PUT in a form body, so that a long description is no part of the address.
    It waits and retries a rate-limited call within its limit, and maps a refusal, a missing credential or an unreachable
    host to the errors of the interface.
-4. **Describe.** [`CardDescription`](reader/description.py) writes the block the engine keeps at the end of a card's description:
+4. **Describe.** `TrelloReader` writes the block the engine keeps at the end of a card's description:
    the separator line, then one ``<key>: <value>`` line per value. It holds the kind of the item, its parent and blocked-by
    links, and a filed issue's fingerprint, and it reads them back.
 5. **Operate.** [`trello.py`](trello.py) holds the operations: creating a card, reading and listing cards, moving a card to the
@@ -132,8 +131,7 @@ trello/
 ├── client/
 │   └── client.py       # TrelloApi: one authenticated call to Trello's REST API
 └── reader/
-    ├── description.py  # CardDescription: the block of the engine at the end of a card's description
-    └── reader.py       # TrelloBoard: the board named by project-management.project
+    └── reader.py       # TrelloReader: the board of the project, and the engine's block in a card's description
 ```
 
 ## 🚀 Usage

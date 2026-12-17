@@ -10,7 +10,6 @@ import pytest
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
-from hscaffold.extension.registry.entry_point import EntryPointScanner
 from hscaffold.extension.registry.exception import (
     SERegistryContractError,
     SERegistryDuplicateNameError,
@@ -28,7 +27,7 @@ from tests.extension.registry.throw_away_package import ThrowAwayPackage
 
 class TestRegistry:
     def test_the_four_kinds_are_listed(self, site: Path) -> None:
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]))
+        registry = Registry(paths=[str(site)])
         assert registry.kinds() == [
             RegistryKind.LANGUAGE_PACK,
             RegistryKind.GIT_HOST,
@@ -41,7 +40,7 @@ class TestRegistry:
     ) -> None:
         group = RegistryKind.LANGUAGE_PACK.group
         install_package("reg-listed").declare(group, "cobol", "reg_listed:Pack").install()
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]))
+        registry = Registry(paths=[str(site)])
         assert registry.names(RegistryKind.LANGUAGE_PACK) == ["cobol"]
 
     def test_a_first_party_like_name_and_a_third_party_one_are_found_the_same_way(
@@ -52,7 +51,7 @@ class TestRegistry:
         first, second = f"{site.name}_first", f"{site.name}_second"
         install_package("reg-first").module(first, source).declare(kind.group, "python", f"{first}:Pack").install()
         install_package("reg-second").module(second, source).declare(kind.group, "cobol", f"{second}:Pack").install()
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]))
+        registry = Registry(paths=[str(site)])
         assert registry.names(kind) == ["cobol", "python"]
         assert registry.get(kind, "python").__name__ == "Pack"
         assert registry.get(kind, "cobol").__name__ == "Pack"
@@ -62,7 +61,7 @@ class TestRegistry:
         module = f"{site.name}_get"
         package = install_package("reg-get").module(module, 'class Pack:\n    INTERFACE_VERSION = "1"\n')
         package.declare(kind.group, "demo", f"{module}:Pack").install()
-        implementation = Registry(scanner=EntryPointScanner(paths=[str(site)])).get(kind, "demo")
+        implementation = Registry(paths=[str(site)]).get(kind, "demo")
         assert implementation.__name__ == "Pack"
         assert getattr(implementation, "INTERFACE_VERSION") == "1"  # noqa: B009
 
@@ -71,7 +70,7 @@ class TestRegistry:
     ) -> None:
         kind = RegistryKind.LANGUAGE_PACK
         install_package("reg-known").declare(kind.group, "python", "m:P").declare(kind.group, "go", "m:G").install()
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]))
+        registry = Registry(paths=[str(site)])
         with pytest.raises(SERegistryUnknownNameError) as raised:
             registry.get(kind, "cobol")
         assert raised.value.exit_code == ExitCode.USAGE
@@ -87,7 +86,7 @@ class TestRegistry:
         package = install_package("reg-future").module(module, 'class Pack:\n    INTERFACE_VERSION = "9"\n')
         package.declare(kind.group, "future", f"{module}:Pack").install()
         with pytest.raises(SERegistryContractError) as raised:
-            Registry(scanner=EntryPointScanner(paths=[str(site)])).get(kind, "future")
+            Registry(paths=[str(site)]).get(kind, "future")
         assert "9" in raised.value.cause
         assert "1" in raised.value.cause
 
@@ -102,7 +101,7 @@ class TestRegistry:
         install_package("reg-good").module(good, 'class Pack:\n    INTERFACE_VERSION = "1"\n').declare(
             kind.group, "good", f"{good}:Pack"
         ).install()
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]))
+        registry = Registry(paths=[str(site)])
         with pytest.raises(SERegistryImportError) as raised:
             registry.get(kind, "bad")
         assert "reg-bad" in raised.value.cause
@@ -117,7 +116,7 @@ class TestRegistry:
         package = install_package("reg-value").module(module, "Pack = 3\n")
         package.declare(kind.group, "value", f"{module}:Pack").install()
         with pytest.raises(SERegistryContractError):
-            Registry(scanner=EntryPointScanner(paths=[str(site)])).get(kind, "value")
+            Registry(paths=[str(site)]).get(kind, "value")
 
     def test_describe_returns_the_entry_with_its_interface_version(
         self, site: Path, install_package: Callable[[str], ThrowAwayPackage]
@@ -126,7 +125,7 @@ class TestRegistry:
         module = f"{site.name}_describe"
         package = install_package("reg-describe").module(module, 'class Pack:\n    INTERFACE_VERSION = "1"\n')
         package.declare(kind.group, "demo", f"{module}:Pack").install()
-        entry = Registry(scanner=EntryPointScanner(paths=[str(site)])).describe(kind, "demo")
+        entry = Registry(paths=[str(site)]).describe(kind, "demo")
         assert (entry.name, entry.package, entry.package_version) == ("demo", "reg-describe", "1.0.0")
         assert entry.target == f"{module}:Pack"
         assert entry.interface_version == "1"
@@ -136,7 +135,7 @@ class TestRegistry:
         module = f"{site.name}_check"
         package = install_package("reg-check").module(module, 'class Pack:\n    INTERFACE_VERSION = "1"\n')
         package.declare(kind.group, "demo", f"{module}:Pack").install()
-        assert Registry(scanner=EntryPointScanner(paths=[str(site)])).check(kind, "demo") == "1"
+        assert Registry(paths=[str(site)]).check(kind, "demo") == "1"
 
     def test_a_class_without_a_required_operation_is_refused(
         self, site: Path, install_package: Callable[[str], ThrowAwayPackage]
@@ -147,7 +146,7 @@ class TestRegistry:
         package.declare(kind.group, "noop", f"{module}:Pack").install()
         registry = Registry(
             contracts=[RegistryContract(kind=kind, operations=["run"])],
-            scanner=EntryPointScanner(paths=[str(site)]),
+            paths=[str(site)],
         )
         with pytest.raises(SERegistryContractError):
             registry.get(kind, "noop")
@@ -156,7 +155,7 @@ class TestRegistry:
         self, site: Path, install_package: Callable[[str], ThrowAwayPackage]
     ) -> None:
         kind = RegistryKind.LANGUAGE_PACK
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]))
+        registry = Registry(paths=[str(site)])
         assert registry.names(kind) == []
         install_package("reg-late").declare(kind.group, "late", "m:Late").install()
         registry.reload()
@@ -164,7 +163,7 @@ class TestRegistry:
 
     def test_reload_raises_a_duplicate(self, site: Path, install_package: Callable[[str], ThrowAwayPackage]) -> None:
         kind = RegistryKind.LANGUAGE_PACK
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]))
+        registry = Registry(paths=[str(site)])
         assert registry.names(kind) == []
         install_package("reg-one").declare(kind.group, "same", "m:A").install()
         install_package("reg-two").declare(kind.group, "same", "m:B").install()
@@ -173,12 +172,12 @@ class TestRegistry:
 
     def test_pins_is_empty_when_there_is_no_lock(self, site: Path, tmp_path: Path) -> None:
         packs = PackSource(tmp_path / "project", engine_version="0.5.0")
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]), packs=packs)
+        registry = Registry(paths=[str(site)], packs=packs)
         assert registry.pins() == []
 
     def test_kinds_still_lists_the_four_kinds_beside_a_pack_source(self, site: Path, tmp_path: Path) -> None:
         packs = PackSource(tmp_path / "project", engine_version="0.5.0")
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]), packs=packs)
+        registry = Registry(paths=[str(site)], packs=packs)
         assert registry.kinds() == [
             RegistryKind.LANGUAGE_PACK,
             RegistryKind.GIT_HOST,
@@ -190,7 +189,7 @@ class TestRegistry:
         origin = LocalSource(tmp_path / "sources" / "origin").with_manifest("rule", "demo", ">=0.4,<0.6")
         origin.with_file("rules/one.md", "one\n").tag("1.0.0", "none")
         packs = PackSource(tmp_path / "project", engine_version="0.5.0")
-        registry = Registry(scanner=EntryPointScanner(paths=[str(site)]), packs=packs)
+        registry = Registry(paths=[str(site)], packs=packs)
         preview = run(registry.fetch(PackKind.RULE, origin.url))
         assert preview.pin.name == "demo"
         assert preview.pin.version == "1.0.0"

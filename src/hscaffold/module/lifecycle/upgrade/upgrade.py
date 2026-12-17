@@ -17,7 +17,7 @@ from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.generation.generation import Generation
 from hscaffold.engine.managed.override.merge.merge import ThreeWayMerge
 from hscaffold.engine.managed.override.override import OverrideFolder
-from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.engine.managed.file.file import ManagedFile
@@ -56,7 +56,7 @@ class Upgrade(LifecycleFlow):
         scope (Optional[AiToolScope]): The only scope to upgrade, or ``None`` for every scope of the tools.
         dry_run (bool): Whether to show the changes and write nothing.
         assume_yes (bool): Whether to write without asking, skipping every file edited by hand.
-        toolset (Toolset): The adapters of the configuration.
+        lookup (AdapterLookup): The adapters of the configuration.
         console (TerminalConsole): The console everything is printed and asked through.
         logger (Logger): Logger instance.
 
@@ -87,7 +87,7 @@ class Upgrade(LifecycleFlow):
         scope: Optional[AiToolScope] = None,
         dry_run: bool = False,
         assume_yes: bool = False,
-        toolset: Optional[Toolset] = None,
+        lookup: Optional[AdapterLookup] = None,
         console: Optional[TerminalConsole] = None,
         logger: Optional[Logger] = None,
     ) -> None:
@@ -99,7 +99,7 @@ class Upgrade(LifecycleFlow):
             scope (Optional[AiToolScope]): The only scope to upgrade, or ``None`` for every scope of the tools.
             dry_run (bool): Whether to show the changes and write nothing.
             assume_yes (bool): Whether to write without asking.
-            toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
+            lookup (Optional[AdapterLookup]): The adapters, a new lookup when ``None``.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
@@ -108,7 +108,7 @@ class Upgrade(LifecycleFlow):
         self.engine_version = engine_version
         self.dry_run = dry_run
         self.assume_yes = assume_yes
-        self.toolset = toolset if toolset else Toolset()
+        self.lookup = lookup if lookup else AdapterLookup()
 
     ############################
     # Internal Helpers Methods #
@@ -365,7 +365,7 @@ class Upgrade(LifecycleFlow):
         """
         root = self.roots.of(scope)
         manifest = self._read_manifest(root)
-        renderer = ScopeRender(root, scope, self.toolset)
+        renderer = ScopeRender(root, scope, self.lookup)
         files, overrides = renderer.render(config, self.scope)
         raw = renderer.render_raw(config, self.scope)
         merger = UpgradeMerge(root, OverrideFolder(root, comment_styles=renderer.packs.comment_styles(config)))
@@ -418,7 +418,7 @@ class Upgrade(LifecycleFlow):
             SEGenerationFileUnwritable: When a file cannot be written or removed.
         """
         config = self._load_config()
-        scopes = self.toolset.scopes(config, self.scope)
+        scopes = self.lookup.scopes(config, self.scope)
         if not scopes:
             self.console.line(LineKind.INFORMATION, self.NO_TOOL)
             self.logger.info("No AI tool is configured.")

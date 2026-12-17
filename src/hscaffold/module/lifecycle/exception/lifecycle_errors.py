@@ -18,16 +18,6 @@ class SELifecycleError(SEError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
-class SELifecycleAdapterInvalid(SELifecycleError):
-    """Raised when the registry gives a class that is no AI tool adapter.
-
-    Attributes:
-        EXIT_CODE (ClassVar[ExitCode]): The exit code of an invalid adapter, ``ExitCode.USAGE``.
-    """
-
-    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
-
-
 class SELifecycleBackupFailed(SELifecycleError):
     """Raised when a backup copy cannot be read or written.
 

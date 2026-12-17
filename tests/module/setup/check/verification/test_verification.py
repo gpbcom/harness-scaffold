@@ -123,11 +123,11 @@ class TestSetupVerification:
         with pytest.raises(SESetupVerificationProblems):
             verification.check(diagnostic)
 
-    def test_the_arguments_are_kept_and_the_toolset_defaults(self, roots: ScopeRoots) -> None:
+    def test_the_arguments_are_kept_and_the_lookup_defaults(self, roots: ScopeRoots) -> None:
         verification = SetupVerification(roots, VERSION)
         assert verification.roots == roots
         assert verification.engine_version == VERSION
-        assert verification.toolset is not None
+        assert verification.lookup is not None
 
     def test_verify_writes_no_file(self, healthy: ScopeRoots) -> None:
         (healthy.project / "CLAUDE.md").write_text("# Edited by hand\n", encoding="utf-8")

@@ -9,10 +9,9 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.pack.python.python import PythonPack
-from hscaffold.extension.pack.python.rule.catalog import PythonRuleCatalog
 
 
-class TestPythonRuleCatalog:
+class TestPythonPackRules:
     RULES: List[Tuple[str, str]] = [
         ("one-class-per-file", "shape"),
         ("files-per-folder", "shape"),
@@ -60,19 +59,19 @@ class TestPythonRuleCatalog:
         return PythonPack().template_path("")
 
     def test_the_rules_are_the_forty_of_the_table_in_order(self) -> None:
-        rules = PythonRuleCatalog().rules()
+        rules = PythonPack().catalog.rules()
 
         assert [rule.name for rule in rules] == [name for name, _ in self.RULES]
 
     def test_every_rule_names_its_scanner_as_its_enforcer(self) -> None:
-        rules = PythonRuleCatalog().rules()
+        rules = PythonPack().catalog.rules()
 
         assert [rule.enforcers for rule in rules] == [
             ["tests/convention/scanner/" + family + "/" + name.replace("-", "_") + ".py"] for name, family in self.RULES
         ]
 
     def test_every_rule_has_a_statement(self) -> None:
-        assert all(rule.statement.strip() for rule in PythonRuleCatalog().rules())
+        assert all(rule.statement.strip() for rule in PythonPack().catalog.rules())
 
     @pytest.mark.parametrize(("name", "family"), RULES)
     def test_every_rule_has_its_scanner_template_on_disk(self, name: str, family: str) -> None:
@@ -89,7 +88,7 @@ class TestPythonRuleCatalog:
 
     @pytest.mark.parametrize("prefix", ["", "app/"])
     def test_the_target_paths_carry_the_prefix_and_drop_the_template_suffix(self, prefix: str) -> None:
-        files = PythonRuleCatalog().files(prefix)
+        files = PythonPack().catalog.files(prefix)
 
         assert files
         for item in files:
@@ -99,7 +98,7 @@ class TestPythonRuleCatalog:
             assert item.template.endswith(".tpl")
 
     def test_a_scanner_target_turns_the_dashes_of_its_file_name_into_underscores(self) -> None:
-        pairs = {item.template: item.target_path for item in PythonRuleCatalog().files("")}
+        pairs = {item.template: item.target_path for item in PythonPack().catalog.files("")}
 
         assert (
             pairs["convention/scanner/shape/one-class-per-file.py.tpl"]
@@ -111,14 +110,14 @@ class TestPythonRuleCatalog:
         )
 
     def test_the_folder_names_of_a_target_are_kept_as_they_are(self) -> None:
-        targets = [item.target_path for item in PythonRuleCatalog().files("")]
+        targets = [item.target_path for item in PythonPack().catalog.files("")]
 
         assert any("/fixtures/one-class-per-file/" in target for target in targets)
 
     def test_every_skeleton_file_has_its_template_on_disk(self) -> None:
         pack = PythonPack()
 
-        for item in PythonRuleCatalog().files("app/"):
+        for item in PythonPack().catalog.files("app/"):
             assert pack.template_path(item.template).is_file()
 
     def test_every_scanner_and_fixture_template_is_listed(self) -> None:
@@ -127,22 +126,22 @@ class TestPythonRuleCatalog:
             "convention/" + path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()
         )
 
-        assert sorted(item.template for item in PythonRuleCatalog().files("")) == on_disk
+        assert sorted(item.template for item in PythonPack().catalog.files("")) == on_disk
 
     def test_the_files_are_sorted_by_template_and_stable(self) -> None:
-        catalog = PythonRuleCatalog()
+        catalog = PythonPack().catalog
         files = catalog.files("")
 
         assert [item.template for item in files] == sorted(item.template for item in files)
         assert files == catalog.files("")
 
     def test_the_rules_are_stable(self) -> None:
-        catalog = PythonRuleCatalog()
+        catalog = PythonPack().catalog
 
         assert catalog.rules() == catalog.rules()
 
     def test_no_template_holds_a_placeholder(self) -> None:
-        for item in PythonRuleCatalog().files(""):
+        for item in PythonPack().catalog.files(""):
             text = PythonPack().template_path(item.template).read_text(encoding="utf-8")
             assert "{{" not in text, item.template
 
@@ -151,7 +150,7 @@ class TestPythonRuleCatalog:
     ) -> None:
         monkeypatch.chdir(tmp_path)
 
-        PythonRuleCatalog().files("")
-        PythonRuleCatalog().rules()
+        PythonPack().catalog.files("")
+        PythonPack().catalog.rules()
 
         assert list(tmp_path.iterdir()) == []

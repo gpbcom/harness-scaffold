@@ -9,7 +9,6 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.pack.python.python import PythonPack
-from hscaffold.extension.pack.python.rule.catalog import PythonRuleCatalog
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.pack.exception import (
@@ -44,7 +43,7 @@ class TestPythonPackSkeleton:
         ]
 
     def _catalog_pairs(self, prefix: str) -> List[Tuple[str, str]]:
-        return self._pairs(PythonRuleCatalog().files(prefix))
+        return self._pairs(PythonPack().catalog.files(prefix))
 
     def test_the_skeleton_of_the_root_folder_is_the_three_files_then_the_catalogue_files(self) -> None:
         files = PythonPack().skeleton(self._config(), ["."])

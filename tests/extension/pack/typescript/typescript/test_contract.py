@@ -73,7 +73,6 @@ class TestTypeScriptPackContract:
                 elif isinstance(node, ast.ImportFrom) and node.module:
                     names = [node.module]
                 for name in names:
-                    if name.startswith("hscaffold.extension.pack"):
-                        assert name == "hscaffold.extension.pack.pack" or name.startswith(
-                            "hscaffold.extension.pack.typescript"
-                        ), f"{file} imports {name}"
+                    parts = name.split(".")
+                    if parts[:3] == ["hscaffold", "extension", "pack"] and (root.parent / parts[3]).is_dir():
+                        assert parts[3] == root.name, f"{file} imports {name}"

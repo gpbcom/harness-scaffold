@@ -8,14 +8,14 @@ from typing import ClassVar, List
 
 import pytest
 
-from hscaffold.extension.pack.python.rule.catalog import PythonRuleCatalog
+from hscaffold.extension.pack.python.python import PythonPack
 from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 
 
 class TestConventionSuite:
     TIMEOUT_S: ClassVar[int] = 120
-    RULES: ClassVar[List[str]] = [rule.name for rule in PythonRuleCatalog().rules()]
+    RULES: ClassVar[List[str]] = [rule.name for rule in PythonPack().catalog.rules()]
 
     def _run(self, project: Path, node_id: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(

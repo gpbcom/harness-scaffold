@@ -16,7 +16,7 @@
 </p>
 
 > [!NOTE]
-> **Status:** the interface ``ProjectToolAdapter``, the lookup ``PmToolLookup`` and the ``none`` adapter are built, with
+> **Status:** the interface ``ProjectToolAdapter``, its lookup by ``AdapterLookup`` and the ``none`` adapter are built, with
 > their tests, by ticket `T4.08`. The Jira adapter is built by `T4.10` and the GitHub Projects adapter by `T4.09`. The
 > first-release adapter for GitLab comes next, with `T4.11`.
 
@@ -77,7 +77,7 @@ project-management tools of the first release) and [D44](../../../../../docs/spe
 
 ```mermaid
 flowchart LR
-    Command[Engine command] --> Lookup[PmToolLookup]
+    Command[Engine command] --> Lookup[AdapterLookup]
     Lookup --> Registry[Registry of hscaffold.pm_tools]
     Registry --> Adapter[ProjectToolAdapter subclass]
     Adapter --> Result{Result}
@@ -88,7 +88,7 @@ flowchart LR
 
 The steps, in the order they run:
 
-1. **Look up.** [`PmToolLookup.adapter`](../lookup/tool_lookup.py) reads ``project-management.tool`` from the configuration and
+1. **Look up.** [`AdapterLookup.project_tool`](../lookup/lookup.py) reads ``project-management.tool`` from the configuration and
    asks the registry for the class of that name. The caller names no tool: a new adapter is found without a change to
    the command.
 2. **Check the contract.** The registry refuses a class whose ``INTERFACE_VERSION`` the engine does not speak, or that
@@ -125,7 +125,7 @@ The steps, in the order they run:
 | Adapter | ID | Folder | State |
 | --- | --- | --- | --- |
 | No tool | `none` | [`none/`](none/README.md) | Built: every call is a no-op that says so |
-| GitHub Projects | `github-projects` | [`github/project/`](github/README.md) | Built by `T4.09`: one project, tested on a recorded stand-in |
+| GitHub Projects | `github-projects` | [`github/`](github/README.md) | Built by `T4.09`: one project, tested on a recorded stand-in |
 | Jira | `jira` | [`jira/`](jira/README.md) | Built by `T4.10`: Jira Cloud, tested on a recorded stand-in |
 | GitLab | `gitlab` | [`gitlab/`](gitlab/README.md) | Comes with `T4.11` |
 | Notion | `notion` | [`notion/`](notion/README.md) | Built by `T4.14`: one database, read and written through its API |
@@ -138,9 +138,8 @@ The three first-release tools are the ones of [D6](../../../../../docs/specs/06-
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are ``NotionAdapter`` (46
-edges), ``ProjectToolAdapter`` (31 edges), ``NotionPage`` (26 edges) and ``NoToolAdapter`` (25 edges); the [graph report](.graphify/GRAPH_REPORT.md) lists
-its communities.
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are the adapters
+and their interface, ``ProjectToolAdapter``; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/adapter/pm

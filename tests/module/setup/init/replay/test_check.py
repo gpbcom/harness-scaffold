@@ -9,13 +9,12 @@ from pydantic import JsonValue
 from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.extension.registry.exception import SERegistryUnknownNameError
-from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.language.exception import SELanguageConfigUnknownToolchain
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.module.setup.init.replay.exception import SESetupReplayUnknownNameError
 from hscaffold.module.setup.init.replay.registry.check import RegistryCheck
-from tests.module.setup.init.replay.stand_in_scanner import StandInScanner
+from tests.module.setup.init.replay.stand_in_registry import StandInRegistry
 
 
 class TestRegistryCheck:
@@ -66,7 +65,7 @@ class TestRegistryCheck:
         assert isinstance(raised.value.__cause__, SERegistryUnknownNameError)
 
     def test_an_ai_tool_no_package_installs_is_refused(self) -> None:
-        check = RegistryCheck(registry=Registry(scanner=StandInScanner({RegistryKind.AI_TOOL})))
+        check = RegistryCheck(registry=StandInRegistry({RegistryKind.AI_TOOL}))
         with pytest.raises(SESetupReplayUnknownNameError) as raised:
             check.check_names(self._config())
         assert "ai-tools" in raised.value.cause
@@ -74,6 +73,6 @@ class TestRegistryCheck:
         assert isinstance(raised.value.__cause__, SERegistryUnknownNameError)
 
     def test_the_git_host_and_the_management_tool_are_not_looked_up(self) -> None:
-        check = RegistryCheck(registry=Registry(scanner=StandInScanner({RegistryKind.GIT_HOST, RegistryKind.PM_TOOL})))
+        check = RegistryCheck(registry=StandInRegistry({RegistryKind.GIT_HOST, RegistryKind.PM_TOOL}))
         toolchains = check.check_names(self._config(host="github", tool="jira"))
         assert list(toolchains) == ["python"]

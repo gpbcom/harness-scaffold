@@ -412,7 +412,7 @@ flowchart LR
     its task list fallback and the blocked-by mentions, and [`test_token.py`](pm/github/test_token.py) checks that
     the token is sent as a bearer token, never printed, and that the scopes are reported.
     [`api/test_client.py`](pm/github/api/test_client.py) checks the retries, the failures and the errors of the
-    client, [`query/test_library.py`](pm/github/query/test_library.py) checks that each `.graphql` document
+    client, [`query/test_document.py`](pm/github/query/test_document.py) checks that each `.graphql` document
     declares its operation, and [`scope/test_page.py`](pm/github/scope/test_page.py) checks the scope page against
     the scopes the adapter declares. The `AdapterSuite` finds that `conftest.py`, so the generic project-management suite
     leaves `GitHubProjectAdapter` out.
@@ -636,7 +636,7 @@ tests/contract/
     │   ├── api/
     │   │   └── test_client.py           # TestGitHubApiClient: the retries, the failures and the errors of the client
     │   ├── query/
-    │   │   └── test_library.py          # TestQueryLibrary: one document per operation, read by name
+    │   │   └── test_document.py         # TestGitHubApiClientDocuments: one document per operation, read by name
     │   ├── recording/
     │   │   ├── answers.json             # The recorded answers of the stand-in, by operation
     │   │   ├── api.py                   # RecordedGitHubApi: the stand-in GitHub API on 127.0.0.1

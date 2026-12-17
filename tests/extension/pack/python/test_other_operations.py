@@ -9,7 +9,6 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.pack.python.python import PythonPack
-from hscaffold.extension.pack.python.rule.catalog import PythonRuleCatalog
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 
 
@@ -63,7 +62,7 @@ class TestPythonPackOtherOperations:
 
     def test_rules_are_those_of_the_catalogue(self) -> None:
         pack = PythonPack()
-        assert pack.rules() == PythonRuleCatalog().rules()
+        assert pack.rules() == PythonPack().catalog.rules()
         assert pack.rules()
         assert pack.rules() == pack.rules()
 

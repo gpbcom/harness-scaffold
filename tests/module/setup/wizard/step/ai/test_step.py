@@ -11,7 +11,6 @@ import pytest
 # First-party imports
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
-from hscaffold.extension.registry.entry_point import EntryPointScanner
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.ai.tool.config import AiToolConfig
 from hscaffold.model.core.config.ai.tool.enums import AiToolId, AiToolScope
@@ -188,7 +187,7 @@ class TestAiToolStep:
         assert "Step 4 of 5 AI coding tools: none" in probe.output.getvalue()
 
     def test_a_registry_with_no_adapter_is_refused(self, tmp_path: Path) -> None:
-        registry = Registry(scanner=EntryPointScanner(paths=[str(tmp_path)]))
+        registry = Registry(paths=[str(tmp_path)])
         step = AiToolStep(TerminalConsole(probe=TtyProbe("")), registry)
         assert step.adapters() == []
         with pytest.raises(SESetupNoAiToolError):

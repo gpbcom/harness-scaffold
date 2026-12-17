@@ -49,14 +49,14 @@ class TestGitHubClientFailure:
     def test_a_status_gives_its_error(self, connect: Connect, status: int, error: Type[SEGitHostError]) -> None:
         client, _ = connect([an_exchange(status, {"message": "Nope"})])
         with pytest.raises(error) as caught:
-            client.call("list-pulls", "GET", "/repos/octo/demo/pulls")
+            client.request("list-pulls", "GET", "/repos/octo/demo/pulls")
         assert caught.value.adapter_id == "github"
         assert caught.value.operation == "list-pulls"
 
     def test_a_404_names_the_method_and_the_path(self, connect: Connect) -> None:
         client, _ = connect([an_exchange(404, {"message": "Not Found"})])
         with pytest.raises(SEGitHostNotFoundError) as caught:
-            client.call("list-pulls", "GET", "/repos/octo/demo/pulls")
+            client.request("list-pulls", "GET", "/repos/octo/demo/pulls")
         assert "GET" in str(caught.value)
         assert "/repos/octo/demo/pulls" in str(caught.value)
 
@@ -67,7 +67,7 @@ class TestGitHubClientFailure:
         }
         client, _ = connect([an_exchange(422, body)])
         with pytest.raises(SEGitHostRefusedError) as caught:
-            client.call("open-pull", "GET", "/repos/octo/demo/pulls")
+            client.request("open-pull", "GET", "/repos/octo/demo/pulls")
         assert "Validation Failed" in str(caught.value)
         assert "A pull request already exists." in str(caught.value)
         assert "Second." not in str(caught.value)
@@ -80,7 +80,7 @@ class TestGitHubClientFailure:
             port = probe.getsockname()[1]
         client = GitHubClient(git_config_for(f"http://127.0.0.1:{port}"), store)
         with pytest.raises(SEGitHostUnreachableError) as caught:
-            client.call("list-pulls", "GET", "/repos/octo/demo/pulls")
+            client.request("list-pulls", "GET", "/repos/octo/demo/pulls")
         assert caught.value.adapter_id == "github"
         assert caught.value.operation == "list-pulls"
         assert f"127.0.0.1:{port}" in str(caught.value)
@@ -99,7 +99,7 @@ class TestGitHubClientFailure:
         client, server = connect(
             [an_exchange(status, {"message": "Rate limited"}, headers), an_exchange(200, [{"number": 1}])]
         )
-        assert client.call("list-pulls", "GET", "/repos/octo/demo/pulls") == [{"number": 1}]
+        assert client.request("list-pulls", "GET", "/repos/octo/demo/pulls") == [{"number": 1}]
         assert len(server.requests) == 2
 
     @pytest.mark.parametrize("status", [429, 403])
@@ -108,7 +108,7 @@ class TestGitHubClientFailure:
         exchange["repeat"] = True
         client, server = connect([exchange])
         with pytest.raises(SEGitHostRateLimitedError) as caught:
-            client.call("list-pulls", "GET", "/repos/octo/demo/pulls")
+            client.request("list-pulls", "GET", "/repos/octo/demo/pulls")
         assert caught.value.adapter_id == "github"
         assert caught.value.operation == "list-pulls"
-        assert len(server.requests) == GitHubClient.RETRY_LIMIT + 1
+        assert len(server.requests) == GitHubClient.RETRIES_MAX + 1

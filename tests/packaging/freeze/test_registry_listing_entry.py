@@ -13,7 +13,6 @@ from typing import Dict, List
 import pytest
 
 # First-party imports
-from hscaffold.extension.registry.entry_point import EntryPointScanner
 from hscaffold.extension.registry.exception import SERegistryDuplicateNameError
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.registry.enums import RegistryKind
@@ -33,7 +32,7 @@ class TestRegistryListingEntry:
         return module
 
     def _registry(self, site: Path) -> Registry:
-        return Registry(scanner=EntryPointScanner(paths=[str(site)]))
+        return Registry(paths=[str(site)])
 
     def _listing(self, site: Path) -> Dict[str, List[str]]:
         entry = self._load().RegistryListingEntry(registry=self._registry(site))

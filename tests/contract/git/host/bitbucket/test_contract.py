@@ -4,10 +4,10 @@ from __future__ import annotations
 from typing import Callable
 
 # First-party imports
-from hscaffold.adapter.git.bitbucket.bitbucket import BitbucketAdapter
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.git.enums import GitCaller, GitHostCapability
+from hscaffold.extension.adapter.git.bitbucket.bitbucket import BitbucketAdapter
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.git.enums import GitCaller, GitHostCapability
 from tests.contract.git.host.bitbucket.fake.adapter.adapter import RecordedBitbucketHost
 from tests.contract.git.host.bitbucket.fake.server.server import RecordedBitbucketServer
 from tests.contract.git.host.contract import GitHostContract

@@ -6,12 +6,12 @@ from uuid import uuid4
 import typer
 from typer.testing import CliRunner, Result
 
-from hscaffold.command.credential.credentials import CredentialsCommand
+from hscaffold.command.credential.credential import CredentialsCommand
 from hscaffold.command.hscaffold import HscaffoldCommand
-from hscaffold.credential.exception import SECredentialMissingError
-from hscaffold.credential.store import CredentialStore
-from tests.credential.keyring.refusing_keyring import RefusingKeyring
-from tests.credential.keyring.stand_in_keyring import StandInKeyring
+from hscaffold.core.credential.exception import SECredentialMissingError
+from hscaffold.core.credential.store import CredentialStore
+from tests.core.credential.keyring.refusing_keyring import RefusingKeyring
+from tests.core.credential.keyring.stand_in_keyring import StandInKeyring
 
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
 

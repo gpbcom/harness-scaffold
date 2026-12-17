@@ -1,0 +1,765 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
+from urllib.parse import quote
+
+# Third-party imports
+from pydantic import JsonValue
+
+# First-party imports
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.git.github.client.client import GitHubClient
+from hscaffold.extension.adapter.git.github.reader.reader import GitHubAnswer
+from hscaffold.extension.adapter.git.host import GitHostAdapter
+from hscaffold.extension.adapter.git.push import BranchPush
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.git.access.access import GitAccess
+from hscaffold.model.extension.adapter.git.account.account import GitAccount
+from hscaffold.model.extension.adapter.git.approval.approval import Approval
+from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
+from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.git.enums import GitCaller, GitHostCapability, PullRequestState
+from hscaffold.model.extension.adapter.git.exception import (
+    SEGitHostError,
+    SEGitHostNotFoundError,
+    SEGitHostRefusedError,
+    SEGitHostUnreachableError,
+)
+from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
+from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
+from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
+from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
+from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
+
+
+class GitHubAdapter(GitHostAdapter):
+    """Git host adapter for GitHub, public or Enterprise Server (I-T03-01, REQ-T03-02).
+
+    Attributes:
+        ID (ClassVar[str]): The ``git.host`` value of the adapter.
+        CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Every capability but the pipeline.
+        NEEDED_SCOPES (ClassVar[Tuple[str, ...]]): The token scopes the engine needs.
+        AUTOMERGE_LABEL (ClassVar[str]): The default label that asks for an automatic merge.
+        PERSON_LABEL (ClassVar[str]): The label of a pull request that a person must merge.
+        LABEL_COLOUR (ClassVar[str]): The colour of the automerge label.
+        PERSON_LABEL_COLOUR (ClassVar[str]): The colour of the label for a person.
+        CI_FOLDER (ClassVar[str]): The folder of the CI workflows, which a token needs ``workflow`` to change.
+        ISSUE_FORMS (ClassVar[Tuple[str, ...]]): The names of the issue forms.
+        ISSUE_FOLDER (ClassVar[str]): The folder of the issue forms in a repository.
+        MERGE_MUTATION (ClassVar[str]): The GraphQL document that turns native auto-merge on.
+        client (GitHubClient): The REST and GraphQL client.
+        answer (GitHubAnswer): The reader of GitHub's bodies.
+        pusher (BranchPush): The push of a branch through Git.
+        logger (Logger): Logger of the adapter.
+
+    Notes:
+        - **The token is read by the client from the store, and never appears in a log, an answer or an error.**
+        - The reserved operations and the pushes are implemented in their hooks only, never in the public wrappers.
+    """
+
+    ID: ClassVar[str] = "github"
+    CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(
+        {
+            GitHostCapability.ACCOUNTS,
+            GitHostCapability.AUTOMERGE,
+            GitHostCapability.BRANCH_PROTECTION,
+            GitHostCapability.CHECK_STATUS,
+            GitHostCapability.ISSUE_FORMS,
+            GitHostCapability.LABELS,
+            GitHostCapability.PULL_REQUESTS,
+            GitHostCapability.WORKFLOWS,
+        }
+    )
+    NEEDED_SCOPES: ClassVar[Tuple[str, ...]] = ("repo", "workflow")
+    AUTOMERGE_LABEL: ClassVar[str] = "automerge"
+    PERSON_LABEL: ClassVar[str] = "needs-person"
+    LABEL_COLOUR: ClassVar[str] = "0e8a16"
+    PERSON_LABEL_COLOUR: ClassVar[str] = "d93f0b"
+    CI_FOLDER: ClassVar[str] = ".github/workflows/"
+    ISSUE_FORMS: ClassVar[Tuple[str, ...]] = ("bug-report", "feature-request")
+    ISSUE_FOLDER: ClassVar[str] = ".github/ISSUE_TEMPLATE/"
+    MERGE_MUTATION: ClassVar[str] = (
+        "mutation($id: ID!, $method: PullRequestMergeMethod!) "
+        "{ enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: $method}) "
+        "{ pullRequest { number } } }"
+    )
+
+    def __init__(
+        self,
+        config: GitConfig,
+        caller: GitCaller = GitCaller.AGENT,
+        store: Optional[CredentialStore] = None,
+        folder: Optional[Path] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the adapter.
+
+        Args:
+            config (GitConfig): The Git configuration.
+            caller (GitCaller): Who calls the adapter.
+            store (Optional[CredentialStore]): The credential store, a default one when ``None``.
+            folder (Optional[Path]): The repository folder the pushes run in, the current one when ``None``.
+            logger (Optional[Logger]): Logger to use, a default one when ``None``.
+        """
+        super().__init__(config, caller)
+        self.logger = logger if logger else getLogger(__name__)
+        self.client = GitHubClient(config, store)
+        self.answer = GitHubAnswer()
+        self.pusher = BranchPush(self.ID, folder)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _unsupported(self, error_type: type, operation: str, cause: str, action: str) -> SEGitHostError:
+        """Log and build one Git host error.
+
+        Args:
+            error_type (type): The ``SEGitHost*Error`` class.
+            operation (str): The operation that failed.
+            cause (str): One sentence that names what went wrong.
+            action (str): One sentence that says what to do next.
+
+        Returns:
+            SEGitHostError: The error to raise.
+        """
+        self.logger.error("GitHub operation %s failed: %s.", operation, error_type.__name__)
+        built: SEGitHostError = error_type(self.ID, operation, cause, action)
+        return built
+
+    def _object(self, operation: str, data: JsonValue) -> Dict[str, JsonValue]:
+        """Check that a GitHub body is an object.
+
+        Args:
+            operation (str): The operation that read it.
+            data (JsonValue): The body.
+
+        Returns:
+            Dict[str, JsonValue]: The body.
+
+        Raises:
+            SEGitHostRefusedError: If the body is no object.
+        """
+        self.logger.debug("Checking that the answer of %s is an object.", operation)
+        if not isinstance(data, dict):
+            raise self._unsupported(
+                SEGitHostRefusedError,
+                operation,
+                "The GitHub answer is not an object.",
+                "Check git.site and the GitHub API version, then try again.",
+            )
+        return data
+
+    def _head_sha(self, operation: str, data: JsonValue) -> str:
+        """Read the head commit of a pull request body.
+
+        Args:
+            operation (str): The operation that read it.
+            data (JsonValue): The body of a pull request.
+
+        Returns:
+            str: The sha of the head commit.
+
+        Raises:
+            SEGitHostRefusedError: If the body holds no head sha.
+        """
+        self.logger.debug("Reading the head commit for %s.", operation)
+        head = self._object(operation, data).get("head")
+        sha = head.get("sha") if isinstance(head, dict) else None
+        if not isinstance(sha, str) or not sha:
+            raise self._unsupported(
+                SEGitHostRefusedError,
+                operation,
+                "The pull request has no head commit.",
+                "Check git.site and the GitHub API version, then try again.",
+            )
+        return sha
+
+    def _flag(self, data: Dict[str, JsonValue], key: str) -> bool:
+        """Read a boolean of a body, false when it is missing.
+
+        Args:
+            data (Dict[str, JsonValue]): The body.
+            key (str): The key to read.
+
+        Returns:
+            bool: Whether the key holds true.
+        """
+        self.logger.debug("Reading the flag %s.", key)
+        return data.get(key) is True
+
+    def _repository(self, operation: str) -> str:
+        """Give the REST path of the repository.
+
+        Args:
+            operation (str): The operation that needs it.
+
+        Returns:
+            str: ``/repos/<owner>/<name>``.
+        """
+        return self.client.repository_path(operation)
+
+    def _labelled(self, pull: PullRequest, label: str) -> PullRequest:
+        """Give a pull request that carries a label.
+
+        Args:
+            pull (PullRequest): The pull request.
+            label (str): The label to add when it is missing.
+
+        Returns:
+            PullRequest: A copy with the label.
+        """
+        self.logger.debug("Adding the label %s to the pull request model.", label)
+        labels = pull.labels if label in pull.labels else [*pull.labels, label]
+        return pull.model_copy(update={"labels": labels})
+
+    def _hand_to_person(self, operation: str, number: int) -> Degradation:
+        """Label a pull request for a person and say why in a comment.
+
+        Args:
+            operation (str): The operation that hands it over.
+            number (int): The number of the pull request.
+
+        Returns:
+            Degradation: The degradation to return.
+        """
+        repository = self._repository(operation)
+        self.ensure_label(self.PERSON_LABEL, self.PERSON_LABEL_COLOUR)
+        self.client.call(
+            operation, "POST", f"{repository}/issues/{number}/labels", body={"labels": [self.PERSON_LABEL]}
+        )
+        reason = (
+            f"This pull request changes the CI files under {self.CI_FOLDER}. "
+            "The token of the engine has no workflow scope, so it cannot merge them. "
+            "A person reviews and merges it."
+        )
+        self.client.call(operation, "POST", f"{repository}/issues/{number}/comments", body={"body": reason})
+        self.logger.info("Left the pull request %d to a person.", number)
+        return self.degrade(
+            operation,
+            "The pull request changes CI files and the token has no workflow scope.",
+            "A person reviews and merges the pull request.",
+        )
+
+    def _apply_automerge(self, pull: PullRequest, label: str) -> PullRequest:
+        """Create the automerge label and put it on a pull request.
+
+        Args:
+            pull (PullRequest): The pull request.
+            label (str): The automerge label.
+
+        Returns:
+            PullRequest: The pull request with the label it carries.
+        """
+        self.logger.debug("Putting the automerge label %s on the pull request %d.", label, pull.number)
+        self.ensure_label(label, self.LABEL_COLOUR)
+        outcome = self.label_pull_request(pull.number, label)
+        applied = self.PERSON_LABEL if isinstance(outcome, Degradation) else label
+        return self._labelled(pull, applied)
+
+    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+        """Push one branch through Git.
+
+        Args:
+            branch (str): The branch to push.
+
+        Returns:
+            Union[GitBranch, Degradation]: The pushed branch.
+        """
+        self.logger.debug("Pushing the branch %s.", branch)
+        return self.pusher.push(branch)
+
+    def _delete_branch(self, name: str) -> Optional[Degradation]:
+        """Delete one branch on GitHub.
+
+        Args:
+            name (str): The branch to delete.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation when GitHub refuses.
+        """
+        operation = "delete_branch"
+        path = f"{self._repository(operation)}/git/refs/heads/{quote(name, safe='/')}"
+        try:
+            self.client.call(operation, "DELETE", path)
+        except SEGitHostRefusedError:
+            return self.degrade(operation, f"GitHub refused to delete the branch {name}.", "The branch is kept.")
+        self.logger.info("Deleted the branch %s.", name)
+        return None
+
+    def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        """Merge one pull request.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[PullRequest, Degradation]: The pull request after the merge.
+        """
+        operation = "merge_pull_request"
+        self.client.call(operation, "PUT", f"{self._repository(operation)}/pulls/{number}/merge")
+        self.logger.info("Merged the pull request %d.", number)
+        return self.get_pull_request(number)
+
+    def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+        """Set the protection of one branch.
+
+        Args:
+            branch (str): The branch.
+            rules (BranchProtection): The rules to set.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done.
+        """
+        operation = "set_branch_protection"
+        path = f"{self._repository(operation)}/branches/{quote(branch, safe='/')}/protection"
+        self.client.call(operation, "PUT", path, body=self.answer.protection_body(rules))
+        if rules.signed_commits:
+            self.logger.debug("Requiring signed commits on %s.", branch)
+            self.client.call(operation, "POST", f"{path}/required_signatures")
+        self.logger.info("Set the protection of the branch %s.", branch)
+        return None
+
+    def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+        """Start one workflow and read its run.
+
+        Args:
+            name (str): The workflow file name.
+            ref (str): The reference to run it on.
+            inputs (Dict[str, str]): The workflow inputs.
+
+        Returns:
+            Union[WorkflowRun, Degradation]: The run, or the degradation when GitHub lists none yet.
+        """
+        operation = "start_workflow"
+        path = f"{self._repository(operation)}/actions/workflows/{quote(name, safe='')}"
+        body: JsonValue = {"ref": ref, "inputs": dict(inputs)}
+        self.client.call(operation, "POST", f"{path}/dispatches", body=body)
+        query = {"branch": ref, "event": "workflow_dispatch", "per_page": "1"}
+        runs = self._object(operation, self.client.call(operation, "GET", f"{path}/runs", query=query))
+        listed = runs.get("workflow_runs")
+        if not isinstance(listed, list) or not listed:
+            return self.degrade(
+                operation,
+                f"GitHub lists no run of {name} yet.",
+                "Follow the run in the Actions tab of the repository.",
+            )
+        self.logger.info("Started the workflow %s on %s.", name, ref)
+        return self.answer.workflow_run(listed[0], name)
+
+    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+        """Create one release.
+
+        Args:
+            tag (str): The tag of the release.
+            notes (str): The release notes.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done.
+        """
+        operation = "create_release"
+        body: JsonValue = {"tag_name": tag, "name": tag, "body": notes}
+        self.client.call(operation, "POST", f"{self._repository(operation)}/releases", body=body)
+        self.logger.info("Created the release %s.", tag)
+        return None
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def automerge_label(self) -> str:
+        """Give the label that asks for an automatic merge.
+
+        Returns:
+            str: ``git.automerge-label``, or the default label.
+        """
+        label = self.config.automerge_label
+        self.logger.debug("The automerge label is %s.", label if label is not None else self.AUTOMERGE_LABEL)
+        return label if label is not None else self.AUTOMERGE_LABEL
+
+    def check_access(self) -> Union[GitAccess, Degradation]:
+        """Check the access the token gives.
+
+        Returns:
+            Union[GitAccess, Degradation]: The account, the scopes of the token and the scopes needed.
+        """
+        body, scopes = self.client.user("check_access")
+        self.logger.info("Checked the access of the GitHub token.")
+        return GitAccess(account=self.answer.account(body), scopes=scopes, needed_scopes=list(self.NEEDED_SCOPES))
+
+    def current_account(self) -> Union[GitAccount, Degradation]:
+        """Give the account the token belongs to.
+
+        Returns:
+            Union[GitAccount, Degradation]: The account.
+        """
+        body, _ = self.client.user("current_account")
+        self.logger.debug("Read the current account.")
+        return self.answer.account(body)
+
+    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+        """Find an account by its handle.
+
+        Args:
+            handle (str): The handle to look for.
+
+        Returns:
+            Optional[Union[GitAccount, Degradation]]: The account, or ``None`` when GitHub has none.
+        """
+        try:
+            body = self.client.call("find_account", "GET", f"/users/{quote(handle, safe='')}")
+        except SEGitHostNotFoundError:
+            self.logger.debug("GitHub has no account %s.", handle)
+            return None
+        return self.answer.account(body)
+
+    def list_branches(self) -> Union[List[GitBranch], Degradation]:
+        """List the branches of the repository.
+
+        Returns:
+            Union[List[GitBranch], Degradation]: The branches, or the degradation when GitHub is unreachable.
+        """
+        operation = "list_branches"
+        try:
+            items = self.client.pages(operation, f"{self._repository(operation)}/branches")
+        except SEGitHostUnreachableError:
+            return self.degrade(operation, "GitHub cannot be reached.", "Only the local branches are known.")
+        self.logger.debug("Listed %d branches.", len(items))
+        return [self.answer.branch(item) for item in items]
+
+    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+        """Find the open pull request of a branch.
+
+        Args:
+            branch (str): The head branch.
+
+        Returns:
+            Optional[Union[PullRequest, Degradation]]: The first open pull request, or ``None``.
+        """
+        operation = "find_pull_request"
+        repository = self._repository(operation)
+        owner = repository.split("/")[2]
+        query = {"state": "open", "head": f"{owner}:{branch}"}
+        found = self.client.call(operation, "GET", f"{repository}/pulls", query=query)
+        if not isinstance(found, list) or not found:
+            self.logger.debug("No open pull request for %s.", branch)
+            return None
+        return self.answer.pull_request(found[0])
+
+    def open_pull_request(
+        self, branch: str, base: str, title: str, body: str, draft: bool = False
+    ) -> Union[PullRequest, Degradation]:
+        """Open a pull request, or give the open one of the branch, with the automerge label.
+
+        Args:
+            branch (str): The head branch.
+            base (str): The base branch.
+            title (str): The title.
+            body (str): The description.
+            draft (bool): Whether it opens as a draft.
+
+        Returns:
+            Union[PullRequest, Degradation]: The pull request.
+        """
+        operation = "open_pull_request"
+        label = self.automerge_label()
+        existing = self.find_pull_request(branch)
+        if isinstance(existing, Degradation):
+            return existing
+        if existing is not None:
+            self.logger.debug("The branch %s already has the pull request %d.", branch, existing.number)
+            if existing.draft or label in existing.labels:
+                return existing
+            return self._apply_automerge(existing, label)
+        sent: JsonValue = {"head": branch, "base": base, "title": title, "body": body, "draft": draft}
+        created = self.client.call(operation, "POST", f"{self._repository(operation)}/pulls", body=sent)
+        pull = self.answer.pull_request(created).model_copy(update={"base": base})
+        self.logger.info("Opened the pull request %d for %s.", pull.number, branch)
+        if draft:
+            return pull
+        return self._apply_automerge(pull, label)
+
+    def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        """Read one pull request with its checks and approvals.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[PullRequest, Degradation]: The pull request.
+        """
+        operation = "get_pull_request"
+        data = self.client.call(operation, "GET", f"{self._repository(operation)}/pulls/{number}")
+        checks = self.check_status(self._head_sha(operation, data))
+        approvals = self.approvals(number)
+        self.logger.debug("Read the pull request %d.", number)
+        return self.answer.pull_request(
+            data,
+            checks if isinstance(checks, list) else None,
+            approvals if isinstance(approvals, list) else None,
+        )
+
+    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+        """List the pull requests in one state, without their checks and approvals.
+
+        Args:
+            state (PullRequestState): The state to list.
+
+        Returns:
+            Union[List[PullRequest], Degradation]: The pull requests.
+        """
+        operation = "list_pull_requests"
+        asked = "open" if state == PullRequestState.OPEN else "closed"
+        items = self.client.pages(operation, f"{self._repository(operation)}/pulls", {"state": asked})
+        pulls = [self.answer.pull_request(item) for item in items]
+        self.logger.debug("Listed %d pull requests asked as %s.", len(pulls), asked)
+        return [pull for pull in pulls if pull.state == state]
+
+    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+        """Create a label when it is missing.
+
+        Args:
+            name (str): The label name.
+            colour (str): The label colour.
+
+        Returns:
+            Optional[Degradation]: ``None``.
+        """
+        operation = "ensure_label"
+        repository = self._repository(operation)
+        try:
+            self.client.call(operation, "GET", f"{repository}/labels/{quote(name, safe='')}")
+        except SEGitHostNotFoundError:
+            self.client.call(operation, "POST", f"{repository}/labels", body={"name": name, "color": colour})
+            self.logger.info("Created the label %s.", name)
+            return None
+        self.logger.debug("The label %s exists.", name)
+        return None
+
+    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+        """Put a label on a pull request, or leave it to a person when it changes CI files the token cannot merge.
+
+        Args:
+            number (int): The number of the pull request.
+            label (str): The label name.
+
+        Returns:
+            Optional[Degradation]: ``None`` when labelled, or the degradation when a person takes it.
+        """
+        operation = "label_pull_request"
+        repository = self._repository(operation)
+        if label == self.automerge_label():
+            files = self.client.pages(operation, f"{repository}/pulls/{number}/files")
+            touches_ci = any(
+                isinstance(item, dict)
+                and isinstance(item.get("filename"), str)
+                and str(item["filename"]).startswith(self.CI_FOLDER)
+                for item in files
+            )
+            if touches_ci:
+                _, scopes = self.client.user(operation)
+                if "workflow" not in scopes:
+                    return self._hand_to_person(operation, number)
+        self.client.call(operation, "POST", f"{repository}/issues/{number}/labels", body={"labels": [label]})
+        self.logger.info("Labelled the pull request %d with %s.", number, label)
+        return None
+
+    def enable_automerge(self, number: int) -> Optional[Degradation]:
+        """Turn automerge on for a pull request, natively or with the label.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Optional[Degradation]: ``None`` when native auto-merge is on, or the degradation.
+        """
+        operation = "enable_automerge"
+        repository = self._repository(operation)
+        settings = self._object(operation, self.client.call(operation, "GET", repository))
+        if not self._flag(settings, "allow_auto_merge"):
+            outcome = self.label_pull_request(number, self.automerge_label())
+            instead = (
+                "A person reviews and merges the pull request."
+                if isinstance(outcome, Degradation)
+                else "The label is on, and the project's own workflow merges once the checks pass."
+            )
+            return self.degrade(operation, "The repository has no native auto-merge.", instead)
+        pull = self._object(operation, self.client.call(operation, "GET", f"{repository}/pulls/{number}"))
+        if self._flag(settings, "allow_merge_commit"):
+            method = "MERGE"
+        elif self._flag(settings, "allow_squash_merge"):
+            method = "SQUASH"
+        else:
+            method = "REBASE"
+        self.logger.debug("Enabling auto-merge of the pull request %d with %s.", number, method)
+        variables: Dict[str, JsonValue] = {"id": pull.get("node_id"), "method": method}
+        try:
+            self.client.graphql(operation, self.MERGE_MUTATION, variables)
+        except SEGitHostRefusedError:
+            return self.degrade(
+                operation,
+                "GitHub refused to turn auto-merge on.",
+                "A person merges the pull request once the checks pass.",
+            )
+        self.logger.info("Turned auto-merge on for the pull request %d.", number)
+        return None
+
+    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+        """Read the checks of a reference, each judged by its latest run.
+
+        Args:
+            ref (str): The branch, tag or commit, or the number of a pull request.
+
+        Returns:
+            Union[List[CheckRun], Degradation]: The checks, sorted by name.
+        """
+        operation = "check_status"
+        repository = self._repository(operation)
+        target = ref
+        self.logger.debug("Reading the checks of %s.", ref)
+        if ref.isdigit():
+            pull = self.client.call(operation, "GET", f"{repository}/pulls/{ref}")
+            target = self._head_sha(operation, pull)
+        path = f"{repository}/commits/{quote(target, safe='/')}"
+        runs = self.client.call(operation, "GET", f"{path}/check-runs")
+        statuses = self.client.call(operation, "GET", f"{path}/status")
+        return self.answer.check_runs(runs, statuses)
+
+    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+        """Read the protection of a branch.
+
+        Args:
+            branch (str): The branch.
+
+        Returns:
+            Union[BranchProtection, Degradation]: The protection, a note when there is none, or the degradation.
+        """
+        operation = "read_branch_protection"
+        path = f"{self._repository(operation)}/branches/{quote(branch, safe='/')}/protection"
+        try:
+            data = self.client.call(operation, "GET", path)
+        except SEGitHostNotFoundError:
+            self.logger.info("The branch %s is not protected.", branch)
+            return BranchProtection(branch=branch, notes=["The branch is not protected."])
+        except SEGitHostRefusedError:
+            return self.degrade(
+                operation,
+                f"GitHub refuses to show the protection of {branch}.",
+                "A person reads it in the repository settings.",
+            )
+        return self.answer.protection(branch, data)
+
+    def approvals(self, number: int) -> Union[List[Approval], Degradation]:
+        """List the approvals of a pull request.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[List[Approval], Degradation]: The latest approved review of each reviewer.
+        """
+        operation = "approvals"
+        reviews = self.client.pages(operation, f"{self._repository(operation)}/pulls/{number}/reviews")
+        self.logger.debug("Read %d reviews of the pull request %d.", len(reviews), number)
+        return self.answer.approvals(reviews)
+
+    def milestones(self) -> Union[List[str], Degradation]:
+        """List the open milestones.
+
+        Returns:
+            Union[List[str], Degradation]: The titles of the open milestones.
+        """
+        operation = "milestones"
+        items = self.client.pages(operation, f"{self._repository(operation)}/milestones", {"state": "open"})
+        titles = [item["title"] for item in items if isinstance(item, dict) and isinstance(item.get("title"), str)]
+        self.logger.debug("Listed %d open milestones.", len(titles))
+        return [str(title) for title in titles]
+
+    def close_milestone(self, name: str) -> Optional[Degradation]:
+        """Close the open milestone of a title.
+
+        Args:
+            name (str): The milestone title.
+
+        Returns:
+            Optional[Degradation]: ``None`` when closed.
+
+        Raises:
+            SEGitHostNotFoundError: If no open milestone has that title.
+        """
+        operation = "close_milestone"
+        path = f"{self._repository(operation)}/milestones"
+        for item in self.client.pages(operation, path, {"state": "open"}):
+            if isinstance(item, dict) and item.get("title") == name and isinstance(item.get("number"), int):
+                self.client.call(operation, "PATCH", f"{path}/{item['number']}", body={"state": "closed"})
+                self.logger.info("Closed the milestone %s.", name)
+                return None
+        raise self._unsupported(
+            SEGitHostNotFoundError,
+            operation,
+            f"No open milestone is titled {name!r}.",
+            "Check the milestone title.",
+        )
+
+    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+        """Create an issue.
+
+        Args:
+            title (str): The title.
+            body (str): The description.
+            labels (List[str]): The labels to put on it.
+
+        Returns:
+            Union[GitIssue, Degradation]: The issue.
+        """
+        operation = "create_issue"
+        sent: JsonValue = {"title": title, "body": body, "labels": list(labels)}
+        created = self.client.call(operation, "POST", f"{self._repository(operation)}/issues", body=sent)
+        self.logger.info("Created the issue %r.", title)
+        return self.answer.issue(created)
+
+    def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
+        """Give the issue forms of GitHub, with no network call.
+
+        Returns:
+            Union[List[PipelineFile], Degradation]: The bug report and the feature request forms.
+        """
+        self.logger.debug("Giving the %d issue forms.", len(self.ISSUE_FORMS))
+        return [
+            PipelineFile(path=f"{self.ISSUE_FOLDER}{name}.yml", template=f"form/{name}.yml")
+            for name in self.ISSUE_FORMS
+        ]
+
+    def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
+        """Report that this adapter writes no pipeline file.
+
+        Args:
+            config (HarnessConfig): The harness configuration.
+
+        Returns:
+            Union[List[PipelineFile], Degradation]: The degradation.
+        """
+        return self.degrade(
+            "pipeline_files",
+            "The GitHub adapter writes no pipeline file.",
+            "The workflows of the project are kept as they are.",
+        )
+
+    def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
+        """Read the current state of a workflow run.
+
+        Args:
+            run (WorkflowRun): The run to follow.
+
+        Returns:
+            Union[WorkflowRun, Degradation]: The run.
+        """
+        operation = "follow_run"
+        data = self.client.call(operation, "GET", f"{self._repository(operation)}/actions/runs/{run.id}")
+        self.logger.debug("Read the run %s of %s.", run.id, run.workflow)
+        return self.answer.workflow_run(data, run.workflow)

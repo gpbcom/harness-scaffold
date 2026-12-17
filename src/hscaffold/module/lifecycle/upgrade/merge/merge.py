@@ -7,14 +7,14 @@ from pathlib import Path
 from typing import List, Mapping, Optional
 
 # First-party imports
-from hscaffold.managed.override.exception import SEOverrideInvalid
-from hscaffold.managed.override.folder import OverrideFolder
-from hscaffold.managed.three.way.merge.base.folder import MergeBaseFolder
-from hscaffold.managed.three.way.merge.exception import SEMergeBaseUnreadable
-from hscaffold.managed.three.way.merge.merge import ThreeWayMerge
-from hscaffold.model.managed.merge.merge import FileMerge
-from hscaffold.model.managed.override.enums import OverrideMode
-from hscaffold.model.managed.override.override import Override
+from hscaffold.engine.managed.override.exception import SEOverrideInvalid
+from hscaffold.engine.managed.override.merge.exception import SEMergeBaseUnreadable
+from hscaffold.engine.managed.override.merge.folder import MergeBaseFolder
+from hscaffold.engine.managed.override.merge.merge import ThreeWayMerge
+from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.model.engine.managed.merge.merge import FileMerge
+from hscaffold.model.engine.managed.override.enums import OverrideMode
+from hscaffold.model.engine.managed.override.override import Override
 
 
 class UpgradeMerge:

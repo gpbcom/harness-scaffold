@@ -11,21 +11,21 @@ from typing import List, Optional, Tuple
 
 import yaml
 
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.interview.record.enums import RecordStatus
-from hscaffold.model.interview.record.record import InterviewRecord
-from hscaffold.module.setup.interview.answer.answers import InterviewAnswers
-from hscaffold.module.setup.interview.answer.key.carrier import InterviewKeyCarrier
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.module.setup.interview.record.enums import RecordStatus
+from hscaffold.model.module.setup.interview.record.record import InterviewRecord
+from hscaffold.module.setup.interview.answer.config.carrier import InterviewKeyCarrier
+from hscaffold.module.setup.interview.answer.config.config import InterviewAnswers
 from hscaffold.module.setup.interview.answer.recorder import AnswerRecorder
 from hscaffold.module.setup.interview.mode.resume.resume import InterviewResume
 from hscaffold.module.setup.interview.mode.revisit.revisit import InterviewRevisit
-from hscaffold.module.setup.interview.record.file import InterviewRecordFile
+from hscaffold.module.setup.interview.record.record import InterviewRecordFile
 from hscaffold.module.setup.wizard.wizard import SetupWizard
-from hscaffold.registry.registry import Registry
-from hscaffold.terminal.console.console import TerminalConsole
 from tests.e2e.generation.helpers import plain_console, roots
-from tests.lifecycle.tty import TtyProbe
-from tests.setup.interview.sample_source import SampleQuestionSource
+from tests.module.lifecycle.tty import TtyProbe
+from tests.module.setup.interview.sample_source import SampleQuestionSource
 
 DAY = date(2026, 12, 3)
 WIZARD_ANSWERS = ["", "", "", "", "", "", "3", ""]

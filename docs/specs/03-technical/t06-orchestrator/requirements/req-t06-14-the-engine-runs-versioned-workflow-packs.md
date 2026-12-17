@@ -36,7 +36,7 @@ Must.
 
 ## Tests
 
-`tests/orchestrator/pack/` loads valid and invalid packs and runs `default` through a stand-in runner against the flow of [FL-F5-02](../../../02-functional/f05-tickets/flows/fl-f5-02-run-a-ticket.md), on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.15).
+`tests/engine/orchestrator/pack/` loads valid and invalid packs and runs `default` through a stand-in runner against the flow of [FL-F5-02](../../../02-functional/f05-tickets/flows/fl-f5-02-run-a-ticket.md), on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.15).
 
 ## Open questions
 

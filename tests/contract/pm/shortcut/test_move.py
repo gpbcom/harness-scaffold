@@ -6,17 +6,14 @@ from typing import Dict, List
 import pytest
 from pydantic import JsonValue
 
-from hscaffold.adapter.pm.shortcut.rest.client import ShortcutRestClient
-from hscaffold.adapter.pm.shortcut.shortcut import ShortcutAdapter
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.pm.enums import BoardItemKind, TicketState
-from hscaffold.model.pm.exception import (
-    SEProjectToolColumnError,
-    SEProjectToolTransitionError,
-)
-from hscaffold.model.pm.tool.account.account import ToolAccount
+from hscaffold.extension.adapter.pm.shortcut.client.client import ShortcutRestClient
+from hscaffold.extension.adapter.pm.shortcut.shortcut import ShortcutAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolColumnError, SEProjectToolTransitionError
+from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 from tests.contract.pm.shortcut.fake.server import ShortcutStandIn
 
 STATE_IDS = {

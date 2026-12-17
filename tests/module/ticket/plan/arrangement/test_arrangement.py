@@ -7,16 +7,16 @@ from typing import List, Type
 import pytest
 
 # First-party imports
-from hscaffold.model.plan.enums import AgentRole
-from hscaffold.model.plan.task.task import PlanTask
-from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
-from hscaffold.orchestrator.exception import (
+from hscaffold.engine.orchestrator.run.graph.exception import (
     SEGraphAgentUnknown,
     SEGraphCycle,
     SEGraphDependencyUnknown,
     SEGraphError,
     SEGraphTestsMissing,
 )
+from hscaffold.model.engine.orchestrator.run.graph.enums import AgentRole
+from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
+from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
 from tests.module.ticket.plan.helpers import a_plan, a_task
 
 

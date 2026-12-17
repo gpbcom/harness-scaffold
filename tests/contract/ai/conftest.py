@@ -10,12 +10,12 @@ from _pytest.python import Metafunc
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.registry.enums import RegistryKind
-from hscaffold.model.run.agent.enums import AgentTier, AgentTool
-from hscaffold.model.run.agent.request.request import AgentRequest
-from hscaffold.registry.registry import Registry
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
+from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.model.extension.registry.enums import RegistryKind
 from tests.contract.ai.fake.tool import FakeAiToolAdapter
 
 

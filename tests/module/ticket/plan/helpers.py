@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import List, Optional
 
 # First-party imports
-from hscaffold.model.plan.task.task import PlanTask
+from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 
 
 def a_task(

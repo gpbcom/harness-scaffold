@@ -8,15 +8,15 @@ from typing import List, Optional
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.notion.notion import NotionAdapter
-from hscaffold.model.pm.access.check.check import AccessCheck
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.degradation.degradation import Degradation
-from hscaffold.model.pm.enums import BoardItemKind, LinkKind, TicketState
-from hscaffold.model.pm.exception import SEProjectToolColumnError
-from hscaffold.model.pm.item.link.link import ItemLink
-from hscaffold.model.pm.project.board.board import ProjectBoard
-from hscaffold.model.pm.tool.account.account import ToolAccount
+from hscaffold.extension.adapter.pm.notion.notion import NotionAdapter
+from hscaffold.model.extension.adapter.pm.access.check.check import AccessCheck
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, LinkKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolColumnError
+from hscaffold.model.extension.adapter.pm.item.link.link import ItemLink
+from hscaffold.model.extension.adapter.pm.project.board.board import ProjectBoard
+from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 from tests.contract.pm.notion.server.server import NotionStandIn
 
 

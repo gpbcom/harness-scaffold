@@ -7,14 +7,14 @@ from typing import Iterator
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.trello.api.api import TrelloApi
-from hscaffold.adapter.pm.trello.trello import TrelloAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.config.pm.enums import ProjectManagementTool
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.trello.client.client import TrelloApi
+from hscaffold.extension.adapter.pm.trello.trello import TrelloAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.core.config.pm.enums import ProjectManagementTool
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from tests.contract.pm.trello.server.server import TrelloStandIn
-from tests.credential.keyring.stand_in_keyring import StandInKeyring
+from tests.core.credential.keyring.stand_in_keyring import StandInKeyring
 
 
 @pytest.fixture

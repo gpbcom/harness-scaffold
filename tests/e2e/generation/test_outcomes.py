@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from hscaffold.config.exception import SEHarnessFileMissing
-from hscaffold.model.setup.step.enums import SetupStepState
+from hscaffold.core.config.exception import SEHarnessFileMissing
+from hscaffold.model.module.setup.step.enums import SetupStepState
 from hscaffold.module.setup.generation.generation import SetupGeneration
 from hscaffold.module.setup.generation.sequence.exception import SESetupSequenceStepFailed
-from hscaffold.module.setup.generation.state.file import SetupStateFile
-from hscaffold.module.setup.generation.step.writer.exception import SEStepWriterUnmanagedFile
+from hscaffold.module.setup.generation.sequence.state.state import SetupStateFile
+from hscaffold.module.setup.generation.step.file.exception import SEStepWriterUnmanagedFile
 from tests.e2e.generation.helpers import (
     ENGINE_VERSION,
     generate,

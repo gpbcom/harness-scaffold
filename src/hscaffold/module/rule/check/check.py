@@ -6,20 +6,20 @@ from pathlib import Path
 from typing import List, Optional, Set, Tuple
 
 # First-party imports
-from hscaffold.model.config.rule.config import RulesConfig
-from hscaffold.model.rule.definition.definition import RuleDefinition
-from hscaffold.model.rule.enforcer.enforcer import Enforcer
-from hscaffold.model.rule.entry.entry import RuleEntry
-from hscaffold.model.rule.enums import FindingKind
-from hscaffold.model.rule.finding.finding import RuleFinding
-from hscaffold.model.rule.registry.registry import EnforcementRegistry
-from hscaffold.model.rule.report.report import RuleReport
-from hscaffold.module.rule.definition.file import RuleDefinitionFile
+from hscaffold.core.file.text.rule.text import RuleText
+from hscaffold.model.core.config.rule.config import RulesConfig
+from hscaffold.model.module.rule.definition.definition import RuleDefinition
+from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
+from hscaffold.model.module.rule.entry.entry import RuleEntry
+from hscaffold.model.module.rule.enums import FindingKind
+from hscaffold.model.module.rule.finding.finding import RuleFinding
+from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
+from hscaffold.model.module.rule.report.report import RuleReport
+from hscaffold.module.rule.enforcer.registry.file import EnforcementRegistryFile
 from hscaffold.module.rule.exception import SERuleDefinitionUnreadableError, SERuleUnknownError
-from hscaffold.module.rule.index.file import RuleIndexFile
-from hscaffold.module.rule.index.page_file import RulePageFile
-from hscaffold.module.rule.registry.file import EnforcementRegistryFile
-from hscaffold.module.rule.text import RuleText
+from hscaffold.module.rule.index.index import RuleIndexFile
+from hscaffold.module.rule.index.page.definition.file import RuleDefinitionFile
+from hscaffold.module.rule.index.page.page import RulePageFile
 
 
 class RuleCheck:

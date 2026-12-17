@@ -6,24 +6,24 @@ from logging import Logger, getLogger
 from typing import Callable, ClassVar, List, Optional, Sequence, Tuple
 
 # First-party imports
-from hscaffold.config.harness_config_file import HarnessConfigFile
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.ai.enums import FileKind
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.config.pm.enums import ProjectManagementTool
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.module.lifecycle.toolset.toolset import Toolset
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.progress.progress import ProgressTracker
+from hscaffold.core.terminal.version.version import PackageVersion
+from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.pm.enums import ProjectManagementTool
+from hscaffold.model.extension.adapter.ai.enums import FileKind
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.setup.check.verification.exception import SESetupVerificationProblems
+from hscaffold.module.setup.generation.completion.screen import CompletionScreen
 from hscaffold.module.setup.generation.pack.set import PackSet
-from hscaffold.module.setup.generation.plan.plan import SetupPlan
 from hscaffold.module.setup.generation.sequence.exception import SESetupSequenceStepFailed
+from hscaffold.module.setup.generation.sequence.plan.plan import SetupPlan
 from hscaffold.module.setup.generation.sequence.sequence import SetupSequence
 from hscaffold.module.setup.generation.step.performer.performer import StepPerformer
 from hscaffold.module.setup.generation.step.run.performed.factory.factory import PerformedStepFactory
-from hscaffold.module.setup.screen.completion.screen import CompletionScreen
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.package_version import PackageVersion
-from hscaffold.terminal.progress.progress import ProgressTracker
 
 
 class SetupGeneration:

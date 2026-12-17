@@ -8,7 +8,7 @@ import pytest
 
 # First-party imports
 from hscaffold.module.spec.exception import SESpecNavigationUnparsable
-from hscaffold.module.spec.page.navigation.link import SpecPageNavigation
+from hscaffold.module.spec.page.navigation.navigation import SpecPageNavigation
 
 
 class TestSpecPageNavigation:

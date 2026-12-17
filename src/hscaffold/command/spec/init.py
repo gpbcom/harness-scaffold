@@ -8,9 +8,9 @@ from typing import Annotated, Callable, ClassVar, Optional
 import typer
 
 # First-party imports
-from hscaffold.command.lifecycle import LifecycleCommand
+from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
+from hscaffold.core.terminal.version.version import PackageVersion
 from hscaffold.module.spec.folder.folder import SpecFolder
-from hscaffold.terminal.package_version import PackageVersion
 
 
 class SpecInitCommand(LifecycleCommand):

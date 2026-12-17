@@ -9,7 +9,7 @@ import pytest
 import yaml
 from pydantic import JsonValue
 
-from hscaffold.pack.python.python import PythonPack
+from hscaffold.extension.pack.python.python import PythonPack
 from tests.e2e.generation.helpers import (
     PROJECT_NAME,
     commands_of,
@@ -52,6 +52,7 @@ class TestToolchains:
         assert "poetry" in (project / "pyproject.toml").read_text(encoding="utf-8")
         for name in ("install", "lint", "typecheck", "test"):
             self.assert_passes(commands[name], project)
+        assert (project / ".venv").is_dir()
 
     def test_a_typescript_project_passes_pnpm_install_lint_test_and_build(self, tmp_path: Path) -> None:
         project = generate(tmp_path, ["typescript"]).project

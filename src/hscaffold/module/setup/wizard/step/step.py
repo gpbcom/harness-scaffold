@@ -6,11 +6,11 @@ from logging import Logger, getLogger
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.model.setup.wizard.answer.answers import WizardAnswers
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.prompt.confirm import ConfirmPrompt
-from hscaffold.terminal.prompt.enums import ConfirmAnswer
-from hscaffold.terminal.theme.enums import LineKind
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.core.terminal.prompt.confirm import ConfirmPrompt
+from hscaffold.core.terminal.prompt.enums import ConfirmAnswer
+from hscaffold.model.module.setup.wizard.answer.answers import WizardAnswers
 
 
 class WizardStep(ABC):

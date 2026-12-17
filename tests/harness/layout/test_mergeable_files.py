@@ -15,12 +15,12 @@ class TestMergeableFiles:
         [
             ("pyproject.toml", True),
             ("mkdocs.yml", True),
-            ("src/hscaffold/adapter/pm/README.md", True),
+            ("src/hscaffold/extension/adapter/pm/README.md", True),
             ("uv.lock", True),
             ("tests/contract/.graphify/graph.svg", True),
             ("package.json", False),
             ("pnpm-lock.yaml", False),
-            ("src/hscaffold/adapter/pm/jira/jira.py", False),
+            ("src/hscaffold/extension/adapter/pm/jira/jira.py", False),
         ],
     )
     def test_only_lists_and_generated_files_are_mergeable(self, name: str, expected: bool) -> None:

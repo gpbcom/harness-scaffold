@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 # First-party imports
-from hscaffold.model.spec.id.id import SpecId
+from hscaffold.model.module.spec.id.id import SpecId
 from hscaffold.module.spec.exception import SESpecPageRequestInvalid
 from hscaffold.module.spec.page.name import PageFileName
 

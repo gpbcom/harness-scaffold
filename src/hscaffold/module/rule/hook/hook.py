@@ -6,10 +6,10 @@ from logging import Logger, getLogger
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.model.config.rule.hook.config import RuleHooksConfig
-from hscaffold.model.rule.hook.decision.decision import HookDecision
-from hscaffold.model.rule.hook.enums import HookName
-from hscaffold.model.rule.hook.event.event import HookEvent
+from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
+from hscaffold.model.module.rule.hook.decision.decision import HookDecision
+from hscaffold.model.module.rule.hook.enums import HookName
+from hscaffold.model.module.rule.hook.event.event import HookEvent
 
 
 class Hook(ABC):

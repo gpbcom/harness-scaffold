@@ -11,9 +11,9 @@ from typing import Dict, List, Optional
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.model.rule.hook.enums import HookName
-from hscaffold.model.rule.hook.event.event import HookEvent
-from hscaffold.module.rule.exception import SEHookEventUnreadableError
+from hscaffold.model.module.rule.hook.enums import HookName
+from hscaffold.model.module.rule.hook.event.event import HookEvent
+from hscaffold.module.rule.hook.exception import SEHookEventUnreadableError
 
 
 class HookEventReader:

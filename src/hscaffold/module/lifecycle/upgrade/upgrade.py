@@ -6,35 +6,35 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.managed.exception import SEGenerationFileUnwritable
-from hscaffold.managed.generation.generation import Generation
-from hscaffold.managed.manifest.file import ManifestFile
-from hscaffold.managed.three.way.merge.merge import ThreeWayMerge
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.lifecycle.change.change import FileChange
-from hscaffold.model.lifecycle.change.enums import ChangeKind
-from hscaffold.model.lifecycle.preview.preview import ChangePreview
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.managed.file.file import ManagedFile
-from hscaffold.model.managed.manifest.manifest import Manifest
-from hscaffold.model.managed.merge.enums import OverlapChoice
-from hscaffold.model.managed.merge.merge import FileMerge
-from hscaffold.model.managed.override.report import OverrideReport
-from hscaffold.module.lifecycle.backup.folder import BackupFolder
-from hscaffold.module.lifecycle.lifecycle import LifecycleFlow
-from hscaffold.module.lifecycle.preview.merge import MergeScreen
-from hscaffold.module.lifecycle.preview.screen import PreviewScreen
-from hscaffold.module.lifecycle.toolset.toolset import Toolset
-from hscaffold.module.lifecycle.upgrade.diff import UpgradeDiff
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.core.terminal.prompt.choice.choice import ChoicePrompt
+from hscaffold.core.terminal.prompt.confirm import ConfirmPrompt
+from hscaffold.core.terminal.prompt.enums import ConfirmAnswer
+from hscaffold.engine.managed.exception import SEGenerationFileUnwritable
+from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
+from hscaffold.engine.managed.generation.generation import Generation
+from hscaffold.engine.managed.override.merge.merge import ThreeWayMerge
+from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.engine.managed.manifest.manifest import Manifest
+from hscaffold.model.engine.managed.merge.enums import OverlapChoice
+from hscaffold.model.engine.managed.merge.merge import FileMerge
+from hscaffold.model.engine.managed.override.report import OverrideReport
+from hscaffold.model.module.lifecycle.change.change import FileChange
+from hscaffold.model.module.lifecycle.change.enums import ChangeKind
+from hscaffold.model.module.lifecycle.preview.preview import ChangePreview
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.lifecycle.backup.backup import BackupFolder
+from hscaffold.module.lifecycle.flow import LifecycleFlow
+from hscaffold.module.lifecycle.upgrade.diff.diff import UpgradeDiff
 from hscaffold.module.lifecycle.upgrade.merge.merge import UpgradeMerge
-from hscaffold.module.lifecycle.upgrade.scope_render import ScopeRender
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.prompt.choice.choice import ChoicePrompt
-from hscaffold.terminal.prompt.confirm import ConfirmPrompt
-from hscaffold.terminal.prompt.enums import ConfirmAnswer
-from hscaffold.terminal.theme.enums import LineKind
+from hscaffold.module.lifecycle.upgrade.preview.merge import MergeScreen
+from hscaffold.module.lifecycle.upgrade.preview.preview import PreviewScreen
+from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
 
 
 class Upgrade(LifecycleFlow):

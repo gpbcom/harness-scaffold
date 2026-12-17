@@ -22,8 +22,14 @@ TICKETS: Dict[str, JsonTypes.Object] = {
     "T9.01": {"area": ".claude/workflows/ticket-run.js, .claude/scripts/bootstrap_harness/team/, tests/harness/team/"},
     "T9.02": {"area": ".claude/scripts/bootstrap_harness/throttle/, tests/harness/throttle/"},
     "T9.03": {"area": ".claude/workflows/, tests/harness/workflows/"},
-    "T9.04": {"area": "src/hscaffold/orchestrator/graphs/, src/hscaffold/command/rule.py, tests/orchestrator/graphs/"},
-    "T9.05": {"area": "src/hscaffold/orchestrator/worktrees/, src/hscaffold/command/, tests/orchestrator/worktrees/"},
+    "T9.04": {
+        "area": "src/hscaffold/engine/orchestrator/graphs/, src/hscaffold/command/rule.py, "
+        "tests/engine/orchestrator/graphs/"
+    },
+    "T9.05": {
+        "area": "src/hscaffold/engine/orchestrator/worktrees/, src/hscaffold/command/, "
+        "tests/engine/orchestrator/worktrees/"
+    },
     "T9.06": {"area": "the Backoffice and the customers service"},
 }
 

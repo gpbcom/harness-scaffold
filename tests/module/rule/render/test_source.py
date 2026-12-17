@@ -6,12 +6,12 @@ from typing import Dict, List, Optional, Tuple
 import yaml
 from pydantic import JsonValue
 
-from hscaffold.config.harness_config_file import HarnessConfigFile
-from hscaffold.model.config.harness.config.config import HarnessConfig
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.extension.pack.python.python import PythonPack
+from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.module.rule.render.source.source import RuleSource
 from hscaffold.module.setup.generation.pack.set import PackSet
-from hscaffold.pack.python.python import PythonPack
-from hscaffold.pack.typescript.pack import TypeScriptPack
 
 
 class TestRuleSource:

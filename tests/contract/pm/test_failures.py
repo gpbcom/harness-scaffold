@@ -4,11 +4,11 @@ from __future__ import annotations
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.project_tool import ProjectToolAdapter
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.pm.enums import BoardItemKind, TicketState
-from hscaffold.model.pm.exception import SEProjectToolTransitionError
+from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolTransitionError
 from tests.contract.pm.contract import PmAdapterContract
 from tests.contract.pm.fake.forgetful_pm_tool import ForgetfulPmToolAdapter
 from tests.contract.pm.fake.incomplete_pm_tool import IncompletePmTool

@@ -7,7 +7,7 @@ from typing import Dict, List
 
 import pytest
 
-from hscaffold.model.fixed.command.result.result import FixedCommandResult
+from hscaffold.model.engine.orchestrator.run.command.result.result import FixedCommandResult
 from hscaffold.module.rule.enforcer.command.run import EnforcerCommandRun
 from hscaffold.module.rule.exception import SERuleEnforcerRunError
 

@@ -7,9 +7,9 @@ from types import ModuleType
 
 import pytest
 
-from hscaffold.model.language.pack.hook.set.set import HookSet
-from hscaffold.module.rule.exception import SEHookSetUnreadableError
-from hscaffold.module.rule.hook.set.file import HookSetFile
+from hscaffold.model.extension.pack.hook.set.set import HookSet
+from hscaffold.module.rule.hook.exception import SEHookSetUnreadableError
+from hscaffold.module.rule.hook.set.set import HookSetFile
 
 VALID = """\
 pack: python

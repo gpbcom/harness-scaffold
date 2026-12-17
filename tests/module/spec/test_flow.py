@@ -8,7 +8,7 @@ from typing import Optional
 import pytest
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
+from hscaffold.core.exception.enums import ExitCode
 from hscaffold.module.lifecycle.exception import SELifecycleConfigRefused
 from hscaffold.module.spec.exception import SESpecFolderInvalid, SESpecModuleOff
 from hscaffold.module.spec.flow import SpecFlow

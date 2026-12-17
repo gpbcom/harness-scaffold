@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
+from hscaffold.core.runnable.asynchronous import AsyncRunnable
 from hscaffold.module.setup.generation.repository.exception import SERepositoryInitGitFailed
-from hscaffold.runnable.async_runnable import AsyncRunnable
 
 
 class RepositoryInit(AsyncRunnable):

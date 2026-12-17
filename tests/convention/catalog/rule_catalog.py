@@ -73,7 +73,9 @@ class RuleCatalog:
             ConventionRule("one-class-per-entity", ClassPerEntityScanner, "OrderReader, OrderWriter"),
             ConventionRule("files-per-folder", FolderLimitScanner, "src/hscaffold/crowded"),
             ConventionRule("entity-folders", EntityFolderScanner, "config/profiles/profile_connection.py"),
-            ConventionRule("sibling-folders", SiblingFolderScanner, "src/hscaffold/managed: order_lines, orders"),
+            ConventionRule(
+                "sibling-folders", SiblingFolderScanner, "src/hscaffold/engine/managed: order_lines, orders"
+            ),
             ConventionRule("module-level-code", ModuleLevelScanner, "pkg/limit.py"),
             ConventionRule("no-classmethod", ClassmethodScanner, "pkg/factory.py"),
             ConventionRule("enum-placement", EnumPlacementScanner, "pkg/status.py"),
@@ -118,7 +120,7 @@ class RuleCatalog:
             ConventionRule("sys-argv", ArgvScanner, "reads sys.argv"),
             ConventionRule("command-logic", CommandLogicScanner, "holds logic: If"),
             ConventionRule("pack-adapter-imports", PackAdapterImportScanner, "imports pack/typescript"),
-            ConventionRule("layer-imports", LayerImportScanner, "model imports hscaffold.registry"),
+            ConventionRule("layer-imports", LayerImportScanner, "model imports hscaffold.extension.registry"),
             ConventionRule("file-encoding", EncodingScanner, "open has no encoding"),
             ConventionRule("except-name", ExceptNameScanner, "named e"),
             ConventionRule("em-dash", EmDashScanner, "em dash"),

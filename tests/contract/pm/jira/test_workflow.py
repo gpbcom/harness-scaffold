@@ -8,14 +8,14 @@ from typing import Callable, Dict, Optional
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.jira.jira import JiraAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.config.pm.enums import ProjectManagementTool
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.pm.enums import BoardItemKind, TicketState
-from hscaffold.model.pm.exception import SEProjectToolColumnError, SEProjectToolTransitionError
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.jira.jira import JiraAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.core.config.pm.enums import ProjectManagementTool
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolColumnError, SEProjectToolTransitionError
 from tests.contract.pm.jira.api.server import RecordedJiraApi
 
 

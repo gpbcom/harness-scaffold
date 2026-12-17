@@ -57,20 +57,19 @@ Git host, project manager and AI coding tool plug into it. The engine's full des
 
 ## 🏗️ Architecture
 
-The engine is one Python package, `hscaffold`. Its commands call its modules, its modules use its models, and the
-language packs and the adapters are plugged in through the engine's interfaces only. A pack or an adapter never
-imports another pack or adapter.
+The engine is one Python package, `hscaffold`, in layers: its commands call its modules, and each layer uses only the
+ones below it. The language packs and the adapters are plugged in through the engine's interfaces only, and a pack or
+an adapter never imports another one.
 
 ```mermaid
 flowchart TD
-    CLI["hscaffold command line (commands/)"] --> MOD["Domains and modules (modules/, orchestrator/, managed/)"]
-    MOD --> MODELS["Pydantic models (models/)"]
-    MOD --> REG["Registry: entry points (registry/)"]
-    REG --> PACKS["Language packs (packs/): python, typescript"]
-    REG --> ADAPTERS["Adapters (adapters/): AI tools, Git hosts, project managers"]
-    PACKS --> IFACE["Engine interfaces"]
-    ADAPTERS --> IFACE
-    MOD --> IFACE
+    CLI["command/: the hscaffold command line"] --> MOD["module/: setup, lifecycle, specifications, tickets, rules"]
+    MOD --> ENG["engine/: managed files, orchestrator"]
+    ENG --> EXT["extension/: registry, catalogue, packs and adapters"]
+    EXT --> PACKS["Language packs: python, typescript"]
+    EXT --> ADAPTERS["Adapters: AI tools, Git hosts, project managers"]
+    EXT --> CORE["core/: configuration, files, Git, credentials, terminal"]
+    CORE --> MODELS["model/: the Pydantic models"]
 ```
 
 The layout is described in [the repository layout](docs/specs/03-technical/repository-layout.md).
@@ -148,7 +147,7 @@ and its review. The rules are in [docs/harness/rules/](docs/harness/rules/README
 ```text
 harness-scaffold/
 ├── pyproject.toml, uv.lock     the uv project and the console script
-├── src/hscaffold/             the engine: command, model, module, pack, adapter
+├── src/hscaffold/             the engine, in layers: command, module, engine, extension, core, model
 ├── tests/                      the tests, mirroring src/hscaffold/
 ├── packaging/                  the frozen binaries and the install scripts (P9)
 ├── docs/                       the manual, the technical documentation, the specifications and the tickets

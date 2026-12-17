@@ -8,9 +8,9 @@ from typing import Dict, List
 import pytest
 
 # First-party imports
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.managed.enums import ManagedFileKind
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import ManagedFileKind
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.spec.exception import SESpecTemplateNoSection, SESpecTemplateSectionRemoved
 from hscaffold.module.spec.folder.folder import SpecFolder
 

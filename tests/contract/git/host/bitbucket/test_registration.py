@@ -9,12 +9,12 @@ from typing import Dict
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapter.git.bitbucket.bitbucket import BitbucketAdapter
-from hscaffold.adapter.git.host import GitHostAdapter
-from hscaffold.adapter.git.host_resolver import HostResolver
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.registry.enums import RegistryKind
-from hscaffold.registry.registry import Registry
+from hscaffold.extension.adapter.git.bitbucket.bitbucket import BitbucketAdapter
+from hscaffold.extension.adapter.git.host import GitHostAdapter
+from hscaffold.extension.adapter.lookup.lookup import HostResolver
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.registry.enums import RegistryKind
 
 
 class TestBitbucketRegistration:
@@ -38,4 +38,4 @@ class TestBitbucketRegistration:
         path = Path(__file__).resolve().parents[5] / "pyproject.toml"
         declared = tomllib.loads(path.read_text(encoding="utf-8"))["project"]["entry-points"]["hscaffold.git_hosts"]
 
-        assert declared["bitbucket"] == "hscaffold.adapter.git.bitbucket.bitbucket:BitbucketAdapter"
+        assert declared["bitbucket"] == "hscaffold.extension.adapter.git.bitbucket.bitbucket:BitbucketAdapter"

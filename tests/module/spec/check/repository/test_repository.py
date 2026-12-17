@@ -8,8 +8,8 @@ from typing import List, Tuple
 import yaml
 
 # First-party imports
-from hscaffold.config.harness_config_file import HarnessConfigFile
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.spec.check.check import SpecCheck
 from tests.module.spec.page.creation.helpers import CreationProject
 

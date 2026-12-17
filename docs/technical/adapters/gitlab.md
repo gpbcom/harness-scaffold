@@ -4,7 +4,7 @@ The GitLab adapter is the Git host adapter of Harness-Scaffold for GitLab, on gi
 implements the Git host interface of
 [I-T03-01](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md) on the
 GitLab REST API, as [REQ-T03-03](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)
-states. Its code is in `src/hscaffold/adapter/git/gitlab/`, and its least-privilege token scopes are listed below, as
+states. Its code is in `src/hscaffold/extension/adapter/git/gitlab/`, and its least-privilege token scopes are listed below, as
 [REQ-T08-05](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
 asks.
 

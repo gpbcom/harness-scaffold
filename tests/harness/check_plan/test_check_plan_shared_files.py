@@ -1,7 +1,7 @@
 """``check_plan.py`` refuses a plan that leaves a project README, its graph or a lock file to the wrong task (LV-P0-02).
 
 In P0 five runs stopped for a plan change on a file no task owned, and T0.05's plan gave
-``src/hscaffold/terminal/README.md`` to K08 but its graph to nobody. A container folder's README is left out: it is
+``src/hscaffold/core/terminal/README.md`` to K08 but its graph to nobody. A container folder's README is left out: it is
 shared by every ticket below it, and ``ticket_tree.py adopt`` gives it to a task that needs it at run time.
 """
 

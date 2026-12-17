@@ -1,0 +1,331 @@
+from __future__ import annotations
+
+# Standard library imports
+from typing import ClassVar, Dict, List, Type
+
+# Third-party imports
+import pytest
+import yaml
+from pydantic import JsonValue, ValidationError
+
+# First-party imports
+from hscaffold.model.core.config.git.exception import SEGitConfigInvalidHost
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.harness.config.exception import (
+    SEHarnessConfigCredential,
+    SEHarnessConfigInvalidAiTools,
+    SEHarnessConfigInvalidLanguages,
+    SEHarnessConfigMissingKey,
+    SEHarnessConfigUnknownKey,
+    SEInvalidHarnessConfigException,
+)
+from hscaffold.model.core.config.language.exception import SELanguageConfigUnknownToolchain
+from hscaffold.model.core.config.module.config import ModulesConfig
+from hscaffold.model.core.config.rule.config import RulesConfig
+from hscaffold.model.core.config.rule.exception import SERulesConfigInvalidIdPrefix
+
+
+class TestHarnessConfig:
+    FULL_YAML: ClassVar[str] = """
+project:
+  name: demo
+  description: A demo project.
+languages: [python, typescript]
+git:
+  host: github
+  main-branch: master
+  development-branch: dev
+project-management:
+  tool: jira
+  site: https://example.atlassian.net
+  project: DEMO
+ai-tools:
+  - {id: claude-code, scope: project}
+  - {id: codex, scope: global}
+modules:
+  tickets: true
+  specs: false
+  board: true
+  rules: false
+  qa: true
+"""
+
+    @staticmethod
+    def minimal() -> Dict[str, JsonValue]:
+        return {
+            "project": {"name": "demo"},
+            "languages": ["python"],
+            "git": {"host": "github"},
+            "project-management": {"tool": "none"},
+            "ai-tools": [{"id": "claude-code", "scope": "project"}],
+        }
+
+    def test_defaults(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert config.modules == ModulesConfig()
+        assert config.project.name == "demo"
+        assert config.git.main_branch == "main"
+        assert config.git.development_branch == "develop"
+
+    @pytest.mark.parametrize("key", ["project", "languages", "git", "project-management", "ai-tools"])
+    def test_the_required_keys_have_no_default(self, key: str) -> None:
+        data = self.minimal()
+        del data[key]
+
+        with pytest.raises(SEHarnessConfigMissingKey) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert key in str(caught.value)
+
+    def test_full_valid_construction(self) -> None:
+        config = HarnessConfig.model_validate(yaml.safe_load(self.FULL_YAML))
+
+        assert config.project.name == "demo"
+        assert config.project.description == "A demo project."
+        assert config.language_ids == ["python", "typescript"]
+        assert config.git.main_branch == "master"
+        assert config.git.development_branch == "dev"
+        assert config.project_management.project == "DEMO"
+        assert [tool.id.value for tool in config.ai_tools] == ["claude-code", "codex"]
+        assert [tool.scope.value for tool in config.ai_tools] == ["project", "global"]
+        assert config.modules.qa is True
+        assert config.modules.rules is False
+
+    def test_none_becomes_the_default(self) -> None:
+        data = self.minimal()
+        data["modules"] = None
+
+        config = HarnessConfig.model_validate(data)
+
+        assert config.modules == ModulesConfig()
+
+    @pytest.mark.parametrize(
+        ("key", "value", "error_type"),
+        [
+            ("languages", "python", SEHarnessConfigInvalidLanguages),
+            ("languages", [""], SEHarnessConfigInvalidLanguages),
+            ("languages", ["python", "python"], SEHarnessConfigInvalidLanguages),
+            ("languages", ["python", {"id": "python", "toolchain": "poetry"}], SEHarnessConfigInvalidLanguages),
+            ("languages", [5], SEHarnessConfigInvalidLanguages),
+            ("languages", [None], SEHarnessConfigInvalidLanguages),
+            ("languages", [["python"]], SEHarnessConfigInvalidLanguages),
+            ("ai-tools", "claude-code", SEHarnessConfigInvalidAiTools),
+            (
+                "ai-tools",
+                [{"id": "codex", "scope": "project"}, {"id": "codex", "scope": "global"}],
+                SEHarnessConfigInvalidAiTools,
+            ),
+        ],
+    )
+    def test_rejects_bad_values(
+        self,
+        key: str,
+        value: JsonValue,
+        error_type: Type[SEInvalidHarnessConfigException],
+    ) -> None:
+        data = self.minimal()
+        data[key] = value
+
+        with pytest.raises(error_type):
+            HarnessConfig.model_validate(data)
+
+    @pytest.mark.parametrize("key", ["board", "colour"])
+    def test_rejects_unknown_keys(self, key: str) -> None:
+        data = self.minimal()
+        data[key] = {}
+
+        with pytest.raises(SEHarnessConfigUnknownKey) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert key in caught.value.cause
+        assert "project, languages, git, project-management, ai-tools, modules" in caught.value.action
+
+    def test_round_trip(self) -> None:
+        config = HarnessConfig.model_validate(yaml.safe_load(self.FULL_YAML))
+
+        dumped = yaml.safe_load(yaml.safe_dump(config.model_dump(mode="json"), sort_keys=False))
+
+        assert HarnessConfig.model_validate(dumped) == config
+        assert HarnessConfig.model_validate(config) == config
+
+    def test_a_non_list_of_languages_names_the_field_and_the_expected_type(self) -> None:
+        data = self.minimal()
+        data["languages"] = "python"
+
+        with pytest.raises(SEHarnessConfigInvalidLanguages) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert caught.value.cause == "Invalid languages: 'python'."
+        assert caught.value.action == "Give a list of the ids of the installed language packs."
+
+    def test_an_empty_list_of_languages_is_accepted(self) -> None:
+        data = self.minimal()
+        data["languages"] = []
+
+        assert HarnessConfig.model_validate(data).language_ids == []
+
+    def test_a_language_is_a_bare_id_or_a_mapping_with_a_toolchain(self) -> None:
+        data = self.minimal()
+        data["languages"] = yaml.safe_load("[python, {id: typescript, toolchain: npm}]")
+
+        config = HarnessConfig.model_validate(data)
+
+        assert config.language_ids == ["python", "typescript"]
+        assert config.languages[0].toolchain is None
+        assert config.languages[1].toolchain == "npm"
+        assert config.model_dump(mode="json")["languages"] == ["python", {"id": "typescript", "toolchain": "npm"}]
+
+    def test_a_default_toolchain_mapping_survives_a_round_trip(self) -> None:
+        data = self.minimal()
+        data["languages"] = [{"id": "python", "toolchain": "default"}]
+        config = HarnessConfig.model_validate(data)
+
+        dumped = yaml.safe_load(yaml.safe_dump(config.model_dump(mode="json"), sort_keys=False))
+
+        assert dumped["languages"] == [{"id": "python", "toolchain": "default"}]
+        assert HarnessConfig.model_validate(dumped) == config
+
+    def test_a_duplicate_language_id_is_named(self) -> None:
+        data = self.minimal()
+        data["languages"] = ["python", {"id": "python", "toolchain": "poetry"}]
+
+        with pytest.raises(SEHarnessConfigInvalidLanguages) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert "python" in caught.value.cause
+        assert caught.value.action == "Give each language pack id once."
+
+    def test_an_undeclared_toolchain_is_refused_and_names_the_declared_ones(self) -> None:
+        data = self.minimal()
+        data["languages"] = [{"id": "python", "toolchain": "maven"}]
+        config = HarnessConfig.model_validate(data)
+
+        with pytest.raises(SELanguageConfigUnknownToolchain) as caught:
+            config.check_toolchains({"python": ["default", "poetry"]})
+
+        assert "default, poetry" in caught.value.action
+
+    def test_a_language_absent_from_the_toolchains_is_not_checked(self) -> None:
+        data = self.minimal()
+        data["languages"] = [{"id": "python", "toolchain": "maven"}]
+
+        HarnessConfig.model_validate(data).check_toolchains({"typescript": ["npm"]})
+
+    def test_a_declared_toolchain_is_accepted(self) -> None:
+        data = self.minimal()
+        data["languages"] = ["python", {"id": "typescript", "toolchain": "npm"}]
+
+        HarnessConfig.model_validate(data).check_toolchains({"python": ["default"], "typescript": ["pnpm", "npm"]})
+
+    def test_the_default_toolchain_is_written_as_a_bare_id(self) -> None:
+        data = self.minimal()
+        data["languages"] = [
+            {"id": "python", "toolchain": "default"},
+            {"id": "typescript", "toolchain": "npm"},
+            {"id": "go", "toolchain": "default"},
+        ]
+
+        config = HarnessConfig.model_validate(data).without_default_toolchains(
+            {"python": ["default", "poetry"], "typescript": ["pnpm", "npm"]}
+        )
+
+        assert config.model_dump(mode="json")["languages"] == [
+            "python",
+            {"id": "typescript", "toolchain": "npm"},
+            {"id": "go", "toolchain": "default"},
+        ]
+
+    def test_an_empty_list_of_ai_tools_is_accepted(self) -> None:
+        data = self.minimal()
+        data["ai-tools"] = []
+
+        assert HarnessConfig.model_validate(data).ai_tools == []
+
+    def test_a_duplicate_ai_tool_id_is_named(self) -> None:
+        data = self.minimal()
+        data["ai-tools"] = [{"id": "gemini", "scope": "project"}, {"id": "gemini", "scope": "global"}]
+
+        with pytest.raises(SEHarnessConfigInvalidAiTools) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert "gemini" in caught.value.cause
+
+    def test_a_section_refusal_goes_through_unchanged(self) -> None:
+        data = self.minimal()
+        data["git"] = {"host": "svn"}
+
+        with pytest.raises(SEGitConfigInvalidHost) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert not isinstance(caught.value, ValidationError)
+
+    def test_an_unknown_key_in_a_section_goes_through_unchanged(self) -> None:
+        data = self.minimal()
+        data["git"] = {"host": "github", "colour": "red"}
+
+        with pytest.raises(SEHarnessConfigUnknownKey) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert "git.colour" in caught.value.cause
+
+    def test_a_top_level_credential_is_refused_without_its_value(self) -> None:
+        data = self.minimal()
+        data["token"] = "s3cret-value"
+
+        with pytest.raises(SEHarnessConfigCredential) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert "token" in str(caught.value)
+        assert "s3cret-value" not in str(caught.value)
+
+    def test_a_missing_project_names_the_key(self) -> None:
+        data = self.minimal()
+        del data["project"]
+
+        with pytest.raises(SEHarnessConfigMissingKey) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert "project" in caught.value.cause
+
+    def test_a_value_that_is_not_a_dict_is_refused(self) -> None:
+        with pytest.raises(SEInvalidHarnessConfigException):
+            HarnessConfig.model_validate(["project"])
+
+    def test_the_fields_follow_the_order_of_the_file(self) -> None:
+        names: List[str] = list(HarnessConfig.model_fields)
+
+        assert names == ["project", "languages", "git", "project_management", "ai_tools", "modules", "rules"]
+
+    def test_a_config_without_a_rules_key_has_no_rules(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert config.rules is None
+
+    def test_the_dump_of_a_config_without_rules_holds_no_rules_key(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert "rules" not in config.model_dump(mode="json", exclude_none=True, by_alias=True)
+
+    def test_a_rules_mapping_becomes_a_rules_config(self) -> None:
+        data = self.minimal()
+        data["rules"] = {"id-prefix": "TKT", "statement-lines-max": 4}
+
+        config = HarnessConfig.model_validate(data)
+
+        assert isinstance(config.rules, RulesConfig)
+        assert config.rules.id_prefix == "TKT"
+        assert config.rules.statement_lines_max == 4
+
+    def test_a_none_rules_section_stays_none(self) -> None:
+        data = self.minimal()
+        data["rules"] = None
+
+        assert HarnessConfig.model_validate(data).rules is None
+
+    def test_an_invalid_rules_id_prefix_is_refused(self) -> None:
+        data = self.minimal()
+        data["rules"] = {"id-prefix": "bad prefix"}
+
+        with pytest.raises(SERulesConfigInvalidIdPrefix):
+            HarnessConfig.model_validate(data)

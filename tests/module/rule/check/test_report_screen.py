@@ -5,16 +5,16 @@ from typing import Dict, List, Optional, Tuple
 
 from pydantic import JsonValue
 
-from hscaffold.model.rule.definition.definition import RuleDefinition
-from hscaffold.model.rule.enforcer.enforcer import Enforcer
-from hscaffold.model.rule.entry.entry import RuleEntry
-from hscaffold.model.rule.enums import EnforcerKind, FindingKind
-from hscaffold.model.rule.finding.finding import RuleFinding
-from hscaffold.model.rule.registry.registry import EnforcementRegistry
-from hscaffold.model.rule.report.report import RuleReport
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.mode.mode import ModeProbe
+from hscaffold.model.module.rule.definition.definition import RuleDefinition
+from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
+from hscaffold.model.module.rule.entry.entry import RuleEntry
+from hscaffold.model.module.rule.enums import EnforcerKind, FindingKind
+from hscaffold.model.module.rule.finding.finding import RuleFinding
+from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
+from hscaffold.model.module.rule.report.report import RuleReport
 from hscaffold.module.rule.check.report_screen import RuleReportScreen
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.mode.mode import ModeProbe
 
 
 class TestRuleReportScreen:

@@ -7,7 +7,7 @@ import typer
 from typer.testing import CliRunner, Result
 
 from hscaffold.command.hscaffold import HscaffoldCommand
-from hscaffold.terminal.package_version import PackageVersion
+from hscaffold.core.terminal.version.version import PackageVersion
 
 
 class TestHscaffoldCommand:

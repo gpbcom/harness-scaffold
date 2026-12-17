@@ -7,18 +7,15 @@ from pathlib import Path, PurePosixPath
 from typing import Callable, List, NoReturn, Type
 
 # First-party imports
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.ai.enums import AdapterCapability, FileKind
-from hscaffold.model.ai.exception import (
-    SEAdapterHeadlessUnavailable,
-    SEAdapterScopeUnsupported,
-)
-from hscaffold.model.ai.headless.command.command import HeadlessCommand
-from hscaffold.model.ai.scope.spec.spec import ScopeSpec
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.run.agent.enums import AgentTier, AgentTool
-from hscaffold.model.run.agent.request.request import AgentRequest
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
+from hscaffold.model.extension.adapter.ai.exception import SEAdapterHeadlessUnavailable, SEAdapterScopeUnsupported
+from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
+from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.model.extension.adapter.ai.scope.spec.spec import ScopeSpec
 
 RequestBuilder = Callable[[AgentTier, List[AgentTool]], AgentRequest]
 

@@ -52,11 +52,11 @@
 `tests/contract/` holds the contract tests of the adapters and of the language packs. An adapter is the piece of code
 that lets the harness drive one AI coding tool or one Git host, and a language pack is the piece that teaches the engine
 one language. Every AI coding tool adapter subclasses `AiToolAdapter`
-([`tool.py`](../../src/hscaffold/adapter/ai/tool.py)), every Git host adapter subclasses `GitHostAdapter`
-([`host.py`](../../src/hscaffold/adapter/git/host.py)), every project-management adapter subclasses
-`ProjectToolAdapter` ([`project_tool.py`](../../src/hscaffold/adapter/pm/project_tool.py)), and every pack subclasses
+([`tool.py`](../../src/hscaffold/extension/adapter/ai/tool.py)), every Git host adapter subclasses `GitHostAdapter`
+([`host.py`](../../src/hscaffold/extension/adapter/git/host.py)), every project-management adapter subclasses
+`ProjectToolAdapter` ([`project_tool.py`](../../src/hscaffold/extension/adapter/pm/tool.py)), and every pack subclasses
 `LanguagePack`
-([`pack.py`](../../src/hscaffold/pack/pack.py)). The contract suite runs the same checks on each of
+([`pack.py`](../../src/hscaffold/extension/pack/pack.py)). The contract suite runs the same checks on each of
 them, so a new tool, host, board or language is accepted by the same rules as the others. The suite is run by the test runner
 only: it is not shipped in the engine. It sits beside the tests of the packages it checks, and it imports the engine but
 never the other way round.
@@ -399,21 +399,21 @@ flowchart LR
     [NFR-PLAT-01](../../docs/specs/05-non-functional/platforms.md) requires. The adapter is specified by
     [I-T04-01](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
     and [REQ-T04-10](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md).
-25. **The GitHub Projects adapter runs against a recorded API.** [`github/project/conftest.py`](pm/github/project/conftest.py)
+25. **The GitHub Projects adapter runs against a recorded API.** [`github/project/conftest.py`](pm/github/conftest.py)
     starts `RecordedGitHubApi`, a stand-in for the GitHub GraphQL and REST APIs on `127.0.0.1`, built on the standard
     library only, and gives the adapter a token from the environment, through a `CredentialStore` with a stand-in keyring.
     The fixtures are `recorded_api`, `credential_store`, `github_client`, `project_config` and the adapter itself. The
-    board is the in-memory state of [`recording/board.py`](pm/github/project/recording/board.py) (`RepositoryBoard`), and
-    [`recording/answers.json`](pm/github/project/recording/answers.json) holds its canned answers by name. Each test file
-    checks one part of the adapter: [`test_contract.py`](pm/github/project/test_contract.py) runs every check of the
-    contract on `GitHubProjectAdapter`, [`test_board.py`](pm/github/project/test_board.py) checks the project, the items
-    and the idempotent creation, [`test_move.py`](pm/github/project/test_move.py) checks the columns, the three requests
-    of a move and the assignee kept through a move, [`test_link.py`](pm/github/project/test_link.py) checks the sub-issue,
-    its task list fallback and the blocked-by mentions, and [`test_token.py`](pm/github/project/test_token.py) checks that
+    board is the in-memory state of [`recording/board.py`](pm/github/recording/board.py) (`RepositoryBoard`), and
+    [`recording/answers.json`](pm/github/recording/answers.json) holds its canned answers by name. Each test file
+    checks one part of the adapter: [`test_contract.py`](pm/github/test_contract.py) runs every check of the
+    contract on `GitHubProjectAdapter`, [`test_board.py`](pm/github/test_board.py) checks the project, the items
+    and the idempotent creation, [`test_move.py`](pm/github/test_move.py) checks the columns, the three requests
+    of a move and the assignee kept through a move, [`test_link.py`](pm/github/test_link.py) checks the sub-issue,
+    its task list fallback and the blocked-by mentions, and [`test_token.py`](pm/github/test_token.py) checks that
     the token is sent as a bearer token, never printed, and that the scopes are reported.
-    [`api/test_client.py`](pm/github/project/api/test_client.py) checks the retries, the failures and the errors of the
-    client, [`query/test_library.py`](pm/github/project/query/test_library.py) checks that each `.graphql` document
-    declares its operation, and [`scope/test_page.py`](pm/github/project/scope/test_page.py) checks the scope page against
+    [`api/test_client.py`](pm/github/api/test_client.py) checks the retries, the failures and the errors of the
+    client, [`query/test_library.py`](pm/github/query/test_library.py) checks that each `.graphql` document
+    declares its operation, and [`scope/test_page.py`](pm/github/scope/test_page.py) checks the scope page against
     the scopes the adapter declares. The `AdapterSuite` finds that `conftest.py`, so the generic project-management suite
     leaves `GitHubProjectAdapter` out.
 26. **The Trello adapter runs against a stand-in of its recorded API.** [`trello/conftest.py`](pm/trello/conftest.py)
@@ -472,7 +472,7 @@ flowchart LR
 ### The catalog suite
 
 [`ai/catalog/`](ai/catalog/) checks how each AI coding tool adapter uses its provider's model catalogue
-([`src/hscaffold/catalog/`](../../src/hscaffold/catalog/README.md)), with the same stand-in as the headless suite:
+([`src/hscaffold/extension/catalog/`](../../src/hscaffold/extension/catalog/README.md)), with the same stand-in as the headless suite:
 
 1. **The adapters under test are collected.** [`conftest.py`](ai/catalog/conftest.py) runs each test once per adapter,
    with its tier and level cases, and writes the launchers of the stand-in.
@@ -512,28 +512,28 @@ for a test:
 
 A new adapter or pack joins the suite with no change to the tests:
 
-1. Write it in its own folder: an adapter under `src/hscaffold/adapter/ai/<tool>/`, subclassing `AiToolAdapter`, with
-   its `ID`; a Git host adapter under `src/hscaffold/adapter/git/<host>/`, subclassing `GitHostAdapter` of
-   [`host.py`](../../src/hscaffold/adapter/git/host.py), with its `ID`; a pack
-   under `src/hscaffold/pack/<name>/`, subclassing `LanguagePack`, with its `INTERFACE_VERSION`.
+1. Write it in its own folder: an adapter under `src/hscaffold/extension/adapter/ai/<tool>/`, subclassing `AiToolAdapter`, with
+   its `ID`; a Git host adapter under `src/hscaffold/extension/adapter/git/<host>/`, subclassing `GitHostAdapter` of
+   [`host.py`](../../src/hscaffold/extension/adapter/git/host.py), with its `ID`; a pack
+   under `src/hscaffold/extension/pack/<name>/`, subclassing `LanguagePack`, with its `INTERFACE_VERSION`.
 2. Register it: an AI coding tool adapter under the `ai-tool` kind of the `Registry`, a Git host adapter under the
    `hscaffold.git_hosts` group of its package's entry points, named after its `git.host` value, and a pack under the
    `hscaffold.language_packs` group of its package's entry points.
 3. Run the suite. `conftest.py` parametrises every test over it, so its scopes, paths, capabilities, commands, operations
    and reserved operations are checked the first time.
 
-A project-management adapter follows the same steps: it is written in `src/hscaffold/adapter/pm/<tool>/`, subclassing
-`ProjectToolAdapter` of [`project_tool.py`](../../src/hscaffold/adapter/pm/project_tool.py) with its `ID`, and it is
+A project-management adapter follows the same steps: it is written in `src/hscaffold/extension/adapter/pm/<tool>/`, subclassing
+`ProjectToolAdapter` of [`project_tool.py`](../../src/hscaffold/extension/adapter/pm/tool.py) with its `ID`, and it is
 registered under the `hscaffold.pm_tools` group of its package's entry points. The suite then checks it with the others.
 
 A first-party Git host or project-management adapter that calls a real service runs the contract against its own
-recording instead, in the test folder that mirrors its package: `hscaffold.adapter.pm.jira.adapter` runs in
-`pm/jira/`, `hscaffold.adapter.pm.github.project.adapter` in `pm/github/project/`, and
-`hscaffold.adapter.pm.notion.notion` in `pm/notion/`. That folder's `conftest.py`
+recording instead, in the test folder that mirrors its package: `hscaffold.extension.adapter.pm.jira.adapter` runs in
+`pm/jira/`, `hscaffold.extension.adapter.pm.github.adapter` in `pm/github/project/`, and
+`hscaffold.extension.adapter.pm.notion.notion` in `pm/notion/`. That folder's `conftest.py`
 builds the adapter on its recording, and its tests call the checks of the contract. `AdapterSuite` of
 [`suite.py`](suite.py) finds that `conftest.py`, and the generic `conftest.py` then leaves the adapter out, so that it
 never builds it without its recording and never reaches the real service. An adapter of another package, or one with
-no such folder, such as `NoToolAdapter`, stays in the generic suite. The GitLab adapter, `hscaffold.adapter.git.gitlab.gitlab`,
+no such folder, such as `NoToolAdapter`, stays in the generic suite. The GitLab adapter, `hscaffold.extension.adapter.git.gitlab.gitlab`,
 is an example: it runs in [`git/host/gitlab/`](git/host/gitlab/), against the recorded GitLab API of that folder.
 
 ## 🕸️ Code graph
@@ -555,159 +555,156 @@ python3 .claude/scripts/docs/readmes.py graph --folder tests/contract
 
 ```text
 tests/contract/
-├── README.md                     # This page
-├── suite.py                      # AdapterSuite: tells whether an adapter runs the contract in a folder of its own
-├── test_suite.py                 # TestAdapterSuite: the folder it mirrors and the conftest it looks for
-├── interview/
-│   └── skill/
-│       ├── conftest.py           # Parametrises interview_case over the six tool and scope cases
-│       └── test_skill.py         # TestInterviewSkill: the skill's paths, manifest, doctor and text
+├── README.md                            # This page
+├── suite.py                             # AdapterSuite: tells whether an adapter runs the contract in a folder of its own
+├── test_suite.py                        # TestAdapterSuite: the folder it mirrors and the conftest it looks for
 ├── ai/
-│   ├── contract.py               # AiAdapterContract: the checks, one check_* per rule
-│   ├── conftest.py               # Parametrises adapter_class over the fakes and the registry
-│   ├── test_contract.py          # TestAiAdapterContract: runs every check on every adapter
-│   ├── test_failures.py          # TestAiAdapterContractFailures: the broken fakes must fail
-│   ├── headless/                 # The headless suite: each tool run end to end against a stand-in
-│   │   ├── conftest.py           # Parametrises tool_case over the four tools and writes the launchers
-│   │   ├── stand_in_tool.py      # StandInTool: records the call and prints a canned answer
-│   │   ├── test_contract.py      # TestHeadlessContract: the command line, the limits and the answer
-│   │   └── test_unavailable.py   # TestHeadlessUnavailable: a missing tool is refused with its fix
-│   ├── catalog/                  # The catalog suite: the command of each tier and level, and the lacks
-│   │   ├── conftest.py           # Parametrises the adapters and their tier and level cases
-│   │   ├── test_catalog.py       # TestCatalog: the catalogue of each provider and its models
-│   │   ├── test_command.py       # TestCommand: the headless command for every tier and level
-│   │   ├── test_lack.py          # TestLack: the levels and turn limits a tool lacks are reported
-│   │   └── test_reasoning.py     # TestReasoning: each level gives the provider's setting
-│   └── fake/                     # The reference, silent and project-only adapters
-│       ├── tool.py
-│       ├── silent_ai_tool.py
-│       └── project_only_ai_tool.py
-├── git/
-│   └── host/
-│       ├── contract.py           # GitHostContract: the checks, one check_* per rule
-│       ├── conftest.py           # Parametrises adapter_class over the fakes and the hosts with no suite of their own
-│       ├── test_contract.py      # TestGitHostContract: runs every check on every Git host
-│       ├── test_failures.py      # TestGitHostContractFailures: the incomplete hosts must fail, naming the operation
-│       ├── test_registration.py  # TestGitHostRegistration: the entry-point registration
-│       ├── fake/                 # The reference and limited hosts, and the builder of incomplete hosts
-│           ├── host.py
-│           ├── limited_git_host.py
-│           └── incomplete_git_host.py
-│       └── github/                # The GitHub adapter, run against its recorded API
-│           ├── conftest.py        # Builds GitHubAdapter on the replay, with the token and the config of one project
-│           ├── test_contract.py   # TestGitHubContract: runs the Git host checks on GitHubAdapter
-│           ├── test_secret.py     # TestGitHubSecrecy: the token is in no log, answer or error
-│           ├── replay/            # The replay server: answers each request from the recording
-│           │   ├── handler.py
-│           │   └── server.py
-│           └── recording/
-│               └── contract.json  # The recorded GitHub exchanges the replay serves
-│       └── plain/                 # The plain Git adapter, run on local repositories, offline
-│           ├── conftest.py        # Builds PlainGitAdapter on bare, clone and lonely repositories, with the offline fixture
-│           ├── test_contract.py   # TestPlainGitContract: runs the Git host checks, and the hosting calls answer off
-│           ├── test_branches.py   # TestPlainGitBranches: the branch listing and the deletion on the remote
-│           ├── test_push.py       # TestPlainGitPush: the push, the no-remote answer and the refused push
-│           └── test_done.py       # TestPlainGitDone: the base branch and the merged check from Git alone
-├── pm/
-│   ├── contract.py               # PmAdapterContract: the checks, one check_* per rule
-│   ├── conftest.py               # Parametrises adapter_class over the fake and the adapters with no suite of their own
-│   ├── test_contract.py          # TestPmAdapterContract: runs every check on every adapter
-│   ├── test_failures.py          # TestPmAdapterContractFailures: the broken stand-ins must fail
-│   ├── test_registration.py      # TestPmAdapterRegistration: the entry-point registration
-│   ├── fake/                     # The reference and forgetful adapters, and the builder of incomplete ones
-│       ├── tool.py
-│       ├── forgetful_pm_tool.py
-│       └── incomplete_pm_tool.py
-│   ├── recorded/                 # The adapters built on the recorded API of their tool
-│   │   └── tools.py              # RecordedTools: builds adapters on the recorded API of their tool
-│   ├── linear/                   # The Linear adapter, run against its recorded API
-│   │   ├── conftest.py           # Builds LinearAdapter on the stand-in, with the client, the token and the fixtures
-│   │   ├── test_contract.py      # TestLinearContract: runs the project-management checks on LinearAdapter
-│   │   ├── test_board.py         # TestLinearBoard: items, links, milestones, labels and the access check
-│   │   ├── test_move.py          # TestLinearMove: the columns and the refused moves
-│   │   ├── test_assignee.py      # TestLinearAssignee: the accounts and the assignee across moves
-│   │   ├── test_token.py         # TestLinearToken: the token sources, retries, errors and masking
-│   │   ├── fake/                 # Linear's stand-in server, its handler and its workspace
-│   │   │   ├── server.py         # LinearStandIn: a local HTTP stand-in that answers from the recording
-│   │   │   ├── handler.py        # LinearStandInHandler: answers one POST of the stand-in
-│   │   │   └── workspace.py      # LinearWorkspace: the in-memory workspace and its GraphQL operations
-│   │   └── recording/            # Linear's recorded workspace
-│   │       └── workspace.json    # The recorded Linear API the stand-in answers from
-│   ├── shortcut/                 # The Shortcut adapter, run against a recorded REST API, on a local stand-in server
-│   │   ├── conftest.py           # Starts the stand-in and builds ShortcutAdapter on its client, with the token
-│   │   ├── test_contract.py      # TestShortcutContract: runs the project-management checks on ShortcutAdapter
-│   │   ├── test_board.py         # TestShortcutBoard: the items, the epics, the links, the labels and the issues
-│   │   ├── test_move.py          # TestShortcutMove: the columns, the moves, the forbidden moves and the closing
-│   │   ├── test_assignee.py      # TestShortcutAssignee: the members, the claims and the owners
-│   │   ├── test_token.py         # TestShortcutToken: the token, the refusals and the rate limits
-│   │   ├── fake/                 # The stand-in server, its handler and its workspace
-│   │   │   ├── server.py         # ShortcutStandIn: the server, its scripted failures and its refusals
-│   │   │   ├── handler.py        # ShortcutStandInHandler: routes each request to the workspace
-│   │   │   └── workspace.py      # ShortcutWorkspace: the stories, epics, objectives and labels in memory
-│   │   └── recording/            # Shortcut's recorded workspace
-│   │       └── workspace.json    # The recorded workspace the stand-in answers from
-│   ├── notion/                   # The Notion adapter, run against a local stand-in server
-│   │   ├── conftest.py           # Starts NotionStandIn and builds NotionAdapter on it, with a token from the environment
-│   │   ├── test_contract.py      # TestNotionContract: runs the project-management checks on NotionAdapter
-│   │   ├── test_board.py         # TestNotionBoard: the board, its items and their links
-│   │   ├── test_failures.py      # TestNotionFailures: the forbidden move and the missing relation properties
-│   │   ├── test_registration.py  # TestNotionRegistration: the entry-point registration
-│   │   ├── recording/            # Notion's recorded JSON answers, one file per response
-│   │   └── server/               # NotionStandIn and its request handler
-│   ├── github/                   # The adapters of GitHub's own tools
-│   │   └── project/              # The GitHub Projects adapter, run against its recorded API
-│   │       ├── conftest.py       # Builds GitHubProjectAdapter on the recording, with the token and the config of one project
-│   │       ├── test_contract.py  # TestGitHubProjectContract: runs the project-management checks on the adapter
-│   │       ├── test_board.py     # TestGitHubProjectBoard: the project, the items and the idempotent creation
-│   │       ├── test_move.py      # TestGitHubProjectMove: the columns, the three requests and the assignee kept
-│   │       ├── test_link.py      # TestGitHubProjectLink: the sub-issue, the task list and the blocked-by mentions
-│   │       ├── test_token.py     # TestGitHubProjectToken: the bearer token, the scopes and the secrecy of the token
-│   │       ├── api/
-│   │       │   └── test_client.py    # TestGitHubApiClient: the retries, the failures and the errors of the client
-│   │       ├── query/
-│   │       │   └── test_library.py   # TestQueryLibrary: one document per operation, read by name
-│   │       ├── scope/
-│   │       │   └── test_page.py      # TestGitHubProjectScopePage: the scope page matches the declared scopes
-│   │       └── recording/
-│   │           ├── api.py            # RecordedGitHubApi: the stand-in GitHub API on 127.0.0.1
-│   │           ├── board.py          # RepositoryBoard: the in-memory state of one repository
-│   │           ├── handler.py        # ApiRequestHandler: answers each request of the stand-in
-│   │           └── answers.json      # The recorded answers of the stand-in, by operation
-│   ├── trello/                   # The Trello adapter, run against a stand-in of its recorded API
-│   │   ├── conftest.py           # Starts TrelloStandIn and builds TrelloAdapter on TrelloApi, with the key and token of the store
-│   │   ├── test_contract.py      # TestTrelloContract: runs every check on TrelloAdapter
-│   │   ├── test_registration.py  # TestTrelloRegistration: the entry point, and a trello configuration
-│   │   ├── test_secret.py        # TestTrelloSecrets: neither the key nor the token in a log, answer or error
-│   │   ├── test_workflow.py      # TestTrelloWorkflow: a forbidden move, and a board with a missing list
-│   │   ├── recording/            # Trello's recorded answers
-│   │   │   └── trello-api.json   # The recorded Trello answers that the stand-in follows
-│   │   └── server/               # Trello's stand-in server and its handler
-│   │       ├── handler.py        # RecordedApiHandler: answers each request in the recorded shape
-│   │       ├── server.py         # TrelloStandIn: the board, its lists, its cards and the forbidden moves
-│   │       └── test_server.py    # TestTrelloStandIn: the stand-in answers in the recorded shape
-│   └── jira/                     # The Jira adapter, run against its recorded Jira Cloud stand-in
-│       ├── conftest.py           # Builds JiraAdapter on the stand-in, with the credential and the configuration of one project
-│       ├── test_contract.py      # TestJiraContract: runs the project-management checks on JiraAdapter
-│       ├── test_board.py         # TestJiraBoard: items, links, versions, labels, accounts and the claim
-│       ├── test_workflow.py      # TestJiraWorkflow: the moves on the open and the linear workflows
-│       ├── test_credential.py    # TestJiraCredential: the permissions and the credential, never leaked
-│       ├── test_registration.py  # TestJiraRegistration: the entry-point registration
-│       ├── api/                  # The recorded Jira Cloud stand-in: the server and its handler
-│       │   ├── handler.py
-│       │   ├── server.py
-│       │   └── test_server.py    # TestRecordedJiraApi: the stand-in answers as the recording says
-│       └── recording/
-│           └── project.json      # The recorded Jira Cloud project, its statuses, types and users
-└── language/
-    └── pack/
-        ├── contract.py           # LanguagePackContract: the checks, one check_* per rule
-        ├── conftest.py           # Parametrises pack_class over the fake and the registered packs
-        ├── test_contract.py      # TestLanguagePackContract: runs every check on every pack
-        ├── test_failures.py      # TestLanguagePackContractFailures: the broken packs must fail
-        ├── test_registration.py  # TestLanguagePackRegistration: the entry-point registration
-        └── fake/                 # The reference pack and the builder of incomplete packs
-            ├── pack.py
-            └── incomplete_language_pack.py
+│   ├── conftest.py                      # Parametrises adapter_class over the fakes and the registry
+│   ├── contract.py                      # AiAdapterContract: the checks, one check_* per rule
+│   ├── test_contract.py                 # TestAiAdapterContract: runs every check on every adapter
+│   ├── test_failures.py                 # TestAiAdapterContractFailures: the broken fakes must fail
+│   ├── catalog/                         # The catalog suite: the command of each tier and level, and the lacks
+│   │   ├── conftest.py                  # Parametrises the adapters and their tier and level cases
+│   │   ├── test_catalog.py              # TestCatalog: the catalogue of each provider and its models
+│   │   ├── test_command.py              # TestCommand: the headless command for every tier and level
+│   │   ├── test_lack.py                 # TestLack: the levels and turn limits a tool lacks are reported
+│   │   └── test_reasoning.py            # TestReasoning: each level gives the provider's setting
+│   ├── fake/                            # The reference, silent and project-only adapters
+│   │   ├── project_only_ai_tool.py
+│   │   ├── silent_ai_tool.py
+│   │   └── tool.py
+│   └── headless/                        # The headless suite: each tool run end to end against a stand-in
+│       ├── conftest.py                  # Parametrises tool_case over the four tools and writes the launchers
+│       ├── stand_in_tool.py             # StandInTool: records the call and prints a canned answer
+│       ├── test_contract.py             # TestHeadlessContract: the command line, the limits and the answer
+│       └── test_unavailable.py          # TestHeadlessUnavailable: a missing tool is refused with its fix
+├── git/host/
+│   ├── conftest.py                      # Parametrises adapter_class over the fakes and the hosts with no suite of their own
+│   ├── contract.py                      # GitHostContract: the checks, one check_* per rule
+│   ├── test_contract.py                 # TestGitHostContract: runs every check on every Git host
+│   ├── test_failures.py                 # TestGitHostContractFailures: the incomplete hosts must fail, naming the operation
+│   ├── test_registration.py             # TestGitHostRegistration: the entry-point registration
+│   ├── fake/                            # The reference and limited hosts, and the builder of incomplete hosts
+│   │   ├── host.py
+│   │   ├── incomplete_git_host.py
+│   │   └── limited_git_host.py
+│   ├── github/                          # The GitHub adapter, run against its recorded API
+│   │   ├── conftest.py                  # Builds GitHubAdapter on the replay, with the token and the config of one project
+│   │   ├── test_contract.py             # TestGitHubContract: runs the Git host checks on GitHubAdapter
+│   │   ├── test_secret.py               # TestGitHubSecrecy: the token is in no log, answer or error
+│   │   ├── recording/
+│   │   │   └── contract.json            # The recorded GitHub exchanges the replay serves
+│   │   └── replay/                      # The replay server: answers each request from the recording
+│   │       ├── handler.py
+│   │       └── server.py
+│   └── plain/                           # The plain Git adapter, run on local repositories, offline
+│       ├── conftest.py                  # Builds PlainGitAdapter on bare, clone and lonely repositories, with the offline fixture
+│       ├── test_branches.py             # TestPlainGitBranches: the branch listing and the deletion on the remote
+│       ├── test_contract.py             # TestPlainGitContract: runs the Git host checks, and the hosting calls answer off
+│       ├── test_done.py                 # TestPlainGitDone: the base branch and the merged check from Git alone
+│       └── test_push.py                 # TestPlainGitPush: the push, the no-remote answer and the refused push
+├── interview/skill/
+│   ├── conftest.py                      # Parametrises interview_case over the six tool and scope cases
+│   └── test_skill.py                    # TestInterviewSkill: the skill's paths, manifest, doctor and text
+├── language/pack/
+│   ├── conftest.py                      # Parametrises pack_class over the fake and the registered packs
+│   ├── contract.py                      # LanguagePackContract: the checks, one check_* per rule
+│   ├── test_contract.py                 # TestLanguagePackContract: runs every check on every pack
+│   ├── test_failures.py                 # TestLanguagePackContractFailures: the broken packs must fail
+│   ├── test_registration.py             # TestLanguagePackRegistration: the entry-point registration
+│   └── fake/                            # The reference pack and the builder of incomplete packs
+│       ├── incomplete_language_pack.py
+│       └── pack.py
+└── pm/
+    ├── conftest.py                      # Parametrises adapter_class over the fake and the adapters with no suite of their own
+    ├── contract.py                      # PmAdapterContract: the checks, one check_* per rule
+    ├── test_contract.py                 # TestPmAdapterContract: runs every check on every adapter
+    ├── test_failures.py                 # TestPmAdapterContractFailures: the broken stand-ins must fail
+    ├── test_registration.py             # TestPmAdapterRegistration: the entry-point registration
+    ├── fake/                            # The reference and forgetful adapters, and the builder of incomplete ones
+    │   ├── forgetful_pm_tool.py
+    │   ├── incomplete_pm_tool.py
+    │   └── tool.py
+    ├── github/                          # The adapters of GitHub's own tools
+    │   │                                # The GitHub Projects adapter, run against its recorded API
+    │   ├── conftest.py                  # Builds GitHubProjectAdapter on the recording, with the token and the config of one project
+    │   ├── test_board.py                # TestGitHubProjectBoard: the project, the items and the idempotent creation
+    │   ├── test_contract.py             # TestGitHubProjectContract: runs the project-management checks on the adapter
+    │   ├── test_link.py                 # TestGitHubProjectLink: the sub-issue, the task list and the blocked-by mentions
+    │   ├── test_move.py                 # TestGitHubProjectMove: the columns, the three requests and the assignee kept
+    │   ├── test_token.py                # TestGitHubProjectToken: the bearer token, the scopes and the secrecy of the token
+    │   ├── api/
+    │   │   └── test_client.py           # TestGitHubApiClient: the retries, the failures and the errors of the client
+    │   ├── query/
+    │   │   └── test_library.py          # TestQueryLibrary: one document per operation, read by name
+    │   ├── recording/
+    │   │   ├── answers.json             # The recorded answers of the stand-in, by operation
+    │   │   ├── api.py                   # RecordedGitHubApi: the stand-in GitHub API on 127.0.0.1
+    │   │   ├── board.py                 # RepositoryBoard: the in-memory state of one repository
+    │   │   └── handler.py               # ApiRequestHandler: answers each request of the stand-in
+    │   └── scope/
+    │       └── test_page.py             # TestGitHubProjectScopePage: the scope page matches the declared scopes
+    ├── jira/                            # The Jira adapter, run against its recorded Jira Cloud stand-in
+    │   ├── conftest.py                  # Builds JiraAdapter on the stand-in, with the credential and the configuration of one project
+    │   ├── test_board.py                # TestJiraBoard: items, links, versions, labels, accounts and the claim
+    │   ├── test_contract.py             # TestJiraContract: runs the project-management checks on JiraAdapter
+    │   ├── test_credential.py           # TestJiraCredential: the permissions and the credential, never leaked
+    │   ├── test_registration.py         # TestJiraRegistration: the entry-point registration
+    │   ├── test_workflow.py             # TestJiraWorkflow: the moves on the open and the linear workflows
+    │   ├── api/                         # The recorded Jira Cloud stand-in: the server and its handler
+    │   │   ├── handler.py
+    │   │   ├── server.py
+    │   │   └── test_server.py           # TestRecordedJiraApi: the stand-in answers as the recording says
+    │   └── recording/
+    │       └── project.json             # The recorded Jira Cloud project, its statuses, types and users
+    ├── linear/                          # The Linear adapter, run against its recorded API
+    │   ├── conftest.py                  # Builds LinearAdapter on the stand-in, with the client, the token and the fixtures
+    │   ├── test_assignee.py             # TestLinearAssignee: the accounts and the assignee across moves
+    │   ├── test_board.py                # TestLinearBoard: items, links, milestones, labels and the access check
+    │   ├── test_contract.py             # TestLinearContract: runs the project-management checks on LinearAdapter
+    │   ├── test_move.py                 # TestLinearMove: the columns and the refused moves
+    │   ├── test_token.py                # TestLinearToken: the token sources, retries, errors and masking
+    │   ├── fake/                        # Linear's stand-in server, its handler and its workspace
+    │   │   ├── handler.py               # LinearStandInHandler: answers one POST of the stand-in
+    │   │   ├── server.py                # LinearStandIn: a local HTTP stand-in that answers from the recording
+    │   │   └── workspace.py             # LinearWorkspace: the in-memory workspace and its GraphQL operations
+    │   └── recording/                   # Linear's recorded workspace
+    │       └── workspace.json           # The recorded Linear API the stand-in answers from
+    ├── notion/                          # The Notion adapter, run against a local stand-in server
+    │   ├── conftest.py                  # Starts NotionStandIn and builds NotionAdapter on it, with a token from the environment
+    │   ├── test_board.py                # TestNotionBoard: the board, its items and their links
+    │   ├── test_contract.py             # TestNotionContract: runs the project-management checks on NotionAdapter
+    │   ├── test_failures.py             # TestNotionFailures: the forbidden move and the missing relation properties
+    │   ├── test_registration.py         # TestNotionRegistration: the entry-point registration
+    │   ├── recording/                   # Notion's recorded JSON answers, one file per response
+    │   └── server/                      # NotionStandIn and its request handler
+    ├── recorded/                        # The adapters built on the recorded API of their tool
+    │   └── tools.py                     # RecordedTools: builds adapters on the recorded API of their tool
+    ├── shortcut/                        # The Shortcut adapter, run against a recorded REST API, on a local stand-in server
+    │   ├── conftest.py                  # Starts the stand-in and builds ShortcutAdapter on its client, with the token
+    │   ├── test_assignee.py             # TestShortcutAssignee: the members, the claims and the owners
+    │   ├── test_board.py                # TestShortcutBoard: the items, the epics, the links, the labels and the issues
+    │   ├── test_contract.py             # TestShortcutContract: runs the project-management checks on ShortcutAdapter
+    │   ├── test_move.py                 # TestShortcutMove: the columns, the moves, the forbidden moves and the closing
+    │   ├── test_token.py                # TestShortcutToken: the token, the refusals and the rate limits
+    │   ├── fake/                        # The stand-in server, its handler and its workspace
+    │   │   ├── handler.py               # ShortcutStandInHandler: routes each request to the workspace
+    │   │   ├── server.py                # ShortcutStandIn: the server, its scripted failures and its refusals
+    │   │   └── workspace.py             # ShortcutWorkspace: the stories, epics, objectives and labels in memory
+    │   └── recording/                   # Shortcut's recorded workspace
+    │       └── workspace.json           # The recorded workspace the stand-in answers from
+    └── trello/                          # The Trello adapter, run against a stand-in of its recorded API
+        ├── conftest.py                  # Starts TrelloStandIn and builds TrelloAdapter on TrelloApi, with the key and token of the store
+        ├── test_contract.py             # TestTrelloContract: runs every check on TrelloAdapter
+        ├── test_registration.py         # TestTrelloRegistration: the entry point, and a trello configuration
+        ├── test_secret.py               # TestTrelloSecrets: neither the key nor the token in a log, answer or error
+        ├── test_workflow.py             # TestTrelloWorkflow: a forbidden move, and a board with a missing list
+        ├── recording/                   # Trello's recorded answers
+        │   └── trello-api.json          # The recorded Trello answers that the stand-in follows
+        └── server/                      # Trello's stand-in server and its handler
+            ├── handler.py               # RecordedApiHandler: answers each request in the recorded shape
+            ├── server.py                # TrelloStandIn: the board, its lists, its cards and the forbidden moves
+            └── test_server.py           # TestTrelloStandIn: the stand-in answers in the recorded shape
 ```
 
 ## 🚀 Usage
@@ -751,7 +748,7 @@ comes from the environment or from the keyring stand-in, never from a file.
 The Jira run alone runs with `uv run pytest tests/contract/pm/jira -n 2`. It calls no live site: its stand-in answers
 from the recording, and the `no_proxy` fixture clears the proxy variables, so the calls reach that stand-in only.
 
-The GitHub Projects suite runs with `uv run pytest tests/contract/pm/github/project -n 2`. It calls no real service: the
+The GitHub Projects suite runs with `uv run pytest tests/contract/pm/github -n 2`. It calls no real service: the
 stand-in is `RecordedGitHubApi`, on `127.0.0.1`, and the token is a fixture that the tests check never reaches a log record,
 an answer or an error.
 
@@ -804,7 +801,7 @@ Linux.
 - [BR-F5-10, each agent kind runs on its tier](../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
 - [UC-F5-04, run a ticket in waves](../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
 - [Platforms](../../docs/specs/05-non-functional/platforms.md)
-- [The adapters of the AI coding tools](../../src/hscaffold/adapter/ai/README.md)
-- [The adapters of the Git hosts](../../src/hscaffold/adapter/git/README.md)
+- [The adapters of the AI coding tools](../../src/hscaffold/extension/adapter/ai/README.md)
+- [The adapters of the Git hosts](../../src/hscaffold/extension/adapter/git/README.md)
 
 <p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of SimpleERP's ticket harness · AGPL-3.0</sub></p>

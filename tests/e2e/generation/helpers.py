@@ -12,11 +12,11 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple, Union
 import pytest
 import yaml
 
-from hscaffold.model.language.pack.toolchain.command.command import ToolchainCommand
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.mode.mode import ModeProbe
+from hscaffold.model.extension.pack.toolchain.command.command import ToolchainCommand
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.setup.generation.generation import SetupGeneration
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.mode.mode import ModeProbe
 
 PROJECT_NAME = "demo-project"
 ENGINE_VERSION = "1.2.3"
@@ -71,6 +71,14 @@ def require(executable: str) -> None:
         pytest.skip(f"{executable} is not installed on this machine.")
 
 
+def project_environment() -> Dict[str, str]:
+    """Give the environment of a generated project: not the one the tests run in, which Poetry would install into."""
+    active = ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME")
+    environment = {name: value for name, value in os.environ.items() if name not in active}
+    environment["POETRY_VIRTUALENVS_IN_PROJECT"] = "true"
+    return environment
+
+
 def run_command(
     arguments: Sequence[str],
     cwd: Path,
@@ -81,7 +89,7 @@ def run_command(
     return subprocess.run(
         list(arguments),
         cwd=cwd,
-        env=dict(os.environ if env is None else env),
+        env=project_environment() if env is None else dict(env),
         capture_output=True,
         text=True,
         encoding="utf-8",

@@ -6,13 +6,13 @@ from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.module.ticket.exception import SETicketPlanMissing, SETicketPlanNotApproved, SETicketPlanStale
 from hscaffold.module.ticket.flow import TicketFlow
-from hscaffold.module.ticket.opening.progress.file import TicketProgressFile
-from hscaffold.module.ticket.plan.file import TicketPlanFile
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.theme.enums import LineKind
+from hscaffold.module.ticket.plan.document.document import TicketPlanFile
+from hscaffold.module.ticket.progress.progress import TicketProgressFile
 
 
 class PlanApprovalGate(TicketFlow):

@@ -38,7 +38,7 @@ Must.
 
 ## Tests
 
-`tests/registry/source/` fetches packs from a local Git repository that stands in for the source: a good pin, a bad signature, an unsigned pack, an engine out of range, a rollback, and a project with no `packs` key. Run on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.27).
+`tests/extension/registry/source/` fetches packs from a local Git repository that stands in for the source: a good pin, a bad signature, an unsigned pack, an engine out of range, a rollback, and a project with no `packs` key. Run on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.27).
 
 ## Open questions
 

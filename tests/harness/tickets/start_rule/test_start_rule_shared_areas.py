@@ -11,12 +11,20 @@ class TestStartRuleSharedAreas:
     @pytest.mark.parametrize(
         ("mine", "theirs", "expected"),
         [
-            ({"tests/adapter/ai/gemini"}, {"tests/adapter/ai/cursor"}, []),
-            ({"src/hscaffold/adapter/ai/gemini"}, {"src/hscaffold/adapter/ai/antigravity"}, []),
-            ({"tests/adapter/ai"}, {"tests/adapter/ai/gemini"}, ["tests/adapter/ai/gemini"]),
-            ({"tests/adapter/ai/gemini"}, {"tests/adapter/ai"}, ["tests/adapter/ai/gemini"]),
+            ({"tests/extension/adapter/ai/gemini"}, {"tests/extension/adapter/ai/cursor"}, []),
+            ({"src/hscaffold/extension/adapter/ai/gemini"}, {"src/hscaffold/extension/adapter/ai/antigravity"}, []),
+            (
+                {"tests/extension/adapter/ai"},
+                {"tests/extension/adapter/ai/gemini"},
+                ["tests/extension/adapter/ai/gemini"],
+            ),
+            (
+                {"tests/extension/adapter/ai/gemini"},
+                {"tests/extension/adapter/ai"},
+                ["tests/extension/adapter/ai/gemini"],
+            ),
             ({"backend/shared"}, {"backend/shared/erp-logging"}, ["backend/shared/erp-logging"]),
-            ({"tests/adapter/ai"}, {"tests/adapter/aim"}, []),
+            ({"tests/extension/adapter/ai"}, {"tests/extension/adapter/aim"}, []),
             ({"docs"}, {"docs"}, ["docs"]),
             ({"*"}, {"docs"}, ["*", "docs"]),
         ],

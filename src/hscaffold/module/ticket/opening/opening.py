@@ -10,14 +10,16 @@ from typing import ClassVar, Dict, Optional
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.exception.enums import ExitCode
-from hscaffold.managed.text.file import TextFile
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.run.agent.enums import AgentKind
-from hscaffold.model.ticket.draft.draft import TicketDraft
-from hscaffold.model.ticket.draft.exception import SEInvalidTicketDraftException
-from hscaffold.model.ticket.row.row import RoadmapTicketRow
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.file.text.text import TextFile
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
+from hscaffold.model.module.ticket.draft.draft import TicketDraft
+from hscaffold.model.module.ticket.draft.exception import SEInvalidTicketDraftException
+from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.exception import (
     SETicketAgentAnswerInvalid,
     SETicketCheckFailed,
@@ -25,13 +27,11 @@ from hscaffold.module.ticket.exception import (
     SETicketUnspecified,
 )
 from hscaffold.module.ticket.flow import TicketFlow
-from hscaffold.module.ticket.opening.agent.agent import TicketAgent
 from hscaffold.module.ticket.opening.check.check import TicketCheck
-from hscaffold.module.ticket.opening.item.index import SpecItemIndex
-from hscaffold.module.ticket.opening.progress.file import TicketProgressFile
+from hscaffold.module.ticket.opening.check.index import SpecItemIndex
 from hscaffold.module.ticket.opening.roadmap.roadmap import Roadmap
 from hscaffold.module.ticket.opening.template.template import TicketTemplate
-from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.module.ticket.progress.progress import TicketProgressFile
 
 
 class TicketOpening(TicketFlow):

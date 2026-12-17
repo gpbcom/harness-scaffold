@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # First-party imports
-from hscaffold.adapter.pm.trello.trello import TrelloAdapter
+from hscaffold.extension.adapter.pm.trello.trello import TrelloAdapter
 from tests.contract.pm.contract import PmAdapterContract
 
 

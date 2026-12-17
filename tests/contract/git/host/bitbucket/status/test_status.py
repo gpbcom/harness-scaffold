@@ -5,9 +5,9 @@ from datetime import datetime
 from typing import Callable, Dict, List
 
 # First-party imports
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.git.enums import CheckState
-from hscaffold.model.git.run.check.run import CheckRun
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.extension.adapter.git.enums import CheckState
+from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
 from tests.contract.git.host.bitbucket.fake.adapter.adapter import RecordedBitbucketHost
 from tests.contract.git.host.bitbucket.fake.server.server import RecordedBitbucketServer
 

@@ -9,12 +9,12 @@ import keyring.backends.null
 import pytest
 
 # First-party imports
-from hscaffold.adapter.git.github.github import GitHubAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.git.enums import GitCaller, PullRequestState
-from hscaffold.model.git.exception import SEGitHostError, SEGitHostUnauthorizedError
-from hscaffold.model.git.protection.protection import BranchProtection
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.git.github.github import GitHubAdapter
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.extension.adapter.git.enums import GitCaller, PullRequestState
+from hscaffold.model.extension.adapter.git.exception import SEGitHostError, SEGitHostUnauthorizedError
+from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from tests.contract.git.host.github.replay.server import GitHubReplay
 
 

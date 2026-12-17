@@ -5,7 +5,7 @@ from typing import Dict, List, Optional
 
 import pytest
 
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.spec.exception import SESpecFolderForeignFile
 from hscaffold.module.spec.folder.folder import SpecFolder
 

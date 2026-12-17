@@ -7,15 +7,15 @@ from typing import Callable
 import pytest
 
 # First-party imports
-from hscaffold.adapter.git.bitbucket.api.api import BitbucketApi
-from hscaffold.adapter.git.bitbucket.bitbucket import BitbucketAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.git.degradation.degradation import Degradation
-from hscaffold.model.git.enums import GitCaller
-from hscaffold.model.git.exception import SEGitHostReservedError
-from hscaffold.model.git.run.workflow.run import WorkflowRun
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.git.bitbucket.bitbucket import BitbucketAdapter
+from hscaffold.extension.adapter.git.bitbucket.client.client import BitbucketApi
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.git.enums import GitCaller
+from hscaffold.model.extension.adapter.git.exception import SEGitHostReservedError
+from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
 
 class TestBitbucketDegradation:

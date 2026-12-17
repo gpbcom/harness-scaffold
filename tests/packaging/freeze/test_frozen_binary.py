@@ -12,8 +12,8 @@ from typing import Dict, List
 
 import pytest
 
-from hscaffold.model.registry.enums import RegistryKind
-from hscaffold.registry.registry import Registry
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.extension.registry.enums import RegistryKind
 
 
 class TestFrozenBinary:

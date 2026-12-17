@@ -13,8 +13,8 @@ from bootstrap_harness.checks.kinds.python_packages import PythonPackages
 from bootstrap_harness.checks.ticket_checks import TicketChecks
 from tests.harness.checks.recording_commands import RecordingCommands
 
-SOURCE = "src/hscaffold/config/loader.py"
-TEST = "tests/config/test_loader.py"
+SOURCE = "src/hscaffold/core/config/loader.py"
+TEST = "tests/core/config/test_loader.py"
 
 
 def python_run(root: Path, changed: List[str]) -> Tuple[List[List[str]], List[str]]:

@@ -85,8 +85,8 @@ class TestCiWorkflow:
             ([".claude/rules/tickets.md"], "false", "true"),
             ([".claude/scripts/bootstrap_harness/tool.py"], "true", "true"),
             (["docs/manual/install.md"], "true", "false"),
-            (["src/hscaffold/terminal/theme.py", "docs/tickets/T2.02/PLAN.md"], "true", "false"),
-            (["tests/terminal/test_theme.py"], "true", "false"),
+            (["src/hscaffold/core/terminal/theme.py", "docs/tickets/T2.02/PLAN.md"], "true", "false"),
+            (["tests/core/terminal/test_theme.py"], "true", "false"),
             (["AGENT.md"], "true", "true"),
             (["pyproject.toml"], "true", "true"),
             ([".github/workflows/ci.yml"], "true", "true"),
@@ -100,7 +100,7 @@ class TestCiWorkflow:
         assert (outputs["code"], outputs["harness"]) == (code, harness)
 
     def test_a_feature_pull_request_runs_on_linux_only_and_uploads_nothing(self, tmp_path: Path) -> None:
-        outputs = self.scope(self.repository(tmp_path, ["src/hscaffold/terminal/theme.py"]))
+        outputs = self.scope(self.repository(tmp_path, ["src/hscaffold/core/terminal/theme.py"]))
         assert json.loads(outputs["checks"]) == self.LINUX
         assert json.loads(outputs["systems"]) == ["ubuntu-latest"]
         assert outputs["upload"] == "false"

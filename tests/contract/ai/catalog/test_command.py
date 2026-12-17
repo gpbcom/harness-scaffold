@@ -8,10 +8,10 @@ from typing import Callable, Dict, List, Optional
 import pytest
 
 # First-party imports
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.catalog.enums import ReasoningLevel
-from hscaffold.model.run.agent.enums import AgentTier, AgentTool
-from hscaffold.model.run.agent.request.request import AgentRequest
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
+from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.model.extension.catalog.enums import ReasoningLevel
 
 Builder = Callable[[AgentTier, Optional[ReasoningLevel], Optional[int], List[AgentTool]], AgentRequest]
 

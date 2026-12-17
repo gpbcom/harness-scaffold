@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import Optional
 
 # First-party imports
-from hscaffold.model.setup.step.step import SetupStep
-from hscaffold.runnable.async_runnable import AsyncRunnable
+from hscaffold.core.runnable.asynchronous import AsyncRunnable
+from hscaffold.model.module.setup.step.step import SetupStep
 
 
 class StepRun(AsyncRunnable):

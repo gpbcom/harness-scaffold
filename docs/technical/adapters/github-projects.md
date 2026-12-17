@@ -5,7 +5,7 @@ project-management interface of
 [I-T04-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 on the GitHub GraphQL API, as
 [REQ-T04-02](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-02-github-projects.md)
-states. Its code is in `src/hscaffold/adapter/pm/github/project/`. This page lists the least-privilege token it needs, per
+states. Its code is in `src/hscaffold/extension/adapter/pm/github/`. This page lists the least-privilege token it needs, per
 feature, as
 [REQ-T08-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
 asks.

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from hscaffold.exception import SEInvalidModelException
+from hscaffold.core.exception import SEInvalidModelException
 
 
 class SEInvalidTicketLimitException(SEInvalidModelException):

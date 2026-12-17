@@ -11,12 +11,12 @@ from _pytest.python import Metafunc
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.registry.enums import RegistryKind
-from hscaffold.pack.pack import LanguagePack
-from hscaffold.registry.registry import Registry
+from hscaffold.extension.pack.pack import LanguagePack
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.registry.enums import RegistryKind
 from tests.contract.language.pack.fake.pack import FakeLanguagePack
-from tests.registry.throw_away_package import ThrowAwayPackage
+from tests.extension.registry.throw_away_package import ThrowAwayPackage
 
 
 def pytest_generate_tests(metafunc: Metafunc) -> None:

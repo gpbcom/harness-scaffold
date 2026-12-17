@@ -4,11 +4,11 @@ from __future__ import annotations
 from typing import Callable
 
 # First-party imports
-from hscaffold.adapter.git.bitbucket.account.account import BitbucketAccounts
-from hscaffold.model.config.git.config import GitConfig
-from hscaffold.model.git.access.access import GitAccess
-from hscaffold.model.git.account.account import GitAccount
-from hscaffold.model.git.enums import GitAccountKind
+from hscaffold.extension.adapter.git.bitbucket.reader.reader import BitbucketAccounts
+from hscaffold.model.core.config.git.config import GitConfig
+from hscaffold.model.extension.adapter.git.access.access import GitAccess
+from hscaffold.model.extension.adapter.git.account.account import GitAccount
+from hscaffold.model.extension.adapter.git.enums import GitAccountKind
 from tests.contract.git.host.bitbucket.fake.adapter.adapter import RecordedBitbucketHost
 from tests.contract.git.host.bitbucket.fake.server.server import RecordedBitbucketServer
 

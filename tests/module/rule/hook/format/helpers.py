@@ -4,11 +4,11 @@ import sys
 from pathlib import Path
 from typing import ClassVar, List, Optional
 
-from hscaffold.model.language.pack.hook.formatter.formatter import HookFormatter
-from hscaffold.model.language.pack.hook.set.set import HookSet
-from hscaffold.model.rule.hook.enums import HookName
-from hscaffold.model.rule.hook.event.event import HookEvent
-from hscaffold.module.rule.hook.format.edited import FormatEditedHook
+from hscaffold.model.extension.pack.hook.formatter.formatter import HookFormatter
+from hscaffold.model.extension.pack.hook.set.set import HookSet
+from hscaffold.model.module.rule.hook.enums import HookName
+from hscaffold.model.module.rule.hook.event.event import HookEvent
+from hscaffold.module.rule.hook.format.format import FormatEditedHook
 
 REWRITE = "import sys, pathlib\npathlib.Path(sys.argv[1]).write_text('formatted\\n', encoding='utf-8')\n"
 FAIL = (

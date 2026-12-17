@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 
 # First-party imports
-from hscaffold.model.rule.entry.entry import RuleEntry
+from hscaffold.model.module.rule.entry.entry import RuleEntry
 from hscaffold.module.rule.exception import SERuleIndexMalformedError
-from hscaffold.module.rule.index.file import RuleIndexFile
+from hscaffold.module.rule.index.index import RuleIndexFile
 
 
 class TestRuleIndexFile:

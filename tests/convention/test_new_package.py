@@ -14,9 +14,9 @@ class TestNewPackage:
         "src/hscaffold/brand",
         "src/hscaffold/brand/nested/deeper",
         "src/hscaffold/module/brand",
-        "src/hscaffold/pack/brand",
-        "src/hscaffold/adapter/git/brand",
-        "src/hscaffold/adapter/kind/brand",
+        "src/hscaffold/extension/pack/brand",
+        "src/hscaffold/extension/adapter/git/brand",
+        "src/hscaffold/extension/adapter/kind/brand",
     )
 
     @pytest.mark.parametrize("rule", RULES, ids=lambda rule: rule.rule_id)

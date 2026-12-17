@@ -6,12 +6,12 @@ from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.module.rule.check.check import RuleCheck
 from hscaffold.module.rule.check.report_screen import RuleReportScreen
 from hscaffold.module.rule.enforcer.proof import RuleProof
 from hscaffold.module.rule.flow import RulesFlow
-from hscaffold.terminal.console.console import TerminalConsole
 
 
 class RuleCheckFlow(RulesFlow):

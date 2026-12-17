@@ -9,9 +9,9 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 import pytest
 import yaml
 
-from hscaffold.model.config.rule.config import RulesConfig
-from hscaffold.model.rule.enums import FindingKind
-from hscaffold.model.rule.report.report import RuleReport
+from hscaffold.model.core.config.rule.config import RulesConfig
+from hscaffold.model.module.rule.enums import FindingKind
+from hscaffold.model.module.rule.report.report import RuleReport
 from hscaffold.module.rule.check.check import RuleCheck
 from hscaffold.module.rule.exception import (
     SERuleIndexMalformedError,

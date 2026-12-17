@@ -123,22 +123,22 @@ flowchart TD
 ### Opening a ticket
 
 1. **The ID and the configuration.** [`TicketFlow`](flow.py) checks that the ID is `T<phase>.<nn>` and loads
-   [`harness.yaml`](../../config/harness_config_file.py). A module switched off is refused.
+   [`harness.yaml`](../../core/config/file.py). A module switched off is refused.
 2. **The roadmap row.** [`Roadmap`](opening/roadmap/roadmap.py) reads the phase pages, their tables and the ticket graph,
    and returns the row of the ticket with its prerequisites.
 3. **A page already sound.** If `TICKET.md` exists and passes [`TicketCheck`](opening/check/check.py), the command only
    prints its path.
-4. **The cited items.** [`SpecItemIndex`](opening/item/index.py) reads the specification tree once and maps each ID to
+4. **The cited items.** [`SpecItemIndex`](opening/check/index.py) reads the specification tree once and maps each ID to
    its page. The IDs of the row's `delivers` and `done_when` must each have a page.
-5. **The ticket-writer.** [`TicketAgent`](opening/agent/agent.py) fills the prompt
+5. **The ticket-writer.** [`TicketAgent`](agent/agent.py) fills the prompt
    ([`ticket-writer.md`](opening/template/ticket-writer.md)) and runs the agent. The answer becomes a `TicketDraft`, with
    its criteria written as bullets.
 6. **The page.** [`TicketTemplate`](opening/template/template.py) fills [`ticket.md`](opening/template/ticket.md) through
-   [`PlaceholderFile`](opening/placeholder/file.py), which replaces each `{{name}}` in one pass.
+   [`PlaceholderFile`](../../engine/managed/file/template/placeholder/placeholder.py), which replaces each `{{name}}` in one pass.
 7. **The check.** `TicketCheck` gives the problems of the text: a missing section, a link that leads nowhere. A failing
    page is written to `TICKET.md.rejected` and the command stops.
 8. **The write.** A sound page replaces `TICKET.md` through a temporary file, so the page is never half written. The
-   previous page, if any, is kept as `TICKET.md.rejected`. [`TicketProgressFile`](opening/progress/file.py) then creates
+   previous page, if any, is kept as `TICKET.md.rejected`. [`TicketProgressFile`](progress/progress.py) then creates
    `PROGRESS.md` and records the assumptions of the draft.
 
 ### Planning a ticket
@@ -146,7 +146,7 @@ flowchart TD
 1. **The page.** A ticket with no `TICKET.md` is opened first. The page is checked again, so a planner never sees a page
    that fails.
 2. **A plan already there.** An approved `PLAN.md` is refused. An awaiting one is only shown.
-3. **The facts.** [`PlannerFacts`](plan/fact/facts.py) writes the facts file the planner reads: the open tickets, the
+3. **The facts.** [`PlannerFacts`](plan/fact/fact.py) writes the facts file the planner reads: the open tickets, the
    files that several open tickets hold, the folders of the row's `where`, the interfaces that a plan pins, and the
    prerequisites.
 4. **The planner.** `TicketPlanning._plan` fills [`planner.md`](plan/template/planner.md) and asks the agent of the
@@ -156,12 +156,12 @@ flowchart TD
    task that shares a file with an earlier task of its wave depend on that task. It records one sentence per move.
    Only the agents of its `AGENT_ROLES` are allowed: `doc-writer`, `frontend-implementer`, `implementer` and
    `test-writer`.
-6. **The file.** [`TicketPlanFile`](plan/file.py) writes `PLAN.md`, with the status line `**Plan:** 🟡 Awaiting approval`,
+6. **The file.** [`TicketPlanFile`](plan/document/document.py) writes `PLAN.md`, with the status line `**Plan:** 🟡 Awaiting approval`,
    the view between its markers and the task graph as json. Nothing is written until the arrangement is accepted.
 7. **The progress.** The assumptions of the planner and each move go to `PROGRESS.md`, with one event that counts the
    tasks and the waves.
-8. **The view.** [`PlanPage`](plan/page/page.py) renders the waves, a Mermaid graph and one section per task, and
-   [`PlanScreen`](plan/screen/screen.py) prints the view through the console. [`TicketHolding`](plan/holding/holding.py)
+8. **The view.** [`PlanPage`](plan/document/page/page.py) renders the waves, a Mermaid graph and one section per task, and
+   [`PlanScreen`](plan/document/screen/screen.py) prints the view through the console. [`TicketHolding`](plan/fact/holding/holding.py)
    names the other open tickets that hold the same files.
 
 ### Approving a plan
@@ -195,28 +195,30 @@ that graphify inferred rather than read. The most connected nodes are the error 
 ticket/
 ├── __init__.py                     # The module's package marker
 ├── flow.py                         # TicketFlow: the root, harness.yaml, the paths and the ID check
+├── agent/agent.py                  # TicketAgent: asks one agent for a structured answer
 ├── exception/
 │   ├── __init__.py                 # Re-exports the exceptions
 │   └── ticket_errors.py            # SETicketError and its family, each with its exit code
 ├── opening/                        # Opening a ticket (UC-F5-01)
 │   ├── opening.py                  # TicketOpening: writes TICKET.md and PROGRESS.md
-│   ├── agent/agent.py              # TicketAgent: asks one agent for a structured answer
-│   ├── check/check.py              # TicketCheck: the problems of a TICKET.md
-│   ├── item/index.py               # SpecItemIndex: the specification IDs and their pages
-│   ├── placeholder/file.py         # PlaceholderFile: fills {{name}} in one pass
-│   ├── progress/file.py            # TicketProgressFile: the header, assumptions and events of PROGRESS.md
+│   ├── check/                      # The check of a TICKET.md
+│   │   ├── check.py                # TicketCheck: the problems of a TICKET.md
+│   │   └── index.py                # SpecItemIndex: the specification IDs and their pages
 │   ├── roadmap/roadmap.py          # Roadmap: the ticket rows of the phase pages and their prerequisites
 │   └── template/                   # template.py, ticket.md and ticket-writer.md
-└── plan/                           # Planning a ticket (UC-F5-02) and approving it (UC-F5-03)
-    ├── planning.py                 # TicketPlanning: asks the planner, arranges, writes PLAN.md, shows the view
-    ├── file.py                     # TicketPlanFile: the one class that reads and writes PLAN.md
-    ├── approval/gate.py            # PlanApprovalGate: the approval check that run meets first
-    ├── arrangement/arrangement.py  # PlanArrangement: waves and the shared-file dependencies
-    ├── fact/facts.py               # PlannerFacts: the facts file the planner reads
-    ├── holding/holding.py          # TicketHolding: the other open tickets that hold the same files
-    ├── page/page.py                # PlanPage: the readable view, with its Mermaid graph
-    ├── screen/screen.py            # PlanScreen: prints the view through the console
-    └── template/planner.md         # The prompt of the planner
+├── plan/                           # Planning a ticket (UC-F5-02) and approving it (UC-F5-03)
+│   ├── planning.py                 # TicketPlanning: asks the planner, arranges, writes PLAN.md, shows the view
+│   ├── approval/gate.py            # PlanApprovalGate: the approval check that run meets first
+│   ├── arrangement/arrangement.py  # PlanArrangement: waves and the shared-file dependencies
+│   ├── document/                   # PLAN.md: the file, its page and its screen
+│   │   ├── document.py             # TicketPlanFile: the one class that reads and writes PLAN.md
+│   │   ├── page/page.py            # PlanPage: the readable view, with its Mermaid graph
+│   │   └── screen/screen.py        # PlanScreen: prints the view through the console
+│   ├── fact/                       # What the planner is told
+│   │   ├── fact.py                 # PlannerFacts: the facts file the planner reads
+│   │   └── holding/holding.py      # TicketHolding: the other open tickets that hold the same files
+│   └── template/planner.md         # The prompt of the planner
+└── progress/progress.py            # TicketProgressFile: the header, assumptions and events of PROGRESS.md
 ```
 
 ## 🚀 Usage

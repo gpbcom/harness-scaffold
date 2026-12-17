@@ -8,7 +8,7 @@ from typing import Iterator
 import pytest
 
 # First-party imports
-from hscaffold.model.config.git.config import GitConfig
+from hscaffold.model.core.config.git.config import GitConfig
 from tests.contract.git.host.gitlab.recorded.server import RecordedGitLab
 
 

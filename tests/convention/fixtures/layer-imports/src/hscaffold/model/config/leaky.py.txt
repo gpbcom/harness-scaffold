@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from hscaffold.exception import SEInvalidModelException
-from hscaffold.registry.registry import Registry
+from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.extension.registry.registry import Registry
 
 
 class Leaky:

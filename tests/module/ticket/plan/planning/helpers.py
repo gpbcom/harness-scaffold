@@ -8,10 +8,10 @@ from typing import Dict, List, Optional, Tuple
 
 from pydantic import JsonValue
 
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.module.ticket.plan.planning import TicketPlanning
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.mode.mode import ModeProbe
-from tests.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
+from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
 
 TICKET = "T1.01"
 HARNESS_YAML = """\

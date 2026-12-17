@@ -5,10 +5,10 @@ from logging import Logger, getLogger
 from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.model.rule.entry.entry import RuleEntry
-from hscaffold.model.rule.enums import FindingKind
-from hscaffold.model.rule.report.report import RuleReport
-from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.module.rule.entry.entry import RuleEntry
+from hscaffold.model.module.rule.enums import FindingKind
+from hscaffold.model.module.rule.report.report import RuleReport
 
 
 class RuleReportScreen:

@@ -35,7 +35,7 @@ Should.
 
 ## Tests
 
-`tests/managed/merge/` merges a sample template with a team's override, with and without an overlap, in preview, `--yes` and interactive modes, on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.29).
+`tests/engine/managed/merge/` merges a sample template with a team's override, with and without an overlap, in preview, `--yes` and interactive modes, on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.29).
 
 ## Open questions
 

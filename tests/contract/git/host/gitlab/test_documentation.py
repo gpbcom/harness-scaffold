@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 # First-party imports
-from hscaffold.adapter.git.gitlab.gitlab import GitLabAdapter
+from hscaffold.extension.adapter.git.gitlab.gitlab import GitLabAdapter
 
 
 class TestGitLabDocumentation:

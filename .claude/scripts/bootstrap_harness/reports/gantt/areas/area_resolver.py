@@ -26,9 +26,10 @@ class AreaResolver:
         - An area is a folder of the layout (``backend/services/<service>`` or ``backend/<service>``,
           ``frontend/<app>``, ``backend/shared/<lib>``, ``infra/<x>``, ``.claude``...), or the bare name of a known
           service or front end. In Harness-Scaffold, an area is a folder of ``src/hscaffold/``: one adapter
-          (``adapter/<kind>/<name>``), one pack or module (``pack/<name>``, ``module/<name>``), or another folder
-          of the package, and ``packaging`` and ``assets`` beside them. Its ``tests/`` mirror ``src/hscaffold/``: one
-          adapter's tests (``tests/adapter/<kind>/<name>``) are an area of their own, so two adapters run at once.
+          (``extension/adapter/<kind>/<name>``), one pack (``extension/pack/<name>``), one folder of a layer
+          (``core/<name>``, ``engine/<name>``, ``extension/<name>``, ``module/<name>``), or another folder of the
+          package, and ``packaging`` and ``assets`` beside them. Its ``tests/`` mirror ``src/hscaffold/``: one adapter's
+          tests (``tests/extension/adapter/<kind>/<name>``) are an area of their own, so two adapters run at once.
           Both layouts of SimpleERP's services hold while they move (D576, ``BackendLayout``).
         - **A text that names no area locks every area**: ``*``.
     """
@@ -38,9 +39,10 @@ class AreaResolver:
         r"backend/models|backend/shared/[\w-]+|backend/shared|" + BackendLayout.SERVICE_AREA + "|"
         r"frontend/portals/[\w-]+|frontend/packages/[\w-]+|frontend/packages|frontend/(?!portals\b|packages\b)[\w-]+"
         r"|plugins/[\w-]+|plugins|sdk|infra/[\w-]+|packs/[\w-]+"
-        r"|tests/adapter/[\w-]+/[\w-]+|tests/(?:adapter|pack|module)/[\w-]+|tests/[\w-]+|\.claude|\.github|docs"
-        r"|src/hscaffold/adapter/[\w-]+/[\w-]+|src/hscaffold/(?:adapter|pack|module)/[\w-]+"
-        r"|src/hscaffold/[\w-]+|src/hscaffold|packaging|assets"
+        r"|(?:tests|src/hscaffold)/extension/adapter/[\w-]+/[\w-]+"
+        r"|(?:tests|src/hscaffold)/extension/(?:adapter|pack)/[\w-]+"
+        r"|(?:tests|src/hscaffold)/(?:core|extension|engine|module)/[\w-]+"
+        r"|tests/[\w-]+|src/hscaffold/[\w-]+|src/hscaffold|\.claude|\.github|docs|packaging|assets"
         r")(?![\w-])"
     )
     PATH: ClassVar[re.Pattern[str]] = re.compile(r"\.?[\w-][\w.-]*(?:/[\w.-]+)*")

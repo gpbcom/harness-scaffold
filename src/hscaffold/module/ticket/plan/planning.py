@@ -9,14 +9,17 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.plan.answer.answer import PlanAnswer
-from hscaffold.model.plan.answer.exception import SEInvalidPlanAnswerException
-from hscaffold.model.plan.task.task import PlanTask
-from hscaffold.model.run.agent.enums import AgentKind
-from hscaffold.model.ticket.row.row import RoadmapTicketRow
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.engine.orchestrator.run.graph.exception import SEGraphError
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
+from hscaffold.model.module.ticket.plan.answer.answer import PlanAnswer
+from hscaffold.model.module.ticket.plan.answer.exception import SEInvalidPlanAnswerException
+from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.exception import (
     SETicketAgentAnswerInvalid,
     SETicketCheckFailed,
@@ -24,18 +27,15 @@ from hscaffold.module.ticket.exception import (
     SETicketPlanInvalid,
 )
 from hscaffold.module.ticket.flow import TicketFlow
-from hscaffold.module.ticket.opening.agent.agent import TicketAgent
 from hscaffold.module.ticket.opening.check.check import TicketCheck
 from hscaffold.module.ticket.opening.opening import TicketOpening
-from hscaffold.module.ticket.opening.progress.file import TicketProgressFile
 from hscaffold.module.ticket.opening.roadmap.roadmap import Roadmap
 from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
-from hscaffold.module.ticket.plan.fact.facts import PlannerFacts
-from hscaffold.module.ticket.plan.file import TicketPlanFile
-from hscaffold.module.ticket.plan.holding.holding import TicketHolding
-from hscaffold.module.ticket.plan.screen.screen import PlanScreen
-from hscaffold.orchestrator.exception import SEGraphError
-from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.module.ticket.plan.document.document import TicketPlanFile
+from hscaffold.module.ticket.plan.document.screen.screen import PlanScreen
+from hscaffold.module.ticket.plan.fact.fact import PlannerFacts
+from hscaffold.module.ticket.plan.fact.holding.holding import TicketHolding
+from hscaffold.module.ticket.progress.progress import TicketProgressFile
 
 
 class TicketPlanning(TicketFlow):

@@ -7,8 +7,8 @@ from typing import Dict
 import pytest
 
 # First-party imports
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.catalog.enums import ReasoningKind, ReasoningLevel
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.extension.catalog.enums import ReasoningKind, ReasoningLevel
 
 
 class TestReasoning:

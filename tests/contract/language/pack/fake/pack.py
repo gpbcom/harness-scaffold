@@ -5,18 +5,18 @@ from pathlib import Path
 from typing import List, Optional, Sequence
 
 # First-party imports
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.language.pack.ci.step.step import CiStep
-from hscaffold.model.language.pack.code.item.item import CodeItem
-from hscaffold.model.language.pack.description.description import PackDescription
-from hscaffold.model.language.pack.enums import CodeItemKind
-from hscaffold.model.language.pack.exception import SELanguagePackToolchainUnknownError
-from hscaffold.model.language.pack.recognition.recognition import PackRecognition
-from hscaffold.model.language.pack.rule.rule import PackRule
-from hscaffold.model.language.pack.settings.setting import PackSetting
-from hscaffold.model.language.pack.skeleton.file.file import SkeletonFile
-from hscaffold.model.language.pack.toolchain.command.command import ToolchainCommand
-from hscaffold.pack.pack import LanguagePack
+from hscaffold.extension.pack.pack import LanguagePack
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.pack.ci.step.step import CiStep
+from hscaffold.model.extension.pack.code.item.item import CodeItem
+from hscaffold.model.extension.pack.description.description import PackDescription
+from hscaffold.model.extension.pack.enums import CodeItemKind
+from hscaffold.model.extension.pack.exception import SELanguagePackToolchainUnknownError
+from hscaffold.model.extension.pack.recognition.recognition import PackRecognition
+from hscaffold.model.extension.pack.rule.rule import PackRule
+from hscaffold.model.extension.pack.settings.setting import PackSetting
+from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
+from hscaffold.model.extension.pack.toolchain.command.command import ToolchainCommand
 
 
 class FakeLanguagePack(LanguagePack):

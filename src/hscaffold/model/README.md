@@ -1,6 +1,6 @@
 # 🧱 `model/`
 
-The engine's Pydantic models, by domain then entity (`model/config/`, `model/managed/`, `model/registry/`), with their enums and their model exceptions. They validate and raise, never log, and import only `hscaffold.model` and `hscaffold.exception`: the domains and modules above them read, write and act on them.
+The engine's Pydantic models, by domain then entity (`model/config/`, `model/managed/`, `model/registry/`), with their enums and their model exceptions. They validate and raise, never log, and import only `hscaffold.model` and `hscaffold.core.exception`: the domains and modules above them read, write and act on them.
 
 Specified in [D37](../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) and the [repository layout](../../../docs/specs/03-technical/repository-layout.md). Filled from T0.06, T0.07 and T1.01 of the [roadmap](../../../docs/specs/00-vision/roadmap/README.md) on.
 
@@ -32,7 +32,7 @@ flowchart LR
     Config[config] --> Models[hscaffold.model]
     Managed[managed] --> Models
     Registry[registry] --> Models
-    Models --> Exceptions[hscaffold.exception]
+    Models --> Exceptions[hscaffold.core.exception]
 ```
 
 The models do not depend on the code that uses them. Every model:
@@ -43,14 +43,14 @@ The models do not depend on the code that uses them. Every model:
 
 Within `managed/`:
 
-- [`Template`](managed/template/template.py) in `template/` describes one template: its id, its version and its path. Its exceptions are in `template/exception/`.
-- [`RenderedFile`](managed/rendered/file/file.py) in `rendered/file/` describes one rendered file: its template id, its template version and its text. Its exceptions are in `rendered/file/exception/`.
+- [`Template`](core/file/template/template.py) in `template/` describes one template: its id, its version and its path. Its exceptions are in `template/exception/`.
+- [`RenderedFile`](engine/managed/rendered/file/file.py) in `rendered/file/` describes one rendered file: its template id, its template version and its text. Its exceptions are in `rendered/file/exception/`.
 
 Within `registry/`:
 
-- [`RegistryKind`](registry/enums.py) in `enums.py` is the `StrEnum` of the four kinds. Its `group` property gives the entry-point group, `hscaffold.` followed by the value with its hyphens turned into underscores and an `s`, as in `hscaffold.language_packs`: the packaging standard allows only identifiers separated by dots in a group (D38).
-- [`RegistryEntry`](registry/entry/entry.py) describes one installed entry point: its kind, name, target, distribution and the interface version its class speaks, once described. Its exceptions are in `entry/exception/`.
-- [`RegistryContract`](registry/contract/contract.py) holds the interface versions and operations a kind requires. Its interface versions default to `"1"` (Proposed). Its exceptions are in `contract/exception/`.
+- [`RegistryKind`](extension/registry/enums.py) in `enums.py` is the `StrEnum` of the four kinds. Its `group` property gives the entry-point group, `hscaffold.` followed by the value with its hyphens turned into underscores and an `s`, as in `hscaffold.language_packs`: the packaging standard allows only identifiers separated by dots in a group (D38).
+- [`RegistryEntry`](extension/registry/entry/entry.py) describes one installed entry point: its kind, name, target, distribution and the interface version its class speaks, once described. Its exceptions are in `entry/exception/`.
+- [`RegistryContract`](extension/registry/contract/contract.py) holds the interface versions and operations a kind requires. Its interface versions default to `"1"` (Proposed). Its exceptions are in `contract/exception/`.
 
 ## 🕸️ Code graph
 
@@ -62,25 +62,26 @@ Each node is a class or a function, coloured by its community. A solid edge is a
 
 ```text
 model/
+├── .graphify/           # the code graph and its report
 ├── __init__.py
-├── config/                     # the configuration sections, one folder per section
-│   ├── ai/
-│   │   └── tool/               # AiToolConfig
-│   ├── git/                    # GitConfig and its enums
-│   ├── harness/
-│   │   └── config/             # the harness configuration, with its exceptions
-│   ├── module/                 # ModulesConfig
-│   ├── project/                # ProjectConfig
-│   └── pm/                     # ProjectManagementConfig and its enums
-├── managed/                    # the managed files' models
-│   ├── rendered/
-│   │   └── file/               # RenderedFile and its exceptions
-│   └── template/               # Template and its exceptions
-├── registry/                   # the registry's models
-│   ├── enums.py                # RegistryKind
-│   ├── contract/               # RegistryContract and its exceptions
-│   └── entry/                  # RegistryEntry and its exceptions
-└── .graphify/                  # the code graph and its report
+├── core/                # the models of the foundations
+│   ├── config/          # the configuration sections, one folder per section
+│   │   ├── ai/
+│   │   │   └── tool/    # AiToolConfig
+│   │   ├── git/         # GitConfig and its enums
+│   │   ├── harness/
+│   │   │   └── config/  # the harness configuration, with its exceptions
+│   │   ├── module/      # ModulesConfig
+│   │   ├── pm/          # ProjectManagementConfig and its enums
+│   │   └── project/     # ProjectConfig
+│   └── file/template/   # Template and its exceptions
+├── engine/managed/      # the managed files' models
+│   └── rendered/
+│       └── file/        # RenderedFile and its exceptions
+└── extension/registry/  # the registry's models
+    ├── enums.py         # RegistryKind
+    ├── contract/        # RegistryContract and its exceptions
+    └── entry/           # RegistryEntry and its exceptions
 ```
 
 The exceptions of each entity are grouped in its `exception/` folder, and re-exported by its `__init__.py`.

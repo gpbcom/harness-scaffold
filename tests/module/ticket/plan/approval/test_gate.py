@@ -6,19 +6,19 @@ from typing import Dict, List, Tuple
 
 import pytest
 
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.plan.task.task import PlanTask
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.mode.mode import ModeProbe
+from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.module.ticket.exception import (
     SETicketIdInvalid,
     SETicketPlanMissing,
     SETicketPlanNotApproved,
     SETicketPlanStale,
 )
-from hscaffold.module.ticket.opening.progress.file import TicketProgressFile
 from hscaffold.module.ticket.plan.approval.gate import PlanApprovalGate
-from hscaffold.module.ticket.plan.file import TicketPlanFile
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.mode.mode import ModeProbe
+from hscaffold.module.ticket.plan.document.document import TicketPlanFile
+from hscaffold.module.ticket.progress.progress import TicketProgressFile
 
 HARNESS_YAML = """\
 project:

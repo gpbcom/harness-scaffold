@@ -9,13 +9,13 @@ from typing import ClassVar, Dict, List, Optional
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
-from hscaffold.exception import SEInvalidModelException
-from hscaffold.model.interview.catalog.catalog import Catalog
-from hscaffold.model.interview.fragment.fragment import Fragment
-from hscaffold.model.interview.fragment.topic.topic import FragmentTopic
-from hscaffold.model.interview.topic.topic import Topic
+from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.module.setup.interview.catalog.catalog import Catalog
+from hscaffold.model.module.setup.interview.fragment.fragment import Fragment
+from hscaffold.model.module.setup.interview.fragment.topic.topic import FragmentTopic
+from hscaffold.model.module.setup.interview.topic.topic import Topic
 from hscaffold.module.setup.exception import SEInterviewFragmentRefused
-from hscaffold.module.setup.interview.file import InterviewFile
+from hscaffold.module.setup.interview.catalog.file import InterviewFile
 
 
 class FragmentFile(InterviewFile[Fragment]):

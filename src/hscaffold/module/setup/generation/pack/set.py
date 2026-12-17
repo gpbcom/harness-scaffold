@@ -5,11 +5,11 @@ from logging import Logger, getLogger
 from typing import List, Optional, Tuple
 
 # First-party imports
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.registry.enums import RegistryKind
+from hscaffold.extension.pack.pack import LanguagePack
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.module.setup.generation.pack.exception import SEPackSetPackInvalid, SEPackSetPackUnknown
-from hscaffold.pack.pack import LanguagePack
-from hscaffold.registry.registry import Registry
 
 
 class PackSet:

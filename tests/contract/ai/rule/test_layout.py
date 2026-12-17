@@ -7,18 +7,18 @@ from typing import Type
 import pytest
 
 # First-party imports
-from hscaffold.adapter.ai.claude.code import ClaudeCodeAdapter
-from hscaffold.adapter.ai.claude.rule.layout import ClaudeCodeRuleLayout
-from hscaffold.adapter.ai.codex.codex import CodexAdapter
-from hscaffold.adapter.ai.codex.rule.layout import CodexRuleLayout
-from hscaffold.adapter.ai.cursor.cursor import CursorAdapter
-from hscaffold.adapter.ai.cursor.rule.layout import CursorRuleLayout
-from hscaffold.adapter.ai.gemini.gemini import GeminiAdapter
-from hscaffold.adapter.ai.gemini.rule.layout import GeminiRuleLayout
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.module.rule.render.layout.layout import RuleLayout
+from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
+from hscaffold.extension.adapter.ai.claude.rule.layout import ClaudeCodeRuleLayout
+from hscaffold.extension.adapter.ai.codex.codex import CodexAdapter
+from hscaffold.extension.adapter.ai.codex.rule.layout import CodexRuleLayout
+from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
+from hscaffold.extension.adapter.ai.cursor.rule.layout import CursorRuleLayout
+from hscaffold.extension.adapter.ai.gemini.gemini import GeminiAdapter
+from hscaffold.extension.adapter.ai.gemini.rule.layout import GeminiRuleLayout
+from hscaffold.extension.adapter.ai.layout import RuleLayout
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
 
 
 class TestRuleLayouts:

@@ -5,7 +5,7 @@ from pathlib import Path
 from time import perf_counter
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
+from hscaffold.core.exception.enums import ExitCode
 from tests.module.spec.check.helpers import CheckProject
 
 

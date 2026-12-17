@@ -10,8 +10,8 @@ import yaml
 from pydantic import ValidationError
 
 # First-party imports
-from hscaffold.model.interview.finding.finding import ScanFinding
-from hscaffold.model.interview.marker.marker import ScanMarker
+from hscaffold.model.module.setup.interview.finding.finding import ScanFinding
+from hscaffold.model.module.setup.interview.marker.marker import ScanMarker
 from hscaffold.module.setup.interview.exception import SEInterviewMarkersUnreadable
 
 

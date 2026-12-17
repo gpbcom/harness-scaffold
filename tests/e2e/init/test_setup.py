@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import List
 
-from hscaffold.config.harness_config_file import HarnessConfigFile
+from hscaffold.core.config.file import HarnessConfigFile
 from tests.e2e.init.conftest import PROJECT_NAME, Answerer, Initialiser, Starter
 
 

@@ -4,14 +4,14 @@ from __future__ import annotations
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.trello.api.api import TrelloApi
-from hscaffold.adapter.pm.trello.trello import TrelloAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.pm.enums import BoardItemKind, TicketState
-from hscaffold.model.pm.exception import SEProjectToolColumnError, SEProjectToolTransitionError
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.trello.client.client import TrelloApi
+from hscaffold.extension.adapter.pm.trello.trello import TrelloAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolColumnError, SEProjectToolTransitionError
 from tests.contract.pm.contract import PmAdapterContract
 from tests.contract.pm.trello.server.server import TrelloStandIn
 

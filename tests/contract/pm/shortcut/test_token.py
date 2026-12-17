@@ -8,16 +8,16 @@ from typing import List
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.shortcut.rest.client import ShortcutRestClient
-from hscaffold.adapter.pm.shortcut.shortcut import ShortcutAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.harness.config.exception import SEHarnessConfigCredential
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.credential.enums import CredentialName
-from hscaffold.model.pm.access.check.check import AccessCheck
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, TicketState
-from hscaffold.model.pm.exception import (
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.shortcut.client.client import ShortcutRestClient
+from hscaffold.extension.adapter.pm.shortcut.shortcut import ShortcutAdapter
+from hscaffold.model.core.config.harness.config.exception import SEHarnessConfigCredential
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.core.credential.enums import CredentialName
+from hscaffold.model.extension.adapter.pm.access.check.check import AccessCheck
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolRateLimitedError,
     SEProjectToolRefusedError,
     SEProjectToolTransitionError,
@@ -25,7 +25,7 @@ from hscaffold.model.pm.exception import (
     SEProjectToolUnreachableError,
 )
 from tests.contract.pm.shortcut.fake.server import ShortcutStandIn
-from tests.credential.keyring.stand_in_keyring import StandInKeyring
+from tests.core.credential.keyring.stand_in_keyring import StandInKeyring
 
 
 def _adapter_with(

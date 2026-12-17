@@ -10,17 +10,17 @@ from keyring.backends.null import Keyring
 from pydantic import BaseModel
 
 # First-party imports
-from hscaffold.adapter.pm.jira.jira import JiraAdapter
-from hscaffold.adapter.pm.project_tool import ProjectToolAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.config.pm.enums import ProjectManagementTool
-from hscaffold.model.pm.board.item.item import BoardItem
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.pm.degradation.degradation import Degradation
-from hscaffold.model.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, TicketState
-from hscaffold.model.pm.exception import SEProjectToolError, SEProjectToolUnauthorizedError
-from hscaffold.model.pm.tool.account.account import ToolAccount
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.jira.jira import JiraAdapter
+from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.core.config.pm.enums import ProjectManagementTool
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, TicketState
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolError, SEProjectToolUnauthorizedError
+from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 from tests.contract.pm.jira.api.server import RecordedJiraApi
 
 

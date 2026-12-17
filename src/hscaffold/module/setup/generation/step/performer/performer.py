@@ -6,21 +6,21 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.exception import SEException
-from hscaffold.model.config.ai.tool.enums import AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.setup.step.enums import SetupStepKind
-from hscaffold.model.setup.step.step import SetupStep
-from hscaffold.module.lifecycle.toolset.toolset import Toolset
+from hscaffold.core.exception import SEException
+from hscaffold.core.terminal.progress.enums import StepState
+from hscaffold.core.terminal.progress.progress import ProgressTracker
+from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.setup.step.enums import SetupStepKind
+from hscaffold.model.module.setup.step.step import SetupStep
 from hscaffold.module.setup.check.verification.verification import SetupVerification
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.repository.factory.factory import RepositoryInitFactory
-from hscaffold.module.setup.generation.step.render.render import StepRender
-from hscaffold.module.setup.generation.step.writer.writer import StepWriter
-from hscaffold.terminal.progress.enums import StepState
-from hscaffold.terminal.progress.progress import ProgressTracker
+from hscaffold.module.setup.generation.step.file.file import StepRender
+from hscaffold.module.setup.generation.step.file.writer.writer import StepWriter
 
 
 class StepPerformer:

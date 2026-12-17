@@ -8,13 +8,13 @@ from typing import Iterator
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.shortcut.rest.client import ShortcutRestClient
-from hscaffold.adapter.pm.shortcut.shortcut import ShortcutAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.shortcut.client.client import ShortcutRestClient
+from hscaffold.extension.adapter.pm.shortcut.shortcut import ShortcutAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from tests.contract.pm.shortcut.fake.server import ShortcutStandIn
-from tests.credential.keyring.stand_in_keyring import StandInKeyring
+from tests.core.credential.keyring.stand_in_keyring import StandInKeyring
 
 
 @pytest.fixture

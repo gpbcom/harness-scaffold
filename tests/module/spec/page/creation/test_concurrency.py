@@ -10,10 +10,10 @@ from typing import List, Tuple
 import pytest
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.spec.page.request import SpecPageRequest
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.file.lock.id.lock import IdAllocationLock
+from hscaffold.model.module.spec.page.request import SpecPageRequest
 from hscaffold.module.spec.exception import SESpecIdLockTimeout
-from hscaffold.module.spec.id.lock import IdAllocationLock
 from tests.module.spec.page.creation.helpers import CreationProject
 
 

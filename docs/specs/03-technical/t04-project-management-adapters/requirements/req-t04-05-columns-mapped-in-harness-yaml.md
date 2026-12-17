@@ -36,7 +36,7 @@ Must.
 
 ## Tests
 
-`tests/config/` for the model and `tests/contract/` for each adapter, with a mapping that differs from the defaults ([P6](../../../00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md), where cards are moved). Run on the three systems.
+`tests/core/config/` for the model and `tests/contract/` for each adapter, with a mapping that differs from the defaults ([P6](../../../00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md), where cards are moved). Run on the three systems.
 
 ## Open questions
 

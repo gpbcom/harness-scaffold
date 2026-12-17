@@ -4,12 +4,12 @@ from __future__ import annotations
 from keyring.backends.null import Keyring
 
 # First-party imports
-from hscaffold.adapter.pm.jira.jira import JiraAdapter
-from hscaffold.adapter.pm.project_tool import ProjectToolAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.pm.enums import PmCapability
-from hscaffold.model.registry.enums import RegistryKind
-from hscaffold.registry.registry import Registry
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.jira.jira import JiraAdapter
+from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.extension.adapter.pm.enums import PmCapability
+from hscaffold.model.extension.registry.enums import RegistryKind
 
 
 class TestJiraRegistration:

@@ -9,10 +9,10 @@ from typing import Annotated, Callable, ClassVar, Optional
 import typer
 
 # First-party imports
-from hscaffold.command.lifecycle import LifecycleCommand
+from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.module.rule.check.flow import RuleCheckFlow
+from hscaffold.module.rule.enforcer.registry.registry import RuleEnforcement
 from hscaffold.module.rule.index.creation import RuleCreation
-from hscaffold.module.rule.registry.enforcement import RuleEnforcement
 
 
 class RuleCommand(LifecycleCommand):

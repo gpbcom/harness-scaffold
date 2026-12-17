@@ -5,10 +5,10 @@ from logging import Logger, getLogger
 from typing import ClassVar, List, Optional, Sequence, Tuple
 
 # First-party imports
-from hscaffold.model.spec.check.enums import SpecCheckName
-from hscaffold.model.spec.check.finding.finding import SpecFinding
-from hscaffold.terminal.console.console import TerminalConsole
-from hscaffold.terminal.theme.enums import LineKind, ThemeRole
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind, ThemeRole
+from hscaffold.model.module.spec.check.enums import SpecCheckName
+from hscaffold.model.module.spec.check.finding.finding import SpecFinding
 
 
 class SpecCheckReport:

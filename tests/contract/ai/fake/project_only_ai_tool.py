@@ -4,8 +4,8 @@ from __future__ import annotations
 from typing import ClassVar, List
 
 # First-party imports
-from hscaffold.model.ai.scope.spec.spec import ScopeSpec
-from hscaffold.model.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.extension.adapter.ai.scope.spec.spec import ScopeSpec
 from tests.contract.ai.fake.tool import FakeAiToolAdapter
 
 

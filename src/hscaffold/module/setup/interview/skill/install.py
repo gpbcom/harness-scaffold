@@ -5,14 +5,14 @@ from logging import Logger, getLogger
 from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.managed.generation.generation import Generation
-from hscaffold.model.config.ai.tool.enums import AiToolId, AiToolScope
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.managed.enums import ManagedFileKind
-from hscaffold.model.managed.file.file import ManagedFile
-from hscaffold.module.lifecycle.toolset.toolset import Toolset
-from hscaffold.module.lifecycle.upgrade.scope_render import ScopeRender
+from hscaffold.engine.managed.generation.generation import Generation
+from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.model.core.config.ai.tool.enums import AiToolId, AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import ManagedFileKind
+from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
 
 
 class InterviewSkillInstall:

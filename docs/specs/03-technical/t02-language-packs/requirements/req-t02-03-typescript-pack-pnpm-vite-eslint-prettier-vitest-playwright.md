@@ -37,7 +37,7 @@ Must.
 
 ## Tests
 
-`tests/pack/typescript/` generates the project in a temporary folder and runs its commands in CI on the three systems ([P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md), ticket T2.03). Browsers for Playwright are installed by the CI job.
+`tests/extension/pack/typescript/` generates the project in a temporary folder and runs its commands in CI on the three systems ([P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md), ticket T2.03). Browsers for Playwright are installed by the CI job.
 
 ## Open questions
 

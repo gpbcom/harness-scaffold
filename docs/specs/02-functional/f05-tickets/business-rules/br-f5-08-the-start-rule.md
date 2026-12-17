@@ -17,7 +17,7 @@ Tickets share the main checkout, each with its own files. Two tickets on one fil
 | Case | Result |
 |---|---|
 | A prerequisite merged on the development branch or finished with its pull request open | Done |
-| A ticket whose plan shares `src/hscaffold/adapter/pm/project_tool.py` with an open ticket | Held by the file lock |
+| A ticket whose plan shares `src/hscaffold/extension/adapter/pm/tool.py` with an open ticket | Held by the file lock |
 | A ticket whose plan shares only `pyproject.toml` and a README with an open ticket | Starts in its own worktree, on its own branch |
 | A ticket whose plan shares `pyproject.toml` and a source file with an open ticket | Held by the source file |
 | A ticket that shares a mergeable file, with a prerequisite finished but not merged yet | Held until the prerequisite is merged, since its own worktree starts from the development branch (Proposed) |

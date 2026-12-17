@@ -15,6 +15,7 @@ class PythonPackages:
     Attributes:
         ENGINE_SOURCE (str): The source folder of the engine package, the root package of the repository.
         ENGINE_TESTS (str): The tests of the engine, which mirror its source folder by folder.
+        LAYERS (Tuple[str, ...]): The layers of the engine that hold one folder per feature (D54).
         HARNESS_TESTS (Tuple[str, ...]): The tests of the harness and of CI's scripts, which CI's harness job runs.
         CONVENTIONS (str): The tests of the rules of ``AGENT.md``, which judge the harness's code too.
         ASSERTIONS_IN_FULL (Tuple[str, ...]): The pytest options that print every failed assertion in full.
@@ -23,13 +24,15 @@ class PythonPackages:
 
     Notes:
         - The repository is one Python package, ``src/<package>/`` with its ``tests/`` beside it, so a change to
-          ``src/<package>/<folder>/`` has the tests of ``tests/<folder>/`` as its own.
+          ``src/<package>/<folder>/`` has the tests of ``tests/<folder>/`` as its own, and a change to
+          ``src/<package>/<layer>/<folder>/`` those of ``tests/<layer>/<folder>/``.
         - The harness and CI scripts (``.claude/``, ``.github/scripts/``) have their tests in ``tests/harness`` and
           ``tests/ci``, which CI runs in its own job, apart from the engine's.
     """
 
     ENGINE_SOURCE: ClassVar[str] = "src"
     ENGINE_TESTS: ClassVar[str] = "tests"
+    LAYERS: ClassVar[Tuple[str, ...]] = ("core", "engine", "extension", "module")
     HARNESS_TESTS: ClassVar[Tuple[str, ...]] = ("tests/harness", "tests/ci")
     CONVENTIONS: ClassVar[str] = "tests/convention"
     ASSERTIONS_IN_FULL: ClassVar[Tuple[str, ...]] = ("-o", "verbosity_assertions=2")
@@ -69,12 +72,14 @@ class PythonPackages:
             root (Path): The tree the checks run in.
 
         Returns:
-            Optional[str]: ``tests/<folder>`` for ``src/<package>/<folder>/...`` when that folder exists, else None.
+            Optional[str]: ``tests/<folder>`` for ``src/<package>/<folder>/...``, and ``tests/<layer>/<folder>`` for
+            a folder of a layer, when that test folder exists, else None.
         """
         parts = name.split("/")
         found = None
-        if len(parts) > 3 and parts[0] == self.ENGINE_SOURCE:
-            folder = f"{self.ENGINE_TESTS}/{parts[2]}"
+        depth = 2 if parts[2:3] and parts[2] in self.LAYERS else 1
+        if len(parts) > 2 + depth and parts[0] == self.ENGINE_SOURCE:
+            folder = "/".join([self.ENGINE_TESTS, *parts[2 : 2 + depth]])
             found = folder if (root / folder).is_dir() else None
         self.logger.debug("%s has the test folder %s.", name, found)
         return found

@@ -7,9 +7,9 @@ from logging import Logger, getLogger
 from typing import Dict, List, Optional
 
 # First-party imports
-from hscaffold.registry.registry import Registry
-from hscaffold.terminal.log_setup import LogSetup
-from hscaffold.terminal.secret_mask import SecretMask
+from hscaffold.core.terminal.log.mask import SecretMask
+from hscaffold.core.terminal.log.setup import LogSetup
+from hscaffold.extension.registry.registry import Registry
 
 
 class RegistryListingEntry:

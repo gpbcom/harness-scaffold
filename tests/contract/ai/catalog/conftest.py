@@ -9,14 +9,14 @@ from typing import Callable, Dict, List, Optional, Type
 import pytest
 
 # First-party imports
-from hscaffold.adapter.ai.claude.code import ClaudeCodeAdapter
-from hscaffold.adapter.ai.codex.codex import CodexAdapter
-from hscaffold.adapter.ai.cursor.cursor import CursorAdapter
-from hscaffold.adapter.ai.gemini.gemini import GeminiAdapter
-from hscaffold.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.catalog.enums import ReasoningLevel
-from hscaffold.model.run.agent.enums import AgentTier, AgentTool
-from hscaffold.model.run.agent.request.request import AgentRequest
+from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
+from hscaffold.extension.adapter.ai.codex.codex import CodexAdapter
+from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
+from hscaffold.extension.adapter.ai.gemini.gemini import GeminiAdapter
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
+from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.model.extension.catalog.enums import ReasoningLevel
 from tests.contract.ai.headless.stand_in_tool import StandInTool
 
 

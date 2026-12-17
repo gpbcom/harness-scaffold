@@ -7,11 +7,11 @@ from typing import Callable, Dict
 import pytest
 
 # First-party imports
-from hscaffold.adapter.pm.jira.jira import JiraAdapter
-from hscaffold.credential.store import CredentialStore
-from hscaffold.model.config.pm.config import ProjectManagementConfig
-from hscaffold.model.config.pm.enums import ProjectManagementTool
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.jira.jira import JiraAdapter
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.core.config.pm.enums import ProjectManagementTool
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from tests.contract.pm.contract import PmAdapterContract
 from tests.contract.pm.jira.api.server import RecordedJiraApi
 

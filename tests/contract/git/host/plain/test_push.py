@@ -8,10 +8,10 @@ from typing import Callable
 import pytest
 
 # First-party imports
-from hscaffold.adapter.git.plain.plain import PlainGitAdapter
-from hscaffold.model.git.branch.branch import GitBranch
-from hscaffold.model.git.degradation.degradation import Degradation
-from hscaffold.model.git.exception import SEGitHostRefusedError
+from hscaffold.extension.adapter.git.plain.plain import PlainGitAdapter
+from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
+from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.git.exception import SEGitHostRefusedError
 
 
 @pytest.mark.usefixtures("offline")

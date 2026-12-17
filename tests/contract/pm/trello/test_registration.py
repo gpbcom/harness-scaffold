@@ -7,13 +7,13 @@ from typing import Dict
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.adapter.pm.project_tool import ProjectToolAdapter
-from hscaffold.adapter.pm.tool_lookup import PmToolLookup
-from hscaffold.adapter.pm.trello.trello import TrelloAdapter
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.registry.enums import RegistryKind
-from hscaffold.registry.registry import Registry
+from hscaffold.extension.adapter.lookup.tool_lookup import PmToolLookup
+from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
+from hscaffold.extension.adapter.pm.trello.trello import TrelloAdapter
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.registry.enums import RegistryKind
 from tests.contract.pm.contract import PmAdapterContract
 
 

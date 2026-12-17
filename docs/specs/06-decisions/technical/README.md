@@ -20,6 +20,7 @@ One file per decision.
 | 📜 | D41 | [One credit check shared by every session](d41-one-credit-check-shared-by-every-session.md) | ✅ |
 | 📜 | D42 | [CI minutes spent where they find faults](d42-ci-minutes-spent-where-they-find-faults.md) | ✅ |
 | 📜 | D43 | [Workflows as provider-neutral data](d43-workflows-as-provider-neutral-data.md) | ✅ |
+| 📜 | D54 | [The engine's code in layers, and one class per entity or action](d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md) | ✅ |
 
 ---
 

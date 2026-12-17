@@ -10,14 +10,17 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 from pydantic import ValidationError
 
 # First-party imports
-from hscaffold.exception.enums import ExitCode
-from hscaffold.model.config.harness.config.config import HarnessConfig
-from hscaffold.model.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.spec.id.id import SpecId
-from hscaffold.model.spec.kind.enums import SpecOwnerKind
-from hscaffold.model.spec.kind.kind import SpecKind
-from hscaffold.model.spec.page.exception import SEInvalidSpecPageRequestException
-from hscaffold.model.spec.page.request import SpecPageRequest
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.file.lock.id.lock import IdAllocationLock
+from hscaffold.core.file.text.transaction import SpecWriteTransaction
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.spec.id.id import SpecId
+from hscaffold.model.module.spec.kind.enums import SpecOwnerKind
+from hscaffold.model.module.spec.kind.kind import SpecKind
+from hscaffold.model.module.spec.page.exception import SEInvalidSpecPageRequestException
+from hscaffold.model.module.spec.page.request import SpecPageRequest
 from hscaffold.module.spec.exception import (
     SESpecContentsUnparsable,
     SESpecOwnerFolderMissing,
@@ -26,17 +29,14 @@ from hscaffold.module.spec.exception import (
     SESpecPageUnwritable,
 )
 from hscaffold.module.spec.flow import SpecFlow
-from hscaffold.module.spec.id.allocator import SpecIdAllocator
-from hscaffold.module.spec.id.lock import IdAllocationLock
-from hscaffold.module.spec.id.record import RetiredIdRecord
 from hscaffold.module.spec.page.batch import PageBatchFile
-from hscaffold.module.spec.page.kind.catalog import SpecKindCatalog
+from hscaffold.module.spec.page.id.id import SpecIdAllocator
+from hscaffold.module.spec.page.id.record import RetiredIdRecord
+from hscaffold.module.spec.page.kind.kind import SpecKindCatalog
 from hscaffold.module.spec.page.name import PageFileName
 from hscaffold.module.spec.page.navigation.contents import SpecFolderContents
-from hscaffold.module.spec.page.navigation.link import SpecPageNavigation
-from hscaffold.module.spec.page.template import PageTemplateSource
-from hscaffold.module.spec.page.transaction import SpecWriteTransaction
-from hscaffold.terminal.console.console import TerminalConsole
+from hscaffold.module.spec.page.navigation.navigation import SpecPageNavigation
+from hscaffold.module.spec.page.template.template import PageTemplateSource
 
 
 class SpecPageCreation(SpecFlow):

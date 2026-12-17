@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 # First-party imports
-from hscaffold.adapter.pm.linear.linear import LinearAdapter
-from hscaffold.adapter.pm.project_tool import ProjectToolAdapter
+from hscaffold.extension.adapter.pm.linear.linear import LinearAdapter
+from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
 from tests.contract.pm.contract import PmAdapterContract
 
 

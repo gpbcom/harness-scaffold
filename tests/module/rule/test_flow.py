@@ -10,7 +10,7 @@ import yaml
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.model.config.rule.config import RulesConfig
+from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.module.rule.exception import SERuleConfigRefusedError, SERuleModuleOffError
 from hscaffold.module.rule.flow import RulesFlow
 

@@ -9,7 +9,7 @@ from typing import Annotated, Callable, ClassVar, Optional
 import typer
 
 # First-party imports
-from hscaffold.command.lifecycle import LifecycleCommand
+from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.module.ticket.opening.opening import TicketOpening
 from hscaffold.module.ticket.plan.approval.gate import PlanApprovalGate
 from hscaffold.module.ticket.plan.planning import TicketPlanning

@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 # First-party imports
-from hscaffold.model.fixed.command.result.result import FixedCommandResult
+from hscaffold.core.runnable.asynchronous import AsyncRunnable
+from hscaffold.model.engine.orchestrator.run.command.result.result import FixedCommandResult
 from hscaffold.module.rule.exception import SERuleEnforcerRunError
-from hscaffold.runnable.async_runnable import AsyncRunnable
 
 
 class EnforcerCommandRun(AsyncRunnable):

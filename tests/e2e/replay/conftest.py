@@ -13,7 +13,7 @@ import pytest
 import yaml
 from pydantic import JsonValue
 
-from hscaffold.config.harness_config_file import HarnessConfigFile
+from hscaffold.core.config.file import HarnessConfigFile
 
 Runner = Callable[..., Tuple[int, str, str]]
 DataFactory = Callable[[], Dict[str, JsonValue]]

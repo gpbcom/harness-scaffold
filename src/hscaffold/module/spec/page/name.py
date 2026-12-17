@@ -7,7 +7,7 @@ from logging import Logger, getLogger
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.model.spec.id.id import SpecId
+from hscaffold.model.module.spec.id.id import SpecId
 from hscaffold.module.spec.exception import SESpecPageRequestInvalid
 
 

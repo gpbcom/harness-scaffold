@@ -1,0 +1,176 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+# Third-party imports
+import yaml
+
+# First-party imports
+from hscaffold.engine.managed.file.template.template import TemplateRenderer
+from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import ManagedFileKind
+from hscaffold.model.core.file.template.template import Template
+from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.engine.managed.override.report import OverrideReport
+from hscaffold.module.rule.render.render import RuleRender
+
+
+class ScopeRender:
+    """Render the managed files of one scope with ``harness.yaml``, overrides merged.
+
+    Attributes:
+        scope_root (Path): The root folder of the scope.
+        scope (AiToolScope): The scope.
+        toolset (Toolset): The adapters of the configuration.
+        rules (RuleRender): The renderer of the rules into each tool's instruction file.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - Nothing is written.
+        - The rules are placed in the instruction files before the overrides merge, as ``init`` does.
+        - A template whose file is absent is not given to the renderer, which then refuses its id.
+        - A template is found where the adapter keeps it: its own ``templates()`` when it has one, the
+          ``templates.yaml`` of its folder, or a file of its folder named by the template id.
+        - **No content of a file is logged.**
+    """
+
+    def __init__(
+        self,
+        scope_root: Path,
+        scope: AiToolScope,
+        toolset: Optional[Toolset] = None,
+        rules: Optional[RuleRender] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the renderer.
+
+        Args:
+            scope_root (Path): The root folder of the scope.
+            scope (AiToolScope): The scope.
+            toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
+            rules (Optional[RuleRender]): The rule renderer, a new one when ``None``.
+            logger (Optional[Logger]): Logger to use, a module logger when ``None``.
+        """
+        self.scope_root = scope_root
+        self.scope = scope
+        self.toolset = toolset if toolset else Toolset()
+        self.rules = rules if rules else RuleRender()
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _known(self, adapter: AiToolAdapter, folder: Path, spec_template: str, version: str) -> List[Template]:
+        """List the templates of one adapter that can render a file.
+
+        Args:
+            adapter (AiToolAdapter): The adapter.
+            folder (Path): Its templates folder.
+            spec_template (str): The template id of the file to render.
+            version (str): The template version the file names.
+
+        Returns:
+            List[Template]: The templates whose file exists, the adapter's own first.
+        """
+        found: List[Template] = []
+        own = getattr(adapter, "templates", None)
+        if callable(own):
+            found.extend(own())
+        catalogue = folder / "templates.yaml"
+        if catalogue.is_file():
+            data = yaml.safe_load(catalogue.read_text(encoding="utf-8"))
+            entries = data["templates"] if isinstance(data, dict) else (data or [])
+            found.extend(
+                Template(id=str(entry["id"]), version=str(entry["version"]), path=folder / str(entry["file"]))
+                for entry in entries
+            )
+        found.append(Template(id=spec_template, version=version, path=folder / spec_template))
+        existing = [template for template in found if template.path.is_file()]
+        self.logger.debug("Found %d templates for %s.", len(existing), spec_template)
+        return existing
+
+    def _raw(
+        self, config: HarnessConfig, chosen: Optional[AiToolScope]
+    ) -> Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]:
+        """Render every managed file of the scope, before any override is merged.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            chosen (Optional[AiToolScope]): The scope the person chose, if any.
+
+        Returns:
+            Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]: The text of each path, and the tool,
+                template id and kind it comes from.
+        """
+        texts: Dict[str, str] = {}
+        origins: Dict[str, Tuple[str, str, ManagedFileKind]] = {}
+        adapters = self.toolset.adapters(config, self.scope, chosen)
+        for adapter in adapters:
+            folder = self.toolset.templates_folder(adapter)
+            for spec in adapter.files(config, self.scope):
+                known = self._known(adapter, folder, spec.template, spec.template_version)
+                texts[spec.path] = TemplateRenderer(known).render(spec.template, config).text
+                origins[spec.path] = (adapter.ID, spec.template, ManagedFileKind(spec.kind.value))
+                self.logger.debug("Rendered %s for %s.", spec.path, adapter.ID)
+        offered = [
+            layout for tool in self.toolset.adapters(config, self.scope, self.scope) if (layout := tool.rule_layout())
+        ]
+        for adapter in adapters:
+            for rendering in self.rules.renderings(config, adapter.ID, self.scope, self.scope_root, texts, offered):
+                texts[rendering.path] = rendering.text
+                origins.setdefault(rendering.path, (adapter.ID, RuleRender.TEMPLATE_ID, ManagedFileKind.RULE))
+                self.logger.debug("Placed the rules in %s for %s.", rendering.path, adapter.ID)
+        return texts, origins
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def render_raw(self, config: HarnessConfig, chosen: Optional[AiToolScope] = None) -> Dict[str, str]:
+        """Render every managed file of the scope, before any override is merged.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            chosen (Optional[AiToolScope]): The scope the person chose, if any.
+
+        Returns:
+            Dict[str, str]: The rendered text of each managed file, by path.
+
+        Notes:
+            - Nothing is written.
+        """
+        texts, _ = self._raw(config, chosen)
+        self.logger.debug("Rendered %d raw files for scope %s.", len(texts), self.scope.value)
+        return texts
+
+    def render(
+        self, config: HarnessConfig, chosen: Optional[AiToolScope] = None
+    ) -> Tuple[List[Tuple[ManagedFile, bytes]], OverrideReport]:
+        """Render every managed file of the scope and merge the overrides.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            chosen (Optional[AiToolScope]): The scope the person chose, if any.
+
+        Returns:
+            Tuple[List[Tuple[ManagedFile, bytes]], OverrideReport]: Each managed file with its final content, sorted
+                by path, and the report of the merge.
+        """
+        texts, origins = self._raw(config, chosen)
+        report = OverrideFolder(self.scope_root).merge_all(texts)
+        files: List[Tuple[ManagedFile, bytes]] = []
+        for path in sorted(origins):
+            tool, template_id, kind = origins[path]
+            override = f"{OverrideFolder.DEFAULT_FOLDER}/{path}" if path in report.applied else None
+            managed = ManagedFile(path=path, tool=tool, kind=kind, template=template_id, override=override)
+            files.append((managed, report.merged[path].encode("utf-8")))
+        self.logger.info("Rendered %d files for scope %s.", len(files), self.scope.value)
+        return files, report

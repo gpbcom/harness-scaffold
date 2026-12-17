@@ -25,7 +25,7 @@ The owner, on 2026-12-04, reviewing the first runs of T0.06 and T0.07: the model
 ## Consequences
 
 - Q8 is answered: Pydantic is a run-time dependency of the engine, and the rules of "Pydantic models" in `AGENT.md` apply as written. A validator is written without `@classmethod`, as in SimpleERP.
-- Two convention tests: `no-classmethod` and `layer-imports`. The entity-folder rule counts `model/<domain>/` as the feature folder, and the logging rules leave `model/` out.
+- Two convention tests: `no-classmethod` and `layer-imports`, which holds the layers of [D54](d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md). The entity-folder rule counts `model/<domain>/` as the feature folder, and the logging rules leave `model/` out.
 - `HscaffoldCommand.main`, which the console script calls, becomes a static method, because nothing sits at module level.
 - T0.06 and T0.07 are planned again: their models go in `model/config/` and `model/registry/`, and `config/` and `registry/` keep reading, writing and discovery.
 - [D54](d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md) names the layers between `command` and `model`, and gives `model/` the same folders as the code: `model/core/config/`, `model/extension/registry/`.

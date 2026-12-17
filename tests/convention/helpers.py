@@ -27,8 +27,4 @@ FORCED_ANNOTATIONS: FrozenSet[str] = frozenset(
 # The folders whose name only happens to start like a sibling's, each with the reason, as paths below
 # ``src/hscaffold/`` or ``tests/`` in posix form. The sibling-folder rule leaves them alone: every other pair of sibling
 # folders whose names share their first word holds one entity or one operation, and goes in one parent folder.
-UNRELATED_SIBLINGS: Dict[str, str] = {
-    "model/config/project_management": "The settings of the project-management tool, not a part of the project's.",
-    "module/setup/step_runners": "The runner that performs a step, apart from the step's own folder.",
-    "model/interview": "The question catalogue of the interview, apart from the answers and records of interviews.",
-}
+UNRELATED_SIBLINGS: Dict[str, str] = {}

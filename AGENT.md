@@ -104,7 +104,7 @@ copied as `.py`) fails it exactly once and names the file. `fixtures/clean/` and
 | `sys-argv` | nothing reads `sys.argv`, Typer's entry does | `scanner/command/argv.py` | `fixtures/sys-argv/` |
 | `command-logic` | a command class holds no logic and calls a module | `scanner/command/logic.py` | `fixtures/command-logic/` |
 | `pack-adapter-imports` | a pack or an adapter never imports another pack or adapter | `scanner/layout/pack_adapter_import.py` | `fixtures/pack-adapter-imports/` |
-| `layer-imports` | Layers (D37): `models/` imports only `models`, `exceptions`, never `logging`; only `commands/` imports `commands` | `scanner/layout/layer_import.py` | `fixtures/layer-imports/` |
+| `layer-imports` | Layers (D54): a layer never imports one above it, no file beside the layers; `model/` never imports `logging` | `scanner/layout/layer_import.py` | `fixtures/layer-imports/` |
 | `file-encoding` | Data and enums: open files with `encoding="utf-8"` | `scanner/style/encoding.py` | `fixtures/file-encoding/` |
 | `except-name` | Naming: `error` for a caught exception | `scanner/style/except_name.py` | `fixtures/except-name/` |
 | `em-dash` | Formatting and prose: no em dash | `scanner/style/em_dash.py` | `fixtures/em-dash/` |

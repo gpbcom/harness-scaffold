@@ -37,7 +37,8 @@ The owner, on 2026-12-17, approving the layout, its merges and its order of work
 ## Consequences
 
 - The work is done in five steps, one pull request each: the move alone, the merges in `core/` and `engine/`, the ones in `extension/` with one HTTP client under the adapters, the ones in `module/` and `command/`, then the convention test of the layers.
-- **Until the last step, eight exceptions are still raised from a layer below their own.** Each moves down with the merge of the class that raises it.
+- **A test holds the layers**, the `layer-imports` rule of `tests/convention/`: it refuses an import from a layer to one above it, in any form and inside a function too, and a Python file beside the layers.
+- Some classes stay apart, as one class would have made a circular import or been hard to read: `RuleEnforcement` and `EnforcementRegistryFile`, `FileLock` and `IdAllocationLock`, `ThreeWayMerge` and `MergeBaseFolder`, `CreditCheck` and `CreditLedger`.
 - The exceptions of the models keep their own `exception/` folder for now.
 - A third-party pack or adapter imports `hscaffold.extension.pack` and `hscaffold.extension.adapter`, no longer `hscaffold.pack` and `hscaffold.adapter`. The entry points keep their names.
 - The [repository layout](../../03-technical/repository-layout.md) shows the new tree. The pages of the finished tickets keep the paths of their time.

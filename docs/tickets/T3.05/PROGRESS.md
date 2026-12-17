@@ -80,12 +80,12 @@ Measured from the agents' transcripts by `python3 .claude/scripts/reports/progre
 | Measure | Value |
 | --- | --- |
 | 🕒 Ticket started | 2026-12-11 20:16:48 |
-| 🕒 Last activity | 2026-12-12 15:12:45 |
-| ⏱️ **Overall ticket time** (first start to last activity) | **18h55m56s** |
-| 🤖 Time with agents working (sum of runs) | 1h47m31s |
+| 🕒 Last activity | 2026-12-12 15:24:55 |
+| ⏱️ **Overall ticket time** (first start to last activity) | **19h08m07s** |
+| 🤖 Time with agents working (sum of runs) | 1h59m41s |
 | ⏸️ Time between runs (approvals, fixes) | 17h08m25s |
 | 🔁 Workflow runs | 5 |
-| 🪙 **Tokens consumed** (input, output, cache write, cache read) | **22.02M** |
+| 🪙 **Tokens consumed** (input, output, cache write, cache read) | **22.18M** |
 | 📦 Context of a step's first call (smallest · median · largest) | 29k · 32k · 97k |
 
 #### 🪙 Tokens by model
@@ -93,9 +93,9 @@ Measured from the agents' transcripts by `python3 .claude/scripts/reports/progre
 | Model | Input | Output | Cache write | Cache read | Total |
 | --- | --- | --- | --- | --- | --- |
 | 🟢 haiku | 0k | 164k | 1.86M | 5.29M | **7.31M** |
-| 🔵 sonnet | 0k | 131k | 1.39M | 7.47M | **8.99M** |
+| 🔵 sonnet | 0k | 132k | 1.43M | 7.59M | **9.15M** |
 | 🟣 opus | 0k | 111k | 342k | 5.27M | **5.72M** |
-| **All models** | 0k | 407k | 3.59M | 18.03M | **22.02M** |
+| **All models** | 0k | 408k | 3.63M | 18.14M | **22.18M** |
 
 ### 1. ticket-plan · 2026-12-11 20:16:48 to 20:53:07 · ⏱️ 36m18s
 
@@ -230,7 +230,7 @@ Tokens of this run: 0k · 116k · 1.47M · 7.38M · **8.97M** (input · output �
 | ✅ docs check T3.05 1 | 🟢 haiku | 15:05:35 | 15:05:39 | 0m04s | 0k | 0k | 31k | 33k | **65k** |
 | ✅ timings T3.05 | 🟢 haiku | 15:05:39 | 15:05:44 | 0m04s | 0k | 0k | 31k | 33k | **65k** |
 
-### 5. ticket-run · 2026-12-12 15:07:34 to 15:12:45 · ⏱️ 5m10s
+### 5. ticket-run · 2026-12-12 15:07:34 to 15:24:55 · ⏱️ 17m21s
 
 | Phase | Start | End | Elapsed | Steps |
 | --- | --- | --- | --- | --- |
@@ -238,9 +238,9 @@ Tokens of this run: 0k · 116k · 1.47M · 7.38M · **8.97M** (input · output �
 | Waves | | | not run | 0 |
 | Verify | 15:08:03 | 15:12:33 | 4m30s | 2 |
 | Review | | | not run | 0 |
-| Finish | 15:12:34 | 15:12:45 | 0m10s | 3 |
+| Finish | 15:12:34 | 15:24:55 | 12m21s | 3 |
 
-Tokens of this run: 0k · 12k · 306k · 322k · **641k** (input · output · cache write · cache read · total)
+Tokens of this run: 0k · 12k · 352k · 437k · **802k** (input · output · cache write · cache read · total)
 
 | Step | Model | Start | End | Elapsed | Input | Output | Cache write | Cache read | Total |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -252,5 +252,5 @@ Tokens of this run: 0k · 12k · 306k · 322k · **641k** (input · output · ca
 | ✅ verdict page 0 | 🟢 haiku | 15:12:24 | 15:12:33 | 0m09s | 0k | 2k | 35k | 35k | **72k** |
 | ✅ events T3.05 | 🟢 haiku | 15:12:34 | 15:12:38 | 0m03s | 0k | 0k | 33k | 35k | **68k** |
 | ✅ docs check T3.05 1 | 🟢 haiku | 15:12:38 | 15:12:42 | 0m03s | 0k | 0k | 32k | 35k | **68k** |
-| 🔄 integrator finish T3.05 | 🔵 sonnet | 15:12:42 | 15:12:45 | 0m02s | 0k | 0k | 35k | 0k | **35k** |
+| ✅ integrator finish T3.05 | 🔵 sonnet | 15:12:42 | 15:24:55 | 12m13s | 0k | 1k | 81k | 114k | **196k** |
 <!-- /timings -->

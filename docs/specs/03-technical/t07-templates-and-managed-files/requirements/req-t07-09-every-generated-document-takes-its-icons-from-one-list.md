@@ -2,7 +2,7 @@
 
 # 📌 REQ-T07-09 Every generated document takes its icons from one list
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## Statement
 
@@ -22,15 +22,15 @@ Every specification page, ticket document and rule page the engine writes must c
 6. Given a template or a Python file of the engine, when the tests read it, then it holds no icon of its own: a template names an entry of the list, and the only icons in Python are the terminal's ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)). A template added later is covered with no change to the test.
 7. Given a state that the terminal also shows, when both are compared, then the icon and the word are the same.
 8. Given a heading with its icon, when another page links to it, then the link uses an anchor made from its words only, so that adding or changing an icon never breaks a link.
-9. Given a page written before the icons, or by hand without them, when `hscaffold spec check` runs, then each heading is matched by its words and the page passes as it did ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)). `hscaffold upgrade` gives the icons to the templates and never rewrites a page already written (Proposed).
+9. Given a page written before the icons, or by hand without them, when `hscaffold spec check` runs, then each heading is matched by its words and the page passes as it did ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)). `hscaffold upgrade` gives the icons to the templates and never rewrites a page already written.
 10. Given the specifications' home page of a project, when it is written, then it holds the legend of the icons, generated from the list.
 11. Given an instruction file, the rule index, a skill or an agent definition rendered for an AI coding tool, when it is written, then it holds no icon of the list, so that what every session loads does not grow ([BR-F7-02](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
 12. Given a project that overrides a template ([REQ-T07-03](req-t07-03-overrides-merged-at-every-generation.md)), when the document is rendered, then the override is used as it is, with or without icons, and no check refuses it.
-13. Given the personal setting `icons` of the terminal, when a document is written, then the setting does not change it, because the document is shared by the team (Proposed).
+13. Given the personal setting `icons` of the terminal, when a document is written, then the setting does not change it, because the document is shared by the team.
 
 ### <a id="icon-list"></a>The icon list
 
-Every icon below is Proposed. The words beside an icon are what the documents write next to it, never the icon alone.
+The owner confirmed every icon below on 2026-12-17. The words beside an icon are what the documents write next to it, never the icon alone.
 
 **States**
 
@@ -110,7 +110,7 @@ Headings without an icon in the documents the engine writes: 0. Icons with two m
 
 ## Priority
 
-Must: the owner decided it in [D53](../../../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md). The icons themselves are Proposed until the owner confirms them.
+Must: the owner decided it in [D53](../../../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md). The owner confirmed the icons themselves on 2026-12-17.
 
 ## Capabilities served
 
@@ -125,7 +125,7 @@ Must: the owner decided it in [D53](../../../06-decisions/product/d53-one-rich-i
 
 ## Open questions
 
-None: the icons, criterion 13 and the second half of criterion 9 are Proposed items of this page for the owner to confirm.
+None: the owner confirmed the icons, criterion 13 and the second half of criterion 9 on 2026-12-17.
 
 ---
 

@@ -181,7 +181,7 @@ class TypeScriptPack(LanguagePack):
         """Describe the pack.
 
         Returns:
-            PackDescription: Its id, name, extensions, interface version and toolchains.
+            PackDescription: Its id, name, extensions, interface version, toolchains and comment styles.
         """
         return PackDescription(
             id=self.ID,
@@ -189,6 +189,7 @@ class TypeScriptPack(LanguagePack):
             extensions=list(TypeScriptToolchain.EXTENSIONS),
             interface_version=self.INTERFACE_VERSION,
             toolchains=self.toolchain.names(),
+            comment_styles=dict(TypeScriptToolchain.COMMENT_STYLES),
         )
 
     def recognise(self, folder: Path) -> Optional[PackRecognition]:

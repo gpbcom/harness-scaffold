@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import List, Optional, Set, Tuple
 
 # First-party imports
-from hscaffold.core.file.text.rule.text import RuleText
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
 from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
@@ -29,7 +29,7 @@ class RuleCheck:
         index (RuleIndexFile): The reader of the index.
         pages (RulePageFile): The reader of the pages.
         registry (EnforcementRegistryFile): The reader of the enforcement registry.
-        text (RuleText): The reader of the files.
+        text (TextFile): The reader of the files.
         definitions (RuleDefinitionFile): The reader of the rule files.
         logger (Logger): The logger of the class.
 
@@ -45,7 +45,7 @@ class RuleCheck:
         index: Optional[RuleIndexFile] = None,
         pages: Optional[RulePageFile] = None,
         registry: Optional[EnforcementRegistryFile] = None,
-        text: Optional[RuleText] = None,
+        text: Optional[TextFile] = None,
         definitions: Optional[RuleDefinitionFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
@@ -55,11 +55,11 @@ class RuleCheck:
             index (Optional[RuleIndexFile]): The index reader, a new one when ``None``.
             pages (Optional[RulePageFile]): The page reader, a new one when ``None``.
             registry (Optional[EnforcementRegistryFile]): The registry reader, a new one when ``None``.
-            text (Optional[RuleText]): The file reader, a new one when ``None``.
+            text (Optional[TextFile]): The file reader, a new one when ``None``.
             definitions (Optional[RuleDefinitionFile]): The rule file reader, one on ``text`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
-        self.text = text if text else RuleText()
+        self.text = text if text else TextFile()
         self.index = index if index else RuleIndexFile(self.text)
         self.pages = pages if pages else RulePageFile(self.text)
         self.registry = registry if registry else EnforcementRegistryFile(self.text)

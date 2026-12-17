@@ -134,7 +134,7 @@ flowchart TD
    ([`ticket-writer.md`](opening/template/ticket-writer.md)) and runs the agent. The answer becomes a `TicketDraft`, with
    its criteria written as bullets.
 6. **The page.** [`TicketTemplate`](opening/template/template.py) fills [`ticket.md`](opening/template/ticket.md) through
-   [`PlaceholderFile`](../../engine/managed/file/template/placeholder/placeholder.py), which replaces each `{{name}}` in one pass.
+   [`TemplateRenderer.fill`](../../engine/managed/file/template/template.py), which replaces each `{{name}}` in one pass.
 7. **The check.** `TicketCheck` gives the problems of the text: a missing section, a link that leads nowhere. A failing
    page is written to `TICKET.md.rejected` and the command stops.
 8. **The write.** A sound page replaces `TICKET.md` through a temporary file, so the page is never half written. The
@@ -263,7 +263,7 @@ Every exception of the module derives from `SETicketError`, which holds the exit
 | `SETicketUnspecified` | failure | Nothing in the specifications settles the ticket |
 | `SETicketAgentAnswerInvalid` | failure | The ticket-writer's draft is refused |
 | `SETicketCheckFailed` | failure | `TICKET.md` fails its check |
-| `SETicketPlaceholderMissing` | failure | A template placeholder has no value |
+| `SETemplateVariableMissing` | failure | A template placeholder has no value, refused by the template renderer |
 | `SETicketPlanInvalid` | failure | The planner's last answer is refused |
 | `SETicketPlanMissing` | failure | The ticket has no plan |
 | `SETicketPlanNotApproved` | failure | The person has not approved the plan |

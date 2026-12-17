@@ -489,7 +489,7 @@ flowchart TD
    [`ProgressTracker`](../../core/terminal/progress/progress.py): a bar per step with its title and file count, or one plain line
    at its start and one at its end with no terminal or with `NO_COLOR`.
 
-Every write goes through [`AtomicWrite`](../../core/file/text/write.py), as every write of the setup does.
+Every write goes through [`TextFile.replace()`](../../core/file/text/text.py), as every write of the setup does.
 
 ### Resuming an interrupted setup
 
@@ -531,7 +531,7 @@ flowchart TD
    Without an input, the question ends as an unattended answer and the resume goes on. A no changes nothing.
 6. **Play the steps not done.** [`SetupSequence.play()`](generation/sequence/sequence.py) runs the steps that need a run, in order
    ([`SetupState.steps_to_run()`](../../model/module/setup/state/state.py)). A `running` or `failed` step is not done: its
-   leftover temporary files are removed by [`AtomicWrite.remove_leftovers()`](../../core/file/text/write.py) first, and the
+   leftover temporary files are removed by [`TextFile.remove_leftovers()`](../../core/file/text/text.py) first, and the
    step runs again. A `done` step is not run again.
 7. **Record each step.** Before the step's [`StepRun`](generation/step/run/run.py) runs, the step is saved as
    `running`. When its `reason` is `None` the step is saved as `done`, and when it holds a reason it is saved as
@@ -541,7 +541,7 @@ flowchart TD
    leftover and the folder `.hscaffold` when it is then empty, so that two setups leave identical folders
    ([BR-F1-05](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
 
-Every file a step writes goes through [`AtomicWrite.write()`](../../core/file/text/write.py): the bytes go to a temporary
+Every file a step writes goes through [`TextFile.replace()`](../../core/file/text/text.py): the bytes go to a temporary
 file named with the suffix `.hscaffold-tmp`, which is then renamed over the target with `os.replace`, so a target is never
 half written. A write whose bytes are already on disk changes nothing. Each step of a generation is run by a
 [`StepRun`](generation/step/run/run.py), an abstract `AsyncRunnable` whose `_perform()` writes every file of one step and

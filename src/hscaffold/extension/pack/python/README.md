@@ -107,7 +107,8 @@ flowchart LR
    `hscaffold.language_packs` under the name `python`, so the engine loads it without importing the pack by name
    ([`python.py`](python.py)).
 2. **The pack describes itself.** `describe()` returns its id `python`, its name, the extension `.py`, the interface
-   version and its toolchains, `default` first, then `poetry` ([`python.py`](python.py)).
+   version, its toolchains, `default` first, then `poetry`, and the comment style of its files, `#` for `.py` and
+   `.toml` ([`python.py`](python.py)).
 3. **The skeleton is listed, never written.** `skeleton()` uses the default toolchain. `toolchain_skeleton()` checks
    that each folder is a relative path, derives the package name and lists, per folder, `pyproject.toml`,
    `src/<package>/__init__.py` and `tests/test_project.py`, then the files of the convention suite. The package name comes

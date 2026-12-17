@@ -12,8 +12,8 @@ from urllib.parse import quote
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
-from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeGitFailedError
 from hscaffold.extension.adapter.git.gitlab.client.client import GitLabApi
 from hscaffold.extension.adapter.git.gitlab.reader.job import PipelineJobReader
 from hscaffold.extension.adapter.git.gitlab.reader.protection.protection import ProtectedBranchReader
@@ -232,7 +232,7 @@ class GitLabAdapter(GitHostAdapter):
         try:
             asyncio.run(self.git.call(["push", "--set-upstream", "origin", branch], Path.cwd()))
             commit = asyncio.run(self.git.call(["rev-parse", branch], Path.cwd()))
-        except SEWorktreeGitFailedError as error:
+        except SEGitError as error:
             self.logger.error("Git refused to push the branch %s.", branch)
             raise SEGitHostRefusedError(
                 self.ID, operation, error.cause, "Fix the Git problem, then push the branch again."

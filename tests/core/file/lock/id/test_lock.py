@@ -7,8 +7,8 @@ from typing import List
 
 import pytest
 
+from hscaffold.core.file.lock.exception import SELockTimeoutError
 from hscaffold.core.file.lock.id.lock import IdAllocationLock
-from hscaffold.module.spec.exception import SESpecIdLockTimeout
 
 
 class TestLock:
@@ -32,7 +32,7 @@ class TestLock:
         first.acquire()
         try:
             second = IdAllocationLock(tmp_path, timeout_s=0.2, poll_interval_s=0.01)
-            with pytest.raises(SESpecIdLockTimeout) as raised:
+            with pytest.raises(SELockTimeoutError) as raised:
                 second.acquire()
             assert "pid " in raised.value.cause
             assert second.held is False

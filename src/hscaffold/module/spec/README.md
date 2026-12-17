@@ -172,7 +172,7 @@ flowchart TD
     refuse -- yes --> lock[IdAllocationLock.acquire]
     lock --> alloc[SpecIdAllocator.next_id]
     alloc --> build[Build every text of the page in memory]
-    build --> write{SpecWriteTransaction.write}
+    build --> write{TextFile.replace_all}
     write -- failure --> roll[Rolled back: nothing kept]
     write -- success --> rel[IdAllocationLock.release]
     rel --> print[Print the ID and the path of each page]
@@ -199,7 +199,7 @@ flowchart TD
    [`SpecPageNavigation`](page/navigation/navigation.py), which also links the previous page of the same kind and owner by its
    footer. [`SpecFolderContents`](page/navigation/contents.py) adds the row of the page to the README's Contents table, and
    the record adds the new ID to `ids.md`. Nothing is written yet.
-6. **Write all or none.** [`SpecWriteTransaction`](../../core/file/text/transaction.py) writes each text to a temporary file beside its
+6. **Write all or none.** [`TextFile.replace_all`](../../core/file/text/text.py) writes each text to a temporary file beside its
    target, then moves it into place with `os.replace`. A failure puts back the files it replaced, removes the new ones and
    every temporary file, so the folder is left as it was. The record is one of the texts, so it is written with the page.
 7. **Release.** The lock is released in a `finally` block, whether the write succeeded or not.

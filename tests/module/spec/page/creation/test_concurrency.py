@@ -11,9 +11,9 @@ import pytest
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.file.lock.exception import SELockTimeoutError
 from hscaffold.core.file.lock.id.lock import IdAllocationLock
 from hscaffold.model.module.spec.page.request import SpecPageRequest
-from hscaffold.module.spec.exception import SESpecIdLockTimeout
 from tests.module.spec.page.creation.helpers import CreationProject
 
 
@@ -53,13 +53,13 @@ class TestConcurrency:
         try:
             before = project.snapshot()
 
-            with pytest.raises(SESpecIdLockTimeout) as refused:
+            with pytest.raises(SELockTimeoutError) as refused:
                 project.flow(lock_timeout_s=0.2).new("br", "F4", "X", None)
 
             holder = lock.holder()
             assert holder
             assert str(holder) in f"{refused.value.cause}\n{refused.value.action}"
-            assert SESpecIdLockTimeout.EXIT_CODE == ExitCode.FAILURE
+            assert SELockTimeoutError.EXIT_CODE == ExitCode.FAILURE
             assert project.snapshot() == before
         finally:
             lock.release()

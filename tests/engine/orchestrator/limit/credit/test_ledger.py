@@ -9,7 +9,8 @@ from uuid import uuid4
 
 import pytest
 
-from hscaffold.engine.orchestrator.limit.credit.exception import SECreditFolderError, SECreditLockTimeoutError
+from hscaffold.core.file.lock.exception import SELockTimeoutError
+from hscaffold.engine.orchestrator.limit.credit.exception import SECreditFolderError
 from hscaffold.engine.orchestrator.limit.credit.ledger.ledger import CreditLedger
 from hscaffold.model.engine.orchestrator.limit.credit.grant.grant import CreditGrant
 from hscaffold.model.engine.orchestrator.limit.credit.hold.hold import CreditHold
@@ -67,7 +68,7 @@ class TestCreditLedger:
         second = CreditLedger(tmp_path / "anthropic")
         first.lock()
         try:
-            with pytest.raises(SECreditLockTimeoutError):
+            with pytest.raises(SELockTimeoutError):
                 second.lock()
         finally:
             first.unlock()

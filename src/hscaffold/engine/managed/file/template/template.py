@@ -18,10 +18,11 @@ from hscaffold.model.engine.managed.rendered.file.file import RenderedFile
 
 
 class TemplateRenderer:
-    """Render a template with the values of the project's validated ``harness.yaml``.
+    """Fill the placeholders of a template, from the validated ``harness.yaml`` or from given values.
 
     Attributes:
         VARIABLE_PATTERN (ClassVar[Pattern[str]]): A placeholder, a dotted path between double braces.
+        NAME_PATTERN (ClassVar[Pattern[str]]): A placeholder that is one kebab-case name, with no dot.
         TRUE_TEXT (ClassVar[str]): The text of a true value.
         FALSE_TEXT (ClassVar[str]): The text of a false value.
         templates (Sequence[Template]): The templates that can be rendered.
@@ -30,25 +31,26 @@ class TemplateRenderer:
 
     Notes:
         - **No variable value is ever logged**, only its name.
-        - The renderer reads nothing but the template file and the configuration.
+        - ``render`` fills a template of ``templates`` from ``harness.yaml``, ``fill`` fills any file from a mapping.
     """
 
     VARIABLE_PATTERN: ClassVar[Pattern[str]] = re.compile(
         r"\{\{\s*([a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)*)\s*\}\}"
     )
+    NAME_PATTERN: ClassVar[Pattern[str]] = re.compile(r"\{\{\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*\}\}")
     TRUE_TEXT: ClassVar[str] = "true"
     FALSE_TEXT: ClassVar[str] = "false"
 
     def __init__(
         self,
-        templates: Sequence[Template],
+        templates: Sequence[Template] = (),
         text_file: Optional[TextFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the renderer.
 
         Args:
-            templates (Sequence[Template]): The templates that can be rendered.
+            templates (Sequence[Template]): The templates ``render`` finds by id, none by default.
             text_file (Optional[TextFile]): The reader and writer of text files, a new one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
@@ -140,6 +142,30 @@ class TemplateRenderer:
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def fill(self, path: Path, values: Dict[str, str]) -> str:
+        """Read a file and replace each placeholder by its value, in one pass.
+
+        Args:
+            path (Path): The file to read.
+            values (Dict[str, str]): The value of each placeholder, by name.
+
+        Returns:
+            str: The filled text. A value that holds a placeholder is not expanded again.
+
+        Raises:
+            SETemplateVariableMissing: When a placeholder has no value.
+        """
+        text = self.text_file.read(path)
+        missing = [name for name in self.NAME_PATTERN.findall(text) if name not in values]
+        if missing:
+            self.logger.error("The placeholders %s have no value.", ", ".join(dict.fromkeys(missing)))
+            raise SETemplateVariableMissing(
+                f"The placeholder {missing[0]} has no value in {path.name}.",
+                "Give a value to every placeholder of the file.",
+            )
+        self.logger.debug("Filled %s.", path)
+        return self.NAME_PATTERN.sub(lambda match: values[match.group(1)], text)
 
     def render(self, template_id: str, config: HarnessConfig) -> RenderedFile:
         """Render a template with the values of the configuration.

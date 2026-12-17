@@ -6,7 +6,7 @@ from typing import Optional
 
 import pytest
 
-from hscaffold.core.file.text.exception import SEAtomicWriteUnwritable
+from hscaffold.core.file.text.exception import SETextFileUnwritable
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
 from hscaffold.model.module.setup.step.step import SetupStep
 from hscaffold.module.setup.generation.step.run.run import StepRun
@@ -41,10 +41,10 @@ class TestStepRun:
 
     def test_a_failure_of_the_work_is_raised_and_leaves_no_reason(self, tmp_path: Path) -> None:
         def fail(_step: SetupStep, _root: Path) -> Optional[str]:
-            raise SEAtomicWriteUnwritable("Cannot write a file.", "Fix it.")
+            raise SETextFileUnwritable("Cannot write a file.", "Fix it.")
 
         run = ScriptedStepRun(fail, a_step(), tmp_path)
-        with pytest.raises(SEAtomicWriteUnwritable):
+        with pytest.raises(SETextFileUnwritable):
             asyncio.run(run.execute())
         assert run.reason is None
 

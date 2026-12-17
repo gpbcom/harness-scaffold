@@ -312,7 +312,7 @@ The kinds are listed in [`enums.py`](../../core/file/enums.py): `agent`, `ci`, `
 
 [`manifest/entry/entry.py`](manifest/entry/entry.py) holds `ManifestEntry`, a `ManagedFile` with one
 more field, `hash`. The hash must be `sha256:` followed by sixty-four lowercase hexadecimal digits, the form
-`ContentDigest` writes, and any other value raises `SEManifestEntryInvalidHash`.
+`TextFile.digest` writes, and any other value raises `SEManifestEntryInvalidHash`.
 
 ### 🧩 `Manifest`
 

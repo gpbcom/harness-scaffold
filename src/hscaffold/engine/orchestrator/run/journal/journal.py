@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
+import os
+import tempfile
 from datetime import UTC, datetime
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import Callable, Dict, List, NoReturn, Optional, Sequence
+from typing import Callable, ClassVar, Dict, List, NoReturn, Optional, Sequence
 
 # Third-party imports
 from pydantic import JsonValue, ValidationError
@@ -16,10 +19,10 @@ from hscaffold.engine.orchestrator.run.journal.exception import (
     SEJournalTaskIntegrated,
     SEJournalTransitionRefused,
     SEJournalUnknownTask,
+    SEJournalUnreadable,
+    SEJournalUnwritable,
 )
-from hscaffold.engine.orchestrator.run.journal.resume.plan_digest import JournalPlanDigest
 from hscaffold.engine.orchestrator.run.journal.resume.resume import JournalResumePlanner
-from hscaffold.engine.orchestrator.run.journal.state_file import JournalStateFile
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.run.journal.exception import SEInvalidRunJournalException
 from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
@@ -28,22 +31,31 @@ from hscaffold.model.engine.orchestrator.run.journal.task.task import JournalTas
 
 
 class JournalRecorder:
-    """Records the state, the timestamps and the hand-off of each task as a run goes (REQ-T06-05, UC-F5-11).
+    """The journal of a ticket's run, ``state.json``: the state, times and hand-off of each task (REQ-T06-05, UC-F5-11).
 
     Attributes:
+        FILE_NAME (ClassVar[str]): The name of the journal file.
+        FOLDER_NAME (ClassVar[str]): The folder of the journals, in the Git directory.
+        TEMPORARY_PREFIX (ClassVar[str]): The start of the name of a temporary file.
+        TEMPORARY_SUFFIX (ClassVar[str]): The end of the name of a temporary file.
         git_dir (Path): The git folder that holds the journal.
         ticket (str): The ticket of the run.
         clock (Callable[[], datetime]): The clock that stamps the transitions, in UTC.
-        state_file (JournalStateFile): The reader and atomic writer of the journal.
-        planner (JournalResumePlanner): The planner that checks the plan and the waves left.
-        plan_digest (JournalPlanDigest): The digest calculator of the plan.
+        planner (JournalResumePlanner): The planner that digests and checks the plan, and lists the waves left.
         logger (Logger): The logger of the recorder.
 
     Notes:
         - Each transition reads the journal from disk,
           changes it and saves it atomically before it returns.
         - **A killed run loses at most the task being integrated.**
+        - The write goes through a temporary file and a rename, so a reader never sees a half-written journal.
+        - **No content of the journal is ever logged**, only paths, ids, states and type names.
     """
+
+    FILE_NAME: ClassVar[str] = "state.json"
+    FOLDER_NAME: ClassVar[str] = "hscaffold"
+    TEMPORARY_PREFIX: ClassVar[str] = ".state.json."
+    TEMPORARY_SUFFIX: ClassVar[str] = ".tmp"
 
     def __init__(
         self,
@@ -63,14 +75,136 @@ class JournalRecorder:
         self.git_dir = git_dir
         self.ticket = ticket
         self.clock = clock if clock else self._utc_now
-        self.state_file = JournalStateFile()
         self.planner = JournalResumePlanner()
-        self.plan_digest = JournalPlanDigest()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _read_text(self, path: Path) -> str:
+        """Read the text of the file as UTF-8.
+
+        Args:
+            path (Path): The file to read.
+
+        Returns:
+            str: The text of the file.
+
+        Raises:
+            SEJournalUnreadable: If the path cannot be read or is not UTF-8.
+        """
+        self.logger.debug("Reading %s.", path)
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            self.logger.error("Cannot read %s: %s.", path, type(error).__name__)
+            raise SEJournalUnreadable(
+                f"Cannot read the journal {path}.",
+                f"Restore {path} from a backup, or remove it and start the ticket again.",
+            ) from error
+
+    def _parse_json(self, path: Path, text: str) -> JsonValue:
+        """Parse JSON text.
+
+        Args:
+            path (Path): The file the text comes from, named in the refusal.
+            text (str): The JSON text.
+
+        Returns:
+            JsonValue: The parsed data.
+
+        Raises:
+            SEJournalUnreadable: If the text is not valid JSON.
+        """
+        self.logger.debug("Parsing %s.", path)
+        try:
+            data: JsonValue = json.loads(text)
+        except json.JSONDecodeError as error:
+            self.logger.error("Cannot parse %s: %s.", path, type(error).__name__)
+            raise SEJournalUnreadable(
+                f"Cannot parse the journal {path} at line {error.lineno}, column {error.colno}.",
+                f"Restore {path} from a backup, or remove it and start the ticket again.",
+            ) from error
+        return data
+
+    def _to_model(self, path: Path, data: JsonValue) -> RunJournal:
+        """Validate parsed data as a run journal.
+
+        Args:
+            path (Path): The file the data comes from, named in the refusal.
+            data (JsonValue): The parsed content of state.json.
+
+        Returns:
+            RunJournal: The validated journal.
+
+        Raises:
+            SEJournalUnreadable: If the journal or one of its tasks is invalid.
+        """
+        self.logger.debug("Validating %s.", path)
+        try:
+            return RunJournal.model_validate(data)
+        except (SEInvalidRunJournalException, SEInvalidJournalTaskException) as error:
+            self.logger.error("Refused %s: %s.", path, type(error).__name__)
+            raise SEJournalUnreadable(
+                f"The journal {path} is invalid: {error.cause}",
+                f"Restore {path} from a backup, or remove it and start the ticket again.",
+            ) from error
+        except ValidationError as error:
+            first = error.errors()[0]
+            location = ".".join(str(part) for part in first["loc"]) or self.FILE_NAME
+            self.logger.error("Refused %s at %s.", path, location)
+            raise SEJournalUnreadable(
+                f"The journal {path} is invalid at {location}.",
+                f"Restore {path} from a backup, or remove it and start the ticket again.",
+            ) from error
+
+    def _remove_leftovers(self) -> None:
+        """Remove the temporary files that a killed write left in the journal's folder.
+
+        Raises:
+            SEJournalUnwritable: If a leftover cannot be removed.
+        """
+        for leftover in self.leftovers():
+            try:
+                leftover.unlink(missing_ok=True)
+            except OSError as error:
+                self.logger.error("Cannot remove %s: %s.", leftover, type(error).__name__)
+                raise SEJournalUnwritable(
+                    f"Cannot remove the leftover {leftover}.",
+                    "Check that you may write to the folder, then run the ticket again.",
+                ) from error
+            self.logger.debug("Removed the leftover %s.", leftover)
+
+    def _write_atomically(self, target: Path, payload: bytes) -> None:
+        """Write bytes to a temporary file of the target's folder, then rename it over the target.
+
+        Args:
+            target (Path): The file to replace.
+            payload (bytes): The bytes to write.
+
+        Raises:
+            SEJournalUnwritable: If the folder or the file cannot be written.
+        """
+        temporary: Optional[str] = None
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            descriptor, temporary = tempfile.mkstemp(
+                dir=target.parent, prefix=self.TEMPORARY_PREFIX, suffix=self.TEMPORARY_SUFFIX
+            )
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, target)
+        except OSError as error:
+            self.logger.error("Cannot write %s: %s.", target, type(error).__name__)
+            if temporary is not None:
+                Path(temporary).unlink(missing_ok=True)
+            raise SEJournalUnwritable(
+                f"Cannot write the journal {target}.",
+                "Check that the folder can be created and that you may write to it.",
+            ) from error
 
     def _utc_now(self) -> datetime:
         """Return the current time in UTC.
@@ -145,7 +279,7 @@ class JournalRecorder:
         Raises:
             SEJournalPlanInvalid: If the plan or the own files are invalid.
         """
-        digests = self.plan_digest.task_digests(tasks)
+        digests = self.planner.task_digests(tasks)
         entries: List[JsonValue] = []
         for task_id, digest in digests.items():
             old = kept.get(task_id)
@@ -156,7 +290,7 @@ class JournalRecorder:
             entries.append(task.model_dump(mode="json", by_alias=True, exclude_none=True))
         data: Dict[str, JsonValue] = {
             "ticket": self.ticket,
-            "plan-digest": self.plan_digest.plan_digest(tasks),
+            "plan-digest": self.planner.plan_digest(tasks),
             "own-files": list(own_files),
             "tasks": entries,
         }
@@ -181,7 +315,7 @@ class JournalRecorder:
         Raises:
             SEJournalMissing: If there is no journal yet.
         """
-        journal = self.state_file.read(self.git_dir, self.ticket)
+        journal = self.journal()
         if journal is None:
             self.logger.error("There is no journal of %s for the task %s.", self.ticket, task_id)
             raise SEJournalMissing(
@@ -256,7 +390,7 @@ class JournalRecorder:
             RunJournal: The saved journal.
         """
         updated = journal.with_task(task)
-        self.state_file.save(updated, self.git_dir)
+        self.save(updated)
         self.logger.info("Recorded the task %s of %s as %s.", task.id, self.ticket, task.state.value)
         return updated
 
@@ -264,16 +398,109 @@ class JournalRecorder:
     # Publicly Exposed Methods #
     ############################
 
-    def journal(self) -> Optional[RunJournal]:
-        """Read the journal on disk.
+    def location(self) -> Path:
+        """Give the place of the ticket's journal.
 
         Returns:
-            Optional[RunJournal]: The journal, or ``None`` when there is none.
+            Path: The path of state.json in the ticket's folder.
+        """
+        return self.git_dir / self.FOLDER_NAME / self.ticket / self.FILE_NAME
+
+    def exists(self) -> bool:
+        """Tell whether the ticket has a journal.
+
+        Returns:
+            bool: ``True`` when state.json exists.
+        """
+        return self.location().exists()
+
+    def journal(self) -> Optional[RunJournal]:
+        """Read the journal on disk, if there is one.
+
+        Returns:
+            Optional[RunJournal]: The journal, or ``None`` when its file does not exist.
 
         Raises:
-            SEJournalUnreadable: If the journal cannot be read.
+            SEJournalUnreadable: If the file is unreadable or holds another ticket.
         """
-        return self.state_file.read(self.git_dir, self.ticket)
+        path = self.location()
+        if not path.exists():
+            self.logger.debug("No journal at %s.", path)
+            return None
+        journal = self.parse(path)
+        if journal.ticket != self.ticket:
+            self.logger.error("The journal %s holds another ticket.", path)
+            raise SEJournalUnreadable(
+                f"The journal {path} holds another ticket than {self.ticket}.",
+                f"Restore {path} from a backup, or remove it and start the ticket again.",
+            )
+        return journal
+
+    def parse(self, path: Path) -> RunJournal:
+        """Read, parse and validate a state.json file.
+
+        Args:
+            path (Path): The file to parse.
+
+        Returns:
+            RunJournal: The validated journal.
+        """
+        self.logger.debug("Parsing the journal %s.", path)
+        data = self._parse_json(path, self._read_text(path))
+        journal = self._to_model(path, data)
+        self.logger.info("Parsed %s.", path)
+        return journal
+
+    def to_json(self, journal: RunJournal) -> str:
+        """Render a journal as JSON text.
+
+        Args:
+            journal (RunJournal): The journal to render.
+
+        Returns:
+            str: The JSON text, keys sorted and tasks in journal order, ending with one line end.
+        """
+        self.logger.debug("Rendering the journal as JSON.")
+        data = journal.model_dump(mode="json", by_alias=True, exclude_none=True)
+        return json.dumps(data, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+
+    def leftovers(self) -> List[Path]:
+        """List the temporary files in the journal's folder.
+
+        Returns:
+            List[Path]: The temporary files, sorted.
+        """
+        folder = self.location().parent
+        if not folder.is_dir():
+            self.logger.debug("No journal folder at %s.", folder)
+            return []
+        return sorted(folder.glob(f"{self.TEMPORARY_PREFIX}*{self.TEMPORARY_SUFFIX}"))
+
+    def save(self, journal: RunJournal) -> Path:
+        """Write the ticket's journal through a temporary file and a rename.
+
+        Args:
+            journal (RunJournal): The journal to write.
+
+        Returns:
+            Path: The path written.
+
+        Raises:
+            SEJournalUnwritable: If the folder or the file cannot be written.
+        """
+        target = self.location()
+        payload = self.to_json(journal).encode("utf-8")
+        self._remove_leftovers()
+        try:
+            unchanged = target.is_file() and target.read_bytes() == payload
+        except OSError:
+            unchanged = False
+        if unchanged:
+            self.logger.debug("The journal %s is unchanged.", target)
+            return target
+        self._write_atomically(target, payload)
+        self.logger.info("Saved %s.", target)
+        return target
 
     def begin(self, own_files: Sequence[str], tasks: Sequence[Dict[str, JsonValue]]) -> RunJournal:
         """Create the journal of a run, or check the plan against the one that exists.
@@ -291,13 +518,13 @@ class JournalRecorder:
             SEJournalUnreadable: If the journal cannot be read.
             SEJournalUnwritable: If the journal cannot be written.
         """
-        existing = self.state_file.read(self.git_dir, self.ticket)
+        existing = self.journal()
         if existing is not None:
             self.planner.check_plan(existing, tasks)
             self.logger.debug("The journal of %s matches the plan.", self.ticket)
             return existing
         created = self._build_journal(own_files, tasks, {})
-        self.state_file.save(created, self.git_dir)
+        self.save(created)
         self.logger.info("Created the journal of %s with %d tasks.", self.ticket, len(created.tasks))
         return created
 
@@ -316,10 +543,10 @@ class JournalRecorder:
             SEJournalUnreadable: If the journal cannot be read.
             SEJournalUnwritable: If the journal cannot be written.
         """
-        existing = self.state_file.read(self.git_dir, self.ticket)
+        existing = self.journal()
         kept = {task.id: task for task in existing.tasks} if existing is not None else {}
         adopted = self._build_journal(own_files, tasks, kept)
-        self.state_file.save(adopted, self.git_dir)
+        self.save(adopted)
         self.logger.info("Adopted the plan of %s with %d tasks.", self.ticket, len(adopted.tasks))
         return adopted
 

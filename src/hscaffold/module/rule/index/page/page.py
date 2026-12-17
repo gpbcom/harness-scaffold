@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.core.file.text.rule.text import RuleText
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.rule.page.page import RulePage
 from hscaffold.module.rule.exception import SERulePageExistsError
 
@@ -17,7 +17,7 @@ class RulePageFile:
     Attributes:
         PARTS (ClassVar[Tuple[str, ...]]): The parts of a page, in order.
         SUFFIX (ClassVar[str]): The suffix of a page file.
-        text (RuleText): The reader and writer of the files.
+        text (TextFile): The reader and writer of the files.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -27,14 +27,14 @@ class RulePageFile:
     PARTS: ClassVar[Tuple[str, ...]] = ("Rule", "Why", "Check")
     SUFFIX: ClassVar[str] = ".md"
 
-    def __init__(self, text: Optional[RuleText] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(self, text: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None:
         """Create the page file.
 
         Args:
-            text (Optional[RuleText]): The reader and writer to use, a new one when ``None``.
+            text (Optional[TextFile]): The reader and writer to use, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
-        self.text = text if text else RuleText()
+        self.text = text if text else TextFile()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -142,4 +142,4 @@ class RulePageFile:
                 f"The page {path} already exists.",
                 "Choose another rule, or edit the page by hand.",
             )
-        return self.text.write(path, self.render_page(page))
+        return self.text.replace_text(path, self.render_page(page))

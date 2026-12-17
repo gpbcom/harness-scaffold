@@ -5,6 +5,7 @@ from typing import List
 import pytest
 
 from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
+from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.description.description import PackDescription
 from hscaffold.model.extension.pack.rule.rule import PackRule
 
@@ -46,6 +47,17 @@ class TestTypeScriptPackDescription:
             extensions=[".ts", ".tsx", ".mts", ".cts", ".vue"],
             interface_version="1",
             toolchains=["default", "npm", "jest"],
+            comment_styles={
+                ".cjs": CommentStyle.SLASH,
+                ".cts": CommentStyle.SLASH,
+                ".js": CommentStyle.SLASH,
+                ".jsx": CommentStyle.SLASH,
+                ".mjs": CommentStyle.SLASH,
+                ".mts": CommentStyle.SLASH,
+                ".ts": CommentStyle.SLASH,
+                ".tsx": CommentStyle.SLASH,
+                ".vue": CommentStyle.MARKUP,
+            },
         )
         assert TypeScriptPack().describe() == expected
 

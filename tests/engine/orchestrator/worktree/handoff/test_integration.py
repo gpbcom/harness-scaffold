@@ -9,14 +9,13 @@ import pytest
 
 from hscaffold.engine.orchestrator.worktree.handoff.exception import SEHandoffMissingError
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
-from hscaffold.engine.orchestrator.worktree.handoff.integration.integration import WaveIntegration
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 
 TICKET = "T9.99"
 
 
-class TestWaveIntegration:
+class TestIntegration:
     def _git(self, repository: Path, *arguments: str) -> str:
         done = subprocess.run(
             ["git", *arguments], cwd=repository, capture_output=True, text=True, check=True, encoding="utf-8"
@@ -31,8 +30,8 @@ class TestWaveIntegration:
             target.write_text(text, encoding="utf-8")
         asyncio.run(HandoffFile(repository, TICKET).save(worktree, HandoffStatus.DONE))
 
-    def _integration(self, repository: Path) -> WaveIntegration:
-        return WaveIntegration(repository, TICKET)
+    def _integration(self, repository: Path) -> HandoffFile:
+        return HandoffFile(repository, TICKET)
 
     def _commit_count(self, repository: Path) -> int:
         return int(self._git(repository, "rev-list", "--count", "HEAD").strip())

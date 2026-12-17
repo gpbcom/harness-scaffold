@@ -11,6 +11,7 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.pack.python.rule.catalog import PythonRuleCatalog
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.description.description import PackDescription
@@ -34,6 +35,7 @@ class PythonPack(LanguagePack):
         ID (ClassVar[str]): ``python``.
         NAME (ClassVar[str]): ``Python``.
         EXTENSIONS (ClassVar[Tuple[str, ...]]): The extensions of Python files.
+        COMMENT_STYLES (ClassVar[Dict[str, CommentStyle]]): The comment style of the files the pack writes.
         DEFAULT_TOOLCHAIN (ClassVar[str]): The toolchain ``skeleton`` uses.
         TOOLCHAINS (ClassVar[Dict[str, Dict[str, Tuple[str, ...]]]]): The command lines of each toolchain.
         HEAVY_COMMANDS (ClassVar[Tuple[str, ...]]): The commands that are heavy work.
@@ -56,6 +58,7 @@ class PythonPack(LanguagePack):
     ID: ClassVar[str] = "python"
     NAME: ClassVar[str] = "Python"
     EXTENSIONS: ClassVar[Tuple[str, ...]] = (".py",)
+    COMMENT_STYLES: ClassVar[Dict[str, CommentStyle]] = {".py": CommentStyle.HASH, ".toml": CommentStyle.HASH}
     DEFAULT_TOOLCHAIN: ClassVar[str] = "default"
     TOOLCHAINS: ClassVar[Dict[str, Dict[str, Tuple[str, ...]]]] = {
         "default": {
@@ -123,7 +126,7 @@ class PythonPack(LanguagePack):
         """Describe the pack.
 
         Returns:
-            PackDescription: Its id, name, extensions, interface version and toolchains.
+            PackDescription: Its id, name, extensions, interface version, toolchains and comment styles.
         """
         return PackDescription(
             id=self.ID,
@@ -131,6 +134,7 @@ class PythonPack(LanguagePack):
             extensions=list(self.EXTENSIONS),
             interface_version=LanguagePack.INTERFACE_VERSION,
             toolchains=list(self.TOOLCHAINS),
+            comment_styles=dict(self.COMMENT_STYLES),
         )
 
     def recognise(self, folder: Path) -> Optional[PackRecognition]:

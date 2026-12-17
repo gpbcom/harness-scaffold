@@ -7,7 +7,6 @@ from typing import Callable, ClassVar, List, Pattern, Tuple
 import pytest
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.core.terminal.output.console.line.line import LineWrapper
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.core.terminal.output.theme.theme import Theme
@@ -115,7 +114,7 @@ class TestConsole:
         console = request.getfixturevalue(make)(40)
         self._write_everything(console)
         lines: List[str] = self.ANSI.sub("", self._out(console)).splitlines()
-        wrapper = LineWrapper()
+        wrapper = TerminalConsole()
         assert all(wrapper.cell_width(line) <= 40 for line in lines)
         words = set(" ".join(lines).split())
         assert set(self.LONG_TEXT.split()) <= words

@@ -14,7 +14,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.engine.orchestrator.run.journal.exception import SEJournalUnreadable, SEJournalUnwritable
-from hscaffold.engine.orchestrator.run.journal.state_file import JournalStateFile
+from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
 
 DIGEST_A = "sha256:" + "a" * 64
@@ -29,13 +29,13 @@ import sys
 from pathlib import Path
 
 from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
-from hscaffold.engine.orchestrator.run.journal.state_file import JournalStateFile
+from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 
 git_dir = Path(sys.argv[1])
 first = RunJournal.model_validate(json.loads(sys.argv[2]))
 second = RunJournal.model_validate(json.loads(sys.argv[3]))
-state_file = JournalStateFile()
-state_file.save(first, git_dir)
+recorder = JournalRecorder(git_dir, first.ticket)
+recorder.save(first)
 
 
 def kill(*arguments):
@@ -43,7 +43,7 @@ def kill(*arguments):
 
 
 os.replace = kill
-state_file.save(second, git_dir)
+recorder.save(second)
 os._exit(0)
 """
 
@@ -72,35 +72,35 @@ def a_journal(ticket: str = "T5.04", state: str = "pending") -> RunJournal:
     return RunJournal.model_validate(journal_data(ticket, state))
 
 
-class TestJournalStateFile:
+class TestStateFile:
     def test_the_location_is_the_state_file_of_the_ticket_folder(self, tmp_path: Path) -> None:
-        location = JournalStateFile().location(tmp_path, "T5.04")
+        location = JournalRecorder(tmp_path, "T5.04").location()
 
         assert location == tmp_path / "hscaffold" / "T5.04" / "state.json"
 
     def test_exists_follows_the_file(self, tmp_path: Path) -> None:
-        state_file = JournalStateFile()
-        assert state_file.exists(tmp_path, "T5.04") is False
+        recorder = JournalRecorder(tmp_path, "T5.04")
+        assert recorder.exists() is False
 
-        state_file.save(a_journal(), tmp_path)
+        recorder.save(a_journal())
 
-        assert state_file.exists(tmp_path, "T5.04") is True
+        assert recorder.exists() is True
 
     def test_reading_without_a_file_gives_none(self, tmp_path: Path) -> None:
-        assert JournalStateFile().read(tmp_path, "T5.04") is None
+        assert JournalRecorder(tmp_path, "T5.04").journal() is None
 
     @pytest.mark.parametrize("state", ["pending", "running"])
     def test_a_saved_journal_is_read_back_equal(self, tmp_path: Path, state: str) -> None:
-        state_file = JournalStateFile()
+        recorder = JournalRecorder(tmp_path, "T5.04")
         journal = a_journal(state=state)
 
-        target = state_file.save(journal, tmp_path)
+        target = recorder.save(journal)
 
-        assert target == state_file.location(tmp_path, "T5.04")
-        assert state_file.read(tmp_path, "T5.04") == journal
+        assert target == recorder.location()
+        assert recorder.journal() == journal
 
-    def test_the_json_has_sorted_keys_and_the_task_order(self) -> None:
-        text = JournalStateFile().to_json(a_journal(state="running"))
+    def test_the_json_has_sorted_keys_and_the_task_order(self, tmp_path: Path) -> None:
+        text = JournalRecorder(tmp_path, "T5.04").to_json(a_journal(state="running"))
         data = json.loads(text)
 
         assert list(data) == sorted(data)
@@ -108,49 +108,49 @@ class TestJournalStateFile:
         assert list(data["tasks"][1]) == sorted(data["tasks"][1])
         assert data["own-files"] == ["src/hscaffold/b.py", "src/hscaffold/a.py"]
 
-    def test_the_json_ends_with_one_line_feed(self) -> None:
-        text = JournalStateFile().to_json(a_journal())
+    def test_the_json_ends_with_one_line_feed(self, tmp_path: Path) -> None:
+        text = JournalRecorder(tmp_path, "T5.04").to_json(a_journal())
 
         assert text.endswith("}\n")
         assert not text.endswith("\n\n")
 
-    def test_the_timestamps_end_with_z(self) -> None:
-        text = JournalStateFile().to_json(a_journal(state="running"))
+    def test_the_timestamps_end_with_z(self, tmp_path: Path) -> None:
+        text = JournalRecorder(tmp_path, "T5.04").to_json(a_journal(state="running"))
         data = json.loads(text)
 
         assert data["tasks"][1]["started"] == "2026-12-03T09:12:00Z"
 
     def test_the_saved_bytes_are_the_json_with_unix_line_ends(self, tmp_path: Path) -> None:
-        state_file = JournalStateFile()
+        recorder = JournalRecorder(tmp_path, "T5.04")
         journal = a_journal()
 
-        target = state_file.save(journal, tmp_path)
+        target = recorder.save(journal)
 
-        assert target.read_bytes() == state_file.to_json(journal).encode("utf-8")
+        assert target.read_bytes() == recorder.to_json(journal).encode("utf-8")
         assert b"\r" not in target.read_bytes()
 
     def test_a_second_save_of_the_same_journal_leaves_the_file_untouched(self, tmp_path: Path) -> None:
-        state_file = JournalStateFile()
+        recorder = JournalRecorder(tmp_path, "T5.04")
         journal = a_journal()
-        target = state_file.save(journal, tmp_path)
+        target = recorder.save(journal)
         os.utime(target, ns=(1_000_000_000, 1_000_000_000))
         before_bytes = target.read_bytes()
         before_mtime = target.stat().st_mtime_ns
 
-        state_file.save(journal, tmp_path)
+        recorder.save(journal)
 
         assert target.read_bytes() == before_bytes
         assert target.stat().st_mtime_ns == before_mtime
 
     def test_a_successful_save_leaves_no_temporary_file(self, tmp_path: Path) -> None:
-        state_file = JournalStateFile()
+        recorder = JournalRecorder(tmp_path, "T5.04")
 
-        state_file.save(a_journal(), tmp_path)
+        recorder.save(a_journal())
 
-        assert state_file.leftovers(tmp_path, "T5.04") == []
+        assert recorder.leftovers() == []
 
     def test_a_killed_save_keeps_the_first_journal_and_the_next_save_cleans_up(self, tmp_path: Path) -> None:
-        state_file = JournalStateFile()
+        recorder = JournalRecorder(tmp_path, "T5.04")
         first = journal_data()
         second = journal_data(state="running")
 
@@ -164,26 +164,26 @@ class TestJournalStateFile:
         )
 
         assert result.returncode == 1, result.stderr
-        assert state_file.read(tmp_path, "T5.04") == RunJournal.model_validate(first)
-        leftovers = state_file.leftovers(tmp_path, "T5.04")
+        assert recorder.journal() == RunJournal.model_validate(first)
+        leftovers = recorder.leftovers()
         assert len(leftovers) == 1
         assert leftovers[0].name.startswith(".state.json.")
         assert leftovers[0].name.endswith(".tmp")
 
-        state_file.save(RunJournal.model_validate(second), tmp_path)
+        recorder.save(RunJournal.model_validate(second))
 
-        assert state_file.leftovers(tmp_path, "T5.04") == []
-        assert state_file.read(tmp_path, "T5.04") == RunJournal.model_validate(second)
+        assert recorder.leftovers() == []
+        assert recorder.journal() == RunJournal.model_validate(second)
 
     def test_the_leftovers_are_sorted_and_only_the_temporary_files(self, tmp_path: Path) -> None:
-        state_file = JournalStateFile()
-        state_file.save(a_journal(), tmp_path)
-        folder = state_file.location(tmp_path, "T5.04").parent
+        recorder = JournalRecorder(tmp_path, "T5.04")
+        recorder.save(a_journal())
+        folder = recorder.location().parent
         (folder / ".state.json.b.tmp").write_text("x", encoding="utf-8")
         (folder / ".state.json.a.tmp").write_text("x", encoding="utf-8")
         (folder / "other.txt").write_text("x", encoding="utf-8")
 
-        names = [path.name for path in state_file.leftovers(tmp_path, "T5.04")]
+        names = [path.name for path in recorder.leftovers()]
 
         assert names == [".state.json.a.tmp", ".state.json.b.tmp"]
 
@@ -199,46 +199,45 @@ class TestJournalStateFile:
         ids=["truncated", "not-json", "not-utf-8", "schema-invalid", "not-an-object"],
     )
     def test_an_unreadable_file_raises_and_names_the_file(self, tmp_path: Path, content: bytes) -> None:
-        state_file = JournalStateFile()
-        location = state_file.location(tmp_path, "T5.04")
+        recorder = JournalRecorder(tmp_path, "T5.04")
+        location = recorder.location()
         location.parent.mkdir(parents=True)
         location.write_bytes(content)
 
         with pytest.raises(SEJournalUnreadable) as caught:
-            state_file.read(tmp_path, "T5.04")
+            recorder.journal()
 
         assert str(location) in caught.value.cause
 
     def test_a_journal_of_another_ticket_is_unreadable(self, tmp_path: Path) -> None:
-        state_file = JournalStateFile()
-        location = state_file.location(tmp_path, "T5.04")
+        recorder = JournalRecorder(tmp_path, "T5.04")
+        location = recorder.location()
         location.parent.mkdir(parents=True)
-        location.write_text(state_file.to_json(a_journal("T9.99")), encoding="utf-8")
+        location.write_text(recorder.to_json(a_journal("T9.99")), encoding="utf-8")
 
         with pytest.raises(SEJournalUnreadable) as caught:
-            state_file.read(tmp_path, "T5.04")
+            recorder.journal()
 
         assert str(location) in caught.value.cause
 
     def test_parse_reads_a_file_by_its_path(self, tmp_path: Path) -> None:
-        state_file = JournalStateFile()
+        recorder = JournalRecorder(tmp_path, "T5.04")
         journal = a_journal()
-        target = state_file.save(journal, tmp_path)
+        target = recorder.save(journal)
 
-        assert state_file.parse(target) == journal
+        assert recorder.parse(target) == journal
 
     def test_parse_of_a_missing_file_raises_unreadable(self, tmp_path: Path) -> None:
         with pytest.raises(SEJournalUnreadable):
-            JournalStateFile().parse(tmp_path / "missing.json")
+            JournalRecorder(tmp_path, "T5.04").parse(tmp_path / "missing.json")
 
     def test_saving_where_the_folder_cannot_be_created_raises_unwritable(self, tmp_path: Path) -> None:
-        state_file = JournalStateFile()
         git_dir = tmp_path / "git"
         git_dir.mkdir()
         (git_dir / "hscaffold").write_text("a file stands here", encoding="utf-8")
 
         with pytest.raises(SEJournalUnwritable):
-            state_file.save(a_journal(), git_dir)
+            JournalRecorder(git_dir, "T5.04").save(a_journal())
 
         leftovers: List[Path] = list(git_dir.rglob(".state.json.*.tmp"))
         assert leftovers == []

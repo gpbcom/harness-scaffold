@@ -22,7 +22,6 @@ from hscaffold.engine.orchestrator.run.journal.exception import (
     SEJournalUnreadable,
 )
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
-from hscaffold.engine.orchestrator.run.journal.state_file import JournalStateFile
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from tests.engine.orchestrator.run.journal.stand_in_run import JournalStandInRun
 
@@ -60,14 +59,14 @@ class TestJournalRecorder:
         return JournalRecorder(git_dir, self.TICKET, clock=self._stepping_clock())
 
     def _task(self, git_dir: Path, task_id: str) -> Dict[str, JsonValue]:
-        journal = JournalStateFile().read(git_dir, self.TICKET)
+        journal = JournalRecorder(git_dir, self.TICKET).journal()
         assert journal is not None
         task = journal.task(task_id)
         assert task is not None
         return task.model_dump(mode="json", by_alias=True, exclude_none=True)
 
     def _without_times(self, git_dir: Path) -> Dict[str, JsonValue]:
-        journal = JournalStateFile().read(git_dir, self.TICKET)
+        journal = JournalRecorder(git_dir, self.TICKET).journal()
         assert journal is not None
         data = journal.model_dump(mode="json", by_alias=True, exclude_none=True)
         tasks = data["tasks"]
@@ -114,7 +113,7 @@ class TestJournalRecorder:
     def test_begin_creates_every_task_pending_in_plan_order(self, tmp_path: Path) -> None:
         git_dir = self._git_dir(tmp_path)
         self._recorder(git_dir).begin(self.OWN_FILES, self._plan())
-        journal = JournalStateFile().read(git_dir, self.TICKET)
+        journal = JournalRecorder(git_dir, self.TICKET).journal()
         assert journal is not None
         assert [task.id for task in journal.tasks] == ["K01", "K02", "K03", "K04"]
         assert {task.state for task in journal.tasks} == {JournalTaskState.PENDING}
@@ -209,7 +208,7 @@ class TestJournalRecorder:
         git_dir = self._git_dir(tmp_path)
         recorder = self._recorder(git_dir)
         recorder.begin(self.OWN_FILES, self._plan())
-        path = JournalStateFile().location(git_dir, self.TICKET)
+        path = JournalRecorder(git_dir, self.TICKET).location()
         path.write_bytes(path.read_bytes()[:40])
         with pytest.raises(SEJournalUnreadable):
             recorder.begin(self.OWN_FILES, self._plan())
@@ -250,7 +249,7 @@ class TestJournalRecorder:
         git_dir = self._git_dir(tmp_path)
         log = tmp_path / "log.txt"
         self._stand_in(git_dir, log).run()
-        path = JournalStateFile().location(git_dir, self.TICKET)
+        path = JournalRecorder(git_dir, self.TICKET).location()
         before_bytes = path.read_bytes()
         before_log = log.read_bytes()
         started = self._stand_in(git_dir, log).run()
@@ -263,11 +262,11 @@ class TestJournalRecorder:
         recorder = self._recorder(git_dir)
         recorder.begin(self.OWN_FILES, self._plan())
         self._integrate_first(recorder)
-        path = JournalStateFile().location(git_dir, self.TICKET)
+        path = JournalRecorder(git_dir, self.TICKET).location()
         before = path.read_bytes()
         recorder.task_integrated("K01")
         assert path.read_bytes() == before
-        assert JournalStateFile().leftovers(git_dir, self.TICKET) == []
+        assert recorder.leftovers() == []
 
     def test_a_changed_plan_is_refused_and_names_the_task(self, tmp_path: Path) -> None:
         recorder = self._recorder(self._git_dir(tmp_path))

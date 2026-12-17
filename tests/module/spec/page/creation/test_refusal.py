@@ -9,6 +9,7 @@ import pytest
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.file.text.exception import SETextFileUnwritable
 from hscaffold.model.module.spec.page.request import SpecPageRequest
 from hscaffold.module.lifecycle.exception import SELifecycleConfigRefused
 from hscaffold.module.spec.exception import (
@@ -18,7 +19,6 @@ from hscaffold.module.spec.exception import (
     SESpecOwnerFolderMissing,
     SESpecOwnerInvalid,
     SESpecPageRequestInvalid,
-    SESpecPageUnwritable,
 )
 from tests.module.spec.page.creation.helpers import CreationProject
 
@@ -70,7 +70,7 @@ class TestRefusal:
         blocker.mkdir()
         before = project.snapshot()
 
-        with pytest.raises(SESpecPageUnwritable):
+        with pytest.raises(SETextFileUnwritable):
             project.flow().new("br", "F4", "Copies are masked", None)
 
         assert project.snapshot() == before

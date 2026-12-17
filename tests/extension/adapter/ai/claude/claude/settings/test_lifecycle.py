@@ -6,7 +6,7 @@ from typing import Callable, Dict
 
 from pydantic import JsonValue
 
-from hscaffold.core.file.text.digest.digest import ContentDigest
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.engine.managed.drift.folder.folder import ToolFolder
 from hscaffold.engine.managed.file.ignore.ignore import GitIgnoreFile
 from hscaffold.engine.managed.file.settings.settings import SettingsFile
@@ -66,12 +66,12 @@ class TestClaudeCodeAdapterLifecycle:
         local = project_root / self.LOCAL
         local.parent.mkdir(parents=True)
         local.write_text('{"personal": true}\n', encoding="utf-8")
-        before = ContentDigest().of_file(local)
+        before = TextFile().digest_of(local)
 
         SettingsFile().upgrade(project_root / self.SETTINGS, harness_settings)
         GitIgnoreFile().ensure(project_root, adapter.folder_exceptions(AiToolScope.PROJECT))
 
-        assert ContentDigest().of_file(local) == before
+        assert TextFile().digest_of(local) == before
         assert GitIgnoreFile().lists(project_root, self.LOCAL)
         assert GitIgnoreFile().lists(project_root, ".claude/worktrees/")
 

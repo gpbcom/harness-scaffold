@@ -7,7 +7,8 @@ from typing import ClassVar, Optional
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
-from hscaffold.core.file.text.rule.text import RuleText
+from hscaffold.core.file.text.exception import SETextFileError
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.model.module.rule.entry.entry import RuleEntry
@@ -143,6 +144,7 @@ class RuleCreation(RulesFlow):
 
         Raises:
             SERuleError: When the configuration, an input, the index, the statement or the page is refused.
+            SETextFileError: When the index or the page cannot be read or written.
             SEInvalidRuleEntryException: When the title or the statement is invalid.
         """
         config = self.harness()
@@ -160,9 +162,9 @@ class RuleCreation(RulesFlow):
         self.pages.add(page_path, page)
         try:
             self.index.append(index_path, entry, self.index.link(index_path, page_path))
-        except SERuleError:
+        except (SERuleError, SETextFileError):
             self.logger.error("Removing the page of %s, as the index was not written.", rule_id)
-            RuleText().remove(page_path)
+            TextFile().remove(page_path)
             raise
         self.logger.info("Created the rule %s.", rule_id)
         self.console.header(self.COMMAND, f"{rule_id}: {entry.title}")

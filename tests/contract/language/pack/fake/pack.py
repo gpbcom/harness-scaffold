@@ -7,6 +7,7 @@ from typing import List, Optional, Sequence
 # First-party imports
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.description.description import PackDescription
@@ -23,7 +24,13 @@ class FakeLanguagePack(LanguagePack):
     """A language pack on made-up data that passes the contract: it writes no file and runs nothing."""
 
     def describe(self) -> PackDescription:
-        return PackDescription(id="fake", name="Fake", extensions=[".fake"], interface_version=self.INTERFACE_VERSION)
+        return PackDescription(
+            id="fake",
+            name="Fake",
+            extensions=[".fake"],
+            interface_version=self.INTERFACE_VERSION,
+            comment_styles={".fake": CommentStyle.HASH, ".toml": CommentStyle.HASH},
+        )
 
     def recognise(self, folder: Path) -> Optional[PackRecognition]:
         if (folder / "fake.toml").is_file():

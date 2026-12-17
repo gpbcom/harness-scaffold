@@ -69,10 +69,9 @@ It is built by [`pyproject.toml`](../../pyproject.toml), which declares the cons
 flowchart LR
     script[hscaffold console script] --> command[command/ HscaffoldCommand]
     command -.->|later tickets| managed[managed/ TemplateRenderer, TextFile]
-    command -->|version flag| terminal[terminal/ VersionFlag]
+    command -->|version flag| terminal[core/terminal/ PackageVersion]
     command -->|log set-up and error guard| errors[terminal/ LogSetup, ErrorReport]
     errors -->|raises and maps| exception[exception/ SEException roots]
-    command --> version[command/ PackageVersion]
     command --> config[config/ HarnessConfigFile]
     config -->|validates against| model[model/config/ HarnessConfig]
     config -->|raises| exception
@@ -87,7 +86,7 @@ flowchart LR
    `--version` to [`terminal/`](core/terminal/README.md). The command's `main` also sets up the logs and runs the application
    under the error guard of [`terminal/`](core/terminal/README.md), which turns an `SEException` into its exit code.
 3. **The version.** [`core/terminal/version/version.py`](core/terminal/version/version.py) reads the installed metadata of the
-   distribution.
+   distribution, and prints it for `--version`.
 4. **The errors.** [`exception/`](core/exception/README.md) holds the three roots, `SEException`, `SEError` (exit code `1`)
    and `SEInvalidModelException` (exit code `2`). The families of errors come with the tickets that raise them.
 5. **The configuration.** [`config/`](core/config/README.md) reads `harness.yaml` with `HarnessConfigFile`, validates it

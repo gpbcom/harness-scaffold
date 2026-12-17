@@ -13,7 +13,6 @@ from hscaffold.engine.orchestrator.run.journal.exception import (
     SEJournalPlanInvalid,
     SEJournalUnknownTask,
 )
-from hscaffold.engine.orchestrator.run.journal.resume.plan_digest import JournalPlanDigest
 from hscaffold.engine.orchestrator.run.journal.resume.resume import JournalResumePlanner
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
@@ -34,7 +33,7 @@ def a_journal(
     plan: Sequence[Dict[str, JsonValue]],
     states: Optional[Sequence[JournalTaskState]] = None,
 ) -> RunJournal:
-    digests = JournalPlanDigest().task_digests(plan)
+    digests = JournalResumePlanner().task_digests(plan)
     chosen = list(states) if states else [PENDING] * len(plan)
     tasks: List[Dict[str, JsonValue]] = []
     for task_id, state in zip(digests, chosen, strict=True):
@@ -47,7 +46,7 @@ def a_journal(
     return RunJournal.model_validate(
         {
             "ticket": "T9.99",
-            "plan-digest": JournalPlanDigest().plan_digest(plan),
+            "plan-digest": JournalResumePlanner().plan_digest(plan),
             "own-files": ["src/a.py"],
             "tasks": tasks,
         }

@@ -11,7 +11,6 @@ from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.engine.managed.drift.drift import DriftCheck
-from hscaffold.engine.managed.drift.report import DriftReportPrinter
 from hscaffold.engine.managed.exception import SEManifestFileError
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.override.override import OverrideFolder
@@ -155,8 +154,8 @@ class Doctor(LifecycleFlow):
                 section=CheckSection.DRIFT,
                 status=CheckStatus.FAIL,
                 subject=finding.path,
-                detail=DriftReportPrinter.REASONS[finding.state],
-                fix=DriftReportPrinter.FIXES[finding.state],
+                detail=DriftCheck.REASONS[finding.state],
+                fix=DriftCheck.FIXES[finding.state],
             )
             for finding in report.findings
         ]

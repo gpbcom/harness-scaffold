@@ -9,10 +9,10 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.core.file.text.digest.digest import ContentDigest
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.engine.managed.exception import SEGenerationFileUnwritable
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
-from hscaffold.engine.managed.generation.scan.review import ScanReview
+from hscaffold.engine.managed.generation.scan.scan import SafetyScan
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.entry.entry import ManifestEntry
@@ -28,12 +28,12 @@ class Generation:
         scope (AiToolScope): The scope of the generation.
         engine_version (str): The version of the engine written in the manifest.
         manifest_file (ManifestFile): The reader and writer of the manifest.
-        digest (ContentDigest): The digest of the content of a file.
-        review (ScanReview): The review that scans the skills and hooks of a batch before it is written.
+        text_file (TextFile): The hasher of the content of a file.
+        scan (SafetyScan): The scan of the skills and hooks of a batch, with its questions, before it is written.
         logger (Logger): The logger of the generation.
 
     Notes:
-        - **No skill or hook is written without a scan**: the review runs on every batch, and a file it leaves
+        - **No skill or hook is written without a scan**: it runs on every batch, and a file it leaves
           out is neither written nor listed in the manifest.
         - **No content of a file is ever logged**, only paths and counts.
         - A file that is not in the batch is never read, rewritten or removed, the manifest file aside.
@@ -46,7 +46,7 @@ class Generation:
         scope_root: Path,
         scope: AiToolScope,
         engine_version: str,
-        review: Optional[ScanReview] = None,
+        scan: Optional[SafetyScan] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create a generation.
@@ -55,15 +55,15 @@ class Generation:
             scope_root (Path): The folder the files are written in.
             scope (AiToolScope): The scope of the generation.
             engine_version (str): The version of the engine, written in the manifest.
-            review (Optional[ScanReview]): The scan review of a batch, a default one when None.
+            scan (Optional[SafetyScan]): The safety scan of a batch, a default one when None.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.scope_root = scope_root
         self.scope = scope
         self.engine_version = engine_version
         self.manifest_file = ManifestFile()
-        self.digest = ContentDigest()
-        self.review = review if review else ScanReview()
+        self.text_file = TextFile()
+        self.scan = scan if scan else SafetyScan()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -86,7 +86,7 @@ class Generation:
             kind=file.kind,
             template=file.template,
             override=file.override,
-            hash=self.digest.of(content),
+            hash=self.text_file.digest(content),
         )
 
     def _manifest(self, entries: Sequence[ManifestEntry]) -> Manifest:
@@ -242,7 +242,7 @@ class Generation:
         current = self.manifest_file.read(self.scope_root)
         fresh = [self._entry(file, content) for file, content in files]
         manifest = self._manifest(self._merge(current, fresh))
-        batch = self.review.review(files)
+        batch = self.scan.review(files)
         if len(batch) != len(files):
             self.logger.info("Left %d of %d files out of the write.", len(files) - len(batch), len(files))
             fresh = [self._entry(file, content) for file, content in batch]

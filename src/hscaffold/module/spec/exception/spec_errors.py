@@ -58,16 +58,6 @@ class SESpecFolderMissing(SESpecError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
 
 
-class SESpecIdLockTimeout(SESpecError):
-    """Raised when the ID lock is still held after the timeout.
-
-    Attributes:
-        EXIT_CODE (ClassVar[ExitCode]): The exit code of a timed-out ID lock, ``ExitCode.FAILURE``.
-    """
-
-    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
-
-
 class SESpecIdRecordUnreadable(SESpecError):
     """Raised when the record of given IDs, ``ids.md``, cannot be read.
 
@@ -159,7 +149,7 @@ class SESpecPageUnreadable(SESpecError):
 
 
 class SESpecPageUnwritable(SESpecError):
-    """Raised when a file of the page creation cannot be written, or the page file already exists.
+    """Raised when a page cannot be created because its file already exists.
 
     Attributes:
         EXIT_CODE (ClassVar[ExitCode]): The exit code of an unwritable page, ``ExitCode.FAILURE``.

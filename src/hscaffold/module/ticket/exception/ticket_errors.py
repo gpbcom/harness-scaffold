@@ -78,16 +78,6 @@ class SETicketModuleOff(SETicketError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
 
 
-class SETicketPlaceholderMissing(SETicketError):
-    """Raised when a placeholder of a template has no value.
-
-    Attributes:
-        EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.FAILURE``.
-    """
-
-    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
-
-
 class SETicketPlanApproved(SETicketError):
     """Raised when a plan is already approved.
 

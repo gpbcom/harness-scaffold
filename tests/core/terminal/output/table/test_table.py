@@ -8,7 +8,6 @@ from typing import Callable, List, Tuple
 import pytest
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.core.terminal.output.console.line.line import LineWrapper
 from hscaffold.core.terminal.output.table.table import SummaryTable
 
 ConsoleKit = Tuple[TerminalConsole, io.StringIO, io.StringIO]
@@ -81,7 +80,7 @@ class TestSummaryTable:
 
     def test_no_line_is_wider_than_40_columns_and_no_word_is_cut(self, make_console: MakeConsole) -> None:
         text = self._shown(make_console, 40)
-        wrapper = LineWrapper()
+        wrapper = TerminalConsole()
         for line in text.splitlines():
             assert wrapper.cell_width(line) <= 40
         source = " ".join(self.KEYS + self.VALUES + self.GROUPS).split()

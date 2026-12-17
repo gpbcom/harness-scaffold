@@ -10,6 +10,7 @@ from hscaffold.engine.managed.exception import SETemplateNotFound, SETemplateVar
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.adapter.lookup.toolset.toolset import Toolset
 from hscaffold.extension.pack.python.python import PythonPack
+from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
@@ -18,11 +19,11 @@ from tests.module.setup.generation.step.file.fake_pack import FakePack
 
 
 class TestStepRender:
-    def _config(self, name: str = "generated-project") -> HarnessConfig:
+    def _config(self, name: str = "generated-project", language: str = "python") -> HarnessConfig:
         return HarnessConfigFile().validate(
             {
                 "project": {"name": name},
-                "languages": ["python"],
+                "languages": [language],
                 "git": {"host": "github"},
                 "project-management": {"tool": "none"},
                 "ai-tools": [{"id": "claude-code", "scope": "project"}],
@@ -77,6 +78,17 @@ class TestStepRender:
         managed, data = files[0]
         assert data == b"mine\n"
         assert managed.override == f"{OverrideFolder.DEFAULT_FOLDER}/README.md"
+
+    def test_an_extend_header_in_the_comment_of_the_language_extends_the_file(self, tmp_path: Path) -> None:
+        root = self._root(tmp_path)
+        override = root / OverrideFolder.DEFAULT_FOLDER / "src/greeting.ts"
+        override.parent.mkdir(parents=True)
+        override.write_bytes(b"// hscaffold-override: extend\nexport const mine = 1;\n")
+        files = StepRender().skeleton(self._config(language="typescript"), TypeScriptPack(), ["."], root)
+        data = {managed.path: content for managed, content in files}["src/greeting.ts"]
+        assert data.endswith(b"export const mine = 1;\n")
+        assert b"hscaffold-override" not in data
+        assert data != b"export const mine = 1;\n"
 
     def test_the_harness_of_claude_code_gives_the_paths_of_the_adapter(self, tmp_path: Path) -> None:
         config = self._config()

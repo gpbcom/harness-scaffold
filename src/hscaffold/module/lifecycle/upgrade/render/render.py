@@ -20,6 +20,7 @@ from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.override.report import OverrideReport
 from hscaffold.module.rule.render.render import RuleRender
+from hscaffold.module.setup.generation.pack.set import PackSet
 
 
 class ScopeRender:
@@ -30,6 +31,7 @@ class ScopeRender:
         scope (AiToolScope): The scope.
         toolset (Toolset): The adapters of the configuration.
         rules (RuleRender): The renderer of the rules into each tool's instruction file.
+        packs (PackSet): The language packs of the configuration.
         logger (Logger): Logger instance.
 
     Notes:
@@ -47,6 +49,7 @@ class ScopeRender:
         scope: AiToolScope,
         toolset: Optional[Toolset] = None,
         rules: Optional[RuleRender] = None,
+        packs: Optional[PackSet] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the renderer.
@@ -56,12 +59,14 @@ class ScopeRender:
             scope (AiToolScope): The scope.
             toolset (Optional[Toolset]): The adapters, a new toolset when ``None``.
             rules (Optional[RuleRender]): The rule renderer, a new one when ``None``.
+            packs (Optional[PackSet]): The language packs, a new set when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         self.scope_root = scope_root
         self.scope = scope
         self.toolset = toolset if toolset else Toolset()
         self.rules = rules if rules else RuleRender()
+        self.packs = packs if packs else PackSet()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -165,7 +170,7 @@ class ScopeRender:
                 by path, and the report of the merge.
         """
         texts, origins = self._raw(config, chosen)
-        report = OverrideFolder(self.scope_root).merge_all(texts)
+        report = OverrideFolder(self.scope_root, comment_styles=self.packs.comment_styles(config)).merge_all(texts)
         files: List[Tuple[ManagedFile, bytes]] = []
         for path in sorted(origins):
             tool, template_id, kind = origins[path]

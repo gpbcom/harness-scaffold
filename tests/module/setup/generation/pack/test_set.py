@@ -8,6 +8,7 @@ import yaml
 from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.extension.registry.exception.registry_errors import SERegistryError
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.module.setup.generation.pack.exception import SEPackSetPackUnknown
 from hscaffold.module.setup.generation.pack.set import PackSet
 
@@ -40,6 +41,12 @@ class TestPackSet:
         config = self._config("  - typescript\n  - python\n")
         packs = PackSet().packs(config)
         assert [pack.describe().id for pack in packs] == ["typescript", "python"]
+
+    def test_the_comment_styles_are_those_of_every_listed_pack(self) -> None:
+        styles = PackSet().comment_styles(self._config("  - typescript\n  - python\n"))
+        assert styles[".tsx"] == CommentStyle.SLASH
+        assert styles[".vue"] == CommentStyle.MARKUP
+        assert styles[".py"] == CommentStyle.HASH
 
     def test_packs_are_new_instances_on_each_call(self) -> None:
         config = self._config("  - python\n")

@@ -8,7 +8,7 @@ import pytest
 from pydantic import JsonValue
 
 from hscaffold.core.exception.base_exceptions import SEException
-from hscaffold.core.file.text.digest.digest import ContentDigest
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.engine.managed.exception import SEGenerationFileUnwritable
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.generation.generation import Generation
@@ -59,7 +59,7 @@ def entry_dict(path: str, digest: str) -> Dict[str, str]:
     return {"path": path, "tool": "claude", "kind": "rule", "template": "rule/x.j2", "hash": digest}
 
 
-GOOD_HASH = ContentDigest().of(b"x")
+GOOD_HASH = TextFile().digest(b"x")
 
 
 class TestGeneration:
@@ -82,8 +82,8 @@ class TestGeneration:
         assert files[1]["tool"] == "claude"
         assert files[1]["kind"] == "agent"
         assert files[1]["template"] == "agent/b.md.j2"
-        assert files[1]["hash"] == ContentDigest().of(b"bee\n")
-        assert files[0]["hash"] == ContentDigest().of(b"one\n")
+        assert files[1]["hash"] == TextFile().digest(b"bee\n")
+        assert files[0]["hash"] == TextFile().digest(b"one\n")
 
     def test_the_manifest_header_holds_version_scope_and_root(self, tmp_path: Path) -> None:
         self.generation(tmp_path).generate(three_files())
@@ -124,8 +124,8 @@ class TestGeneration:
         kept_entry = manifest.entry("a/one.md")
         assert changed_entry is not None
         assert kept_entry is not None
-        assert changed_entry.hash == ContentDigest().of(b"new bee\n")
-        assert kept_entry.hash == ContentDigest().of(b"one\n")
+        assert changed_entry.hash == TextFile().digest(b"new bee\n")
+        assert kept_entry.hash == TextFile().digest(b"one\n")
 
     def test_a_file_the_team_wrote_is_left_alone_and_not_managed(self, tmp_path: Path) -> None:
         mine = tmp_path / "notes" / "mine.md"
@@ -147,7 +147,7 @@ class TestGeneration:
         assert manifest.entry("a/one.md") == old_one
         assert manifest.entry("z/deep/d.md") == old_deep
         assert replaced is not None
-        assert replaced.hash == ContentDigest().of(b"changed\n")
+        assert replaced.hash == TextFile().digest(b"changed\n")
 
     @pytest.mark.parametrize(
         ("changes", "error", "field"),
@@ -213,4 +213,4 @@ class TestGeneration:
         assert manifest is not None
         assert [e.path for e in manifest.files] == ["b.md"]
         for entry in manifest.files:
-            assert entry.hash == ContentDigest().of((tmp_path / entry.path).read_bytes())
+            assert entry.hash == TextFile().digest((tmp_path / entry.path).read_bytes())

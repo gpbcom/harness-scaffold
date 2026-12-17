@@ -16,22 +16,21 @@
 
 > [!NOTE]
 > **Status:** T1.01 delivers the rendering of a template, `TemplateRenderer`, and the text file, `TextFile`, with their
-> refusals. T1.02 adds the manifest of managed files: the content digest, `ContentDigest`, the reader and writer of
+> refusals. T1.02 adds the manifest of managed files: the content digest, `TextFile.digest`, the reader and writer of
 > `manifest.json`, `ManifestFile`, and the generation of a batch of files with its manifest, `Generation`. T1.03 adds the
-> overrides: the reading of the overrides folder, `OverrideFolder`, and the merge of one override into its generated
-> text, `OverrideMerge`. T1.04 adds the drift check: `DriftCheck` compares each managed file with its hash, and
-> `DriftReportPrinter` prints the report. The adapter templates come with T1.05, and the `doctor` command that calls the
+> overrides: the reading of the overrides folder and the merge of one override into its generated text, both in
+> `OverrideFolder`. T1.04 adds the drift check: `DriftCheck` compares each managed file with its hash, and prints the
+> report. The adapter templates come with T1.05, and the `doctor` command that calls the
 > check with T1.10, of the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md). The names of the overrides folder and of the extend header
 > are **Proposed**: they wait for the owner's confirmation.
-> T1.11 adds the managed settings of an AI coding tool: `SettingsFile` upgrades its harness keys one by one, `SettingsMerge`
-> merges and removes them without touching the disk, `GitIgnoreFile` lists the local files of a project, and `ToolFolder`
+> T1.11 adds the managed settings of an AI coding tool: `SettingsFile` merges, upgrades and removes its harness keys one
+> by one, `GitIgnoreFile` lists the local files of a project, and `ToolFolder`
 > names the files of a tool's folder that nothing manages. Their refusals are the `SESettingsFileError` family.
 > T2.04 adds the check of several language packs in one repository: `PackClaim` refuses overlapping pack folders, two
 > files that clash once case-folded and a pack's file outside its folders, before `Generation` writes any file. Their
 > refusals are the three `SEGenerationPack` errors of `SEGenerationError`.
 > T4.16 adds the scan of skills and hooks before they are written: `SafetyScan` looks for commands, network access and
-> secrets, `ScanPatternFile` reads its catalogue, `ScanReview` asks the person about each finding, and `ScanQuestionView`
-> prints it. `Generation` runs the review before it writes a batch. Their refusals are the `SEScanPatternFileError` family.
+> secrets with the patterns of its catalogue, prints each finding and asks the person about it. `Generation` runs the review before it writes a batch. Their refusals are the `SEScanPatternFileError` family.
 > T3.29 adds the three-way merge of an overridden file: `ThreeWayMerge` merges the team's override and the engine's new
 > render over the engine's previous render, the base, kept by `MergeBaseFolder` in `.hscaffold/bases/`. An overlap is
 > never hidden. Their refusals are the `SEMergeError` family.
@@ -57,18 +56,16 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 | Folder | Class | Holds |
 | --- | --- | --- |
 | [`template/`](file/template/) | `TemplateRenderer` | Finds a template by its id, fills its placeholders and writes the result |
-| [`text/`](../../core/file/text/) | `TextFile` | The only code that reads and writes text, so line ends and encoding are the same everywhere |
-| [`digest/`](../../core/file/text/digest/) | `ContentDigest` | The `sha256:` digest of a file's content, as written in the manifest |
+| [`text/`](../../core/file/text/) | `TextFile` | The only code that reads and writes text, so line ends and encoding are the same everywhere, and the `sha256:` digest of a file's content, as written in the manifest |
 | [`manifest/`](file/manifest/) | `ManifestFile` | Reads, validates and writes `manifest.json` of a scope |
 | [`generation/`](generation/) | `Generation` | Scans the skills and hooks of one batch, writes it, then its manifest, and recovers from a failure |
-| [`scan/`](generation/scan/) | `SafetyScan`, `ScanPatternFile`, `ScanQuestionView`, `ScanReview` | Scans the skills and hooks for commands, network access and secrets before they are written, and asks the person about each finding |
+| [`scan/`](generation/scan/) | `SafetyScan` | Scans the skills and hooks for commands, network access and secrets before they are written, and asks the person about each finding |
 | [`pack/claim/`](generation/claim/) | `PackClaim` | Checks a batch of several language packs before `Generation` writes it: overlapping folders, clashing paths and files outside their pack's folders |
-| [`override/`](override/) | `OverrideFolder`, `OverrideMerge` | Reads the project's overrides folder and merges each override into the text rendered for its target |
+| [`override/`](override/) | `OverrideFolder` | Reads the project's overrides folder and merges each override into the text rendered for its target |
 | [`three/way/merge/`](override/merge/) | `ThreeWayMerge` | Merges the team's override and the engine's new render over the previous render, line by line, and lists each overlap, in memory |
 | [`three/way/merge/base/`](override/merge/) | `MergeBaseFolder` | Reads and writes the base of each overridden file in `.hscaffold/bases/`, refusing any path that leaves that folder |
-| [`drift/`](drift/) | `DriftCheck`, `DriftReportPrinter` | Compares each managed file with its hash in the manifest, and writes nothing, then prints `No drift.` or each drifted, missing or unreadable file with its reason and fix |
-| [`settings/`](file/settings/) | `SettingsFile` | Reads, upgrades key by key, uninstalls and checks a JSON settings file, with the harness's part hashed and the team's keys never touched |
-| [`settings/merge/`](file/settings/merge/) | `SettingsMerge` | Merges, removes and compares the harness's part of a settings document in memory, and writes nothing |
+| [`drift/`](drift/) | `DriftCheck` | Compares each managed file with its hash in the manifest, and writes nothing, then prints `No drift.` or each drifted, missing or unreadable file with its reason and fix |
+| [`settings/`](file/settings/) | `SettingsFile` | Merges, upgrades key by key, uninstalls and checks a JSON settings file, with the harness's part hashed and the team's keys never touched |
 | [`git/ignore/`](file/ignore/) | `GitIgnoreFile` | Lists the local files of a project in its `.gitignore`, appending only the missing lines |
 | [`tool/folder/`](drift/folder/) | `ToolFolder` | Names each file of an AI tool's folder that is neither managed nor an exception, as a drift finding |
 
@@ -284,7 +281,7 @@ placeholder of a key that is not in the data, or whose value is `null`, is refus
 
 ### 🔐 Hashing a file
 
-1. **Normalise.** [`ContentDigest.of`](../../core/file/text/digest/digest.py) removes one leading UTF-8 byte order mark and turns every `\r\n`
+1. **Normalise.** [`TextFile.digest`](../../core/file/text/text.py) removes one leading UTF-8 byte order mark and turns every `\r\n`
    into `\n`. A lone `\r` is kept.
 2. **Hash.** It returns `sha256:` followed by the lowercase hexadecimal SHA-256 of the normalised bytes. The same
    content gives the same digest on every system, so the manifest can be compared across machines.
@@ -326,7 +323,7 @@ before. Nothing is written when a check fails.
 [`Generation.generate`](generation/generation.py) writes one batch of files, given as pairs of a managed file and its
 bytes, then the manifest that lists them:
 
-1. **Entries.** `_entry` builds the manifest entry of each file, with the digest of its bytes from `ContentDigest`.
+1. **Entries.** `_entry` builds the manifest entry of each file, with the digest of its bytes from `TextFile.digest`.
 2. **Validate first.** `_manifest` builds the `Manifest` of the batch. An invalid file or manifest is refused here, before
    any file is written.
 3. **Merge.** `_merge` keeps the entries of the current manifest that the batch does not replace, so that the files of
@@ -352,10 +349,10 @@ flowchart TD
     read -->|path escapes the folder| escape[SEOverrideInvalid: skipped]
     read -->|not UTF-8| bytes[SEOverrideInvalid: skipped]
     read -->|no override| plain[the rendered text, unchanged]
-    read --> format[OverrideMerge.target_format: by suffix]
+    read --> format[OverrideFolder.target_format: by suffix]
     format --> mode{mode}
-    mode -->|replace, or no header| replace[OverrideMerge: the override replaces the text]
-    mode -->|extend header| extend[OverrideMerge: append, or merge by key]
+    mode -->|replace, or no header| replace[merge_override: the override replaces the text]
+    mode -->|extend header| extend[merge_override: append, or merge by key]
     replace --> report[OverrideReport: merged, applied, skipped, orphans]
     extend --> report
     plain --> report
@@ -371,14 +368,19 @@ flowchart TD
    that the override keeps its own line ends until the merge. A file that is not UTF-8, or that cannot be read, raises
    `SEOverrideInvalid` with the target's path and the problem. The merge then turns CRLF and CR line ends into LF, and
    removes a leading byte-order mark before it looks for the header.
-3. **Choose the format.** [`OverrideMerge.target_format`](override/extend/merge.py) reads the suffix of the
+3. **Choose the format.** [`OverrideFolder.target_format`](override/override.py) reads the suffix of the
    target: `.json` is merged as JSON, `.yaml` and `.yml` as YAML, and any other path as text.
 4. **Replace or extend.** The default mode is **replace**: the override's text is written in place of the generated
-   text. An override starts with the header `hscaffold-override: extend`, written in the comment form of its type
-   (`<!-- -->` in Markdown, HTML and XML, `//` in JSON, JavaScript and TypeScript, `#` in YAML and text), and then:
+   text. An override starts with the header `hscaffold-override: extend`, written in the comment form of its type,
+   and then:
    - for a text, the override's text is appended after the generated text;
    - for JSON or YAML, the two documents are merged key by key, with the lists of the override appended to the lists
      of the generated file.
+   The comment form is a [`CommentStyle`](../../model/core/file/enums.py): `<!-- -->` (markup), `//` (slash) or `#` (hash).
+   **Each language pack declares the one of its own file types** in its description, so a new language needs no change
+   here: the Python pack declares `.py` and `.toml`, the TypeScript pack `.ts`, `.js`, `.vue` and the others.
+   `OverrideFolder` knows only the general formats (Markdown, HTML, XML, JSON, YAML and text), and reads a type that
+   nothing declares as `#`.
 5. **Report.** [`OverrideFolder.merge_all`](override/override.py) collects the text of each target in
    `OverrideReport.merged`, the paths merged in `applied`, the skipped files in `skipped` with their problem, and the
    override paths that no target matches in `orphans`. A skipped target is absent from `merged`, so its render is not
@@ -394,7 +396,7 @@ and writes no file.
 
 ```mermaid
 flowchart TD
-    header{first line is the three-way header?} -->|no| replace[OverrideMerge: replace, as before]
+    header{first line is the three-way header?} -->|no| replace[OverrideFolder: replace, as before]
     header -->|yes| base[MergeBaseFolder.read: the base of the target]
     base -->|no base| replace
     base --> merge[ThreeWayMerge.merge: base, team and engine, line by line]
@@ -418,9 +420,9 @@ flowchart TD
    overrides folder. It is called only by [`UpgradeMerge.save_missing_bases`](../../module/lifecycle/upgrade/merge/merge.py),
    once, when a three-way override has no base, at a confirmed upgrade write. An existing base is never rewritten.
 2. **Read the override.** The override is recognised by its first line, the three-way header of its type:
-   `<!-- hscaffold-override: three-way -->` in Markdown, HTML and XML, `// hscaffold-override: three-way` in JSON,
-   JavaScript and TypeScript, and `# hscaffold-override: three-way` otherwise. The header is recognised in
-   [`OverrideMerge.parse`](override/extend/merge.py), which keeps the rest of the file as the team's text. A file without
+   `<!-- hscaffold-override: three-way -->` in Markdown, for example, or `# hscaffold-override: three-way` in YAML, with
+   the comment form described above. The header is recognised in
+   [`OverrideFolder.parse`](override/override.py), which keeps the rest of the file as the team's text. A file without
    the header is a replace or extend override, as before.
 3. **Merge line by line.** [`ThreeWayMerge.merge`](override/merge/merge.py) normalises the line ends of the three
    texts, compares the base with each side, and groups the regions that overlap or touch. A region changed by one side
@@ -436,7 +438,7 @@ flowchart TD
 
 > [!IMPORTANT]
 > `hscaffold upgrade` runs the three-way merge through [`UpgradeMerge`](../../module/lifecycle/upgrade/merge/merge.py).
-> The generation is not merged: [`OverrideMerge`](override/extend/merge.py), in `Generation` and init, still writes a
+> The generation is not merged: [`OverrideFolder`](override/override.py), in `Generation` and init, still writes a
 > three-way override as a replace, as before.
 
 ### 🩺 Checking for drift
@@ -446,7 +448,7 @@ flowchart TD
     check[DriftCheck.check] --> sort[each path of the manifest, sorted]
     sort --> exists{file exists}
     exists -->|no| missing[DriftState.MISSING]
-    exists --> hash[ContentDigest.of_file: normalised, in chunks]
+    exists --> hash[TextFile.digest_of: normalised, in chunks]
     hash -->|OSError| unreadable[DriftState.UNREADABLE]
     hash --> same{same hash as the manifest}
     same -->|no| drifted[DriftState.DRIFTED]
@@ -455,14 +457,14 @@ flowchart TD
     unreadable --> report
     drifted --> report
     clean --> report
-    report --> printer[DriftReportPrinter.display]
+    report --> printer[DriftCheck.display]
 ```
 
 [`DriftCheck.check`](drift/drift.py) visits the paths of the manifest in sorted order. Each one is looked up under
-the scope's root and hashed by `ContentDigest`, with the same normalisation as when the manifest was written. A path that
+the scope's root and hashed by `TextFile.digest_of`, with the same normalisation as when the manifest was written. A path that
 is absent is `missing`, a file that cannot be read is `unreadable`, and a file whose digest differs is `drifted`. The
 findings are gathered into a `DriftReport`, which is the only result: nothing is written and nothing is logged about the
-content of a file. [`DriftReportPrinter`](drift/report.py), a `TerminalView[DriftReport]` of the terminal kit,
+content of a file. `DriftCheck` is also a `TerminalView[DriftReport]` of the terminal kit, which
 then prints `No drift.` for a clean report, or each finding with its reason and fix, in `display(report)`. The exit code is the report's `exit_code`, `0` when clean and `1`
 otherwise.
 
@@ -473,7 +475,7 @@ flowchart TD
     upgrade[SettingsFile.upgrade: the harness's part] --> load[_load: read and parse, empty when absent]
     load -->|unreadable| unreadable[SESettingsFileUnreadable]
     load -->|not a JSON object| unparsable[SESettingsFileUnparsable]
-    load --> merge[SettingsMerge.merge: team's keys first]
+    load --> merge[merge: team's keys first]
     merge --> text[to_text: two-space JSON and a line feed]
     text --> same{same text as the file}
     same -->|yes| untouched[return False, nothing written]
@@ -488,7 +490,7 @@ flowchart LR
     exists -->|no| missing[DriftState.MISSING]
     exists --> read[read: parse the file]
     read -->|refused| unreadable[DriftState.UNREADABLE, with the cause]
-    read --> diff[SettingsMerge.differences: dotted key names]
+    read --> diff[differences: dotted key names]
     diff --> drifted[one DRIFTED finding per key]
     tree[ToolFolder.unmanaged: each folder walked] --> test{managed or an exception}
     test -->|no| finding[DRIFTED: neither managed nor an exception]
@@ -498,7 +500,7 @@ flowchart LR
 1. **Read.** [`SettingsFile._load`](file/settings/settings.py) returns an empty object when the file is absent. Otherwise it
    reads the text through `TextFile`, parses it as JSON and requires a top-level object. A file that cannot be read, is
    not JSON or is not an object raises `SESettingsFileUnreadable` or `SESettingsFileUnparsable`.
-2. **Merge.** [`SettingsMerge.merge`](file/settings/merge/merge.py) merges the harness's part into the team's keys
+2. **Merge.** [`SettingsFile.merge`](file/settings/settings.py) merges the harness's part into the team's keys
    without changing either argument. A mapping in both is merged key by key, a list in both gets the harness's items it
    lacks appended, and any other value of the harness replaces the team's.
 3. **Compare.** [`SettingsFile.upgrade`](file/settings/settings.py) renders the merged object with two-space indentation
@@ -507,16 +509,16 @@ flowchart LR
 4. **Write.** A different text is stored through `TextFile`, which normalises it. A failure raises
    `SESettingsFileUnwritable`.
 5. **Uninstall.** [`SettingsFile.uninstall`](file/settings/settings.py) removes the harness's part with
-   `SettingsMerge.remove`, which keeps every team key and removes a list item only when the harness holds it. It deletes
+   `SettingsFile.remove`, which keeps every team key and removes a list item only when the harness holds it. It deletes
    the file when nothing is left, and rewrites it otherwise.
 6. **Digest.** [`SettingsFile.digest`](file/settings/settings.py) hashes the harness's part in canonical JSON, with sorted
-   keys and no spaces, through `ContentDigest`, so the manifest entry of a key-managed file is the same on every system.
+   keys and no spaces, through `TextFile.digest`, so the manifest entry of a key-managed file is the same on every system.
 
 ### 🩺 Checking a settings file and a tool folder
 
 1. **Key report.** [`SettingsFile.key_report`](file/settings/settings.py) returns a `MISSING` finding for an absent file,
    an `UNREADABLE` finding carrying the cause for a file that cannot be parsed, and otherwise one `DRIFTED` finding per
-   dotted key that the file lacks or holds with another value. [`SettingsMerge.differences`](file/settings/merge/merge.py)
+   dotted key that the file lacks or holds with another value. [`SettingsFile.differences`](file/settings/settings.py)
    names them, sorted; a list item is named with its canonical JSON. Nothing is written.
 2. **Unmanaged files.** [`ToolFolder.unmanaged`](drift/folder/folder.py) walks each of the tool's folders without
    following symbolic links. Any regular file that is neither in the manifest nor covered by an exception is listed. An
@@ -529,25 +531,25 @@ flowchart LR
 ```mermaid
 flowchart TD
     generate[Generation.generate: batch of files] --> validate[_manifest: validate the batch]
-    validate --> review[ScanReview.review: before the write]
+    validate --> review[SafetyScan.review: before the write]
     review --> scan[SafetyScan.scan_batch: hooks and skills]
     scan -->|no finding| write[_write_all: the batch]
-    scan -->|findings| questions[ScanReview.questions]
+    scan -->|findings| questions[SafetyScan.questions]
     questions --> terminal{a terminal?}
-    terminal -->|no| warning[ScanQuestionView.warning: one warning line]
+    terminal -->|no| warning[SafetyScan.display_warning: one warning line]
     warning --> write
-    terminal -->|yes| display[ScanQuestionView.display]
+    terminal -->|yes| display[SafetyScan.display]
     display --> choice[ChoicePrompt: keep or leave out]
     choice --> confirm[ConfirmPrompt: confirm the files left out]
     confirm --> write
 ```
 
-[`SafetyScan`](generation/scan/scan.py) reads each skill and hook of a batch line by line, against the patterns of
-[`ScanPatternFile`](generation/scan/pattern_file.py). Its catalogue is [`scan/scan-patterns.yaml`](generation/scan/scan-patterns.yaml),
+[`SafetyScan`](generation/scan/scan.py) reads each skill and hook of a batch line by line, against the patterns that
+`read_patterns` gives. Its catalogue is [`scan/scan-patterns.yaml`](generation/scan/scan-patterns.yaml),
 and each pattern has one of three kinds: `command` (a shell command that removes, elevates, evaluates or changes
 permissions), `network` (a request to another machine) or `secret` (what looks like a private key or a token).
 
-[`ScanReview`](generation/scan/review.py) turns each finding into a question. Without a terminal, [`ScanQuestionView`](generation/scan/question_view.py)
+`SafetyScan.review` turns each finding into a question. Without a terminal, it
 prints each one as a warning and the batch is written unchanged. In a terminal, the question is asked and the person
 chooses which files to leave out, and a confirmation that defaults to No makes the choice final. A typed answer is
 never logged or kept.
@@ -566,8 +568,8 @@ The refusals of the folder come in seven families, all derived from `SEError`, s
 
 - [`SETemplateError`](exception/template_errors.py) covers the templates: `SETemplateNotFound`,
   `SETemplateVariableMissing` and `SETemplateVariableInvalid`.
-- [`SETextFileError`](../../core/file/text/exception/text_file_errors.py) covers the text files: `SETextFileUnreadable` and
-  `SETextFileUnwritable`.
+- [`SETextFileError`](../../core/file/text/exception/text_file_errors.py) covers the text files: `SETextFileUnreadable`,
+  `SETextFileUnwritable` and `SETextFileLeftoverStuck`.
 - [`SEManifestFileError`](exception/manifest_file_errors.py) covers `manifest.json`: `SEManifestFileMissing`,
   `SEManifestFileUnreadable`, `SEManifestFileUnparsable` and `SEManifestFileUnwritable`.
 - [`SEGenerationError`](exception/generation_errors.py) covers a batch: `SEGenerationFileUnwritable`, and the three
@@ -588,13 +590,13 @@ The refusals of the folder come in seven families, all derived from `SEError`, s
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
-The largest hub is `ScanReview`, which asks about each finding of the scan before a batch is written, and `SafetyScan`,
-`ScanPatternFile` and `ScanQuestionView` form its community. `OverrideMerge` comes next, as it merges each override into
-its target. `Generation` follows: it calls `ManifestFile` to read and save the manifest, and `ContentDigest` to hash each file. The review runs in `Generation` before the write. `ManifestFile` is the only reader and
+Its hubs are the classes that do one job each: `OverrideFolder`, which merges each override into its target,
+`SafetyScan`, which asks about each finding before a batch is written, and `SettingsFile`. `Generation` calls
+`ManifestFile` to read and save the manifest, and `TextFile` to hash each file. The review runs in `Generation` before
+the write. `ManifestFile` is the only reader and
 writer of `manifest.json`. `TemplateRenderer` reads through `TextFile`, the only reader and writer of text. `DriftCheck`
-hashes the files of the manifest with the same `ContentDigest`, so a drift check and a generation agree on every digest.
-`SettingsFile` comes second in the graph: it calls `SettingsMerge` to merge and remove the harness's keys, `TextFile` to read
-and write the settings text, and `ContentDigest` to hash the harness's part. `GitIgnoreFile` and `ToolFolder` are the
+hashes the files of the manifest with the same `TextFile`, so a drift check and a generation agree on every digest.
+`SettingsFile` calls `TextFile` to read and write the settings text, and to hash the harness's part. `GitIgnoreFile` and `ToolFolder` are the
 leaves of the new code, each with its own community. The error families, `SEManifestFileError`, `SETemplateError` and
 `SESettingsFileError`, are the other large communities. The [graph report](.graphify/GRAPH_REPORT.md) lists the communities.
 
@@ -611,8 +613,7 @@ src/hscaffold/engine/managed/
 ├── __init__.py                              # Makes the package importable
 ├── drift/                                   # The drift check of the managed files, and the printing of its report
 │   ├── __init__.py                          # Makes the package importable
-│   ├── drift.py                             # DriftCheck: compare each managed file with its hash
-│   ├── report.py                            # DriftReportPrinter: No drift., or each finding with its fix
+│   ├── drift.py                             # DriftCheck: compare each managed file with its hash, and print the findings
 │   └── folder/                              # The files of an AI tool's folders that nothing manages
 │       ├── __init__.py                      # Makes the package importable
 │       └── folder.py                        # ToolFolder: name each unmanaged file as a drift finding
@@ -631,14 +632,10 @@ src/hscaffold/engine/managed/
 │   │   └── manifest.py                      # ManifestFile: read, validate, render and save
 │   ├── settings/                            # The settings file managed key by key
 │   │   ├── __init__.py                      # Makes the package importable
-│   │   ├── settings.py                      # SettingsFile: read, upgrade, uninstall, digest and key report
-│   │   └── merge/                           # The merge of the harness's keys with the team's
-│   │       ├── __init__.py                  # Makes the package importable
-│   │       └── merge.py                     # SettingsMerge: merge, remove and compare, in memory
+│   │   └── settings.py                      # SettingsFile: merge, upgrade, uninstall, digest and key report
 │   └── template/                            # The rendering of a template
 │       ├── __init__.py                      # Makes the package importable
-│       ├── template.py                      # TemplateRenderer: find, fill and write a template
-│       └── placeholder/placeholder.py       # PlaceholderFile: fills {{name}} in one pass
+│       └── template.py                      # TemplateRenderer: find, fill and write a template
 ├── generation/                              # The writing of one batch and its manifest
 │   ├── __init__.py                          # Makes the package importable
 │   ├── generation.py                        # Generation: write a batch, recover, save the manifest
@@ -647,23 +644,17 @@ src/hscaffold/engine/managed/
 │   │   └── claim.py                         # PackClaim: refuse shared folders, clashing paths and foreign files
 │   └── scan/                                # The safety scan of skills and hooks before they are written
 │       ├── __init__.py                      # Makes the package importable
-│       ├── pattern_file.py                  # ScanPatternFile: read the catalogue
-│       ├── question_view.py                 # ScanQuestionView: print a finding as a question or a warning
-│       ├── review.py                        # ScanReview: ask about each finding and return the batch to write
 │       ├── scan-patterns.yaml               # The catalogue: command, network and secret patterns
-│       ├── scan.py                          # SafetyScan: find the patterns of each skill and hook line by line
+│       ├── scan.py                          # SafetyScan: read the catalogue, scan each skill and hook, and ask about each finding
 │       └── exception/                       # The scan catalogue error family
 │           ├── __init__.py                  # Re-exports the errors through a sorted __all__
 │           └── scan_pattern_file_errors.py  # SEScanPatternFileError and its two refusals
 └── override/                                # The overrides folder, read and merged, never written
     ├── __init__.py                          # Makes the package importable
-    ├── override.py                          # OverrideFolder: locate, read, list orphans and merge every target
+    ├── override.py                          # OverrideFolder: read each override, and replace, extend or merge its target by key
     ├── exception/                           # The override error family
     │   ├── __init__.py                      # Re-exports the errors through a sorted __all__
     │   └── override_errors.py               # SEOverrideError and SEOverrideInvalid
-    ├── extend/                              # The merge of one override into its target
-    │   ├── __init__.py                      # Makes the package importable
-    │   └── merge.py                         # OverrideMerge: replace, extend, merge JSON and YAML by key
     └── merge/                               # The three-way merge of an overridden file, and its base
         │                                    # The base of each overridden file
         ├── __init__.py                      # Makes the package importable

@@ -1,17 +1,17 @@
 # Graph Report - ticket
 
 ## Corpus Check
-- 33 files · ~12,752 words
+- 33 files · ~12,723 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 442 nodes · 695 edges · 32 communities (1 shown, 31 thin omitted)
+- 440 nodes · 692 edges · 31 communities (1 shown, 30 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 25 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- ticket_errors.py
 - TicketPlanFile
+- ticket_errors.py
 - PlannerFacts
 - SpecItemIndex
 - TicketOpening
@@ -24,13 +24,12 @@
 - TicketFlow
 - TicketAgent
 - TicketTemplate
-- PlanScreen
 
 ## God Nodes (most connected - your core abstractions)
 1. `TicketPlanFile` - 27 edges
-2. `SETicketError` - 20 edges
-3. `TicketOpening` - 20 edges
-4. `TicketPlanning` - 20 edges
+2. `TicketOpening` - 20 edges
+3. `TicketPlanning` - 20 edges
+4. `SETicketError` - 19 edges
 5. `TicketProgressFile` - 16 edges
 6. `Roadmap` - 15 edges
 7. `SpecItemIndex` - 13 edges
@@ -53,29 +52,29 @@
 ## Import Cycles
 - None detected.
 
-## Communities (32 total, 31 thin omitted)
+## Communities (31 total, 30 thin omitted)
 
-### Community 1 - "ticket_errors.py"
-Cohesion: 0.07
-Nodes (18): SETicketAgentAnswerInvalid, SETicketCheckFailed, SETicketConfigRefused, SETicketError, SETicketIdInvalid, SETicketItemUnknown, SETicketModuleOff, SETicketPlaceholderMissing (+10 more)
+### Community 2 - "ticket_errors.py"
+Cohesion: 0.08
+Nodes (17): SETicketAgentAnswerInvalid, SETicketCheckFailed, SETicketConfigRefused, SETicketError, SETicketIdInvalid, SETicketItemUnknown, SETicketModuleOff, SETicketPlanApproved (+9 more)
 
 ## Knowledge Gaps
-- **31 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **30 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TicketPlanning` connect `TicketPlanning` to `planning.py`, `TicketPlanFile`, `PlannerFacts`, `SpecItemIndex`, `TicketOpening`, `Roadmap`, `TicketProgressFile`, `PlanArrangement`, `TicketFlow`, `TicketAgent`, `PlanScreen`?**
-  _High betweenness centrality (0.338) - this node is a cross-community bridge._
+- **Why does `TicketPlanning` connect `TicketPlanning` to `planning.py`, `TicketPlanFile`, `PlannerFacts`, `SpecItemIndex`, `TicketOpening`, `Roadmap`, `TicketProgressFile`, `PlanArrangement`, `TicketFlow`, `TicketAgent`?**
+  _High betweenness centrality (0.340) - this node is a cross-community bridge._
 - **Are the 7 inferred relationships involving `TicketPlanFile` (e.g. with `PlanApprovalGate` and `PlanArrangement`) actually correct?**
   _`TicketPlanFile` has 7 INFERRED edges - model-reasoned connections that need verification._
 - **Should `planning.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.06935908691834942 - nodes in this community are weakly interconnected._
-- **Why does `TicketPlanFile` connect `TicketPlanFile` to `planning.py`, `PlannerFacts`, `TicketPlanning`, `PlanPage`, `PlanApprovalGate`, `PlanArrangement`, `PlanScreen`?**
-  _High betweenness centrality (0.241) - this node is a cross-community bridge._
+  _Cohesion score 0.07010402532790593 - nodes in this community are weakly interconnected._
+- **Why does `TicketPlanFile` connect `TicketPlanFile` to `planning.py`, `PlannerFacts`, `TicketPlanning`, `PlanPage`, `PlanApprovalGate`, `PlanArrangement`?**
+  _High betweenness centrality (0.242) - this node is a cross-community bridge._
 - **Are the 7 inferred relationships involving `TicketOpening` (e.g. with `TicketAgent` and `TicketCheck`) actually correct?**
   _`TicketOpening` has 7 INFERRED edges - model-reasoned connections that need verification._
-- **Should `ticket_errors.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.07422402159244265 - nodes in this community are weakly interconnected._
+- **Should `TicketPlanFile` be split into smaller, more focused modules?**
+  _Cohesion score 0.07087486157253599 - nodes in this community are weakly interconnected._
 - **Why does `TicketOpening` connect `TicketOpening` to `planning.py`, `SpecItemIndex`, `Roadmap`, `TicketProgressFile`, `TicketPlanning`, `TicketFlow`, `TicketAgent`, `TicketTemplate`?**
-  _High betweenness centrality (0.232) - this node is a cross-community bridge._
+  _High betweenness centrality (0.234) - this node is a cross-community bridge._

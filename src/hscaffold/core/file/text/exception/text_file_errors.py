@@ -4,7 +4,11 @@ from hscaffold.core.exception import SEError
 
 
 class SETextFileError(SEError):
-    """Base class for every error raised while reading or writing a text file."""
+    """Base class for every error raised while reading, writing or removing a text file."""
+
+
+class SETextFileLeftoverStuck(SETextFileError):
+    """Raised when the temporary file of an interrupted run cannot be removed."""
 
 
 class SETextFileUnreadable(SETextFileError):
@@ -12,4 +16,4 @@ class SETextFileUnreadable(SETextFileError):
 
 
 class SETextFileUnwritable(SETextFileError):
-    """Raised when a text file cannot be written."""
+    """Raised when a text file cannot be written, replaced or removed."""

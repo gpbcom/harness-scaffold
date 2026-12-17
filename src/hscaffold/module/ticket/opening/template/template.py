@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
-from hscaffold.engine.managed.file.template.placeholder.placeholder import PlaceholderFile
+from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.model.module.ticket.draft.draft import TicketDraft
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
 
@@ -18,7 +18,7 @@ class TicketTemplate:
         PAGE_FILE (ClassVar[str]): The page template, beside this file.
         PROMPT_FILE (ClassVar[str]): The prompt of the ticket-writer, beside this file.
         NONE (ClassVar[str]): The text of an empty part.
-        placeholder (PlaceholderFile): The filler of the page.
+        renderer (TemplateRenderer): The filler of the page.
         logger (Logger): The logger of the template.
 
     Notes:
@@ -29,14 +29,14 @@ class TicketTemplate:
     PROMPT_FILE: ClassVar[str] = "ticket-writer.md"
     NONE: ClassVar[str] = "none"
 
-    def __init__(self, placeholder: Optional[PlaceholderFile] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(self, renderer: Optional[TemplateRenderer] = None, logger: Optional[Logger] = None) -> None:
         """Create the template.
 
         Args:
-            placeholder (Optional[PlaceholderFile]): The filler to use, a new one when ``None``.
+            renderer (Optional[TemplateRenderer]): The filler to use, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
-        self.placeholder = placeholder if placeholder else PlaceholderFile()
+        self.renderer = renderer if renderer else TemplateRenderer()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -81,4 +81,4 @@ class TicketTemplate:
             "out-of-scope": draft.out_of_scope if draft.out_of_scope else self.NONE,
         }
         self.logger.debug("Rendering the page of %s with %d items.", row.id, len(items))
-        return self.placeholder.fill(Path(__file__).resolve().with_name(self.PAGE_FILE), values)
+        return self.renderer.fill(Path(__file__).resolve().with_name(self.PAGE_FILE), values)

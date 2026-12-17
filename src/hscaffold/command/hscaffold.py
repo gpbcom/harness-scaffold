@@ -23,7 +23,6 @@ from hscaffold.core.terminal.error.report import ErrorReport
 from hscaffold.core.terminal.log.mask import SecretMask
 from hscaffold.core.terminal.log.setup import LogSetup
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
-from hscaffold.core.terminal.version.flag.flag import VersionFlag
 from hscaffold.core.terminal.version.version import PackageVersion
 
 
@@ -76,7 +75,7 @@ class HscaffoldCommand:
             version (bool): Whether ``--version`` was given.
         """
         self.logger.debug("Root callback, version flag %s.", version)
-        VersionFlag(self.NAME, self.version.read()).show(version, ctx.exit)
+        self.version.show(self.NAME, version, ctx.exit)
 
     ############################
     # Publicly Exposed Methods #

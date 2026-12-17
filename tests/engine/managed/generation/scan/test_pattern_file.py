@@ -10,7 +10,7 @@ import pytest
 # First-party imports
 from hscaffold.engine.managed.generation import scan as scans_package
 from hscaffold.engine.managed.generation.scan.exception import SEScanPatternFileUnparsable, SEScanPatternFileUnreadable
-from hscaffold.engine.managed.generation.scan.pattern_file import ScanPatternFile
+from hscaffold.engine.managed.generation.scan.scan import SafetyScan
 
 PINNED: List[Tuple[str, str, str, str]] = [
     ("rm-recursive", "command", r"\brm\s+-[A-Za-z]*[rR]", "Removes files recursively with rm"),
@@ -89,27 +89,27 @@ UNPARSABLE: List[Tuple[str, str]] = [
 ]
 
 
-class TestScanPatternFile:
+class TestSafetyScanPatterns:
     def test_the_location_is_the_packaged_catalogue_and_exists(self) -> None:
-        location = ScanPatternFile().location()
+        location = SafetyScan(patterns=[]).catalogue()
         assert location.name == "scan-patterns.yaml"
         assert location.parent == Path(scans_package.__file__).parent
         assert location.is_file()
 
     def test_the_packaged_catalogue_holds_the_pinned_patterns_in_order(self) -> None:
-        patterns = ScanPatternFile().read()
+        patterns = SafetyScan(patterns=[]).read_patterns()
         assert [(p.name, p.kind.value, p.pattern, p.what) for p in patterns] == PINNED
 
     def test_there_are_seventeen_patterns(self) -> None:
-        assert len(ScanPatternFile().read()) == 17
+        assert len(SafetyScan(patterns=[]).read_patterns()) == 17
 
     def test_every_name_is_unique(self) -> None:
-        names = [pattern.name for pattern in ScanPatternFile().read()]
+        names = [pattern.name for pattern in SafetyScan(patterns=[]).read_patterns()]
         assert len(names) == len(set(names))
 
     @pytest.mark.parametrize("kind", ["command", "network", "secret"])
     def test_each_kind_has_at_least_one_pattern(self, kind: str) -> None:
-        assert any(pattern.kind.value == kind for pattern in ScanPatternFile().read())
+        assert any(pattern.kind.value == kind for pattern in SafetyScan(patterns=[]).read_patterns())
 
     def test_a_file_given_by_path_is_read(self, tmp_path: Path) -> None:
         path = tmp_path / "mine.yaml"
@@ -117,27 +117,27 @@ class TestScanPatternFile:
             "patterns:\n  - name: mine\n    kind: network\n    pattern: 'ftp'\n    what: Uses ftp\n",
             encoding="utf-8",
         )
-        patterns = ScanPatternFile().read(path)
+        patterns = SafetyScan(patterns=[]).read_patterns(path)
         assert [(p.name, p.kind.value, p.pattern, p.what) for p in patterns] == [("mine", "network", "ftp", "Uses ftp")]
 
     def test_a_missing_file_is_unreadable(self, tmp_path: Path) -> None:
         with pytest.raises(SEScanPatternFileUnreadable):
-            ScanPatternFile().read(tmp_path / "absent.yaml")
+            SafetyScan(patterns=[]).read_patterns(tmp_path / "absent.yaml")
 
     def test_a_folder_is_unreadable(self, tmp_path: Path) -> None:
         with pytest.raises(SEScanPatternFileUnreadable):
-            ScanPatternFile().read(tmp_path)
+            SafetyScan(patterns=[]).read_patterns(tmp_path)
 
     @pytest.mark.parametrize(("label", "text"), UNPARSABLE, ids=[label for label, _ in UNPARSABLE])
     def test_a_file_that_is_not_a_catalogue_is_unparsable(self, tmp_path: Path, label: str, text: str) -> None:
         path = tmp_path / f"{label}.yaml"
         path.write_text(text, encoding="utf-8")
         with pytest.raises(SEScanPatternFileUnparsable):
-            ScanPatternFile().read(path)
+            SafetyScan(patterns=[]).read_patterns(path)
 
     def test_a_refused_item_names_the_path_in_the_message(self, tmp_path: Path) -> None:
         path = tmp_path / "refused.yaml"
         path.write_text(UNPARSABLE[4][1], encoding="utf-8")
         with pytest.raises(SEScanPatternFileUnparsable) as caught:
-            ScanPatternFile().read(path)
+            SafetyScan(patterns=[]).read_patterns(path)
         assert str(path) in caught.value.message

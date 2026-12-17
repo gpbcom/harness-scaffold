@@ -9,7 +9,7 @@ from typing import ClassVar, Dict, Optional
 from pydantic import JsonValue
 
 # First-party imports
-from hscaffold.engine.managed.file.template.placeholder.placeholder import PlaceholderFile
+from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
@@ -107,10 +107,10 @@ class TicketAgent:
 
         Raises:
             SETicketAgentAnswerInvalid: When the run is not done or the answer is no JSON object.
-            SETicketPlaceholderMissing: When a placeholder has no value.
+            SETemplateVariableMissing: When a placeholder has no value.
             SETicketToolMissing: When there is no adapter to run with.
         """
-        prompt = PlaceholderFile().fill(template, values)
+        prompt = TemplateRenderer().fill(template, values)
         adapter = self.adapter_for(config)
         builder = AgentRunRequestBuilder()
         request = builder.build(ticket_id, kind, prompt, str(self.root), self.TIMEOUT_S)

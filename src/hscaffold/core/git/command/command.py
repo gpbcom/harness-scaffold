@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
-from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeGitFailedError
 
 
 class GitCommand(AsyncRunnable):
@@ -102,7 +102,7 @@ class GitCommand(AsyncRunnable):
         """Start Git, wait for it and keep its exit code and its output.
 
         Raises:
-            SEWorktreeGitFailedError: If Git is missing, cannot start or times out.
+            SEGitError: If Git is missing, cannot start or times out.
         """
         self.logger.debug("Running %s %s in %s.", self.executable, self.sub_command, self.cwd)
         try:
@@ -119,7 +119,7 @@ class GitCommand(AsyncRunnable):
             )
         except OSError as error:
             self.logger.error("Cannot run %s %s (%s).", self.executable, self.sub_command, type(error).__name__)
-            raise SEWorktreeGitFailedError(
+            raise SEGitError(
                 f"Cannot run {self.executable} {self.sub_command} in {self.cwd}.",
                 self.ACTION,
             ) from error
@@ -127,7 +127,7 @@ class GitCommand(AsyncRunnable):
             self.stdout, self.stderr = await asyncio.wait_for(self.process.communicate(), self.timeout_s)
         except TimeoutError as error:
             self.logger.error("Git %s took longer than %d seconds in %s.", self.sub_command, self.timeout_s, self.cwd)
-            raise SEWorktreeGitFailedError(
+            raise SEGitError(
                 f"Git {self.sub_command} took longer than {self.timeout_s} seconds in {self.cwd}.",
                 self.ACTION,
             ) from error

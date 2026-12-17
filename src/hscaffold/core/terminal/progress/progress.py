@@ -176,7 +176,7 @@ class ProgressTracker:
         if detail:
             text += f", {detail}"
         text += f", {seconds:.1f} s"
-        lines = self.console.wrapper.wrap(text, self.console.probe.width(), self.INDENT, badge)
+        lines = self.console.wrap(text, self.console.probe.width(), self.INDENT, badge)
         if plain:
             for line in lines:
                 self.console.write(line)
@@ -227,9 +227,7 @@ class ProgressTracker:
         self.logger.debug("Began step %d, %s.", self.begun, name)
         if self.console.probe.is_plain():
             badge = self.console.theme.badge(LineKind.RUNNING, True)
-            start = self.console.wrapper.wrap(
-                f"{self._label()}: {badge}", self.console.probe.width(), self.INDENT, badge
-            )
+            start = self.console.wrap(f"{self._label()}: {badge}", self.console.probe.width(), self.INDENT, badge)
             for line in start:
                 self.console.write(line)
             return

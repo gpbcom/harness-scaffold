@@ -148,7 +148,7 @@ class RuleRender:
             List[RuleRendering]: The renderings, sorted by path.
 
         Raises:
-            SERuleFileUnreadableError: If the index cannot be read.
+            SETextFileUnreadable: If the index cannot be read.
             SERuleIndexMalformedError: If an entry of the index is malformed.
         """
         chosen = [tool.id.value for tool in config.ai_tools]

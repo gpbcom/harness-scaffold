@@ -2,13 +2,14 @@ from __future__ import annotations
 
 # Standard library imports
 from inspect import isabstract
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import List, NoReturn, Sequence, Union
 
 # Third-party imports
 from pydantic import BaseModel
 
 # First-party imports
+from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.pack.ci.step.step import CiStep
@@ -56,6 +57,14 @@ class LanguagePackContract:
                 f"the operation {operation!r} is abstract.",
             )
         self._require(pack_class, not isabstract(pack_class), "the class is abstract.")
+
+    def check_comment_styles(self, pack: LanguagePack, config: HarnessConfig) -> None:
+        """Check that each extension and each type of file of the skeleton has a comment style."""
+        description = pack.describe()
+        known = {**OverrideFolder.GENERAL_STYLES, **description.comment_styles}
+        written = [PurePosixPath(file.target_path).suffix.lower() for file in pack.skeleton(config, ["."])]
+        missing = sorted({suffix for suffix in [*description.extensions, *written] if suffix and suffix not in known})
+        self._require(type(pack), not missing, f"describe() gives no comment style for {', '.join(missing)}.")
 
     def check_interface_version(self, pack: LanguagePack) -> None:
         """Check that the description and the class speak a version the contract accepts."""

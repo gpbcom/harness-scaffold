@@ -56,7 +56,7 @@ class RuleSource:
             List[Tuple[str, str]]: The key and line of each own rule that is not retired.
 
         Raises:
-            SERuleFileUnreadableError: If the index cannot be read.
+            SETextFileUnreadable: If the index cannot be read.
             SERuleIndexMalformedError: If an entry of the index is malformed.
         """
         if not config.modules.rules:
@@ -109,7 +109,7 @@ class RuleSource:
             List[Tuple[str, str]]: The key and Markdown line of each rule, the own ones first.
 
         Raises:
-            SERuleFileUnreadableError: If the index cannot be read.
+            SETextFileUnreadable: If the index cannot be read.
             SERuleIndexMalformedError: If an entry of the index is malformed.
         """
         own = self._own_lines(config, project_root)

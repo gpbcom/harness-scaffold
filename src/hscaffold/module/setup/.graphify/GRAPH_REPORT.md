@@ -1,53 +1,52 @@
 # Graph Report - setup
 
 ## Corpus Check
-- 154 files · ~63,849 words
+- 154 files · ~63,956 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1641 nodes · 2631 edges · 162 communities (17 shown, 145 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 88 edges (avg confidence: 0.95)
+- 1643 nodes · 2640 edges · 161 communities (17 shown, 144 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 89 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
+- SetupStateFile
 - InterviewRecordFile
-- SetupSequence
 - SetupWizard
 - setup_errors.py
 - ManagementToolStep
 - MachineCheck
 - LanguageStep
 - SetupReplay
+- InterviewResume
 - .confirm
 - InterviewReview
 - AnswerRecorder
-- SetupStateFile
 - StepRender
 - interview/exception/interview_errors.py
 - selection.py
-- SESetupReplayError
 - InterviewKeyCarrier
 - InterviewReportScreen
 - RepositoryInit
 - SetupPlan
 - InterviewRevisit
-- GitHostStep
-- InterviewResume
+- PackSet
 - .write
 - InterviewFile
 - InitFlow
+- exception/interview_errors.py
 - StepPerformer
 - StepRun
+- SetupPreview
+- SummaryBuilder
 - topics
 - topics
-- Interview
-- SEInterviewError
+- GitHostStep
 - QuestionScreen
-- .skill_files
 - WelcomeScreen
 - SetupVerification
 - CompletionScreen
-- PackSet
+- setup_replay_errors.py
 - ProposalScan
 - FragmentFile
 - SetupInterruption
@@ -55,29 +54,30 @@
 - WizardStep
 - CoverageFile
 - SetupGeneration
-- SetupPreview
+- setup_state_file_errors.py
+- RegistryCheck
 - CatalogFile
 - ProjectStep
-- SESetupStateFileError
-- PerformedStep
-- QuestionSource
+- StepRunFactory
 - WizardConfiguration
 - setup_resume_errors.py
 - UnattendedSummary
+- .skill_files
 - PerformedStepFactory
-- SummaryBuilder
-- SEPackSetError
-- SESetupSequenceError
-- SEStepWriterError
+- Interview
+- pack_set_errors.py
+- setup_sequence_errors.py
+- step_writer_errors.py
+- hscaffold_core_exception
 - rows
-- SESetupVerificationError
-- SERepositoryInitError
+- repository_init_errors.py
+- PerformedStep
+- setup_configuration_errors.py
 - markers
-- SESetupConfigurationError
 
 ## God Nodes (most connected - your core abstractions)
 1. `InterviewRecordFile` - 29 edges
-2. `PackSet` - 24 edges
+2. `PackSet` - 27 edges
 3. `InitFlow` - 23 edges
 4. `StepPerformer` - 20 edges
 5. `SummaryBuilder` - 17 edges
@@ -102,21 +102,21 @@
 ## Import Cycles
 - None detected.
 
-## Communities (162 total, 145 thin omitted)
+## Communities (161 total, 144 thin omitted)
 
-### Community 1 - "SetupSequence"
+### Community 0 - "SetupStateFile"
 Cohesion: 0.05
-Nodes (4): SetupSequence, StepRunFactory, ResumeOutcome, SetupResume
+Nodes (4): SetupSequence, SetupStateFile, ResumeOutcome, SetupResume
 
-### Community 3 - "setup_errors.py"
+### Community 4 - "setup_errors.py"
 Cohesion: 0.07
 Nodes (12): SESetupError, SESetupFolderAlreadySetUpError, SESetupFolderHoldsProjectError, SESetupFolderUnwritableError, SESetupGitMissingError, SESetupInterviewAnswerInvalidError, SESetupNoAiToolError, SESetupNoPackError (+4 more)
 
-### Community 4 - "ManagementToolStep"
+### Community 5 - "ManagementToolStep"
 Cohesion: 0.06
 Nodes (3): CredentialScan, TokenCheck, ManagementToolStep
 
-### Community 6 - "MachineCheck"
+### Community 7 - "MachineCheck"
 Cohesion: 0.06
 Nodes (3): MachineCheck, MachineProbeFactory, MachineProbe
 
@@ -128,43 +128,43 @@ Nodes (3): FolderCheck, SetupLaunch, SetupReplay
 Cohesion: 0.10
 Nodes (13): SEInterviewConfirmerMissing, SEInterviewError, SEInterviewMarkersUnreadable, SEInterviewOptionsConflict, SEInterviewOptionUnknown, SEInterviewReasonMissing, SEInterviewRecordConflicted, SEInterviewRecordMissing (+5 more)
 
-### Community 20 - "SESetupReplayError"
-Cohesion: 0.08
-Nodes (7): SESetupReplayClashError, SESetupReplayConfigElsewhereError, SESetupReplayCredentialError, SESetupReplayError, SESetupReplayFileError, SESetupReplayUnknownNameError, RegistryCheck
+### Community 30 - "exception/interview_errors.py"
+Cohesion: 0.17
+Nodes (7): SEInterviewError, SEInterviewFileInvalid, SEInterviewFileMissing, SEInterviewFileUnparsable, SEInterviewFileUnreadable, SEInterviewFragmentRefused, SEInterviewVersionMismatch
 
-### Community 36 - "topics"
+### Community 35 - "topics"
 Cohesion: 0.12
 Nodes (15): label, recommended, condition, id, options, text, topics, becomes (+7 more)
 
-### Community 37 - "topics"
+### Community 36 - "topics"
 Cohesion: 0.12
 Nodes (15): label, recommended, id, options, text, topics, becomes, condition (+7 more)
 
-### Community 39 - "SEInterviewError"
-Cohesion: 0.13
-Nodes (7): SEInterviewError, SEInterviewFileInvalid, SEInterviewFileMissing, SEInterviewFileUnparsable, SEInterviewFileUnreadable, SEInterviewFragmentRefused, SEInterviewVersionMismatch
+### Community 42 - "setup_replay_errors.py"
+Cohesion: 0.20
+Nodes (6): SESetupReplayClashError, SESetupReplayConfigElsewhereError, SESetupReplayCredentialError, SESetupReplayError, SESetupReplayFileError, SESetupReplayUnknownNameError
 
-### Community 57 - "SESetupStateFileError"
-Cohesion: 0.18
+### Community 50 - "setup_state_file_errors.py"
+Cohesion: 0.23
 Nodes (5): SESetupStateFileError, SESetupStateFileInvalid, SESetupStateFileUnparsable, SESetupStateFileUnreadable, SESetupStateFileUnwritable
 
-### Community 61 - "setup_resume_errors.py"
+### Community 58 - "setup_resume_errors.py"
 Cohesion: 0.27
 Nodes (4): SESetupResumeConfigChanged, SESetupResumeError, SESetupResumeFinished, SESetupResumeStateDamaged
 
-### Community 67 - "SEPackSetError"
-Cohesion: 0.29
+### Community 63 - "pack_set_errors.py"
+Cohesion: 0.32
 Nodes (3): SEPackSetError, SEPackSetPackInvalid, SEPackSetPackUnknown
 
-### Community 68 - "SESetupSequenceError"
-Cohesion: 0.29
+### Community 64 - "setup_sequence_errors.py"
+Cohesion: 0.32
 Nodes (3): SESetupSequenceConfigUnreadable, SESetupSequenceError, SESetupSequenceStepFailed
 
-### Community 69 - "SEStepWriterError"
-Cohesion: 0.29
+### Community 65 - "step_writer_errors.py"
+Cohesion: 0.32
 Nodes (3): SEStepWriterError, SEStepWriterUnmanagedFile, SEStepWriterUnwritable
 
-### Community 71 - "rows"
+### Community 69 - "rows"
 Cohesion: 0.29
 Nodes (6): checked-against, rows, covered-by, group, source, topic
 
@@ -173,22 +173,22 @@ Cohesion: 0.40
 Nodes (4): markers, file, harness-key, value
 
 ## Knowledge Gaps
-- **145 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **144 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `InitFlow` connect `InitFlow` to `SetupWizard`, `ManagementToolStep`, `LanguageStep`, `SetupReplay`, `.confirm`, `.__init__`, `PackSet`, `GitHostStep`, `SetupInterruption`, `ModuleStep`, `WizardStep`, `SetupGeneration`, `SetupPreview`, `ProjectStep`, `flow.py`, `WizardConfiguration`?**
-  _High betweenness centrality (0.107) - this node is a cross-community bridge._
+- **Why does `InitFlow` connect `InitFlow` to `SetupPreview`, `SetupWizard`, `GitHostStep`, `ManagementToolStep`, `LanguageStep`, `SetupReplay`, `.__init__`, `SetupInterruption`, `.confirm`, `ModuleStep`, `WizardStep`, `SetupGeneration`, `ProjectStep`, `WizardConfiguration`, `flow.py`, `PackSet`?**
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `InterviewRecordFile` (e.g. with `Interview` and `InterviewReport`) actually correct?**
   _`InterviewRecordFile` has 5 INFERRED edges - model-reasoned connections that need verification._
+- **Should `SetupStateFile` be split into smaller, more focused modules?**
+  _Cohesion score 0.051203277009728626 - nodes in this community are weakly interconnected._
+- **Why does `PackSet` connect `PackSet` to `SetupPreview`, `.__init__`, `hscaffold_core_terminal_output_console_console`, `.__init__`, `SetupReplay`, `SetupInterruption`, `.__init__`, `SetupGeneration`, `StepRender`, `.__init__`, `RegistryCheck`, `SetupPlan`, `UnattendedSummary`, `InitFlow`, `StepPerformer`?**
+  _High betweenness centrality (0.082) - this node is a cross-community bridge._
+- **Are the 10 inferred relationships involving `PackSet` (e.g. with `SetupGeneration` and `SetupPlan`) actually correct?**
+  _`PackSet` has 10 INFERRED edges - model-reasoned connections that need verification._
 - **Should `InterviewRecordFile` be split into smaller, more focused modules?**
   _Cohesion score 0.06359189378057302 - nodes in this community are weakly interconnected._
-- **Why does `PackSet` connect `PackSet` to `InitFlow`, `StepPerformer`, `hscaffold_core_terminal_output_console_console`, `.__init__`, `.__init__`, `SetupReplay`, `.__init__`, `SetupInterruption`, `.__init__`, `.__init__`, `SetupGeneration`, `SESetupReplayError`, `SetupPreview`, `SetupPlan`, `UnattendedSummary`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
-- **Should `SetupSequence` be split into smaller, more focused modules?**
-  _Cohesion score 0.05176470588235294 - nodes in this community are weakly interconnected._
-- **Why does `StepPerformer` connect `StepPerformer` to `PerformedStepFactory`, `.__init__`, `interruption.py`, `SetupVerification`, `PackSet`, `SetupInterruption`, `StepRender`, `SetupGeneration`, `PerformedStep`, `.write`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
-- **Should `SetupWizard` be split into smaller, more focused modules?**
-  _Cohesion score 0.06659619450317125 - nodes in this community are weakly interconnected._
+- **Why does `InterviewRecordFile` connect `InterviewRecordFile` to `hscaffold_core_exception_enums`, `InterviewResume`, `InterviewReview`, `InterviewRevisit`, `Interview`?**
+  _High betweenness centrality (0.057) - this node is a cross-community bridge._

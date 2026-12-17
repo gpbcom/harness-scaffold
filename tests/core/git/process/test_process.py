@@ -10,8 +10,8 @@ from typing import List
 import pytest
 
 # First-party imports
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
-from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeGitFailedError
 
 
 class TestGitProcess:
@@ -20,20 +20,20 @@ class TestGitProcess:
         assert output.strip() == "true"
 
     def test_a_non_zero_exit_raises_a_git_failure(self, sample_repository: Path) -> None:
-        with pytest.raises(SEWorktreeGitFailedError):
+        with pytest.raises(SEGitError):
             asyncio.run(GitProcess().call(["rev-parse", "--verify", "no-such-ref-xyz"], sample_repository))
 
     def test_a_failure_names_the_sub_command(self, sample_repository: Path) -> None:
-        with pytest.raises(SEWorktreeGitFailedError) as caught:
+        with pytest.raises(SEGitError) as caught:
             asyncio.run(GitProcess().call(["rev-parse", "--verify", "no-such-ref-xyz"], sample_repository))
         assert "rev-parse" in caught.value.cause
 
     def test_a_missing_executable_raises_a_git_failure(self, sample_repository: Path) -> None:
-        with pytest.raises(SEWorktreeGitFailedError):
+        with pytest.raises(SEGitError):
             asyncio.run(GitProcess(executable="no-such-git-xyz").call(["status"], sample_repository))
 
     def test_a_missing_executable_raises_a_git_failure_on_a_probe(self, sample_repository: Path) -> None:
-        with pytest.raises(SEWorktreeGitFailedError):
+        with pytest.raises(SEGitError):
             asyncio.run(GitProcess(executable="no-such-git-xyz").probe(["status"], sample_repository))
 
     def test_probe_returns_the_exit_code_and_the_stderr_without_raising(self, sample_repository: Path) -> None:

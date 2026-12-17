@@ -12,8 +12,8 @@ import pytest
 # First-party imports
 from hscaffold.core.git.command.command import GitCommand
 from hscaffold.core.git.command.factory.factory import GitCommandFactory
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
-from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeGitFailedError
 
 
 class TestGitCommand:
@@ -68,7 +68,7 @@ class TestGitCommand:
 
     def test_a_missing_executable_raises_a_git_failure(self, sample_repository: Path) -> None:
         command = self._command(["status"], sample_repository, executable="no-such-git-xyz")
-        with pytest.raises(SEWorktreeGitFailedError) as caught:
+        with pytest.raises(SEGitError) as caught:
             asyncio.run(command.execute())
         assert "status" in caught.value.cause
         assert command.process is None
@@ -81,7 +81,7 @@ class TestGitCommand:
         hung_git.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
         hung_git.chmod(0o755)
         command = self._command(["status"], sample_repository, executable=str(hung_git), timeout_s=1)
-        with pytest.raises(SEWorktreeGitFailedError) as caught:
+        with pytest.raises(SEGitError) as caught:
             asyncio.run(command.execute())
         assert "took longer than 1 seconds" in caught.value.cause
         assert command.process is not None

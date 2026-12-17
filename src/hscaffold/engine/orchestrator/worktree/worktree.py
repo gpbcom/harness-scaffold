@@ -1,16 +1,13 @@
 from __future__ import annotations
 
 # Standard library imports
-import os
 import shutil
-import stat
-import sys
 from logging import Logger, getLogger
 from pathlib import Path
-from types import TracebackType
-from typing import Callable, ClassVar, List, Optional, Tuple, Type
+from typing import ClassVar, List, Optional
 
 # First-party imports
+from hscaffold.core.file.tree.tree import FileTree
 from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
 from hscaffold.model.engine.orchestrator.worktree.worktree import Worktree
@@ -25,6 +22,7 @@ class WorktreeFolder:
         checkout (Path): The resolved main checkout.
         ticket (str): The identifier of the ticket.
         git (GitProcess): The Git runner.
+        tree (FileTree): What removes a worktree's folder, read-only files included.
         logger (Logger): The logger of the folder.
 
     Notes:
@@ -50,41 +48,12 @@ class WorktreeFolder:
         self.checkout = checkout.resolve()
         self.ticket = ticket
         self.git = GitProcess()
+        self.tree = FileTree()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
-
-    def _clear_read_only(self, function: Callable[..., None], path: str, error: BaseException) -> None:
-        """Clear the read-only bit of a path ``shutil.rmtree`` could not delete, and try again.
-
-        Args:
-            function (Callable[..., None]): The function that failed.
-            path (str): The path it failed on.
-            error (BaseException): The error it raised.
-
-        Raises:
-            OSError: If the retry fails again.
-        """
-        self.logger.debug("Clearing the read-only bit of %s after %s.", path, type(error).__name__)
-        os.chmod(path, stat.S_IWRITE | stat.S_IREAD | stat.S_IEXEC)
-        function(path)
-
-    def _clear_read_only_info(
-        self,
-        function: Callable[..., None],
-        path: str,
-        info: Tuple[Type[BaseException], BaseException, Optional[TracebackType]],
-    ) -> None:
-        """Clear the read-only bit of a path, for the ``onerror`` hook of Python 3.11.
-
-        Args:
-            function (Callable[..., None]): The function that failed.
-            path (str): The path it failed on.
-            info (Tuple[Type[BaseException], BaseException, Optional[TracebackType]]): The ``exc_info`` of the error.
-        """
-        self._clear_read_only(function, path, info[1])
 
     def _is_mine(self, path: Path) -> bool:
         """Tell whether a path is a worktree folder of this ticket.
@@ -122,10 +91,7 @@ class WorktreeFolder:
         self.logger.debug("Removing the worktree %s.", path)
         await self.git.probe(["worktree", "remove", "--force", str(path)], self.checkout)
         if path.exists():
-            if sys.version_info >= (3, 12):
-                shutil.rmtree(path, onexc=self._clear_read_only)
-            else:
-                shutil.rmtree(path, onerror=self._clear_read_only_info)
+            self.tree.remove(path)
         await self.git.probe(["worktree", "prune"], self.checkout)
         return existed
 

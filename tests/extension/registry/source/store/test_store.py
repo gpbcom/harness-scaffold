@@ -23,7 +23,7 @@ def build(folder: Path, files: Dict[str, str]) -> Path:
 
 
 def listing(folder: Path) -> List[str]:
-    return sorted(str(path.relative_to(folder)) for path in folder.rglob("*"))
+    return sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*"))
 
 
 def nothing() -> None:

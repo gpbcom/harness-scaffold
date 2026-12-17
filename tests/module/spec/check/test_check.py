@@ -281,7 +281,7 @@ class TestSpecCheck:
             project.run()
 
         assert raised.value.EXIT_CODE == ExitCode.USAGE
-        assert project.RULE_ONE in raised.value.cause
+        assert str(Path(project.RULE_ONE)) in raised.value.cause
 
     def test_the_command_and_the_folder_key_are_the_ones_of_the_command_line(self) -> None:
         assert SpecCheck.COMMAND == "spec check"

@@ -1,11 +1,11 @@
 # Graph Report - engine
 
 ## Corpus Check
-- 89 files · ~30,206 words
+- 89 files · ~30,073 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1125 nodes · 1695 edges · 98 communities (12 shown, 86 thin omitted)
+- 1118 nodes · 1684 edges · 98 communities (11 shown, 87 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 10 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
@@ -13,21 +13,20 @@
 - JournalRecorder
 - OverrideFolder
 - AgentRun
+- graph_errors.py
 - Generation
 - SafetyScan
 - SettingsFile
 - HandoffFile
-- WorktreeFolder
 - TaskGraph
-- generation_errors.py
 - JournalResumePlanner
+- WorktreeFolder
 - ThreeWayMerge
 - GitGuard
 - ManifestFile
 - FixedCommand
 - TemplateRenderer
 - journal_errors.py
-- graph_errors.py
 - ToolFolder
 - MergeBaseFolder
 - DriftCheck
@@ -59,8 +58,8 @@
 6. `SettingsFile` - 17 edges
 7. `CreditCheck` - 16 edges
 8. `HandoffFile` - 16 edges
-9. `WorktreeFolder` - 16 edges
-10. `Generation` - 15 edges
+9. `Generation` - 15 edges
+10. `JournalResumePlanner` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Generation` --uses--> `ManifestFile`  [INFERRED]
@@ -77,49 +76,45 @@
 ## Import Cycles
 - None detected.
 
-## Communities (98 total, 86 thin omitted)
+## Communities (98 total, 87 thin omitted)
 
 ### Community 1 - "OverrideFolder"
 Cohesion: 0.05
 Nodes (3): SEOverrideError, SEOverrideInvalid, OverrideFolder
 
-### Community 9 - "generation_errors.py"
-Cohesion: 0.09
-Nodes (11): SEGenerationError, SEGenerationFileUnwritable, SEGenerationPackClash, SEGenerationPackFolderClash, SEGenerationPackOutsideFolders, SEWorktreeActionRefusedError, SEWorktreeError, SEHandoffCommittedError (+3 more)
+### Community 3 - "graph_errors.py"
+Cohesion: 0.05
+Nodes (19): SEGenerationError, SEGenerationFileUnwritable, SEGenerationPackClash, SEGenerationPackFolderClash, SEGenerationPackOutsideFolders, SEGraphAgentUnknown, SEGraphCycle, SEGraphDependencyUnknown (+11 more)
 
 ### Community 17 - "journal_errors.py"
 Cohesion: 0.13
 Nodes (9): SEJournalError, SEJournalMissing, SEJournalPlanChanged, SEJournalPlanInvalid, SEJournalTaskIntegrated, SEJournalTransitionRefused, SEJournalUnknownTask, SEJournalUnreadable (+1 more)
 
-### Community 19 - "graph_errors.py"
-Cohesion: 0.14
-Nodes (8): SEGraphAgentUnknown, SEGraphCycle, SEGraphDependencyUnknown, SEGraphEmpty, SEGraphError, SEGraphFileShared, SEGraphTaskDuplicated, SEGraphTestsMissing
-
-### Community 35 - "SEManifestFileError"
+### Community 33 - "SEManifestFileError"
 Cohesion: 0.23
 Nodes (5): SEManifestFileError, SEManifestFileMissing, SEManifestFileUnparsable, SEManifestFileUnreadable, SEManifestFileUnwritable
 
-### Community 36 - "SECreditError"
+### Community 34 - "SECreditError"
 Cohesion: 0.23
 Nodes (5): SECreditDelayError, SECreditError, SECreditFolderError, SECreditShareAboveBudgetError, SECreditTimeoutError
 
-### Community 37 - "SEAgentRunError"
+### Community 35 - "SEAgentRunError"
 Cohesion: 0.21
 Nodes (4): SEAgentOutputUnreadable, SEAgentRunError, SEAgentTimeout, SEAgentUnavailable
 
-### Community 41 - "SESettingsFileError"
+### Community 40 - "SESettingsFileError"
 Cohesion: 0.27
 Nodes (4): SESettingsFileError, SESettingsFileUnparsable, SESettingsFileUnreadable, SESettingsFileUnwritable
 
-### Community 42 - "SETemplateError"
+### Community 41 - "SETemplateError"
 Cohesion: 0.27
 Nodes (4): SETemplateError, SETemplateNotFound, SETemplateVariableInvalid, SETemplateVariableMissing
 
-### Community 43 - "SEMergeError"
+### Community 42 - "SEMergeError"
 Cohesion: 0.27
 Nodes (4): SEMergeBaseUnreadable, SEMergeBaseUnwritable, SEMergeChoicesInvalid, SEMergeError
 
-### Community 45 - "SEScanPatternFileError"
+### Community 46 - "SEScanPatternFileError"
 Cohesion: 0.32
 Nodes (3): SEScanPatternFileError, SEScanPatternFileUnparsable, SEScanPatternFileUnreadable
 
@@ -128,22 +123,22 @@ Cohesion: 0.33
 Nodes (5): patterns, kind, name, pattern, what
 
 ## Knowledge Gaps
-- **86 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **87 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `JournalRecorder` connect `JournalRecorder` to `JournalResumePlanner`, `journal.py`?**
-  _High betweenness centrality (0.122) - this node is a cross-community bridge._
+  _High betweenness centrality (0.123) - this node is a cross-community bridge._
 - **Should `JournalRecorder` be split into smaller, more focused modules?**
   _Cohesion score 0.06646825396825397 - nodes in this community are weakly interconnected._
-- **Why does `SettingsFile` connect `SettingsFile` to `pathlib`?**
-  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+- **Why does `SettingsFile` connect `SettingsFile` to `scan.py`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
 - **Should `OverrideFolder` be split into smaller, more focused modules?**
   _Cohesion score 0.05478750640040963 - nodes in this community are weakly interconnected._
 - **Why does `HandoffFile` connect `HandoffFile` to `handoff.py`?**
   _High betweenness centrality (0.074) - this node is a cross-community bridge._
 - **Should `AgentRun` be split into smaller, more focused modules?**
   _Cohesion score 0.05647058823529412 - nodes in this community are weakly interconnected._
-- **Should `Generation` be split into smaller, more focused modules?**
-  _Cohesion score 0.08139534883720931 - nodes in this community are weakly interconnected._
+- **Should `graph_errors.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.05357142857142857 - nodes in this community are weakly interconnected._

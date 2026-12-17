@@ -11,6 +11,7 @@ from typing import Callable, ClassVar, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.core.exception import SEException
+from hscaffold.core.file.tree.tree import FileTree
 from hscaffold.extension.registry.source.exception import SEPackSourceReadError, SEPackSourceWriteError
 from hscaffold.model.extension.registry.source.enums import PackKind
 
@@ -23,6 +24,7 @@ class PackStore:
         IGNORED (ClassVar[Tuple[str, ...]]): The folder names left out of a pack, at any depth.
         ALGORITHM (ClassVar[str]): The name of the hash algorithm, which starts every hash.
         root (Path): The project root.
+        tree (FileTree): What removes a pack's folder, read-only files included.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -45,6 +47,7 @@ class PackStore:
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.root = root
+        self.tree = FileTree()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -74,9 +77,9 @@ class PackStore:
             aside (Path): The old folder, if it was moved aside.
             installed (bool): Whether the new copy had been moved into the pack's folder.
         """
-        shutil.rmtree(fresh, ignore_errors=True)
+        self.tree.discard(fresh)
         if installed:
-            shutil.rmtree(folder, ignore_errors=True)
+            self.tree.discard(folder)
         if aside.exists():
             try:
                 os.replace(aside, folder)
@@ -208,7 +211,7 @@ class PackStore:
             self._rollback(folder, fresh, aside, installed)
             self.logger.error("The step after placing the pack in %s failed.", folder)
             raise
-        shutil.rmtree(aside, ignore_errors=True)
+        self.tree.discard(aside)
         self.logger.info("Placed the pack in %s.", folder)
         return folder
 
@@ -227,7 +230,7 @@ class PackStore:
             self.logger.debug("No pack folder %s to delete.", folder)
             return
         try:
-            shutil.rmtree(folder)
+            self.tree.remove(folder)
         except OSError as error:
             self.logger.error("Cannot remove %s: %s.", folder, type(error).__name__)
             raise SEPackSourceWriteError(

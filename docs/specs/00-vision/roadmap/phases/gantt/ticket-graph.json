@@ -1372,6 +1372,15 @@
       "size": "M",
       "sprint": "S16"
     },
+    "T5.31": {
+      "deps": [
+        "T5.30"
+      ],
+      "external": [],
+      "area": "docs/specs/, docs/tickets/, .claude/skills/ticket/templates/, .claude/scripts/bootstrap_harness/plans/rendering/, .claude/scripts/bootstrap_harness/reports/progress/, .claude/scripts/bootstrap_harness/tickets/, tests/harness/",
+      "size": "M",
+      "sprint": "S16"
+    },
     "T6.01": {
       "deps": [
         "T4.08",

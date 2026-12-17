@@ -34,7 +34,8 @@ The owner, on 2026-12-16, accepting the recommended option and asking for a set 
 
 - [REQ-T07-09](../../03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md) holds the list and its checks.
 - T5.30 of [P5](../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md) builds the list and gives the existing templates their icons. The tickets that write a new kind of document later take theirs from it.
-- A page already written keeps its headings. The checks read a heading by its words, so a page without icons stays valid ([D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+- **This repository's own specification and ticket pages are restyled** with the same list, by T5.31, as the owner asked on 2026-12-17. Their words, IDs and links do not change.
+- In any other project, a page already written keeps its headings. The checks read a heading by its words, so a page without icons stays valid ([D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 - It rules out an icon written straight into a template or into the Python code.
 
 ## Related

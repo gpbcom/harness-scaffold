@@ -9,8 +9,9 @@ class AgentActivity(NamedTuple):
 
     Attributes:
         agent_type (str): The ``agentType`` of its meta file, empty when the file or the key is missing.
-        first_row_at (Optional[float]): The moment of its earliest timestamped row, ``None`` without one.
-        last_row_at (Optional[float]): The moment of its latest timestamped row, ``None`` without one.
+        first_row_at (Optional[float]): The moment of its earliest own timestamped row, never one copied from the
+            conversation, ``None`` without one.
+        last_row_at (Optional[float]): The moment of its latest own timestamped row, ``None`` without one.
         turns (int): Its API calls, each message id counted once.
         pending_tool (str): The name of its last tool call that no later result answers, empty when none.
         pending_since (Optional[float]): The moment of the row holding that tool call, ``None`` when none.

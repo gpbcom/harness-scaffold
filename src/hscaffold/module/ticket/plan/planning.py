@@ -32,9 +32,7 @@ from hscaffold.module.ticket.opening.opening import TicketOpening
 from hscaffold.module.ticket.opening.roadmap.roadmap import Roadmap
 from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
-from hscaffold.module.ticket.plan.document.screen.screen import PlanScreen
 from hscaffold.module.ticket.plan.fact.fact import PlannerFacts
-from hscaffold.module.ticket.plan.fact.holding.holding import TicketHolding
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 
 
@@ -154,12 +152,10 @@ class TicketPlanning(TicketFlow):
             plan (TicketPlanFile): The plan file.
         """
         files = sorted({path for task in plan.tasks() for path in task.files})
-        holders = TicketHolding(self.root.joinpath(*self.TICKETS_FOLDER.split("/"))).holders(row.id, files)
+        holders = PlannerFacts(self.root, self.root.joinpath(*self.TICKETS_FOLDER.split("/"))).holders(row.id, files)
         assumptions = TicketProgressFile(folder).assumptions()
         self.logger.debug("Showing the plan of %s held by %d tickets.", row.id, len(holders))
-        PlanScreen(self.console).show(
-            row.id, row.title, plan, self.relative(folder / self.PLAN_FILE), holders, assumptions
-        )
+        plan.show(row.title, self.relative(folder / self.PLAN_FILE), holders, assumptions)
 
     async def _plan(
         self, config: HarnessConfig, row: RoadmapTicketRow, facts: Path
@@ -233,7 +229,7 @@ class TicketPlanning(TicketFlow):
             self.logger.info("%s has no page, opening it first.", identifier)
             await TicketOpening(self.root, self.console, self.adapter).open_ticket(identifier)
         self._check(config, identifier, folder)
-        plan = TicketPlanFile(folder)
+        plan = TicketPlanFile(folder, console=self.console)
         if plan.exists():
             if plan.approved():
                 self.logger.error("The plan of %s is approved.", identifier)

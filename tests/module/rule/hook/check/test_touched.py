@@ -14,7 +14,6 @@ from hscaffold.model.module.rule.hook.decision.decision import HookDecision
 from hscaffold.model.module.rule.hook.enums import HookName, HookVerdict
 from hscaffold.model.module.rule.hook.event.event import HookEvent
 from hscaffold.module.rule.hook.check.check import CheckTouchedHook
-from hscaffold.module.rule.hook.check.round import FixRound
 from tests.module.rule.hook.check.helpers import GIT_REQUIRED, a_repository, check_scripts, git_dir_of, write_file
 
 
@@ -97,11 +96,11 @@ class TestCheckTouchedHook:
         git_dir = git_dir_of(worktree)
 
         self.decide(self.a_check(failing), worktree)
-        assert FixRound(git_dir).count() == 1
+        assert CheckTouchedHook().round_count(git_dir) == 1
         decision = self.decide(self.a_check(passing), worktree)
 
         assert decision.verdict == HookVerdict.ALLOW
-        assert FixRound(git_dir).count() == 0
+        assert CheckTouchedHook().round_count(git_dir) == 0
 
     def test_a_missing_executable_is_a_note_and_never_a_failure(self, tmp_path: Path) -> None:
         _, worktree = a_repository(tmp_path)

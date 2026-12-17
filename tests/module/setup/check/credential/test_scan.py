@@ -13,7 +13,6 @@ from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.module.setup.check.credential.credential import CredentialScan
-from hscaffold.module.setup.check.credential.token.token import TokenCheck
 from hscaffold.module.setup.init.replay.exception import SESetupReplayCredentialError
 
 
@@ -37,7 +36,7 @@ class TestCredentialScan:
         return HarnessConfigFile().validate(data)
 
     def _scan(self) -> CredentialScan:
-        return CredentialScan(TokenCheck())
+        return CredentialScan()
 
     def test_a_config_without_a_token_like_value_has_no_credential(self) -> None:
         assert self._scan().find_credential(self._config()) is None
@@ -45,8 +44,9 @@ class TestCredentialScan:
     def test_a_config_without_a_token_like_value_passes_the_scan(self) -> None:
         self._scan().scan_config(self._config())
 
-    def test_the_default_token_check_is_a_real_one(self) -> None:
-        assert isinstance(CredentialScan().tokens, TokenCheck)
+    @pytest.mark.parametrize("token", [GITHUB_TOKEN, GITLAB_TOKEN, LONG_WORD])
+    def test_a_default_scan_recognises_a_token(self, token: str) -> None:
+        assert CredentialScan().looks_like_token(token) is True
 
     @pytest.mark.parametrize("token", [GITHUB_TOKEN, GITLAB_TOKEN, LONG_WORD])
     def test_a_token_in_the_description_is_found_by_its_field(self, token: str) -> None:
@@ -75,7 +75,7 @@ class TestCredentialScan:
     @pytest.mark.parametrize("token", [GITHUB_TOKEN, GITLAB_TOKEN, LONG_WORD])
     def test_no_log_record_holds_the_token_value(self, token: str, caplog: pytest.LogCaptureFixture) -> None:
         config = self._config(project={"description": token})
-        scan = CredentialScan(TokenCheck())
+        scan = CredentialScan()
         with caplog.at_level(logging.DEBUG):
             scan.find_credential(config)
             with pytest.raises(SESetupReplayCredentialError):

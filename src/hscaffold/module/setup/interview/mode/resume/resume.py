@@ -17,9 +17,8 @@ from hscaffold.model.module.setup.interview.record.enums import RecordStatus
 from hscaffold.model.module.setup.interview.record.record import InterviewRecord
 from hscaffold.model.module.setup.interview.record.topic.enums import TopicState
 from hscaffold.model.module.setup.interview.record.topic.topic import InterviewTopic
-from hscaffold.module.setup.interview.answer.config.carrier import InterviewKeyCarrier
+from hscaffold.module.setup.interview.answer.config.config import InterviewAnswers
 from hscaffold.module.setup.interview.mode.report.report import InterviewReport
-from hscaffold.module.setup.interview.mode.report.screen.screen import InterviewReportScreen
 from hscaffold.module.setup.interview.question.source.source import QuestionSource
 from hscaffold.module.setup.interview.record.record import InterviewRecordFile
 
@@ -198,9 +197,8 @@ class InterviewResume:
             self.logger.info("The record is confirmed, nothing to resume.")
             self.console.write(self.CONFIRMED)
             return ExitCode.SUCCESS
-        keys = InterviewReport(self.roots, self.console).keys_written(record)
-        InterviewReportScreen(self.console).display(record, InterviewRecordFile.RECORD_PATH, keys)
-        written, differing = InterviewKeyCarrier().carry(record, self.roots.project)
+        InterviewReport(self.roots, self.console).display(record)
+        written, differing = InterviewAnswers().carry(record, self.roots.project)
         for key in written:
             self.console.write(self.WROTE_KEY.format(key=key))
         for key in differing:

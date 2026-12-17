@@ -12,7 +12,6 @@ from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.enums import EnforcerKind
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.module.rule.check.check import RuleCheck
-from hscaffold.module.rule.check.report_screen import RuleReportScreen
 from hscaffold.module.rule.enforcer.registry.file import EnforcementRegistryFile
 from hscaffold.module.rule.exception import (
     SERuleEnforcerKindUnknownError,
@@ -33,7 +32,6 @@ class RuleEnforcement(RulesFlow):
         index (RuleIndexFile): The reader of the index.
         registry (EnforcementRegistryFile): The reader and writer of the registry.
         checker (RuleCheck): The check that reports the rule.
-        screen (RuleReportScreen): The screen that prints the report.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -50,7 +48,6 @@ class RuleEnforcement(RulesFlow):
         index: Optional[RuleIndexFile] = None,
         registry: Optional[EnforcementRegistryFile] = None,
         check: Optional[RuleCheck] = None,
-        screen: Optional[RuleReportScreen] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -60,15 +57,13 @@ class RuleEnforcement(RulesFlow):
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             index (Optional[RuleIndexFile]): The index reader, a new one when ``None``.
             registry (Optional[EnforcementRegistryFile]): The registry file, a new one when ``None``.
-            check (Optional[RuleCheck]): The check to use, a new one when ``None``.
-            screen (Optional[RuleReportScreen]): The screen to use, one on the console when ``None``.
+            check (Optional[RuleCheck]): The check to use, one on the console when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
-        self.index = index if index else RuleIndexFile()
+        self.index = index if index else RuleIndexFile(root, self.console)
         self.registry = registry if registry else EnforcementRegistryFile()
-        self.checker = check if check else RuleCheck()
-        self.screen = screen if screen else RuleReportScreen(self.console)
+        self.checker = check if check else RuleCheck(root, self.console)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -173,6 +168,6 @@ class RuleEnforcement(RulesFlow):
             registry = registry.with_enforcer(rule_id, self._enforcer(kind, path, what))
         written = self.registry.save(registry_file, registry)
         self.logger.info("Enforcers of %s: registry %s.", rule_id, "written" if written else "unchanged")
-        report = self.checker.inspect(self.root, settings, only=rule_id)
-        self.screen.show(report, config.project.name)
+        report = self.checker.inspect(settings, only=rule_id)
+        self.checker.show(report, config.project.name)
         return ExitCode.SUCCESS if report.passed else ExitCode.FAILURE

@@ -10,7 +10,7 @@ from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
-from hscaffold.module.setup.generation.step.file.file import StepRender
+from hscaffold.module.setup.generation.step.file.file import StepFiles
 
 
 class TestScopeRenderRules:
@@ -31,7 +31,7 @@ class TestScopeRenderRules:
         lookup = AdapterLookup()
         out: Dict[str, bytes] = {}
         for adapter in lookup.ai_tools(config, AiToolScope.PROJECT, None):
-            for managed, data in StepRender(lookup).harness(config, adapter, AiToolScope.PROJECT, root):
+            for managed, data in StepFiles("0.1.0", lookup).render_harness(config, adapter, AiToolScope.PROJECT, root):
                 out[managed.path] = data
         return out
 

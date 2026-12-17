@@ -12,10 +12,9 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.setup.interview.record.enums import RecordStatus
 from hscaffold.model.module.setup.interview.record.record import InterviewRecord
-from hscaffold.module.setup.interview.answer.config.carrier import InterviewKeyCarrier
+from hscaffold.module.setup.interview.answer.config.config import InterviewAnswers
 from hscaffold.module.setup.interview.exception import SEInterviewConfirmerMissing, SEInterviewRecordUnsettled
 from hscaffold.module.setup.interview.mode.report.report import InterviewReport
-from hscaffold.module.setup.interview.mode.report.screen.screen import InterviewReportScreen
 from hscaffold.module.setup.interview.record.record import InterviewRecordFile
 
 
@@ -164,13 +163,12 @@ class InterviewReview:
             self.console.write(self.ALREADY_CONFIRMED.format(on=record.confirmed_on, name=record.confirmed_by))
             self.logger.info("The record is already confirmed.")
             return ExitCode.SUCCESS
-        keys = InterviewReport(self.roots, self.console).keys_written(record)
-        InterviewReportScreen(self.console).display(record, InterviewRecordFile.RECORD_PATH, keys)
+        InterviewReport(self.roots, self.console).display(record)
         if not record.is_confirmable:
             self.console.write(self.NOT_YET)
             self.logger.warning("The record has unsettled topics or proposals.")
             return ExitCode.FAILURE
-        differing: List[str] = InterviewKeyCarrier().differences(record, self.roots.project)
+        differing: List[str] = InterviewAnswers().differences(record, self.roots.project)
         if differing:
             for key in differing:
                 self.console.write(self.DIFFERENT_KEY.format(key=key))

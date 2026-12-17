@@ -26,7 +26,7 @@ from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.backup.backup import BackupFolder
 from hscaffold.module.lifecycle.exception import SELifecyclePathOutsideScope, SELifecycleScopeMissing
 from hscaffold.module.lifecycle.flow import LifecycleFlow
-from hscaffold.module.lifecycle.upgrade.preview.preview import PreviewScreen
+from hscaffold.module.lifecycle.upgrade.preview.preview import UpgradePreview
 
 
 class Uninstall(LifecycleFlow):
@@ -344,7 +344,7 @@ class Uninstall(LifecycleFlow):
             return ExitCode.SUCCESS
         self._check_inside(root, manifest)
         preview, removable, drifted, missing = self._preview(root, manifest)
-        PreviewScreen(self.COMMAND, self.console).display(preview)
+        UpgradePreview(self.COMMAND, self.console).display(preview)
         if self.dry_run:
             self.logger.info("Dry run: nothing was removed.")
             return ExitCode.SUCCESS

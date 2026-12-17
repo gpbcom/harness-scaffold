@@ -248,8 +248,8 @@ flowchart TD
     resume --> next[Next unanswered question, the file unchanged]
     file --> revisit[InterviewRevisit: save]
     revisit --> history[New answer, old one in history, status in review]
-    rec --> carry[InterviewKeyCarrier: carry the keys]
-    carry --> keys[harness.yaml and InterviewAnswers]
+    rec --> carry[InterviewAnswers.carry: the keys]
+    carry --> keys[(harness.yaml)]
     keys --> wizard[SetupWizard: skips the keys, marks them from the interview]
 ```
 
@@ -262,9 +262,9 @@ flowchart TD
    nothing.
 4. **Revisit.** [`InterviewRevisit`](../../src/hscaffold/module/setup/interview/mode/revisit/revisit.py) saves a new answer
    for a confirmed topic, keeps the old one in its history, and sends the record back to review.
-5. **Carry the keys.** [`InterviewKeyCarrier`](../../src/hscaffold/module/setup/interview/answer/config/carrier.py)
-   writes the answers that set `harness.yaml`, and [`InterviewAnswers`](../../src/hscaffold/module/setup/interview/answer/config/config.py)
-   records where they came from, so that [`SetupWizard`](../../src/hscaffold/module/setup/wizard/wizard.py) does not ask them again.
+5. **Carry the keys.** [`InterviewAnswers`](../../src/hscaffold/module/setup/interview/answer/config/config.py)
+   writes the answers that set `harness.yaml` with `carry`, and reads them back with `read`, which records that they came
+   from the interview, so that [`SetupWizard`](../../src/hscaffold/module/setup/wizard/wizard.py) does not ask them again.
 
 The temporary folders are the ones of pytest, under its own `tmp_path`, and the interview tests use a home folder beside the project.
 

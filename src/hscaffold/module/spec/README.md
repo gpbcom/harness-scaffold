@@ -49,7 +49,7 @@ The module sits in the lifecycle of the harness. Its flows share one base, [`Spe
 root, the folder of the specifications and the switch of the module. [`SpecFolder`](folder/folder.py) (`spec init`),
 [`SpecPageCreation`](page/creation.py) (`spec new`) and [`SpecCheck`](check/check.py) (`spec check`) extend it. `spec init`
 reads `harness.yaml`, writes its manifest and shows its preview through the same steps as `upgrade`. The templates are read
-through [`SpecTemplateSet`](page/template/set.py), and the render of a page goes through the managed-file helpers of
+through [`SpecPageTemplate`](page/template/template.py), and the render of a page goes through the managed-file helpers of
 `hscaffold/engine/managed/`.
 
 | Delivers | Specification |
@@ -115,12 +115,12 @@ flowchart TD
     cmd[spec init command] --> init[SpecFolder.init]
     init --> cfg[harness.yaml: modules.specs]
     cfg --> render[SpecFolder.render]
-    render --> tpl[SpecTemplateSet and TemplateRenderer]
+    render --> tpl[SpecPageTemplate and TemplateRenderer]
     render --> ovr[OverrideFolder.merge_all]
     ovr --> sec{Page override keeps its sections?}
     sec -- no --> refuse[Refused, nothing written]
     sec -- yes --> check[SpecFolder.check: no foreign file]
-    check --> diff[UpgradeDiff and PreviewScreen]
+    check --> diff[UpgradeDiff and UpgradePreview]
     diff --> ask{Confirmed?}
     ask -- no --> stop[Nothing written]
     ask -- yes --> backup[BackupFolder]
@@ -135,12 +135,12 @@ The creation flow, in the order it runs:
    `_normalised_folder`: a path that is absolute, empty or holds a `.` or `..` segment is refused with an
    `SESpecFolderInvalid`.
 2. **Render the folder.** [`SpecFolder.render`](folder/folder.py) renders every entry of the template set. The entries
-   come from [`SpecTemplateSet`](page/template/set.py), which reads [`templates.yaml`](page/template/templates.yaml): one
+   come from [`SpecPageTemplate`](page/template/template.py), which reads [`templates.yaml`](page/template/templates.yaml): one
    id, a version, a kind (`readme` or `page`), the template file and the target path. Each entry is rendered by
    `TemplateRenderer` with the values of `harness.yaml`, from the files of [`template/`](page/template/).
 3. **Merge the overrides.** `OverrideFolder.merge_all` reads the files of `.hscaffold/overrides/` and puts each one on
    the render of the same target path. An override with no shipped target is an orphan, and is reported but never
-   written. A page override goes through [`TemplateSectionCheck`](page/template/section/check.py), which
+   written. A page override goes through [`SpecPageTemplate.check_sections`](page/template/template.py), which
    refuses it with `SESpecTemplateNoSection` when it has no level-two section, or with
    `SESpecTemplateSectionRemoved` when it lacks one of the entries of its `required-sections` in `templates.yaml`. Only
    the use-case and flow templates list such entries (`## Flowchart` and `## Sequence diagram`).
@@ -149,7 +149,7 @@ The creation flow, in the order it runs:
    suffix (`.md`).
 5. **Preview.** [`UpgradeDiff`](../lifecycle/upgrade/diff/diff.py) compares the render with the disk and the
    manifest. `_mark_overrides` gives the reason `override` to every added or changed file that an override replaced, and
-   [`PreviewScreen`](../lifecycle/upgrade/preview/preview.py) displays the result. A folder that is up to date ends here
+   [`UpgradePreview`](../lifecycle/upgrade/preview/preview.py) displays the result. A folder that is up to date ends here
    with `SUCCESS`.
 6. **Confirm.** The person answers the question, or `--yes` answers it. A file edited by hand is asked about on its own
    (`_replaced`), and a declined answer writes nothing.
@@ -179,7 +179,7 @@ flowchart TD
 ```
 
 1. **Read the request.** [`SpecPageRequest`](../../model/module/spec/page/request.py) checks the kind, the owner and the title of
-   one page. A batch file, read by [`PageBatchFile`](page/batch.py), gives one request per object. A batch file given with
+   one page. A batch file, read by `SpecPageCreation.read_batch`, gives one request per object. A batch file given with
    a kind or a title is refused, and so is a missing kind or title when no batch file is given.
 2. **Refuse before the lock.** The configuration is read, `modules.specs` must be `true`, and the folder is normalised: a
    folder that is absolute, empty or holds a `.` or `..` segment is refused. Each request then finds its kind in
@@ -188,17 +188,17 @@ flowchart TD
    written.
 3. **Lock.** [`IdAllocationLock`](../../core/file/lock/id/lock.py) creates `.ids.lock` in the specifications folder, exclusively, and retries
    until its timeout (10 seconds by default). Two runs cannot give the same number, and a lock that stays held raises
-   `SESpecIdLockTimeout`.
+   `SELockTimeoutError`.
 4. **Allocate.** [`SpecIdAllocator`](page/id/id.py) reads the file names of the owner folder, the IDs of the README
-   table and the record [`ids.md`](page/id/record.py) of that folder, and takes the highest number of its kind and owner plus
+   table and the record `ids.md` of that folder, and takes the highest number of its kind and owner plus
    one, or `1` when there is none. It only reads: the lock is held by the caller.
-5. **Build every text.** For each page, [`PageFileName`](page/name.py) gives the file name from the ID and the title,
-   and a page that already exists is refused. [`PageTemplateSource`](page/template/template.py) builds the page from the template of
+5. **Build every text.** For each page, `SpecPageCreation.file_name` gives the file name from the ID and the title,
+   and a page that already exists is refused. [`SpecPageTemplate`](page/template/template.py) builds the page from the template of
    its kind: the project's override under `docs/specs/_templates/`, merged by the override rules and checked for its
    sections, or else the shipped template. The breadcrumb, the footer and the heading come from
    [`SpecPageNavigation`](page/navigation/navigation.py), which also links the previous page of the same kind and owner by its
-   footer. [`SpecFolderContents`](page/navigation/contents.py) adds the row of the page to the README's Contents table, and
-   the record adds the new ID to `ids.md`. Nothing is written yet.
+   footer and adds the row of the page to the README's Contents table. The allocator adds the new ID to the text of
+   `ids.md`. Nothing is written yet.
 6. **Write all or none.** [`TextFile.replace_all`](../../core/file/text/text.py) writes each text to a temporary file beside its
    target, then moves it into place with `os.replace`. A failure puts back the files it replaced, removes the new ones and
    every temporary file, so the folder is left as it was. The record is one of the texts, so it is written with the page.
@@ -216,7 +216,7 @@ fails on a later page keeps the pages written before it, and the command reports
 ### The page template, the navigation and the Contents
 
 - **The file name** is the ID in lower case, then the slug of the title: `br-f4-07-<slug>.md`, with a slug of lower-case
-  ASCII letters, digits and dashes ([`PageFileName`](page/name.py)).
+  ASCII letters, digits and dashes ([`SpecPageCreation.file_name`](page/creation.py)).
 - **The template** is the shipped page template of the kind, rendered from [`template/pages/`](page/template/pages/) through
   [`templates.yaml`](page/template/templates.yaml). A project overrides it with a file at `docs/specs/_templates/<template>.md`
   in the override folder, and an override that loses a required section is refused, as in the rule above
@@ -230,8 +230,8 @@ fails on a later page keeps the pages written before it, and the command reports
 ### The IDs
 
 [`SpecIdAllocator`](page/id/id.py) reads the numbers of an ID of one kind and owner, with the pattern of its prefix and
-owner, such as `BR-F4-<number>`. [`IdAllocationLock`](../../core/file/lock/id/lock.py) guards the allocation with `.ids.lock`, and
-[`RetiredIdRecord`](page/id/record.py) keeps `ids.md` in the owner folder, a list of every ID the command gave there, which
+owner, such as `BR-F4-<number>`. [`IdAllocationLock`](../../core/file/lock/id/lock.py) guards the allocation with `.ids.lock`.
+The allocator also reads and renders `ids.md` in the owner folder, a list of every ID the command gave there, which
 must not be edited by hand. The record is what keeps an ID from being reused after its page is removed.
 
 The page templates and the section READMEs are plain Markdown. The shipped set is:
@@ -248,7 +248,7 @@ with the target of `templates.yaml`.
 
 ### The flowchart rule
 
-A use case and a flow each show a Mermaid flowchart. `TemplateSectionCheck` reads the text of an overriding page
+A use case and a flow each show a Mermaid flowchart. `SpecPageTemplate.check_sections` reads the text of an overriding page
 template: it lists the level-two headings (`## `) outside code fences, and refuses an override that removes a section
 its kind needs. The check reads only the override's text, so it never judges the pages that already exist.
 
@@ -269,7 +269,7 @@ flowchart TD
     read --> tpl[Sections of the template of each kind]
     tpl --> five[Five structural checks]
     five --> sort[Sort by page, line, check and message]
-    sort --> report[SpecCheckReport.write_report]
+    sort --> report[SpecCheck.write_report]
     report --> result{Any finding?}
     result -- no --> ok[ExitCode.SUCCESS]
     result -- yes --> ko[ExitCode.FAILURE]
@@ -282,7 +282,7 @@ flowchart TD
    file below the folder, and it parses each page once into a [`SpecDocument`](tree/document/document.py). A page that
    cannot be read as UTF-8 raises `SESpecPageUnreadable`. A progress line is shown on a rich terminal only.
 3. **Read the templates.** `SpecCheck._templates` reads the sections of the template of each kind whose template is
-   shipped, through [`PageTemplateSource`](page/template/template.py) and [`TemplateSectionCheck`](page/template/section/check.py).
+   shipped, through [`SpecPageTemplate`](page/template/template.py).
 4. **Run the five checks.** `SpecCheck.findings` runs each check on the tree, and each one is a subclass of
    [`StructuralCheck`](check/structure/structure.py) that builds its findings with `_finding`:
 
@@ -297,10 +297,10 @@ flowchart TD
    What is **left alone**: in the links and the cited IDs, the code of a page, its fenced blocks and its inline code are
    skipped; a link with a scheme, such as a remote site, which is never fetched; the `_templates/` folder, which
    `SpecTree.paths` skips with every folder whose name starts with a dot; the `ids.md` record of
-   [`RetiredIdRecord`](page/id/record.py), which is not a page; and the breadcrumb and the footer of a README, which is no page
+   [`SpecIdAllocator`](page/id/id.py), which is not a page; and the breadcrumb and the footer of a README, which is no page
    and so needs neither a breadcrumb nor a footer.
 5. **Sort and report.** `SpecCheck.findings` sorts the findings by page, line, check in the order of the report, and
-   message. [`SpecCheckReport`](check/report/report.py) then prints them: in plain mode one line per finding,
+   message. `SpecCheck.write_report` then prints them: in plain mode one line per finding,
    `FAIL  <page>  line <line>  <check>  <message>`, which splits into two lines on a terminal narrower than 80 columns,
    and nothing when there is none; on a rich terminal the findings grouped by page, the count of each check and the
    result.
@@ -312,9 +312,9 @@ flowchart TD
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (57 edges), the parsed page, `SpecTree` (43), the
-index of the pages, `SpecPageCreation` (22), the flow of `spec new`, `SESpecError` (21), `SpecCheck` (17), the flow of
-`spec check`, and `SpecIdCheck` (17). The [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (57 edges), the parsed page, `SpecTree` (42), the
+index of the pages, `SESpecError` (20), `SpecPageCreation` (19), the flow of `spec new`, `SpecCheck` (19), the flow of
+`spec check`, `SpecPageTemplate` (18) and `SpecIdCheck` (17). The [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/spec
@@ -329,10 +329,7 @@ spec/
 ├── flow.py                    # SpecFlow: the base of the flows, the folder normalisation and the module switch
 ├── check/
 │   ├── __init__.py
-│   ├── check.py               # SpecCheck: the flow behind spec check, the five checks and the report
-│   ├── report/
-│   │   ├── __init__.py
-│   │   └── report.py          # SpecCheckReport: the plain and the rich report of the findings
+│   ├── check.py               # SpecCheck: the flow behind spec check, the five checks and the plain and rich report
 │   └── structure/             # The structural checks, one class each
 │       ├── structure.py       # StructuralCheck: the base of a check that reads the parsed pages
 │       ├── page/
@@ -351,31 +348,23 @@ spec/
 │   └── folder.py              # SpecFolder: init, render, check, first_foreign, the flow of spec init
 ├── page/
 │   ├── __init__.py
-│   ├── batch.py               # PageBatchFile: the JSON batch file of spec new
-│   ├── creation.py            # SpecPageCreation: the flow behind spec new
-│   ├── name.py                # PageFileName: the file name of a page, from its ID and title
+│   ├── creation.py            # SpecPageCreation: the flow behind spec new, its batch file and the file name of a page
 │   ├── id/
 │   │   ├── __init__.py
-│   │   ├── id.py              # SpecIdAllocator: the next free ID of a kind and owner, read only
-│   │   └── record.py          # RetiredIdRecord: the ids.md record of every ID given
+│   │   └── id.py              # SpecIdAllocator: the next free ID of a kind and owner, and the ids.md record
 │   ├── kind/
 │   │   ├── __init__.py
 │   │   ├── kind.py            # SpecKindCatalog: reads kinds.yaml
 │   │   └── kinds.yaml         # The kinds of page: code, prefix, template, icon, section, folder, owner, digits
 │   ├── navigation/
 │   │   ├── __init__.py
-│   │   ├── contents.py        # SpecFolderContents: the Contents table of a folder README
-│   │   └── navigation.py      # SpecPageNavigation: the breadcrumb, the footer and the next link
+│   │   └── navigation.py      # SpecPageNavigation: the breadcrumb, the footer, the next link and the Contents table
 │   └── template/
 │       ├── __init__.py
-│       ├── set.py             # SpecTemplateSet: reads templates.yaml into the entries to render
-│       ├── template.py        # PageTemplateSource: the template of a kind, the override first
+│       ├── template.py        # SpecPageTemplate: the shipped templates, the overrides, their sections and a page's text
 │       ├── templates.yaml     # The shipped set: id, kind, file and target of each template
 │       ├── pages/             # The ten page templates
-│       ├── readmes/           # The root README, the six section READMEs and the templates' README
-│       └── section/
-│           ├── __init__.py
-│           └── check.py       # TemplateSectionCheck: the sections of an overriding page template
+│       └── readmes/           # The root README, the six section READMEs and the templates' README
 └── tree/
     ├── __init__.py
     ├── kinds.yaml             # The persona kind, which the tree adds to the kinds of the catalogue

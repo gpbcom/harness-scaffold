@@ -14,11 +14,11 @@ from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
-from hscaffold.module.setup.generation.step.file.file import StepRender
+from hscaffold.module.setup.generation.step.file.file import StepFiles
 from tests.module.setup.generation.step.file.fake_pack import FakePack
 
 
-class TestStepRender:
+class TestStepFilesRender:
     def _config(self, name: str = "generated-project", language: str = "python") -> HarnessConfig:
         return HarnessConfigFile().validate(
             {
@@ -43,7 +43,7 @@ class TestStepRender:
     ) -> None:
         config = self._config()
         pack = PythonPack()
-        files = StepRender().skeleton(config, pack, ["."], self._root(tmp_path))
+        files = StepFiles("0.1.0").render_skeleton(config, pack, ["."], self._root(tmp_path))
         expected = sorted(file.target_path for file in pack.skeleton(config, ["."]))
         assert [managed.path for managed, _ in files] == expected
         assert {managed.tool for managed, _ in files} == {"python"}
@@ -51,7 +51,9 @@ class TestStepRender:
         assert b"generated-project" in content["pyproject.toml"]
 
     def test_a_pack_template_is_rendered_with_the_project_name_and_its_id_is_recorded(self, tmp_path: Path) -> None:
-        files = StepRender().skeleton(self._config("acme-api"), FakePack(only_readme=True), ["."], self._root(tmp_path))
+        files = StepFiles("0.1.0").render_skeleton(
+            self._config("acme-api"), FakePack(only_readme=True), ["."], self._root(tmp_path)
+        )
         assert len(files) == 1
         managed, data = files[0]
         assert managed.path == "README.md"
@@ -63,18 +65,20 @@ class TestStepRender:
 
     def test_a_missing_value_is_refused(self, tmp_path: Path) -> None:
         with pytest.raises(SETemplateVariableMissing):
-            StepRender().skeleton(self._config(), FakePack(), ["."], self._root(tmp_path))
+            StepFiles("0.1.0").render_skeleton(self._config(), FakePack(), ["."], self._root(tmp_path))
 
     def test_a_template_file_that_is_absent_is_refused(self, tmp_path: Path) -> None:
         with pytest.raises(SETemplateNotFound):
-            StepRender().skeleton(self._config(), FakePack(absent_template=True), ["."], self._root(tmp_path))
+            StepFiles("0.1.0").render_skeleton(
+                self._config(), FakePack(absent_template=True), ["."], self._root(tmp_path)
+            )
 
     def test_an_override_is_merged_and_named_in_the_managed_file(self, tmp_path: Path) -> None:
         root = self._root(tmp_path)
         overrides = root / OverrideFolder.DEFAULT_FOLDER
         overrides.mkdir(parents=True)
         (overrides / "README.md").write_bytes(b"mine\n")
-        files = StepRender().skeleton(self._config(), FakePack(only_readme=True), ["."], root)
+        files = StepFiles("0.1.0").render_skeleton(self._config(), FakePack(only_readme=True), ["."], root)
         managed, data = files[0]
         assert data == b"mine\n"
         assert managed.override == f"{OverrideFolder.DEFAULT_FOLDER}/README.md"
@@ -84,7 +88,7 @@ class TestStepRender:
         override = root / OverrideFolder.DEFAULT_FOLDER / "src/greeting.ts"
         override.parent.mkdir(parents=True)
         override.write_bytes(b"// hscaffold-override: extend\nexport const mine = 1;\n")
-        files = StepRender().skeleton(self._config(language="typescript"), TypeScriptPack(), ["."], root)
+        files = StepFiles("0.1.0").render_skeleton(self._config(language="typescript"), TypeScriptPack(), ["."], root)
         data = {managed.path: content for managed, content in files}["src/greeting.ts"]
         assert data.endswith(b"export const mine = 1;\n")
         assert b"hscaffold-override" not in data
@@ -94,7 +98,7 @@ class TestStepRender:
         config = self._config()
         lookup = AdapterLookup()
         adapter = lookup.ai_tools(config, AiToolScope.PROJECT, None)[0]
-        files = StepRender(lookup).harness(config, adapter, AiToolScope.PROJECT, self._root(tmp_path))
+        files = StepFiles("0.1.0", lookup).render_harness(config, adapter, AiToolScope.PROJECT, self._root(tmp_path))
         expected = sorted(spec.path for spec in adapter.files(config, AiToolScope.PROJECT))
         assert [managed.path for managed, _ in files] == expected
         assert "CLAUDE.md" in expected
@@ -105,10 +109,12 @@ class TestStepRender:
         root = self._root(tmp_path)
         lookup = AdapterLookup()
         adapter = lookup.ai_tools(config, AiToolScope.PROJECT, None)[0]
-        render = StepRender(lookup)
-        first = render.harness(config, adapter, AiToolScope.PROJECT, root)
-        assert first == render.harness(config, adapter, AiToolScope.PROJECT, root)
-        assert render.skeleton(config, PythonPack(), ["."], root) == render.skeleton(config, PythonPack(), ["."], root)
+        step_files = StepFiles("0.1.0", lookup)
+        first = step_files.render_harness(config, adapter, AiToolScope.PROJECT, root)
+        assert first == step_files.render_harness(config, adapter, AiToolScope.PROJECT, root)
+        assert step_files.render_skeleton(config, PythonPack(), ["."], root) == step_files.render_skeleton(
+            config, PythonPack(), ["."], root
+        )
 
     def test_nothing_is_written_under_the_scope_root(self, tmp_path: Path) -> None:
         config = self._config()
@@ -116,7 +122,7 @@ class TestStepRender:
         lookup = AdapterLookup()
         adapter = lookup.ai_tools(config, AiToolScope.PROJECT, None)[0]
         before = self._tree(tmp_path)
-        StepRender(lookup).skeleton(config, PythonPack(), ["."], root)
-        StepRender(lookup).harness(config, adapter, AiToolScope.PROJECT, root)
+        StepFiles("0.1.0", lookup).render_skeleton(config, PythonPack(), ["."], root)
+        StepFiles("0.1.0", lookup).render_harness(config, adapter, AiToolScope.PROJECT, root)
         assert self._tree(tmp_path) == before
         assert list(root.iterdir()) == []

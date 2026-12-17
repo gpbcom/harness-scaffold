@@ -4,41 +4,41 @@ from __future__ import annotations
 from pathlib import Path
 
 # First-party imports
-from hscaffold.module.rule.hook.check.round import FixRound
+from hscaffold.module.rule.hook.check.check import CheckTouchedHook
 
 
-class TestFixRound:
+class TestRound:
     def test_the_count_is_zero_at_first(self, tmp_path: Path) -> None:
-        assert FixRound(tmp_path).count() == 0
+        assert CheckTouchedHook().round_count(tmp_path) == 0
 
     def test_the_count_stays_zero_for_an_unreadable_file(self, tmp_path: Path) -> None:
-        (tmp_path / FixRound.FILE_NAME).mkdir()
+        (tmp_path / CheckTouchedHook.ROUND_FILE_NAME).mkdir()
 
-        assert FixRound(tmp_path).count() == 0
+        assert CheckTouchedHook().round_count(tmp_path) == 0
 
     def test_advance_counts_one_then_two(self, tmp_path: Path) -> None:
-        rounds = FixRound(tmp_path)
+        hook = CheckTouchedHook()
 
-        assert rounds.advance() == 1
-        assert rounds.advance() == 2
-        assert rounds.count() == 2
-        assert (tmp_path / FixRound.FILE_NAME).read_text(encoding="utf-8").strip() == "2"
+        assert hook.advance_round(tmp_path) == 1
+        assert hook.advance_round(tmp_path) == 2
+        assert hook.round_count(tmp_path) == 2
+        assert (tmp_path / CheckTouchedHook.ROUND_FILE_NAME).read_text(encoding="utf-8").strip() == "2"
 
     def test_a_new_instance_reads_the_same_count(self, tmp_path: Path) -> None:
-        FixRound(tmp_path).advance()
+        CheckTouchedHook().advance_round(tmp_path)
 
-        assert FixRound(tmp_path).count() == 1
+        assert CheckTouchedHook().round_count(tmp_path) == 1
 
     def test_reset_brings_the_count_back_to_zero(self, tmp_path: Path) -> None:
-        rounds = FixRound(tmp_path)
-        rounds.advance()
+        hook = CheckTouchedHook()
+        hook.advance_round(tmp_path)
 
-        rounds.reset()
+        hook.reset_rounds(tmp_path)
 
-        assert rounds.count() == 0
-        assert not (tmp_path / FixRound.FILE_NAME).exists()
+        assert hook.round_count(tmp_path) == 0
+        assert not (tmp_path / CheckTouchedHook.ROUND_FILE_NAME).exists()
 
     def test_reset_without_a_file_does_nothing(self, tmp_path: Path) -> None:
-        FixRound(tmp_path).reset()
+        CheckTouchedHook().reset_rounds(tmp_path)
 
-        assert FixRound(tmp_path).count() == 0
+        assert CheckTouchedHook().round_count(tmp_path) == 0

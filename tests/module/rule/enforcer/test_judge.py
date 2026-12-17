@@ -13,7 +13,7 @@ from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.enforcer.pattern.enums import PatternPresence, PatternTarget
 from hscaffold.model.module.rule.enforcer.pattern.pattern import EnforcerPattern
 from hscaffold.model.module.rule.enums import EnforcerKind
-from hscaffold.module.rule.enforcer.enforcer import EnforcerJudge
+from hscaffold.module.rule.enforcer.enforcer import RuleEnforcer
 from hscaffold.module.rule.exception import SERuleEnforcerRunError
 
 TOOL = """\
@@ -44,7 +44,7 @@ sys.exit(1)
 """
 
 
-class TestEnforcerJudge:
+class TestJudge:
     @pytest.fixture
     def root(self, tmp_path: Path) -> Path:
         root = tmp_path.resolve()
@@ -74,7 +74,7 @@ class TestEnforcerJudge:
         return Enforcer(kind=EnforcerKind.PATTERN, what="Matches a pattern.", pattern=pattern)
 
     def test_the_environment_variable_is_named_after_the_rule_file(self) -> None:
-        assert EnforcerJudge.ENVIRONMENT_VARIABLE == "HSCAFFOLD_RULE_FILE"
+        assert RuleEnforcer.ENVIRONMENT_VARIABLE == "HSCAFFOLD_RULE_FILE"
 
     @pytest.mark.parametrize(
         ("expression", "presence", "target"),
@@ -89,7 +89,7 @@ class TestEnforcerJudge:
         self, root: Path, expression: str, presence: PatternPresence, target: PatternTarget
     ) -> None:
         enforcer = self._pattern(expression, presence, target)
-        judge = EnforcerJudge()
+        judge = RuleEnforcer()
         broken = run(judge.judge(enforcer, root, "src/broken.txt"))
         clean = run(judge.judge(enforcer, root, "src/clean.txt"))
         assert (broken.failed, broken.files) == (True, ["src/broken.txt"])
@@ -97,7 +97,7 @@ class TestEnforcerJudge:
 
     def test_a_command_with_exit_code_output_fails_on_a_non_zero_exit(self, root: Path) -> None:
         enforcer = self._command(root, OutputFormat.EXIT_CODE)
-        judge = EnforcerJudge()
+        judge = RuleEnforcer()
         broken = run(judge.judge(enforcer, root, "src/broken.txt"))
         clean = run(judge.judge(enforcer, root, "src/clean.txt"))
         assert (broken.failed, broken.files) == (True, ["src/broken.txt"])
@@ -106,7 +106,7 @@ class TestEnforcerJudge:
     @pytest.mark.parametrize("output", [OutputFormat.SARIF, OutputFormat.JSON, OutputFormat.LINE])
     def test_a_command_names_the_file_in_its_output(self, root: Path, output: OutputFormat) -> None:
         enforcer = self._command(root, output)
-        judge = EnforcerJudge()
+        judge = RuleEnforcer()
         broken = run(judge.judge(enforcer, root, "src/broken.txt"))
         clean = run(judge.judge(enforcer, root, "src/clean.txt"))
         assert broken.failed is True
@@ -120,14 +120,14 @@ class TestEnforcerJudge:
         self, root: Path, output: OutputFormat, style: str
     ) -> None:
         enforcer = self._command(root, output, style)
-        outcome = run(EnforcerJudge().judge(enforcer, root, "src/broken.txt"))
+        outcome = run(RuleEnforcer().judge(enforcer, root, "src/broken.txt"))
         assert outcome.failed is True
         assert outcome.files == ["src/broken.txt"]
 
     def test_a_test_enforcer_reads_the_file_from_the_environment(self, root: Path) -> None:
         command = EnforcerCommand(line=self._line(root, "exit-code", file_argument=False))
         enforcer = Enforcer(kind=EnforcerKind.TEST, path="tools/tool.py", what="Runs the tool.", command=command)
-        judge = EnforcerJudge()
+        judge = RuleEnforcer()
         broken = run(judge.judge(enforcer, root, "src/broken.txt"))
         clean = run(judge.judge(enforcer, root, "src/clean.txt"))
         assert (broken.failed, broken.files) == (True, ["src/broken.txt"])
@@ -136,18 +136,18 @@ class TestEnforcerJudge:
     def test_a_review_enforcer_cannot_be_judged(self, root: Path) -> None:
         enforcer = Enforcer(kind=EnforcerKind.REVIEW, path="docs/review.md", what="A person reads it.")
         with pytest.raises(SERuleEnforcerRunError):
-            run(EnforcerJudge().judge(enforcer, root, "src/broken.txt"))
+            run(RuleEnforcer().judge(enforcer, root, "src/broken.txt"))
 
     def test_a_missing_executable_cannot_be_judged(self, root: Path) -> None:
         command = EnforcerCommand(line="no-such-tool-for-hscaffold {file}")
         enforcer = Enforcer(kind=EnforcerKind.COMMAND, what="Runs a tool.", command=command)
         with pytest.raises(SERuleEnforcerRunError):
-            run(EnforcerJudge().judge(enforcer, root, "src/broken.txt"))
+            run(RuleEnforcer().judge(enforcer, root, "src/broken.txt"))
 
     def test_a_pattern_on_a_missing_file_cannot_be_judged(self, root: Path) -> None:
         enforcer = self._pattern("forbidden", PatternPresence.FORBIDDEN, PatternTarget.TEXT)
         with pytest.raises(SERuleEnforcerRunError):
-            run(EnforcerJudge().judge(enforcer, root, "src/missing.txt"))
+            run(RuleEnforcer().judge(enforcer, root, "src/missing.txt"))
 
     def test_an_output_that_cannot_be_read_cannot_be_judged(self, root: Path) -> None:
         script = root / "tools" / "garbage.py"
@@ -157,4 +157,4 @@ class TestEnforcerJudge:
         command = EnforcerCommand(line=line, output=OutputFormat.SARIF)
         enforcer = Enforcer(kind=EnforcerKind.COMMAND, what="Prints garbage.", command=command)
         with pytest.raises(SERuleEnforcerRunError):
-            run(EnforcerJudge().judge(enforcer, root, "src/broken.txt"))
+            run(RuleEnforcer().judge(enforcer, root, "src/broken.txt"))

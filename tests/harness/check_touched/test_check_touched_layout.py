@@ -44,7 +44,7 @@ class TestCheckTouchedLayout:
     @pytest.mark.parametrize(
         ("source", "folder"),
         [
-            ("src/hscaffold/command/spec/new.py", "tests/command"),
+            ("src/hscaffold/command/spec/spec.py", "tests/command"),
             ("src/hscaffold/model/core/config/git.py", "tests/model"),
             ("src/hscaffold/core/git/process/process.py", "tests/core/git"),
             ("src/hscaffold/engine/managed/drift/drift.py", "tests/engine/managed"),

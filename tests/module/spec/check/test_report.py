@@ -2,18 +2,20 @@ from __future__ import annotations
 
 import io
 import re
+from pathlib import Path
 from typing import Dict, List, Tuple
 
 import pytest
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.spec.check.enums import SpecCheckName
 from hscaffold.model.module.spec.check.finding.finding import SpecFinding
-from hscaffold.module.spec.check.report.report import SpecCheckReport
+from hscaffold.module.spec.check.check import SpecCheck
 
 
-class TestSpecCheckReport:
+class TestCheckReport:
     ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
     def _console(
@@ -33,6 +35,10 @@ class TestSpecCheckReport:
         probe = ModeProbe(environment=environment, stdout=out, stdin=keys)
         return TerminalConsole(probe), out
 
+    def _check(self, console: TerminalConsole) -> SpecCheck:
+        roots = ScopeRoots(project=Path.cwd(), home=Path.home())
+        return SpecCheck(roots, "docs/specs", console)
+
     def _finding(self, page: str, line: int, check: str, message: str) -> SpecFinding:
         return SpecFinding(page=page, line=line, check=SpecCheckName(check), message=message)
 
@@ -47,7 +53,7 @@ class TestSpecCheckReport:
 
     def _rich(self, monkeypatch: pytest.MonkeyPatch, findings: List[SpecFinding], pages: int = 214) -> str:
         console, out = self._console(monkeypatch, plain=False)
-        SpecCheckReport(console).write_report("docs/specs", pages, 9, findings)
+        self._check(console).write_report(pages, 9, findings)
         return " ".join(self.ANSI.sub("", out.getvalue()).split())
 
     def _plain(
@@ -58,7 +64,7 @@ class TestSpecCheckReport:
         tty: bool = True,
     ) -> str:
         console, out = self._console(monkeypatch, plain=True, width=width, tty=tty)
-        SpecCheckReport(console).write_report("docs/specs", 214, 9, findings)
+        self._check(console).write_report(214, 9, findings)
         return out.getvalue()
 
     def _plain_line(self, finding: SpecFinding) -> str:
@@ -68,14 +74,14 @@ class TestSpecCheckReport:
         return f"  line {finding.line:<5}{finding.check.value:<12}{finding.message}"
 
     def test_the_order_lists_the_checks_and_the_minimum_width_is_80(self) -> None:
-        assert [name.value for name in SpecCheckReport.ORDER] == [
+        assert [name.value for name in SpecCheck.ORDER] == [
             "sections",
             "ids",
             "links",
             "navigation",
             "flowcharts",
         ]
-        assert SpecCheckReport.WIDTH_COLS_MIN == 80
+        assert SpecCheck.WIDTH_COLS_MIN == 80
 
     @pytest.mark.parametrize("tty", [True, False])
     def test_plain_mode_with_no_finding_prints_nothing_at_all(self, monkeypatch: pytest.MonkeyPatch, tty: bool) -> None:
@@ -153,5 +159,5 @@ class TestSpecCheckReport:
     @pytest.mark.parametrize("width", [120, 90])
     def test_rich_mode_ignores_the_plain_layout(self, monkeypatch: pytest.MonkeyPatch, width: int) -> None:
         console, out = self._console(monkeypatch, plain=False, width=width)
-        SpecCheckReport(console).write_report("docs/specs", 3, 2, self._five()[:1])
+        self._check(console).write_report(3, 2, self._five()[:1])
         assert "\x1b" in out.getvalue()

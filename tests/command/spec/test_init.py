@@ -14,7 +14,7 @@ ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
 GUARDED = "hscaffold"
 
 
-class TestSpecInitCommand:
+class TestSpecInit:
     def _write_harness(self, folder: Path, specs: bool = True) -> None:
         data = {
             "project": {"name": "demo-project", "description": "A project for the spec init tests"},

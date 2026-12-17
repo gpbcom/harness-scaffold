@@ -145,9 +145,9 @@ flowchart LR
    its state, and in plain mode, or with `NO_COLOR`, each line is written as it is, with ASCII markers and no escape
    or carriage return. A figure that cannot be read prints `not known`.
 9. **The views.** [`view/view.py`](output/view/view.py) `TerminalView` is the generic base of every screen that prints one
-   model: it holds the console and the logger, and its subclass writes `display(model)`. `PreviewScreen`
-   (`TerminalView[ChangePreview]`) and `DiagnosticPrinter` (`TerminalView[Diagnostic]`) of the lifecycle module, and
-   `DriftCheck` (`TerminalView[DriftReport]`) and `SafetyScan` (`TerminalView[SafetyScanQuestion]`) of the managed
+   model: it holds the console and the logger, and its subclass writes `display(model)`. `UpgradePreview`
+   (`TerminalView[ChangePreview]`) of the lifecycle module, `SummaryFlow` (`TerminalView[SetupSummary]`) and
+   `InterviewReport` (`TerminalView[InterviewRecord]`) of the setup module, and `DriftCheck` (`TerminalView[DriftReport]`) and `SafetyScan` (`TerminalView[SafetyScanQuestion]`) of the managed
    files, are its views.
 10. **The errors.** [`exception/terminal_errors.py`](exception/terminal_errors.py) holds the family `SETerminalError`
    and its three errors: a prompt with nobody to answer it, which exits with `2`, a misused progress step, and an icon

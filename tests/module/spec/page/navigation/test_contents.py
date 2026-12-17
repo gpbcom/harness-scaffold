@@ -9,10 +9,10 @@ import pytest
 # First-party imports
 from hscaffold.model.module.spec.id.id import SpecId
 from hscaffold.module.spec.exception import SESpecContentsUnparsable
-from hscaffold.module.spec.page.navigation.contents import SpecFolderContents
+from hscaffold.module.spec.page.navigation.navigation import SpecPageNavigation
 
 
-class TestSpecFolderContents:
+class TestContents:
     HEAD = "# 📏 Business rules\n\nOne page per item.\n\n## Contents\n\n"
     TABLE = (
         "| | ID | Page | Status |\n"
@@ -26,10 +26,10 @@ class TestSpecFolderContents:
         return SpecId(prefix="BR", owner="F4", number=3)
 
     def _added(self, text: str) -> str:
-        return SpecFolderContents().added(text, Path("README.md"), "📏", self._id(), "Three", "br-f4-03-three.md")
+        return SpecPageNavigation().listed(text, Path("README.md"), "📏", self._id(), "Three", "br-f4-03-three.md")
 
-    def test_ids_lists_the_second_cell_of_each_row_in_order(self) -> None:
-        assert SpecFolderContents().ids(self.HEAD + self.TABLE, Path("README.md")) == ["BR-F4-01", "BR-F4-02"]
+    def test_listed_ids_gives_the_second_cell_of_each_row_in_order(self) -> None:
+        assert SpecPageNavigation().listed_ids(self.HEAD + self.TABLE, Path("README.md")) == ["BR-F4-01", "BR-F4-02"]
 
     def test_the_row_is_appended_after_the_last_row(self) -> None:
         text = self.HEAD + self.TABLE + "\n## Other\n\ntext\n"
@@ -56,7 +56,7 @@ class TestSpecFolderContents:
 
     def test_no_contents_heading_is_refused_at_line_1(self) -> None:
         with pytest.raises(SESpecContentsUnparsable) as caught:
-            SpecFolderContents().ids("# Title\n\nNo table.\n", Path("README.md"))
+            SpecPageNavigation().listed_ids("# Title\n\nNo table.\n", Path("README.md"))
 
         assert "README.md:1" in caught.value.cause
 
@@ -68,7 +68,7 @@ class TestSpecFolderContents:
         text = self.HEAD + self.TABLE + "| 📏 | BR-F4-03 | [Three](x.md) |\n"
 
         with pytest.raises(SESpecContentsUnparsable) as caught:
-            SpecFolderContents().ids(text, Path("README.md"))
+            SpecPageNavigation().listed_ids(text, Path("README.md"))
 
         assert "README.md:11" in caught.value.cause
 

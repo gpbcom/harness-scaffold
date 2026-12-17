@@ -127,13 +127,13 @@ flowchart LR
     guard --> app[HscaffoldCommand.application]
     app --> root[Root callback, --version]
     app --> rule[RuleCommand.new, enforce, check]
-    rule --> rulenew[RuleCreation.create]
+    rule --> rulenew[RuleIndexFile.create in module/rule/index]
     rule --> ruleenforce[RuleEnforcement.enforce]
-    rule --> rulecheck[RuleCheckFlow.check]
-    app --> spec[SpecCommand.add_to, spec group]
-    spec --> specinit[SpecInitCommand.init]
+    rule --> rulecheck[RuleCheck.check in module/rule/check]
+    app --> spec[SpecCommand.register, spec group]
+    spec --> specinit[SpecCommand.init]
     specinit --> specfolder[SpecFolder.init in module/spec/folder]
-    spec --> speccheck[SpecCheckCommand.check]
+    spec --> speccheck[SpecCommand.check]
     speccheck --> specchk[SpecCheck.check in module/spec/check]
     app --> credentials[CredentialsCommand.register, credentials group]
     credentials --> credset[CredentialsCommand.set_credential]
@@ -157,9 +157,9 @@ flowchart LR
     app --> uninstall[UninstallCommand.uninstall]
     app --> doctor[DoctorCommand.doctor]
     app --> initcmd[InitCommand.init]
-    initcmd --> launch[SetupLaunch.launch in module/setup/flow/launch]
+    initcmd --> launch[InitFlow.launch in module/setup/init]
     launch -->|no --config| wizard[SetupWizard.init in module/setup/wizard]
-    launch -->|--config FILE| replay[SetupReplay.replay in module/setup/flow/replay]
+    launch -->|--config FILE| replay[SetupReplay.replay in module/setup/init/replay]
     app --> interview[InterviewCommand.interview]
     interview --> dispatch[Interview.dispatch]
     dispatch --> interviewmod[module/setup/interview]
@@ -218,13 +218,13 @@ flowchart LR
    - `2`: a usage or configuration error.
 
    A non-interactive run that needs an answer exits with `1` (UC-F3-01 A4, UC-F3-06 A4), and follows [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
-13. **The spec group.** [`SpecCommand`](spec/spec.py) is not a `LifecycleCommand`: it holds no logic, and its method
-   `add_to` builds a Typer group named `spec` with its help, registers `SpecInitCommand` and `SpecNewCommand` in it, and
-   adds the group to the application ([`spec.py`](spec/spec.py)). Its sub-command `new`, [`SpecNewCommand`](spec/new.py),
+13. **The spec group.** [`SpecCommand`](spec/spec.py) subclasses `LifecycleCommand` and holds no logic. Its method
+   `register` builds a Typer group named `spec` with its help, registers its methods `init`, `new` and `check` in it, and
+   adds the group to the application. Its sub-command `new`
    takes the argument `<kind>` and the options `--owner`, `--title`, `--batch` and `--folder`. Its method `new` calls
    `SpecPageCreation` in [`module/spec/page/`](../module/spec/page/creation.py) and prints each created page as
-   `<ID> <path>`, and `_leave()` ends the command with the code it returns. Its sub-command `init`, [`SpecInitCommand`](spec/init.py),
-   which takes the option `--folder PATH` (`docs/specs` when omitted) and the option `--yes`, which writes without asking.
+   `<ID> <path>`, and `_leave()` ends the command with the code it returns. Its sub-command `init`
+   takes the option `--folder PATH` (`docs/specs` when omitted) and the option `--yes`, which writes without asking.
    Its method `init` calls `SpecFolder` in [`module/spec/folder/`](../module/spec/folder/folder.py) with the
    project roots, the version, the folder and the `--yes` flag, then `_leave()` ends the command with the code it returns.
    The command holds no logic: `SpecFolder` decides what is written, and the templates and the refusals are in the module
@@ -233,7 +233,7 @@ flowchart LR
    - `0`: the folder is created, or there is nothing to do;
    - `1`: a module that is off, a foreign file, a template error, a drifted file left unwritten, or a failed write;
    - `2`: a missing or invalid `harness.yaml`, an invalid folder, or a usage error.
-14. **The check command.** [`SpecCheckCommand`](spec/check.py) is registered by `SpecCommand.add_to` beside `init` and
+14. **The check command.** The sub-command `check` is registered by `SpecCommand.register` beside `init` and
    `new`, and takes the option `--folder` (`docs/specs` when omitted). Its method `check` calls `SpecCheck` in
    [`module/spec/check/`](../module/spec/check/check.py) with the project roots and the folder, then `_leave()` ends the
    command with the code it returns. It prints nothing for a clean folder, and one line per breach otherwise, as the module
@@ -244,18 +244,17 @@ flowchart LR
    - `1`: one breach or more, or a module that is off;
    - `2`: no usable `harness.yaml`, a folder that is missing or invalid, or an unreadable page.
 9. **The init command.** [`InitCommand`](setup/init.py) subclasses `LifecycleCommand`, takes one optional argument,
-   `FOLDER` (the current folder when omitted), and the option `--config FILE`. Its method `init` builds `SetupLaunch` in
-   [`module/setup/flow/launch/`](../module/setup/init/init.py) with the folder, the file and the version, and
+   `FOLDER` (the current folder when omitted), and the option `--config FILE`. Its method `init` builds `InitFlow` in
+   [`module/setup/init/`](../module/setup/init/init.py) with the folder, the file and the version, and
    runs its coroutine `launch()` once with `asyncio.run`, then `_leave()` ends the command with the code the launch
-   returns. `SetupLaunch.launch()` runs in this order:
-   - first, [`SetupInterruption`](../module/setup/init/resume/interruption/interruption.py) resumes a setup that an earlier run left
+   returns. `InitFlow.launch()` runs in this order:
+   - first, [`SetupResume`](../module/setup/init/resume/resume.py) resumes a setup that an earlier run left
      in `.hscaffold/setup.json`, before any question. A refused resume (a missing or changed `harness.yaml`) exits `1`,
      a resume the person declines changes nothing and exits `0`, and a resumed setup ends with the done screen;
-   - then, without `--config`, [`InitFlow`](../module/setup/init/flow.py) runs the interactive setup. The
+   - then, without `--config`, `InitFlow.init()` runs the interactive setup. The
      wizard ([`SetupWizard`](../module/setup/wizard/wizard.py)) asks the steps and keeps the answers in memory. The
-     summary is built from them by [`WizardConfiguration`](../module/setup/wizard/configuration/configuration.py) and
-     [`SetupPreview`](../module/setup/init/summary/preview/preview.py), and [`SummaryConfirmation`](../module/setup/init/summary/confirmation/confirmation.py)
-     asks for the confirmation. Each edit runs the chosen step and shows the summary again, until the person answers yes
+     configuration is built from them by `SetupWizard.build_config`, and
+     [`SummaryFlow`](../module/setup/init/summary/summary.py) sums it up, shows it and asks for the confirmation. Each edit runs the chosen step and shows the summary again, until the person answers yes
      or no. On yes, `harness.yaml` is saved and [`SetupGeneration`](../module/setup/generation/generation.py) generates
      the files, one step at a time, then shows the done screen. Nothing is written before the summary is confirmed
      ([BR-F1-01](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md));
@@ -292,13 +291,13 @@ flowchart LR
    `ErrorReport` turns into its usage exit code, `2`.
 11. **The rule group.** [`RuleCommand`](rule/rule.py) subclasses `LifecycleCommand` and registers a Typer group named
    `rule`, with three sub-commands, each given one method of the class:
-   - `new TITLE`, with `--statement`, `--why`, `--check` and `--non-interactive`, calls `RuleCreation` of
-     [`module/rule/index/`](../module/rule/index/creation.py) (UC-F7-01);
+   - `new TITLE`, with `--statement`, `--why`, `--check` and `--non-interactive`, calls `RuleIndexFile.create` of
+     [`module/rule/index/`](../module/rule/index/index.py) (UC-F7-01);
    - `enforce ID`, with `--kind`, `--path`, `--what` and `--remove`, calls `RuleEnforcement` of
      [`module/rule/registry/`](../module/rule/enforcer/registry/registry.py) (UC-F7-02);
-   - `check`, with `--only ID`, calls `RuleCheckFlow` of [`module/rule/check/`](../module/rule/check/flow.py),
+   - `check`, with `--only ID`, calls `RuleCheck` of [`module/rule/check/`](../module/rule/check/check.py),
      which prints the report of [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md).
-     `RuleCheckFlow.check` is a coroutine, as it proves each rule on its examples through the async enforcer runs, so the
+     `RuleCheck.check` is a coroutine, as it proves each rule on its examples through the async enforcer runs, so the
      command runs it once with `asyncio.run`, as `doctor` and `init` do.
 
    Each method passes the project root (`_roots().project`) to its module and ends with `_leave()`, which logs the
@@ -351,10 +350,10 @@ flowchart LR
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (19 edges), the base of
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (17 edges), the base of
 the lifecycle commands, `HscaffoldCommand` (16), which registers the application, `RuleCommand` (10), the rule group,
-`TicketCommand` (10), the ticket group, and `CredentialsCommand` (8), with `SpecCheckCommand` (7) beside `SpecNewCommand` (7);
-the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
+`SpecCommand` (10), the specification group, `TicketCommand` (10), the ticket group, and `CredentialsCommand` (8), the
+credentials group; the [graph report](.graphify/GRAPH_REPORT.md) lists its communities.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/command
@@ -385,10 +384,7 @@ src/hscaffold/command/
 │   └── interview.py   # InterviewCommand: the interview sub-command, with --tool, --report, --resume, --review and --topic
 ├── spec/              # The spec group
 │   ├── __init__.py    # Makes the folder a package
-│   ├── check.py       # SpecCheckCommand: the spec check sub-command, with --folder, calling SpecCheck
-│   ├── init.py        # SpecInitCommand: the spec init sub-command, with --folder and --yes
-│   ├── new.py         # SpecNewCommand: the spec new sub-command, with <kind>, --owner, --title, --batch and --folder
-│   └── spec.py        # SpecCommand: the spec group, which registers its sub-commands on the application
+│   └── spec.py        # SpecCommand: the spec group, with init, new and check, calling the specifications modules
 └── ticket/            # The ticket group
     ├── __init__.py    # Makes the folder a package
     └── ticket.py      # TicketCommand: the ticket group, with open, plan and run, calling the ticket modules

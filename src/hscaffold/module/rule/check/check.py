@@ -3,10 +3,12 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import List, Optional, Set, Tuple
+from typing import ClassVar, List, Optional, Set, Tuple
 
 # First-party imports
+from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.file.text.text import TextFile
+from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
 from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
@@ -15,76 +17,113 @@ from hscaffold.model.module.rule.enums import FindingKind
 from hscaffold.model.module.rule.finding.finding import RuleFinding
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.module.rule.report.report import RuleReport
+from hscaffold.module.rule.enforcer.enforcer import RuleEnforcer
 from hscaffold.module.rule.enforcer.registry.file import EnforcementRegistryFile
 from hscaffold.module.rule.exception import SERuleDefinitionUnreadableError, SERuleUnknownError
+from hscaffold.module.rule.flow import RulesFlow
 from hscaffold.module.rule.index.index import RuleIndexFile
-from hscaffold.module.rule.index.page.definition.file import RuleDefinitionFile
 from hscaffold.module.rule.index.page.page import RulePageFile
 
 
-class RuleCheck:
-    """The check that every rule has a page and an enforcer that is not only an agent's reading.
+class RuleCheck(RulesFlow):
+    """The check that every rule has a page and an enforcer that is not only an agent's reading, and its report.
 
     Attributes:
+        COMMAND (ClassVar[str]): The command the check runs for, named in the header of the report.
+        EMPTY (ClassVar[str]): The last line when the index holds no rule.
+        DONE (ClassVar[str]): The last line when every rule is enforced.
+        FAILED (ClassVar[str]): The last line when the check found gaps.
+        ASK (ClassVar[str]): The verdict of a rule that has a question.
+        QUESTION (ClassVar[str]): The end of the last line for one question.
+        QUESTIONS (ClassVar[str]): The end of the last line for several questions.
+        INDEX_KINDS (ClassVar[Tuple[FindingKind, ...]]): The kinds of finding listed under the index.
+        PROOF_KINDS (ClassVar[Tuple[FindingKind, ...]]): The kinds of finding that name a file under the table.
+        HEADERS (ClassVar[Tuple[str, str, str]]): The column headers of the table.
+        root (Path): The project root.
+        console (TerminalConsole): The console the report is printed through.
         index (RuleIndexFile): The reader of the index.
-        pages (RulePageFile): The reader of the pages.
+        pages (RulePageFile): The reader of the pages and of the rule files.
         registry (EnforcementRegistryFile): The reader of the enforcement registry.
         text (TextFile): The reader of the files.
-        definitions (RuleDefinitionFile): The reader of the rule files.
+        enforcer (RuleEnforcer): The proof of each rule on its examples.
         logger (Logger): The logger of the class.
 
     Notes:
         - A rule of today's format with no rule file gets a question, never a finding.
-        - **It reads files only**: no enforcer runs and nothing is written.
+        - **It writes no file** and questions never change the exit code, so a second run changes nothing.
+        - ``inspect`` reads files only, and ``check`` then runs the provable enforcers on the examples.
         - Each file is read once per run, so that 200 rules stay fast.
+        - Every verdict is a word, so that colour is never the only signal.
+        - The table is written as padded lines, because the console's table has two columns only.
         - **No rule text is logged**, only paths, IDs and counts.
     """
 
+    COMMAND: ClassVar[str] = "rule check"
+    EMPTY: ClassVar[str] = "No rules in the index. Add one with hscaffold rule new."
+    DONE: ClassVar[str] = "All {count} rules are enforced."
+    FAILED: ClassVar[str] = "{rules} findings in rules, {index} in the index. Exit code 1."
+    ASK: ClassVar[str] = "ASK no examples, add them?"
+    QUESTION: ClassVar[str] = " 1 question."
+    QUESTIONS: ClassVar[str] = " {count} questions."
+    INDEX_KINDS: ClassVar[Tuple[FindingKind, ...]] = (
+        FindingKind.STATEMENT_TOO_LONG,
+        FindingKind.PAGE_UNLISTED,
+        FindingKind.ENTRY_UNKNOWN,
+    )
+    PROOF_KINDS: ClassVar[Tuple[FindingKind, ...]] = (
+        FindingKind.BROKEN_EXAMPLE_PASSES,
+        FindingKind.CLEAN_EXAMPLE_FLAGGED,
+        FindingKind.ENFORCER_UNRUNNABLE,
+    )
+    HEADERS: ClassVar[Tuple[str, str, str]] = ("RULE", "ENFORCERS", "VERDICT")
+
     def __init__(
         self,
+        root: Path,
+        console: Optional[TerminalConsole] = None,
         index: Optional[RuleIndexFile] = None,
         pages: Optional[RulePageFile] = None,
         registry: Optional[EnforcementRegistryFile] = None,
         text: Optional[TextFile] = None,
-        definitions: Optional[RuleDefinitionFile] = None,
+        enforcer: Optional[RuleEnforcer] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the check.
 
         Args:
+            root (Path): The project root.
+            console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             index (Optional[RuleIndexFile]): The index reader, a new one when ``None``.
             pages (Optional[RulePageFile]): The page reader, a new one when ``None``.
             registry (Optional[EnforcementRegistryFile]): The registry reader, a new one when ``None``.
             text (Optional[TextFile]): The file reader, a new one when ``None``.
-            definitions (Optional[RuleDefinitionFile]): The rule file reader, one on ``text`` when ``None``.
+            enforcer (Optional[RuleEnforcer]): The proof to use, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
+        super().__init__(root, console)
         self.text = text if text else TextFile()
-        self.index = index if index else RuleIndexFile(self.text)
         self.pages = pages if pages else RulePageFile(self.text)
+        self.index = index if index else RuleIndexFile(root, self.console, self.pages, self.text)
         self.registry = registry if registry else EnforcementRegistryFile(self.text)
-        self.definitions = definitions if definitions else RuleDefinitionFile(self.text)
+        self.enforcer = enforcer if enforcer else RuleEnforcer()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
 
-    def _page_findings(
-        self, entry: RuleEntry, root: Path, settings: RulesConfig, listed: Set[str]
-    ) -> List[RuleFinding]:
+    def _page_findings(self, entry: RuleEntry, settings: RulesConfig, listed: Set[str]) -> List[RuleFinding]:
         """Find the gaps of the page of one rule.
 
         Args:
             entry (RuleEntry): The rule.
-            root (Path): The project root.
             settings (RulesConfig): The settings of the rules.
             listed (Set[str]): The IDs of the pages that exist.
 
         Returns:
             List[RuleFinding]: The missing page, or its missing parts.
         """
-        page = self.pages.page_path(root.joinpath(*settings.pages_dir.split("/")), entry.id)
+        page = self.pages.page_path(self.project_path(settings.pages_dir), entry.id)
         relative = f"{settings.pages_dir}/{page.name}"
         if entry.id not in listed:
             self.logger.warning("The rule %s has no page.", entry.id)
@@ -104,23 +143,22 @@ class RuleCheck:
         ]
 
     def _definition_findings(
-        self, entry: RuleEntry, root: Path, settings: RulesConfig
+        self, entry: RuleEntry, settings: RulesConfig
     ) -> Tuple[List[RuleFinding], List[RuleFinding], Optional[RuleDefinition]]:
         """Read the rule file of one rule.
 
         Args:
             entry (RuleEntry): The rule.
-            root (Path): The project root.
             settings (RulesConfig): The settings of the rules.
 
         Returns:
             Tuple[List[RuleFinding], List[RuleFinding], Optional[RuleDefinition]]: The findings, the questions and
                 the definition, which is ``None`` when the file is missing or invalid.
         """
-        relative = f"{settings.pages_dir}/{entry.id}{self.definitions.SUFFIX}"
-        path = self.definitions.definition_path(root.joinpath(*settings.pages_dir.split("/")), entry.id)
+        relative = f"{settings.pages_dir}/{entry.id}{self.pages.DEFINITION_SUFFIX}"
+        path = self.pages.definition_path(self.project_path(settings.pages_dir), entry.id)
         try:
-            definition = self.definitions.read(path)
+            definition = self.pages.read_definition(path)
         except SERuleDefinitionUnreadableError:
             self.logger.warning("The rule file of %s is invalid.", entry.id)
             return (
@@ -142,14 +180,13 @@ class RuleCheck:
         findings = [
             RuleFinding(kind=FindingKind.PATH_NOT_FOUND, rule_id=entry.id, subject=item, file=relative)
             for item in paths
-            if item and not root.joinpath(*item.split("/")).exists()
+            if item and not self.project_path(item).exists()
         ]
         return findings, [], definition
 
     def _enforcer_findings(
         self,
         entry: RuleEntry,
-        root: Path,
         settings: RulesConfig,
         registry: EnforcementRegistry,
         extra: List[Enforcer],
@@ -159,7 +196,6 @@ class RuleCheck:
 
         Args:
             entry (RuleEntry): The rule.
-            root (Path): The project root.
             settings (RulesConfig): The settings of the rules.
             registry (EnforcementRegistry): The enforcers of every rule.
             extra (List[Enforcer]): The enforcers of the rule file, which count with the registry's.
@@ -177,7 +213,7 @@ class RuleCheck:
                 kind=FindingKind.PATH_NOT_FOUND, rule_id=entry.id, subject=item.path, file=settings.registry_path
             )
             for item in registry.enforcers(entry.id)
-            if item.path is not None and not root.joinpath(*item.path.split("/")).exists()
+            if item.path is not None and not self.project_path(item.path).exists()
         ]
         if enforcers and all(item.kind.is_reading for item in enforcers):
             self.logger.warning("The rule %s is enforced by an agent's reading only.", entry.id)
@@ -187,7 +223,6 @@ class RuleCheck:
     def _entry_findings(
         self,
         entry: RuleEntry,
-        root: Path,
         settings: RulesConfig,
         listed: Set[str],
         registry: EnforcementRegistry,
@@ -198,7 +233,6 @@ class RuleCheck:
 
         Args:
             entry (RuleEntry): The rule.
-            root (Path): The project root.
             settings (RulesConfig): The settings of the rules.
             listed (Set[str]): The IDs of the pages that exist.
             registry (EnforcementRegistry): The enforcers of every rule.
@@ -211,7 +245,7 @@ class RuleCheck:
         if entry.retired:
             self.logger.debug("The rule %s is retired.", entry.id)
             return []
-        findings = self._page_findings(entry, root, settings, listed)
+        findings = self._page_findings(entry, settings, listed)
         if entry.statement_lines > settings.statement_lines_max:
             findings.append(
                 RuleFinding(
@@ -222,25 +256,82 @@ class RuleCheck:
                     line=entry.line,
                 )
             )
-        gaps, asked, definition = self._definition_findings(entry, root, settings)
+        gaps, asked, definition = self._definition_findings(entry, settings)
         questions.extend(asked)
         if definition is not None:
             definitions.append(definition)
         extra = definition.enforcers if definition is not None else []
         invalid = any(gap.kind is FindingKind.RULE_FILE_INVALID for gap in gaps)
-        findings.extend(self._enforcer_findings(entry, root, settings, registry, extra, invalid))
+        findings.extend(self._enforcer_findings(entry, settings, registry, extra, invalid))
         findings.extend(gaps)
         return findings
+
+    def _enforcer_names(self, report: RuleReport, entry: RuleEntry) -> str:
+        """Write the enforcer kinds of one rule.
+
+        Args:
+            report (RuleReport): The report.
+            entry (RuleEntry): The rule.
+
+        Returns:
+            str: The kinds joined by ``, ``, a kind whose path is not found followed by it, or ``none``.
+        """
+        missing = {
+            finding.subject for finding in report.findings_of(entry.id) if finding.kind == FindingKind.PATH_NOT_FOUND
+        }
+        definition = report.definition_of(entry.id)
+        enforcers = [*report.registry.enforcers(entry.id), *(definition.enforcers if definition else [])]
+        names = [f"{item.kind.value} {item.path}" if item.path in missing else item.kind.value for item in enforcers]
+        self.logger.debug("The rule %s has %d enforcers.", entry.id, len(names))
+        return ", ".join(names) if names else "none"
+
+    def _verdict(self, report: RuleReport, entry: RuleEntry) -> str:
+        """Write the verdict of one rule.
+
+        Args:
+            report (RuleReport): The report.
+            entry (RuleEntry): The rule.
+
+        Returns:
+            str: ``retired``, ``FAIL`` and the words of its findings, ``ASK`` or ``ok``.
+        """
+        if entry.retired:
+            return "retired"
+        words = [finding.kind.words for finding in report.findings_of(entry.id) if finding.kind not in self.INDEX_KINDS]
+        self.logger.debug("The rule %s has %d failing findings.", entry.id, len(words))
+        if words:
+            return f"FAIL {', '.join(words)}"
+        if report.questions_of(entry.id):
+            return self.ASK
+        return "ok"
+
+    def _index_line(self, kind: FindingKind, rule_id: Optional[str], subject: Optional[str]) -> str:
+        """Write the line of one finding under the index.
+
+        Args:
+            kind (FindingKind): The kind of the finding.
+            rule_id (Optional[str]): The rule concerned.
+            subject (Optional[str]): What the finding names.
+
+        Returns:
+            str: The line.
+        """
+        match kind:
+            case FindingKind.STATEMENT_TOO_LONG:
+                return f"Index  {rule_id}: {subject}  FAIL"
+            case FindingKind.PAGE_UNLISTED:
+                return f"Index  {rule_id}: page {subject} is not in the index  FAIL"
+            case _:
+                return f"Index  {rule_id}: registry entry for a rule not in the index  FAIL"
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def inspect(self, root: Path, settings: RulesConfig, only: Optional[str] = None) -> RuleReport:
-        """Check the rules of a project.
+    def inspect(self, settings: RulesConfig, only: Optional[str] = None) -> RuleReport:
+        """Check the rules of the project.
 
         Args:
-            root (Path): The project root.
             settings (RulesConfig): The settings of the rules.
             only (Optional[str]): The one rule to keep, every rule when ``None``.
 
@@ -252,16 +343,16 @@ class RuleCheck:
             SERuleRegistryUnreadableError: If the registry is unreadable.
             SERuleUnknownError: If ``only`` names no rule of the index.
         """
-        entries = self.index.entries(root.joinpath(*settings.index_path.split("/")))
-        page_ids = self.pages.ids(root.joinpath(*settings.pages_dir.split("/")))
-        registry = self.registry.load(root.joinpath(*settings.registry_path.split("/")))
+        entries = self.index.entries(self.project_path(settings.index_path))
+        page_ids = self.pages.ids(self.project_path(settings.pages_dir))
+        registry = self.registry.load(self.project_path(settings.registry_path))
         listed = set(page_ids)
         known = {entry.id for entry in entries}
         findings: List[RuleFinding] = []
         questions: List[RuleFinding] = []
         definitions: List[RuleDefinition] = []
         for entry in entries:
-            findings.extend(self._entry_findings(entry, root, settings, listed, registry, questions, definitions))
+            findings.extend(self._entry_findings(entry, settings, listed, registry, questions, definitions))
         for page_id in page_ids:
             if page_id not in known:
                 findings.append(
@@ -297,3 +388,63 @@ class RuleCheck:
             questions=questions,
             definitions=definitions,
         )
+
+    def show(self, report: RuleReport, project: str) -> None:
+        """Print the report.
+
+        Args:
+            report (RuleReport): The report to print.
+            project (str): The name of the project.
+
+        Notes:
+            - Everything goes through the console, in the order of S-F7-01.
+        """
+        self.console.header(self.COMMAND, f"project: {project}")
+        self.console.text(
+            f"Rules  {len(report.entries)} in the index, {report.page_count} pages, registry {report.registry_path}"
+        )
+        rows: List[Tuple[str, str, str]] = [
+            (entry.id, self._enforcer_names(report, entry), self._verdict(report, entry)) for entry in report.entries
+        ]
+        if rows:
+            table = [self.HEADERS, *rows]
+            first = max(len(row[0]) for row in table)
+            second = max(len(row[1]) for row in table)
+            for row in table:
+                self.console.text(f"{row[0].ljust(first)}  {row[1].ljust(second)}  {row[2]}".rstrip())
+        indexed = [finding for finding in report.findings if finding.kind in self.INDEX_KINDS]
+        for finding in indexed:
+            self.console.text(self._index_line(finding.kind, finding.rule_id, finding.subject))
+        for finding in report.findings:
+            if finding.kind in self.PROOF_KINDS:
+                self.console.text(f"Proof  {finding.rule_id}: {finding.kind.words}: {finding.subject}  FAIL")
+        count = len(report.questions)
+        ending = "" if not count else self.QUESTION if count == 1 else self.QUESTIONS.format(count=count)
+        if not report.entries:
+            self.console.text(self.EMPTY)
+        elif report.passed:
+            self.console.text(self.DONE.format(count=len(report.entries)) + ending)
+        else:
+            failed = self.FAILED.format(rules=len(report.findings) - len(indexed), index=len(indexed))
+            self.console.text(failed + ending)
+        self.logger.info("Printed the report of %d rules.", len(report.entries))
+
+    async def check(self, only: Optional[str] = None) -> ExitCode:
+        """Check the rules, prove them on their examples and print the report.
+
+        Args:
+            only (Optional[str]): The one rule to check, every rule when ``None``.
+
+        Returns:
+            ExitCode: ``SUCCESS`` when the report passed, else ``FAILURE``.
+        """
+        config = self.harness()
+        settings = self.settings(config)
+        report = self.inspect(settings, only)
+        report = await self.enforcer.prove(self.root, settings, report)
+        self.show(report, config.project.name)
+        if report.passed:
+            self.logger.info("Every rule is enforced.")
+            return ExitCode.SUCCESS
+        self.logger.warning("The check found %d gaps.", len(report.findings))
+        return ExitCode.FAILURE

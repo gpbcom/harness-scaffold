@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import List
 
 from hscaffold.model.module.ticket.draft.draft import TicketDraft
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
-from hscaffold.module.ticket.opening.template.template import TicketTemplate
+from hscaffold.module.ticket.opening.opening import TicketOpening
 
 LINK = "../../specs/02-functional/f01-sample/use-cases/uc-f1-01-sample-case.md"
 SECTIONS = [
@@ -37,7 +38,7 @@ class TestTemplate:
             sections="- [Extra](../../specs/extra.md)",
             out_of_scope=out_of_scope,
         )
-        return TicketTemplate().render(
+        return TicketOpening(Path.cwd()).render(
             row, "../../specs/00-vision/roadmap/phases/01-p1-sample.md#s01", {"UC-F1-01": LINK}, draft
         )
 
@@ -76,7 +77,7 @@ class TestTemplate:
         assert text[text.index("## Out of scope") :].strip().endswith("none")
 
     def test_the_prompt_is_the_ticket_writer_agent(self) -> None:
-        path = TicketTemplate().prompt_path()
+        path = TicketOpening(Path.cwd()).prompt_path()
 
-        assert path.name == TicketTemplate.PROMPT_FILE
+        assert path.as_posix().endswith(f"/{TicketOpening.PROMPT_FILE}")
         assert path.read_text(encoding="utf-8").splitlines()[0] == "Agent: ticket-writer"

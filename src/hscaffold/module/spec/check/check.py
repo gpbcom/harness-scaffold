@@ -2,17 +2,18 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind, ThemeRole
 from hscaffold.core.terminal.progress.enums import StepState
 from hscaffold.core.terminal.progress.progress import ProgressTracker
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.spec.check.enums import SpecCheckName
 from hscaffold.model.module.spec.check.finding.finding import SpecFinding
-from hscaffold.module.spec.check.report.report import SpecCheckReport
 from hscaffold.module.spec.check.structure.page.flowchart import SpecFlowchartCheck
 from hscaffold.module.spec.check.structure.page.navigation import SpecNavigationCheck
 from hscaffold.module.spec.check.structure.page.section import SpecSectionCheck
@@ -20,29 +21,38 @@ from hscaffold.module.spec.check.structure.reference.id import SpecIdCheck
 from hscaffold.module.spec.check.structure.reference.link import SpecLinkCheck
 from hscaffold.module.spec.exception import SESpecFolderMissing, SESpecPageUnreadable
 from hscaffold.module.spec.flow import SpecFlow
-from hscaffold.module.spec.page.template.section.check import TemplateSectionCheck
-from hscaffold.module.spec.page.template.set import SpecTemplateSet
-from hscaffold.module.spec.page.template.template import PageTemplateSource
+from hscaffold.module.spec.page.template.template import SpecPageTemplate
 from hscaffold.module.spec.tree.tree import SpecTree
 
 
 class SpecCheck(SpecFlow):
-    """Check the specifications folder, the flow behind ``hscaffold spec check``.
+    """Check the specifications folder and print the report, the flow behind ``hscaffold spec check``.
 
     Attributes:
         COMMAND (ClassVar[str]): The name of the command.
         FOLDER_KEY (ClassVar[str]): The key of the configuration that names the folder.
         MISSING_ACTION (ClassVar[str]): What to do when the folder does not exist.
+        ORDER (ClassVar[Tuple[SpecCheckName, ...]]): The checks, in the order of the count line.
+        WIDTH_COLS_MIN (ClassVar[int]): The width under which a plain finding goes below its page.
         logger (Logger): Logger instance.
 
     Notes:
         - The run writes no file.
+        - The report sorts nothing: it prints the findings in the order it is given them.
         - Step 8 of the use case, the semantic checks, is not run here.
     """
 
     COMMAND: ClassVar[str] = "spec check"
     FOLDER_KEY: ClassVar[str] = "specs.folder"
     MISSING_ACTION: ClassVar[str] = "Run hscaffold spec init, or name another folder with --folder."
+    ORDER: ClassVar[Tuple[SpecCheckName, ...]] = (
+        SpecCheckName.SECTIONS,
+        SpecCheckName.IDS,
+        SpecCheckName.LINKS,
+        SpecCheckName.NAVIGATION,
+        SpecCheckName.FLOWCHARTS,
+    )
+    WIDTH_COLS_MIN: ClassVar[int] = 80
 
     def __init__(
         self,
@@ -76,15 +86,81 @@ class SpecCheck(SpecFlow):
         Returns:
             Dict[str, List[str]]: The headings of each kind code whose template is shipped.
         """
-        shipped = {entry.id for entry in SpecTemplateSet().entries()}
-        source = PageTemplateSource(self.root, self.folder)
-        reader = TemplateSectionCheck()
+        template = SpecPageTemplate()
+        shipped = {entry.id for entry in template.entries()}
         templates: Dict[str, List[str]] = {}
         for kind in tree.kinds:
             if kind.template in shipped:
-                templates[kind.code] = reader.sections(source.text(kind, config))
+                templates[kind.code] = template.sections(template.text(self.root, self.folder, kind, config))
         self.logger.debug("Read the sections of %d kinds.", len(templates))
         return templates
+
+    def _finding_line(self, finding: SpecFinding) -> str:
+        """Build the line of one finding.
+
+        Args:
+            finding (SpecFinding): The finding.
+
+        Returns:
+            str: The line, with its columns kept.
+        """
+        return f"  line {finding.line:<5}{finding.check.value:<12}{finding.message}"
+
+    def _write_plain(self, findings: Sequence[SpecFinding]) -> None:
+        """Write one ``FAIL`` line per finding, the page apart on a narrow terminal.
+
+        Args:
+            findings (Sequence[SpecFinding]): The findings.
+        """
+        width = self.console.probe.width()
+        narrow = width is not None and width < self.WIDTH_COLS_MIN
+        self.logger.debug("Writing %d plain findings, narrow: %s.", len(findings), narrow)
+        for finding in findings:
+            if narrow:
+                self.console.write(f"FAIL  {finding.page}")
+                self.console.write(self._finding_line(finding))
+            else:
+                self.console.write(
+                    f"FAIL  {finding.page}  line {finding.line}  {finding.check.value}  {finding.message}"
+                )
+
+    def _write_rich(self, page_count: int, kind_count: int, findings: Sequence[SpecFinding]) -> None:
+        """Write the header, the findings by page, the counts and the result.
+
+        Args:
+            page_count (int): The number of pages checked.
+            kind_count (int): The number of page kinds.
+            findings (Sequence[SpecFinding]): The findings.
+        """
+        self.logger.debug("Writing the rich report of %s.", self.folder)
+        theme = self.console.theme
+        icon = theme.command_icon("spec")
+        self.console.text(f"{icon} Checking {self.folder}  {page_count} pages, {kind_count} kinds", ThemeRole.ACCENT)
+        failed = theme.icon(LineKind.FAILED)
+        previous: Optional[str] = None
+        pages: List[str] = []
+        for finding in findings:
+            if finding.page != previous:
+                self.console.text(f"{failed} FAIL  {finding.page}", ThemeRole.ERROR)
+                previous = finding.page
+                if finding.page not in pages:
+                    pages.append(finding.page)
+            self.console.write(self._finding_line(finding))
+        if not findings:
+            done = theme.icon(LineKind.DONE)
+            self.console.text(f"{done} Result   ok: {page_count} pages, no breach. Exit code 0.", ThemeRole.SUCCESS)
+            return
+        counts = "   ".join(
+            f"{name.value} {sum(1 for finding in findings if finding.check == name)}" for name in self.ORDER
+        )
+        self.console.write(f"Checks   {counts}")
+        breaches = len(findings)
+        noun = "breach" if breaches == 1 else "breaches"
+        page_noun = "page" if len(pages) == 1 else "pages"
+        self.console.text(
+            f"{failed} Result   FAIL: {breaches} {noun} in {len(pages)} {page_noun}. Exit code 1.",
+            ThemeRole.ERROR,
+        )
 
     ############################
     # Publicly Exposed Methods #
@@ -146,10 +222,26 @@ class SpecCheck(SpecFlow):
         found.extend(SpecLinkCheck().check(tree))
         found.extend(SpecNavigationCheck().check(tree))
         found.extend(SpecFlowchartCheck().check(tree))
-        order = SpecCheckReport.ORDER
-        found.sort(key=lambda item: (item.page, item.line, order.index(item.check), item.message))
+        found.sort(key=lambda item: (item.page, item.line, self.ORDER.index(item.check), item.message))
         self.logger.debug("The checks found %d breaches.", len(found))
         return found
+
+    def write_report(self, page_count: int, kind_count: int, findings: Sequence[SpecFinding]) -> None:
+        """Write the report of one check.
+
+        Args:
+            page_count (int): The number of pages checked.
+            kind_count (int): The number of page kinds.
+            findings (Sequence[SpecFinding]): The findings, sorted, printed in that order.
+
+        Notes:
+            - Plain mode writes nothing when there is no finding.
+        """
+        self.logger.info("Checked %d pages in %d kinds, found %d breaches.", page_count, kind_count, len(findings))
+        if self.console.probe.is_plain():
+            self._write_plain(findings)
+            return
+        self._write_rich(page_count, kind_count, findings)
 
     def check(self) -> ExitCode:
         """Check the folder and print the report.
@@ -168,6 +260,6 @@ class SpecCheck(SpecFlow):
         tree = self.read()
         found = self.findings(tree, config)
         kinds = {kind.code for kind in map(tree.kind_of, tree.pages()) if kind is not None}
-        SpecCheckReport(self.console).write_report(self.folder, len(tree.pages()), len(kinds), found)
+        self.write_report(len(tree.pages()), len(kinds), found)
         self.logger.info("Checked %s, found %d breaches.", self.folder, len(found))
         return ExitCode.FAILURE if found else ExitCode.SUCCESS

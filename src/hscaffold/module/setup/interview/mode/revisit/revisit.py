@@ -19,7 +19,7 @@ from hscaffold.model.module.setup.interview.record.enums import RecordStatus
 from hscaffold.model.module.setup.interview.record.record import InterviewRecord
 from hscaffold.model.module.setup.interview.record.topic.enums import TopicState
 from hscaffold.model.module.setup.interview.record.topic.topic import InterviewTopic
-from hscaffold.module.setup.interview.answer.config.carrier import InterviewKeyCarrier
+from hscaffold.module.setup.interview.answer.config.config import InterviewAnswers
 from hscaffold.module.setup.interview.answer.recorder import AnswerRecorder
 from hscaffold.module.setup.interview.exception import SEInterviewOptionUnknown, SEInterviewTopicUnknown
 from hscaffold.module.setup.interview.record.record import InterviewRecordFile
@@ -214,7 +214,7 @@ class InterviewRevisit:
             self.logger.info("Nothing to write for %s.", question.id)
             return False
         if question.harness_key:
-            InterviewKeyCarrier().carry(revised, self.roots.project, overwrite=[question.harness_key])
+            InterviewAnswers().carry(revised, self.roots.project, overwrite=[question.harness_key])
         file.write(path, revised)
         self.logger.info("Saved the revised answer to %s.", question.id)
         return True

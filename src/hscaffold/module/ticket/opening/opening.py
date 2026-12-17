@@ -4,7 +4,7 @@ from __future__ import annotations
 from logging import Logger, getLogger
 from os.path import relpath
 from pathlib import Path
-from typing import ClassVar, Dict, Optional
+from typing import ClassVar, Dict, List, Optional
 
 # Third-party imports
 from pydantic import JsonValue, ValidationError
@@ -13,6 +13,7 @@ from pydantic import JsonValue, ValidationError
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
@@ -28,9 +29,7 @@ from hscaffold.module.ticket.exception import (
 )
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.opening.check.check import TicketCheck
-from hscaffold.module.ticket.opening.check.index import SpecItemIndex
 from hscaffold.module.ticket.opening.roadmap.roadmap import Roadmap
-from hscaffold.module.ticket.opening.template.template import TicketTemplate
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 
 
@@ -41,6 +40,9 @@ class TicketOpening(TicketFlow):
         FILE_NAME (ClassVar[str]): The page of the ticket, in its folder.
         REJECTED_NAME (ClassVar[str]): The page that failed its check, in the ticket's folder.
         TEMP_NAME (ClassVar[str]): The file a page is written to before it replaces ``FILE_NAME``.
+        PAGE_TEMPLATE (ClassVar[str]): The template of the page, relative to this file.
+        PROMPT_FILE (ClassVar[str]): The prompt of the ticket-writer, relative to this file.
+        NONE (ClassVar[str]): The text of an empty part of the page.
         NO_SPECS (ClassVar[str]): The assumption recorded when the specs module is off.
         SECTION_LINK (ClassVar[str]): What a link of the sections holds.
         adapter (Optional[AiToolAdapter]): The adapter of the agent, or ``None`` for the configured tool.
@@ -57,6 +59,9 @@ class TicketOpening(TicketFlow):
     FILE_NAME: ClassVar[str] = "TICKET.md"
     REJECTED_NAME: ClassVar[str] = "TICKET.md.rejected"
     TEMP_NAME: ClassVar[str] = "TICKET.md.tmp"
+    PAGE_TEMPLATE: ClassVar[str] = "template/ticket.md"
+    PROMPT_FILE: ClassVar[str] = "template/ticket-writer.md"
+    NONE: ClassVar[str] = "none"
     NO_SPECS: ClassVar[str] = "The specs module is off, so the ticket links its roadmap row only."
     SECTION_LINK: ClassVar[str] = "]("
 
@@ -96,12 +101,12 @@ class TicketOpening(TicketFlow):
         """
         return Path(relpath(target, folder)).as_posix()
 
-    def _items(self, row: RoadmapTicketRow, index: SpecItemIndex, folder: Path) -> Dict[str, str]:
+    def _items(self, row: RoadmapTicketRow, specs: Path, folder: Path) -> Dict[str, str]:
         """Find the items the row cites, each with its link.
 
         Args:
             row (RoadmapTicketRow): The roadmap row.
-            index (SpecItemIndex): The index of the specification items.
+            specs (Path): The specifications folder.
             folder (Path): The ticket's folder.
 
         Returns:
@@ -110,8 +115,9 @@ class TicketOpening(TicketFlow):
         Raises:
             SETicketItemUnknown: When an item has no page.
         """
-        cited = index.cited(row.delivers + "\n" + row.done_when)
-        absent = index.missing(cited)
+        check = TicketCheck(specs)
+        cited = check.cited(row.delivers + "\n" + row.done_when)
+        absent = check.missing(cited)
         if absent:
             self.logger.error("%d items of %s have no page.", len(absent), row.id)
             raise SETicketItemUnknown(
@@ -120,7 +126,7 @@ class TicketOpening(TicketFlow):
             )
         items: Dict[str, str] = {}
         for item in cited:
-            page = index.page(item)
+            page = check.page(item)
             if page is not None:
                 items[item] = self._link(page, folder)
         self.logger.debug("%s cites %d items.", row.id, len(items))
@@ -249,13 +255,53 @@ class TicketOpening(TicketFlow):
         """
         self.logger.debug("Asking the ticket-writer for %s.", row.id)
         agent = TicketAgent(self.root, self.adapter)
-        template = TicketTemplate().prompt_path()
-        answer = await agent.ask(config, AgentKind.TICKET_WRITER, row.id, template, self._values(row, items))
+        answer = await agent.ask(config, AgentKind.TICKET_WRITER, row.id, self.prompt_path(), self._values(row, items))
         return self._draft(answer, row.id)
 
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def prompt_path(self) -> Path:
+        """Give the prompt of the ticket-writer.
+
+        Returns:
+            Path: The prompt file.
+        """
+        return Path(__file__).resolve().parent.joinpath(*self.PROMPT_FILE.split("/"))
+
+    def render(self, row: RoadmapTicketRow, roadmap_link: str, items: Dict[str, str], draft: TicketDraft) -> str:
+        """Write the page of a ticket.
+
+        Args:
+            row (RoadmapTicketRow): The roadmap row of the ticket.
+            roadmap_link (str): The link of the row's sprint, relative to the ticket's folder.
+            items (Dict[str, str]): Each specification item with its link, relative to the ticket's folder.
+            draft (TicketDraft): The prose the ticket-writer answered.
+
+        Returns:
+            str: The page, its sections in order.
+        """
+        specifications: List[str] = [f"- [{item}]({link})" for item, link in items.items()]
+        if draft.sections:
+            specifications.append(draft.sections)
+        values = {
+            "ticket": row.id,
+            "title": row.title,
+            "phase": row.phase_title,
+            "phase-link": roadmap_link,
+            "sprint": row.sprint,
+            "epic": row.epic if row.epic else self.NONE,
+            "where": row.where,
+            "prerequisites": ", ".join(row.prerequisites) if row.prerequisites else self.NONE,
+            "delivers": draft.delivers,
+            "specifications": "\n".join(specifications) if specifications else self.NONE,
+            "criteria": f"- {row.done_when}\n{draft.criteria}",
+            "out-of-scope": draft.out_of_scope if draft.out_of_scope else self.NONE,
+        }
+        self.logger.debug("Rendering the page of %s with %d items.", row.id, len(items))
+        template = Path(__file__).resolve().parent.joinpath(*self.PAGE_TEMPLATE.split("/"))
+        return TemplateRenderer().fill(template, values)
 
     async def open_ticket(self, ticket_id: str) -> ExitCode:
         """Write the ``TICKET.md`` of a roadmap ticket.
@@ -287,7 +333,7 @@ class TicketOpening(TicketFlow):
         if self._sound(folder, check, config):
             self.logger.info("%s has a sound page already.", identifier)
             return self._done(identifier, folder)
-        items = self._items(row, SpecItemIndex(specs), folder) if with_specs else {}
+        items = self._items(row, specs, folder) if with_specs else {}
         draft = await self._ask(config, row, items)
         if not with_specs:
             draft = draft.model_copy(update={"sections": ""})
@@ -298,7 +344,7 @@ class TicketOpening(TicketFlow):
                 "Name the items in the roadmap row, then open the ticket again.",
             )
         roadmap_link = self._link(self.root / row.phase_page, folder) + "#" + row.sprint.lower()
-        text = TicketTemplate().render(row, roadmap_link, items, draft)
+        text = self.render(row, roadmap_link, items, draft)
         problems = check.problems(text, folder, with_specs)
         if problems:
             self.text_file.write(folder / self.REJECTED_NAME, text)

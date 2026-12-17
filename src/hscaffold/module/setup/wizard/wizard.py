@@ -5,32 +5,39 @@ import asyncio
 import os
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, Mapping, Optional, Sequence
+from typing import ClassVar, Dict, List, Mapping, Optional, Sequence, Union
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.module.config import ModulesConfig
 from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
+from hscaffold.model.module.setup.check.result.enums import CheckStatus
+from hscaffold.model.module.setup.check.result.result import CheckResult
 from hscaffold.model.module.setup.wizard.answer.answers import WizardAnswers
 from hscaffold.module.setup.check.folder.folder import FolderCheck
 from hscaffold.module.setup.check.machine.machine import MachineCheck
 from hscaffold.module.setup.exception import SESetupNoTerminalError
 from hscaffold.module.setup.interview.answer.config.config import InterviewAnswers
+from hscaffold.module.setup.wizard.exception import SESetupConfigurationIncompleteError
 from hscaffold.module.setup.wizard.step.ai.tool import AiToolStep
 from hscaffold.module.setup.wizard.step.host.host import GitHostStep
 from hscaffold.module.setup.wizard.step.language.language import LanguageStep
 from hscaffold.module.setup.wizard.step.management.management import ManagementToolStep
 from hscaffold.module.setup.wizard.step.module.module import ModuleStep
 from hscaffold.module.setup.wizard.step.project.project import ProjectStep
-from hscaffold.module.setup.wizard.welcome.screen import WelcomeScreen
 
 
 class SetupWizard:
-    """The flow of ``hscaffold init``, from the welcome screen to the modules step.
+    """The flow of ``hscaffold init``, from the welcome screen to the configuration its answers make.
 
     Attributes:
         CANCELLED_LINE (ClassVar[str]): The line written when the person presses Ctrl+C.
+        TITLE (ClassVar[str]): The title of the setup.
+        START_LINE (ClassVar[str]): The line that asks the person to start.
         folder (Path): The project folder.
         version (str): The version shown on the welcome screen.
         registry (Registry): The registry the steps read.
@@ -46,9 +53,13 @@ class SetupWizard:
         - It writes no file: the summary and ``harness.yaml`` come later.
         - It is no ``Runnable``: its public method is ``init``.
         - Every AI tool is probed at once, before the first step, and the AI tools step reads the answers.
+        - The welcome screen (S-F1-01) is the title, the machine check, the folder check and the wait for Enter.
+        - No value of an answer is logged.
     """
 
     CANCELLED_LINE: ClassVar[str] = "Setup cancelled. Nothing was written."
+    TITLE: ClassVar[str] = "Harness-Scaffold project setup"
+    START_LINE: ClassVar[str] = "Press Enter to start, Ctrl+C to cancel."
 
     def __init__(
         self,
@@ -85,6 +96,40 @@ class SetupWizard:
     # Internal Helpers Methods #
     ############################
 
+    def _missing_keys(self, answers: WizardAnswers) -> List[str]:
+        """List the required sections the answers lack.
+
+        Args:
+            answers (WizardAnswers): The answers of the wizard.
+
+        Returns:
+            List[str]: The missing keys, in ``WizardAnswers.INTERVIEW_KEYS`` spelling and order.
+        """
+        held: Dict[str, bool] = {
+            "project": answers.project is not None,
+            "git": answers.git is not None,
+            "project-management": answers.project_management is not None,
+        }
+        missing = [key for key in WizardAnswers.INTERVIEW_KEYS if key in held and not held[key]]
+        self.logger.debug("Checked the required sections, %d missing.", len(missing))
+        return missing
+
+    def _write_result(self, result: CheckResult) -> None:
+        """Write one result as a line of its kind.
+
+        Args:
+            result (CheckResult): The result.
+        """
+        match result.status:
+            case CheckStatus.OK:
+                kind = LineKind.DONE
+            case CheckStatus.WARN:
+                kind = LineKind.WARNING
+            case CheckStatus.FAIL:
+                kind = LineKind.FAILED
+        self.logger.debug("Writing the %s line of %s.", kind.value, result.name)
+        self.console.line(kind, f"{result.status.value} {result.name}: {result.detail}")
+
     async def _welcome(self) -> None:
         """Show the welcome screen, run the machine check and check the folder.
 
@@ -94,13 +139,12 @@ class SetupWizard:
             SESetupFolderAlreadySetUpError: If the folder holds a finished setup.
             SESetupFolderHoldsProjectError: If the folder holds a project.
         """
-        screen = WelcomeScreen(self.console)
         machine = MachineCheck(self.folder, self.console.probe, self.environment)
         results = await machine.check()
-        screen.show(self.version, results)
+        self.show_welcome(results)
         machine.require(results)
-        screen.show_folder(FolderCheck().check(self.folder))
-        screen.wait()
+        self.show_folder(FolderCheck().check(self.folder))
+        self.wait()
         self.logger.debug("The welcome screen is done.")
 
     async def _probe(self, step: AiToolStep) -> None:
@@ -132,6 +176,70 @@ class SetupWizard:
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def show_welcome(self, results: Sequence[CheckResult]) -> None:
+        """Write the header, the introduction and the machine check.
+
+        Args:
+            results (Sequence[CheckResult]): The results of the machine check.
+        """
+        self.logger.debug("Showing the welcome screen with %d results.", len(results))
+        self.console.header(f"hscaffold {self.version}", self.TITLE)
+        self.console.write("Set up the harness and the skeleton of a new project.")
+        self.console.write("Nothing is written until you confirm the summary.")
+        self.console.write("Machine check")
+        for result in results:
+            self._write_result(result)
+
+    def show_folder(self, result: CheckResult) -> None:
+        """Write the folder check.
+
+        Args:
+            result (CheckResult): The result of the folder check.
+        """
+        self.logger.debug("Showing the folder check.")
+        self.console.write("Folder check")
+        self._write_result(result)
+
+    def wait(self) -> None:
+        """Write the start line and read one line."""
+        self.logger.debug("Waiting for Enter.")
+        self.console.write(self.START_LINE)
+        self.console.read("")
+
+    def build_config(self, answers: WizardAnswers) -> HarnessConfig:
+        """Turn answers into the configuration the summary shows and harness.yaml saves.
+
+        Args:
+            answers (WizardAnswers): The answers of the wizard.
+
+        Returns:
+            HarnessConfig: The configuration, the default modules when none were answered.
+
+        Raises:
+            SESetupConfigurationIncompleteError: If the project, git or project-management section is missing.
+        """
+        missing = self._missing_keys(answers)
+        if missing:
+            self.logger.error("The answers lack %d required sections.", len(missing))
+            raise SESetupConfigurationIncompleteError(
+                f"The answers lack: {', '.join(missing)}.",
+                "Answer every step of the wizard, then confirm the summary.",
+            )
+        languages: List[Union[str, Dict[str, str]]] = [choice.entry() for choice in answers.languages]
+        self.logger.debug(
+            "Building a configuration of %d languages and %d AI tools.", len(languages), len(answers.ai_tools)
+        )
+        return HarnessConfig.model_validate(
+            {
+                "project": answers.project,
+                "languages": languages,
+                "git": answers.git,
+                "project-management": answers.project_management,
+                "ai-tools": list(answers.ai_tools),
+                "modules": answers.modules if answers.modules is not None else ModulesConfig(),
+            }
+        )
 
     async def init(self) -> ExitCode:
         """Run the setup wizard up to the modules step.

@@ -179,7 +179,7 @@ The models, in the order the setup module reads them:
    yet asked (`SECatalogLateAnswer`), an empty version and empty topics. It holds one version, not one per part: the
    check that the functional and the technical parts carry the same version is made when they are read, by
    `CatalogFile.load` in [`module/setup/`](../../../../module/setup/README.md), which raises
-   `SEInterviewVersionMismatch` from [its exceptions](../../../../module/setup/exception/interview_errors.py).
+   `SEInterviewVersionMismatch` from [its exceptions](../../../../module/setup/interview/exception/interview_errors.py).
 3. **A topic.** [`Topic`](topic/topic.py) holds its questions, what they set and the pages they become. Its kind is a
    [`TopicGroup`](topic/enums.py), the kind of page it becomes is a [`PageKind`](topic/enums.py), and the part it
    belongs to is a [`TopicPart`](topic/enums.py). All three are enums of the folder's `enums.py`.

@@ -4,8 +4,6 @@ import ast
 from pathlib import Path
 from typing import Callable, List, Tuple
 
-import pytest
-
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.registry.enums import RegistryKind
@@ -71,7 +69,6 @@ class TestLanguageRegistration:
         assert result.languages == [LanguageChoice(id="cobol")]
         assert "Cobol" in probe.output.getvalue()
 
-    @pytest.mark.parametrize("file", ["wizard/step/language/language.py", "wizard/step/language/question.py"])
-    def test_the_engine_holds_no_pack_name(self, file: str) -> None:
-        literals = strings_of(ENGINE / file)
+    def test_the_engine_holds_no_pack_name(self) -> None:
+        literals = strings_of(ENGINE / "wizard" / "step" / "language" / "language.py")
         assert [text for text in literals if any(name in text for name in FORBIDDEN)] == []

@@ -102,8 +102,8 @@ flowchart LR
    `SEInvalidModelException` of [`hscaffold.core.exception`](../../../core/exception/), and the model never logs.
 
 The models are read by the ticket module, [`module/ticket/`](../../../module/ticket/): `opening/roadmap/roadmap.py` builds
-a `RoadmapTicketRow` from its phase page, `opening/opening.py` validates the ticket-writer's answer into a `TicketDraft`
-and turns a refusal into a message, and `opening/template/template.py` renders `TICKET.md` from both. The tests of the
+a `RoadmapTicketRow` from its phase page, and `opening/opening.py` validates the ticket-writer's answer into
+a `TicketDraft`, turns a refusal into a message, and renders `TICKET.md` from both. The tests of the
 two models are in
 [`tests/model/module/ticket/`](../../../../../tests/model/module/ticket/).
 

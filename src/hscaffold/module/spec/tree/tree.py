@@ -11,9 +11,9 @@ from typing import ClassVar, Dict, List, Optional
 from hscaffold.model.module.spec.kind.enums import SpecOwnerKind
 from hscaffold.model.module.spec.kind.kind import SpecKind
 from hscaffold.module.spec.exception import SESpecPageUnreadable
-from hscaffold.module.spec.page.id.record import RetiredIdRecord
+from hscaffold.module.spec.page.id.id import SpecIdAllocator
 from hscaffold.module.spec.page.kind.kind import SpecKindCatalog
-from hscaffold.module.spec.page.template.template import PageTemplateSource
+from hscaffold.module.spec.page.template.template import SpecPageTemplate
 from hscaffold.module.spec.tree.document.document import SpecDocument
 
 
@@ -115,12 +115,12 @@ class SpecTree:
             folders[:] = [
                 name
                 for name in folders
-                if not name.startswith(self.HIDDEN) and name != PageTemplateSource.TEMPLATES_FOLDER
+                if not name.startswith(self.HIDDEN) and name != SpecPageTemplate.TEMPLATES_FOLDER
             ]
             found.extend(
                 Path(current) / name
                 for name in names
-                if name.endswith(self.SUFFIX) and name != RetiredIdRecord.FILE_NAME
+                if name.endswith(self.SUFFIX) and name != SpecIdAllocator.RECORD_NAME
             )
         found.sort(key=self._relative)
         self.logger.debug("Found %d pages below %s.", len(found), self.folder)

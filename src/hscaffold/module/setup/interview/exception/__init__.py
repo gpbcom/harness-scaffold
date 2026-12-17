@@ -3,6 +3,11 @@ from __future__ import annotations
 from hscaffold.module.setup.interview.exception.interview_errors import (
     SEInterviewConfirmerMissing,
     SEInterviewError,
+    SEInterviewFileInvalid,
+    SEInterviewFileMissing,
+    SEInterviewFileUnparsable,
+    SEInterviewFileUnreadable,
+    SEInterviewFragmentRefused,
     SEInterviewMarkersUnreadable,
     SEInterviewOptionsConflict,
     SEInterviewOptionUnknown,
@@ -14,11 +19,17 @@ from hscaffold.module.setup.interview.exception.interview_errors import (
     SEInterviewRecordUnwritable,
     SEInterviewToolMissing,
     SEInterviewTopicUnknown,
+    SEInterviewVersionMismatch,
 )
 
 __all__ = [
     "SEInterviewConfirmerMissing",
     "SEInterviewError",
+    "SEInterviewFileInvalid",
+    "SEInterviewFileMissing",
+    "SEInterviewFileUnparsable",
+    "SEInterviewFileUnreadable",
+    "SEInterviewFragmentRefused",
     "SEInterviewMarkersUnreadable",
     "SEInterviewOptionUnknown",
     "SEInterviewOptionsConflict",
@@ -30,4 +41,5 @@ __all__ = [
     "SEInterviewRecordUnwritable",
     "SEInterviewToolMissing",
     "SEInterviewTopicUnknown",
+    "SEInterviewVersionMismatch",
 ]

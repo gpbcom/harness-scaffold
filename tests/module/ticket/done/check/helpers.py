@@ -35,8 +35,8 @@ modules:
 
 
 def git(folder: Path, *arguments: str) -> str:
-    """Run Git in a folder and give its output."""
-    done = subprocess.run(["git", *arguments], cwd=folder, check=True, capture_output=True, text=True)
+    """Run Git in a folder and give its output, which Git writes in UTF-8 on every system."""
+    done = subprocess.run(["git", *arguments], cwd=folder, check=True, capture_output=True, encoding="utf-8")
     return done.stdout
 
 
@@ -112,10 +112,10 @@ def run_check(check: DoneCheck, own_files: Optional[Sequence[str]] = None) -> Do
     return asyncio.run(check.check(TICKET_ID, own_files))
 
 
-def worktrees(root: Path) -> List[str]:
-    """Give the paths ``git worktree list`` shows."""
+def worktrees(root: Path) -> List[Path]:
+    """Give the paths ``git worktree list`` shows, which Git writes with ``/`` on every system."""
     return [
-        line.split(" ", 1)[1]
+        Path(line.split(" ", 1)[1])
         for line in git(root, "worktree", "list", "--porcelain").splitlines()
         if line.startswith("worktree ")
     ]

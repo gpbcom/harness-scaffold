@@ -34,7 +34,7 @@ class TestDoneCheckRefusal:
             run_check(a_done_check(root, lint_program="no-such-tool-for-the-done-check"))
 
         assert "no-such-tool-for-the-done-check" in str(refusal.value)
-        assert worktrees(root) == [str(root)]
+        assert worktrees(root) == [root]
         assert state(root) == before
 
     @pytest.mark.parametrize("ticket_id", ["", "1.01", "T1.1", "t1.01", "../T1.01"])

@@ -241,7 +241,7 @@ class TicketFinisher:
         """Commit and push the fix of a finished ticket, the finish lock held.
 
         Args:
-            home (Path): The main checkout, on the shared branch.
+            home (Path): The main checkout on the shared branch, or the ticket's own home on ``feature/<ID>``.
             ticket (str): The ticket ID.
             subject (str): What the fix does, after ``<ID>:`` in the commit's subject.
             paths (List[str]): The files of the fix.
@@ -252,6 +252,9 @@ class TicketFinisher:
         Raises:
             SETicketTreeError: When the ticket has no commit waiting in an open pull request, a path is another open
                 ticket's, or the paths hold no change.
+
+        Notes:
+            - In the ticket's own home no other open ticket shares its files, so the check of TKT-16 is left out.
         """
         branch = self.git.current_branch(home)
         if ticket not in [name for name, _ in self.publisher.tickets_on_branch(home)]:
@@ -266,7 +269,8 @@ class TicketFinisher:
                 f"No pull request of {branch} is open. "  # noqa: E501
                 f"A fix-up only updates the open pull request that holds {ticket}."
             )
-        owners = self.states.owners_of_files(home, ticket)
+        own_home = branch == self.homes.ticket_branch(ticket)
+        owners = {} if own_home else self.states.owners_of_files(home, ticket)
         held = {path: self.states.owner_of(path, owners) for path in paths}
         taken = sorted(f"{path} ({owner})" for path, owner in held.items() if owner)
         if taken:
@@ -373,7 +377,8 @@ class TicketFinisher:
         """Commit a fix of a finished ticket whose pull request is open, as a second commit of it, and push it.
 
         Args:
-            top (Path): The checkout the command runs in: the main checkout, on the shared branch.
+            top (Path): The checkout the command runs in: the main checkout on the shared branch, or the ticket's
+                own home on its own branch ``feature/<ID>``, either with a remote.
             ticket (str): The ticket ID.
             subject (str): What the fix does, after ``<ID>:`` in the commit's subject.
             paths (List[str]): The files of the fix, changed in the working tree.
@@ -382,19 +387,22 @@ class TicketFinisher:
             JsonTypes.Object: The commit, the branch, the paths committed, and the push with its pull request.
 
         Raises:
-            SETicketTreeError: When the checkout is not on the shared branch or has no remote, the subject is empty,
-                or ``_fixup_locked`` refuses.
+            SETicketTreeError: When the checkout is on neither the shared branch nor the ticket's own branch, has no
+                remote, the subject is empty, or ``_fixup_locked`` refuses.
 
         Notes:
             - Only the paths given are committed, on a temporary index as ``finish`` does: the running tickets' work
               stays uncommitted (TKT-16).
             - One fix-up or finish runs at a time: they share the finish lock.
+            - A ticket in a home of its own is fixed there, on ``feature/<ID>``, where a hand commit is refused.
         """
         branch = self.git.current_branch(top)
-        if branch != self.homes.SHARED_BRANCH or not self.git.has_remote(top):
-            self.logger.error("Refused fixup: %s is not the shared branch of a checkout with a remote.", branch)
+        accepted = (self.homes.SHARED_BRANCH, self.homes.ticket_branch(ticket))
+        if branch not in accepted or not self.git.has_remote(top):
+            self.logger.error("Refused fixup: %s is not %s or %s of a checkout with a remote.", branch, *accepted)
             raise SETicketTreeError(
-                f"Run fixup in the main checkout on {self.homes.SHARED_BRANCH}, with its remote. "  # noqa: E501
+                f"Run fixup in the main checkout on {accepted[0]}, or in {ticket}'s own home on {accepted[1]}, "  # noqa: E501
+                "with its remote. "
                 f"This checkout is on {branch or 'no branch'}."
             )
         if not subject.strip():

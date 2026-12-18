@@ -113,3 +113,17 @@ class TestTicketTreeFixup:
         result = fixup(main, gh(tmp_path, True), "src/new.py")
         assert result.returncode == 1
         assert SHARED_BRANCH in result.stderr
+        assert f"feature/{TICKET}" in result.stderr
+
+    def test_a_fix_in_the_tickets_own_home_is_committed_and_pushed_on_its_own_branch(self, tmp_path: Path) -> None:
+        main = finished(tmp_path)
+        home = main.parent / f"{main.name}-tickets" / TICKET
+        git(main, "worktree", "add", "-b", f"feature/{TICKET}", str(home), "HEAD")
+        (home / "src/new.py").write_text(FIXED, encoding="utf-8")
+        (home / "stray.txt").write_text(STRAY, encoding="utf-8")
+        result = fixup(home, gh(tmp_path, True), "src/new.py")
+        assert result.returncode == 0, result.stderr
+        assert git(home, "log", "-1", "--format=%s") == f"{TICKET}: {SUBJECT}"
+        assert git(home, "show", "--name-only", "--format=", "HEAD") == "src/new.py"
+        assert git(tmp_path / "remote.git", "rev-parse", f"feature/{TICKET}") == git(home, "rev-parse", "HEAD")
+        assert (home / "stray.txt").read_text(encoding="utf-8") == STRAY

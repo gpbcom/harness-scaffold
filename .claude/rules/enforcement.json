@@ -1417,6 +1417,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/tickets/sync/test_main_checkout_follows.py",
+    "what": "sync fast-forwards the main checkout's feature/tickets to develop with its files kept, only with no commit of its own and no local change develop also changed"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/sync_branches/test_sync_branches.py",
     "what": "the session hook returns at once and stays off in CI, in a linked worktree or when turned off"
    },

@@ -40,9 +40,18 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     background (log in `.git/erp/sync.log`), in the main checkout only: under a lock, it fetches, deletes the 🧹
     branches and their worktrees after the backup bundle, and rebases each 🌱 live branch onto `origin/develop`, in
     its clean worktree or in a temporary one beside the main checkout, always removed. A branch with uncommitted work,
-    the main checkout's branch and a branch that conflicts are left, each with a line; it never pushes and never
-    touches `develop`, `master` or `feature/tickets`. `HS_BRANCH_SYNC=0` turns it off. A merge happens on GitHub, and
-    a local repository only learns of it when it fetches: every session start fetches.
+    the main checkout's branch and a branch that conflicts are left, each with a line; it never pushes, never rebases
+    `feature/tickets` and never touches `develop` or `master`. `HS_BRANCH_SYNC=0` turns it off. A merge happens on
+    GitHub, and a local repository only learns of it when it fetches: every session start fetches.
+  - **the main checkout follows `develop` when its branch has no commit of its own** (`CheckoutFollower`): the same
+    `sync` fast-forwards `feature/tickets` in the main checkout to `origin/develop` (`git merge --ff-only`, ⏩) when,
+    and only when, its head is an ancestor of `origin/develop` and no file changed between the two is changed, staged,
+    deleted or untracked (ignored ones included) in the checkout. Every uncommitted and untracked file stays exactly
+    as it is, and every ticket that lives in the main checkout records its new start. A file of a `.graphify/` folder
+    both changed is no overlap: its working copy is put aside and written back, since the graphs are drawn again from
+    the code (TKT-16, TKT-29). Otherwise the branch is left, with a ⏸️ line naming the commits of its own or the
+    overlapping files, and while a `prepare` or a `finish` runs it waits for the next sync. It makes no commit,
+    rewrites nothing and does nothing twice; `sync --dry-run` says what it would do.
 - **An open pull request GitHub cannot rebase is rebuilt and pushed by the harness** (L-105): when a ticket's branch
   conflicts with `develop`, even in a generated file only, `ticket_tree.py refresh --ticket <ID> --push` replays its
   commits on `origin/develop`, regenerating the generated files, and force-pushes it with a lease on the head the remote
@@ -57,10 +66,17 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 **Why:** after a few weeks of parallel tickets, a repository holds many local branches, merged branches on GitHub and
 worker worktrees, most of them with no work of their own. Worker branches hold first attempts that later fix rounds
 replaced, and worktrees hold uncommitted copies: rebasing them puts old code back on top of `develop`, and deleting
-them by hand loses it with no way back. `master`, far behind, would be rewritten outside GitFlow.
+them by hand loses it with no way back. `master`, far behind, would be rewritten outside GitFlow. The ticket
+workflows run every gate step from the main checkout, so a harness fix merged on `develop` does nothing until the
+main checkout's branch holds it: on 2026-12-18 `check_plan_paths.py T5.22` still printed the two refusals #385 had
+removed, `feature/tickets` being 17 commits behind `develop` with no commit of its own, and nothing in the harness
+moved it (L-117).
 
 **Check:** `tests/harness/tickets/sync/` (a finished run's worker is pruned, a live run's, a locked or a handed-off
-one is kept; sync rebases, leaves and aborts as above, twice changes nothing), `tests/harness/sync_branches/` (the
+one is kept; sync rebases, leaves and aborts as above, twice changes nothing;
+`tests/harness/tickets/sync/test_main_checkout_follows.py`: a main checkout behind `develop` is fast-forwarded with
+its uncommitted and untracked files kept, one with a local change to a file `develop` changed or a commit of its own
+is left and reported, a graph both changed keeps its working copy), `tests/harness/sync_branches/` (the
 session hook returns at once and stays off where it must), `tests/harness/wiring/test_harness_settings.py` (the hook
 is wired) and `tests/ci/workflows/branches/` (the GitHub rebase) pass; the tests of `tests/harness/tickets/test_branches.py` (verdicts, backup before deletion, dry run, workers
 kept while a ticket is open, GitHub branches, leftover folders) and of `tests/harness/gitflow/test_gitflow.py` (the

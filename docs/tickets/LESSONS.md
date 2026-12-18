@@ -116,6 +116,7 @@ happened, so that each problem is closed once and never met twice
 | [L-114](#l-114) | 2026-12-18 | refresh refused a replayed commit's conflict forever, with no way to merge it by hand | 🟢 Closed |
 | [L-115](#l-115) | 2026-12-18 | next started fewer tickets than could run together, and the report offered tickets whose runs it listed live | 🟢 Closed |
 | [L-116](#l-116) | 2026-12-18 | The run gate refused the sample paths a test task of the product feeds its fixtures | 🟢 Closed |
+| [L-117](#l-117) | 2026-12-18 | Harness fixes merged on develop never reached the gates run from the main checkout | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1469,3 +1470,22 @@ happened, so that each problem is closed once and never met twice
   beside its tests are still refused.
 - **Test:** `tests/harness/plan_paths/test_stale_plan_paths.py`
 - **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-117"></a>L-117: Harness fixes merged on develop never reached the gates run from the main checkout
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-18, /ticket-run T5.22 at the gate (check_plan_paths.py)
+- **What happened:** check_plan_paths.py T5.22, run from the main checkout, still printed the two refusals of
+  StalePlanPaths that #385 had removed on develop: the main checkout's feature/tickets sat at 6f56e734, 17 commits
+  behind origin/develop, with no commit of its own and only uncommitted files. tickets.py sync said nothing changed for
+  it, and a hand-run git merge --ff-only origin/develop was refused by the guard hook (TKT-5).
+- **Cause:** The ticket workflows run every gate step from the main checkout, yet nothing in the harness moved its
+  branch: sync never touched feature/tickets, prepare fast-forwarded it only when no other ticket lived there, and
+  follow-develop runs only on a ticket's request.
+- **Fix:** tickets.py sync, which every session start runs, fast-forwards the main checkout's feature/tickets to
+  origin/develop (CheckoutFollower, git merge --ff-only) when its head is an ancestor of origin/develop and no file
+  changed between them is changed, staged, deleted or untracked in the checkout; every uncommitted and untracked file is
+  kept, a graph both changed keeps its working copy, the tickets of the main checkout record their new start, and
+  otherwise it leaves the branch with a line naming the commits of its own or the overlapping files.
+- **Test:** `tests/harness/tickets/sync/test_main_checkout_follows.py`
+- **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25)

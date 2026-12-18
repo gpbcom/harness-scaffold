@@ -284,6 +284,32 @@ class SharedBranch:
             )
         return self.move_to(home, target, resolved)
 
+    def record_states(self, home: Path, target: str) -> List[str]:
+        """Record a new start for every ticket that lives in a checkout, once its branch moved to ``target``.
+
+        Args:
+            home (Path): The checkout, the main one or a ticket's own worktree.
+            target (str): The commit the branch moved to.
+
+        Returns:
+            List[str]: The tickets whose state was recorded again, sorted.
+
+        Notes:
+            - Each ticket's ``base`` becomes ``target`` and its ``tree`` the checkout as it is now, with the patch of
+              its integrated work written again between them, as ``integrate`` does: otherwise the patch would hold
+              every change of ``develop`` since the old start.
+        """
+        tickets = self.states.states_in(home)
+        for ticket in tickets:
+            state = self.states.load_state(home, ticket)
+            state["base"] = target
+            state["tree"] = self.trees.snapshot(home)
+            self.states.save_state(home, ticket, state)
+            patch = self.states.state_dir(home, ticket) / self.states.INTEGRATED_PATCH
+            self.trees.write_patch(home, target, str(state["tree"]), patch)
+        self.logger.info("Recorded %d tickets of %s from %s.", len(tickets), home, target)
+        return tickets
+
     def move_to(self, home: Path, target: str, resolved: Optional[List[str]] = None) -> JsonTypes.Object:
         """Move the main checkout to a commit, keeping every running ticket's uncommitted work (TKT-16).
 
@@ -367,13 +393,7 @@ class SharedBranch:
         derived, notes = self.derived.refresh(home, sorted(local))
         if notes:
             self.logger.warning("%d derived files were not written again: %s", len(notes), " ".join(notes))
-        for ticket in self.states.states_in(home):
-            state = self.states.load_state(home, ticket)
-            state["base"] = target
-            state["tree"] = self.trees.snapshot(home)
-            self.states.save_state(home, ticket, state)
-            patch = self.states.state_dir(home, ticket) / self.states.INTEGRATED_PATCH
-            self.trees.write_patch(home, target, str(state["tree"]), patch)
+        tickets = self.record_states(home, target)
         written = sorted(name for name, content in merged.items() if content is not None)
         self.logger.info("Moved %s to %s, %d files updated, %d removed.", shared, target, len(written), len(removed))
         return {
@@ -384,5 +404,5 @@ class SharedBranch:
             "cleaned": list(cleaned),
             "derived": list(derived),
             "kept": list(sorted(kept)),
-            "tickets": list(self.states.states_in(home)),
+            "tickets": list(tickets),
         }

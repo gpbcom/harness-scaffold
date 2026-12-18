@@ -120,9 +120,12 @@ class TicketsCommand(HarnessCommand):
           ``origin`` with ``--prune``, deletes every 🧹 local branch, its worktree and the leftover ticket folders after
           the same backup as ``prune``, then rebases every 🌱 live local branch onto ``origin/develop``: in its clean
           worktree, or in a temporary one beside the main checkout. A branch in a worktree with uncommitted changes,
-          the branch of the main checkout and a rebase that conflicts (aborted) are left, each with a line. It never
-          pushes, and never touches ``develop``, ``master`` or ``feature/tickets``. The ``SessionStart`` hook
-          ``.claude/hooks/session/sync_branches.py`` starts it in the background at every session start.
+          the branch of the main checkout and a rebase that conflicts (aborted) are left, each with a line. Then it
+          fast-forwards the main checkout's ``feature/tickets`` to ``origin/develop`` when it has no commit of its own
+          and no uncommitted or untracked file of it changed upstream, every such file kept (``CheckoutFollower``). It
+          never pushes, never rebases ``feature/tickets`` and never touches ``develop`` or ``master``. The
+          ``SessionStart`` hook ``.claude/hooks/session/sync_branches.py`` starts it in the background at every
+          session start.
           ``--dry-run`` changes nothing. See ``BranchSync``. It then starts the sync of the board, as ``watch`` does,
           for the tickets merged while no watch ran.
         - ``claim`` prints one line on the assignee of a ticket on the tracker (TKT-36): it exits 0 only when the

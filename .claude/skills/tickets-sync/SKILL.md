@@ -1,6 +1,6 @@
 ---
 name: tickets-sync
-description: Fetch, delete the local branches to delete after a backup, and rebase the live ones onto develop, as the session-start hook does in the background (TKT-25); --dry-run shows what it would do, by running `python3 .claude/scripts/tickets/tickets.py sync [--dry-run]` from the chat (D40, TKT-34). Use when the person types /tickets-sync or asks to tidy and rebase the local branches now.
+description: Fetch, delete the local branches to delete after a backup, rebase the live ones onto develop, and fast-forward the main checkout's feature/tickets to develop when it has no commit of its own, as the session-start hook does in the background (TKT-25); --dry-run shows what it would do, by running `python3 .claude/scripts/tickets/tickets.py sync [--dry-run]` from the chat (D40, TKT-34). Use when the person types /tickets-sync or asks to tidy and rebase the local branches now.
 ---
 
 # tickets-sync

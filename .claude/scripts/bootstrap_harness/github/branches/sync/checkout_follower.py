@@ -9,6 +9,7 @@ from typing import ClassVar, Dict, List, Optional, Set, TextIO, Tuple
 # First-party imports
 from bootstrap_harness.docs.readme_sources import ReadmeSources
 from bootstrap_harness.tickets.tree.finish.ticket_finisher import TicketFinisher
+from bootstrap_harness.tickets.tree.finish.ticket_publisher import TicketPublisher
 from bootstrap_harness.tickets.tree.state.own_home import OwnHome
 from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
@@ -21,6 +22,7 @@ class CheckoutFollower:
     Attributes:
         LOCKS (Tuple[str, ...]): The locks, in the state folder, of the commands that move or commit the shared
             branch: ``prepare`` and ``finish``.
+        FINISH_COMMAND (str): The command that lands the shared branch's commits on ``develop`` and publishes them.
         shared (SharedBranch): The shared branch, which records the tickets' new start once it moved.
         git (TicketGit): Runs git.
         logger (Logger): Logger instance.
@@ -39,11 +41,16 @@ class CheckoutFollower:
         - The move is ``git merge --ff-only``: git checks every path before it writes one, so a refusal changes
           nothing. It never makes a commit, never rewrites history and never touches ``develop`` or ``master``.
         - Once moved, every ticket that lives in the main checkout records its new start (``record_states``).
+        - **A branch with commits of its own that no longer merges onto ``develop`` names its repair** (L-121): GitHub
+          cannot merge its pull request, nor bring it up to date, so the line names the conflicting files and the
+          command that rebuilds it on ``develop`` and pushes it again, ``ticket_tree.py finish --ticket <ID>`` for
+          its last ticket. The sync never pushes and never rebuilds ``feature/tickets`` itself (TKT-25).
         - It waits for no ``prepare`` or ``finish``: while one runs, it leaves the branch for the next sync.
         - Run again, it does nothing (TKT-23): a branch at ``develop`` prints no line.
     """
 
     LOCKS: ClassVar[Tuple[str, ...]] = (OwnHome.PREPARE_LOCK, TicketFinisher.FINISH_LOCK)
+    FINISH_COMMAND: ClassVar[str] = "python3 .claude/scripts/tickets/ticket_tree.py finish --ticket"
 
     def __init__(self, shared: Optional[SharedBranch] = None, logger: Optional[Logger] = None) -> None:
         """Create the follower.
@@ -134,6 +141,43 @@ class CheckoutFollower:
             bool: ``True`` for a file of a ``.graphify/`` folder.
         """
         return ReadmeSources.GRAPH_FOLDER in PurePosixPath(name).parts
+
+    def _conflicts(self, main: Path, head: str, target: str) -> List[str]:
+        """Return the files the branch's merge into ``develop`` conflicts on, as GitHub would merge its pull request.
+
+        Args:
+            main (Path): The main checkout.
+            head (str): The head of the shared branch.
+            target (str): The commit of ``develop``.
+
+        Returns:
+            List[str]: The conflicting files, sorted, none when the merge is clean.
+        """
+        code, output = self.git.command(
+            main, "merge-tree", "--write-tree", "--name-only", "--no-messages", target, head, check=False
+        )
+        if code == 0:
+            self.logger.debug("%s merges cleanly into %s.", head, target)
+            return []
+        conflicts = sorted({line for line in output.splitlines()[1:] if line.strip()})
+        self.logger.warning("%s conflicts with %s on %d files.", head, target, len(conflicts))
+        return conflicts
+
+    def _own_ticket(self, main: Path, head: str, target: str) -> str:
+        """Return the last ticket whose commit the branch holds and ``develop`` lacks.
+
+        Args:
+            main (Path): The main checkout.
+            head (str): The head of the shared branch.
+            target (str): The commit of ``develop``.
+
+        Returns:
+            str: The ticket ID, or ``<ID>`` when no commit names one.
+        """
+        subjects = self.git.command(main, "log", "--no-merges", "--format=%s", f"{target}..{head}")[1].splitlines()
+        tickets = [match.group(1) for match in map(TicketPublisher.TICKET_SUBJECT.match, subjects) if match]
+        self.logger.debug("The branch holds the commits of %d tickets.", len(tickets))
+        return tickets[0] if tickets else "<ID>"
 
     def _take_locks(self, main: Path) -> Optional[List[TextIO]]:
         """Take the locks of ``prepare`` and ``finish`` without waiting.
@@ -232,6 +276,13 @@ class CheckoutFollower:
             return []
         if self.git.command(main, "merge-base", "--is-ancestor", head, target, check=False)[0] != 0:
             self.logger.info("%s holds commits %s lacks: left.", shared, ref)
+            conflicts = self._conflicts(main, head, target)
+            if conflicts:
+                return [
+                    f"  ⚠️  {shared} left: its commits conflict with {ref} on {', '.join(conflicts)}, so their pull "
+                    f"request cannot merge: land them on {ref} with {self.FINISH_COMMAND} "
+                    f"{self._own_ticket(main, head, target)}"
+                ]
             return [f"  ⏸️  {shared} left: it holds commits {ref} does not have, let their pull request merge"]
         overlaps = self._overlaps(main, self._upstream(main, head, target))
         graphs = [name for name in overlaps if self._is_graph(name)]

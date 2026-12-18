@@ -239,6 +239,21 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_push.py",
     "what": "refresh --push pushes a branch rebuilt after its publication to its open pull request with a lease on its published head only; a remote branch that moved is never overwritten; a branch never pushed, with no open pull request or another branch is refused with nothing changed; run again it pushes nothing (L-105)"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "finish fetches develop just before its push and rebuilds the branch on it when it moved, redrawing conflicting graphs; any other conflict publishes nothing; a rewritten published branch is pushed with a lease on its head before the fetch (L-121)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/finish_onto_develop/test_finish_onto_develop.py",
+    "what": "a develop that moves during the finish gets the commit on top of it; graphs both sides redrew are drawn again from the merged code; a source file both changed stops the finish with nothing published (L-121)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/finish_onto_develop/test_finish_republish.py",
+    "what": "a published feature/tickets that conflicts with develop is rebuilt and pushed with a lease by the next finish; a commit pushed since the last fetch is never overwritten (L-121)"
    }
   ],
   "TKT-6": [
@@ -1428,7 +1443,7 @@
    {
     "kind": "test",
     "path": "tests/harness/tickets/sync/test_main_checkout_follows.py",
-    "what": "sync fast-forwards the main checkout's feature/tickets to develop with its files kept, only with no commit of its own and no local change develop also changed"
+    "what": "sync fast-forwards the main checkout's feature/tickets to develop with its files kept, only with no commit of its own and no local change develop also changed; a feature/tickets whose commits conflict with develop is left with a line naming the files and the finish that repairs it (L-121)"
    },
    {
     "kind": "test",
@@ -1449,6 +1464,11 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_merged.py",
     "what": "a replayed commit that conflicts on a file not generated refuses with nothing changed and names the --merged to give; refresh --merged <file> stages the file the person merged by hand in the checkout, so that the rebuilt commit holds it with no merge commit, and with --push publishes it; a conflicting file not named, or one still holding a conflict marker, is refused with nothing changed (L-114)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/finish_onto_develop/test_finish_republish.py",
+    "what": "finish run again replays a published feature/tickets that conflicts with develop and pushes it with a lease on its published head, never over a commit pushed since (L-121)"
    }
   ],
   "TKT-26": [

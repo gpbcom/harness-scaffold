@@ -56,6 +56,18 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   identity, `finish` refuses and commits nothing. One finish at a time: a lock in `.git/erp/` serialises them. The
   commit and the push are the last writes of the run, so `PROGRESS.md` does not record them: git and the pull
   request do. Without a remote, `finish` merges the branch into `develop` locally with `--no-ff`.
+- **A finish never publishes a commit that does not land on the current `origin/develop`** (L-121). Just before the
+  push, `finish` fetches `develop` again and, when it moved while the locks were rebuilt and the graphs drawn, it
+  replays the branch's own commits on it as `refresh` does (`develop_moved` in its output), at most three times. A
+  generated file that conflicts (a lock file, a file of a `.graphify/` folder, the importers map, the one list of
+  `BranchRebuild._is_generated`) takes `develop`'s version and is drawn again from the merged code
+  (`readmes.py graph`'s drawer, in the replay's clean tree); a conflict on any other file stops the finish with the
+  files named and what to run, and nothing is published. A branch whose published commits the replay rewrote is pushed
+  with a lease on the head the remote had before the finish fetched (`TicketPublisher.republish`), never with a bare
+  `--force-with-lease` after a fetch: a commit pushed since is never overwritten. So **`ticket_tree.py finish --ticket
+  <ID>` run again repairs a published `feature/tickets` whose pull request conflicts with `develop`**: it rebuilds the
+  branch there, redraws the conflicting graphs and pushes it to its open pull request; `tickets.py sync` names that
+  command when it finds such a branch (TKT-25).
 - **Lock files are rebuilt for the commit.** When the ticket changed a `pyproject.toml` or a `package.json` (or the
   lock itself), `finish` commits `uv.lock` and `pnpm-lock.yaml` rebuilt with `uv lock` and `pnpm install
   --lockfile-only` in a clean tree of `HEAD` holding only the ticket's own files, never the shared checkout's lock,
@@ -87,7 +99,10 @@ checks failed twice more, and the one commit would have lacked it until `state.j
 two Markdown templates were moved from `src/hscaffold/module/ticket/run/prompt/template/` to
 `src/hscaffold/conf/templates/ticket/run/` and `prompt.py` changed, all adopted into K31: `adopt` wrote them in the
 plan only, so the next verify still failed on data-placement, its clean tree holding the old files, until `track` was
-run with the same paths.
+run with the same paths. On 2026-12-18 T5.22's finish checked `develop` at 19:51,
+then drew its graphs for 21 minutes while #388 and #389 merged: its commit sat on the old `develop`, its pull request
+#390 conflicted on three graphs, CI never started and the tickets behind it waited, since GitHub cannot merge or update
+a conflicting branch (L-121).
 
 **Check:** `git log develop` shows one commit per ticket and its merge; `python3 .claude/scripts/tickets/ticket_tree.py status
 --ticket <ID>` lists the tasks integrated so far; the tests of `tests/harness/ticket_tree/` pass, among them
@@ -101,4 +116,9 @@ refused with nothing added),
 ticket's recorded paths and in the verifier's clean tree), and
 `refresh/test_ticket_tree_refresh_push.py` (a rebuilt branch, GitHub's merge of develop included, is pushed to its open
 pull request with a lease on its published head; a remote branch that moved is never overwritten, a branch never
-pushed, with no open pull request or another branch is refused with nothing changed, and run again it pushes nothing).
+pushed, with no open pull request or another branch is refused with nothing changed, and run again it pushes nothing),
+`finish_onto_develop/test_finish_onto_develop.py` (a `develop` that moves during the finish gets the commit on top of
+it; graphs both sides redrew are drawn again from the merged code; a source file both changed stops the finish with
+nothing published) and `finish_onto_develop/test_finish_republish.py` (a published branch that conflicts with
+`develop` is rebuilt and pushed with a lease by the next finish; a commit pushed since the last fetch is never
+overwritten).

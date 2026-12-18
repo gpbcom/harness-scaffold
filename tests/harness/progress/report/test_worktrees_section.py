@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 import os
 import time
 from pathlib import Path
+from typing import Dict
 
 # Third-party imports
 import pytest
@@ -20,6 +22,7 @@ CACHES = [
     ".venv/lib/x.py",
     "node_modules/x/y.js",
 ]
+PROBE = {"number": 7, "title": "Harness: probe", "labels": [{"name": "automerge"}], "baseRefName": "develop"}
 
 
 class TestWorktreesSection:
@@ -63,3 +66,36 @@ class TestWorktreesSection:
         lines = WorktreesSection().lines(a_repository(tmp_path, monkeypatch))
         assert "- 🔀 #7 Harness: probe · 🏷️ automerge · CI: pass 2 · pending 1" in lines
         assert "✏️ uncommitted files in the main checkout (develop): 1" in lines
+
+    @pytest.mark.parametrize(
+        "states",
+        [
+            {"mergeable": "CONFLICTING", "mergeStateStatus": "DIRTY"},
+            {"mergeable": "CONFLICTING", "mergeStateStatus": "UNKNOWN"},
+            {"mergeable": "UNKNOWN", "mergeStateStatus": "DIRTY"},
+        ],
+    )
+    def test_a_pull_request_that_conflicts_with_develop_says_so_and_needs_the_person(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, states: Dict[str, str]
+    ) -> None:
+        main = a_repository(tmp_path, monkeypatch)
+        (tmp_path / "bin" / "pulls.json").write_text(json.dumps([{**PROBE, **states}]), encoding="utf-8")
+        lines = WorktreesSection().lines(main)
+        expected = "- 🙋 #7 Harness: probe · 🏷️ automerge · CI: pass 2 · pending 1 · ⚠️ conflicts with develop"
+        assert expected in lines
+
+    @pytest.mark.parametrize(
+        "states",
+        [
+            {"mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN"},
+            {"mergeable": "UNKNOWN", "mergeStateStatus": "UNKNOWN"},
+            {},
+        ],
+    )
+    def test_a_pull_request_that_can_merge_or_is_not_known_yet_shows_no_conflict(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, states: Dict[str, str]
+    ) -> None:
+        main = a_repository(tmp_path, monkeypatch)
+        (tmp_path / "bin" / "pulls.json").write_text(json.dumps([{**PROBE, **states}]), encoding="utf-8")
+        lines = WorktreesSection().lines(main)
+        assert "- 🔀 #7 Harness: probe · 🏷️ automerge · CI: pass 2 · pending 1" in lines

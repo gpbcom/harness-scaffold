@@ -22,7 +22,7 @@ sources of each line are in [the progress report](../progress-report.md).
 | 🧭 Milestone | 🏁 bar of the tickets done, the counts by state, each ticket not approved nor done on its line, `▶️ CAN START <ID>`, 📊 the weekly usage when `HS_USAGE_CACHE` names its file |
 | ✋ Waiting tickets | Every approved ticket, with ⛓️ what it waits for and ✋ what holds it |
 | 👥 Live runs | 🚦 the API throttle and ⏳ each agent that waits for it, since when and why (TKT-35); per live run: run id, elapsed, tokens; 📶 steps bar, 🧩 tasks bar; a table of every agent (✅ 🔄 ⛔ ❌, 🟢 🔵 🟣 model, time, tokens, result and blocked reasons); 💰 tokens by model |
-| 🌿 Worktrees, background branches and pull requests | The worktrees in use and left over, each background branch with its files, commits and last edit, the main checkout's uncommitted files, every open pull request with its labels and CI counts |
+| 🌿 Worktrees, background branches and pull requests | The worktrees in use and left over, each background branch with its files, commits and last edit, the main checkout's uncommitted files, every open pull request with its labels and CI counts, and 🙋 `⚠️ conflicts with develop` when GitHub says it conflicts with its base (L-110) |
 | 🖥️ Machine | CPU and load, RAM, swap, Claude processes, containers, 💾 disk of `/` and `/tmp` |
 | ⏱️ Running for | Per running ticket: first `ticket-run`, runs, time worked (`progress.py timings`) |
 
@@ -52,7 +52,8 @@ report itself, in one format, so the person never has to ask for it again.
 prints them out of order; when a bar has not ten cells, its colour or its percentage; when the Waves step does not
 count as done once every task of the plan is integrated, or a fix task fills the tasks bar; when a blocked agent does
 not say why, or a stopped run is listed as live; when a failing milestone or an offline `gh` costs more than its one
-⚠️ line, or stops the sections after it; when a cache counts as the last edit of a worktree; when the usage line
-shows without `HS_USAGE_CACHE`, or not with it. `tests/harness/tickets/test_groups.py` checks the milestone lines of
-`tickets.py watch` (`▶️ CAN START`, 🛠️ plan being written, ✋ waiting for the person). The conversation shows the
-whole report at least every 2 minutes for the whole run.
+⚠️ line, or stops the sections after it; when a cache counts as the last edit of a worktree, or a pull request that
+conflicts with develop does not say so; when the usage line shows without `HS_USAGE_CACHE`, or not with it.
+`tests/harness/tickets/test_groups.py` checks the milestone lines of `tickets.py watch` (`▶️ CAN START`, 🛠️ plan
+being written, ✋ waiting for the person). The conversation shows the whole report at least every 2 minutes for the
+whole run.

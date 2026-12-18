@@ -107,6 +107,7 @@ happened, so that each problem is closed once and never met twice
 | [L-105](#l-105) | 2026-12-18 | A refreshed ticket branch whose pull request is open cannot be published | 🟢 Closed |
 | [L-107](#l-107) | 2026-12-18 | A wave task blocked by a second, different file stopped the run after its one retry | 🟢 Closed |
 | [L-108](#l-108) | 2026-12-18 | An adopted file was not the ticket's own, so the checks and finish left it out | 🟢 Closed |
+| [L-110](#l-110) | 2026-12-18 | A pull request that conflicted with develop showed every check passed in the progress report | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1278,3 +1279,20 @@ happened, so that each problem is closed once and never met twice
   integrate once a hand-off brings it
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
+
+### <a id="l-110"></a>L-110: A pull request that conflicted with develop showed every check passed in the progress report
+
+- **Status:** 🟢 Closed
+- **Seen:** harness (2026-12-18)
+- **What happened:** Pull requests #365 and #367 stayed on the 🌿 line of the progress report, automerge labelled and
+  every check passed, for more than 30 minutes. GitHub reported both mergeStateStatus DIRTY and mergeable CONFLICTING
+  (each conflicted with develop in docs/tickets/LESSONS.md), and the automerge.yml run failed with Pull Request has
+  merge conflicts. Nothing in the report showed it, so nobody acted
+- **Cause:** WorktreesSection asked gh pr list only for the number, the title and the labels of each pull request, and
+  its line showed only the CI counts of gh pr checks: a conflict with the base branch, which automerge.yml cannot merge
+  past, was never asked for
+- **Fix:** The one gh pr list call also asks for baseRefName, mergeable and mergeStateStatus. A pull request whose
+  mergeable is CONFLICTING or whose mergeStateStatus is DIRTY ends its line with ⚠️ conflicts with <base> and takes the
+  🙋 icon, as it needs the person. UNKNOWN, which GitHub gives for a few seconds after a push, shows nothing
+- **Test:** `tests/harness/progress/report/test_worktrees_section.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)

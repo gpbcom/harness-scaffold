@@ -31,6 +31,9 @@ class TestPlanPathReadings:
             "Run tests/api/test_openapi.py of the service, then tests/locales of the front end.",
             "Run tests/convention/test_structure.py::TestStructure::test_five.",
             "The routes go beside T1.06's own routes, in backend/devops/src/erp_devops/api/app_factory.py.",
+            'SpecsRetroConfig: SECTION = "specs.retro"; folder: str = "docs/harness/retro-specs" (safe).',
+            "It sets `folder: str = \\\"docs/harness/retro-specs\\\"` and `x = 'docs/harness/retro-specs/coverage'`.",
+            "Default coverage folder: docs/harness/retro-specs/coverage.",
             "Line backend/devops/src/erp_devops/api/app_factory.py:12 and docs/specs/02-functional/"
             "f25-devops-agents/business-rules/br-f25-11-agents-metered-and-audited.md#rule.",
         ],
@@ -39,6 +42,10 @@ class TestPlanPathReadings:
         write_plan(make_tree(tmp_path), [a_task("K02", brief)])
         result = run_check(tmp_path)
         assert (result.returncode, result.stdout) == (0, "")
+
+    def test_a_plain_citation_of_a_missing_path_is_still_read(self, tmp_path: Path) -> None:
+        write_plan(make_tree(tmp_path), [a_task("K02", "Edit docs/harness/retro-specs/coverage.md before the run.")])
+        assert "K02: its brief cites docs/harness/retro-specs/coverage.md" in run_check(tmp_path).stdout
 
     def test_a_ticket_further_away_speaks_of_something_else(self, tmp_path: Path) -> None:
         brief = "It calls T1.04's reusable workflow with that prompt, `--mcp-config backend/devops/conf/agents.json`."

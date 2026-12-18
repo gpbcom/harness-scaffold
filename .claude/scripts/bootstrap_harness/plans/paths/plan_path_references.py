@@ -25,6 +25,8 @@ class PlanPathReferences:
         FOLDER_OPTION (re.Pattern[str]): A command option, just before a path, that names a folder.
         ASIDE (re.Pattern[str]): A word that sets the path aside: it is not meant to exist (``no longer``,
             ``delete``), or it is an example (``e.g.``, ``fixture``, ``such as``).
+        DEFAULT_VALUE (re.Pattern[str]): What ends the text just before a path that is a value: an assignment in
+            code (``= "``, ``= '``, or the same with an escaped quote) or a default (``Default coverage folder: ``).
         ASIDE_AFTER (re.Pattern[str]): A word after a path that says it was moved away (``X moved to Y``).
         MADE_UP (re.Pattern[str]): A folder or file name that marks a made-up path (``x``, ``a.py``, ``newlib``,
             ``T9.99``).
@@ -41,6 +43,9 @@ class PlanPathReferences:
           left out: the plan does not read it as existing. So is an example (``e.g. backend/x/a.py``, a fixture), which
           a test builds in a temporary folder, and a path the clause says was moved away (``X moved to Y``); a path
           to move (``Move X to Y``) must still be there.
+        - A path given as a value is left out, whether assigned in code (``folder: str = "docs/harness/x"``) or named
+          as a default (``Default folder: docs/harness/x``): a default value of the product's configuration names a
+          folder of the project the product runs in, never a path of this repository.
         - A path that another ticket's ID closely precedes (``In T1.06's backend/...``, ``T1.06 built backend/...``)
           is attributed to that ticket: the plan reads it as built by a prerequisite. A ticket further away
           (``T1.04's reusable workflow with that prompt, backend/...``) speaks of something else.
@@ -59,6 +64,9 @@ class PlanPathReferences:
         r"|retired|e\.g|examples?|fixtures?|samples?|scenario|temporary|throwaway|fake|dummy|hypothetical"
         r"|stand-in|such as)\b",
         re.IGNORECASE,
+    )
+    DEFAULT_VALUE: ClassVar[re.Pattern[str]] = re.compile(
+        r"(?:=\s*\\?[\"']|\bdefaults?\b[\w ]{0,40}:\s*)$", re.IGNORECASE
     )
     ASIDE_AFTER: ClassVar[re.Pattern[str]] = re.compile(r"\b(?:moved|renamed|became|becomes)\b", re.IGNORECASE)
     MADE_UP: ClassVar[re.Pattern[str]] = re.compile(
@@ -187,6 +195,8 @@ class PlanPathReferences:
                         continue
                     before, after = self._clause(text, match.start(), match.end())
                     if self.ASIDE.search(f"{before} {after}") or self.ASIDE_AFTER.search(after):
+                        continue
+                    if self.DEFAULT_VALUE.search(text[max(0, match.start() - self.WINDOW) : match.start()]):
                         continue
                     folder = bool(self.FOLDER_OPTION.search(text[max(0, match.start() - 16) : match.start()]))
                     reference = PathReference(path, field, self._attributed_to(before, ticket), folder)

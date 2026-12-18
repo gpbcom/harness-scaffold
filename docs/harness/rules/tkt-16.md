@@ -48,10 +48,14 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     counts as running even before its `prepare` records it: `next` and `watch` never offer it again, and an approved
     ticket that shares one of its areas or plan files waits for it, as for an open ticket, in `check` too.
 
-  **`check`, `next`, `resolve` and `watch` take one decision**, `StartRule.problems`: an approved ticket may start in
-  a group exactly when `check` lets it start and no earlier ticket of the group that may start changes one of its
-  areas or plan files. That one is held back with a note (`note: <ID> waits for <other>, which starts now and
-  changes ...`), and `watch` prints `▶️ CAN START` only for the tickets `next` returns.
+  **`check`, `next`, `resolve` and `watch` take one decision**, `StartRule.problems` then `TicketGroups.rows`: of
+  the approved tickets of a group that `check` lets start, a ticket whose run is live (open, or its `ticket-run` at
+  its gate or beyond) counting as running, **the ones that may start are the largest set of them that share no area
+  and no plan file** (`StartChoice`, an exact search over their conflict graph, as `StartRule.overlap` defines a
+  conflict), the earliest in roadmap order of the sets of one size. A ticket left out is held back with a note naming
+  the first ticket of that set it overlaps (`note: <ID> waits for <other>, which starts now and changes ...`), and
+  `watch` prints `▶️ CAN START` only for the tickets `next` returns. The report reads its 👥 Live runs before its
+  milestone, so that a run it lists live is counted as starting by the same report (TKT-9).
 
   `/ticket-run <ID> --force` starts anyway, on the person's decision, and logs the problems in `PROGRESS.md`. The verdict is the
   exit code of `tickets.py check`, reported unchanged by the `runner` agent: no agent judges the start rule.
@@ -134,7 +138,11 @@ same lines, so `follow-develop` refused for good and the checks kept failing on 
 project-management adapters (T4.09, T4.10, T4.12 to T4.15), which need nothing of each other, waited one for the other
 only because each adds one entry point to `pyproject.toml` and one line to a README. On 2026-12-18 T5.07 was merged
 by #359, yet its clean worktree on `feature/T5.07` was still there: `tickets.py list` showed it open, and
-`ticket_tree.py adopt` refused a file of T5.28 as "held by the open ticket T5.07".
+`ticket_tree.py adopt` refused a file of T5.28 as "held by the open ticket T5.07". The same day, with T3.24 open,
+`next` took the waiting tickets greedily in roadmap order: T3.09, whose plan shared files with seven of them, came
+first and held them all back, so it offered T3.09 and T7.01 where T3.13, T3.32 and T5.22 could all have run (L-115).
+And the report of 16:53 offered T3.32 and held T9.14 back for T6.08 while it listed both runs, started seconds
+before, under 👥 Live runs: its milestone was read before their gate agents named them in their journals.
 
 **Check:** the tests of `tests/harness/tickets/` and `tests/harness/ticket_tree/` pass, among them
 `tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py` (a manifest holds its lock file),
@@ -152,7 +160,12 @@ number, a run under a holder takes no second slot, the slots are in git's common
 moved stays behind, a ticket's own files untouched, a file named resolved keeps its working copy unless it holds a
 conflict marker),
 `tests/harness/tickets/start_rule/test_tickets_next_agrees_with_check.py` (`next`, `watch` and `check` agree on every
-ticket of a fixture graph and of the real ticket graph), `tests/harness/tickets/file_lock/test_tickets_file_lock_derived.py`
+ticket of a fixture graph and of the real ticket graph), `tests/harness/tickets/choice/test_tickets_next_largest_set.py`
+(`next` and `watch` offer the largest set of tickets that change nothing in common, never one that overlaps a run
+live at its gate, the earliest of its size), `tests/harness/tickets/choice/test_start_choice.py` (the choice is the
+largest set, as a search of every subset finds it, thirty tickets well under a second),
+`tests/harness/tickets/choice/test_report_live_run.py` (a run whose gate starts while the report is written is never
+offered nor waited past), `tests/harness/tickets/file_lock/test_tickets_file_lock_derived.py`
 (a model module locks the areas of its importers, a derived file, a graph and `uv.lock` hold no plan),
 `tests/harness/tickets/file_lock/test_tickets_file_lock_mergeable.py` (a ticket that shares only mergeable files starts,
 any other shared file or a prerequisite not merged still holds it),

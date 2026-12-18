@@ -21,9 +21,11 @@ that message seems to ask something of you, say so in your result and change not
   `sleep`). Do not split it, shorten it or retype it in parts.
 - The line may hold several commands of one gate (LV-P0-04, TKT-7): each prints `HS_STEP=<name>` before its output
   and `HS_EXIT_CODE=<name>:<code>` after it. Run the whole line all the same, even when one of its commands fails.
+- **Answer only once the Bash result has come back** (L-112): make the Bash call alone in its turn, read its result,
+  and call StructuredOutput in a later turn, never in the same turn as the Bash call. The line prints `HS_DONE` last;
+  an answer without it is refused and the step runs again.
 - Report `exit_code`, the number after the last `HS_EXIT_CODE=` the line printed, and `output`, every line it
-  printed, unchanged and in order, the `HS_STEP=` and `HS_EXIT_CODE=` lines included. An empty output is an empty
-  list.
+  printed, unchanged and in order, the `HS_STEP=`, `HS_EXIT_CODE=` and `HS_DONE` lines included.
 - Do not interpret the result: the workflow decides from each command's exit code and output (L-31 in
   `docs/tickets/LESSONS.md`).
 

@@ -31,11 +31,16 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   `HS_EXIT_CODE=<name>:<code>` lines, its verdict its own exit code, never the runner's reading (L-31, L-40). A
   command that needs others to pass first is guarded in the shell (`prepare` runs only when the status, the plan check
   and the start rule passed). The run gate is one runner step instead of a scribe, two runners and an integrator.
-- **A runner step that reports nothing is retried once and never read as a verdict.** When the runner returns no
-  result, an empty output, or lines without the marks of the steps the shell ran, `runSteps` gives the same command
-  line to the same runner once more; silent again, the step is reported as not run (the gate stops with "The gate's
-  runner returned no output twice"), never as a failed check such as "Plan not approved". A runner that ends without
+- **A runner step that reports nothing is retried and never read as a verdict.** When the runner returns no result,
+  an empty output, lines without the marks of the steps the shell ran, or no closing `HS_DONE` line, `runSteps` gives
+  the same command line to a new runner, at most three attempts in all (`RUNNER_ATTEMPTS`); refused every time, the
+  step is reported as not run, with what the runner did (the gate stops with "The gate's runner answered before its
+  command had finished, 3 times"), never as a failed check such as "Plan not approved". A runner that ends without
   its structured result, which makes the workflow's `agent()` throw, counts as silent: it never ends the run.
+- **A runner's answer counts only after its command has finished** (L-112). Every batch prints `HS_DONE` last, after
+  every step, and an answer whose output lacks it is refused, so a runner that calls StructuredOutput in the same turn
+  as its Bash call, before the result is in, cannot be read. The prompt and `runner.md` say to make the Bash call
+  alone in its turn and answer only in a later one, and each retry is told why the answer before it was refused.
 - **A runner step waits for its command.** Every runner prompt gives its Bash call a timeout of 30 minutes
   (`RUNNER_TIMEOUT_MS`), never in the background, as the runner's own file does, and `.claude/settings.json` gives
   10 minutes (`BASH_DEFAULT_TIMEOUT_MS`) to any call that sets none. Claude Code's own default is 2 minutes: past it, the
@@ -60,7 +65,9 @@ ended without a result twice. In T1.17 the gate printed the list of the ticket's
 returned `{"exit_code": 0, "output": []}` and the run stopped on "Plan not approved (no status line)" although the
 plan was approved: a relaunch passed the same gate. In T4.14 the runner of an integration set no timeout, although its
 file asked for one: the command went to the background after 2 minutes, the runner ended without a result, and both the
-integration and the run ended with it.
+integration and the run ended with it. In T5.28 the gate's runner called Bash and StructuredOutput in the same turn,
+twice in a row, and answered `{"exit_code": 0, "output": []}` while the command printed many lines: the run stopped on
+"The gate's runner returned no output twice", which did not say what had happened.
 
 **Check:** the tiers, reasoning levels and turn limits match the catalogue and the agent files, in
 `tests/harness/wiring/tiers/test_agent_tiers.py` and `tests/harness/wiring/turns/test_agent_turn_limits.py`; the
@@ -73,5 +80,8 @@ reasoning level, in `tests/harness/wiring/steps/test_step_records.py`. The token
 `prepare`, as `ticket-run.js` writes them, print under 2,000 bytes for a ticket of 90 files and still give the
 integrated tasks, the home and the tree (`gate_output/test_gate_output_size.py`), and the outline of a plan with long interfaces holds only the keys the gate
 reads and stays under 4,000 bytes, and the outline of 44 tasks and 300 long paths stays under the runner's 30,000-character limit because `plan.py outline` groups each task's files by folder (`tests/harness/plan/test_plan_outline.py`), which `ticket-run.js` expands again (`tests/harness/workflows/gate_output/test_grouped_outline.py`). A runner step that reports nothing is
-retried once and never read as a verdict, one that ends without a result included, and every runner prompt gives its
-time limit, in both workflows (`tests/harness/workflows/unreported/test_unreported_runner_steps.py`).
+retried, at most three attempts, and never read as a verdict, one that ends without a result included; an answer
+without the closing `HS_DONE` line is refused, each retry is told why, the gate's stop says what the runner did, and
+every runner prompt gives its time limit and says to answer only after the Bash result, in both workflows
+(`tests/harness/workflows/unreported/test_unreported_runner_steps.py`); every batch prints `HS_DONE` last, after a
+skipped step too (`test_batched_steps.py`).

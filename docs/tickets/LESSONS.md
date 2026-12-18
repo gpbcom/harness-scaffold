@@ -111,6 +111,7 @@ happened, so that each problem is closed once and never met twice
 | [L-109](#l-109) | 2026-12-18 | The milestone of watch wrote a run stopped while the Live runs section listed it live | 🟢 Closed |
 | [L-110](#l-110) | 2026-12-18 | A pull request that conflicted with develop showed every check passed in the progress report | 🟢 Closed |
 | [L-111](#l-111) | 2026-12-18 | The onto develop check told a file's owner to merge develop's version, and three rounds kept the same conflict | 🟢 Closed |
+| [L-112](#l-112) | 2026-12-18 | The gate's runner answered before its command had finished, twice, and the run stopped on no output | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1362,3 +1363,22 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/checks/pre_push/test_checks_onto_develop_merge.py`,
   `tests/harness/workflows/offenders/test_onto_develop_fixes.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6), [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-112"></a>L-112: The gate's runner answered before its command had finished, twice, and the run stopped on no output
+
+- **Status:** 🟢 Closed
+- **Seen:** ticket-run T5.28 (run wf_54316913-2c6), 2026-12-18 12:26
+- **What happened:** The haiku runner of T5.28's gate made its Bash call and its StructuredOutput call in the same turn,
+  before the Bash result came back, and answered {"exit_code": 0, "output": []} while the command printed many lines.
+  The retry got the same prompt and did the same, and the run stopped on "The gate's runner returned no output twice",
+  which did not say what had happened.
+- **Cause:** Nothing in the runner's prompt or file said to answer only after the Bash result, the retry was given the
+  same prompt with no word of why the first answer was refused, and runSteps made two attempts only. An early answer was
+  refused only for lacking the marks of the steps, and a single command or a guarded last step had no closing line to
+  require.
+- **Fix:** Every batch prints HS_DONE last and runSteps refuses an answer without it; the prompt and runner.md say to
+  make the Bash call alone in its turn and call StructuredOutput only in a later one; each retry is told why the answer
+  before it was refused; at most three attempts (RUNNER_ATTEMPTS); the gate's stop says what the runner did (answered
+  before its command had finished, 3 times).
+- **Test:** `tests/harness/workflows/unreported/test_unreported_runner_steps.py`
+- **Rule:** [TKT-7](../../.claude/rules/tickets.md#tkt-7)

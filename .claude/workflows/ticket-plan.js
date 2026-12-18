@@ -49,13 +49,16 @@ const RUN = {
 // A step with `when` runs only if every step it names exited 0 (the shell decides, from the codes it printed).
 const EXIT_MARK = 'HS_EXIT_CODE='
 const STEP_MARK = 'HS_STEP='
+// TKT-7, L-112: the line a batch prints last, after every step. A runner's answer counts only when it holds it: a
+// runner that answers in the same turn as its Bash call, before the result has come back, cannot have it.
+const DONE_MARK = 'HS_DONE'
 function stepLine(step) {
   const run = `echo "${STEP_MARK}${step.name}"; ( ${step.command} ) 2>&1; HS_E_${step.name}=$?; echo "${EXIT_MARK}${step.name}:$HS_E_${step.name}"`
   if (!step.when || !step.when.length) return run
   return `if ${step.when.map(n => `[ "$HS_E_${n}" = 0 ]`).join(' && ')}; then ${run}; fi`
 }
 function batchLine(dir, steps) {
-  const body = steps.map(stepLine).join('; ')
+  const body = [...steps.map(stepLine), `echo "${DONE_MARK}"`].join('; ')
   return dir ? `cd ${JSON.stringify(dir)} && { ${body}; }` : body
 }
 // Each step's output and exit code, read from the marks only; a step whose marks are missing has exit_code null and
@@ -65,6 +68,7 @@ function parseSteps(lines, names, reported) {
   let current = null
   for (const raw of lines) {
     const l = String(raw)
+    if (l.trim() === DONE_MARK) { current = null; continue }
     const start = l.trim().startsWith(STEP_MARK) ? l.trim().slice(STEP_MARK.length) : null
     if (start !== null && names.includes(start)) { current = start; out[current] = { exit_code: null, output: [] }; continue }
     const end = l.match(/HS_EXIT_CODE=([A-Za-z0-9_]+):(\d+)/)
@@ -87,32 +91,61 @@ function unreportedOf(parsed, steps) {
     .map(s => s.name)
     .filter(n => parsed[n].ran === false || parsed[n].exit_code === null)
 }
-// TKT-7: a runner that reports nothing (no result, an empty output, or lines without the marks of the steps the shell
-// ran) did not report: that is never a verdict. A T1.39 gate got {"exit_code": 0, "output": []} and stopped on "Plan
-// not approved" although the plan was approved. Its step runs once more, the same command line for the same runner
-// (every harness command can run again, TKT-23), and null after a second silence, which each caller reports as such.
+// TKT-7, L-112: why a runner's answer is refused, or '' when it counts. A batch prints a mark first and DONE_MARK last,
+// so an answer with neither came before its command's result: the T5.28 gate's runner called Bash and StructuredOutput
+// in the same turn, twice, and gave {"exit_code": 0, "output": []} while the command printed many lines. An answer with
+// marks but no DONE_MARK was cut short, and one with DONE_MARK but without the marks of a step that ran left it out.
+function silenceOf(ran, lines, missing) {
+  if (!ran) return 'ended without its result'
+  const text = lines.map(l => String(l).trim())
+  if (!text.includes(DONE_MARK)) {
+    return text.some(l => l.includes(STEP_MARK) || l.includes(EXIT_MARK))
+      ? `cut its output short before its closing ${DONE_MARK} line`
+      : 'answered before its command had finished'
+  }
+  return missing.length ? `left out the marks of ${missing.join(', ')}` : ''
+}
+// TKT-7: a runner that reports nothing (no result, an empty output, lines without the marks of the steps the shell ran,
+// or no DONE_MARK) did not report: that is never a verdict. A T1.39 gate got {"exit_code": 0, "output": []} and stopped
+// on "Plan not approved" although the plan was approved. Its step runs again, the same command line for a new runner
+// (every harness command can run again, TKT-23), at most RUNNER_ATTEMPTS times in all, each retry told why the answer
+// before it was refused; then null, and RUNNER_SILENCES[label] holds what each attempt did, for the caller's report.
 // A runner that ends without its structured result makes agent() throw: that is a silence too, never the end of the
 // run. The prompt gives the Bash call its time limit: without one, Claude Code moves the command to the background
 // after two minutes, and stops it with the runner. T4.14's integration was cut off that way and its run ended.
+// L-112: the prompt says to answer only in a later turn than the Bash call, once its result has come back.
 const RUNNER_TIMEOUT_MS = 1800000
+const RUNNER_ATTEMPTS = 3
+const RUNNER_SILENCES = {}
 async function runSteps(dir, steps, opts) {
+  const label = (opts && opts.label) || 'a step'
   const prompt =
     `Run exactly this one command line, in one Bash call, and nothing else: ${batchLine(dir, steps)}\n` +
     `Give that Bash call timeout: ${RUNNER_TIMEOUT_MS}, never run_in_background, and wait for it to end: it may take many minutes.\n` +
-    `Report every line it printed, in order, the ${STEP_MARK} and ${EXIT_MARK} lines included, and in exit_code the number after the last ${EXIT_MARK}.`
-  for (let attempt = 1; attempt <= 2; attempt++) {
+    `Make that Bash call alone in its turn. Call StructuredOutput only in a later turn, once the Bash result has come back, never in the same turn as the Bash call: an answer without the ${DONE_MARK} line the command prints last is refused.\n` +
+    `Report every line it printed, in order, the ${STEP_MARK}, ${EXIT_MARK} and ${DONE_MARK} lines included, and in exit_code the number after the last ${EXIT_MARK}.`
+  const silences = []
+  for (let attempt = 1; attempt <= RUNNER_ATTEMPTS; attempt++) {
+    const refused = silences.length
+      ? `\nThe runner before you ${silences[silences.length - 1]}, and its answer was refused. Wait for the Bash result, then answer in your next turn.`
+      : ''
     let ran = null
     try {
-      ran = await agent(prompt, { agentType: 'runner', schema: RUN, ...opts })
+      ran = await agent(prompt + refused, { agentType: 'runner', schema: RUN, ...opts })
     } catch (error) {
-      log(`The runner of ${(opts && opts.label) || 'a step'} ended without a result: ${String((error && error.message) || error)}`)
+      log(`The runner of ${label} ended without a result: ${String((error && error.message) || error)}`)
     }
     const lines = ran && Array.isArray(ran.output) ? ran.output : []
     const parsed = parseSteps(lines, steps.map(s => s.name), ran ? ran.exit_code : null)
-    const missing = unreportedOf(parsed, steps)
-    if (ran && !missing.length) return parsed
-    log(`The runner of ${(opts && opts.label) || 'a step'} did not report ${missing.join(', ') || 'its result'} (attempt ${attempt} of 2)`)
+    const silence = silenceOf(ran, lines, unreportedOf(parsed, steps))
+    if (!silence) {
+      delete RUNNER_SILENCES[label]
+      return parsed
+    }
+    silences.push(silence)
+    log(`The runner of ${label} ${silence}: its answer is refused (attempt ${attempt} of ${RUNNER_ATTEMPTS})`)
   }
+  RUNNER_SILENCES[label] = silences
   return null
 }
 // LV-P0-09, TKT-10: a text given to a command as one shell word, in single quotes, each quote of its own written '\''.

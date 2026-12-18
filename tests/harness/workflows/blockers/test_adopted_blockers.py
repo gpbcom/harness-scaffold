@@ -4,6 +4,10 @@ In P0, five runs stopped for a plan change on such a file, T0.06 and T0.07 on th
 workflow now runs ``ticket_tree.py adopt``, which gives the file to the blocked task in ``PLAN.md``, and retries the
 task. Only a file ``adopt`` refuses (another task's, another open ticket's), or one given once that blocks again, still
 stops the run (L-44).
+
+A guard test no task owns (a convention test, or a test that walks the whole source tree) is never given (TKT-19): in
+T3.24 the fixer K06 was given ``test_language_name.py`` and exempted its own file from it. ``adopt`` refuses it with
+``guard`` true, and the run stops at once, naming the test, the ticket's file it fails on and the only two fixes.
 """
 
 from __future__ import annotations
@@ -23,6 +27,12 @@ FAILED: Dict[str, JsonValue] = {
     "failures": [{"check": "pytest", "file": "src/a.py", "detail": "test_a fails"}],
 }
 PASSED: Dict[str, JsonValue] = {"passed": True, "failures": []}
+GUARD = "tests/extension/pack/test_language_name.py"
+GUARD_PROBLEM = "test_the_engine_code_holds_no_language_name fails on src/a.py:12: python"
+GUARD_FAILED: Dict[str, JsonValue] = {
+    "passed": False,
+    "failures": [{"check": "pytest", "file": GUARD, "detail": f"FAILED {GUARD}::TestLanguageName - src/a.py:12"}],
+}
 
 
 def blocked(*files: str) -> Dict[str, JsonValue]:
@@ -36,6 +46,20 @@ def adopt(adopted: List[str], refused: List[str], derived: List[str]) -> Dict[st
         "derived": derived,
     }
     return gate_commands(**{"ticket_tree.py adopt": step([json.dumps(printed)])})
+
+
+def guard_refused() -> Dict[str, Dict[str, JsonValue]]:
+    reason = "a guard test that walks the whole source tree, which no task of the plan owns: never given to K02"
+    printed = {
+        "adopted": [],
+        "refused": [{"file": GUARD, "owner": "", "reason": reason, "guard": True}],
+        "derived": [],
+    }
+    return gate_commands(**{"ticket_tree.py adopt": step([json.dumps(printed)])})
+
+
+def blocked_by_guard() -> Dict[str, JsonValue]:
+    return {**DONE, "status": "blocked", "blocked_by": [{"file": GUARD, "problem": GUARD_PROBLEM}]}
 
 
 def runner_prompts(ran: Dict[str, JsonValue]) -> str:
@@ -102,3 +126,34 @@ class TestAdoptedBlockers:
         assert ran["result"]["planProblems"] == [problem]
         assert str(ran["result"]["next"]).startswith("First fix docs/tickets/T9.99/PLAN.md")
         assert problem in runner_prompts(ran)
+
+    def test_a_guard_test_adopt_refuses_stops_the_wave_and_names_the_ticket_s_file(self, tmp_path: Path) -> None:
+        ran = simulate(tmp_path, RUN, guard_refused(), {"implementer": [blocked_by_guard(), DONE]})
+        assert [c["label"] for c in calls_of(ran, "implementer")] == ["K02 implementer"]
+        stopped = str(ran["result"]["stopped"])
+        assert stopped.startswith("Wave 2: guard test(s) fail on the ticket's own files, never handed to a fixer")
+        assert f"{GUARD} fails on src/a.py, which K02 reported" in stopped
+        following = str(ran["result"]["next"])
+        assert (
+            "never fixed by exempting a file from it, by changing it, or by hiding the names it looks for" in following
+        )
+        assert "a design change of the ticket's own code" in following
+        assert "approved by the person" in following
+        assert "is a guard test that fails on the code of K02" in runner_prompts(ran)
+
+    def test_a_fixer_blocked_by_a_guard_test_stops_the_run_without_a_retry_or_another_round(
+        self, tmp_path: Path
+    ) -> None:
+        answers = {"implementer": [DONE, blocked_by_guard(), DONE], "verifier": [GUARD_FAILED, PASSED]}
+        ran = simulate(tmp_path, RUN, guard_refused(), answers)
+        fixes = [c for c in calls_of(ran, "implementer") if c["label"] == "K02 implementer (fix)"]
+        assert len(fixes) == 1
+        assert [c["label"] for c in calls_of(ran, "verifier")] == ["verifier round 1"]
+        assert str(ran["result"]["stopped"]).startswith("Verify: guard test(s) fail on the ticket's own files")
+        assert "a design change of the ticket's own code" in str(ran["result"]["next"])
+
+    def test_a_guard_test_a_finished_task_reports_stops_the_run(self, tmp_path: Path) -> None:
+        reported = {**DONE, "blocked_by": [{"file": GUARD, "problem": GUARD_PROBLEM}]}
+        ran = simulate(tmp_path, RUN, guard_refused(), {"implementer": [reported, DONE]})
+        assert [c["label"] for c in calls_of(ran, "implementer")] == ["K02 implementer"]
+        assert str(ran["result"]["stopped"]).startswith("Wave 2: guard test(s) fail on the ticket's own files")

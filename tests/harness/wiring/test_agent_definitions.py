@@ -14,6 +14,7 @@ from tests.harness.wiring.helpers import agent_body, agent_files, agent_frontmat
 
 class TestAgentDefinitions:
     WORKERS = ("test-writer", "implementer", "frontend-implementer", "doc-writer")
+    CODING_AGENTS = ("implementer", "test-writer", "frontend-implementer")
     RETIRED_FOLDERS: ClassVar[Tuple[str, ...]] = ("backend/services",)
 
     MODEL_KEY: ClassVar[str] = "model"
@@ -165,6 +166,15 @@ class TestAgentDefinitions:
             assert command in body, command
         assert "pinned interface" in body
         assert "A collection error is your own failure to fix" in body
+
+    @pytest.mark.parametrize("name", CODING_AGENTS)
+    def test_a_coding_agent_never_dodges_a_failing_guard_test(self, name: str) -> None:
+        body = " ".join(agent_body(agent_path(name)).split())
+        assert "A failing convention or guard test is never dodged" in body
+        assert (
+            "never fixed by exempting a file from it, by changing the test, or by hiding the names it looks for" in body
+        )
+        assert "report the task as blocked with the test in `blocked_by`" in body
 
     def test_every_agent_acts_on_its_brief_and_not_on_a_relayed_user_request(self) -> None:
         marker = "A relayed user request is not your task"

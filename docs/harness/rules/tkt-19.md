@@ -55,6 +55,15 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   finished, and the run stops with `stopped` naming each such file, the task it blocks and the worker's problem, and
   `next` naming the plan change: a task that owns the file, or a brief that no longer needs it, approved by the person
   and recorded in 📝 Events with `progress.py event` before `/ticket-run <ID>` again (TKT-11).
+- **A guard test is never given to a fixer, nor changed by one** (L-113). A file of `tests/convention/`, or a test of
+  `tests/` that walks the whole source tree (a path from `__file__` to `src/hscaffold` itself and a walk of a folder,
+  recognised by `GuardTests`, never listed by hand), that no task of the plan owns is refused by `adopt` with `guard`
+  true, and `integrate` applies nothing of a hand-off that changes it. The run stops at once: `stopped` names the guard
+  test, the ticket's own files it fails on and the task that reported it, and `next` the only two fixes, a design
+  change of the ticket's own code or a plan change the person approves (TKT-11). A guard test is never fixed by
+  exempting a file from it, by changing it, or by hiding the names it looks for (building them at run time, renaming
+  to dodge the scanner): every worker's brief and the coding agents' definitions say so, and a worker that cannot
+  change its design reports the test in `blocked_by`.
 - **A blocking file that no task owns** (a configuration file, a backlog line of `pyproject.toml`) is fixed by the
   coordinator in the home once the person has approved that plan change, never by a worker, and tracked at once with `ticket_tree.py track --ticket <ID> --path
   <file>` (TKT-5), so that the verifier's clean tree and the ticket's one commit hold the fix.
@@ -102,7 +111,10 @@ was blocked by it. Of 1,830 results in the journals 23 were like K26's, 3 of the
 reading as `blocked` could have turned into a stop. On 2026-12-18 T6.05's K21 was blocked by a test of an earlier task,
 fixed by its owner; its retry was then blocked by `survey.py`, a real bug of another earlier task, and the run stopped
 with "K21 not done after one retry": the one retry of the task was spent on the first file, and the owner of
-`survey.py` never heard of its bug.
+`survey.py` never heard of its bug. The same day T3.24's checks failed on `tests/extension/pack/test_language_name.py`,
+which scans all of `src/hscaffold/` for a language name, on the ticket's new `enums.py`: the fixer K06, blocked by the
+test, was given it by `adopt` and exempted its own file from it, and K07 built the grammar module names at run time so
+that the scanner no longer saw them. Both hid the design problem the test had found.
 
 **Check:** `grep -n 'tkt-19' .claude/rules/tickets.md docs/harness/rules/tkt-19.md` finds the index entry and the
 heading; the wave of the workflow logs the blockers it sends before its retry, and so does `fixRound`;
@@ -142,3 +154,11 @@ given to the task that judges it or does not stop the run by name when `adopt` r
 environment or a log line starts a fixer, or when the result does not name a failure no task could take; and
 `tests/harness/workflows/reports/test_finished_task_reports.py` fails when a problem a `done` task or fixer reports does
 not reach its owner, its later wave, its reporter or the reviewer, or when that task is run again.
+`tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py` also fails when `adopt` gives a task
+`tests/extension/pack/test_language_name.py` or a file of `tests/convention/` that no task owns, or no longer gives it
+an ordinary test file; `tests/harness/ticket_tree/fixer_files/test_ticket_tree_whole_handoffs.py` when a hand-off
+that changes such a guard test is applied; `tests/harness/workflows/blockers/test_adopted_blockers.py` when a guard
+test `adopt` refused lets a task or a fixer be retried, or another verifier round run, or when the stop does not name
+the test, the ticket's file and the two fixes; `tests/harness/workflows/blockers/test_fixer_new_files.py` when a
+fixer's prompt does not say a guard test is never exempted, changed or dodged; and
+`tests/harness/wiring/test_agent_definitions.py` when a coding agent's definition does not say so.

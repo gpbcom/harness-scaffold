@@ -113,6 +113,7 @@ happened, so that each problem is closed once and never met twice
 | [L-111](#l-111) | 2026-12-18 | The onto develop check told a file's owner to merge develop's version, and three rounds kept the same conflict | 🟢 Closed |
 | [L-112](#l-112) | 2026-12-18 | The gate's runner answered before its command had finished, twice, and the run stopped on no output | 🟢 Closed |
 | [L-113](#l-113) | 2026-12-18 | A fixer was given a guard test by adopt and exempted its own code from it | 🟢 Closed |
+| [L-114](#l-114) | 2026-12-18 | refresh refused a replayed commit's conflict forever, with no way to merge it by hand | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1404,3 +1405,23 @@ happened, so that each problem is closed once and never met twice
   exempted, changed or dodged.
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-114"></a>L-114: refresh refused a replayed commit's conflict forever, with no way to merge it by hand
+
+- **Status:** 🟢 Closed
+- **Seen:** refresh --push of T3.25 (pull request #381), 2026-12-18
+- **What happened:** T3.25's one commit (bedbf430) rewrote the row templates/adapter/ai/<tool>/ of
+  src/hscaffold/conf/README.md, and develop added the row templates/adapter/ai/common/ right after it. ticket_tree.py
+  refresh --ticket T3.25 --push refused: Replaying the commit on origin/develop conflicts on
+  src/hscaffold/conf/README.md, merge it by hand, then run again. There was no way to: the branch may hold no merge
+  commit, and running again replayed the same commit onto the same base.
+- **Cause:** BranchRebuild._replay took develop's version of a generated file and merged a file both sides only added
+  lines to, but refused every other conflict, and nothing let the person hand it a merged file: --resolved only fed
+  SharedBranch.move_to, the running tickets' uncommitted work.
+- **Fix:** refresh takes --merged <file> (repeatable): BranchRebuild reads the file the person merged by hand from the
+  checkout's working copy before anything changes, refusing one missing or holding a conflict marker, and _replay stages
+  it for that path in each replayed commit that conflicts on it, with no merge commit. A conflicting file not named
+  still refuses with nothing changed, and its message says where to merge it, how to see its two sides (git show
+  origin/develop:<file>, git show <commit>:<file>) and the exact --merged options to run again with.
+- **Test:** `tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_merged.py`
+- **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25)

@@ -92,7 +92,7 @@ Usage (any command but start and handoff may run from the main checkout or from 
     python3 .claude/scripts/tickets/ticket_tree.py changes   --ticket T0.07 [--write | --check]
     python3 .claude/scripts/tickets/ticket_tree.py docs      --ticket T0.07                 (prints nothing when all is well)
     python3 .claude/scripts/tickets/ticket_tree.py follow-develop --ticket T0.07 [--resolved <file> ...]
-    python3 .claude/scripts/tickets/ticket_tree.py refresh   --ticket T0.07 [--resolved <file> ...] [--push]
+    python3 .claude/scripts/tickets/ticket_tree.py refresh   --ticket T0.07 [--resolved <file> ...] [--merged <file> ...] [--push]
     python3 .claude/scripts/tickets/ticket_tree.py finish    --ticket T0.07 [--no-pull-request]
     python3 .claude/scripts/tickets/ticket_tree.py fixup     --ticket T0.07 --subject <what it fixes> --path <file> [--path ...]
 
@@ -159,8 +159,12 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   of conflicting, unless it still holds a conflict marker.
 - ``refresh`` moves the shared branch to ``origin/develop`` even when it holds commits of its own (a finished ticket
   awaiting its merge): those commits are replayed on ``origin/develop``, with their message and author, in a temporary
-  worktree, a generated file that conflicts is regenerated, and any other conflict changes nothing. The uncommitted
-  work of the running tickets stays, as for ``follow-develop``, and ``--resolved <file>`` keeps a file's working copy.
+  worktree, a generated file that conflicts is regenerated, and any other conflict changes nothing. A file a replayed
+  commit conflicts on is merged by hand in the ticket's home: write it there as it must read on top of
+  ``origin/develop``, with no conflict marker, then run ``refresh`` again with ``--merged <file>`` (repeatable, L-114),
+  and its working copy is the file of the rebuilt commit, with no merge commit; a conflicting file not named still
+  refuses, its message naming every ``--merged`` to give. The uncommitted work of the running tickets stays, as for
+  ``follow-develop``, and ``--resolved <file>`` keeps a file's working copy.
   It pushes nothing. It prints ``moved``, ``rebuilt`` and ``dropped``, and changes nothing when the branch is up to date.
   With ``--push``, run in the main checkout on ``feature/tickets`` or in the ticket's own home on ``feature/<ID>``, it
   then pushes the rebuilt branch to its open pull request, which GitHub's update could not bring up to date (a
@@ -266,6 +270,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 command.add_argument("--resolved", action="append", default=[])
             if name == "refresh":
                 command.add_argument("--push", action="store_true")
+                command.add_argument("--merged", action="append", default=[])
             if name in ("status", "prepare"):
                 command.add_argument("--brief", action="store_true")
             if name in ("track", "adopt"):
@@ -353,7 +358,8 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 return self.shared.follow_develop(self.homes.home_of(top, ticket), args.resolved), 0
             case "refresh":
                 push = ticket if args.push else None
-                return self.rebuild.refresh(self.homes.home_of(top, ticket), args.resolved, push), 0
+                home = self.homes.home_of(top, ticket)
+                return self.rebuild.refresh(home, args.resolved, push, args.merged), 0
             case "home":
                 return {"home": str(self.homes.home_of(top, ticket))}, 0
             case "status":

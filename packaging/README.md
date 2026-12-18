@@ -80,6 +80,11 @@ flowchart LR
    [`registry_listing_entry.py`](freeze/registry_listing_entry.py). It includes the whole `hscaffold` package, because
    the registry and Typer load modules by name, and the metadata of the distribution, so that `importlib.metadata`
    works in the frozen program ([`freeze_setup.py`](freeze/freeze_setup.py)).
+   The frozen build also carries the grammar module of every tree language that a shipped pack declares through
+   `tree_languages()` ([I-T02-01, the language pack interface](../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)).
+   `FreezeSetup.frozen_packages()` finds them from `FreezeSetup.PACKS`, the shipped packs (Python and TypeScript today).
+   The engine loads a grammar by its name, which the freezer cannot follow, so the `structure` rules run in the frozen
+   build only because of this list ([Q15, the syntax tree engine of structural rules](../docs/specs/07-questions/q15-syntax-tree-engine-of-structural-rules.md)).
 3. **The metadata is found.** `FreezeSetup._metadata()` locates the `.dist-info` folder of the installed
    `harness-scaffold` distribution and adds it to the build under `lib/`. This is why the install must not be editable:
    an editable install has no copy of the package to freeze.

@@ -16,6 +16,7 @@ class EnforcerKind(StrEnum):
         PATTERN: A text or path pattern that must not, or must, appear.
         REVIEW: A review by a person or an agent, which is only a reading.
         SCRIPT: A script that fails when the rule is broken.
+        STRUCTURE: A query on the syntax tree of the files, whose path is the query file.
         TEST: A test that fails when the rule is broken.
         WORKFLOW: A workflow that applies the rule.
     """
@@ -27,6 +28,7 @@ class EnforcerKind(StrEnum):
     PATTERN = "pattern"
     REVIEW = "review"
     SCRIPT = "script"
+    STRUCTURE = "structure"
     TEST = "test"
     WORKFLOW = "workflow"
 

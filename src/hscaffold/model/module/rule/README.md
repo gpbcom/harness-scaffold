@@ -37,6 +37,11 @@
 > `draft/`. It adds the `backlog` of a rule file, the files that already broke the rule when it was added, and it
 > reads the globs of a scope, `RuleScope.paths`, which `RuleScope.covers` matches against a project path. The flow
 > that writes a draft is specified by [UC-F7-08](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-08-add-a-rule-from-the-chat.md).
+> T3.24 adds the enforcer kind `structure`, a query on the syntax tree of the files whose path is the query file. The
+> `structure` enforcer takes no command and no pattern, and is run on the examples like a `command` or a `pattern`
+> enforcer. The languages it can query are declared by the language packs, as `TreeLanguage` of the pack models, so the
+> rule models hold none. The query engine that runs it is still to be chosen, as [Q15](../../../../../docs/specs/07-questions/q15-syntax-tree-engine-of-structural-rules.md)
+> leaves open.
 
 ## 📑 Table of contents
 
@@ -88,6 +93,7 @@ The models deliver the following specifications:
 | Delivers | Specification |
 | --- | --- |
 | A rule: its id, its title, its statement, its page and its enforcers | [E-F7-01](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md) |
+| A `structure` enforcer: a query on the syntax tree of the files, whose path is the query file | [E-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md), [Q15](../../../../../docs/specs/07-questions/q15-syntax-tree-engine-of-structural-rules.md) |
 | A rule file of the new format, beside the page, with its examples and its scope, in any language | [D45](../../../../../docs/specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md), [BR-F7-07](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md) |
 | Every rule proves itself on its broken and clean examples | [BR-F7-06](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md) |
 | The examples of a rule, each a file the enforcer runs on | [E-F7-01](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md) |
@@ -144,8 +150,8 @@ The fields, their values and their rules:
 | `RuleEntry` | `line` | A line of the index, from 1 | none |
 | `RulePage` | `id`, `title` | As in `RuleEntry` | none, required |
 | `RulePage` | `rule`, `why`, `check` | Non-empty Markdown, its line ends normalised | none, required |
-| `Enforcer` | `kind` | One of the nine kinds of `EnforcerKind`: `agent`, `ci`, `command`, `hook`, `pattern`, `review`, `script`, `test`, `workflow` | none, required |
-| `Enforcer` | `path` | A relative path, stripped, with forward slashes. Required for every kind but `command` and `pattern` | `None` |
+| `Enforcer` | `kind` | One of the ten kinds of `EnforcerKind`: `agent`, `ci`, `command`, `hook`, `pattern`, `review`, `script`, `structure`, `test`, `workflow` | none, required |
+| `Enforcer` | `path` | A relative path, stripped, with forward slashes. Required for every kind but `command` and `pattern`; for `structure`, the query file | `None` |
 | `Enforcer` | `what` | One non-empty line | none, required |
 | `Enforcer` | `command` | An `EnforcerCommand`, the tool a `command` enforcer runs | `None` |
 | `Enforcer` | `pattern` | An `EnforcerPattern`, the pattern a `pattern` enforcer looks for | `None` |
@@ -263,6 +269,7 @@ classDiagram
         PATTERN
         REVIEW
         SCRIPT
+        STRUCTURE
         TEST
         WORKFLOW
         +is_reading() bool
@@ -419,9 +426,10 @@ The mechanism, in the order it runs:
     splits the line and puts the file in each `{file}`. `EnforcerPattern.flags(path, text)` searches the text or the
     path with `re.MULTILINE`, and is true for a match when the pattern is `forbidden`, and for no match when it is
     `required`. `EnforcerOutcome.names(relative)` tells whether a file is one the enforcer named. `Enforcer.provable`
-    is true for a `pattern`, for a `command`, and for a `test` that has a command, and false for every other kind: only
-    those are run on the examples. An enforcer refuses a command on a kind other than `command` and `test`, and a
-    pattern on a kind other than `pattern`.
+    is true for a `pattern`, for a `command`, for a `structure`, and for a `test` that has a command, and false for every
+    other kind: only those are run on the examples. A `structure` enforcer names its query file in `path` and takes no
+    `command` and no `pattern`. An enforcer refuses a command on a kind other than `command` and `test`, and a pattern on
+    a kind other than `pattern`.
 6. **A rule file is checked for its shape.** `RuleDefinition` reads the rule file of the new format, beside the page. Its
     `id` matches `RuleEntry.ID_PATTERN`, and its `scope` is a `RuleScope`, whose globs may not be absolute, have a drive
     letter, a backslash or a `..` segment. `RuleExamples` gives a broken and a clean path, which must differ and be

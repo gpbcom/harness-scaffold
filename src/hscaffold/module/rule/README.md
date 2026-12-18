@@ -155,6 +155,9 @@ flowchart LR
     check --> report[RuleReport]
     check --> proof[RuleEnforcer.prove]
     proof --> run[EnforcerCommandRun]
+    proof --> structure[StructureEnforcer]
+    structure --> engine[SyntaxTreeEngine]
+    engine --> sitter[TreeSitterEngine]
     proof --> report
     gap[GapCheck] -. is handed the registry .-> registry
     render[RuleRender] --> layout[RuleLayout]
@@ -198,6 +201,8 @@ flowchart LR
    rule that is retired, has no rule file, has a `rule-file-invalid` finding, or whose example path was not found. For
    each other rule it runs each provable enforcer on its broken example, then on its clean one (`judge`):
    - A `pattern` enforcer runs in the process: the file is read as UTF-8 text and `EnforcerPattern.flags` decides.
+   - A `structure` enforcer runs in the process through [`StructureEnforcer`](structure/structure.py), as described in
+     [the structural rules](#the-structural-rules).
    - A `command` enforcer, or a `test` enforcer that has a command, runs through an `EnforcerCommandRun` built by its
      factory, in the project root, with the example's relative path in `HSCAFFOLD_RULE_FILE` and in `{file}`. Exit
      code `0` is a pass. Any other code is a failure, and the files it names depend on `output`: with `exit-code` it is
@@ -238,6 +243,85 @@ flowchart LR
     places the block in an existing file, replacing the
     span between its markers or appending it, so that placing the same block twice gives the same text. A file that does
     not exist is framed by the layout's `_frame`: the Cursor layout puts its front matter (`alwaysApply: true`) before the block, and the other three give the block alone.
+
+### The structural rules
+
+A `structure` enforcer states a structure that must not appear in the code, as a query on its syntax tree. Its `path`
+is the query file, and the proof judges it on each example. [`StructureEnforcer`](structure/structure.py) runs it on one
+file, and it reaches the engine only through the interface [`SyntaxTreeEngine`](structure/engine/engine.py), whose one
+implementation is [`TreeSitterEngine`](structure/engine/sitter/sitter.py).
+
+The languages are not named here. [`PackTreeLanguages`](structure/language/language.py) asks every installed language
+pack for the `TreeLanguage` entries it declares (`tree_languages()`), in the order of the registry, and the engine loads
+the grammar that the pack names, by its module and function. The engine therefore names no language: a language is
+added by a pack, and a file is judged only when a pack declares a language for its suffix.
+
+The choice of tree-sitter is an assumption made while [Q15](../../../../docs/specs/07-questions/q15-syntax-tree-engine-of-structural-rules.md)
+is open: the owner has not yet confirmed it. A second engine is another subclass of `SyntaxTreeEngine`, and no other
+class changes. The shipped packs declare Python, TypeScript and TSX, so these are the files a structure enforcer can judge
+today.
+
+```mermaid
+flowchart LR
+    proof[RuleEnforcer.judge] --> structure[StructureEnforcer.outcome]
+    structure --> language[language, from the suffix]
+    language --> packs[PackTreeLanguages, the installed packs]
+    structure --> read[query file and judged file]
+    structure --> engine[SyntaxTreeEngine.lines]
+    engine --> sitter[TreeSitterEngine]
+    sitter --> grammar[(grammar a pack names)]
+    engine --> verdict{lines matched?}
+    verdict -->|yes| broken[failed, naming the file]
+    verdict -->|no| clean[passed]
+```
+
+1. **The language.** [`StructureEnforcer.language`](structure/structure.py) takes the language from the file's suffix,
+   case ignored. It asks [`PackTreeLanguages`](structure/language/language.py) for the languages of the installed packs,
+   and takes the first whose suffixes hold the suffix. The shipped packs give Python (`.py`, `.pyi`), TypeScript (`.ts`,
+   `.mts`, `.cts`) and TSX (`.tsx`), with [`TreeLanguage`](../../model/extension/pack/tree/language/language.py). Any other
+   suffix is refused, as step 5 says.
+2. **The files.** The query file (the enforcer's `path`) and the judged file are read as UTF-8 text below the project root.
+3. **The match.** The engine parses the judged file and runs the query. Each match gives the line where its captured
+   nodes begin, the lowest one of them, and the lines are returned sorted without duplicates. The query describes what
+   must not appear, so a match is a break of the rule.
+4. **The verdict.** A file with at least one matched line fails, and the outcome names that file. A file with none passes.
+   The proof then applies the same rule as for every enforcer: the broken example must fail and name itself, and the
+   clean one must pass ([BR-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)).
+5. **What cannot be judged.** The engine refuses with `SERuleEnforcerRunError`, which the proof turns into the finding
+   `enforcer-unrunnable`, and it is never a pass. The causes are: the enforcer names no query file; the suffix of the
+   judged file is no language a pack declares; the query file or the judged file cannot be read; the query is empty;
+   the query does not compile for the language; or the query has no capture, since a query without a capture would pass
+   everything. A file with a syntax error is still judged, with a `WARNING`.
+
+**Languages.** Each rule file covers one language. A rule whose broken and clean examples are Python and TypeScript needs
+two rules, one per language, because its query is written for one grammar and its examples are of one suffix. The
+example below is one of them.
+
+```yaml
+id: RULE-3
+scope:
+  paths: ["src/**"]
+  languages: [python]
+severity: error
+examples:
+  broken: examples/broken.py
+  clean: examples/clean.py
+enforcers:
+  - kind: structure
+    what: A controller never calls a SQL client.
+    path: rules/queries/controller-sql.scm
+```
+
+Its query file, `rules/queries/controller-sql.scm`, is one query of the working fixtures of
+`tests/module/rule/structure/`:
+
+```scheme
+(call function: (attribute object: (identifier) @client attribute: (identifier) @method)
+  (#eq? @client "cursor") (#eq? @method "execute")) @violation
+```
+
+The broken example calls `cursor.execute("SELECT * FROM orders")` in a function, so the query matches and the proof
+passes. The clean example calls the same method only in a comment, and the query matches nothing there.
 
 ### The byte budget
 
@@ -420,7 +504,35 @@ The rules errors are in [`rule_errors.py`](exception/rule_errors.py), under `SER
 | `SERuleEnforcerPathMissingError` | The path of an enforcer does not exist | `1` |
 | `SERuleDefinitionUnreadableError` | A rule file cannot be read, parsed or validated, or its ID is not its file name | `1` |
 | `SERuleRegistryOrphanError` | A registry entry names a rule that is not in the index | `1` |
-| `SERuleEnforcerRunError` | An enforcer cannot run: no argument, no folder, no executable, or the process does not start | `1` |
+| `SERuleEnforcerRunError` | An enforcer cannot run: no argument, no folder, no executable, or the process does not start; for a `structure` enforcer, no query file, a suffix no language claims, a file that cannot be read, an empty query, a query that does not compile, or a query with no capture ([the structural rules](#the-structural-rules)) | `1` |
+
+### Adding a rule from a draft
+
+[`RuleAddition`](draft/addition.py) is the flow of `hscaffold rule add <draft>`. It reads a YAML draft of a rule, with
+its title, statement, why, check, scope, severity, enforcers and two examples, then runs these steps in order:
+
+1. **Refuse.** An agent that passes `--yes` is refused with `SERuleDraftAgentConfirmationError`, before anything is
+   read. The configuration is read, then the draft by [`RuleDraftFile`](draft/file.py), which refuses a file that is
+   not UTF-8 YAML, not a mapping or not a valid draft. The statement may not exceed `statement-lines-max` lines, every
+   path an enforcer names must exist in the project, and the new ID, the next free one, must have no page, no rule
+   file and no examples folder yet.
+2. **Prove.** [`RuleDraftStage`](draft/stage/stage.py) builds a temporary folder that shows the project through
+   symbolic links, with the two examples written in it, so the project is untouched. `RuleEnforcer.prove` runs the
+   enforcers on the examples as in step 9 above. A rule that only readings enforce is refused. Any finding is printed,
+   and nothing is saved.
+3. **Backlog.** [`RuleBacklog`](draft/backlog/backlog.py) lists the regular files that the globs of the scope cover, leaving
+   out the harness's own files and the pages. It judges them with the same enforcers, at most eight at once. The files
+   that already break the rule are written to the `backlog` of the rule file. When the scope covers a file, the rule is
+   saved as a `warning`, whatever its severity.
+4. **Preview.** The files to write, with their severity and their backlog, are printed. Nothing is written yet.
+5. **Ask.** The person is asked to save the rule, or passes `--yes`. Without a terminal, and for an agent that did not pass
+   `--yes`, nothing is written and the command prints the `--yes` line to run. A refusal leaves every file as it was.
+6. **Save.** [`RuleDraftWrite`](draft/write/write.py) writes each file in order and keeps the bytes it replaces. The
+   examples go to `<pages_dir>/examples/<ID>/broken/` and `<pages_dir>/examples/<ID>/clean/`, beside the page, the rule
+   file (`<ID>.yaml`), the index entry and the registry.
+7. **Check and roll back.** The saved rule is checked with `RuleCheck.inspect` and proved in the project. When it has a
+   finding, or the check cannot run, `undo` removes the created files, restores the replaced ones and removes the folders
+   it made, so the project is as it was before the command.
 
 ### Adding a rule from a draft
 
@@ -489,7 +601,13 @@ rule/
 ├── hook/                 # The hooks of the AI coding tools: format-edited and check-touched, and their flow
 ├── index/                # RuleIndexFile: the index read and appended, and rule new
 │   └── page/             # RulePageFile: the page of each rule, and its rule file (<ID>.yaml)
-└── render/               # RuleRender: the rules of the project and its packs, rendered for each AI coding tool
+├── render/               # RuleRender: the rules of the project and its packs, rendered for each AI coding tool
+└── structure/            # The structural rules: StructureEnforcer, and the syntax-tree engine behind it
+    ├── language/         # PackTreeLanguages: the tree languages the installed packs declare
+    │   └── language.py   # PackTreeLanguages
+    ├── structure.py      # StructureEnforcer: judges one structure enforcer on one file
+    └── engine/           # SyntaxTreeEngine: the one interface a syntax-tree engine is reached through
+        └── sitter/       # TreeSitterEngine: tree-sitter, the only module that imports it
 ```
 
 ## 🚀 Usage

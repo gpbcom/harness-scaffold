@@ -5,10 +5,15 @@ import importlib.metadata
 import sys
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Tuple, Union
+from typing import ClassVar, Dict, List, Optional, Tuple, Type, Union
 
 # Third-party imports
 from cx_Freeze import Executable, setup
+
+# First-party imports
+from hscaffold.extension.pack.pack import LanguagePack
+from hscaffold.extension.pack.python.python import PythonPack
+from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
 
 
 class FreezeSetup:
@@ -17,6 +22,7 @@ class FreezeSetup:
     Attributes:
         BUILD_FOLDER (str): Build folder, relative to the repository root.
         PACKAGES (Tuple[str, ...]): Packages frozen whole, found by name rather than by following the imports.
+        PACKS (Tuple[Type[LanguagePack], ...]): The shipped packs whose grammar modules are frozen too.
         DISTRIBUTION (str): Name of the distribution whose metadata is frozen.
         root (Path): Repository root.
         logger (Logger): Logger of the set-up.
@@ -26,11 +32,14 @@ class FreezeSetup:
         - The whole ``hscaffold`` package is included, since registry targets and Typer load modules dynamically.
         - ``PACKAGES`` also lists every package ``conf/logger.yaml`` names only as text (its ``()`` factories and
           handler classes), which the freezer cannot find by following the imports.
+        - ``frozen_packages()`` adds the module of every grammar a shipped pack's ``tree_languages()`` names, which
+          ``import_module`` loads by text and the freezer cannot find, so that the ``structure`` enforcers run frozen.
         - The dist-info is added through ``include_files``, so that ``importlib.metadata`` works when frozen.
     """
 
     BUILD_FOLDER: ClassVar[str] = "build/freeze"
     PACKAGES: ClassVar[Tuple[str, ...]] = ("hscaffold", "colorlog", "logging")
+    PACKS: ClassVar[Tuple[Type[LanguagePack], ...]] = (PythonPack, TypeScriptPack)
     DISTRIBUTION: ClassVar[str] = "harness-scaffold"
 
     def __init__(self, root: Optional[Path] = None, logger: Optional[Logger] = None) -> None:
@@ -68,7 +77,7 @@ class FreezeSetup:
         """
         return {
             "build_exe": str(self.root / self.BUILD_FOLDER),
-            "packages": list(self.PACKAGES),
+            "packages": self.frozen_packages(),
             "include_files": self._metadata(),
             "silent": True,
         }
@@ -88,6 +97,21 @@ class FreezeSetup:
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def frozen_packages(self) -> List[str]:
+        """List the packages to freeze whole: ``PACKAGES`` and the grammar modules the shipped packs name.
+
+        Returns:
+            List[str]: The package names, without duplicates, in order.
+        """
+        names = list(self.PACKAGES)
+        for pack in self.PACKS:
+            for language in pack().tree_languages():
+                name = language.module.split(".")[0]
+                if name not in names:
+                    names.append(name)
+        self.logger.debug("Freezing the packages %s.", names)
+        return names
 
     def freeze(self) -> None:
         """Freeze the programs into the build folder.

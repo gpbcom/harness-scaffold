@@ -28,6 +28,7 @@ from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.settings.setting import PackSetting
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
 from hscaffold.model.extension.pack.toolchain.command.command import ToolchainCommand
+from hscaffold.model.extension.pack.tree.language.language import TreeLanguage
 
 
 class PythonPack(LanguagePack):
@@ -46,6 +47,7 @@ class PythonPack(LanguagePack):
         TEST_TEMPLATE (ClassVar[str]): The template of the first test.
         TEST_FILE (ClassVar[str]): The path of the first test, in a folder.
         PACKAGE_FALLBACK (ClassVar[str]): The package name when the project name leaves nothing usable.
+        TREE_LANGUAGES (ClassVar[Tuple[TreeLanguage, ...]]): The languages whose syntax trees the pack declares.
         scanner (PythonCodeItemScanner): The scanner of routes, jobs, events and states.
         catalog(PackRuleCatalog): The rules of the pack and the convention suite that enforces them.
         logger (Logger): Logger instance.
@@ -87,6 +89,9 @@ class PythonPack(LanguagePack):
     TEST_TEMPLATE: ClassVar[str] = "test-project.py.tpl"
     TEST_FILE: ClassVar[str] = "tests/test_project.py"
     PACKAGE_FALLBACK: ClassVar[str] = "project"
+    TREE_LANGUAGES: ClassVar[Tuple[TreeLanguage, ...]] = (
+        TreeLanguage(id="python", suffixes=[".py", ".pyi"], module="tree_sitter_python", function="language"),
+    )
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the pack.
@@ -138,6 +143,14 @@ class PythonPack(LanguagePack):
             toolchains=list(self.TOOLCHAINS),
             comment_styles=dict(self.COMMENT_STYLES),
         )
+
+    def tree_languages(self) -> List[TreeLanguage]:
+        """List the languages whose syntax trees the pack lets the ``structure`` rules query.
+
+        Returns:
+            List[TreeLanguage]: A new list holding Python.
+        """
+        return list(self.TREE_LANGUAGES)
 
     def recognise(self, folder: Path) -> Optional[PackRecognition]:
         """Recognise Python in a folder, which comes with the adoption of existing projects.

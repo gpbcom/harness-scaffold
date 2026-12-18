@@ -103,6 +103,7 @@ happened, so that each problem is closed once and never met twice
 | [L-101](#l-101) | 2026-12-17 | An agent that starts in a sub-folder of the main checkout is taken for a worker | 🟢 Closed |
 | [L-105](#l-105) | 2026-12-18 | A refreshed ticket branch whose pull request is open cannot be published | 🟢 Closed |
 | [L-107](#l-107) | 2026-12-18 | A wave task blocked by a second, different file stopped the run after its one retry | 🟢 Closed |
+| [L-108](#l-108) | 2026-12-18 | The milestone of watch wrote a run stopped while the Live runs section listed it live | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1222,3 +1223,21 @@ happened, so that each problem is closed once and never met twice
   how many retries it made
 - **Test:** `tests/harness/workflows/retries/test_blocker_retries.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-108"></a>L-108: The milestone of watch wrote a run stopped while the Live runs section listed it live
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.28 (2026-12-18)
+- **What happened:** At about 11:00 the report of tickets.py watch wrote T5.28 ⏹️ stopped: open, but no run of it is
+  live, while its Live runs section listed run wf_672dd131-0f4 with its verifier ⏳ Bash call running for 20m27s in
+  checks.py --ticket T5.28. The session trusted the milestone and started a second run, and two runs of T5.28 verified
+  at once until one was stopped by hand
+- **Cause:** Two definitions of a live run: the milestone read LiveWorkflows, which counted a run killed once no file of
+  it changed for 20 minutes (RUN_STALLED_S), while the Live runs section also kept a run live until the deadline of an
+  agent's pending tool call. The verifier's one Bash call, started at 10:40:02, wrote nothing until 11:02:20
+- **Fix:** LiveWorkflows.stalled is the one rule: a run with no end event is stalled only when no file of it changed in
+  20 minutes and no agent that has not returned is inside a tool call within its deadline (AgentState.call_deadline, at
+  most one hour). LiveWorkflows reads the pending calls of its unreturned agents, and the Live runs section decides with
+  the same method
+- **Test:** `tests/harness/progress/report/sections/test_milestone_section.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)

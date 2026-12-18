@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import time
 from pathlib import Path
 from typing import List
 
@@ -10,13 +11,17 @@ import pytest
 # First-party imports
 from bootstrap_harness.reports.progress.models.report.group_facts import GroupFacts
 from bootstrap_harness.reports.progress.report.sections.milestone_section import MilestoneSection
+from bootstrap_harness.reports.progress.report.sections.runs_section import RunsSection
 from bootstrap_harness.tickets.group.models.group_row import GroupRow
+from tests.harness.progress.live.helpers import a_row, a_state_run, a_tool_use
 from tests.harness.progress.report.helpers import (
     TICKET,
     a_repository,
     a_ticket_run,
     gate_done_verify_running,
+    returned,
     running_ticket,
+    started,
 )
 from tests.harness.progress.report.sections.fixed_pull_request import FixedPullRequest
 from tests.harness.tickets.helpers import PHASE
@@ -53,6 +58,27 @@ class TestMilestoneSection:
         text = milestone_text(main)
         assert f"- 🔄 {TICKET}" in text
         assert "running" in text
+        assert "stopped: open" not in text
+
+    def test_a_run_inside_a_long_tool_call_is_shown_running_never_stopped(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        main = a_repository(tmp_path, monkeypatch)
+        running_ticket(main, ["K01"], ["K01"])
+        quiet_s = 25 * 60
+        call = a_row(time.time() - quiet_s, "m1", [a_tool_use("t1", "Bash", 60 * 60 * 1000)])
+        events = [
+            {"type": "launched"},
+            started("a1", "gate runner", "Gate"),
+            returned("a1", {"status": "done"}),
+            started("a2", "verifier round 1", "Verify"),
+        ]
+        a_state_run(tmp_path / "config", main, events, {"a1": [], "a2": [call]}, age_s=quiet_s)
+        section = RunsSection()
+        live_runs = "\n".join(section.lines(main, section.live_runs(main, None)))
+        assert "Bash call running for" in live_runs
+        text = milestone_text(main)
+        assert f"- 🔄 {TICKET}" in text
         assert "stopped: open" not in text
 
     @pytest.mark.parametrize("text", [" · #null ✅0 ❌0 ⏳0 ⏭️0", ""])

@@ -1,0 +1,143 @@
+{
+  "project": {
+    "id": 42,
+    "name": "demo",
+    "path_with_namespace": "acme/tools/demo",
+    "web_url": "https://gitlab.example.com/acme/tools/demo",
+    "namespace": {
+      "id": 7,
+      "kind": "group",
+      "full_path": "acme/tools"
+    }
+  },
+  "user": {
+    "id": 1,
+    "username": "harness-bot",
+    "name": "Harness Bot",
+    "state": "active"
+  },
+  "users": [
+    {
+      "id": 1,
+      "username": "harness-bot",
+      "name": "Harness Bot",
+      "state": "active"
+    },
+    {
+      "id": 11,
+      "username": "account-a",
+      "name": "Account A",
+      "state": "active"
+    },
+    {
+      "id": 12,
+      "username": "account-b",
+      "name": "Account B",
+      "state": "active"
+    },
+    {
+      "id": 13,
+      "username": "alice",
+      "name": "Alice Martin",
+      "state": "active"
+    },
+    {
+      "id": 14,
+      "username": "gone",
+      "name": "Gone Member",
+      "state": "blocked"
+    }
+  ],
+  "labels": [
+    {
+      "id": 101,
+      "name": "Backlog",
+      "color": "#428BCA"
+    },
+    {
+      "id": 102,
+      "name": "Ready",
+      "color": "#428BCA"
+    },
+    {
+      "id": 103,
+      "name": "Planned",
+      "color": "#428BCA"
+    },
+    {
+      "id": 104,
+      "name": "Running",
+      "color": "#428BCA"
+    },
+    {
+      "id": 105,
+      "name": "In review",
+      "color": "#428BCA"
+    },
+    {
+      "id": 106,
+      "name": "Done",
+      "color": "#428BCA"
+    }
+  ],
+  "boards": [
+    {
+      "id": 9,
+      "name": "Roadmap",
+      "lists": [
+        {
+          "id": 201,
+          "position": 1,
+          "label": {
+            "id": 101,
+            "name": "Backlog"
+          }
+        },
+        {
+          "id": 202,
+          "position": 2,
+          "label": {
+            "id": 102,
+            "name": "Ready"
+          }
+        },
+        {
+          "id": 203,
+          "position": 3,
+          "label": {
+            "id": 103,
+            "name": "Planned"
+          }
+        },
+        {
+          "id": 204,
+          "position": 4,
+          "label": {
+            "id": 104,
+            "name": "Running"
+          }
+        },
+        {
+          "id": 205,
+          "position": 5,
+          "label": {
+            "id": 105,
+            "name": "In review"
+          }
+        },
+        {
+          "id": 206,
+          "position": 6,
+          "label": {
+            "id": 106,
+            "name": "Done"
+          }
+        }
+      ]
+    }
+  ],
+  "milestones": [],
+  "issues": [],
+  "epics": [],
+  "links": []
+}

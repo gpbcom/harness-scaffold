@@ -50,6 +50,12 @@ The adapter reads the token `gitlab` of the credential store, which holds it in 
 - The token is never written to a configuration file or to a log, and never appears in an answer or an error
   ([REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
+### One token for both adapters
+
+The GitLab Git host adapter and the GitLab issues and boards adapter read the same `gitlab` token. Both need the scope
+`api`, and the issues and boards adapter needs no other, so the one token holds `api` for both. Its per-feature table is
+in [gitlab-issues.md](gitlab-issues.md).
+
 ## Token scopes
 
 The adapter declares `NEEDED_SCOPES = ("api",)`. The scope `api` is the one GitLab scope that covers the write calls

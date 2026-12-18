@@ -36,6 +36,7 @@ shortcut = "hscaffold.extension.adapter.pm.shortcut.shortcut:ShortcutAdapter"
 notion = "hscaffold.extension.adapter.pm.notion.notion:NotionAdapter"
 github-projects = "hscaffold.extension.adapter.pm.github.github:GitHubProjectAdapter"
 trello = "hscaffold.extension.adapter.pm.trello.trello:TrelloAdapter"
+gitlab = "hscaffold.extension.adapter.pm.gitlab.gitlab:GitLabIssueAdapter"
 
 [project.urls]
 Repository = "https://github.com/gpbcom/harness-scaffold"

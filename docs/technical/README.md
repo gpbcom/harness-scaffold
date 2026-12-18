@@ -7,10 +7,10 @@
 The technical documentation of **Harness-Scaffold**: the second half of the documentation site. It is not a code folder:
 it holds Markdown pages and no source file, so this README has no badges and no code graph. It is specified in
 [T11 Documentation](../specs/03-technical/t11-documentation/README.md) and filled from P9 of the
-[roadmap](../specs/00-vision/roadmap/README.md) on. The three pages written so far each describe an adapter.
+[roadmap](../specs/00-vision/roadmap/README.md) on. The four pages written so far each describe an adapter.
 
 > [!NOTE]
-> **Status:** the GitHub, GitHub Projects and GitLab adapters are documented. The other Git host, project-management and
+> **Status:** the GitHub, GitHub Projects, GitLab and GitLab issues and boards adapters are documented. The other Git host, project-management and
 > AI coding tool adapters, the engine's architecture and the guides for pack and adapter authors come with their phases
 > of the roadmap.
 
@@ -34,6 +34,7 @@ The folder holds an entry page, [index.md](index.md), and one page per documente
 | [adapters/github.md](adapters/github.md) | The Git host adapter for GitHub, public or Enterprise Server | [REQ-T03-02](../specs/03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md) |
 | [adapters/github-projects.md](adapters/github-projects.md) | The project-management adapter for GitHub Projects | [REQ-T04-02](../specs/03-technical/t04-project-management-adapters/requirements/req-t04-02-github-projects.md) |
 | [adapters/gitlab.md](adapters/gitlab.md) | The Git host adapter for GitLab, on gitlab.com or self-managed | [REQ-T03-03](../specs/03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md) |
+| [adapters/gitlab-issues.md](adapters/gitlab-issues.md) | The project-management adapter for GitLab issues and boards | [REQ-T04-04](../specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md) |
 
 Each page also answers [REQ-T08-05](../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md):
 the least-privilege token scopes of the adapter.
@@ -67,19 +68,24 @@ flowchart LR
     GitHub --> Page1[adapters/github.md]
     GitLab --> Page2[adapters/gitlab.md]
     Projects --> Page3[adapters/github-projects.md]
+    GitLabIssues[GitLab issues and boards adapter] --> Page4[adapters/gitlab-issues.md]
+    PmInterface --> GitLabIssues
     Page2 -->|checked by| T1[test_documentation.py]
     Page3 -->|checked by| T2[test_page.py]
+    Page4 -->|checked by| T3[tests/contract/pm/gitlab/scope/test_page.py]
 ```
 
 1. **A page is written beside the adapter it describes.** It follows the specification of the adapter, links the
    specification pages and states the code folder (`src/hscaffold/extension/adapter/git/github/`, `.../git/gitlab/`,
    `.../pm/github/`).
-2. **Two pages are checked against the code.** [`tests/contract/git/host/gitlab/test_documentation.py`](../../tests/contract/git/host/gitlab/test_documentation.py)
+2. **Three pages are checked against the code.** [`tests/contract/git/host/gitlab/test_documentation.py`](../../tests/contract/git/host/gitlab/test_documentation.py)
    fails when a scope of `GitLabAdapter.NEEDED_SCOPES` or an operation of `DEGRADED_OPERATIONS` is missing from
    `gitlab.md`. [`tests/contract/pm/github/scope/test_page.py`](../../tests/contract/pm/github/scope/test_page.py)
    fails when the `Feature | Scopes` table of `github-projects.md` differs from `GitHubProjectAdapter.TOKEN_SCOPES`, or
    the page does not name the `github` credential and `HSCAFFOLD_GITHUB_TOKEN`. The GitHub page has no such test: it is
-   read by a person.
+   read by a person. [`tests/contract/pm/gitlab/scope/test_page.py`](../../tests/contract/pm/gitlab/scope/test_page.py)
+   fails when the `Feature | Scopes` table of `gitlab-issues.md` differs from `GitLabIssueAdapter.TOKEN_SCOPES`, or the
+   page does not name the `gitlab` credential, the settings and the `epic` and `relates_to` terms.
 3. **The site build checks the rest.** [`mkdocs.yml`](../../mkdocs.yml) lists `technical/index.md` and the three adapter
    pages under "Technical documentation", and [`tests/layout/documentation/test_site.py`](../../tests/layout/documentation/test_site.py)
    builds the site with `--strict`, requires each page to start with a `# ` title, and requires the navigation to list
@@ -101,12 +107,13 @@ docs/technical/
 └── adapters/
     ├── github.md              # The GitHub Git host adapter and its least-privilege token scopes
     ├── github-projects.md     # The GitHub Projects adapter and the scopes of each feature
-    └── gitlab.md              # The GitLab adapter, its token scopes and its degradations
+    ├── gitlab.md              # The GitLab adapter, its token scopes and its degradations
+    └── gitlab-issues.md       # The GitLab issues and boards adapter and the scopes of each feature
 ```
 
 ## 📄 Pages
 
-- [index.md](index.md): the entry point. It says the documentation is written in P9 and lists the three adapter pages.
+- [index.md](index.md): the entry point. It says the documentation is written in P9 and lists the four adapter pages.
 - [adapters/github.md](adapters/github.md): configuration (`git.host`, `git.repository`, `git.site`,
   `git.automerge-label`), capabilities (every capability of the interface but `pipeline`), the credential, the classic
   scopes `repo` and `workflow` and the fine-grained permissions, automerge, the `needs-person` path, the operations
@@ -119,5 +126,9 @@ docs/technical/
   succeeds, job, protected branch, Markdown issue template), configuration, credential (the same token serves the GitLab
   project-management adapter), the scope `api` and the project role of each feature, what `hscaffold doctor` reports, the
   seven degradations and the notes of `read_branch_protection`.
+- [adapters/gitlab-issues.md](adapters/gitlab-issues.md): the configuration (`project-management.tool`, `.site`, `.project`,
+  `.columns`), the credential `gitlab`, the scope `api` of each feature (`board`, `epics`, `issues`), how the board, items,
+  moves, milestones and assignees map to GitLab, the `epic` and `is_blocked_by` links (or `relates_to`), what
+  `check_access` reports, and the notes that keep a person's assignee and labels.
 
 <p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

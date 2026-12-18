@@ -11,6 +11,7 @@ from bootstrap_harness.github.branches.branch_judge import BranchJudge
 from bootstrap_harness.github.branches.branch_printer import BranchPrinter
 from bootstrap_harness.github.branches.models.branch_verdict import BranchVerdict
 from bootstrap_harness.github.branches.sync.branch_rebaser import BranchRebaser
+from bootstrap_harness.github.branches.sync.checkout_follower import CheckoutFollower
 from bootstrap_harness.github.branches.sync.sync_lock import SyncLock
 from bootstrap_harness.tickets.cleanup.branch_verdicts import BranchVerdicts
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
@@ -18,13 +19,14 @@ from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 
 
 class BranchSync:
-    """``tickets.py sync``: fetch, delete the 🧹 local branches after a backup, rebase the 🌱 live ones (TKT-25).
+    """``tickets.py sync``: fetch, delete the 🧹 branches, rebase the 🌱 ones, fast-forward the main checkout (TKT-25).
 
     Attributes:
         UNTOUCHED (Tuple[str, ...]): The branches the sync never deletes nor rebases.
         HOLDER (str): What the sync writes in its lock.
         verdicts (BranchVerdicts): The verdicts of the branches, and their deletion after a backup.
         rebaser (BranchRebaser): Rebases one branch.
+        follower (CheckoutFollower): Fast-forwards ``feature/tickets`` in the main checkout.
         lock (SyncLock): One sync at a time on the machine.
         printer (BranchPrinter): Writes the lines and the notes.
         logger (Logger): Logger instance.
@@ -38,7 +40,12 @@ class BranchSync:
           ticket folders are deleted after one backup bundle. It deletes nothing on GitHub, which deletes a merged
           branch itself, and it leaves ``develop`` and the main checkout where they are, unlike ``prune``.
         - Then every 🌱 live local branch is rebased onto ``origin/develop`` (``BranchRebaser``), never a 🧹 one.
-        - **It never pushes, and never touches** ``develop``, ``master``, ``main`` or ``feature/tickets``.
+        - Then the main checkout's ``feature/tickets`` is fast-forwarded to ``origin/develop`` when it has no commit
+          of its own and no uncommitted or untracked file of it changed upstream, every such file kept
+          (``CheckoutFollower``): the gates of the ticket workflows run from the main checkout, so a harness fix
+          merged on ``develop`` takes effect only once it moved.
+        - **It never pushes, never rebases** ``feature/tickets``, and never touches ``develop``, ``master`` or
+          ``main``.
         - Running it again changes nothing (TKT-23): a branch that holds ``origin/develop`` is skipped. ``--dry-run``
           only says what it would do.
     """
@@ -50,6 +57,7 @@ class BranchSync:
         self,
         verdicts: Optional[BranchVerdicts] = None,
         rebaser: Optional[BranchRebaser] = None,
+        follower: Optional[CheckoutFollower] = None,
         lock: Optional[SyncLock] = None,
         printer: Optional[BranchPrinter] = None,
         logger: Optional[Logger] = None,
@@ -59,12 +67,14 @@ class BranchSync:
         Args:
             verdicts (Optional[BranchVerdicts]): The verdicts of the branches. Defaults to a new one.
             rebaser (Optional[BranchRebaser]): Rebases one branch. Defaults to a new one.
+            follower (Optional[CheckoutFollower]): Fast-forwards the main checkout. Defaults to a new one.
             lock (Optional[SyncLock]): One sync at a time. Defaults to the lock of the repository.
             printer (Optional[BranchPrinter]): Writes the lines. Defaults to one on the standard streams.
             logger (Optional[Logger]): Logger instance.
         """
         self.verdicts = verdicts if verdicts else BranchVerdicts()
         self.rebaser = rebaser if rebaser else BranchRebaser()
+        self.follower = follower if follower else CheckoutFollower()
         self.lock = lock if lock else SyncLock()
         self.printer = printer if printer else BranchPrinter()
         self.logger = logger if logger else getLogger(__name__)
@@ -98,7 +108,7 @@ class BranchSync:
             self.printer.err(f"note: git fetch {git.REMOTE} failed (offline?): synced against the refs fetched before.")
 
     def _work(self, main: Path, dry_run: bool) -> None:
-        """Delete the 🧹 local branches after a backup, then rebase the 🌱 live ones, under the lock.
+        """Delete the 🧹 local branches, rebase the 🌱 live ones, then fast-forward the main checkout, under the lock.
 
         Args:
             main (Path): The main checkout.
@@ -120,6 +130,8 @@ class BranchSync:
             line = self.rebaser.rebase(main, verdict, ref, current, dry_run)
             if line is not None:
                 self.printer.out(line)
+        for line in self.follower.follow(main, ref, dry_run):
+            self.printer.out(line)
         self.printer.out(f"🌿 Sync done against {ref}{': nothing changed' if dry_run else ''}.")
         self.logger.info("Synced the local branches against %s.", ref)
 

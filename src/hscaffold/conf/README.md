@@ -120,6 +120,7 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 | `templates/pack/python/` | The Python pack's files and its convention suite | [`extension/pack/python/python.py`](../extension/pack/python/python.py) and [`extension/pack/catalog.py`](../extension/pack/catalog.py) |
 | `templates/pack/typescript/` | The TypeScript pack's files | [`extension/pack/typescript/skeleton/skeleton.py`](../extension/pack/typescript/skeleton/skeleton.py) |
 | `templates/adapter/ai/<tool>/` | The files of each AI coding tool | [`extension/adapter/ai/tool.py`](../extension/adapter/ai/tool.py) |
+| `templates/adapter/ai/common/` | The common layer for any AI coding tool with no adapter: `AGENTS.md` and the skills of `.agents/skills/` | [`extension/adapter/ai/common/md.py`](../extension/adapter/ai/common/md.py) |
 | `templates/adapter/git/<host>/` | The files of each Git host | [`extension/adapter/git/github/github.py`](../extension/adapter/git/github/github.py) and [`extension/adapter/git/gitlab/gitlab.py`](../extension/adapter/git/gitlab/gitlab.py) |
 
 The templates of an owner are the files of its folder, rendered by the engine's managed files of
@@ -147,7 +148,7 @@ src/hscaffold/conf/
 ├── app.yaml               # The catalogues of the engine, one top-level section each
 ├── logger.yaml            # The logging: the console on stderr and a rotating file
 └── templates/             # Every shipped template, one folder per owner
-    ├── adapter/           # The AI coding tools (ai/<tool>/) and the Git hosts (git/<host>/)
+    ├── adapter/           # The AI coding tools (ai/<tool>/, and ai/common/ for the common layer) and the Git hosts (git/<host>/)
     ├── pack/              # The language packs: python/ and typescript/
     ├── spec/              # The specification pages (pages/) and the READMEs (readmes/)
     └── ticket/            # The ticket page and the planner's and ticket writer's prompts

@@ -139,6 +139,8 @@ The upgrade flow, in the order it runs:
    nothing to merge, and a file edited by hand (`drifted`) is skipped. A merge that only applies the engine's change
    and has no overlap is taken without a question when its resolution is already on disk, and otherwise offered like
    any other merge. Every offered merge, overlap or not, is asked about in the confirmation (`MERGE_QUESTION`).
+   A path that both a full adapter and the common layer (`agents-md`) would write stays the full adapter's: the lookup
+   leaves it out of the common layer, as [REQ-T05-11](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-11-a-common-layer-for-any-ai-coding-tool.md) says.
 5. **Preview.** [`UpgradePreview`](upgrade/preview/preview.py), built with the name of the command, prints the header, the pending
    changes, the orphans and the drifted files through the terminal console, in `display(preview)`. Then
    it prints the **Merged three ways** block, in `display_merges(offered)`: each engine change
@@ -196,6 +198,11 @@ the drift check, and returns a `Diagnostic` of checks. It writes nothing. Its ch
 [S-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md): the project scope,
 the global scope, the drift, the files that both scopes manage (the project file wins) and the Git host. An orphan override and a
 hand-edited file are failures, a missing adapter on the machine is a warning.
+
+The common layer, `agents-md`, is not searched for on the machine, since it has no program. Its line is OK and reads
+`common layer, <n> managed files`. Each of its lacks is a WARN line, and its message names the file or the rule that
+replaces what the tool lacks, as [REQ-T05-07](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
+requires.
 
 The Git host section is the token-scope check of
 [REQ-T08-05](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md).

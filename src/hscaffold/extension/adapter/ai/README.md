@@ -185,6 +185,7 @@ The base classes work in four steps:
 | [`gemini/`](gemini/README.md) | `gemini` | `gemini` | project, global `~/.gemini` | `GEMINI.md`, both scopes | `GEMINI.md` | The JSON envelope |
 | [`cursor/`](cursor/README.md) | `cursor` | `grok` | project | `AGENTS.md` | `.cursor/rules/index.mdc` | Plain text |
 | [`antigravity/`](antigravity/README.md) | `antigravity` | `agy` | project, global `~/.gemini/config` | `AGENTS.md`, both scopes | None: `rule_layout()` returns `None` | The JSON envelope |
+| [`common/`](common/README.md) | `agents-md` | None: no headless run | project | `AGENTS.md`, with six skills in `.agents/skills/` | `AGENTS.md`, within 12,000 bytes | Refused: every output is unreadable |
 
 Each adapter's README says, template by template, which file it writes, where, in which scope and what it holds. The
 hooks that the templates call are `hscaffold hook <name>` commands. The hook catalogue of the engine
@@ -243,6 +244,7 @@ environment), `_unsupported(kind, scope)`, `_templates_folder()` (the adapter's 
 | `CodexOutputReader` | [`codex/output/output.py`](codex/output/output.py) | JSON Lines | Refuses a `turn.failed` or `error` event. The text is the last `agent_message` |
 | `GeminiOutputReader`, `AntigravityOutputReader` | [`gemini/output/output.py`](gemini/output/output.py), [`antigravity/output/output.py`](antigravity/output/output.py) | The envelope | Only name their tool |
 | `CursorOutputReader` | [`cursor/output/output.py`](cursor/output/output.py) | Stripped text | An empty output is unreadable. No tokens |
+| `AgentsMdOutputReader` | [`common/output/output.py`](common/output/output.py) | Stripped text | Refuses every output: the common layer runs no agent, so no output is read |
 
 ### Rule layouts
 
@@ -255,8 +257,10 @@ environment), `_unsupported(kind, scope)`, `_templates_folder()` (the adapter's 
 | `fits(text)` | `True` when `BYTES_MAX` is `None`, or the UTF-8 size of the text is within it |
 | `_frame(block)` | Abstract: the text of a new file |
 
-No adapter sets a size limit today. `ClaudeCodeRuleLayout`, `CodexRuleLayout` and `GeminiRuleLayout` frame a new file as
-the block alone; `CursorRuleLayout` puts the front matter `alwaysApply: true` before it.
+Only the common layer sets a size limit: `AgentsMdRuleLayout.BYTES_MAX` is 12,000 bytes, the budget of what `AGENTS.md`
+loads in every session (BR-F7-02), and a rule that does not fit is left out, the last first, and the block names the rules left out. The other adapters set none.
+`ClaudeCodeRuleLayout`, `CodexRuleLayout` and `GeminiRuleLayout` frame a new file as the block alone; `CursorRuleLayout`
+puts the front matter `alwaysApply: true` before it.
 
 ### The version probe
 
@@ -303,6 +307,7 @@ src/hscaffold/extension/adapter/ai/
 ├── antigravity/  # The Antigravity CLI adapter (Proposed, pending Q14), with its templates
 ├── claude/       # The Claude Code adapter, with its templates and output reader
 ├── codex/        # The Codex adapter, with its templates and output reader
+├── common/       # The common layer agents-md: AGENTS.md and six skills, with its rule layout and output reader
 ├── cursor/       # The Cursor adapter, with its templates and output reader
 ├── gemini/       # The Gemini CLI adapter, with its templates and output reader
 └── version/      # ToolVersionProbe, one AsyncRunnable per version read
@@ -316,6 +321,7 @@ src/hscaffold/extension/adapter/ai/
   reasoning settings from.
 - [`claude/`](claude/README.md): the Claude Code adapter.
 - [`codex/`](codex/README.md): the Codex adapter.
+- [`common/`](common/README.md): the common layer `agents-md`, for any AI coding tool with no adapter of its own.
 - [`gemini/`](gemini/README.md): the Gemini CLI adapter.
 - [`cursor/`](cursor/README.md): the Cursor adapter.
 - [`antigravity/`](antigravity/README.md): the Antigravity CLI adapter, Proposed until Q14 is answered.

@@ -48,7 +48,7 @@ class AiToolConfig(HarnessSection):
                 pass
         raise SEAiToolConfigInvalidId(
             f"Invalid ai-tools.id: {value!r}.",
-            "Use one of: claude-code, codex, gemini, cursor.",
+            "Use one of: claude-code, codex, gemini, cursor. For any other tool, use agents-md.",
         )
 
     @field_validator("scope", mode="before")

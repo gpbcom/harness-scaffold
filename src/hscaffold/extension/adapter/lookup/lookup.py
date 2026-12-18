@@ -4,17 +4,19 @@ from __future__ import annotations
 import inspect
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import List, Optional, Type, cast
+from typing import List, Optional, Set, Type, cast
 
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
+from hscaffold.extension.adapter.ai.common.md import AgentsMdAdapter
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.extension.adapter.lookup.exception import SELookupAdapterInvalidError
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
 from hscaffold.extension.registry.exception import SERegistryContractError
 from hscaffold.extension.registry.registry import Registry
-from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.ai.tool.config import AiToolConfig
+from hscaffold.model.core.config.ai.tool.enums import AiToolId, AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.git.enums import GitCaller
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
@@ -29,7 +31,9 @@ class AdapterLookup:
         logger (Logger): Logger of the lookup.
 
     Notes:
-        - **The lookup names no adapter**: the configured value is the registry name (I-T01-03).
+        - **The lookup names no adapter but one**: the configured value is the registry name (I-T01-03). The
+          exception is the common layer, ``agents-md``, which serves the tools that have no adapter and is not
+          registered.
         - A shipped tool's templates are found in ``conf/templates/``, and any other's beside its module, so a
           third-party adapter needs no change here.
     """
@@ -62,6 +66,9 @@ class AdapterLookup:
         Raises:
             SELookupAdapterInvalidError: When the registry gives a class that is no ``AiToolAdapter``.
         """
+        if tool_id == AiToolId.AGENTS_MD.value:
+            self.logger.debug("Built the common layer.")
+            return AgentsMdAdapter()
         implementation = self.registry.get(RegistryKind.AI_TOOL, tool_id)
         if not issubclass(implementation, AiToolAdapter):
             self.logger.error("The class of %s is no AI tool adapter.", tool_id)
@@ -71,6 +78,34 @@ class AdapterLookup:
             )
         self.logger.debug("Built the adapter of %s.", tool_id)
         return implementation()
+
+    def _leave_to_full(
+        self,
+        config: HarnessConfig,
+        scope: AiToolScope,
+        entries: List[AiToolConfig],
+        found: List[AiToolAdapter],
+    ) -> None:
+        """Give the common layer the paths the full adapters of the scope write.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            scope (AiToolScope): The scope being worked on.
+            entries (List[AiToolConfig]): The entries the adapters were built for.
+            found (List[AiToolAdapter]): The adapters, in the order of ``entries``.
+        """
+        paths: Set[str] = set()
+        for entry, adapter in zip(entries, found, strict=True):
+            if isinstance(adapter, AgentsMdAdapter) or entry.scope != scope:
+                continue
+            if scope not in [spec.name for spec in adapter.scopes()]:
+                self.logger.debug("%s declares no scope %s.", adapter.ID, scope.value)
+                continue
+            paths.update(spec.path for spec in adapter.files(config, scope))
+        for adapter in found:
+            if isinstance(adapter, AgentsMdAdapter):
+                adapter.leave(paths)
+        self.logger.debug("Left %d paths to the full adapters.", len(paths))
 
     ############################
     # Publicly Exposed Methods #
@@ -108,6 +143,8 @@ class AdapterLookup:
         """
         entries = [entry for entry in config.ai_tools if chosen is not None or entry.scope == scope]
         found = [self._ai_tool(entry.id.value) for entry in entries]
+        if any(isinstance(adapter, AgentsMdAdapter) for adapter in found):
+            self._leave_to_full(config, scope, entries, found)
         self.logger.info("Loaded %d adapters for scope %s.", len(found), scope.value)
         return found
 

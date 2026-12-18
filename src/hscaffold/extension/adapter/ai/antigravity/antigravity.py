@@ -93,6 +93,7 @@ class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
         (FileKind.SKILL, "hscaffold", "antigravity-skill-hscaffold", False),
         (FileKind.SKILL, "ticket-plan", "antigravity-skill-ticket-plan", False),
         (FileKind.SKILL, "ticket-run", "antigravity-skill-ticket-run", False),
+        (FileKind.SKILL, "rule-add", "antigravity-skill-rule-add", False),
         (FileKind.HOOK, "hooks", "antigravity-hooks", True),
         (FileKind.SKELETON, "mcp-config", "antigravity-mcp-config", True),
     )

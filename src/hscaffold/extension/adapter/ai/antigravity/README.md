@@ -74,7 +74,7 @@ A team that chooses Antigravity CLI gets the same harness as the other tools, wi
 | `AGENTS.md` | Yes, at the root of the repository | Yes, as `~/.gemini/config/AGENTS.md` |
 | `.agents/rules/hscaffold.md` and `.agents/rules.json` | Yes, repository only | No |
 | `.agents/agents/planner.md` and `implementer.md` | Yes | Yes, as `~/.gemini/config/agents/` |
-| `.agents/skills/hscaffold`, `ticket-plan` and `ticket-run` (`SKILL.md`) | Yes | Yes, as `~/.gemini/config/skills/` |
+| `.agents/skills/hscaffold`, `ticket-plan`, `ticket-run` and `rule-add` (`SKILL.md`) | Yes | Yes, as `~/.gemini/config/skills/` |
 | `.agents/hooks.json` | Yes, repository only | No |
 | `.agents/mcp_config.json` | Yes, repository only | No |
 
@@ -130,7 +130,7 @@ flowchart LR
 
 ### Every template, file by file
 
-The catalogue `adapter.ai.antigravity.templates` of [`app.yaml`](../../../../conf/app.yaml) holds the 10 rows of `TEMPLATES`, with the ids `antigravity-<name>`. The
+The catalogue `adapter.ai.antigravity.templates` of [`app.yaml`](../../../../conf/app.yaml) holds the 11 rows of `TEMPLATES`, with the ids `antigravity-<name>`. The
 engine fills each template with the values of `harness.yaml` (`{{ project.name }}` is the project's name). The global
 root is `~/.gemini/config`, and a path with no `.agents/` prefix is written straight under it.
 
@@ -144,6 +144,7 @@ root is `~/.gemini/config`, and a path with no `.agents/` prefix is written stra
 | [`skills/hscaffold/SKILL.md`](../../../../conf/templates/adapter/ai/antigravity/skills/hscaffold/SKILL.md) | Skill | `.agents/skills/hscaffold/SKILL.md` | `~/.gemini/config/skills/hscaffold/SKILL.md` | Run `hscaffold --help`, call the command the work needs, report its output as it is |
 | [`skills/ticket-plan/SKILL.md`](../../../../conf/templates/adapter/ai/antigravity/skills/ticket-plan/SKILL.md) | Skill | `.agents/skills/ticket-plan/SKILL.md` | `~/.gemini/config/skills/ticket-plan/SKILL.md` | In place of a plan command: find the `hscaffold` command that plans a ticket, call it, report the plan, stop for approval |
 | [`skills/ticket-run/SKILL.md`](../../../../conf/templates/adapter/ai/antigravity/skills/ticket-run/SKILL.md) | Skill | `.agents/skills/ticket-run/SKILL.md` | `~/.gemini/config/skills/ticket-run/SKILL.md` | In place of a run command: find the command that runs a ticket, call it for the approved ticket, report its result, stop for the code review |
+| [`skills/rule-add/SKILL.md`](../../../../conf/templates/adapter/ai/antigravity/skills/rule-add/SKILL.md) | Skill | `.agents/skills/rule-add/SKILL.md` | `~/.gemini/config/skills/rule-add/SKILL.md` | The front matter, and the steps that add a rule from the chat: the draft is proved with `hscaffold rule add` on a broken and a clean example, and the person approves it before `hscaffold upgrade` renders it for each tool |
 | [`hooks.json`](../../../../conf/templates/adapter/ai/antigravity/hooks.json) | Hook | `.agents/hooks.json`, repository only | Not written | `BeforeTool` on every tool runs `hscaffold hook guard`; `AfterTool` on `write_file\|replace` runs `hscaffold hook format-edited` |
 | [`mcp-config.json`](../../../../conf/templates/adapter/ai/antigravity/mcp-config.json) | Skeleton | `.agents/mcp_config.json`, repository only | Not written | `{"mcpServers": {}}`: no MCP server yet. The template is named with a hyphen and the file with an underscore |
 

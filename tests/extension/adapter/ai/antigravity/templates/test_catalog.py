@@ -20,7 +20,12 @@ from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
 
 AGENT_IDS = ["antigravity-agent-planner", "antigravity-agent-implementer"]
-SKILL_IDS = ["antigravity-skill-hscaffold", "antigravity-skill-ticket-plan", "antigravity-skill-ticket-run"]
+SKILL_IDS = [
+    "antigravity-skill-hscaffold",
+    "antigravity-skill-ticket-plan",
+    "antigravity-skill-ticket-run",
+    "antigravity-skill-rule-add",
+]
 
 
 class TestTemplateCatalog:
@@ -59,7 +64,7 @@ class TestTemplateCatalog:
     def test_the_catalogue_matches_the_adapter_templates_row_by_row(self) -> None:
         entries = self._entries()
         rows = AntigravityAdapter.TEMPLATES
-        assert len(entries) == len(rows) == 10
+        assert len(entries) == len(rows) == 11
         for entry, (kind, name, template, repository_only) in zip(entries, rows, strict=True):
             assert entry["id"] == template
             assert entry["version"] == "1"
@@ -72,7 +77,7 @@ class TestTemplateCatalog:
         for entry in self._entries():
             assert (self._folder() / str(entry["file"])).is_file()
 
-    def test_the_catalogued_files_are_the_ten_of_the_interface(self) -> None:
+    def test_the_catalogued_files_are_the_eleven_of_the_interface(self) -> None:
         files = [entry["file"] for entry in self._entries()]
         assert files == [
             "AGENTS.md",
@@ -83,6 +88,7 @@ class TestTemplateCatalog:
             "skills/hscaffold/SKILL.md",
             "skills/ticket-plan/SKILL.md",
             "skills/ticket-run/SKILL.md",
+            "skills/rule-add/SKILL.md",
             "hooks.json",
             "mcp-config.json",
         ]

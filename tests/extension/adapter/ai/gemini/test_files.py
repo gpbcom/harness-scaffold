@@ -43,6 +43,7 @@ class TestGeminiAdapterFiles:
             self._spec(FileKind.AGENT, ".gemini/agents/implementer.md", "gemini-agent-implementer"),
             self._spec(FileKind.SKILL, ".gemini/skills/hscaffold/SKILL.md", "gemini-skill-hscaffold"),
             self._spec(FileKind.SKILL, ".gemini/skills/interview/SKILL.md", "gemini-skill-interview"),
+            self._spec(FileKind.SKILL, ".gemini/skills/rule-add/SKILL.md", "gemini-skill-rule-add"),
             self._spec(FileKind.COMMAND, ".gemini/commands/ticket-plan.toml", "gemini-command-ticket-plan"),
             self._spec(FileKind.COMMAND, ".gemini/commands/ticket-run.toml", "gemini-command-ticket-run"),
         ]
@@ -54,14 +55,15 @@ class TestGeminiAdapterFiles:
             self._spec(FileKind.AGENT, "agents/implementer.md", "gemini-agent-implementer"),
             self._spec(FileKind.SKILL, "skills/hscaffold/SKILL.md", "gemini-skill-hscaffold"),
             self._spec(FileKind.SKILL, "skills/interview/SKILL.md", "gemini-skill-interview"),
+            self._spec(FileKind.SKILL, "skills/rule-add/SKILL.md", "gemini-skill-rule-add"),
             self._spec(FileKind.COMMAND, "commands/ticket-plan.toml", "gemini-command-ticket-plan"),
             self._spec(FileKind.COMMAND, "commands/ticket-run.toml", "gemini-command-ticket-run"),
         ]
 
-    def test_the_project_files_are_the_eight_of_the_interface(self) -> None:
+    def test_the_project_files_are_the_nine_of_the_interface(self) -> None:
         specs = GeminiAdapter().files(self._config(), AiToolScope.PROJECT)
 
-        assert len(specs) == 8
+        assert len(specs) == 9
         assert specs == self._project()
 
     def test_only_the_settings_file_belongs_to_one_repository(self) -> None:
@@ -69,10 +71,10 @@ class TestGeminiAdapterFiles:
 
         assert [spec.path for spec in specs if spec.repository_only] == [".gemini/settings.json"]
 
-    def test_the_global_files_are_the_seven_of_the_interface(self) -> None:
+    def test_the_global_files_are_the_eight_of_the_interface(self) -> None:
         specs = GeminiAdapter().files(self._config(), AiToolScope.GLOBAL)
 
-        assert len(specs) == 7
+        assert len(specs) == 8
         assert specs == self._global()
 
     def test_the_global_files_hold_nothing_of_one_repository(self) -> None:

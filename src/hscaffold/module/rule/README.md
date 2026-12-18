@@ -25,8 +25,8 @@
 > runs the provable enforcers of a rule on its examples (`enforcer/`: `RuleEnforcer`, with `EnforcerCommandRun` and its
 > factory), and makes `rule check` ask for the missing examples without changing its exit code.
 > `rule check` now runs its coroutine once with `asyncio.run`. T3.04 built the byte budget of what every session loads
-> (`budget/`: `RuleBudget`, run by `hscaffold rule budget` and by the last step of `rule check`). What comes next: the
-> structural rules (T3.24), a rule added from the chat (T3.25) and the rule packs (T3.26).
+> (`budget/`: `RuleBudget`, run by `hscaffold rule budget` and by the last step of `rule check`). T3.25 built the rule added from a draft (`draft/`, run by
+> `hscaffold rule add`). What comes next: the structural rules (T3.24) and the rule packs (T3.26).
 
 ## 📑 Table of contents
 
@@ -57,6 +57,7 @@ command group.
 | Delivers | Specification |
 | --- | --- |
 | Write a rule with its page and its index entry | [UC-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md) |
+| Add a rule from a draft: proved on its examples, previewed, saved if the person agrees, checked, and given back when it fails | [UC-F7-08](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-08-add-a-rule-from-the-chat.md), [BR-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md), [BR-F7-08](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md) |
 | Name the enforcers of a rule, and remove one | [UC-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md) |
 | A rule file of the new format, beside its page, in any language | [D45](../../../../docs/specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md), [BR-F7-07](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md) |
 | Every rule proves itself on its broken and clean examples | [BR-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md), [UC-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md) |
@@ -118,6 +119,11 @@ command group.
   project's own rules, and a language no project chose adds none
   ([BR-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)).
 
+- **A rule drafted from the chat is proved before it is saved.** `hscaffold rule add` proves the draft on its two examples
+  in a temporary folder, shows the preview and asks the person. An agent cannot confirm the save for them: a `--yes` from
+  an agent is refused. A new rule that the project's existing files already break is saved as a `warning`
+  ([BR-F7-08](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)).
+
 ## ⚙️ How it works
 
 ```mermaid
@@ -133,6 +139,15 @@ flowchart LR
     check --> pages
     check --> registry
     check --> rulefiles[(pages/RULE-n.yaml)]
+    cmd --> add[RuleAddition]
+    add --> draft[RuleDraftFile]
+    add --> stage[RuleDraftStage]
+    add --> proof
+    add --> backlog[RuleBacklog]
+    add --> draftwrite[RuleDraftWrite]
+    draftwrite --> index
+    draftwrite --> pages
+    add --> check
     cmd --> budget[RuleBudget]
     budget --> session[(index and files every session loads)]
     budget --> measure[BudgetMeasure]
@@ -407,6 +422,34 @@ The rules errors are in [`rule_errors.py`](exception/rule_errors.py), under `SER
 | `SERuleRegistryOrphanError` | A registry entry names a rule that is not in the index | `1` |
 | `SERuleEnforcerRunError` | An enforcer cannot run: no argument, no folder, no executable, or the process does not start | `1` |
 
+### Adding a rule from a draft
+
+[`RuleAddition`](draft/addition.py) is the flow of `hscaffold rule add <draft>`. It reads a YAML draft of a rule, with
+its title, statement, why, check, scope, severity, enforcers and two examples, then runs these steps in order:
+
+1. **Refuse.** An agent that passes `--yes` is refused with `SERuleDraftAgentConfirmationError`, before anything is
+   read. The configuration is read, then the draft by [`RuleDraftFile`](draft/file.py), which refuses a file that is
+   not UTF-8 YAML, not a mapping or not a valid draft. The statement may not exceed `statement-lines-max` lines, every
+   path an enforcer names must exist in the project, and the new ID, the next free one, must have no page, no rule
+   file and no examples folder yet.
+2. **Prove.** [`RuleDraftStage`](draft/stage/stage.py) builds a temporary folder that shows the project through
+   symbolic links, with the two examples written in it, so the project is untouched. `RuleEnforcer.prove` runs the
+   enforcers on the examples as in step 9 above. A rule that only readings enforce is refused. Any finding is printed,
+   and nothing is saved.
+3. **Backlog.** [`RuleBacklog`](draft/backlog/backlog.py) lists the regular files that the globs of the scope cover, leaving
+   out the harness's own files and the pages. It judges them with the same enforcers, at most eight at once. The files
+   that already break the rule are written to the `backlog` of the rule file. When the scope covers a file, the rule is
+   saved as a `warning`, whatever its severity.
+4. **Preview.** The files to write, with their severity and their backlog, are printed. Nothing is written yet.
+5. **Ask.** The person is asked to save the rule, or passes `--yes`. Without a terminal, and for an agent that did not pass
+   `--yes`, nothing is written and the command prints the `--yes` line to run. A refusal leaves every file as it was.
+6. **Save.** [`RuleDraftWrite`](draft/write/write.py) writes each file in order and keeps the bytes it replaces. The
+   examples go to `<pages_dir>/examples/<ID>/broken/` and `<pages_dir>/examples/<ID>/clean/`, beside the page, the rule
+   file (`<ID>.yaml`), the index entry and the registry.
+7. **Check and roll back.** The saved rule is checked with `RuleCheck.inspect` and proved in the project. When it has a
+   finding, or the check cannot run, `undo` removes the created files, restores the replaced ones and removes the folders
+   it made, so the project is as it was before the command.
+
 ## 🕸️ Code graph
 
 ![graphify graph of rules](.graphify/graph.svg)
@@ -431,6 +474,13 @@ rule/
 ├── budget/               # RuleBudget: rule budget, the bytes every session loads against their limits
 ├── check/                # RuleCheck: rule check, the gaps of every rule and their report
 │   └── gap/              # GapCheck: the gap change of UC-F7-05
+├── draft/                # RuleAddition: rule add, a draft proved, previewed, saved and checked, or given back
+│   ├── addition.py       # RuleAddition: the steps of rule add, from the refusals to the rollback
+│   ├── backlog/          # RuleBacklog: the files of the scope that already break the rule
+│   ├── exception/        # The SERuleDraft errors of the flow
+│   ├── file.py           # RuleDraftFile: reads the YAML draft of a rule
+│   ├── stage/            # RuleDraftStage: the temporary folder the draft is proved in
+│   └── write/            # RuleDraftWrite: writes the files of a rule all or none, and undoes them
 ├── enforcer/             # The proof of each rule on its examples, and the enforcement registry
 │   ├── enforcer.py       # RuleEnforcer: runs an enforcer on a file, proves each rule file on its examples
 │   ├── command/          # The command enforcer: EnforcerCommandRun and its factory

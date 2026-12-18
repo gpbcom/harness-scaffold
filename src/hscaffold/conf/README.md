@@ -119,7 +119,7 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 | `templates/spec/` | The specification pages and the READMEs of the specification tree | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py) |
 | `templates/pack/python/` | The Python pack's files and its convention suite | [`extension/pack/python/python.py`](../extension/pack/python/python.py) and [`extension/pack/catalog.py`](../extension/pack/catalog.py) |
 | `templates/pack/typescript/` | The TypeScript pack's files | [`extension/pack/typescript/skeleton/skeleton.py`](../extension/pack/typescript/skeleton/skeleton.py) |
-| `templates/adapter/ai/<tool>/` | The files of each AI coding tool | [`extension/adapter/ai/tool.py`](../extension/adapter/ai/tool.py) |
+| `templates/adapter/ai/<tool>/` | The files of each AI coding tool, its `skills/rule-add` included (the `rule-add` skill of each tool, from the chat) | [`extension/adapter/ai/tool.py`](../extension/adapter/ai/tool.py) |
 | `templates/adapter/ai/common/` | The common layer for any AI coding tool with no adapter: `AGENTS.md` and the skills of `.agents/skills/` | [`extension/adapter/ai/common/md.py`](../extension/adapter/ai/common/md.py) |
 | `templates/adapter/git/<host>/` | The files of each Git host | [`extension/adapter/git/github/github.py`](../extension/adapter/git/github/github.py) and [`extension/adapter/git/gitlab/gitlab.py`](../extension/adapter/git/gitlab/gitlab.py) |
 

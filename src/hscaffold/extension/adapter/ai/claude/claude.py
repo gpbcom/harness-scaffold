@@ -148,7 +148,7 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         "verifier",
         "runner",
     )
-    SKILL_NAMES: ClassVar[Tuple[str, ...]] = ("board", "interview", "release")
+    SKILL_NAMES: ClassVar[Tuple[str, ...]] = ("board", "interview", "release", "rule-add")
     HOOK_EVENTS: ClassVar[Dict[str, str]] = {
         "guard-git": "PreToolUse",
         "guard-ownership": "PreToolUse",

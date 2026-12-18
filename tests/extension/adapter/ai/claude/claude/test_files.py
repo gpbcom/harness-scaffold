@@ -117,10 +117,10 @@ class TestClaudeCodeAdapterFiles:
             assert spec.template in by_id
             assert by_id[spec.template].path.is_file()
 
-    def test_the_templates_are_sorted_by_id_and_there_are_twenty_one(self) -> None:
+    def test_the_templates_are_sorted_by_id_and_there_are_twenty_two(self) -> None:
         ids = [template.id for template in ClaudeCodeAdapter().templates()]
         assert ids == sorted(ids)
-        assert len(ids) == 21
+        assert len(ids) == 22
 
     @pytest.mark.parametrize("scope", [AiToolScope.PROJECT, AiToolScope.GLOBAL])
     def test_every_template_renders_without_error(self, harness_config: HarnessConfig, scope: AiToolScope) -> None:

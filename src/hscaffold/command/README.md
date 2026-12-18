@@ -22,8 +22,9 @@
 > T2.11, starts the requirements interview of [`module/setup/`](../module/setup/README.md). The sub-command `init`,
 > built by T2.05, starts the setup wizard of the same module, and its `--config` option, built by T2.08, replays a
 > saved `harness.yaml` with no question. The sub-group `rule`, built by T3.01, writes and checks the rules of a
-> project: `rule new`, `rule enforce`, `rule check` and `rule budget`, in [`rule/`](rule/rule.py). `rule check` also
-> checks the byte budget of what every session loads, and `rule budget` prints that measure. The sub-group `spec`, built by T3.05,
+> project: `rule new`, `rule enforce`, `rule check`, `rule budget` and `rule add`, in [`rule/`](rule/rule.py). `rule check` also
+> checks the byte budget of what every session loads, and `rule budget` prints that measure. `rule add` saves a drafted
+> rule once it proves itself on its examples and the person approves it. The sub-group `spec`, built by T3.05,
 > creates the specifications folder from its templates with `spec init`, a page with its next free ID with `spec new`, and
 > checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). The sub-group `spec retro`, built by T3.08, runs the six commands that specify existing
 > code from the code, in [`spec/retro.py`](spec/retro.py). The sub-group
@@ -76,6 +77,7 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | Every command can run again and does nothing twice | [REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
 | Upgrade the managed files, after a preview of their changes | [UC-F3-01](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) |
 | Write a rule with its page and its index entry | [UC-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md) |
+| Save a drafted rule from the chat, once it proves itself and the person approves it | [UC-F7-08](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-08-add-a-rule-from-the-chat.md), [REQ-T08-07](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md), [D40](../../../docs/specs/06-decisions/product/d40-every-harness-command-is-a-skill.md) |
 | Name the enforcers of a rule, and report it | [UC-F7-02](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md), [BR-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md) |
 | Check that every rule has its page, its index entry and an enforcer | [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md), [UC-F7-05](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md) |
 | Keep what every session loads under its byte budget, and measure it with `rule budget` | [UC-F7-07](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md), [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md) |
@@ -118,6 +120,10 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
   it asks no question when a terminal is missing: it exits with code `2` instead
   ([BR-F1-04](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md),
   [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
+- **A drafted rule is saved only with the person's approval.** `rule add` proves the draft on its examples, shows the
+  preview, and writes nothing until the person answers yes or passes `--yes`. Only a person may pass `--yes`: an agent
+  that does is refused ([UC-F7-08](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-08-add-a-rule-from-the-chat.md),
+  [REQ-T08-07](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md)).
 - **Running a command twice changes nothing the second time.** Every command has a second-run test in
   [`tests/command/`](../../../tests/command/test_second_run.py)
   ([REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
@@ -155,7 +161,9 @@ flowchart LR
     dispatch --> interviewmod[Start, resume, review or revisit]
     dispatch --> interviewreport[InterviewReport, no terminal needed]
     dispatch --> conflict[SEInterviewOptionsConflict, exit 2]
-    app --> rule[RuleCommand.new, enforce, check, budget]
+    app --> rule[RuleCommand.new, enforce, check, budget, add]
+    rule --> ruleadd[RuleAddition.add_draft in module/rule/draft/addition]
+    ruleadd --> addapprove[Prove, preview, then save on approval]
     rule --> rulenew[RuleIndexFile.create in module/rule/index]
     rule --> ruleenforce[RuleEnforcement.enforce in module/rule/enforcer/registry]
     rule --> rulecheck[RuleCheck.check in module/rule/check]
@@ -194,6 +202,7 @@ flowchart LR
     launch --> leave
     interviewmod --> leave
     rulecheck --> leave
+    addapprove --> leave
     hookdecision --> leave
     specchk --> leave
     runexec --> leave
@@ -343,7 +352,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
     written, and exit with `2`. Without a terminal, a mode that needs one raises `SETerminalNonInteractiveError`, which
     `ErrorReport` turns into its usage exit code, `2`. A missing record is `SEInterviewRecordMissing`, exit `1`, and a
     `--tool` that `harness.yaml` does not list is `SEInterviewToolMissing`, exit `2`.
-12. **`rule`.** [`RuleCommand`](rule/rule.py) registers a Typer group named `rule`, with four sub-commands, each given
+12. **`rule`.** [`RuleCommand`](rule/rule.py) registers a Typer group named `rule`, with five sub-commands, each given
     one method of the class:
     - `new TITLE`, with `--statement`, `--why`, `--check` and `--non-interactive`, calls `RuleIndexFile.create` of
       [`module/rule/index/`](../module/rule/index/index.py) (UC-F7-01);
@@ -360,6 +369,13 @@ each command in the order `HscaffoldCommand.application()` registers it.
       `(default)` when the limit is the default, with the three largest files when a limit is exceeded. It also
       lists a missing or unreadable file and a raised limit that has no `rules.budget.reason`. It writes no file and
       starts no process.
+    - `add DRAFT`, with `--yes`, calls `RuleAddition.add_draft` of
+      [`module/rule/draft/`](../module/rule/draft/addition.py) (UC-F7-08). `DRAFT` is the YAML file of the drafted
+      rule. The module proves the draft on its examples, shows the preview, and writes only once the person has
+      approved it, by answering the question or with `--yes`. `add_draft` is a coroutine, so the command runs it once
+      with `asyncio.run`. The exit codes are `0` once the rule is saved; `1` when the rule does not prove itself, the
+      person declines, there is no terminal to ask, a saved rule has a finding, or an agent passes `--yes`; and `2`
+      when the draft cannot be read (the usage code).
 
     Each method passes the project root (`_roots().project`) to its module and ends with `_leave()`. The exit codes are
     `0` for a rule written, a rule that passes after `enforce`, a passing check, or a budget within its limits; `1` for
@@ -501,7 +517,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
 | `DoctorCommand` | [`lifecycle/doctor.py`](lifecycle/doctor.py) | `LifecycleCommand` | `doctor(ctx, scope, drift_only)` |
 | `InitCommand` | [`setup/init.py`](setup/init.py) | `LifecycleCommand` | `init(ctx, folder, config)` |
 | `InterviewCommand` | [`setup/interview.py`](setup/interview.py) | `LifecycleCommand` | `interview(ctx, tool, report, resume, review, topic)` |
-| `RuleCommand` | [`rule/rule.py`](rule/rule.py) | `LifecycleCommand` | `register(app)`, `new(...)`, `enforce(...)`, `check(ctx, only)`, `budget(ctx)` |
+| `RuleCommand` | [`rule/rule.py`](rule/rule.py) | `LifecycleCommand` | `register(app)`, `new(...)`, `enforce(...)`, `check(ctx, only)`, `budget(ctx)`, `add(ctx, draft, yes)` |
 | `HookCommand` | [`rule/hook.py`](rule/hook.py) | `LifecycleCommand` | `hook(ctx, name, show_list, tool, mode)` |
 | `CredentialsCommand` | [`credential/credential.py`](credential/credential.py) | None | `register(app)`, `set_credential(name)`, `show_credential(name)`, `remove_credential(name)` |
 | `SpecCommand` | [`spec/spec.py`](spec/spec.py) | `LifecycleCommand` | `register(app)`, `init(...)`, `new(...)`, `check(ctx, folder)` |
@@ -520,7 +536,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (20 edges), the base of
 the lifecycle commands, `HscaffoldCommand` (17), which registers the application, `RetroCommand` (13), the retro group,
-`RuleCommand` (11), the rule group, `SpecCommand` (11), the specification group, `TicketCommand` (10), the ticket group,
+`RuleCommand` (12), the rule group, `SpecCommand` (11), the specification group, `TicketCommand` (10), the ticket group,
 and `CredentialsCommand` (8), the credentials group.
 
 ```bash
@@ -551,7 +567,7 @@ src/hscaffold/command/
 ├── rule/              # The rule group and the hook command
 │   ├── __init__.py    # Makes the folder a package
 │   ├── hook.py        # HookCommand: the hook command, with NAME, --list, --tool and --mode, calling HookFlow
-│   └── rule.py        # RuleCommand: the rule group, with new, enforce, check and budget
+│   └── rule.py        # RuleCommand: the rule group, with new, enforce, check, budget and add
 ├── setup/             # The init and interview commands
 │   ├── __init__.py    # Makes the folder a package
 │   ├── init.py        # InitCommand: the init command, with the optional FOLDER argument and --config
@@ -583,6 +599,8 @@ uv run hscaffold interview --resume
 uv run hscaffold interview --review
 uv run hscaffold interview --topic FT-09
 uv run hscaffold rule budget
+uv run hscaffold rule add rule-draft.yaml
+uv run hscaffold rule add rule-draft.yaml --yes
 uv run hscaffold spec init
 uv run hscaffold spec init --folder docs/specs --yes
 uv run hscaffold spec new br --owner F4 --title "Retry a failed write"
@@ -620,6 +638,15 @@ The command holds no logic: `HookCommand` reads its options and calls `HookFlow.
 ([I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)).
 Because the hook is the `hscaffold` binary and no shell script, it runs the same on Windows, macOS and Linux
 ([NFR-PLAT-01](../../../docs/specs/05-non-functional/platforms.md)).
+
+`rule add DRAFT [--yes]` saves a drafted rule, read from the YAML file `DRAFT`. It proves the draft on its examples in a
+temporary folder, then prints the preview of the files it would write and asks `Save the rule?`. Nothing is written
+before the answer. `--yes` saves without asking, and only a person may pass it: an agent that passes it is refused. When
+no terminal is attached and `--yes` is not given, it writes nothing and tells the person to run it with `--yes`. On
+success it prints the saved ID and the command that gives the rule to the tools, and exits with `0`. It exits with `1`
+when the rule does not prove itself, the person declines, there is no terminal to ask, a saved rule has a finding, or
+an agent passes `--yes`, and with `2` when the draft cannot be read (the usage code). A rule that cannot be saved whole
+leaves every file as it was.
 
 `spec init` creates the specifications folder, `docs/specs` when `--folder` is omitted, and asks before it writes unless
 `--yes` is given or no terminal is attached. Its exit codes are `0` when the folder is created or nothing is to do, `1` for a failed or refused

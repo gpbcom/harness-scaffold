@@ -115,9 +115,9 @@ class TestCodexAdapterFiles:
         manifest = Generation(project, AiToolScope.PROJECT, "0.1.0").generate(batch)
         return project, manifest, specs
 
-    def test_the_project_files_are_the_twenty_of_the_interface(self) -> None:
+    def test_the_project_files_are_the_twenty_one_of_the_interface(self) -> None:
         specs = CodexAdapter().files(self._config(), AiToolScope.PROJECT)
-        assert len(specs) == 20
+        assert len(specs) == 21
         assert specs == self._expected()
 
     def test_only_the_hook_and_the_rule_belong_to_one_repository(self) -> None:

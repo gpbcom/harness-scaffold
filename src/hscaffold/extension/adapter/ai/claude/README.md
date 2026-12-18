@@ -205,7 +205,7 @@ Paths of the files, relative to the root of each scope:
 
 ### Every template, file by file
 
-The adapter lists 20 files, each from one template of [`conf/templates/adapter/ai/claude/`](../../../../conf/templates/adapter/ai/claude/) with the id `claude-code/<name>`. The
+The adapter lists 22 files, each from one template of [`conf/templates/adapter/ai/claude/`](../../../../conf/templates/adapter/ai/claude/) with the id `claude-code/<name>`. The
 engine fills a template with the values of `harness.yaml` (`{{ project.name }}` is the project's name) and writes it
 at the path below. A file marked **repository only** is never written at global scope.
 
@@ -220,6 +220,7 @@ at the path below. A file marked **repository only** is never written at global 
 | [`skills/board.md`](../../../../conf/templates/adapter/ai/claude/skills/board.md) | Skill | `.claude/skills/board/SKILL.md` | `skills/board/SKILL.md` | A front matter (`name`, `description`: show the board in the terminal) and one sentence: the skill runs `hscaffold board` |
 | [`skills/release.md`](../../../../conf/templates/adapter/ai/claude/skills/release.md) | Skill | `.claude/skills/release/SKILL.md` | `skills/release/SKILL.md` | The front matter, and one sentence: the skill runs `hscaffold release`, only after the person asked for a release |
 | [`skills/interview.md`](../../../../conf/templates/adapter/ai/claude/skills/interview.md) | Skill | `.claude/skills/interview/SKILL.md` | `skills/interview/SKILL.md` | The requirements interview of the project: one question at a time through the `AskUserQuestion` tool with two to four options, the recommended one first; only the person answers; a proposal is marked `(Proposed)`; a topic can be left open or not applicable with a reason; each answer is written at once, with the person's name and the date, to `docs/INTERVIEW.md`; the generation of the specifications is never started |
+| [`skills/rule-add.md`](../../../../conf/templates/adapter/ai/claude/skills/rule-add.md) | Skill | `.claude/skills/rule-add/SKILL.md` | `skills/rule-add/SKILL.md` | The front matter, and the steps that add a rule from the chat: the draft is proved with `hscaffold rule add` on a broken and a clean example, and the person approves it before `hscaffold upgrade` renders it for each tool |
 
 The 13 agents, with the `model` each one names in its front matter. The same tiers run through the other adapters:
 
@@ -271,7 +272,7 @@ Public methods of `ClaudeCodeAdapter` beyond those of [`AiToolAdapter`](../READM
 
 | Method | What it does |
 | --- | --- |
-| `templates()` | One `Template` per file of `conf/templates/adapter/ai/claude/`: 13 agents, 3 skills, the instructions, the settings, the CI settings, the MCP file and the rule index, with the id `claude-code/<name>` (for example `claude-code/agents/planner`, `claude-code/ci-settings`), the version `1` and the path, sorted by id |
+| `templates()` | One `Template` per file of `conf/templates/adapter/ai/claude/`: 13 agents, 4 skills, the instructions, the settings, the CI settings, the MCP file and the rule index, with the id `claude-code/<name>` (for example `claude-code/agents/planner`, `claude-code/ci-settings`), the version `1` and the path, sorted by id |
 | `rule_layout()` | A new `ClaudeCodeRuleLayout` |
 | `settings_problems(settings)` | Checks a settings object already read, opening no file, and returns the problems sorted: an allow entry equal to, or starting with, a wide pattern of `WIDE_ALLOW_PATTERNS` (`Bash` is refused only when it is the whole entry), and a `hscaffold hook <name>` command whose name is neither in `HOOK_EVENTS` nor `guard-role` |
 | `scope_folder(scope, project_root, home_root)` | The folder a scope is written in: the project root, or `<home>/.claude`. Refuses an undeclared scope |

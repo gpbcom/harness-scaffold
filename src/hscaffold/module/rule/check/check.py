@@ -287,13 +287,15 @@ class RuleCheck(RulesFlow):
             entry (RuleEntry): The rule.
 
         Returns:
-            str: The kinds joined by ``, ``, a kind whose path is not found followed by it, or ``none``.
+            str: The kinds joined by ``, ``, one in both the registry and the rule file named once, a kind
+                whose path is not found followed by it, or ``none``.
         """
         missing = {
             finding.subject for finding in report.findings_of(entry.id) if finding.kind == FindingKind.PATH_NOT_FOUND
         }
         definition = report.definition_of(entry.id)
-        enforcers = [*report.registry.enforcers(entry.id), *(definition.enforcers if definition else [])]
+        enforcers = list(report.registry.enforcers(entry.id))
+        enforcers.extend(item for item in (definition.enforcers if definition else []) if item not in enforcers)
         names = [f"{item.kind.value} {item.path}" if item.path in missing else item.kind.value for item in enforcers]
         self.logger.debug("The rule %s has %d enforcers.", entry.id, len(names))
         return ", ".join(names) if names else "none"

@@ -19,7 +19,9 @@
 > **Status:** T5.06 writes the two models that the opening of a ticket reads: `RoadmapTicketRow`, the row of a ticket
 > on its phase page, and `TicketDraft`, the prose answered by the ticket-writer, with their exceptions. The done check
 > adds `DoneStatus`, `DoneStep`, `DoneFailure`, `DoneVerdict` and `DoneReport`, the models of its outcome, with their
-> exceptions. The ticket module reads them and writes `TICKET.md`. The ticket is specified by
+> exceptions. The plan check adds `PlanQuestion`, a question about what a plan seems to miss, with its enums, and
+> `PlanQuestionCatalog`, the patterns that the check looks for, with their exceptions. The ticket module reads them and
+> writes `TICKET.md`. The ticket is specified by
 > [E-F5-01](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-01-ticket.md), the opening of a ticket from the
 > roadmap by [UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md),
 > and the done check by [UC-F5-05](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md).
@@ -47,6 +49,8 @@ Each entity has its own folder, as the one folder per entity (D580) rule asks:
 | [`row/`](row/) | `RoadmapTicketRow` | One ticket row of the roadmap, as read from its phase page: its id, its title, its sprint, its epic, its prerequisites and its statement |
 | [`draft/`](draft/) | `TicketDraft` | What the ticket-writer answers: what the ticket delivers, how it is accepted, its linked sections, what it leaves out and its assumptions |
 | [`plan/answer/`](plan/answer/) | `PlanAnswer` | What the planner answers: the tasks of the plan, each a `PlanTask`, and the planner's assumptions |
+| [`plan/question/`](plan/question/) | `PlanQuestion` | One question the plan check asks about what a plan seems to miss, with its options, its kind and its enums (`PlanQuestionKind`, `PlanQuestionAnswer`) |
+| [`plan/catalog/`](plan/catalog/) | `PlanQuestionCatalog` | The patterns the plan check looks for in a plan: the Compose files, the data models, the images and charts, the storage and the requirement prefixes |
 | [`done/enums.py`](done/enums.py) | `DoneStatus` | The verdict of one check: `passed`, `failed` or `not-applicable` |
 | [`done/step/`](done/step/) | `DoneStep` | One command of one language pack, run in one folder of the tree by the done check |
 | [`done/failure/`](done/failure/) | `DoneFailure` | One failure of a check, with its file and its line when it has them |
@@ -59,6 +63,8 @@ The models deliver the following specifications:
 | --- | --- |
 | A ticket, from its roadmap row to its `TICKET.md`, with what it delivers and how it is accepted | [E-F5-01](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-01-ticket.md) |
 | Plan a ticket as a task graph: the planner's answer | [UC-F5-02](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) |
+| The plan check asks about what a plan seems to miss, and never refuses the plan | [BR-F5-14](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md) |
+| One question at a time, with its options and the recommended one first | [BR-F11-04](../../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md) |
 | Opening a ticket from the roadmap | [UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md) |
 | Verifying a ticket: the done check, its steps, its verdicts and its report | [UC-F5-05](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md) |
 | The fixed commands of the done check run by the engine, their exit code deciding the verdict | [REQ-T06-03](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md) |
@@ -88,6 +94,13 @@ The task of a plan, `PlanTask`, is not in this folder: it is in
 - **A check that does not apply says why.** A `not-applicable` verdict must carry a reason, so that a skipped check is
   never silent (UC-F5-05).
 - **A failure points to a file only when it can.** A failure's line is refused without a file, and a line starts at 1.
+- **A plan question always offers the recommended answer first.** `PlanQuestion.options` holds two to four distinct
+  answers, with `keep` and `other` among them, and its first answer is the recommended one (BR-F11-04). The check never
+  refuses a plan: a question only asks the person (BR-F5-14).
+- **A question names what it is about.** Its `kind` is one of the three kinds of a plan that seems to miss something,
+  and its `subject` and `finding` are non-empty. Its `task_ids` are distinct, and its `target` is a path or none.
+- **The catalogue's patterns are non-empty and distinct.** `compose`, `data-model`, `image` and `storage` each hold a
+  list of distinct patterns, and `requirements` holds distinct prefixes made only of the capital letters A to Z.
 - **A ticket passes when no check failed.** The report of the done check passes when none of its verdicts is `failed`.
   A check that does not apply does not fail the ticket.
 
@@ -138,6 +151,14 @@ flowchart LR
 10. **A refusal names the field.** Each validator raises the exception of its field, in the exception file beside its
     model. Every family derives from `SEInvalidModelException` of [`hscaffold.core.exception`](../../../core/exception/),
     and the model never logs.
+11. **A question is checked when it is built.** [`plan/question/question.py`](plan/question/question.py) holds the
+    `kind`, the `subject`, the `finding`, the `options` and the `task_ids` and `target` of one question. Its `options`
+    are checked against `OPTIONS_MIN` and `OPTIONS_MAX`, for distinct answers with `keep` and `other` among them. Its
+    `recommended` property is the first option, and its `key` is the kind and the subject joined by a space. The
+    question forbids an unknown key and is frozen, with kebab-case keys.
+12. **The catalogue holds the patterns of the plan check.** [`plan/catalog/catalog.py`](plan/catalog/catalog.py) is the
+    plan-questions section of `app.yaml`. Its `compose`, `data-model`, `image` and `storage` lists are non-empty and
+    distinct, and its `requirements` list holds prefixes that match `REQUIREMENT_PATTERN`, made of capital letters.
 
 The models are read by the ticket module, [`module/ticket/`](../../../module/ticket/): `opening/roadmap/roadmap.py` builds
 a `RoadmapTicketRow` from its phase page, and `opening/opening.py` validates the ticket-writer's answer into
@@ -159,6 +180,13 @@ models are in
 | | `assumptions` | A list of non-empty strings, stripped, `None` giving `[]` | `[]` |
 | `PlanAnswer` | `tasks` | A non-empty list. Each item is a `PlanTask` or a mapping that becomes one, and a refused task is named by its ID and position | none, required |
 | | `assumptions` | A list of non-empty strings, stripped, `None` giving `[]` | `[]` |
+| `PlanQuestion` | `kind` | A `PlanQuestionKind`: `compose-file`, `data-model` or `requirement` | none, required |
+| | `subject`, `finding` | A non-empty string, stripped | none, required |
+| | `options` | Two to four distinct `PlanQuestionAnswer`, with `keep` and `other` among them; the first is recommended | none, required |
+| | `task_ids` | A list of distinct non-empty strings, stripped, `None` giving `[]` | `[]` |
+| | `target` | A non-empty string, stripped, or none | `None` |
+| `PlanQuestionCatalog` | `compose`, `data-model`, `image`, `storage` | A non-empty list of distinct non-empty strings, stripped | none, required |
+| | `requirements` | A non-empty list of distinct prefixes made only of the capital letters A to Z | none, required |
 | `DoneStep` | `pack` | A non-empty string, stripped | none, required |
 | | `command` | A `ToolchainCommand`, or a mapping that becomes one | none, required |
 | | `folder` | A relative POSIX path with no `..` part, `None` giving `.` | `"."` |
@@ -186,6 +214,8 @@ and each other class is named after one field and raised by its validator.
 | `RoadmapTicketRow` | [`SEInvalidRoadmapTicketRowException`](row/exception/roadmap_ticket_row_exceptions.py) and `SERoadmapTicketRowInvalidDelivers`, `SERoadmapTicketRowInvalidDoneWhen`, `SERoadmapTicketRowInvalidEpic`, `SERoadmapTicketRowInvalidId`, `SERoadmapTicketRowInvalidPhasePage`, `SERoadmapTicketRowInvalidPhaseTitle`, `SERoadmapTicketRowInvalidPrerequisites`, `SERoadmapTicketRowInvalidSprint`, `SERoadmapTicketRowInvalidTitle`, `SERoadmapTicketRowInvalidWhere` |
 | `TicketDraft` | [`SEInvalidTicketDraftException`](draft/exception/ticket_draft_exceptions.py) and `SETicketDraftInvalidAssumptions`, `SETicketDraftInvalidCriteria`, `SETicketDraftInvalidDelivers`, `SETicketDraftInvalidOutOfScope`, `SETicketDraftInvalidSections` |
 | `PlanAnswer` | [`SEInvalidPlanAnswerException`](plan/answer/exception/plan_answer_exceptions.py) and `SEPlanAnswerInvalidAssumptions`, `SEPlanAnswerInvalidTasks` |
+| `PlanQuestion` | [`SEInvalidPlanQuestionException`](plan/question/exception/plan_question_exceptions.py) and `SEPlanQuestionInvalidFinding`, `SEPlanQuestionInvalidKind`, `SEPlanQuestionInvalidOptions`, `SEPlanQuestionInvalidSubject`, `SEPlanQuestionInvalidTarget`, `SEPlanQuestionInvalidTaskIds` |
+| `PlanQuestionCatalog` | [`SEInvalidPlanQuestionCatalogException`](plan/catalog/exception/plan_question_catalog_exceptions.py) and `SEPlanQuestionCatalogInvalidPatterns`, `SEPlanQuestionCatalogInvalidRequirements` |
 | `DoneStep` | [`SEInvalidDoneStepException`](done/step/exception/done_step_exceptions.py) and `SEDoneStepInvalidCommand`, `SEDoneStepInvalidFolder`, `SEDoneStepInvalidPack` |
 | `DoneFailure` | [`SEInvalidDoneFailureException`](done/failure/exception/done_failure_exceptions.py) and `SEDoneFailureInvalidFile`, `SEDoneFailureInvalidLine`, `SEDoneFailureInvalidMessage`, `SEDoneFailureLineWithoutFile` |
 | `DoneVerdict` | [`SEInvalidDoneVerdictException`](done/verdict/exception/done_verdict_exceptions.py) and `SEDoneVerdictInvalidEvidence`, `SEDoneVerdictInvalidExitCode`, `SEDoneVerdictInvalidFailures`, `SEDoneVerdictInvalidName`, `SEDoneVerdictInvalidReason`, `SEDoneVerdictInvalidStatus`, `SEDoneVerdictReasonMissing`, `SEDoneVerdictStatusMismatch` |
@@ -208,6 +238,10 @@ The most connected nodes:
 - `SEInvalidRoadmapTicketRowException` and `RoadmapTicketRow`, 13 edges each: the family of the row and its model.
 - `DoneReport`, 11 edges: the report of the done check, which collects its verdicts.
 - `SEInvalidDoneVerdictException`, 11 edges: the family of the verdict.
+- `PlanQuestion`, 11 edges: the question of the plan check, with its options and its kind.
+- `DoneFailure`, 9 edges, `DoneStep`, 9 edges, and `SEInvalidPlanQuestionException`, 9 edges: the failure and the step of
+  the done check, and the family of the plan question.
+- `TicketDraft`, 8 edges: the ticket-writer's answer.
 
 The graph is redrawn with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/ticket`.
 
@@ -251,11 +285,27 @@ ticket/
 │   └── exception/                            # The exceptions of the draft
 │       ├── __init__.py                       # Re-exports the exceptions of the draft
 │       └── ticket_draft_exceptions.py        # SEInvalidTicketDraftException and its fields
-├── plan/
-│   └── answer/
-│       ├── answer.py                         # PlanAnswer, the tasks and the assumptions of the planner
-│       └── exception/
-│           └── plan_answer_exceptions.py     # SEInvalidPlanAnswerException and its two fields
+├── plan/                                     # The models of the plan and of its check
+│   ├── __init__.py                           # Package marker, no code
+│   ├── answer/                               # PlanAnswer, what the planner answers
+│   │   ├── __init__.py                       # Package marker, no code
+│   │   ├── answer.py                         # PlanAnswer, the tasks and the assumptions of the planner
+│   │   └── exception/                        # The exceptions of the answer
+│   │       ├── __init__.py                   # Re-exports the exceptions of the answer
+│   │       └── plan_answer_exceptions.py     # SEInvalidPlanAnswerException and its two fields
+│   ├── catalog/                              # PlanQuestionCatalog, the patterns the plan check looks for
+│   │   ├── __init__.py                       # Package marker, no code
+│   │   ├── catalog.py                        # PlanQuestionCatalog and its validators
+│   │   └── exception/                        # The exceptions of the catalogue
+│   │       ├── __init__.py                   # Re-exports the exceptions of the catalogue
+│   │       └── plan_question_catalog_exceptions.py  # SEInvalidPlanQuestionCatalogException and its fields
+│   └── question/                             # PlanQuestion, one question of the plan check
+│       ├── __init__.py                       # Package marker, no code
+│       ├── enums.py                          # PlanQuestionAnswer and PlanQuestionKind
+│       ├── question.py                       # PlanQuestion, its recommended answer and its key
+│       └── exception/                        # The exceptions of the question
+│           ├── __init__.py                   # Re-exports the exceptions of the question
+│           └── plan_question_exceptions.py   # SEInvalidPlanQuestionException and its fields
 └── row/                                      # RoadmapTicketRow, one row of the roadmap
     ├── __init__.py                           # Package marker, no code
     ├── row.py                                # RoadmapTicketRow, its ID_PATTERN and its validators
@@ -270,6 +320,8 @@ ticket/
 - [Opening a ticket from the roadmap, UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)
 - [Verifying a ticket, UC-F5-05](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)
 - [The fixed commands of the done check, REQ-T06-03](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md)
+- [The plan check asks about what a plan seems to miss, BR-F5-14](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)
+- [One question at a time, with its options and the recommended one first, BR-F11-04](../../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
 - [Layer rule of the models, D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
 - [The rule that every README explains its folder, TKT-29](../../../../../docs/harness/rules/tkt-29.md)
 - [`PlanTask` and the task graph models](../../engine/orchestrator/run/graph/)

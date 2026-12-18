@@ -235,3 +235,23 @@ class TaskGraph:
         waves = self._grouped()
         self.logger.info("Split %d tasks into %d waves.", len(self.tasks), len(waves))
         return waves
+
+    def uncovered(self, requirements: List[str]) -> List[str]:
+        """List the requirements that no task lists in ``covers``.
+
+        Args:
+            requirements (List[str]): The requirement ids of the ticket.
+
+        Returns:
+            List[str]: The ids no task covers, once each, in the order given.
+
+        Notes:
+            - The comparison is exact, and the graph is not validated.
+        """
+        covered = {item for task in self.tasks for item in task.covers}
+        missing: List[str] = []
+        for requirement in requirements:
+            if requirement not in covered and requirement not in missing:
+                missing.append(requirement)
+        self.logger.debug("Found %d uncovered requirements of %d.", len(missing), len(requirements))
+        return missing

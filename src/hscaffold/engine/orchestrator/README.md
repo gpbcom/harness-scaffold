@@ -198,6 +198,12 @@ and raises the first that fails, each error naming the tasks and the plan field 
 latest dependency, and each wave keeps the plan order. All these errors derive from `SEGraphError`, whose exit code is
 `2` (usage), because the plan is what needs a fix.
 
+`uncovered(requirements)` is the other method of the graph. It takes the requirement ids of a ticket and returns, once
+each and in the order given, those that no task lists in its `covers`: the comparison is exact. It validates nothing
+and refuses nothing, so it works on a graph that `validate()` would reject. The tickets module turns its result into
+questions for the person, as [BR-F5-14](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)
+asks, about what a plan seems to miss ([E-F5-02, plan and task](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)).
+
 ### The request of an agent run
 
 [`AgentRunRequestBuilder`](run/agent/request.py) turns a task into an `AgentRequest`. `tier_for(kind)` returns the tier
@@ -374,7 +380,7 @@ orchestrator/
 │   │   ├── factory/factory.py         # FixedCommandFactory
 │   │   └── exception/fixed_command_errors.py    # SEFixedCommandError, SEFixedCommandUnstartable
 │   ├── graph/
-│   │   ├── graph.py                   # TaskGraph: the seven checks and the waves
+│   │   ├── graph.py                   # TaskGraph: the seven checks, the waves and uncovered
 │   │   └── exception/graph_errors.py  # SEGraphError and its seven subclasses
 │   ├── journal/
 │   │   ├── journal.py                 # JournalRecorder: state.json, read, recorded and saved

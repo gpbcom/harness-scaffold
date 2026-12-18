@@ -34,6 +34,7 @@ from hscaffold.module.ticket.opening.roadmap.roadmap import Roadmap
 from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.plan.fact.fact import PlannerFacts
+from hscaffold.module.ticket.plan.question.review.review import PlanQuestionReview
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 
 
@@ -52,8 +53,9 @@ class TicketPlanning(TicketFlow):
 
     Notes:
         - The order is: the ID, the configuration, the page of the ticket, its check, the plan already there, the
-          facts, the planner, the answer, the plan, its progress, then its view.
+          facts, the planner, the answer, the plan, its progress, then its view and its questions.
         - **Nothing is written to ``PLAN.md`` before the graph is valid**, and no task of the plan is run.
+        - The questions come after the view: they never refuse the plan and never change the exit code.
         - **No ticket text or answer is logged**, only the ID, paths and counts.
     """
 
@@ -158,6 +160,19 @@ class TicketPlanning(TicketFlow):
         self.logger.debug("Showing the plan of %s held by %d tickets.", row.id, len(holders))
         plan.show(row.title, self.relative(folder / self.PLAN_FILE), holders, assumptions)
 
+    def _present(self, row: RoadmapTicketRow, folder: Path, plan: TicketPlanFile) -> None:
+        """Print the plan view, then ask what the plan seems to miss.
+
+        Args:
+            row (RoadmapTicketRow): The roadmap row.
+            folder (Path): The ticket's folder.
+            plan (TicketPlanFile): The plan file.
+        """
+        self._show(row, folder, plan)
+        if PlanQuestionReview(self.root, folder, self.console).review(row.title):
+            self.logger.debug("The plan of %s was written again, showing it again.", row.id)
+            self._show(row, folder, plan)
+
     async def _plan(
         self, config: HarnessConfig, row: RoadmapTicketRow, facts: Path
     ) -> Tuple[List[PlanTask], List[str], List[str]]:
@@ -239,7 +254,7 @@ class TicketPlanning(TicketFlow):
                     "Run the plan with hscaffold ticket run.",
                 )
             self.logger.info("The plan of %s awaits approval, showing it.", identifier)
-            self._show(row, folder, plan)
+            self._present(row, folder, plan)
             return ExitCode.SUCCESS
         facts = PlannerFacts(self.root, self.root.joinpath(*self.TICKETS_FOLDER.split("/"))).write(row)
         tasks, moves, assumptions = await self._plan(config, row, facts)
@@ -250,6 +265,6 @@ class TicketPlanning(TicketFlow):
         for move in moves:
             progress.add_event(move)
         progress.add_event(self.WRITTEN_EVENT.format(tasks=len(tasks), waves=len(plan.waves())))
-        self._show(row, folder, plan)
+        self._present(row, folder, plan)
         self.logger.info("Planned %s with %d tasks.", identifier, len(tasks))
         return ExitCode.SUCCESS

@@ -1049,6 +1049,11 @@
     "what": "a blocking file no task of the plan owns stops the run without a retry, naming the file, the task, the problem and the plan change to approve (L-44)"
    },
    {
+    "kind": "test",
+    "path": "tests/harness/workflows/retries/test_blocker_retries.py",
+    "what": "a wave task whose retry is blocked by a file of an earlier task whose owner was not asked in the wave gets that owner's fix and one more retry; a blocker that comes back, a loop, a file no task owns or the bound of three retries ends the wave (L-107)"
+   },
+   {
     "kind": "script",
     "path": ".claude/scripts/tickets/ticket_tree.py",
     "what": "integrate applies a new path under the task's own folders, appends it to the task in PLAN.md and writes it in Events once; it refuses a file of another task and a new path outside the task's folders, and then applies nothing of that hand-off, listed under blocked_handoffs"

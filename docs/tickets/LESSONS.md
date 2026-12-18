@@ -102,6 +102,7 @@ happened, so that each problem is closed once and never met twice
 | [L-100](#l-100) | 2026-12-17 | A test that takes a real adapter as its example of one not built yet breaks when it is built | 🔴 Open |
 | [L-101](#l-101) | 2026-12-17 | An agent that starts in a sub-folder of the main checkout is taken for a worker | 🟢 Closed |
 | [L-105](#l-105) | 2026-12-18 | A refreshed ticket branch whose pull request is open cannot be published | 🟢 Closed |
+| [L-107](#l-107) | 2026-12-18 | A wave task blocked by a second, different file stopped the run after its one retry | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1203,3 +1204,21 @@ happened, so that each problem is closed once and never met twice
   branch that lacks a published commit or a remote branch that moved since the fetch. The guard's refusal names it
 - **Test:** `tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_push.py`
 - **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25)
+
+### <a id="l-107"></a>L-107: A wave task blocked by a second, different file stopped the run after its one retry
+
+- **Status:** 🟢 Closed
+- **Seen:** T6.05 (2026-12-18)
+- **What happened:** In run wf_db1f82d6-9a6, wave 6's K21 was blocked by
+  tests/module/board/branch/prune/test_deletion.py, whose owner fixed it before the retry (TKT-19). The retry was
+  blocked by another file, src/hscaffold/module/board/branch/survey/survey.py, a real bug of an earlier task (the plain
+  Git adapter built without the project root). The run stopped with "Wave 6: K21 not done after one retry", and the
+  owner of survey.py never got the block
+- **Cause:** A wave gave each blocked task one retry, spent on the first blocking file; a different file blocking the
+  retry had no owner's fix left, although its owner could have fixed it
+- **Fix:** The retry budget of a wave follows the blocking files: a retried task blocked again, only by files of earlier
+  tasks whose owners were not asked in this wave, gets their owners' fix and one more retry, up to MAX_WAVE_RETRIES (3)
+  per wave. A blocker that comes back, a loop, a file no task owns or the bound still ends the wave, and the stop says
+  how many retries it made
+- **Test:** `tests/harness/workflows/retries/test_blocker_retries.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

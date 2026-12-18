@@ -6702,6 +6702,14 @@ proposal-markers:
       harness-key: languages
       value: python
 
+# What PlanQuestionDetection matches a plan's files against, to ask what a plan seems to miss.
+plan-questions:
+  requirements: [BR, NFR, REQ, UC]
+  storage: ['*.sql', '*.prisma', '*/migrations/*', '*/migration/*', '*/alembic/*', '*/models/*', '*/model/*', '*/models.py', '*/model.py']
+  data-model: ['*/docs/specs/*/data/e-*.md', '*/docs/technical/data/*.md']
+  image: ['*/dockerfile', '*/dockerfile.*', '*.dockerfile', '*/containerfile', '*/chart.yaml', '*/charts/*', '*/helm/*']
+  compose: ['*/compose.yaml', '*/compose.yml', '*/compose.*.yaml', '*/compose.*.yml', '*/docker-compose.yaml', '*/docker-compose.yml']
+
 spec-kinds:
   kinds:
     - code: uc

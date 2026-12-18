@@ -86,6 +86,7 @@ its own section. The sections, and the code that reads each one:
 | `interview-catalog` | The `functional` and `technical` parts of the interview | [`module/setup/interview/catalog/catalog.py`](../module/setup/interview/catalog/catalog.py) |
 | `interview-coverage` | The shipped coverage of the technical interview, for the SimpleERP project | [`module/setup/interview/catalog/coverage/coverage.py`](../module/setup/interview/catalog/coverage/coverage.py) |
 | `proposal-markers` | The markers that a proposal of an answer is found by | [`module/setup/interview/question/proposal/scan.py`](../module/setup/interview/question/proposal/scan.py) |
+| `plan-questions` | The prefixes of the requirement IDs, and the path patterns that say what is storage, a data model, an image or chart and a Compose file, that the plan check asks about ([BR-F5-14](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)). A pattern is matched against the path in lower case after a first `/`, and `*` also matches `/` | [`module/ticket/plan/question/detection/detection.py`](../module/ticket/plan/question/detection/detection.py) |
 | `interview-briefs` | The roles and the techniques of the interview panel | [`module/setup/interview/facilitation/agent/headless/headless.py`](../module/setup/interview/facilitation/agent/headless/headless.py) |
 | `spec-kinds` | The kinds of specification page | [`module/spec/page/kind/kind.py`](../module/spec/page/kind/kind.py) |
 | `spec-tree-kinds` | The kinds of the specification tree | [`module/spec/tree/tree.py`](../module/spec/tree/tree.py) |
@@ -115,7 +116,7 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 
 | Folder | Renders | Found by |
 | --- | --- | --- |
-| `templates/ticket/` | The ticket page and the planner's and ticket writer's prompts | [`module/ticket/opening/opening.py`](../module/ticket/opening/opening.py) and [`module/ticket/plan/planning.py`](../module/ticket/plan/planning.py) |
+| `templates/ticket/` | The ticket page and the planner's and ticket writer's prompts; the planner's prompt asks for `covers`, the requirement IDs that each task meets | [`module/ticket/opening/opening.py`](../module/ticket/opening/opening.py) and [`module/ticket/plan/planning.py`](../module/ticket/plan/planning.py) |
 | `templates/spec/` | The specification pages and the READMEs of the specification tree | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py) |
 | `templates/pack/python/` | The Python pack's files and its convention suite | [`extension/pack/python/python.py`](../extension/pack/python/python.py) and [`extension/pack/catalog.py`](../extension/pack/catalog.py) |
 | `templates/pack/typescript/` | The TypeScript pack's files | [`extension/pack/typescript/skeleton/skeleton.py`](../extension/pack/typescript/skeleton/skeleton.py) |

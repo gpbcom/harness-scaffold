@@ -17,9 +17,9 @@
 
 > [!NOTE]
 > **Status:** built by T5.06 for opening a ticket (`TicketOpening`), planning it (`TicketPlanning`) and the approval
-> gate (`PlanApprovalGate`), and by T5.07 for the run of the tasks in waves (`TicketRun`). What comes later, in other
-> tickets of phase P5: the done check, the review, the commit, the groups of tickets, the claim of a ticket and the
-> questions a plan raises.
+> gate (`PlanApprovalGate`), by T5.07 for the run of the tasks in waves (`TicketRun`), and by T5.22 for the questions
+> a plan raises (`PlanQuestionReview`). What comes later, in other tickets of phase P5: the done check, the review, the
+> commit, the groups of tickets and the claim of a ticket.
 
 ## 📑 Table of contents
 
@@ -53,6 +53,7 @@ files of one ticket folder, `docs/tickets/<ID>/`.
 | Plan a ticket as a task graph, for the person to approve | [UC-F5-02](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) |
 | Approve a plan before anything is built | [UC-F5-03](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md) |
 | Nothing is built before a person approves the plan | [BR-F5-01](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md) |
+| A plan that seems to miss something is asked about, never refused | [BR-F5-14](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md) |
 | A ticket states nothing the specifications and the roadmap do not state | [BR-F5-06](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md) |
 | The plan view that the person reads | [S-F5-02](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-02-plan-view.md) |
 | Run an approved plan wave by wave, until every task is integrated | [UC-F5-04](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
@@ -77,6 +78,13 @@ files of one ticket folder, `docs/tickets/<ID>/`.
   ([UC-F5-02](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)).
 - **Nothing is written to a plan before its graph is valid.** A planner answer that is refused is sent back once with
   the reason, and a second refusal stops the command with no file written.
+- **A plan that seems to miss something is asked about, never refused.** Once the plan is shown, each requirement the
+  page states that no task covers, each task that changes storage without a data model page, and each task that changes
+  an image or a chart without the Compose file is put to the person as a question. Each answer is confirmed, a kept
+  question is recorded and not raised again, and the exit code never changes
+  ([BR-F5-14](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md),
+  [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md),
+  [E-F5-02](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)).
 - **Nothing is built before a person approves the plan** ([BR-F5-01](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)).
   Only the person writes the approval on the first line of `PLAN.md`. The gate records the approval in `PROGRESS.md`
   once with a fingerprint of the task graph, and voids it when the plan changed after its view was written or after its
@@ -145,6 +153,14 @@ flowchart TD
         P4 --> P5[Arrange the waves, add the shared-file dependencies]
         P5 --> P6[Write PLAN.md and PROGRESS.md]
         P6 --> P9
+        P9 --> P10[Find what the plan seems to miss]
+        P10 --> P11{Terminal and plan not approved?}
+        P11 -- no --> P12[Warn about each question, nothing asked]
+        P11 -- yes --> P13[Show a question and read the answer]
+        P13 --> P14{Edit confirmed, Yes only?}
+        P14 -- no --> P15[Plan unchanged]
+        P14 -- yes --> P16[Write PLAN.md, still awaiting approval]
+        P13 -- keep --> P17[Reason to PROGRESS.md, not raised again]
     end
     subgraph Gate["approval gate (PlanApprovalGate)"]
         G0{PLAN.md exists?} -- no --> G6[Refuse: no plan]
@@ -230,6 +246,30 @@ flowchart TD
 8. **The view.** `TicketPlanFile.render` renders the waves, a Mermaid graph and one section per task, and
    `TicketPlanFile.show` prints the view through the console. `PlannerFacts.holders`
    names the other open tickets that hold the same files.
+9. **The questions.** After the view, [`PlanQuestionReview`](plan/question/review/review.py) finds what the plan seems to
+   miss, through [`PlanQuestionDetection`](plan/question/detection/detection.py). Three kinds of question are raised:
+   - **A requirement.** Each `BR`, `NFR`, `REQ` or `UC` ID that the page of the ticket states, outside its
+     `## Out of scope` and `## Assumptions` sections, and that no task covers. The prefixes are those of the
+     `requirements` patterns of `app.yaml`.
+   - **The data model.** A code task changes storage (the `storage` patterns), and no task changes a data model page
+     (the `data-model` patterns, below `docs/`). The question is not asked when no such page exists, or when a task
+     already changes one. Its target is the page when there is exactly one.
+   - **The Compose file.** A code task changes an image or a chart (the `image` patterns), and no task changes a Compose
+     file (the `compose` patterns, at the root). Its target is the Compose file when there is exactly one.
+
+   Each question is shown with its options, and what each answer does is:
+   - a requirement: **add a task**, which asks for the fields of the new task, or **add the requirement to the covers**
+     of a task the person chooses;
+   - storage or an image: **change a file** of a task the person chooses;
+   - **keep**: the person gives a reason, which goes to `PROGRESS.md`, and the question is not raised again;
+   - **other**: a free answer, which changes nothing.
+
+   An edit is shown with the moves the arrangement makes, then confirmed by a question that defaults to **No**. Only a
+   yes writes `PLAN.md`, still awaiting approval, and records the edit in `PROGRESS.md`. The plan is never approved
+   here, and the approval stays with the person ([UC-F5-03](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)).
+   Without a terminal, or when the plan is already approved, each question is printed as one warning line and nothing
+   is asked. When the input ends during the questions, the rest become warnings. The questions never refuse the plan,
+   and the command keeps its exit code.
 
 ### Approving a plan
 
@@ -488,8 +528,8 @@ the selection falls back on the toolchain's commands, and its own checks are hel
 ![Code graph of the ticket module](.graphify/graph.svg)
 
 Each node is a class or a function, and its colour is its community. An edge is a call or a use, and a dashed edge is one
-that graphify inferred rather than read. The most connected nodes are `TicketPlanFile`, `TicketTestLoad`, `TicketWave`,
-`TicketProgressFile`, `SETicketError` and `TicketOpening`. Redraw the graph with
+that graphify inferred rather than read. The most connected nodes are `TicketPlanFile`, `PlanQuestionReview`, `TicketTestLoad`,
+`TicketProgressFile`, `TicketWave`, `DoneCheck` and `SETicketError`. Redraw the graph with
 `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/ticket`.
 
 ## 📁 Structure
@@ -511,7 +551,12 @@ ticket/
 │   ├── approval/gate.py            # PlanApprovalGate: the approval check that run meets first
 │   ├── arrangement/arrangement.py  # PlanArrangement: waves and the shared-file dependencies
 │   ├── document/document.py        # TicketPlanFile: reads, writes, renders and prints PLAN.md
-│   └── fact/fact.py                # PlannerFacts: the planner's facts file, and the tickets that hold the same files
+│   ├── fact/fact.py                # PlannerFacts: the planner's facts file, and the tickets that hold the same files
+│   └── question/                   # The questions a plan raises (BR-F5-14)
+│       ├── detection/detection.py  # PlanQuestionDetection: finds the questions, from the patterns of app.yaml
+│       ├── review/review.py        # PlanQuestionReview: shows the questions, asks them and applies what is confirmed
+│       ├── task/task.py            # PlanTaskPrompt: asks the fields of a task the person adds
+│       └── view/view.py            # PlanQuestionView: prints a question with its options, or one warning line
 ├── done/check/                     # The done check of a ticket (UC-F5-05), see Checking a ticket
 │   ├── check.py                    # DoneCheck: the flow, from the own files to the report
 │   ├── tree/tree.py                # DoneTree: the clean tree beside the checkout, merged onto the development branch
@@ -558,6 +603,8 @@ The person approves a plan by writing `**Plan:** 🟢 Approved` on the first lin
 | `TicketOpening` | `TICKET.md`, `TICKET.md.rejected`, `TICKET.md.tmp`, `PROGRESS.md` |
 | `TicketPlanning` | `PLAN.md` (through `TicketPlanFile`), `PROGRESS.md`, the planner's facts file |
 | `TicketPlanFile` | `PLAN.md` |
+| `PlanQuestionReview` | `PLAN.md` (only when a confirmed answer changes the plan), `PROGRESS.md` (the applied and kept events) |
+| `PlanQuestionDetection` | `TICKET.md`, the pages below `docs/`, the Compose files at the root and `app.yaml`, read only |
 | `TicketProgressFile` | `PROGRESS.md` |
 | `PlanApprovalGate` | `PLAN.md` (only to void an approval), `PROGRESS.md` (the approval and void events) |
 | `TicketRun` | `PROGRESS.md` (the events of the run), the run journal, the worktrees of the ticket (removed) |
@@ -597,6 +644,14 @@ The person approves a plan by writing `**Plan:** 🟢 Approved` on the first lin
 | `PlannerFacts` | `held(id)` | Gives the files each other open ticket lists: a ticket folder with a readable plan whose push line is not approved |
 | | `holders(id, files)` | Names each other open ticket that holds one of the files, as `T1.02 (<file>, <file>)` |
 | | `write(row)` | Writes the facts file of the planner and returns its path |
+| `PlanQuestionDetection` | `read_catalog()` | Reads and validates the `plan-questions` section of `app.yaml` |
+| | `matches(path, patterns)` | Tells whether a path matches a pattern, matched against `/` and the path in lower case |
+| | `requirements(ticket)` | Gives the requirement IDs the page states, outside its left-out sections, in order of first citation |
+| | `questions(ticket, tasks)` | Gives one question per uncovered requirement, then at most one data model question, then at most one Compose question |
+| `PlanQuestionReview` | `questions()` | Gives the questions the plan raises, without those kept in `PROGRESS.md` |
+| | `review(title)` | Shows the questions and asks them when there is a terminal and the plan is not approved, else warns. Returns `True` only when `PLAN.md` was written again |
+| `PlanQuestionView` | `display(question)`, `display_warning(question)` | Print a question with its numbered options, or one warning line |
+| `PlanTaskPrompt` | `draft(tasks, requirement)` | Asks for the fields of a task to add, and builds it with the next free ID |
 | `TicketProgressFile` | `create()` | Writes the header line, unless the file exists |
 | | `assumptions()`, `add_assumptions(list)` | Read the assumptions, and add each as one bullet, none twice |
 | | `events()`, `add_event(text, moment)` | Read the events oldest first, and add one stamped with its UTC time |
@@ -653,6 +708,11 @@ integrated, then with `ExitCode.SUCCESS`, and the errors of a run all carry `Exi
 The module reads `harness.yaml` at the project root. It uses `modules.tickets`, which switches the module on, and
 `modules.specs`: when the specification module is off, a ticket links its roadmap row only, and the page records that in
 `PROGRESS.md` as an assumption.
+
+The `plan-questions` section of `app.yaml` holds the patterns the questions of a plan are matched with: `requirements`
+(the ID prefixes that count as a requirement), `storage`, `data-model`, `image` and `compose`. Each pattern is an
+`fnmatch` pattern matched against `/` followed by the path in lower case, with `/` for every backslash, so `*/models/*`
+matches a file below any folder named `models`.
 
 ## ✅ Testing
 

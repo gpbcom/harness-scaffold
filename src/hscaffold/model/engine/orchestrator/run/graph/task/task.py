@@ -35,7 +35,7 @@ class PlanTask(BaseModel):
         files (List[str]): The files the task may change.
         brief (str): What the task does.
         done_when (str): How the task is accepted.
-        covers (List[str]): The acceptance criteria the task covers.
+        covers (List[str]): The requirements of the ticket the task meets.
         interface (str): The interface the tests and the code meet on, possibly empty.
     """
 
@@ -58,7 +58,7 @@ class PlanTask(BaseModel):
     files: List[str] = Field(description="The files the task may change.")
     brief: str = Field(description="What the task does.")
     done_when: str = Field(description="How the task is accepted.")
-    covers: List[str] = Field(default=[], description="The acceptance criteria the task covers.")
+    covers: List[str] = Field(default=[], description="The requirements of the ticket the task meets.")
     interface: str = Field(default="", description="The interface the tests and the code meet on.")
 
     @field_validator("id", mode="before")

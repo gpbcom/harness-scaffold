@@ -16,6 +16,7 @@ Rules:
 - One file is owned by one task per wave: two tasks of a wave never list the same file.
 - Pin the same interface text in the task that writes the tests and in the task that writes the code.
 - Write each brief so that it links the specification pages it applies and stands alone.
+- List in `covers` the IDs of the requirements of the ticket page that the task meets, so that each one is covered by a task.
 - Use only these agents: {{agents}}.
 - For what the specifications do not answer, take the most conservative option and give it as an assumption.
 - Answer with the one JSON object below and nothing else.

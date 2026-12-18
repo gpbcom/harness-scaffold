@@ -36,6 +36,20 @@ class TestAiToolConfig:
         config = AiToolConfig.model_validate({"id": tool_id, "scope": scope})
         assert (config.id.value, config.scope.value) == (tool_id, scope)
 
+    @pytest.mark.parametrize("text", ["agents-md", "  agents-md ", " agents-md"])
+    def test_agents_md_is_accepted_with_or_without_spaces(self, text: str) -> None:
+        config = AiToolConfig.model_validate({"id": text, "scope": "project"})
+        assert config.id is AiToolId.AGENTS_MD
+
+    def test_vim_is_still_refused_with_its_exception(self) -> None:
+        with pytest.raises(SEAiToolConfigInvalidId):
+            AiToolConfig.model_validate({"id": "vim", "scope": "project"})
+
+    def test_the_action_of_a_refused_id_names_agents_md(self) -> None:
+        with pytest.raises(SEAiToolConfigInvalidId) as error:
+            AiToolConfig.model_validate({"id": "vim", "scope": "project"})
+        assert "For any other tool, use agents-md." in error.value.action
+
     @pytest.mark.parametrize(
         ("values", "exception"),
         [

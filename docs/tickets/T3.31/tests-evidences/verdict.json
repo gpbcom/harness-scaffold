@@ -1,0 +1,82 @@
+{
+ "ticket": "T3.31",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-18 15:35:24",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-18 15:35:24",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-18 15:35:24",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-18 15:35:24",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-18 15:35:24",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-18 15:35:24",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.31",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.31/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.31",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.31/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ],
+ "reused": {
+  "tree": "882f82811d5b6902e16c3a42f993f49b2051482d",
+  "at": "2026-12-18 15:35:24"
+ }
+}

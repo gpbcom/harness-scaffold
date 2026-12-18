@@ -15,6 +15,7 @@ from hscaffold.engine.managed.drift.drift import DriftCheck
 from hscaffold.engine.managed.exception import SEManifestFileError
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.extension.adapter.ai.common.md import AgentsMdAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.registry.exception.registry_errors import SERegistryError
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -356,6 +357,10 @@ class Doctor(LifecycleFlow):
 
         Returns:
             List[DoctorCheck]: The lines of the adapters.
+
+        Notes:
+            - The common layer ``agents-md`` has no program: it is reported as present with its file count, and
+              ``check_available`` is not called. Its lacks are warned like every adapter's.
         """
         section = self.SECTIONS[scope]
         try:
@@ -374,9 +379,16 @@ class Doctor(LifecycleFlow):
             ]
         checks: List[DoctorCheck] = []
         for adapter in adapters:
-            availability = await adapter.check_available()
             count = len([entry for entry in manifest.files if entry.tool == adapter.ID])
-            if availability.installed:
+            if isinstance(adapter, AgentsMdAdapter):
+                detail = f"common layer, {count} managed files"
+                checks.append(DoctorCheck(section=section, status=CheckStatus.OK, subject=adapter.ID, detail=detail))
+                availability = None
+            else:
+                availability = await adapter.check_available()
+            if availability is None:
+                self.logger.debug("The common layer has no program to find.")
+            elif availability.installed:
                 detail = f"installed {availability.version or 'version unknown'}, {count} managed files"
                 checks.append(DoctorCheck(section=section, status=CheckStatus.OK, subject=adapter.ID, detail=detail))
             else:

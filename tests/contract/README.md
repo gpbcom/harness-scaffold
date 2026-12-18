@@ -590,6 +590,27 @@ only), `users.json` (three people and the bot),
 | [`pm/trello/recording/trello-api.json`](pm/trello/recording/trello-api.json) | One example answer for each of 13 requests, such as `GET /1/members/me` and `POST /1/cards/{id}/attachments`, for the board `Harness roadmap` and its first list `Backlog`. `TrelloStandIn` builds the six lists itself |
 | [`pm/github/recording/answers.json`](pm/github/recording/answers.json) | Twelve named answers: an issue, a user, a project, a milestone, the known users, and the errors `not-found`, `user-not-found`, `label-exists`, `sub-issues-off`, `unknown-operation`, `rest-not-found` and `milestone-exists` |
 
+### The common layer
+
+The common layer, `agents-md`, serves the AI coding tools that have no adapter of their own. It is not registered:
+`AgentsMdAdapter` is built directly by its tests, so the contract runs on it without the registry, and the lookup
+names it by its ID alone (REQ-T05-11). Its suite is in [`ai/common/`](ai/common/), and it proves:
+
+- **The contract on a layer that is not registered.** `test_md.py` runs every check of `AiAdapterContract`, the
+  scopes, the target paths, the capabilities, the headless command and the instruction files, on `AgentsMdAdapter`.
+- **Its files and its lacks.** It writes `AGENTS.md` and one `SKILL.md` per skill. Each capability it does not
+  implement is one lack, found in `test_lack.py`, and its message names the replacement, which is what the doctor
+  reports as a warning (REQ-T05-07). A file left to a full adapter is removed from the layer, and the layer's other
+  files stay.
+- **The skills call `hscaffold`.** `test_skill.py` checks the six skills, `hscaffold`, `board`, `interview`,
+  `release`, `ticket-plan` and `ticket-run`: each holds its front matter, names an `hscaffold` command in backticks,
+  holds no script, and never tells the agent to pass `--yes`. No file names a product.
+- **The byte limit.** The instructions file is at most 12000 bytes, counted in UTF-8. When the rules of the project
+  are longer, `test_upgrade.py` checks that they are cut to fit and that the rules left out are named in the file.
+- **The five full adapters are unchanged beside it.** For `claude-code`, `codex`, `gemini`, `cursor` and
+  `antigravity`, the files of the tool are the same bytes whether or not the common layer is configured, in either
+  order, so adding the layer changes none of them.
+
 ### The fakes
 
 The fakes are in [`ai/fake/`](ai/fake/), [`language/pack/fake/`](language/pack/fake/) and
@@ -713,6 +734,13 @@ tests/contract/
 │       ├── test_contract.py             # TestHeadlessContract: the command line, the limits and the answer
 │       └── test_unavailable.py          # TestHeadlessUnavailable: a missing tool is refused with its fix
 ├── ai/rule/test_layout.py               # TestRuleLayouts: the four rule layouts place one block, once
+├── ai/common/                         # The common layer, agents-md: its contract, its files and its limit
+│   ├── test_md.py                       # TestAgentsMdAdapter: the contract checks on the layer, and its files
+│   ├── test_lack.py                     # TestAgentsMdLack: each capability it lacks is reported with its replacement
+│   ├── test_skill.py                    # TestAgentSkills: the six skills, their front matter and their commands
+│   ├── test_upgrade.py                  # TestCommonLayerUpgrade: the upgrade, the byte limit and the five full adapters
+│   ├── output/test_output.py            # TestAgentsMdOutputReader: the output of the layer is always refused
+│   └── rule/test_layout.py              # TestAgentsMdRuleLayout: the layout of the instructions file and its limit
 ├── git/host/
 │   ├── conftest.py                      # Parametrises adapter_class over the fakes and the hosts with no suite of their own
 │   ├── contract.py                      # GitHostContract: the checks, one check_* per rule

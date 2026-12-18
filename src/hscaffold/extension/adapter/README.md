@@ -117,14 +117,15 @@ request method on `_send`.
 
 ### `lookup/`
 
-`AdapterLookup` turns a validated `harness.yaml` into adapters. It names no tool: the configured value is the registry name.
-Its constructor takes a `Registry`, and builds one with the contracts of the Git hosts and of the project tools when none is
+`AdapterLookup` turns a validated `harness.yaml` into adapters. It names one tool: the configured `agents-md` is the common
+layer, built here and never registered, since it serves the tools that have no adapter. Every other configured value is the
+registry name. Its constructor takes a `Registry`, and builds one with the contracts of the Git hosts and of the project tools when none is
 given.
 
 | Method | Takes | Returns | Notes |
 | --- | --- | --- | --- |
 | `scopes(config, chosen)` | The configuration and the scope a person chose | The list of `AiToolScope` to work on | The chosen scope alone, else the distinct scopes the tools use, project first and global second |
-| `ai_tools(config, scope, chosen)` | The configuration, the scope worked on, the chosen scope | One `AiToolAdapter` per tool, in configuration order | Every tool when `chosen` is set, else the tools of `scope`. It loads each by `RegistryKind.AI_TOOL` and builds it with no argument |
+| `ai_tools(config, scope, chosen)` | The configuration, the scope worked on, the chosen scope | One `AiToolAdapter` per tool, in configuration order | Every tool when `chosen` is set, else the tools of `scope`. `agents-md` is built as the common layer, with no argument. Each other tool is loaded by `RegistryKind.AI_TOOL` and built with no argument. When the common layer is among them, the paths of the full adapters of the scope are left to them (`_leave_to_full`) |
 | `templates_folder(adapter)` | An AI adapter | The folder of `conf/templates/adapter/ai/<tool>/` for a shipped adapter, the `templates` folder beside the module of a third-party one | Found where the module is installed, so a third-party adapter needs no change here |
 | `git_host_class(config)` | The configuration | The adapter class of `git.host` | Raises `SERegistryContractError` when the registered class is no `GitHostAdapter` subclass |
 | `git_host(config, caller)` | The configuration and a `GitCaller` | The adapter, built as `cls(config.git, caller)` | The caller defaults to `GitCaller.AGENT` |
@@ -172,10 +173,13 @@ flowchart TD
 ```
 
 1. **The configuration names the tools.** `git.host`, `project-management.tool` and each entry of `ai-tools` are the
-   registry names.
-2. **`AdapterLookup` asks the registry** for the class of each name, checks it, and builds it.
-3. **The module calls the interface.** It never imports an adapter.
-4. **The adapter reaches its service.** Over HTTPS through a client on `HttpClient`, with Git for a push, or through the
+   registry names, `agents-md` aside.
+2. **`AdapterLookup` asks the registry** for the class of each name, checks it, and builds it. The one exception is
+   `agents-md`, which it builds itself as the common layer.
+3. **The common layer leaves the full adapters' paths.** When `agents-md` is among the tools of a scope, `_leave_to_full`
+   gives it the paths the full adapters of that scope write, so it never writes a file they own.
+4. **The module calls the interface.** It never imports an adapter.
+5. **The adapter reaches its service.** Over HTTPS through a client on `HttpClient`, with Git for a push, or through the
    tool's own process for an AI adapter, which uses none of `http/`.
 
 ## 🕸️ Code graph

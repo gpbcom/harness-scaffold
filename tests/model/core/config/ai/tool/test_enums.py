@@ -19,6 +19,7 @@ class TestEnums:
             ("GEMINI", "gemini"),
             ("CURSOR", "cursor"),
             ("ANTIGRAVITY", "antigravity"),
+            ("AGENTS_MD", "agents-md"),
         ]
 
     def test_ai_tool_scope_has_its_members_in_order(self) -> None:
@@ -51,3 +52,15 @@ class TestEnums:
             }
         )
         assert config.ai_tools[0].id == AiToolId.ANTIGRAVITY
+
+    def test_harness_yaml_may_name_the_common_layer_agents_md(self) -> None:
+        config = HarnessConfig.model_validate(
+            {
+                "project": {"name": "demo"},
+                "languages": ["python"],
+                "git": {"host": "github"},
+                "project-management": {"tool": "none"},
+                "ai-tools": [{"id": "agents-md", "scope": "project"}],
+            }
+        )
+        assert config.ai_tools[0].id == AiToolId.AGENTS_MD

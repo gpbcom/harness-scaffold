@@ -82,7 +82,7 @@ The models deliver the following specifications:
   refused. A key ending in `-key` is allowed, because it only names an entry of the keyring that holds the secret.
 - **An AI tool is named by its id,** and the files of each tool are installed at the scope the entry gives, as
   [UC-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md)
-  describes. The ids the file may name are `claude-code`, `codex`, `gemini`, `cursor` and `antigravity`. The
+  describes. The ids the file may name are `claude-code`, `codex`, `gemini`, `cursor`, `antigravity` and `agents-md`, the common layer of [`extension/adapter/ai/common/`](../../../extension/adapter/ai/common/README.md) for any tool with no adapter. The
   Antigravity CLI id is **Proposed**: it stays until [Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md)
   is answered, and [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)
   describes its adapter.
@@ -142,7 +142,7 @@ The fields, their values and their defaults:
 | `project-management` | `site` | An `http` or `https` address with no space | none |
 | `project-management` | `project` | The name of the project in the tool, one non-empty line, stripped. For `notion`, the database the integration is shared with (Proposed, [REQ-T04-10](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)) | none |
 | `languages` item | `id`, `toolchain` | A bare pack id, or a mapping with `id` and an optional `toolchain`, a non-empty name the pack declares ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | none, `toolchain` defaults to the pack's first |
-| `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor`, and `antigravity` (Antigravity CLI, Proposed until [Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered, see [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)) | none, required |
+| `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor`, `antigravity` (Antigravity CLI, Proposed until [Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered, see [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)), or `agents-md`, the common layer for any other tool | none, required |
 | `ai-tools` item | `scope` | `project` (in the project) or `global` (in the user's home), as [E-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) sets them | none, required |
 | `modules` | `tickets`, `specs`, `board`, `rules` | A boolean | `true` |
 | `modules` | `qa` | A boolean | `false` |

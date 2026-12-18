@@ -14,6 +14,7 @@ class AiToolId(StrEnum):
         GEMINI: Gemini.
         CURSOR: Cursor.
         ANTIGRAVITY: Antigravity CLI.
+        AGENTS_MD: The common layer, ``AGENTS.md`` and Agent Skills, for any tool with no adapter.
     """
 
     CLAUDE_CODE = "claude-code"
@@ -21,6 +22,7 @@ class AiToolId(StrEnum):
     GEMINI = "gemini"
     CURSOR = "cursor"
     ANTIGRAVITY = "antigravity"
+    AGENTS_MD = "agents-md"
 
 
 @unique

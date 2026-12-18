@@ -422,7 +422,7 @@
    {
     "kind": "test",
     "path": "tests/harness/workflows/test_batched_steps.py",
-    "what": "a batched command line keeps each command's output and exit code, and skips a guarded command after a failure"
+    "what": "a batched command line keeps each command's output and exit code, skips a guarded command after a failure, and prints HS_DONE last, after a skipped step too (L-112)"
    },
    {
     "kind": "test",
@@ -432,7 +432,7 @@
    {
     "kind": "agent",
     "path": ".claude/agents/runner.md",
-    "what": "runs the one command line it is given, all of a gate's commands included, and reports every line unchanged"
+    "what": "runs the one command line it is given, all of a gate's commands included, and reports every line unchanged, HS_DONE included, only in a later turn than its Bash call (L-112)"
    },
    {
     "kind": "agent",
@@ -452,7 +452,7 @@
    {
     "kind": "test",
     "path": "tests/harness/workflows/unreported/test_unreported_runner_steps.py",
-    "what": "a runner step that reports nothing (no result, an empty output, or lines without the marks of the steps that ran) is retried once with the same command line and never read as a verdict; silent twice, the gate stops with that, never with Plan not approved (T1.39); a runner that ends without a result counts as silent, and every runner prompt gives its Bash call a time limit (T4.14)"
+    "what": "a runner step that reports nothing (no result, an empty output, lines without the marks of the steps that ran, or no closing HS_DONE line) is retried with the same command line, at most three attempts, and never read as a verdict; refused every time, the gate stops saying what the runner did, such as answering before its command had finished (L-112), never Plan not approved (T1.39); each retry is told why the answer before it was refused; a runner that ends without a result counts as silent, and every runner prompt gives its Bash call a time limit (T4.14) and says to answer only in a later turn, once the Bash result has come back (L-112)"
    },
    {
     "kind": "test",

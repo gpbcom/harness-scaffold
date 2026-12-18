@@ -10,7 +10,7 @@ from pydantic import JsonValue
 
 from tests.harness.workflows.helpers import PLAN, RUN, js_constant, js_function
 
-FUNCTIONS = ("stepLine", "batchLine", "parseSteps", "verdictOf", "unreportedOf", "runSteps")
+FUNCTIONS = ("stepLine", "batchLine", "parseSteps", "verdictOf", "unreportedOf", "silenceOf", "runSteps")
 
 
 class TestBatchedSteps:
@@ -18,7 +18,7 @@ class TestBatchedSteps:
 
     def node(self, workflow: str, code: str) -> str:
         source = "\n".join(
-            [js_constant(workflow, "EXIT_MARK"), js_constant(workflow, "STEP_MARK")]
+            [js_constant(workflow, name) for name in ("EXIT_MARK", "STEP_MARK", "DONE_MARK")]
             + [js_function(workflow, name) for name in FUNCTIONS]
         )
         result = subprocess.run(["node", "-e", f"{source}\n{code}"], capture_output=True, text=True, check=True)
@@ -56,6 +56,18 @@ class TestBatchedSteps:
         assert found["after_ok"] == {"exit_code": 0, "output": ["ran"]}
         assert found["after_bad"]["exit_code"] is None
         assert not (tmp_path / "should-not-exist").exists()
+
+    @pytest.mark.parametrize("workflow", [RUN, PLAN])
+    def test_the_line_prints_its_closing_mark_last_even_after_a_skipped_step(
+        self, workflow: str, tmp_path: Path
+    ) -> None:
+        steps: List[Dict[str, JsonValue]] = [
+            {"name": "bad", "command": "false"},
+            {"name": "after_bad", "command": "echo never", "when": ["bad"]},
+        ]
+        line = self.node(workflow, f"process.stdout.write(batchLine({json.dumps(str(tmp_path))}, {json.dumps(steps)}))")
+        printed = subprocess.run(["bash", "-c", line], capture_output=True, text=True, check=False).stdout.splitlines()
+        assert printed == ["HS_STEP=bad", "HS_EXIT_CODE=bad:1", "HS_DONE"]
 
     @pytest.mark.parametrize("workflow", [RUN, PLAN])
     def test_a_command_whose_marks_are_missing_never_passes(self, workflow: str) -> None:

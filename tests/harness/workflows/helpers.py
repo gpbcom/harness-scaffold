@@ -2,9 +2,10 @@
 
 The workflow scripts run in the Workflow tool, which no test can start. ``simulate`` runs the script's body as an async
 function with ``agent``, ``log`` and ``phase`` replaced: each agent answers from ``ANSWERS`` below, and a runner answers
-a batched command line as the shell would, step by step, from the outputs and exit codes the test gives, skipping a
-step whose ``when`` guard names a step that failed. A command given a list of outputs answers with the next one at each
-run, then keeps the last. It returns the workflow's result, every agent call and every log.
+a batched command line as the shell would, step by step, from the outputs and exit codes the test gives, skipping a step
+whose ``when`` guard names a step that failed, then the closing ``HS_DONE`` line. A command given a list of outputs
+answers with the next one at each run, then keeps the last. It returns the workflow's result, every agent call and every
+log.
 ``replies`` replaces the runner's first answers, one per runner call, so that a test can make a runner report nothing:
 ``"shell"`` in it answers as the shell would, and ``{"throws": "<message>"}`` ends the runner without a result.
 """
@@ -53,6 +54,7 @@ function runnerAnswer(prompt) {
     exits[name] = step.exit
     output.push(`HS_STEP=${name}`, ...step.output, `HS_EXIT_CODE=${name}:${step.exit}`)
   }
+  if (line.includes('echo "HS_DONE"')) output.push('HS_DONE')
   return { exit_code: 0, output }
 }
 async function agent(prompt, opts) {

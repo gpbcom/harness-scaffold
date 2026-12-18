@@ -48,7 +48,9 @@ class MilestoneSection:
           more, and leaves the main checkout out. T1.42 changes 485 files, and one Waiting tickets line of T1.44 grew
           to 35 KB, more than a Monitor event shows.
         - **An open ticket is shown as running only while a run of it is live**: ``LiveWorkflows.live_tickets`` is read
-          once per milestone, and a ``running`` ticket outside it is written ``⏹️ stopped`` (REQ-T06-13).
+          once per milestone, and a ``running`` ticket outside it is written ``⏹️ stopped`` (REQ-T06-13). A run is
+          live by the one rule of ``LiveWorkflows.stalled``, the 👥 Live runs section's: a run inside a long tool call
+          is never written stopped.
         - **A pull request is shown only with its number**: ``gh`` answers ``null null`` for a branch without one,
           which would read ``#null``.
     """

@@ -47,6 +47,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   conflicts with `develop`, even in a generated file only, `ticket_tree.py refresh --ticket <ID> --push` replays its
   commits on `origin/develop`, regenerating the generated files, and force-pushes it with a lease on the head the remote
   had at the last fetch, never `develop` or `master` (TKT-5). A hand force-push stays refused by the guard.
+- **A file the replay conflicts on is merged by hand, never with a merge commit** (L-114): `refresh` refuses with
+  nothing changed and names the file, its two sides (`git show origin/develop:<file>`, `git show <commit>:<file>`) and
+  what to run. The person writes the file in the ticket's home as it must read on top of `origin/develop`, with no
+  conflict marker, then runs `ticket_tree.py refresh --ticket <ID> --merged <file> [--push]` (one `--merged` per file):
+  that working copy is the file of the replayed commit. A conflicting file not named, or one still holding a conflict
+  marker, refuses as before, with nothing changed.
 
 **Why:** after a few weeks of parallel tickets, a repository holds many local branches, merged branches on GitHub and
 worker worktrees, most of them with no work of their own. Worker branches hold first attempts that later fix rounds
@@ -60,6 +66,9 @@ is wired) and `tests/ci/workflows/branches/` (the GitHub rebase) pass; the tests
 kept while a ticket is open, GitHub branches, leftover folders) and of `tests/harness/gitflow/test_gitflow.py` (the
 PreToolUse hook `.claude/hooks/guard_git.py` refuses a rebase, a reset or a forced push of `develop` or `master`; the
 pre-push hook refuses deleting them) pass; `tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_push.py` (a rebuilt branch of an open pull request
-is pushed with a lease on its published head, and a remote branch that moved is never overwritten) passes; `grep -n
+is pushed with a lease on its published head, and a remote branch that moved is never overwritten) and
+`tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_merged.py` (a replay that conflicts on a file not generated
+refuses and says how to merge it; with `--merged` the hand-merged file lands in the rebuilt commit, with no merge
+commit, and is pushed; a conflicting file not named or holding a conflict marker is refused with nothing changed) pass; `grep -n
 'tkt-25' .claude/rules/tickets.md docs/harness/rules/tkt-25.md`
 finds the index entry and the heading.

@@ -40,6 +40,12 @@ class BranchRebuild:
         - Each own commit is replayed in a temporary worktree detached at ``origin/develop``, with its message and
           author. A generated file (a lock file, a derived file) that conflicts takes the new base's version and is
           regenerated; any other conflict refuses, and nothing is changed.
+        - **A file the person merged by hand is named ``merged``** (``refresh --merged <file>``, L-114): its working
+          copy in the checkout, read before anything changes, is staged for that path in each replayed commit that
+          conflicts on it, instead of refusing. It is refused, and nothing is changed, when it is missing or still
+          holds a conflict marker. A conflict on a file not named still refuses, and its message says how to merge it
+          and what to run: the same commit replayed onto the same base would otherwise conflict forever, and the
+          branch may hold no merge commit.
         - The main checkout then moves to the new head with ``SharedBranch.move_to``, which keeps the running tickets'
           uncommitted work.
         - **The temporary worktree is always removed**, failure included (TKT-27).
@@ -123,6 +129,53 @@ class BranchRebuild:
         self.git.command(worktree, "add", "--", name)
         return True
 
+    def _hand_merged(self, home: Path, merged: List[str]) -> Dict[str, bytes]:
+        """Read the files the person merged by hand, from the checkout's working copy.
+
+        Args:
+            home (Path): The checkout whose branch is rebuilt.
+            merged (List[str]): The files, relative to the checkout, named ``merged``.
+
+        Returns:
+            Dict[str, bytes]: Each file's merged content.
+
+        Raises:
+            SETicketTreeError: When a file named is missing or still holds a conflict marker. Nothing is changed.
+        """
+        contents: Dict[str, bytes] = {}
+        for name in merged:
+            path = home / name
+            if not path.is_file():
+                self.logger.error("Refused the rebuild: %s is named merged but is not in %s.", name, home)
+                raise SETicketTreeError(
+                    f"{name} is named merged but {home} holds no such file. "  # noqa: E501
+                    f"Write it there as it must read on top of {self.git.REMOTE}/{self.git.DEVELOP}, then run again. "
+                    f"Nothing was changed."
+                )
+            content = path.read_bytes()
+            if any(marker in content for marker in self.shared.CONFLICT_MARKERS):
+                self.logger.error("Refused the rebuild: %s still holds conflict markers.", name)
+                raise SETicketTreeError(
+                    f"{name} is named merged but still holds a conflict marker. "  # noqa: E501
+                    f"Finish its merge in {home}, then run again. "
+                    f"Nothing was changed."
+                )
+            contents[name] = content
+        self.logger.debug("Read %d files merged by hand.", len(contents))
+        return contents
+
+    def _take_merged(self, worktree: Path, name: str, content: bytes) -> None:
+        """Resolve a conflicting file with the content the person merged by hand, and stage it.
+
+        Args:
+            worktree (Path): The temporary worktree.
+            name (str): The file, relative to the repository.
+            content (bytes): Its merged content.
+        """
+        (worktree / name).write_bytes(content)
+        self.git.command(worktree, "add", "--", name)
+        self.logger.debug("Took the hand-merged version of %s.", name)
+
     def _take_base(self, worktree: Path, name: str) -> None:
         """Resolve a conflicting generated file with the new base's version.
 
@@ -137,19 +190,24 @@ class BranchRebuild:
             (worktree / name).unlink(missing_ok=True)
         self.logger.debug("Took the new base's version of %s.", name)
 
-    def _replay(self, worktree: Path, commit: str, containers: List[str]) -> Optional[str]:
+    def _replay(
+        self, home: Path, worktree: Path, commit: str, containers: List[str], merged: Dict[str, bytes]
+    ) -> Optional[str]:
         """Replay one commit in the worktree, with its message and author.
 
         Args:
+            home (Path): The checkout whose branch is rebuilt, named in the refusal.
             worktree (Path): The temporary worktree, at the commit to replay onto.
             commit (str): The commit to replay.
             containers (List[str]): The container folders of the tree.
+            merged (Dict[str, bytes]): The files merged by hand, with their content.
 
         Returns:
             Optional[str]: The new commit, or ``None`` when the base already holds its changes.
 
         Raises:
-            SETicketTreeError: When the commit conflicts on a file that is not generated.
+            SETicketTreeError: When the commit conflicts on a file that is not generated, does not merge by itself
+                and is not merged by hand, or when the replay fails with no conflicting file.
         """
         subject = self.git.command(worktree, "log", "-1", "--format=%s", commit)[1]
         paths = self.git.command(worktree, "diff-tree", "--no-commit-id", "--no-renames", "-r", "--name-only", commit)[
@@ -157,16 +215,28 @@ class BranchRebuild:
         ]
         if self.git.command(worktree, "cherry-pick", "--no-commit", commit, check=False)[0] != 0:
             unmerged = self.git.command(worktree, "diff", "--name-only", "--diff-filter=U")[1].splitlines()
-            lists = [name for name in unmerged if not self._is_generated(name, containers)]
-            others = [name for name in lists if not self._merge_list(worktree, name)]
-            if others or not unmerged:
-                self.logger.error("Refused the rebuild: %s conflicts.", commit)
+            onto = f"{self.git.REMOTE}/{self.git.DEVELOP}"
+            if not unmerged:
+                self.logger.error("Refused the rebuild: %s failed with no conflicting file.", commit)
                 raise SETicketTreeError(
-                    f"Replaying {subject!r} on {self.git.REMOTE}/{self.git.DEVELOP} conflicts on these files: "
-                    f"{', '.join(others or ['unknown'])}. "  # noqa: E501
-                    f"Merge them by hand, then run again. "
+                    f"Replaying {subject!r} on {onto} failed with no conflicting file. "  # noqa: E501
                     f"Nothing was changed."
                 )
+            lists = [name for name in unmerged if not self._is_generated(name, containers)]
+            by_hand = [name for name in lists if name in merged]
+            others = [name for name in lists if name not in merged and not self._merge_list(worktree, name)]
+            if others:
+                named = " ".join(f"--merged {name}" for name in sorted(by_hand + others))
+                self.logger.error("Refused the rebuild: %s conflicts on %d files.", commit, len(others))
+                raise SETicketTreeError(
+                    f"Replaying {subject!r} on {onto} conflicts on these files: {', '.join(others)}. "  # noqa: E501
+                    f"Merge each one by hand in {home}, as it must read on top of {onto}, with no conflict marker. "
+                    f"Its two sides are git show {onto}:<file> and git show {commit[:12]}:<file>. "
+                    f"Then run the same refresh again with {named}. "
+                    f"Nothing was changed."
+                )
+            for name in by_hand:
+                self._take_merged(worktree, name, merged[name])
             for name in set(unmerged) - set(lists):
                 self._take_base(worktree, name)
         rebuilt, notes = self.locks.rebuilt_locks(worktree, [name for name in paths.splitlines() if name])
@@ -280,12 +350,16 @@ class BranchRebuild:
         listing = self.git.command(home, "rev-list", "--reverse", "--topo-order", f"{onto}..HEAD")[1]
         return [line for line in listing.splitlines() if line]
 
-    def rebuild(self, top: Path, resolved: Optional[List[str]] = None) -> JsonTypes.Object:
+    def rebuild(
+        self, top: Path, resolved: Optional[List[str]] = None, merged: Optional[List[str]] = None
+    ) -> JsonTypes.Object:
         """Replay the shared branch's own commits on ``origin/develop`` and move the main checkout there.
 
         Args:
             top (Path): A checkout of the repository.
             resolved (Optional[List[str]]): The files already merged by hand, as ``SharedBranch.move_to`` takes them.
+            merged (Optional[List[str]]): The files a replayed commit conflicts on that the person merged by hand in
+                the checkout's working copy, staged instead of refusing.
 
         Returns:
             JsonTypes.Object: The result of ``move_to``, with ``onto``, ``rebuilt`` (old, new, subject of each commit)
@@ -293,8 +367,9 @@ class BranchRebuild:
 
         Raises:
             SETicketTreeError: When the main checkout is not on the shared branch, when a commit conflicts on a file
-                that is not generated, when a merge commit is among the own commits, when a lock cannot be rebuilt, or
-                when the running tickets' work conflicts. Nothing is changed.
+                that is not generated nor merged by hand, when a file named merged is missing or holds a conflict
+                marker, when a merge commit is among the own commits, when a lock cannot be rebuilt, or when the
+                running tickets' work conflicts. Nothing is changed.
         """
         home = self.homes.checkout_of(top)
         shared = self.homes.SHARED_BRANCH
@@ -322,6 +397,7 @@ class BranchRebuild:
                 f"Nothing was changed."
             )
         commits = self.own_commits(home, onto)
+        contents = self._hand_merged(home, merged or [])
         worktree = Path(tempfile.mkdtemp(prefix=f"{home.name}-{self.REBUILD_PREFIX}", dir=home.parent))
         rebuilt: List[Dict[str, str]] = []
         dropped: List[str] = []
@@ -330,7 +406,7 @@ class BranchRebuild:
             containers = self.shared.derived.container_folders(worktree)
             for commit in commits:
                 subject = self.git.command(home, "log", "-1", "--format=%s", commit)[1]
-                new = self._replay(worktree, commit, containers)
+                new = self._replay(home, worktree, commit, containers, contents)
                 if new is None:
                     dropped.append(commit)
                 else:
@@ -346,7 +422,11 @@ class BranchRebuild:
         return result
 
     def refresh(
-        self, top: Path, resolved: Optional[List[str]] = None, push_ticket: Optional[str] = None
+        self,
+        top: Path,
+        resolved: Optional[List[str]] = None,
+        push_ticket: Optional[str] = None,
+        merged: Optional[List[str]] = None,
     ) -> JsonTypes.Object:
         """Rebuild the branch on ``origin/develop`` under the finish lock, and push it only when asked.
 
@@ -355,6 +435,8 @@ class BranchRebuild:
             resolved (Optional[List[str]]): The files already merged by hand.
             push_ticket (Optional[str]): The ticket whose open pull request receives the rebuilt branch
                 (``refresh --push``), or ``None`` to push nothing.
+            merged (Optional[List[str]]): The files merged by hand that a replayed commit conflicts on
+                (``refresh --merged``).
 
         Returns:
             JsonTypes.Object: The result of ``rebuild``, with ``push``, the result of ``TicketPublisher.republish``,
@@ -370,7 +452,7 @@ class BranchRebuild:
         with lock_path.open("w", encoding="utf-8") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             published = self._published(home, push_ticket) if push_ticket else ""
-            result = self.rebuild(top, resolved)
+            result = self.rebuild(top, resolved, merged)
             if not push_ticket:
                 return result
             pushed = self.publisher.republish(home, push_ticket, published)

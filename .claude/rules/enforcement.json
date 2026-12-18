@@ -1409,6 +1409,11 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_push.py",
     "what": "a rebuilt branch of an open pull request is pushed with a lease on its published head, GitHub's merge of develop included; a remote branch that moved since the fetch is never overwritten (L-105)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_merged.py",
+    "what": "a replayed commit that conflicts on a file not generated refuses with nothing changed and names the --merged to give; refresh --merged <file> stages the file the person merged by hand in the checkout, so that the rebuilt commit holds it with no merge commit, and with --push publishes it; a conflicting file not named, or one still holding a conflict marker, is refused with nothing changed (L-114)"
    }
   ],
   "TKT-26": [

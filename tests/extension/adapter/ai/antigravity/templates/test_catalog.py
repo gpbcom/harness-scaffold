@@ -8,10 +8,11 @@ from typing import Dict, List, Tuple
 # Third-party imports
 import pytest
 import yaml
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter
 
 # First-party imports
 import hscaffold.extension.adapter.ai.antigravity.antigravity as adapter_module
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.extension.adapter.ai.antigravity.antigravity import AntigravityAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -24,11 +25,12 @@ SKILL_IDS = ["antigravity-skill-hscaffold", "antigravity-skill-ticket-plan", "an
 
 class TestTemplateCatalog:
     def _folder(self) -> Path:
-        return Path(adapter_module.__file__).parent / AntigravityAdapter.TEMPLATES_FOLDER
+        return AppConfigFile().templates_of(Path(adapter_module.__file__))
 
     def _entries(self) -> List[Dict[str, JsonValue]]:
-        text = (self._folder() / "templates.yaml").read_text(encoding="utf-8")
-        return yaml.safe_load(text)["templates"]
+        data = AppConfigFile().section("adapter", "ai", "antigravity", "templates")
+        assert isinstance(data, dict)
+        return TypeAdapter(List[Dict[str, JsonValue]]).validate_python(data["templates"])
 
     def _config(self) -> HarnessConfig:
         return HarnessConfig.model_validate(

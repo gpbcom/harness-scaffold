@@ -10,6 +10,8 @@ import yaml
 from pydantic import ValidationError
 
 # First-party imports
+from hscaffold.core.config.app.exception import SEAppConfigSectionMissing, SEAppConfigUnreadable
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.model.module.setup.interview.finding.finding import ScanFinding
 from hscaffold.model.module.setup.interview.marker.marker import ScanMarker
 from hscaffold.module.setup.interview.exception import SEInterviewMarkersUnreadable
@@ -19,17 +21,18 @@ class ProposalScan:
     """Propose answers from the files an existing project holds, and change none of them.
 
     Attributes:
-        MARKERS_FILE (ClassVar[str]): The name of the shipped markers catalogue, beside this module.
+        MARKERS_SECTION (ClassVar[str]): The section of ``app.yaml`` that holds the shipped markers.
         IGNORED (ClassVar[Tuple[str, ...]]): The entries that do not make a folder a project.
         folder (Path): The project folder to scan.
-        markers_path (Path): The markers catalogue to read.
+        markers_path (Optional[Path]): The markers file to read, or ``None`` for ``app.yaml``.
+        config (AppConfigFile): The configuration file of the engine.
         logger (Logger): The logger of the scan.
 
     Notes:
         - The scan only checks that the files of the markers exist, and never opens them.
     """
 
-    MARKERS_FILE: ClassVar[str] = "proposal-markers.yaml"
+    MARKERS_SECTION: ClassVar[str] = "proposal-markers"
     IGNORED: ClassVar[Tuple[str, ...]] = (".git", "harness.yaml")
 
     def __init__(self, folder: Path, markers_path: Optional[Path] = None, logger: Optional[Logger] = None) -> None:
@@ -37,11 +40,12 @@ class ProposalScan:
 
         Args:
             folder (Path): The project folder to scan.
-            markers_path (Optional[Path]): The markers catalogue, or ``None`` for the shipped one.
+            markers_path (Optional[Path]): The markers catalogue, or ``None`` for the one of ``app.yaml``.
             logger (Optional[Logger]): The logger, or ``None`` for the module's own.
         """
         self.folder = folder
-        self.markers_path = markers_path if markers_path else Path(__file__).parent / self.MARKERS_FILE
+        self.markers_path = markers_path
+        self.config = AppConfigFile()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -58,22 +62,33 @@ class ProposalScan:
             SEInterviewMarkersUnreadable: If the file cannot be read, is no YAML, has no ``markers`` list or holds an
                 invalid marker.
         """
-        self.logger.debug("Reading the markers of %s.", self.markers_path)
+        where = self.markers_path if self.markers_path else self.config.path
+        self.logger.debug("Reading the markers of %s.", where)
         try:
-            with self.markers_path.open("r", encoding="utf-8") as handle:
-                data = yaml.safe_load(handle)
+            if self.markers_path is None:
+                data = self.config.section(self.MARKERS_SECTION)
+            else:
+                with self.markers_path.open("r", encoding="utf-8") as handle:
+                    data = yaml.safe_load(handle)
             entries = data.get("markers") if isinstance(data, dict) else None
             found = [ScanMarker.model_validate(entry) for entry in entries] if isinstance(entries, list) else None
-        except (OSError, UnicodeDecodeError, yaml.YAMLError, ValidationError) as error:
-            self.logger.error("Cannot read the markers of %s: %s.", self.markers_path, type(error).__name__)
+        except (
+            OSError,
+            UnicodeDecodeError,
+            yaml.YAMLError,
+            ValidationError,
+            SEAppConfigUnreadable,
+            SEAppConfigSectionMissing,
+        ) as error:
+            self.logger.error("Cannot read the markers of %s: %s.", where, type(error).__name__)
             raise SEInterviewMarkersUnreadable(
-                f"Cannot read the markers of {self.markers_path}.",
+                f"Cannot read the markers of {where}.",
                 "Check that it is a YAML file with a markers list of file, harness-key and value.",
             ) from error
         if found is None:
-            self.logger.error("The markers of %s hold no markers list.", self.markers_path)
+            self.logger.error("The markers of %s hold no markers list.", where)
             raise SEInterviewMarkersUnreadable(
-                f"The markers of {self.markers_path} hold no markers list.",
+                f"The markers of {where} hold no markers list.",
                 "Add a markers list of file, harness-key and value.",
             )
         self.logger.debug("Read %d markers.", len(found))

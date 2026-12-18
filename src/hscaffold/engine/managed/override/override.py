@@ -11,6 +11,8 @@ import yaml
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.core.config.app.exception import SEAppConfigSectionMissing, SEAppConfigUnreadable
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.override.exception import SEOverrideInvalid
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.engine.managed.override.enums import OverrideFormat, OverrideMode
@@ -28,10 +30,12 @@ class OverrideFolder:
         THREE_WAY_TEXT (ClassVar[str]): The text of the header that makes an override merge three ways.
         JSON_SUFFIXES (ClassVar[FrozenSet[str]]): The suffixes of the JSON targets.
         YAML_SUFFIXES (ClassVar[FrozenSet[str]]): The suffixes of the YAML targets.
-        GENERAL_STYLES (ClassVar[Dict[str, CommentStyle]]): The comment style of the formats of no language.
+        STYLES_SECTION (ClassVar[str]): The section of ``app.yaml`` with the comment style of formats of no language.
         root (Path): The root of the scope.
         path (Path): The overrides folder.
-        comment_styles (Dict[str, CommentStyle]): The comment style of each suffix, ``#`` for one not listed.
+        styles (Dict[str, CommentStyle]): The comment style of each suffix the language packs gave, which win.
+        app_config (AppConfigFile): The reader of ``app.yaml``, where the general styles are.
+        general (Dict[str, CommentStyle]): The general styles, read on first use.
         logger (Logger): The logger of the folder.
 
     Notes:
@@ -47,23 +51,14 @@ class OverrideFolder:
     THREE_WAY_TEXT: ClassVar[str] = "hscaffold-override: three-way"
     JSON_SUFFIXES: ClassVar[FrozenSet[str]] = frozenset({".json"})
     YAML_SUFFIXES: ClassVar[FrozenSet[str]] = frozenset({".yaml", ".yml"})
-    GENERAL_STYLES: ClassVar[Dict[str, CommentStyle]] = {
-        ".html": CommentStyle.MARKUP,
-        ".json": CommentStyle.SLASH,
-        ".jsonc": CommentStyle.SLASH,
-        ".markdown": CommentStyle.MARKUP,
-        ".md": CommentStyle.MARKUP,
-        ".txt": CommentStyle.HASH,
-        ".xml": CommentStyle.MARKUP,
-        ".yaml": CommentStyle.HASH,
-        ".yml": CommentStyle.HASH,
-    }
+    STYLES_SECTION: ClassVar[str] = "comment-styles"
 
     def __init__(
         self,
         root: Path,
         folder: Optional[str] = None,
         comment_styles: Optional[Mapping[str, CommentStyle]] = None,
+        app_config: Optional[AppConfigFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the overrides folder of a scope.
@@ -72,11 +67,14 @@ class OverrideFolder:
             root (Path): The root of the scope.
             folder (Optional[str]): The overrides folder relative to the root, the default one when empty.
             comment_styles (Optional[Mapping[str, CommentStyle]]): The styles of the language packs, by suffix.
+            app_config (Optional[AppConfigFile]): The reader of ``app.yaml``, a new one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.root = root
         self.path = root / (folder or self.DEFAULT_FOLDER)
-        self.comment_styles = {**self.GENERAL_STYLES, **(comment_styles or {})}
+        self.app_config = app_config if app_config else AppConfigFile()
+        self.styles: Dict[str, CommentStyle] = dict(comment_styles or {})
+        self.general: Dict[str, CommentStyle] = {}
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -95,6 +93,33 @@ class OverrideFolder:
             SEOverrideInvalid: The error to raise.
         """
         return SEOverrideInvalid(f"The override of {path} {problem}.", action)
+
+    def _style(self, suffix: str) -> CommentStyle:
+        """Give the comment style of a suffix: the packs' first, then the general ones, else ``#``.
+
+        Args:
+            suffix (str): The lower-cased suffix, with its dot.
+
+        Returns:
+            CommentStyle: The style of the suffix.
+
+        Raises:
+            SEOverrideInvalid: If a general style is needed and ``app.yaml`` cannot give it.
+        """
+        if suffix in self.styles:
+            return self.styles[suffix]
+        if not self.general:
+            try:
+                section = self.app_config.section(self.STYLES_SECTION)
+                items = section.items() if isinstance(section, dict) else []
+                self.general = {key: CommentStyle(str(value)) for key, value in items}
+            except (SEAppConfigUnreadable, SEAppConfigSectionMissing, ValueError) as error:
+                self.logger.error("Cannot read the comment styles: %s.", type(error).__name__)
+                raise SEOverrideInvalid(
+                    f"The comment styles of {self.app_config.path} are unreadable.",
+                    "Reinstall the engine, as the file is part of it.",
+                ) from error
+        return self.general.get(suffix, CommentStyle.HASH)
 
     def _suffix(self, path: str) -> str:
         """Return the lower-cased suffix of a path.
@@ -248,7 +273,7 @@ class OverrideFolder:
             str: The header, with no line end.
         """
         suffix = self._suffix(path)
-        style = self.comment_styles.get(suffix, CommentStyle.HASH)
+        style = self._style(suffix)
         self.logger.debug("Choosing the header of a target with the suffix %r, style %s.", suffix, style.value)
         match style:
             case CommentStyle.HASH:

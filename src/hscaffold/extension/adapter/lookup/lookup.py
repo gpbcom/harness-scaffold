@@ -4,9 +4,10 @@ from __future__ import annotations
 import inspect
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Type, cast
+from typing import List, Optional, Type, cast
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.extension.adapter.lookup.exception import SELookupAdapterInvalidError
@@ -24,17 +25,14 @@ class AdapterLookup:
     """Finds the adapters a configuration names through the registry: AI tools, Git host and project tool.
 
     Attributes:
-        TEMPLATES_FOLDER (ClassVar[str]): The folder, beside an AI tool adapter's module, that holds its templates.
         registry (Registry): The registry the adapter classes are asked of.
         logger (Logger): Logger of the lookup.
 
     Notes:
         - **The lookup names no adapter**: the configured value is the registry name (I-T01-03).
-        - A tool's template is found where the tool's module is installed, so a third-party adapter needs no change
-          here.
+        - A shipped tool's templates are found in ``conf/templates/``, and any other's beside its module, so a
+          third-party adapter needs no change here.
     """
-
-    TEMPLATES_FOLDER: ClassVar[str] = "templates"
 
     def __init__(self, registry: Optional[Registry] = None, logger: Optional[Logger] = None) -> None:
         """Create the lookup.
@@ -120,9 +118,10 @@ class AdapterLookup:
             adapter (AiToolAdapter): The adapter.
 
         Returns:
-            Path: The ``templates`` folder beside the adapter's module.
+            Path: The folder of the adapter's templates in ``conf/templates/`` for a shipped one, else the
+                ``templates`` folder beside its module.
         """
-        return Path(inspect.getfile(type(adapter))).parent / self.TEMPLATES_FOLDER
+        return AppConfigFile().templates_of(Path(inspect.getfile(type(adapter))))
 
     def git_host_class(self, config: HarnessConfig) -> Type[GitHostAdapter]:
         """Find the adapter class of the configured host.

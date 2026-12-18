@@ -6,10 +6,10 @@ from typing import ClassVar, Dict, List
 
 # Third-party imports
 import pytest
-import yaml
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.adapter.ai.cursor import cursor
 from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -36,12 +36,13 @@ class TestCursorTemplatesCatalog:
     }
 
     def _folder(self) -> Path:
-        return Path(cursor.__file__).parent / CursorAdapter.TEMPLATES_FOLDER
+        return AppConfigFile().templates_of(Path(cursor.__file__))
 
     def _entries(self) -> List[Dict[str, JsonValue]]:
-        data = yaml.safe_load((self._folder() / "templates.yaml").read_text(encoding="utf-8"))
+        data = AppConfigFile().section("adapter", "ai", "cursor", "templates")
+        assert isinstance(data, dict)
         assert list(data) == ["templates"]
-        return data["templates"]
+        return TypeAdapter(List[Dict[str, JsonValue]]).validate_python(data["templates"])
 
     def test_the_catalogue_lists_the_15_templates_in_order(self) -> None:
         entries = self._entries()

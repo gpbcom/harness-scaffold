@@ -34,6 +34,7 @@ from tests.convention.scanner.exception.shape import ExceptionShapeScanner
 from tests.convention.scanner.importing.future_import import FutureImportScanner
 from tests.convention.scanner.importing.group import ImportGroupScanner
 from tests.convention.scanner.importing.placement import ImportPlacementScanner
+from tests.convention.scanner.layout.data_placement import DataPlacementScanner
 from tests.convention.scanner.layout.layer_import import LayerImportScanner
 from tests.convention.scanner.layout.pack_adapter_import import PackAdapterImportScanner
 from tests.convention.scanner.lifecycle.async_test import AsyncTestScanner
@@ -85,6 +86,7 @@ class RuleCatalog:
             ConventionRule("kebab-case-values", KebabValueScanner, "'claude_code'"),
             ConventionRule("folder-names", FolderNameScanner, "src/hscaffold/git_hosts holds several words"),
             ConventionRule("kebab-case-files", KebabFileScanner, "pkg/release_notes.md"),
+            ConventionRule("data-placement", DataPlacementScanner, "pkg/settings.yaml"),
             ConventionRule("enum-folder", EnumFolderScanner, "src/hscaffold/enums"),
             ConventionRule("exception-names", ExceptionNameScanner, "BadError"),
             ConventionRule("exception-shape", ExceptionShapeScanner, "oops.py"),

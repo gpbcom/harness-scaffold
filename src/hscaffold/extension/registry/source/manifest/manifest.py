@@ -11,6 +11,8 @@ import yaml
 from pydantic import ValidationError
 
 # First-party imports
+from hscaffold.core.config.app.exception import SEAppConfigSectionMissing, SEAppConfigUnreadable
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.registry.source.exception import (
     SEPackSourceManifestError,
     SEPackSourceNotNeutralError,
@@ -26,7 +28,7 @@ class PackManifestFile:
     """The manifest ``hscaffold-pack.yaml`` of a pack checkout, and the check that its files are neutral (BR-F5-13).
 
     Attributes:
-        CATALOG_NAME (ClassVar[str]): The name of the catalogue of vendor words, beside this module.
+        VENDOR_SECTION (ClassVar[str]): The section of ``app.yaml`` that holds the vendor words.
         vendors (Optional[VendorCatalog]): The vendor words, read on first use when not given.
         logger (Logger): The logger of the class.
 
@@ -36,13 +38,13 @@ class PackManifestFile:
         - **No content of a file is ever logged**, only paths and type names.
     """
 
-    CATALOG_NAME: ClassVar[str] = "vendor.yaml"
+    VENDOR_SECTION: ClassVar[str] = "vendor-words"
 
     def __init__(self, vendors: Optional[VendorCatalog] = None, logger: Optional[Logger] = None) -> None:
         """Create the reader.
 
         Args:
-            vendors (Optional[VendorCatalog]): The vendor words, or ``None`` to read ``vendor.yaml``.
+            vendors (Optional[VendorCatalog]): The vendor words, or ``None`` to read ``vendor-words`` of ``app.yaml``.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.vendors = vendors
@@ -53,7 +55,7 @@ class PackManifestFile:
     ############################
 
     def _catalog(self) -> VendorCatalog:
-        """Give the catalogue, reading ``vendor.yaml`` the first time.
+        """Give the catalogue, reading ``app.yaml`` the first time.
 
         Returns:
             VendorCatalog: The catalogue of words.
@@ -63,11 +65,16 @@ class PackManifestFile:
         """
         if self.vendors is not None:
             return self.vendors
-        path = Path(__file__).with_name(self.CATALOG_NAME)
+        config = AppConfigFile()
+        path = config.path
         try:
-            data = yaml.safe_load(path.read_text(encoding="utf-8"))
-            self.vendors = VendorCatalog.model_validate(data)
-        except (OSError, UnicodeDecodeError, yaml.YAMLError, SEInvalidVendorCatalogException, ValidationError) as error:
+            self.vendors = VendorCatalog.model_validate(config.section(self.VENDOR_SECTION))
+        except (
+            SEAppConfigUnreadable,
+            SEAppConfigSectionMissing,
+            SEInvalidVendorCatalogException,
+            ValidationError,
+        ) as error:
             self.logger.error("Cannot load %s: %s.", path, type(error).__name__)
             raise SEPackSourceReadError(
                 f"Cannot read the vendor catalogue {path}.",
@@ -139,7 +146,7 @@ class PackManifestFile:
             List[str]: The words of the catalogue.
 
         Raises:
-            SEPackSourceReadError: If ``vendor.yaml`` cannot be read or is invalid.
+            SEPackSourceReadError: If ``app.yaml`` cannot be read or is invalid.
         """
         return self._catalog().words()
 

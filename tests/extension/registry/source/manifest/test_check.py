@@ -33,8 +33,8 @@ def check(folder: Path) -> None:
 
 
 class TestPackManifestNeutrality:
-    def test_the_catalogue_name_is_pinned(self) -> None:
-        assert PackManifestFile.CATALOG_NAME == "vendor.yaml"
+    def test_the_section_name_is_pinned(self) -> None:
+        assert PackManifestFile.VENDOR_SECTION == "vendor-words"
 
     @pytest.mark.parametrize(
         ("text", "word"),

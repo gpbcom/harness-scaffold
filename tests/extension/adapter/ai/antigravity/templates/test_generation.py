@@ -2,13 +2,14 @@ from __future__ import annotations
 
 # Standard library imports
 from pathlib import Path
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
 # Third-party imports
-import yaml
+from pydantic import JsonValue, TypeAdapter
 
 # First-party imports
 import hscaffold.extension.adapter.ai.antigravity.antigravity as adapter_module
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.generation.generation import Generation
@@ -38,11 +39,13 @@ class TestTemplateGeneration:
 
     def _generate(self, folder: Path, scope: AiToolScope) -> Tuple[Manifest, List[FileSpec]]:
         config = self._config(scope.value)
-        templates_folder = Path(adapter_module.__file__).parent / AntigravityAdapter.TEMPLATES_FOLDER
-        catalogue = yaml.safe_load((templates_folder / "templates.yaml").read_text(encoding="utf-8"))["templates"]
+        templates_folder = AppConfigFile().templates_of(Path(adapter_module.__file__))
+        catalogue = TypeAdapter(Dict[str, List[Dict[str, JsonValue]]]).validate_python(
+            AppConfigFile().section("adapter", "ai", "antigravity", "templates")
+        )["templates"]
         renderer = TemplateRenderer(
             [
-                Template(id=entry["id"], version=str(entry["version"]), path=templates_folder / entry["file"])
+                Template(id=str(entry["id"]), version=str(entry["version"]), path=templates_folder / str(entry["file"]))
                 for entry in catalogue
             ]
         )

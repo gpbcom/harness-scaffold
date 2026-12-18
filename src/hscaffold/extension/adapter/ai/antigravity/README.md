@@ -86,7 +86,7 @@ flowchart LR
     adapter --> scopes{Scope}
     scopes -->|project| project[AGENTS.md and .agents/]
     scopes -->|global| global[~/.gemini/config/]
-    adapter --> templates[(templates/ and templates.yaml)]
+    adapter --> templates[(conf/templates/adapter/ai/antigravity/ and app.yaml)]
     adapter --> headless[agy -p --output-format json]
     headless --> reader[AntigravityOutputReader]
     reader --> output[AgentOutput]
@@ -101,7 +101,7 @@ flowchart LR
    skills, and nothing below the global root. The instructions are `AGENTS.md` at both scopes, and the rules index,
    the hooks and the MCP file are always `.agents/rules.json`, `.agents/hooks.json` and `.agents/mcp_config.json`. The adapter has no
    `templates()` method: the upgrade renderer ([`render.py`](../../../../module/lifecycle/upgrade/render/render.py)) reads
-   [`templates/templates.yaml`](templates/templates.yaml) to find the file of each id.
+   the catalogue `adapter.ai.antigravity.templates` of [`app.yaml`](../../../../conf/app.yaml) to find the file of each id.
 3. **Build the headless command.** `_headless_command()` returns `agy -p <prompt> --model <tier model>
    --output-format json`, run in the request's worktree with no tool option. The tier models are `TIER_MODELS`:
    `gemini-2.5-pro`, `gemini-2.5-flash` and `gemini-2.5-flash-lite`.
@@ -130,22 +130,22 @@ flowchart LR
 
 ### Every template, file by file
 
-[`templates.yaml`](templates/templates.yaml) holds the 10 rows of `TEMPLATES`, with the ids `antigravity-<name>`. The
+The catalogue `adapter.ai.antigravity.templates` of [`app.yaml`](../../../../conf/app.yaml) holds the 10 rows of `TEMPLATES`, with the ids `antigravity-<name>`. The
 engine fills each template with the values of `harness.yaml` (`{{ project.name }}` is the project's name). The global
 root is `~/.gemini/config`, and a path with no `.agents/` prefix is written straight under it.
 
-| Template (in `templates/`) | Kind | Project scope | Global scope | What it holds |
+| Template (in `conf/templates/adapter/ai/antigravity/`) | Kind | Project scope | Global scope | What it holds |
 | --- | --- | --- | --- | --- |
-| [`AGENTS.md`](templates/AGENTS.md) | Instructions | `AGENTS.md` | `~/.gemini/config/AGENTS.md` | Generic instructions for every Antigravity CLI session: read a file before changing it, keep changes small, never commit, merge, rebase, stash, reset or push, call `hscaffold` for what the harness manages, and where the rules (`.agents/rules/`) and agents (`.agents/agents/`) are |
-| [`rules/hscaffold.md`](templates/rules/hscaffold.md) | Rule | `.agents/rules/hscaffold.md`, repository only | Not written | A title with the project name, a note that Harness-Scaffold manages the repository, four rules (read before changing, never commit or push, call `hscaffold`, change the template and not the generated file) |
-| [`rules.json`](templates/rules.json) | Rule | `.agents/rules.json`, repository only | Not written | The index of the rules: `{"rules": ["rules/hscaffold.md"]}` |
-| [`agents/planner.md`](templates/agents/planner.md) | Agent | `.agents/agents/planner.md` | `~/.gemini/config/agents/planner.md` | Model `gemini-2.5-pro`, read and search tools. Reads the ticket and the files it touches and writes its plan as a task graph, changing no file |
-| [`agents/implementer.md`](templates/agents/implementer.md) | Agent | `.agents/agents/implementer.md` | `~/.gemini/config/agents/implementer.md` | Model `gemini-2.5-flash`, every tool. Does one task, changes only the files it lists, runs its check until it passes, never commits or pushes |
-| [`skills/hscaffold/SKILL.md`](templates/skills/hscaffold/SKILL.md) | Skill | `.agents/skills/hscaffold/SKILL.md` | `~/.gemini/config/skills/hscaffold/SKILL.md` | Run `hscaffold --help`, call the command the work needs, report its output as it is |
-| [`skills/ticket-plan/SKILL.md`](templates/skills/ticket-plan/SKILL.md) | Skill | `.agents/skills/ticket-plan/SKILL.md` | `~/.gemini/config/skills/ticket-plan/SKILL.md` | In place of a plan command: find the `hscaffold` command that plans a ticket, call it, report the plan, stop for approval |
-| [`skills/ticket-run/SKILL.md`](templates/skills/ticket-run/SKILL.md) | Skill | `.agents/skills/ticket-run/SKILL.md` | `~/.gemini/config/skills/ticket-run/SKILL.md` | In place of a run command: find the command that runs a ticket, call it for the approved ticket, report its result, stop for the code review |
-| [`hooks.json`](templates/hooks.json) | Hook | `.agents/hooks.json`, repository only | Not written | `BeforeTool` on every tool runs `hscaffold hook guard`; `AfterTool` on `write_file\|replace` runs `hscaffold hook format-edited` |
-| [`mcp-config.json`](templates/mcp-config.json) | Skeleton | `.agents/mcp_config.json`, repository only | Not written | `{"mcpServers": {}}`: no MCP server yet. The template is named with a hyphen and the file with an underscore |
+| [`AGENTS.md`](../../../../conf/templates/adapter/ai/antigravity/AGENTS.md) | Instructions | `AGENTS.md` | `~/.gemini/config/AGENTS.md` | Generic instructions for every Antigravity CLI session: read a file before changing it, keep changes small, never commit, merge, rebase, stash, reset or push, call `hscaffold` for what the harness manages, and where the rules (`.agents/rules/`) and agents (`.agents/agents/`) are |
+| [`rules/hscaffold.md`](../../../../conf/templates/adapter/ai/antigravity/rules/hscaffold.md) | Rule | `.agents/rules/hscaffold.md`, repository only | Not written | A title with the project name, a note that Harness-Scaffold manages the repository, four rules (read before changing, never commit or push, call `hscaffold`, change the template and not the generated file) |
+| [`rules.json`](../../../../conf/templates/adapter/ai/antigravity/rules.json) | Rule | `.agents/rules.json`, repository only | Not written | The index of the rules: `{"rules": ["rules/hscaffold.md"]}` |
+| [`agents/planner.md`](../../../../conf/templates/adapter/ai/antigravity/agents/planner.md) | Agent | `.agents/agents/planner.md` | `~/.gemini/config/agents/planner.md` | Model `gemini-2.5-pro`, read and search tools. Reads the ticket and the files it touches and writes its plan as a task graph, changing no file |
+| [`agents/implementer.md`](../../../../conf/templates/adapter/ai/antigravity/agents/implementer.md) | Agent | `.agents/agents/implementer.md` | `~/.gemini/config/agents/implementer.md` | Model `gemini-2.5-flash`, every tool. Does one task, changes only the files it lists, runs its check until it passes, never commits or pushes |
+| [`skills/hscaffold/SKILL.md`](../../../../conf/templates/adapter/ai/antigravity/skills/hscaffold/SKILL.md) | Skill | `.agents/skills/hscaffold/SKILL.md` | `~/.gemini/config/skills/hscaffold/SKILL.md` | Run `hscaffold --help`, call the command the work needs, report its output as it is |
+| [`skills/ticket-plan/SKILL.md`](../../../../conf/templates/adapter/ai/antigravity/skills/ticket-plan/SKILL.md) | Skill | `.agents/skills/ticket-plan/SKILL.md` | `~/.gemini/config/skills/ticket-plan/SKILL.md` | In place of a plan command: find the `hscaffold` command that plans a ticket, call it, report the plan, stop for approval |
+| [`skills/ticket-run/SKILL.md`](../../../../conf/templates/adapter/ai/antigravity/skills/ticket-run/SKILL.md) | Skill | `.agents/skills/ticket-run/SKILL.md` | `~/.gemini/config/skills/ticket-run/SKILL.md` | In place of a run command: find the command that runs a ticket, call it for the approved ticket, report its result, stop for the code review |
+| [`hooks.json`](../../../../conf/templates/adapter/ai/antigravity/hooks.json) | Hook | `.agents/hooks.json`, repository only | Not written | `BeforeTool` on every tool runs `hscaffold hook guard`; `AfterTool` on `write_file\|replace` runs `hscaffold hook format-edited` |
+| [`mcp-config.json`](../../../../conf/templates/adapter/ai/antigravity/mcp-config.json) | Skeleton | `.agents/mcp_config.json`, repository only | Not written | `{"mcpServers": {}}`: no MCP server yet. The template is named with a hyphen and the file with an underscore |
 
 ### Classes and methods
 
@@ -188,24 +188,9 @@ src/hscaffold/extension/adapter/ai/antigravity/
 ├── output/               # The reader of the JSON envelope of agy -p
 │   ├── __init__.py       # Package marker, no code
 │   └── output.py         # AntigravityOutputReader: the output into an AgentOutput
-├── rule/                 # The front matter check of the rule files
-│   ├── __init__.py       # Package marker, no code
-│   └── check.py          # AntigravityRuleCheck: names the rules that lose their front matter
-└── templates/            # The text of each file the adapter writes
-    ├── AGENTS.md         # The instructions file
-    ├── hooks.json        # The guards, repository only
-    ├── mcp-config.json   # The MCP configuration, repository only
-    ├── rules.json        # The rules index, repository only
-    ├── templates.yaml    # The index of the templates: ID, version, kind, file, scopes
-    ├── agents/
-    │   ├── implementer.md  # gemini-2.5-flash, every tool
-    │   └── planner.md      # gemini-2.5-pro, read and search tools
-    ├── rules/
-    │   └── hscaffold.md  # The rule of the harness, repository only
-    └── skills/
-        ├── hscaffold/SKILL.md   # How to call the hscaffold command line
-        ├── ticket-plan/SKILL.md # Plan a ticket, in place of a command
-        └── ticket-run/SKILL.md  # Run a ticket, in place of a command
+└── rule/                 # The front matter check of the rule files
+    ├── __init__.py       # Package marker, no code
+    └── check.py          # AntigravityRuleCheck: names the rules that lose their front matter
 ```
 
 ## 📖 Related documentation

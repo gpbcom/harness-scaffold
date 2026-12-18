@@ -135,14 +135,14 @@ The creation flow, in the order it runs:
    `_normalised_folder`: a path that is absolute, empty or holds a `.` or `..` segment is refused with an
    `SESpecFolderInvalid`.
 2. **Render the folder.** [`SpecFolder.render`](folder/folder.py) renders every entry of the template set. The entries
-   come from [`SpecPageTemplate`](page/template/template.py), which reads [`templates.yaml`](page/template/templates.yaml): one
+   come from [`SpecPageTemplate`](page/template/template.py), which reads the `spec-templates` section of `app.yaml`: one
    id, a version, a kind (`readme` or `page`), the template file and the target path. Each entry is rendered by
-   `TemplateRenderer` with the values of `harness.yaml`, from the files of [`template/`](page/template/).
+   `TemplateRenderer` with the values of `harness.yaml`, from the files of [`conf/templates/spec/`](../../conf/templates/spec/).
 3. **Merge the overrides.** `OverrideFolder.merge_all` reads the files of `.hscaffold/overrides/` and puts each one on
    the render of the same target path. An override with no shipped target is an orphan, and is reported but never
    written. A page override goes through [`SpecPageTemplate.check_sections`](page/template/template.py), which
    refuses it with `SESpecTemplateNoSection` when it has no level-two section, or with
-   `SESpecTemplateSectionRemoved` when it lacks one of the entries of its `required-sections` in `templates.yaml`. Only
+   `SESpecTemplateSectionRemoved` when it lacks one of the entries of its `required-sections` in the `spec-templates` section of `app.yaml`. Only
    the use-case and flow templates list such entries (`## Flowchart` and `## Sequence diagram`).
 4. **Refuse foreign files.** [`SpecFolder.check`](folder/folder.py) refuses the run with an `SESpecFolderForeignFile` when
    the folder holds a file that is neither in the manifest nor in the render, and whose suffix is not a specification
@@ -196,7 +196,7 @@ flowchart TD
    a kind or a title is refused, and so is a missing kind or title when no batch file is given.
 2. **Refuse before the lock.** The configuration is read, `modules.specs` must be `true`, and the folder is normalised: a
    folder that is absolute, empty or holds a `.` or `..` segment is refused. Each request then finds its kind in
-   [`SpecKindCatalog`](page/kind/kind.py), from [`kinds.yaml`](page/kind/kinds.yaml), and its owner folder. An owner
+   [`SpecKindCatalog`](page/kind/kind.py), from the `spec-kinds` section of `app.yaml`, and its owner folder. An owner
    that does not fit the kind, or an owner folder that does not exist, refuses the whole run, so no page of a batch is
    written.
 3. **Lock.** [`IdAllocationLock`](../../core/file/lock/id/lock.py) creates `.ids.lock` in the specifications folder, exclusively, and retries
@@ -231,8 +231,8 @@ fails on a later page keeps the pages written before it, and the command reports
 
 - **The file name** is the ID in lower case, then the slug of the title: `br-f4-07-<slug>.md`, with a slug of lower-case
   ASCII letters, digits and dashes ([`SpecPageCreation.file_name`](page/creation.py)).
-- **The template** is the shipped page template of the kind, rendered from [`template/pages/`](page/template/pages/) through
-  [`templates.yaml`](page/template/templates.yaml). A project overrides it with a file at `docs/specs/_templates/<template>.md`
+- **The template** is the shipped page template of the kind, rendered from [`conf/templates/spec/pages/`](../../conf/templates/spec/pages/) through
+  the `spec-templates` section of `app.yaml`. A project overrides it with a file at `docs/specs/_templates/<template>.md`
   in the override folder, and an override that loses a required section is refused, as in the rule above
   ([BR-F4-06](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)).
 - **The breadcrumb** links each README from the specifications root down to the owner folder, then the page itself.
@@ -255,13 +255,13 @@ The page templates and the section READMEs are plain Markdown. The shipped set i
 
 | Part | Files | Holds |
 | --- | --- | --- |
-| The root README | `template/readmes/root.md` | The entry page of the specifications, for the whole project |
-| Six section READMEs | `template/readmes/vision.md`, `users.md`, `functional.md`, `technical.md`, `decisions.md`, `questions.md` | The index of each section, one table of its items |
-| The templates' README | `template/readmes/templates.md` | The page of `_templates/`, what each template is for |
-| Ten page templates | `template/pages/use-case.md`, `entity.md`, `business-rule.md`, `flow.md`, `screen.md`, `persona.md`, `requirement.md`, `interface.md`, `decision.md`, `question.md` | One page per item, with its sections and, for a use case and a flow, its flowchart |
+| The root README | `conf/templates/spec/readmes/root.md` | The entry page of the specifications, for the whole project |
+| Six section READMEs | `conf/templates/spec/readmes/vision.md`, `users.md`, `functional.md`, `technical.md`, `decisions.md`, `questions.md` | The index of each section, one table of its items |
+| The templates' README | `conf/templates/spec/readmes/templates.md` | The page of `_templates/`, what each template is for |
+| Ten page templates | `conf/templates/spec/pages/use-case.md`, `entity.md`, `business-rule.md`, `flow.md`, `screen.md`, `persona.md`, `requirement.md`, `interface.md`, `decision.md`, `question.md` | One page per item, with its sections and, for a use case and a flow, its flowchart |
 
 The copies that the person writes from are the page templates under `docs/specs/_templates/`, rendered from these files
-with the target of `templates.yaml`.
+with the target of the `spec-templates` section of `app.yaml`.
 
 ### The flowchart rule
 
@@ -335,12 +335,12 @@ flowchart TD
 | | `recorded(folder)` | Lists the IDs of `ids.md`, empty when the file does not exist |
 | | `record_with(folder, id)` | Writes the text of the record with one more ID, `RECORD_HEADER` first for a new file, and writes no file |
 | | `next_id(kind, owner, folder)` | Gives the highest number found plus one, or 1 |
-| `SpecPageTemplate` | `entries()` | Reads and validates `templates.yaml`, and refuses a repeated ID, a repeated target or a file that is missing |
+| `SpecPageTemplate` | `entries()` | Reads and validates the `spec-templates` section of `app.yaml`, and refuses a repeated ID, a repeated target or a file that is missing |
 | | `templates()`, `sections(text)` | Build the engine's `Template` list, and list the `## ` lines outside code fences |
 | | `check_sections(entry, text, source)` | Refuses an override with no section, or without a section of the entry's `required-sections` |
 | | `text(root, folder, kind, config)` | Renders the shipped template of a kind, merges the project's override of `<folder>/_templates/<id>.md`, and checks its sections only when an override applied |
 | | `page(template_text, heading, breadcrumb, footer)` | Builds a page: the breadcrumb, the heading, the status `**Status:** ⬜ to specify`, the template body without its title and its own status line, a `---` rule and the footer |
-| `SpecKindCatalog` | `kinds()` | Reads and validates `kinds.yaml`, and refuses two entries that share a code or a prefix |
+| `SpecKindCatalog` | `kinds()` | Reads and validates the `spec-kinds` section of `app.yaml`, and refuses two entries that share a code or a prefix |
 | | `find(code)` | Finds a kind by its code, stripped and lower-cased, or raises `SESpecKindUnknown` |
 | `SpecPageNavigation` | `breadcrumb`, `link`, `footer` | Build the breadcrumb, the link to a page and the footer line of a new page |
 | | `linked(text, path, next_link)` | Adds the next link as the last part of the footer of the previous page |
@@ -350,7 +350,7 @@ flowchart TD
 | | `add(path)` | Reads and parses a page once, and gives the document already added when the path is known |
 | | `pages()`, `readmes()` | Split the documents into pages and folder READMEs |
 | | `id_of(document)` | Reads the ID that starts the name, in upper case. The form with an owner is read for any prefix, the one without only for a kind with no owner |
-| | `kind_of(document)` | Finds the kind whose prefix starts that ID. The kinds are the catalogue's, then the persona kind of [`tree/kinds.yaml`](tree/kinds.yaml) |
+| | `kind_of(document)` | Finds the kind whose prefix starts that ID. The kinds are the catalogue's, then the persona kind of the `spec-tree-kinds` section of `app.yaml` |
 | | `holders(id)` | Lists the pages that carry an ID, in the order they were added |
 | | `citation_pattern()` | Builds, once, the pattern of an ID cited in a text: upper case only, no letter, digit, `_` or `-` touching it |
 | | `document(path)` | Finds the document of a path, or `None` |
@@ -381,12 +381,12 @@ Every error is in [`spec_errors.py`](exception/spec_errors.py), under `SESpecErr
 | `SESpecFolderForeignFile` | A file that is not a specification is in the folder | `1` |
 | `SESpecPageUnwritable` | The file of a new page already exists | `1` |
 | `SESpecIdRecordUnreadable` | `ids.md` cannot be read, or is not UTF-8 | `1` |
-| `SESpecKindCatalogUnreadable` | `kinds.yaml` is missing, not YAML or invalid | `1` |
+| `SESpecKindCatalogUnreadable` | The `spec-kinds` section of `app.yaml` is missing or invalid | `1` |
 | `SESpecContentsUnparsable` | The Contents of a README is missing or has a row with the wrong cells | `1` |
 | `SESpecNavigationUnparsable` | A README heading, or the heading or footer of the previous page, cannot be parsed | `1` |
 | `SESpecTemplateNoSection` | An overriding page template has no `## ` section | `1` |
 | `SESpecTemplateSectionRemoved` | An overriding page template lacks a required section | `1` |
-| `SESpecTemplateSetUnreadable` | `templates.yaml` is missing, not YAML or invalid | `1` |
+| `SESpecTemplateSetUnreadable` | The `spec-templates` section of `app.yaml` is missing or invalid | `1` |
 
 ## 🕸️ Code graph
 
@@ -436,20 +436,15 @@ spec/
 │   │   └── id.py              # SpecIdAllocator: the next free ID of a kind and owner, and the ids.md record
 │   ├── kind/
 │   │   ├── __init__.py
-│   │   ├── kind.py            # SpecKindCatalog: reads kinds.yaml
-│   │   └── kinds.yaml         # The kinds of page: code, prefix, template, icon, section, folder, owner, digits
+│   │   └── kind.py            # SpecKindCatalog: reads the spec-kinds section of app.yaml
 │   ├── navigation/
 │   │   ├── __init__.py
 │   │   └── navigation.py      # SpecPageNavigation: the breadcrumb, the footer, the next link and the Contents table
 │   └── template/
 │       ├── __init__.py
-│       ├── template.py        # SpecPageTemplate: the shipped templates, the overrides, their sections and a page's text
-│       ├── templates.yaml     # The shipped set: id, kind, file and target of each template
-│       ├── pages/             # The ten page templates
-│       └── readmes/           # The root README, the six section READMEs and the templates' README
+│       └── template.py        # SpecPageTemplate: reads the spec-templates section of app.yaml, the overrides, their sections and a page's text
 └── tree/
     ├── __init__.py
-    ├── kinds.yaml             # The persona kind, which the tree adds to the kinds of the catalogue
     ├── tree.py                # SpecTree: the pages of the folder, each read and indexed once
     └── document/
         ├── __init__.py
@@ -496,7 +491,7 @@ template, the file is `.hscaffold/overrides/docs/specs/_templates/use-case.md`, 
 `_templates/use-case.md` when the folder is rendered. An override must keep:
 
 - at least one level-two heading (`## `), outside code fences;
-- every section listed under `required-sections` of its entry in `templates.yaml`, which only the use-case and flow
+- every section listed under `required-sections` of its entry in the `spec-templates` section of `app.yaml`, which only the use-case and flow
   templates have (`## Flowchart` and `## Sequence diagram`), so that a use case or a flow keeps its flowchart
   ([BR-F4-07](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)).
 

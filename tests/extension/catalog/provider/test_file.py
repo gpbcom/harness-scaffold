@@ -180,9 +180,9 @@ class TestProviderCatalogFile:
             assert entry.input_usd_per_token is None
             assert entry.output_usd_per_token is None
 
-    def test_reading_writes_nothing_to_the_packaged_folder(self) -> None:
-        folder = ProviderCatalogFile().folder
-        before = sorted(path.name for path in folder.iterdir())
+    def test_reading_writes_nothing_to_app_yaml(self) -> None:
+        path = ProviderCatalogFile().app_config.path
+        before = path.read_bytes()
         for provider in ProviderCatalogFile().providers():
             ProviderCatalogFile().read(provider)
-        assert sorted(path.name for path in folder.iterdir()) == before
+        assert path.read_bytes() == before

@@ -10,7 +10,8 @@
 
 <p align="center">
   <b>The reader and the writer of <code>harness.yaml</code></b>: it <b>reads</b> the file, <b>validates</b> it through
-  its Pydantic models, and <b>writes</b> it back with the same bytes, <b>never</b> with a credential in it.
+  its Pydantic models, and <b>writes</b> it back with the same bytes, <b>never</b> with a credential in it. It also
+  <b>reads</b> the <code>app.yaml</code> shipped with the engine, and the folders of its templates.
 </p>
 
 > [!NOTE]
@@ -37,6 +38,10 @@ reads it and the only code that writes it: the commands of the engine call the l
 writer to create or change it. The models that describe its sections are in [`model/core/config/`](../../model/core/config/README.md),
 and the errors of the folder are in [`exception/`](exception/) under the `SEHarnessFileError` family.
 
+The folder also holds `app/`, with `AppConfigFile`, the reader of the catalogue file shipped with the engine,
+[`conf/app.yaml`](../../conf/app.yaml), and of the folders of the templates beside it
+([`conf/`](../../conf/README.md)). Its errors are the `SEAppConfigError` family, in [`app/exception/`](app/exception/).
+
 The folder sits in the `hscaffold` package of the [repository layout](../../../../docs/specs/03-technical/repository-layout.md),
 beside [`model/`](../../model/README.md), and delivers the following specifications:
 
@@ -48,6 +53,7 @@ beside [`model/`](../../model/README.md), and delivers the following specificati
 | The technical answers of the interview written to the file, key by key | [FL-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md) |
 | A wrong value named with its field, its value and the values expected, exit code 2 | [REQ-T09-06](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md) |
 | No credential written to the file | [BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md) |
+| One catalogue file, with a section per catalogue, and the templates of each owner in one folder | [D56](../../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md) |
 
 ## 💼 Business logic
 
@@ -65,6 +71,9 @@ beside [`model/`](../../model/README.md), and delivers the following specificati
 - **An answer is written only when it changes.** When the interview answers a technical topic, the dotted keys it gives
   are set in `harness.yaml`, each section they touch is validated, and the file is replaced only if a value differs. A
   refused answer writes nothing, so the file stays as it was ([FL-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
+- **The engine's data is read, never hard-coded.** A catalogue, a rule or a template is a section or a file of
+  [`conf/`](../../conf/README.md), so a change to the engine's data is a change to one file, not to the code
+  ([D56](../../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
 - **A secret is never printed.** The value of a credential is never shown in a message or a log. A key ending in `-key`
   names an entry of the keyring instead, where the secret lives ([REQ-T08-03](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
@@ -172,14 +181,53 @@ The helpers `_read`, `_parse`, `_find_credential`, `_merge`, `_check_section`, `
 `HarnessConfig`, and `_check_leaves` checks the keys given one by one, through the `validate_<field>` method of the
 model, when a section lacks required keys and so cannot be validated whole.
 
+### The shipped configuration, `AppConfigFile`
+
+`AppConfigFile` reads [`conf/app.yaml`](../../conf/app.yaml), the one catalogue file shipped with the engine, and gives the
+folders of the templates. It reads the file on the first section asked for, and shares the parsed document between instances while the file is
+unchanged. It never logs a value of it, only paths and keys.
+
+```mermaid
+flowchart LR
+    yaml[(app.yaml)] -->|read once, C safe loader, shared while unchanged| document[_document]
+    document -->|find| value[the value, or nothing]
+    document -->|section| section[the value, or SEAppConfigSectionMissing]
+    document -->|cannot be read or parsed| unreadable[SEAppConfigUnreadable]
+    module[a pack or an adapter] -->|templates_of| folder[the folder of its templates]
+```
+
+1. **Locate.** [`AppConfigFile`](app/file.py) reads `conf/app.yaml` of the package by default, or the path given to it.
+2. **Read once.** `_document` reads the file as UTF-8 and parses it with the C safe loader (`yaml.CSafeLoader` when
+   present, else `yaml.SafeLoader`). The parsed document is shared between instances in `DOCUMENTS`, keyed by path, time of
+   the last change and size, so it is parsed again only when the file changes, and each instance keeps it in `cache`. A file that is missing, cannot be read or is not YAML raises `SEAppConfigUnreadable`, logged at `ERROR`
+   just before it is raised.
+3. **Find or section.** `find(*keys)` follows the keys and gives `None` when one is missing, which is how an optional
+   section is read. `section(*keys)` raises `SEAppConfigSectionMissing`, naming the file and the keys, when one is missing.
+4. **Templates.** `templates(*owner)` gives `templates/<owner>` beside the file. `templates_of(module)` finds the owner of
+   a module of the package, such as `("pack", "python")` for a first-party pack, and gives its folder in `conf/templates/`.
+   A module outside the package, a third party's, keeps its templates in a `templates` folder beside itself.
+
+| Method | Does |
+| --- | --- |
+| `find(*keys)` | Gives the value under the keys, or `None` when a key is not found |
+| `section(*keys)` | Gives the value under the keys, or raises `SEAppConfigSectionMissing` |
+| `templates(*owner)` | Gives the folder `templates/<owner>` beside the file |
+| `owner_of(module)` | Gives the folders below the extension folder of a shipped module, such as `("adapter", "ai", "claude")` |
+| `templates_of(module)` | Gives the folder of the templates of a shipped pack or adapter, or the `templates` folder beside a third party's module |
+
+The errors are `SEAppConfigSectionMissing` and `SEAppConfigUnreadable`, both under the `SEAppConfigError` family, in
+[`app/exception/`](app/exception/app_config_errors.py). The sections and their readers are listed in
+[`conf/`](../../conf/README.md#the-catalogue-file).
+
 ## 🕸️ Code graph
 
 ![graphify graph of config](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, and each colour a community of code that works together.
-Three nodes are the hubs. `SEHarnessFileError` is the family that every refusal of the folder belongs to, with its five
-subclasses around it. `HarnessConfigFile` is the one class the commands use, and it bridges the family to the models.
+Four nodes are the hubs. `HarnessConfigFile` is the one class the commands use for `harness.yaml`, and it bridges the
+`SEHarnessFileError` family, which every refusal of that file belongs to, with its five subclasses around it. `AppConfigFile`
+is the reader of `app.yaml`, with the `SEAppConfigError` family of its two errors beside it.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/core/config
@@ -193,6 +241,12 @@ src/hscaffold/core/config/
 ├── README.md                   # This page
 ├── __init__.py                 # Makes the package importable
 ├── file.py                     # HarnessConfigFile: read, parse, validate, credential guard and write
+├── app/                        # The reader of app.yaml and of the folders of the templates
+│   ├── __init__.py             # Makes the package importable
+│   ├── file.py                 # AppConfigFile: find, section, templates and templates_of
+│   └── exception/              # The family SEAppConfigError and its two errors
+│       ├── __init__.py         # Re-exports the family through a sorted __all__
+│       └── app_config_errors.py  # SEAppConfigError and its two subclasses
 └── exception/                  # The family SEHarnessFileError and its five errors
     ├── __init__.py             # Re-exports the family through a sorted __all__
     └── harness_file_errors.py  # SEHarnessFileError and its five subclasses
@@ -212,6 +266,12 @@ harness_file.write(config, Path("harness.yaml"))
 changed = harness_file.write_keys({"git.host": "github.com"}, Path("harness.yaml"))
 ```
 
+```python
+from hscaffold.core.config.app.file import AppConfigFile
+
+interview = AppConfigFile().section("interview-catalog", "functional")
+```
+
 ## ✅ Testing
 
 ```bash
@@ -222,6 +282,8 @@ uv run pytest tests/core/config -n 2
 
 - [Models of harness.yaml](../../model/core/config/README.md), the Pydantic models `HarnessConfigFile` validates against.
 - [Exceptions of the engine](../exception/README.md), the roots of the errors.
+- [`conf/`, the catalogue file, the logging file and the templates](../../conf/README.md).
+- [D56, the engine's data and templates in one conf folder](../../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md).
 - [E-F1-01, the configuration of harness.yaml](../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
 - [I-T01-02, the schema of harness.yaml](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
 - [D37, Pydantic models, layers and no class methods](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md).

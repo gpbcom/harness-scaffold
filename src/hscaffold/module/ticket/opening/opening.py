@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, List, Optional
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
@@ -40,8 +41,9 @@ class TicketOpening(TicketFlow):
         FILE_NAME (ClassVar[str]): The page of the ticket, in its folder.
         REJECTED_NAME (ClassVar[str]): The page that failed its check, in the ticket's folder.
         TEMP_NAME (ClassVar[str]): The file a page is written to before it replaces ``FILE_NAME``.
-        PAGE_TEMPLATE (ClassVar[str]): The template of the page, relative to this file.
-        PROMPT_FILE (ClassVar[str]): The prompt of the ticket-writer, relative to this file.
+        PAGE_TEMPLATE (ClassVar[str]): The template of the page, in ``conf/templates/ticket``.
+        TEMPLATE_OWNER (ClassVar[str]): The folder of the templates below ``conf/templates``.
+        PROMPT_FILE (ClassVar[str]): The prompt of the ticket-writer, in ``conf/templates/ticket``.
         NONE (ClassVar[str]): The text of an empty part of the page.
         NO_SPECS (ClassVar[str]): The assumption recorded when the specs module is off.
         SECTION_LINK (ClassVar[str]): What a link of the sections holds.
@@ -59,8 +61,9 @@ class TicketOpening(TicketFlow):
     FILE_NAME: ClassVar[str] = "TICKET.md"
     REJECTED_NAME: ClassVar[str] = "TICKET.md.rejected"
     TEMP_NAME: ClassVar[str] = "TICKET.md.tmp"
-    PAGE_TEMPLATE: ClassVar[str] = "template/ticket.md"
-    PROMPT_FILE: ClassVar[str] = "template/ticket-writer.md"
+    PAGE_TEMPLATE: ClassVar[str] = "ticket.md"
+    PROMPT_FILE: ClassVar[str] = "ticket-writer.md"
+    TEMPLATE_OWNER: ClassVar[str] = "ticket"
     NONE: ClassVar[str] = "none"
     NO_SPECS: ClassVar[str] = "The specs module is off, so the ticket links its roadmap row only."
     SECTION_LINK: ClassVar[str] = "]("
@@ -268,7 +271,7 @@ class TicketOpening(TicketFlow):
         Returns:
             Path: The prompt file.
         """
-        return Path(__file__).resolve().parent.joinpath(*self.PROMPT_FILE.split("/"))
+        return AppConfigFile().templates(self.TEMPLATE_OWNER) / self.PROMPT_FILE
 
     def render(self, row: RoadmapTicketRow, roadmap_link: str, items: Dict[str, str], draft: TicketDraft) -> str:
         """Write the page of a ticket.
@@ -300,7 +303,7 @@ class TicketOpening(TicketFlow):
             "out-of-scope": draft.out_of_scope if draft.out_of_scope else self.NONE,
         }
         self.logger.debug("Rendering the page of %s with %d items.", row.id, len(items))
-        template = Path(__file__).resolve().parent.joinpath(*self.PAGE_TEMPLATE.split("/"))
+        template = AppConfigFile().templates(self.TEMPLATE_OWNER) / self.PAGE_TEMPLATE
         return TemplateRenderer().fill(template, values)
 
     async def open_ticket(self, ticket_id: str) -> ExitCode:

@@ -19,7 +19,9 @@
 </p>
 
 > [!NOTE]
-> **Status:** `hscaffold init` runs the whole setup: the wizard, the summary with its edit loop, and the confirmation
+> **Status:** the facilitation of a topic ([UC-F11-08](../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-08-facilitate-the-interview.md)) is built and tested, but not wired yet: `hscaffold interview --facilitate` and the `interview.facilitation` and `interview.panel` keys are Proposed, and no flow calls it.
+>
+> `hscaffold init` runs the whole setup: the wizard, the summary with its edit loop, and the confirmation
 > that saves `harness.yaml` ([`summary.py`](init/summary/summary.py)), then the generation (T2.13, see
 > [how it runs](#how-hscaffold-init-runs-from-start-to-finish)). T2.06 builds the summary and the confirmation. T2.09 builds the parts that make a setup resumable: the atomic writes, the state file
 > `.hscaffold/setup.json`, the step run interface, the sequence that records each step, and the resume, which
@@ -156,6 +158,15 @@ The summary is built, shown and confirmed by [`SummaryFlow`](init/summary/summar
   ([S-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)).
 - **Without a terminal, nothing is asked or written.** The command refuses with the non-interactive error
   ([REQ-T09-02](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
+
+- **The facilitation is opt-in, and the interview is today's without it.** A person who turns it on is offered the
+  panel for a topic; otherwise every question is asked as before ([D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+- **Only the person answers.** An agent's proposal stays a proposal until the person chooses it, and no proposal is
+  recorded unless it is chosen ([BR-F11-03](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)).
+- **One question at a time, the recommended option first.** Each proposal is shown alone, with its options, and the
+  recommended one comes first ([BR-F11-04](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)).
+- **Objectives are stated in three bands.** Passable, Good and Excellent: a value given is kept, and a band left open
+  stays open with a question ([BR-F11-08](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-08-objectives-are-stated-in-three-bands.md)).
 
 ## ⚙️ How it works
 
@@ -493,8 +504,8 @@ flowchart TD
    seconds or fails raises `SERepositoryInitGitFailed`, with the first line of its error. It never commits and never adds a
    remote.
 4. **Write each language skeleton.** [`StepPerformer`](generation/step/performer/performer.py) asks [`StepFiles.render_skeleton()`](generation/step/file/file.py)
-   for the files of the toolchain that `harness.yaml` selects for the pack, with the overrides merged. The templates are those of the pack's own `templates` folder
-   ([`pack_templates_folder()`](generation/step/file/file.py)). The files are written
+   for the files of the toolchain that `harness.yaml` selects for the pack, with the overrides merged. The templates are those of [`conf/templates/`](../../conf/templates/) for a shipped pack, found by
+   [`pack_templates_folder()`](generation/step/file/file.py). The files are written
    by [`StepFiles.write()`](generation/step/file/file.py), which records them in the manifest.
 5. **Skip the modules not built yet.** A `module:<name>` step is skipped with the reason `module not available yet`, and the
    generation goes on.
@@ -653,8 +664,8 @@ Its data is read here, and its flow is in [`interview/`](interview/), run by
 1. **Refuse without a terminal.** With no terminal it logs an error and raises `SETerminalNonInteractiveError`.
 2. **Read the configuration.** When `harness.yaml` exists, [`HarnessConfigFile`](../../core/config/file.py)
    loads it. Without it, no skill is written and the flow says to run `hscaffold init`, then `hscaffold upgrade`.
-3. **Scan the folder, read only.** [`ProposalScan`](interview/question/proposal/scan.py) reads the markers of
-   [`proposal-markers.yaml`](interview/question/proposal/proposal-markers.yaml) and keeps a finding for each marker whose file
+3. **Scan the folder, read only.** [`ProposalScan`](interview/question/proposal/scan.py) reads the `proposal-markers`
+   section of [`app.yaml`](../../conf/app.yaml) and keeps a finding for each marker whose file
    exists in the folder.
 4. **Install the skill.** With a configuration, `Interview` picks the tools: the `--tool` one, or every configured one. A tool
    that is not configured, or no tool at all, raises `SEInterviewToolMissing`.
@@ -675,7 +686,7 @@ Its data is read here, and its flow is in [`interview/`](interview/), run by
 and tested but called by no flow yet.
 
 The data files are read by [`InterviewFile`](interview/catalog/file.py), with one reader per file: [`CatalogFile`](interview/catalog/catalog.py)
-joins the functional and technical catalogues, refusing two parts of different versions (`SEInterviewVersionMismatch`), and adds the `interview.yaml` fragment of each chosen language pack, found in `extension/pack/<pack>/`, without ever removing a
+joins the functional and technical catalogues, refusing two parts of different versions (`SEInterviewVersionMismatch`), and adds the fragment of each chosen language pack, read from `pack.<pack>.interview` of [`app.yaml`](../../conf/app.yaml) (or an `interview.yaml` file beside the pack), without ever removing a
 question. A question a pack adds is asked only when that language is chosen (`language:<pack>`), and [`CoverageFile`](interview/catalog/coverage/coverage.py) checks the technical
 coverage. [`TopicSelection`](interview/catalog/topic/selection.py) decides which topics a project is asked, from its facts, with `select()` and the public `holds(condition, facts)`, and
 never changes the catalogue passed in. A condition is `or` of `and` terms. Its conditions are `always`, `gui`, `existing`, `module:<name>`, `language:<name>`
@@ -704,6 +715,64 @@ in that file with their exit codes:
 | `SEInterviewToolMissing` | `USAGE` | There is no AI coding tool to interview with |
 | `SEInterviewTopicUnknown` | `USAGE` | A question names a topic the record lacks |
 | `SEInterviewVersionMismatch` | `FAILURE` | The two parts of the catalogue carry different versions |
+
+### The facilitation of a topic
+
+The facilitation is opt-in ([UC-F11-08](../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-08-facilitate-the-interview.md)).
+Off by default, [`InterviewFacilitation`](interview/facilitation/facilitation.py) changes nothing, and the interview
+is today's ([D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+When it is on and an AI coding tool is set up, it runs in three ways:
+
+```mermaid
+flowchart TD
+    topic["Topic of the record"] --> on{Facilitation on, an agent set?}
+    on -- no --> keep["Record unchanged, the interview goes on"]
+    on -- yes --> kind{Which facilitation?}
+    kind -- panel --> panel["InterviewPanel: five role agents, each alone"]
+    kind -- technique --> tech["HeadlessProposalAgent: one technique"]
+    panel --> props["Proposals, merged in order"]
+    tech --> props
+    props --> choice["ProposalChoice: one proposal at a time"]
+    choice -- chosen --> rec["Answer recorded as the person's"]
+    choice -- rejected or stopped --> keep
+    band["ObjectiveBandAsk: Passable, Good, Excellent"] --> open["Open bands stay open with a question"]
+```
+
+1. **Refuse an unknown topic.** [`InterviewFacilitation.facilitate()`](interview/facilitation/facilitation.py) first
+   checks that the record holds the topic, and raises `SEFacilitationTopicUnknown` when it does not.
+2. **Ask the panel.** [`InterviewPanel`](interview/facilitation/panel/panel.py) asks each of its five roles (analyst,
+   product manager, UX designer, architect, product owner) to read the record alone. No role sees another's proposals.
+   The asks run together, the proposals are merged in order with a repeated question dropped, and the error of the
+   first failing role is raised once every ask has ended.
+3. **Run a technique.** [`InterviewFacilitation.run_technique()`](interview/facilitation/facilitation.py) asks one agent
+   for one elicitation technique: advanced elicitation, brainstorming, a PRFAQ or a probe (`FacilitationTechnique`).
+4. **Start each agent through the adapter.** [`ProposalAgent`](interview/facilitation/agent/agent.py) is the interface.
+   [`HeadlessProposalAgent`](interview/facilitation/agent/headless/headless.py) starts one agent per ask through the AI
+   coding tool adapter's headless mode, with **no tool**: it may not read, edit, write or run anything
+   ([REQ-T06-02](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)).
+   Its brief comes from the `interview-briefs` section of [`app.yaml`](../../conf/app.yaml) (`roles` and `techniques`),
+   and its prompt asks for one JSON object of proposals. The agent runs at the mid tier, with a timeout of 600 seconds.
+5. **Show the choices.** [`ProposalChoice`](interview/facilitation/choice/choice.py) shows each proposal alone, its
+   recommended option first ([BR-F11-04](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)).
+   Only a number, a typed answer or a chosen option is recorded, with the person's name. A rejected proposal is dropped,
+   and a proposal stays a proposal until it is chosen ([BR-F11-03](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)).
+6. **Ask the objectives in three bands.** [`ObjectiveBandAsk`](interview/facilitation/band/band.py) asks each missing
+   band of an objective: Passable, Good and Excellent. It keeps every value given and never refuses an objective. A band
+   left empty stays open, with its question in the record ([BR-F11-08](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-08-objectives-are-stated-in-three-bands.md)).
+
+**It never writes a file.** `facilitate()` and `run_technique()` return the record they were given, unchanged, or the
+record with the chosen answers. The caller writes it, so a failure changes no file. When the agent fails, the
+[`FAILED`](interview/facilitation/facilitation.py) line says so, the record is returned unchanged, and the interview
+goes on without the facilitation.
+
+| `SEFacilitationError` subclass | Exit code | Raised when |
+| --- | --- | --- |
+| `SEFacilitationAgentFailed` | `FAILURE` | An agent of the panel or of a technique fails, or gives no readable list of proposals |
+| `SEFacilitationTopicUnknown` | `USAGE` | The topic asked for is not in the record |
+
+> [!NOTE]
+> **Proposed, not wired yet:** `hscaffold interview --facilitate`, and the `interview.facilitation` and
+> `interview.panel` keys of `harness.yaml`, are Proposed. Until they are wired, no flow starts the facilitation.
 
 ### The record's life
 
@@ -827,7 +896,7 @@ The flows above name the main methods. These are the others, with what each one 
 | `SetupStateFile.location(project_root)` | Gives the place of `setup.json` below the project root | `Path` |
 | `SetupStateFile.parse(path)` | Reads, parses and validates one `setup.json` | `SetupState`. Raises the unreadable, unparsable and invalid state file errors |
 | `SetupStateFile.to_json(state)` | Renders a state as JSON with kebab-case keys, `None` values left out, keys sorted, steps sorted by order, indented by two and ending with one line end | `str` |
-| `StepFiles.pack_templates_folder(pack)` | Gives the `templates` folder beside the pack's module | `Path` |
+| `StepFiles.pack_templates_folder(pack)` | Gives the pack's folder of `conf/templates/pack/<pack>/` for a shipped pack, and the `templates` folder beside the module of a third-party one | `Path` |
 | `SetupReplay.load_config()` | Loads and validates the file to replay | `HarnessConfig`. Raises `SESetupReplayConfigElsewhereError` or `SESetupReplayFileError` |
 | `SummaryFlow.groups(config)` | Gathers the skeleton group of each pack, then the group of each configured AI tool whose adapter the lookup finds, without the harness group. A tool with no adapter is logged at `WARNING` and left out | `List[SummaryFileGroup]` |
 | `SummaryFlow.groups_by_scope(config)` | The grouping the replay uses: one group per pack, then, for each scope in the order `AdapterLookup.scopes` gives, the tools of that scope paired with their adapters | `List[SummaryFileGroup]` |
@@ -857,10 +926,12 @@ nothing changed), `no-setup` (there was nothing to resume, nothing changed) or `
 
 | File | Holds |
 | --- | --- |
-| [`catalog/functional.yaml`](interview/catalog/functional.yaml) | The functional part of the catalogue: version `0.1.0.dev0` and 29 topics `FT-nn`, each with its condition, the keys it sets, what it becomes and its questions with their options |
-| [`catalog/technical.yaml`](interview/catalog/technical.yaml) | The technical part: the same version and 76 topics `TT-nn`, grouped (`group: conventions`...) |
-| [`catalog/coverage/simpleerp.yaml`](interview/catalog/coverage/simpleerp.yaml) | The technical coverage of SimpleERP: 572 rows, each a SimpleERP page (`source`), its group and the topics that cover it (`covered-by`), checked against a date. `CoverageFile.uncovered` reads it |
-| [`question/proposal/proposal-markers.yaml`](interview/question/proposal/proposal-markers.yaml) | The markers of the scan: a file of the folder that proposes a value for a key |
+| [`app.yaml`, `interview-catalog`](../../conf/app.yaml) | The catalogue: `functional`, version `0.1.0.dev0` and 29 topics `FT-nn`, and `technical`, the same version and 76 topics `TT-nn`, grouped (`group: conventions`...). Each topic has its condition, the keys it sets, what it becomes and its questions with their options |
+| [`app.yaml`, `interview-coverage`](../../conf/app.yaml) | The technical coverage of SimpleERP, under `simpleerp`: 572 rows, each a SimpleERP page (`source`), its group and the topics that cover it (`covered-by`), checked against a date. `CoverageFile.uncovered` reads it |
+| [`app.yaml`, `proposal-markers`](../../conf/app.yaml) | The markers of the scan: a file of the folder that proposes a value for a key |
+| [`app.yaml`, `interview-briefs`](../../conf/app.yaml) | The briefs of the panel: one per role and one per technique, read by `HeadlessProposalAgent` |
+| [`app.yaml`, `pack.<pack>.interview`](../../conf/app.yaml) | The fragment of a language pack: the options and questions it adds to the catalogue |
+| [`conf/templates/`](../../conf/templates/) | The templates of the adapters (`adapter/`) and of the packs (`pack/`), with `spec/` and `ticket/` |
 
 ## 🕸️ Code graph
 
@@ -911,12 +982,18 @@ setup/
 ├── interview/                # The requirements interview: flow, record, check, resume, review, revisit and keys
 │   ├── answer/               # AnswerRecorder: the answers and their record
 │   │   └── config/           # InterviewAnswers: the harness keys the answers set, read by the wizard
-│   ├── catalog/              # CatalogFile: the functional and technical catalogues, and the packs' fragments
-│   │   ├── functional.yaml, technical.yaml  # The two parts of the catalogue
-│   │   ├── file.py           # InterviewFile: reads one YAML file of the interview into its model
-│   │   ├── coverage/         # CoverageFile, and simpleerp.yaml, the technical coverage of SimpleERP
+│   ├── catalog/              # CatalogFile: the functional and technical catalogues, and the packs' fragments (app.yaml)
+│   │   ├── file.py           # InterviewFile: reads one YAML section of the interview into its model
+│   │   ├── coverage/         # CoverageFile: the technical coverage of SimpleERP (app.yaml)
 │   │   └── topic/            # TopicSelection: the topics a project is asked
 │   ├── exception/            # SEInterviewError family, of the data files and of the flow
+│   ├── facilitation/         # InterviewFacilitation: the opt-in facilitation of a topic (UC-F11-08), off by default
+│   │   ├── facilitation.py   # InterviewFacilitation: the panel or a technique, then the choice, and no file
+│   │   ├── agent/            # ProposalAgent: the interface, and headless/ HeadlessProposalAgent, with no tool
+│   │   ├── band/             # ObjectiveBandAsk: the three bands of each objective
+│   │   ├── choice/           # ProposalChoice: one proposal at a time, only a chosen one recorded
+│   │   ├── exception/        # SEFacilitationError family
+│   │   └── panel/            # InterviewPanel: the five role agents, each reading the record alone
 │   ├── mode/                 # The modes that Interview.dispatch runs
 │   │   ├── report/           # InterviewReport: the coverage report (S-F11-02)
 │   │   ├── resume/           # InterviewResume
@@ -924,7 +1001,7 @@ setup/
 │   │   └── revisit/          # InterviewRevisit
 │   ├── question/             # The question on the screen
 │   │   ├── screen.py         # QuestionScreen: prints one question through the terminal kit
-│   │   ├── proposal/         # ProposalScan: proposes each finding of the folder, with its source
+│   │   ├── proposal/         # ProposalScan: proposes each finding of the folder, from the proposal-markers section
 │   │   └── source/           # source.py, QuestionSource: where the questions come from
 │   ├── record/               # InterviewRecordFile: reads and writes docs/INTERVIEW.md
 │   └── skill/                # InterviewSkillInstall: installs the interview skill of each AI tool

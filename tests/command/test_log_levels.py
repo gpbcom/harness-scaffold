@@ -44,7 +44,7 @@ class TestLogLevels:
     def test_debug_lines_reach_stderr_at_debug_and_none_at_error(self, argument: str, tmp_path: Path) -> None:
         _, _, debug_err = self._run([argument], tmp_path, "DEBUG")
         _, _, error_err = self._run([argument], tmp_path, "ERROR")
-        assert any(line.startswith("DEBUG hscaffold") for line in debug_err)
+        assert any(" - DEBUG - hscaffold" in line for line in debug_err)
         assert error_err == []
 
     def test_an_unset_level_writes_nothing_to_stderr(self, tmp_path: Path) -> None:
@@ -54,12 +54,12 @@ class TestLogLevels:
 
     def test_info_shows_info_lines_and_no_debug_lines(self, tmp_path: Path) -> None:
         _, _, err = self._run(["--version"], tmp_path, "INFO")
-        assert any(line.startswith("INFO ") for line in err)
-        assert not any(line.startswith("DEBUG ") for line in err)
+        assert any(" - INFO - " in line for line in err)
+        assert not any(" - DEBUG - " in line for line in err)
 
     def test_a_lower_case_level_behaves_as_upper_case(self, tmp_path: Path) -> None:
         _, _, err = self._run(["--version"], tmp_path, "debug")
-        assert any(line.startswith("DEBUG hscaffold") for line in err)
+        assert any(" - DEBUG - hscaffold" in line for line in err)
 
     def test_an_unknown_level_gives_one_warning_without_the_value(self, tmp_path: Path) -> None:
         code, out, err = self._run(["--version"], tmp_path, "LOUD")
@@ -67,7 +67,7 @@ class TestLogLevels:
         assert code == 0
         assert out == unset_out
         assert len(err) == 1
-        assert err[0].startswith("WARNING ")
+        assert " - WARNING - " in err[0]
         assert self.VARIABLE in err[0]
         assert "LOUD" not in err[0]
 

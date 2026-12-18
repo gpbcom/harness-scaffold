@@ -103,7 +103,7 @@ class TestTypeScriptPackOperations:
     def test_the_templates_folder_exists_in_the_pack(self) -> None:
         folder = TypeScriptPack().templates_folder()
         assert folder.is_dir()
-        assert folder.parts[-5:] == ("hscaffold", "extension", "pack", "typescript", "templates")
+        assert folder.parts[-5:] == ("hscaffold", "conf", "templates", "pack", "typescript")
 
     @pytest.mark.parametrize(
         ("name", "text"),

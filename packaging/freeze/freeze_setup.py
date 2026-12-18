@@ -16,6 +16,7 @@ class FreezeSetup:
 
     Attributes:
         BUILD_FOLDER (str): Build folder, relative to the repository root.
+        PACKAGES (Tuple[str, ...]): Packages frozen whole, found by name rather than by following the imports.
         DISTRIBUTION (str): Name of the distribution whose metadata is frozen.
         root (Path): Repository root.
         logger (Logger): Logger of the set-up.
@@ -23,10 +24,13 @@ class FreezeSetup:
     Notes:
         - Run it from the repository root after ``uv sync --locked --group freeze --no-editable``.
         - The whole ``hscaffold`` package is included, since registry targets and Typer load modules dynamically.
+        - ``PACKAGES`` also lists every package ``conf/logger.yaml`` names only as text (its ``()`` factories and
+          handler classes), which the freezer cannot find by following the imports.
         - The dist-info is added through ``include_files``, so that ``importlib.metadata`` works when frozen.
     """
 
     BUILD_FOLDER: ClassVar[str] = "build/freeze"
+    PACKAGES: ClassVar[Tuple[str, ...]] = ("hscaffold", "colorlog", "logging")
     DISTRIBUTION: ClassVar[str] = "harness-scaffold"
 
     def __init__(self, root: Optional[Path] = None, logger: Optional[Logger] = None) -> None:
@@ -64,7 +68,7 @@ class FreezeSetup:
         """
         return {
             "build_exe": str(self.root / self.BUILD_FOLDER),
-            "packages": ["hscaffold"],
+            "packages": list(self.PACKAGES),
             "include_files": self._metadata(),
             "silent": True,
         }

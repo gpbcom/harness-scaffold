@@ -20,6 +20,7 @@ A hook, a workflow or a person's script reads stdout. A log line there would bre
 4. Given a typed secret, a token or a credential, when any level logs, then the line holds no such value, only field names and exception type names ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 5. Given a failure, when the command ends, then the message the person reads is on stderr, the exit code says why (0, 1 or 2, [I-T01-01](../../../03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)), and stdout holds only what the command prints by design.
 6. Given an output that is not a terminal, when a command runs, then stderr holds no colour code ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)).
+7. Given the log settings, when the engine starts, then they are read from `src/hscaffold/conf/logger.yaml` ([D56](../../../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)): the console handler writes to stderr, and the file handler writes to the user's log folder, never to stdout.
 
 ## Measure
 

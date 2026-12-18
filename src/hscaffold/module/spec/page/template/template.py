@@ -10,6 +10,8 @@ import yaml
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.core.config.app.exception import SEAppConfigSectionMissing, SEAppConfigUnreadable
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -28,14 +30,18 @@ class SpecPageTemplate:
     """The templates of the specification pages: the shipped ones, the project's overrides and a new page's text.
 
     Attributes:
-        CATALOG_FILE (ClassVar[str]): The name of the file that lists the shipped templates.
+        SECTION (ClassVar[str]): The section of ``app.yaml`` that lists the shipped templates.
+        TEMPLATES_OWNER (ClassVar[str]): The folder of the shipped template files, below ``conf/templates``.
+        CATALOG_FILE (ClassVar[str]): The name of the file that lists the templates of a folder on disk.
         LIST_KEY (ClassVar[str]): The key of the list of entries.
         TEMPLATES_FOLDER (ClassVar[str]): The folder of the page templates, below the specifications folder.
         STATUS_PREFIX (ClassVar[str]): The start of a status line.
         STATUS (ClassVar[str]): The status of a new page.
         SECTION_PREFIX (ClassVar[str]): The start of a level-two heading.
         FENCE (ClassVar[str]): The start of a code fence line.
-        folder (Path): The folder of ``templates.yaml`` and of the shipped template files.
+        folder (Path): The folder of the shipped template files, with the ``templates.yaml`` when one is read.
+        on_disk (bool): Whether the list is read from a ``templates.yaml`` in the folder rather than ``app.yaml``.
+        source (str): Where the list is read from, shown in messages.
         logger (Logger): The logger of the templates.
 
     Notes:
@@ -43,6 +49,8 @@ class SpecPageTemplate:
         - An overriding template must keep the sections a page needs. The check of existing pages is not done here.
     """
 
+    SECTION: ClassVar[str] = "spec-templates"
+    TEMPLATES_OWNER: ClassVar[str] = "spec"
     CATALOG_FILE: ClassVar[str] = "templates.yaml"
     LIST_KEY: ClassVar[str] = "templates"
     TEMPLATES_FOLDER: ClassVar[str] = "_templates"
@@ -55,26 +63,33 @@ class SpecPageTemplate:
         """Create the reader of the templates.
 
         Args:
-            folder (Optional[Path]): The folder of ``templates.yaml``, the one of this file by default.
+            folder (Optional[Path]): The folder of a ``templates.yaml`` and its files, ``conf/templates/spec`` and
+                the section of ``app.yaml`` by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.logger = logger if logger else getLogger(__name__)
-        self.folder = folder if folder else Path(__file__).resolve().parent
+        self.on_disk = folder is not None
+        self.folder = folder if folder else AppConfigFile().templates(self.TEMPLATES_OWNER)
+        self.source = (
+            str(self.folder / self.CATALOG_FILE) if self.on_disk else f"the section {self.SECTION} of app.yaml"
+        )
 
     ############################
     # Internal Helpers Methods #
     ############################
 
-    def _items(self) -> List[JsonValue]:
-        """Read the raw entries of ``templates.yaml``.
+    def _text_data(self, path: Path) -> JsonValue:
+        """Read and parse a ``templates.yaml`` on disk.
+
+        Args:
+            path (Path): The file.
 
         Returns:
-            List[JsonValue]: The list held under ``templates``.
+            JsonValue: The parsed document.
 
         Raises:
-            SESpecTemplateSetUnreadable: If the file is missing, unreadable, not YAML or not a mapping with a list.
+            SESpecTemplateSetUnreadable: If the file is missing, unreadable or not YAML.
         """
-        path = self.folder / self.CATALOG_FILE
         self.logger.debug("Reading the template set %s.", path)
         try:
             text = path.read_text(encoding="utf-8")
@@ -92,12 +107,43 @@ class SpecPageTemplate:
                 f"{path} is not valid YAML.",
                 "Fix the YAML syntax of the file.",
             ) from error
+        return data
+
+    def _section_data(self) -> JsonValue:
+        """Read the section of ``app.yaml``.
+
+        Returns:
+            JsonValue: The section.
+
+        Raises:
+            SESpecTemplateSetUnreadable: If ``app.yaml`` is unreadable or has no such section.
+        """
+        self.logger.debug("Reading the template set from %s.", self.source)
+        try:
+            return AppConfigFile().section(self.SECTION)
+        except (SEAppConfigUnreadable, SEAppConfigSectionMissing) as error:
+            self.logger.error("The template set %s cannot be read: %s", self.source, type(error).__name__)
+            raise SESpecTemplateSetUnreadable(
+                f"{self.source} cannot be read.",
+                "Restore the section of app.yaml.",
+            ) from error
+
+    def _items(self) -> List[JsonValue]:
+        """Read the raw entries of the template set.
+
+        Returns:
+            List[JsonValue]: The list held under ``templates``.
+
+        Raises:
+            SESpecTemplateSetUnreadable: If the source is unreadable, not YAML or not a mapping with a list.
+        """
+        data = self._text_data(self.folder / self.CATALOG_FILE) if self.on_disk else self._section_data()
         items = data.get(self.LIST_KEY) if isinstance(data, dict) else None
         if not isinstance(items, list):
-            self.logger.error("The template set %s holds no list under %s.", path, self.LIST_KEY)
+            self.logger.error("The template set %s holds no list under %s.", self.source, self.LIST_KEY)
             raise SESpecTemplateSetUnreadable(
-                f"{path} is not a mapping with a list under {self.LIST_KEY}.",
-                f"Write the file as a mapping with the key {self.LIST_KEY} holding a list.",
+                f"{self.source} is not a mapping with a list under {self.LIST_KEY}.",
+                f"Write the source as a mapping with the key {self.LIST_KEY} holding a list.",
             )
         return items
 
@@ -118,7 +164,7 @@ class SpecPageTemplate:
         except (SEInvalidSpecTemplateException, ValidationError, ValueError) as error:
             self.logger.error("An entry of the template set is refused: %s", type(error).__name__)
             raise SESpecTemplateSetUnreadable(
-                f"{self.folder / self.CATALOG_FILE} holds an entry that is refused: {error}",
+                f"{self.source} holds an entry that is refused: {error}",
                 "Fix the entry.",
             ) from error
 
@@ -148,7 +194,7 @@ class SpecPageTemplate:
     ############################
 
     def entries(self) -> List[SpecTemplate]:
-        """Read the entries of ``templates.yaml``.
+        """Read the entries of the template set.
 
         Returns:
             List[SpecTemplate]: The validated entries, in file order.
@@ -162,21 +208,21 @@ class SpecPageTemplate:
         targets: Set[str] = set()
         for entry in entries:
             if entry.id in ids:
-                self.logger.error("The template set %s holds the id %s twice.", self.folder, entry.id)
+                self.logger.error("The template set %s holds the id %s twice.", self.source, entry.id)
                 raise SESpecTemplateSetUnreadable(
-                    f"{self.folder / self.CATALOG_FILE} holds the id {entry.id} twice.",
+                    f"{self.source} holds the id {entry.id} twice.",
                     "Give each entry its own id.",
                 )
             if entry.target in targets:
-                self.logger.error("The template set %s holds the target %s twice.", self.folder, entry.target)
+                self.logger.error("The template set %s holds the target %s twice.", self.source, entry.target)
                 raise SESpecTemplateSetUnreadable(
-                    f"{self.folder / self.CATALOG_FILE} holds the target {entry.target} twice.",
+                    f"{self.source} holds the target {entry.target} twice.",
                     "Give each entry its own target.",
                 )
             if not (self.folder / entry.file).is_file():
-                self.logger.error("The template set %s names the missing file %s.", self.folder, entry.file)
+                self.logger.error("The template set %s names the missing file %s.", self.source, entry.file)
                 raise SESpecTemplateSetUnreadable(
-                    f"{self.folder / self.CATALOG_FILE} names the missing file {entry.file}.",
+                    f"{self.source} names the missing file {entry.file}.",
                     "Add the file or remove the entry.",
                 )
             ids.add(entry.id)

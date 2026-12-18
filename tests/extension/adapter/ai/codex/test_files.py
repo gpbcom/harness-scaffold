@@ -144,11 +144,11 @@ class TestCodexAdapterFiles:
             Path(__file__).resolve().parents[5]
             / "src"
             / "hscaffold"
-            / "extension"
+            / "conf"
+            / "templates"
             / "adapter"
             / "ai"
             / "codex"
-            / "templates"
         )
         for template in CodexAdapter().templates():
             assert template.path.is_file()

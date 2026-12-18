@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
-import yaml
+from pydantic import JsonValue, TypeAdapter
 
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.generation.generation import Generation
@@ -20,7 +21,7 @@ from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 
 
 class TestTemplateGeneration:
-    FOLDER = Path(gemini.__file__).parent / GeminiAdapter.TEMPLATES_FOLDER
+    FOLDER = AppConfigFile().templates_of(Path(gemini.__file__))
 
     def _config(self) -> HarnessConfig:
         return HarnessConfig.model_validate(
@@ -34,8 +35,9 @@ class TestTemplateGeneration:
         )
 
     def _templates(self) -> List[Template]:
-        data = yaml.safe_load((self.FOLDER / "templates.yaml").read_text(encoding="utf-8"))
-        entries = data["templates"] if isinstance(data, dict) else data
+        data = AppConfigFile().section("adapter", "ai", "gemini", "templates")
+        assert isinstance(data, dict)
+        entries = TypeAdapter(List[Dict[str, JsonValue]]).validate_python(data["templates"])
         return [
             Template(id=str(e["id"]), version=str(e["version"]), path=self.FOLDER / str(e["file"])) for e in entries
         ]

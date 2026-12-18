@@ -137,7 +137,7 @@ class TestTypeScriptSkeleton:
     def test_the_template_root_is_the_templates_folder_of_the_pack(self) -> None:
         root = TypeScriptSkeleton().template_root()
 
-        assert root.parts[-6:] == ("src", "hscaffold", "extension", "pack", "typescript", "templates")
+        assert root.parts[-6:] == ("src", "hscaffold", "conf", "templates", "pack", "typescript")
 
     @pytest.mark.parametrize("toolchain", ["default", "npm", "jest"])
     def test_every_template_of_a_toolchain_is_a_file_under_the_template_root(self, toolchain: str) -> None:

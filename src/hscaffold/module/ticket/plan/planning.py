@@ -9,6 +9,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.engine.orchestrator.run.graph.exception import SEGraphError
@@ -40,7 +41,7 @@ class TicketPlanning(TicketFlow):
     """The flow of ``hscaffold ticket plan``: the plan of a ticket, written for the person to approve (UC-F5-02).
 
     Attributes:
-        PROMPT_FILE (ClassVar[str]): The prompt of the planner, relative to this file.
+        PROMPT_FILE (ClassVar[str]): The prompt of the planner, in ``conf/templates/ticket``.
         ANSWERS_MAX (ClassVar[int]): The answers asked for, so that an invalid one is sent back once.
         WRITTEN_EVENT (ClassVar[str]): The event written once the plan is.
         TICKET_FILE (ClassVar[str]): The page of the ticket, in its folder.
@@ -56,7 +57,7 @@ class TicketPlanning(TicketFlow):
         - **No ticket text or answer is logged**, only the ID, paths and counts.
     """
 
-    PROMPT_FILE: ClassVar[str] = "template/planner.md"
+    PROMPT_FILE: ClassVar[str] = "planner.md"
     ANSWERS_MAX: ClassVar[int] = 2
     WRITTEN_EVENT: ClassVar[str] = "Plan written: {tasks} tasks, {waves} waves"
     TICKET_FILE: ClassVar[str] = "TICKET.md"
@@ -177,7 +178,7 @@ class TicketPlanning(TicketFlow):
             - The errors of the AI tool itself are not caught here.
         """
         agent = TicketAgent(self.root, self.adapter)
-        template = Path(__file__).resolve().parent.joinpath(*self.PROMPT_FILE.split("/"))
+        template = AppConfigFile().templates(TicketOpening.TEMPLATE_OWNER) / self.PROMPT_FILE
         problem = self.NO_PROBLEM
         refusal: Optional[Exception] = None
         for attempt in range(1, self.ANSWERS_MAX + 1):

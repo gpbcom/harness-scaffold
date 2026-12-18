@@ -125,7 +125,7 @@ given.
 | --- | --- | --- | --- |
 | `scopes(config, chosen)` | The configuration and the scope a person chose | The list of `AiToolScope` to work on | The chosen scope alone, else the distinct scopes the tools use, project first and global second |
 | `ai_tools(config, scope, chosen)` | The configuration, the scope worked on, the chosen scope | One `AiToolAdapter` per tool, in configuration order | Every tool when `chosen` is set, else the tools of `scope`. It loads each by `RegistryKind.AI_TOOL` and builds it with no argument |
-| `templates_folder(adapter)` | An AI adapter | The `templates` folder beside the adapter's module | Found where the module is installed, so a third-party adapter needs no change here |
+| `templates_folder(adapter)` | An AI adapter | The folder of `conf/templates/adapter/ai/<tool>/` for a shipped adapter, the `templates` folder beside the module of a third-party one | Found where the module is installed, so a third-party adapter needs no change here |
 | `git_host_class(config)` | The configuration | The adapter class of `git.host` | Raises `SERegistryContractError` when the registered class is no `GitHostAdapter` subclass |
 | `git_host(config, caller)` | The configuration and a `GitCaller` | The adapter, built as `cls(config.git, caller)` | The caller defaults to `GitCaller.AGENT` |
 | `project_tool(config, mapping)` | The configuration and an optional `ColumnMapping` | The adapter, built with `project=config.project_management` and the mapping | Raises `SERegistryUnknownNameError`, `SERegistryImportError` or `SERegistryContractError` through the registry |

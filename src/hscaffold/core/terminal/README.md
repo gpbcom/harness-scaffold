@@ -97,7 +97,7 @@ goes with it. Its users are the people who run the command line and the scripts 
 ```mermaid
 flowchart LR
     entry["Entry of the command line: HscaffoldCommand.main"] -->|configure| setup[LogSetup.configure]
-    setup -->|level from HSCAFFOLD_LOG_LEVEL| handler[One stderr handler on hscaffold]
+    setup -->|dictConfig of conf/logger.yaml, console level from HSCAFFOLD_LOG_LEVEL, file at DEBUG| handler[Console on stderr and rotating file on hscaffold]
     handler -->|every record| mask[SecretMask.filter]
     entry -->|guard the application| guard[ErrorReport.guard]
     guard -->|SE exception| report[ErrorReport.write]
@@ -117,11 +117,14 @@ flowchart LR
 
 The steps follow a run: the logs are set up, a command runs and reports, then the kit draws what it prints.
 
-1. **The logs.** [`LogSetup`](log/setup.py) reads `HSCAFFOLD_LOG_LEVEL` (`CRITICAL`, `DEBUG`, `ERROR`, `INFO` or
-   `WARNING`, in any case, `WARNING` by default). `configure()` removes any handler it added before, sets the level of
-   the `hscaffold` logger, adds one stderr handler named `hscaffold-stderr`, with the format
-   `%(levelname)s %(name)s: %(message)s` and the `SecretMask` as filter, and warns, without quoting the value typed,
-   when the level is unknown. `level()` gives the level and `is_known()` tells whether the name is unset, empty or a
+1. **The logs.** [`LogSetup`](log/setup.py) applies [`conf/logger.yaml`](../../conf/logger.yaml), which holds the
+   format, the colours and the handlers: a coloured console on standard error, and a coloured rotating file of 10 MiB
+   with five backups. It reads `HSCAFFOLD_LOG_LEVEL` (`CRITICAL`, `DEBUG`, `ERROR`, `INFO` or `WARNING`, in any case,
+   `WARNING` by default) for the level of the console handler only: the `hscaffold` logger and the rotating file stay at `DEBUG`, as
+   `conf/logger.yaml` sets them, so the file holds `DEBUG` lines whatever level is chosen. `configure()` removes any handler it added before, puts
+   the `SecretMask` filter on both handlers, and warns, without quoting the value typed, when the level is unknown. The
+   file is written in the user's log folder, `<state>/hscaffold/logs/hscaffold.log`, where the state folder is
+   `XDG_STATE_HOME` or `~/.local/state`. Colour is forced in that file, so it is read with `less -R`. `level()` gives the level and `is_known()` tells whether the name is unset, empty or a
    level.
 2. **The mask.** [`SecretMask`](log/mask.py) is a log filter. `register(secret)` adds a secret, ignoring an empty one
    and logging only its length. `mask(text)` replaces every secret by `***`, the longest first. `filter(record)` masks
@@ -236,7 +239,7 @@ src/hscaffold/core/terminal/
 │   └── terminal_errors.py  # SETerminalError, SETerminalNonInteractiveError, SETerminalProgressError, SETerminalUnknownIconError
 ├── log/              # The set-up of the logs and the mask of the secrets
 │   ├── mask.py       # SecretMask: log filter that masks registered secrets as ***
-│   └── setup.py      # LogSetup: one stderr handler on the hscaffold logger, at HSCAFFOLD_LOG_LEVEL
+│   └── setup.py      # LogSetup: applies conf/logger.yaml, console on stderr at HSCAFFOLD_LOG_LEVEL, logger and file at DEBUG
 ├── output/           # What is shown: console, mode, table, theme and view
 │   ├── console/      # console.py: TerminalConsole, the one place that writes headers, lines, tables and questions, wrapped
 │   ├── mode/         # mode.py: ModeProbe, plain or rich, interactive or not, and the width
@@ -267,7 +270,8 @@ HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 ```
 
 The first command prints `hscaffold <version>` on standard output and exits. The second prints the same line, and its
-debug logs on standard error, so `2>/dev/null` gives a script the same output at any level.
+debug logs on standard error, so `2>/dev/null` gives a script the same output at any level. The file log of the same
+run is read with `less -R ~/.local/state/hscaffold/logs/hscaffold.log`, or the `XDG_STATE_HOME` folder when it is set.
 
 A command that uses the kit builds one console, asks its questions through it, and reports its steps:
 

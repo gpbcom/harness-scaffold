@@ -9,9 +9,10 @@ from typing import ClassVar, Dict, List, Tuple
 # Third-party imports
 import pytest
 import yaml
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.extension.adapter.ai.cursor import cursor
 from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
@@ -30,15 +31,16 @@ class TestCursorTemplatesRendering:
     }
 
     def _folder(self) -> Path:
-        return Path(cursor.__file__).parent / CursorAdapter.TEMPLATES_FOLDER
+        return AppConfigFile().templates_of(Path(cursor.__file__))
 
-    def _entries(self) -> List[Dict[str, str]]:
-        data = yaml.safe_load((self._folder() / "templates.yaml").read_text(encoding="utf-8"))
-        return data["templates"]
+    def _entries(self) -> List[Dict[str, JsonValue]]:
+        data = AppConfigFile().section("adapter", "ai", "cursor", "templates")
+        return TypeAdapter(Dict[str, List[Dict[str, JsonValue]]]).validate_python(data)["templates"]
 
     def _renderer(self) -> TemplateRenderer:
         templates = [
-            Template(id=entry["id"], version="1", path=self._folder() / entry["file"]) for entry in self._entries()
+            Template(id=str(entry["id"]), version="1", path=self._folder() / str(entry["file"]))
+            for entry in self._entries()
         ]
         return TemplateRenderer(templates)
 
@@ -64,7 +66,7 @@ class TestCursorTemplatesRendering:
         assert "demo" in text
         for entry in self._entries():
             if entry["id"] != "cursor-instructions" and not str(entry["id"]).endswith("interview"):
-                assert "{{" not in (self._folder() / entry["file"]).read_text(encoding="utf-8")
+                assert "{{" not in (self._folder() / str(entry["file"])).read_text(encoding="utf-8")
 
     def test_the_rule_front_matter_holds_a_description_and_always_apply(self, harness_config: HarnessConfig) -> None:
         meta, body = self._front_matter(self._render("cursor-rule-hscaffold", harness_config))

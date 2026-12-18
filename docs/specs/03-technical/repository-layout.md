@@ -35,11 +35,11 @@ harness-scaffold/
 │   ├── extension/                   # what can be plugged in
 │   │   ├── registry/                # discovery of packs and adapters through entry points (T1)
 │   │   ├── catalog/                 # the providers, their models and their tiers
-│   │   ├── pack/{python,typescript}/                          # the language packs, each with its templates/ (T2)
+│   │   ├── pack/{python,typescript}/                          # the language packs, their templates in conf/templates/ (T2)
 │   │   └── adapter/
 │   │       ├── git/{github,gitlab,bitbucket,plain}/           # T3
 │   │       ├── pm/{github,gitlab,jira,linear,notion,shortcut,trello,none}/   # T4
-│   │       └── ai/{claude,codex,gemini,cursor,antigravity}/   # T5, each with its templates/ (antigravity: Q14)
+│   │       └── ai/{claude,codex,gemini,cursor,antigravity}/   # T5, their templates in conf/templates/ (antigravity: Q14)
 │   ├── core/                        # the foundations
 │   │   ├── config/                  # reading, validating and writing harness.yaml (T1)
 │   │   ├── credential/              # keyring and environment variables (T8)
@@ -48,8 +48,10 @@ harness-scaffold/
 │   │   ├── git/                     # the Git calls
 │   │   ├── runnable/                # Runnable, AsyncRunnable and the generic RunnableFactory, as SimpleERP's (D36)
 │   │   └── terminal/                # the rich kit: theme, prompts, progress, plain and non-interactive output (T9)
-│   └── model/{module,engine,extension,core}/   # the Pydantic models, their enums and exceptions, in the same
-│                                    #   folders as the code that uses them (D37)
+│   ├── model/{module,engine,extension,core}/   # the Pydantic models, their enums and exceptions, in the same
+│   │                                #   folders as the code that uses them (D37)
+│   └── conf/                        # the engine's data, and no code (D56)
+│                                    #   app.yaml (one section per catalogue), logger.yaml, templates/<owner>/
 ├── tests/                           # the same folders as src/hscaffold/, plus convention/, contract/ (every pack and adapter)
 │                                    #   e2e/ (init and adopt on temporary folders, on the three systems) and layout/
 ├── packaging/                       # cx_Freeze set-up, Homebrew formula, winget and Scoop manifests,
@@ -78,7 +80,8 @@ harness-scaffold/
 - **The code is in layers** ([D54](../06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)), and each one uses only the ones below it: `command/` → `module/` → `engine/` → `extension/` → `core/` → `model/`. No folder is added beside them, and `model/` and `tests/` have the same folders as the code they describe or test. The `layer-imports` test of `tests/convention/` holds both rules.
 - `model/` imports only `model/` and `core/exception/`, never logs, and no method of `src/` is a class method ([D37](../06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
 - A pack or an adapter imports the engine's interfaces, never another pack or adapter (Proposed).
-- Templates live beside the pack or adapter that renders them, in its `templates/` folder (Proposed): template folders are data, named as the AI tools dictate, and follow the kebab-case rule of D38 rather than the folder rule above.
+- **The data is in `conf/`** ([D56](../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)) (Proposed): `src/hscaffold/conf/app.yaml` holds every catalogue, one section per catalogue, and `conf/logger.yaml` the logging. No other YAML file and no other Markdown file but `README.md` is in `src/hscaffold/`, kept by the rule `data-placement` of the harness.
+- **Templates live in `conf/templates/<owner>/`** (Proposed), where `<owner>` is the id of the pack or adapter that renders them. Template folders are data, named as the AI tools dictate, and follow the kebab-case rule of D38 rather than the folder rule above. A third-party pack or adapter keeps its templates in a `templates/` folder beside its module, not in `conf/`.
 - The repository's own harness, while P0 to P4 build the engine, is a copy of SimpleERP's ([D34](../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)), removed once P5 is done.
 
 ## Open questions

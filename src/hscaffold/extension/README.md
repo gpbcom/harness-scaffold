@@ -56,6 +56,12 @@ Nothing in it imports the engine, a module or the command line, so a pack or an 
 The names are declared in [`pyproject.toml`](../../../pyproject.toml), and a third-party package declares its own in the same
 groups. Its code imports `hscaffold.extension.pack` and `hscaffold.extension.adapter`.
 
+**Shipped data sits outside this folder.** The first-party packs and adapters keep their data in
+[`conf/`](../conf), not in `extension/`: the hook sets, the interview fragments and the rules of the packs are the
+`pack.<pack>.*` sections of [`app.yaml`](../conf/app.yaml), their templates are in `conf/templates/pack/`, and the issue
+forms of the Git hosts are in `conf/templates/adapter/git/`. A third-party pack or adapter keeps its own files beside its
+module, in its own package, and the engine reads them the same way ([`pack/README.md`](pack/README.md) says which).
+
 ### The two interfaces this README describes
 
 The folders have READMEs of their own. Two members are summarised here because they are what the layers above call.
@@ -78,13 +84,13 @@ What `src/` calls today: `describe`, `commands`, `skeleton` and `rules`, from `m
 `agent_instructions` yet: the adoption tickets of [`module/adoption/`](../module/adoption/README.md) (P7) and the hooks of
 later tickets are their callers.
 
-**`ProviderCatalogFile`** ([`catalog/provider/provider.py`](catalog/provider/provider.py)) reads one
-`<provider>.yaml` of [`catalog/data/`](catalog/data) into a `ProviderCatalog`: `path(provider)`, `providers()` (the
-providers that have a file) and `read(provider)`. Four files ship: `anthropic` (tiers strong, mid and light on `opus`,
+**`ProviderCatalogFile`** ([`catalog/provider/provider.py`](catalog/provider/provider.py)) reads the
+`model-catalog.<provider>` entry of [`conf/app.yaml`](../conf/app.yaml) into a `ProviderCatalog`: `path(provider)`, `providers()` (the
+providers that have an entry) and `read(provider)`. Four entries ship: `anthropic` (tiers strong, mid and light on `opus`,
 `sonnet` and `haiku`, reasoning kind `effort`), `google` (`gemini-2.5-pro`, `-flash`, `-flash-lite`, `thinking-budget`),
 `openai` (`gpt-5-codex`, `gpt-5`, `gpt-5-codex-mini`, `reasoning-effort`) and `cursor` (the single model `default` on every
-tier). The Anthropic file holds the value `not-known` for the turn limit, the context size and the prices of its models. An
-unreadable, missing, unparsable or invalid file raises `SECatalogMissing`, `SECatalogUnreadable`, `SECatalogUnparsable` or `SECatalogInvalid`.
+tier). The Anthropic entry holds the value `not-known` for the turn limit, the context size and the prices of its models. An
+unreadable, missing, unparsable or invalid entry raises `SECatalogMissing`, `SECatalogUnreadable`, `SECatalogUnparsable` or `SECatalogInvalid`.
 
 ## 💼 Business logic
 
@@ -162,7 +168,7 @@ src/hscaffold/extension/
 │   ├── http/        # HttpClient: the one HTTP client under every Git host and project-management client
 │   ├── lookup/      # AdapterLookup: from harness.yaml to the adapters
 │   └── pm/          # ProjectToolAdapter, and the adapters of seven tools, GitLab still to come
-├── catalog/         # ProviderCatalogFile, and one YAML file per provider in data/
+├── catalog/         # ProviderCatalogFile, which reads the model-catalog section of app.yaml
 ├── pack/            # LanguagePack, PackRuleCatalog, and the packs python and typescript
 └── registry/        # Registry of the entry points, and PackSource for the packs installed from a Git repository
 ```

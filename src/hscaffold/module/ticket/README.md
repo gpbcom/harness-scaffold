@@ -194,9 +194,9 @@ flowchart TD
    `SETicketItemUnknown`. This step, and the demand for a linked specification section, are skipped when `modules.specs` is
    off.
 5. **The ticket-writer.** [`TicketAgent`](agent/agent.py) fills the prompt
-   ([`ticket-writer.md`](opening/template/ticket-writer.md)) and runs the agent. The answer becomes a `TicketDraft`, with
+   ([`ticket-writer.md`](../../conf/templates/ticket/ticket-writer.md)) and runs the agent. The answer becomes a `TicketDraft`, with
    its criteria written as bullets.
-6. **The page.** `TicketOpening.render` fills [`ticket.md`](opening/template/ticket.md) through
+6. **The page.** `TicketOpening.render` fills [`ticket.md`](../../conf/templates/ticket/ticket.md) through
    [`TemplateRenderer.fill`](../../engine/managed/file/template/template.py), which replaces each `{{name}}` in one pass.
 7. **The check.** `TicketCheck` gives the problems of the text: a missing section, a link that leads nowhere. A failing
    page is written to `TICKET.md.rejected` and the command stops.
@@ -216,7 +216,7 @@ flowchart TD
    a folder that exists, or `new` when it ends with `/` and does not exist. **Prerequisites**: each prerequisite of the
    row, with the interfaces its plan pins, each in a tilde-fenced block, or `plan not known` when it has no readable plan.
    An empty section says `None.`.
-4. **The planner.** `TicketPlanning._plan` fills [`planner.md`](plan/template/planner.md) and asks the agent of the
+4. **The planner.** `TicketPlanning._plan` fills [`planner.md`](../../conf/templates/ticket/planner.md) and asks the agent of the
    kind `PLANNER`. An answer is validated as a `PlanAnswer`, then arranged. A refused answer is sent back once, with its
    reason in the `problem` placeholder. A second refusal raises `SETicketPlanInvalid`.
 5. **The arrangement.** [`PlanArrangement`](plan/arrangement/arrangement.py) splits the tasks into waves, and makes a
@@ -416,6 +416,73 @@ decides a verdict: it only explains a failed exit code.
 verdict and the command `hscaffold ticket check` are not built. `PythonPack.checks` returns nothing yet, which is why
 the selection falls back on the toolchain's commands, and its own checks are held by T5.28.
 
+### Checking a ticket (the done check)
+
+`DoneCheck` ([`check.py`](done/check/check.py)) is the flow of the done check. Its `check(id)` method runs these steps
+in order:
+
+1. **The own files.** `own_files` gives the ticket's folder, then each file the tasks of its `PLAN.md` own, each once,
+   in plan order. A ticket with no plan is refused with `SETicketPlanMissing`.
+2. **The clean tree.** [`DoneTree`](done/check/tree/tree.py) makes a detached worktree named after the `done-check`
+   task, beside the checkout. It starts at the merge base of `HEAD` and `origin/<development branch>`, or at `HEAD` when
+   there is no base, copies the own files into it and stages them. The main checkout is never moved, and nothing is
+   committed.
+3. **The merge verdict.** `_merge` applies the staged changes onto the development branch with a three-way apply. A
+   conflict gives a failed verdict with one failure per conflicting file, and the checks then do not run. With no base,
+   the verdict is not applicable, and its reason says why.
+4. **The selection.** [`DoneSelection`](done/check/selection/selection.py) chooses the steps of each pack, from the
+   changed paths. The install command of a pack comes first, then its checks. When no check of the pack calls for the
+   changed paths, but a changed file has one of the pack's extensions, the checks `lint`, `typecheck` and `test` run,
+   in that order, when the toolchain has them. A pack with no step gets a not-applicable verdict.
+5. **The gate.** [`DoneGate`](done/check/gate/gate.py), built by [`DoneGateFactory`](done/check/gate/factory/factory.py),
+   runs the steps one after the other in a single run. Its verdicts are passed on exit code `0`, failed on any other
+   exit code or on a timeout, and not applicable when the step's folder is not in the tree. A failed `install` step makes
+   the other steps of its pack not applicable, and a failed step never stops the next ones.
+6. **The evidence.** [`EvidenceFile`](done/check/evidence/evidence.py) writes one file per step in the ticket's
+   `tests-evidences/` folder, named in kebab case. It holds the check, the command, the exit code and the output, with
+   ANSI codes removed. The values of the environment variables whose names end in `_TOKEN`, `_SECRET`, `_PASSWORD` or
+   `_API_KEY`, when they hold at least eight characters, are masked before the text is written.
+7. **The event and the report.** `DoneCheck` adds one event to `PROGRESS.md`, counting the passed, failed and not
+   applicable verdicts, then prints the report: one line per verdict, then its failures and the evidence folder.
+
+```mermaid
+flowchart TD
+    A[Own files: ticket folder and plan files] --> B[Clean tree: detached worktree beside the checkout]
+    B --> C{Merge onto origin develop}
+    C -- conflicts --> F[Failed merge verdict, no check runs]
+    C -- applies or no base --> D[Select the steps of each pack]
+    D --> E[Take a heavy slot when a step is heavy]
+    E --> G[Run the steps, one verdict per step]
+    G --> H[Evidence file per step, secrets masked]
+    H --> I[Event in PROGRESS.md and the report]
+    I --> J[Remove the clean tree]
+    F --> I
+```
+
+The tree is removed in a `finally`, so it is removed whatever happens.
+
+**The failures.** [`ToolOutput`](done/check/output/output.py) reads the first ten failures of a failed command
+(`FAILURES_MAX`). It recognises the forms that tools share: `path:line`, `path(line,column)`, the arrow of a linter, an
+indented `line:column` under a path, and the `FAILED` and `FAIL` lines of a test runner. Only files of the tree count,
+and the folders `node_modules`, `.venv` and `site-packages` are skipped. When no form matches, the last non-empty line
+of the output is the failure, or `The command failed and printed nothing.` when there is no output. The result never
+decides a verdict: it only explains a failed exit code.
+
+**The tools and the machine.**
+
+- **A missing tool stops the check before any step runs.** `DoneGate.initialize` finds every program of an applicable
+  step that is installed nowhere, and raises `SETicketToolMissing` (usage exit code) with the names. A program that
+  cannot start during a step raises the same error.
+- **A timeout is a failure.** Each command may take `TIMEOUT_S`, 1800 seconds. A command that takes longer is a failed
+  verdict, with its reason in the evidence file.
+- **Heavy slots.** When a step is heavy, the gate takes a slot of `HeavySlot` first. There are two slots, the lock files
+  `heavy-1.lock` and `heavy-2.lock` in `hscaffold/slot/` below the common Git directory, shared by every run of the
+  repository. A waiting gate polls every 2 seconds, and the slot is released in `close`, or when the holder dies.
+
+**Not done yet.** The fix rounds come in T5.09 and T5.24. The checks of the ticket's documents, the reuse of an earlier
+verdict and the command `hscaffold ticket check` are not built. `PythonPack.checks` returns nothing yet, which is why
+the selection falls back on the toolchain's commands, and its own checks are held by T5.28.
+
 ## 🕸️ Code graph
 
 ![Code graph of the ticket module](.graphify/graph.svg)
@@ -438,15 +505,13 @@ ticket/
 ├── opening/                        # Opening a ticket (UC-F5-01)
 │   ├── opening.py                  # TicketOpening: renders and writes TICKET.md, and writes PROGRESS.md
 │   ├── check/check.py              # TicketCheck: the problems of a TICKET.md, the specification IDs and their pages
-│   ├── roadmap/roadmap.py          # Roadmap: the ticket rows of the phase pages and their prerequisites
-│   └── template/                   # ticket.md and ticket-writer.md
+│   └── roadmap/roadmap.py          # Roadmap: the ticket rows of the phase pages and their prerequisites
 ├── plan/                           # Planning a ticket (UC-F5-02) and approving it (UC-F5-03)
 │   ├── planning.py                 # TicketPlanning: asks the planner, arranges, writes PLAN.md, shows the view
 │   ├── approval/gate.py            # PlanApprovalGate: the approval check that run meets first
 │   ├── arrangement/arrangement.py  # PlanArrangement: waves and the shared-file dependencies
 │   ├── document/document.py        # TicketPlanFile: reads, writes, renders and prints PLAN.md
-│   ├── fact/fact.py                # PlannerFacts: the planner's facts file, and the tickets that hold the same files
-│   └── template/planner.md         # The prompt of the planner
+│   └── fact/fact.py                # PlannerFacts: the planner's facts file, and the tickets that hold the same files
 ├── done/check/                     # The done check of a ticket (UC-F5-05), see Checking a ticket
 │   ├── check.py                    # DoneCheck: the flow, from the own files to the report
 │   ├── tree/tree.py                # DoneTree: the clean tree beside the checkout, merged onto the development branch
@@ -463,8 +528,7 @@ ticket/
 │   ├── integration/integration.py  # TicketIntegration: applies the hand-offs and resolves conflicts
 │   ├── load/load.py                # TicketTestLoad: loads the tests a test-writer wrote
 │   ├── prompt/
-│   │   ├── prompt.py               # WorkerPrompt: the prompts of the workers and of the integrator
-│   │   └── template/               # worker.md and integrator.md
+│   │   └── prompt.py               # WorkerPrompt: the prompts of the workers and of the integrator, from conf/templates/ticket/run/
 │   ├── wave/wave.py                # TicketWave: the tasks of one wave, in rounds
 │   └── worker/
 │       ├── worker.py               # TaskWorker: one task, run by one agent in a worktree of its own

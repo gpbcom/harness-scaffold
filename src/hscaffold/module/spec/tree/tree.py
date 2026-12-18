@@ -59,7 +59,7 @@ class SpecTree:
         self.logger = logger if logger else getLogger(__name__)
         self.folder = folder
         if kinds is None:
-            kinds = SpecKindCatalog().kinds() + SpecKindCatalog(Path(__file__).resolve().parent).kinds()
+            kinds = SpecKindCatalog().kinds() + SpecKindCatalog(section="spec-tree-kinds").kinds()
         self.kinds = kinds
         self.documents: List[SpecDocument] = []
         self.by_path: Dict[Path, SpecDocument] = {}

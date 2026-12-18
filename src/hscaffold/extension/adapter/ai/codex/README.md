@@ -79,9 +79,9 @@ flowchart LR
     engine[Engine: installation and runs] --> codex[CodexAdapter]
     codex --> base[AiToolAdapter: the interface, and the version, tier and forbidden-action logic it shares]
     codex --> reader[CodexOutputReader]
-    codex --> templates[(templates/: AGENTS.md, agents, skills with interview, config, hooks, rules)]
+    codex --> templates[(conf/templates/adapter/ai/codex/)]
     templates --> files[Files written in the repository]
-    codex --> catalog[(extension/catalog/data/openai.yaml: model of each tier and effort setting)]
+    codex --> catalog[(conf/app.yaml model-catalog.openai: model of each tier and effort setting)]
     catalog --> cmd
     codex --> cmd[codex exec command line]
     cmd --> tool[codex CLI]
@@ -100,9 +100,9 @@ The rules go into `AGENTS.md`. [`rule/layout.py`](rule/layout.py) names that pat
    instruction file, one agent per name of `AGENT_TIERS`, three skills, the configuration, the hooks and the rules.
    `_target_path()` turns each kind into its path, so the adapter never writes a file itself.
 3. **The templates are read in place.** `templates()` returns the template of each file from the
-   [`templates/`](templates/) folder, at version `TEMPLATE_VERSION`.
+   [`conf/templates/adapter/ai/codex/`](../../../../conf/templates/adapter/ai/codex/) folder, at version `TEMPLATE_VERSION`.
 4. **The model of each tier comes from the catalogue.** `CATALOG_PROVIDER` is `openai`, and the tiers of
-   [`openai.yaml`](../../../catalog/data/openai.yaml) map the strong, mid and light tiers to a Codex model. The base
+   the `openai` entry of [`app.yaml`](../../../../conf/app.yaml) maps the strong, mid and light tiers to a Codex model. The base
    class's `_tier_models()` returns a copy of them, and `REASONING_ARGUMENTS` turns a reasoning level into its
    `-c model_reasoning_effort=<value>` option. The tier of each agent is in `AGENT_TIERS`.
 5. **The headless command is built.** `_headless_command()` makes `codex exec --model <model> --sandbox <sandbox> --json -`,
@@ -116,7 +116,7 @@ The rules go into `AGENTS.md`. [`rule/layout.py`](rule/layout.py) names that pat
 
 ### Models and reasoning
 
-The models of the tiers come from the `openai` catalogue, [`openai.yaml`](../../../catalog/data/openai.yaml), and not
+The models of the tiers come from the `openai` entry of `model-catalog`, in [`app.yaml`](../../../../conf/app.yaml), and not
 from a constant of the adapter ([REQ-T05-10](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)). The strong tier runs on `gpt-5-codex`, the mid tier on
 `gpt-5` and the light tier on `gpt-5-codex-mini`, as the table below shows. The catalogue maps the levels `low`,
 `medium` and `high` to the same values.
@@ -167,16 +167,16 @@ fills each template with the values of `harness.yaml` (`{{ project.name }}` is t
 repository only the kinds of `ScopeSpec.REPOSITORY_ONLY_KINDS` (rule, hook, CI and skeleton), which here are the hooks and
 the rules file. Codex declares no global scope, so nothing is written outside the project.
 
-| Template (in `templates/`) | Kind | Written to | What it holds |
+| Template (in `conf/templates/adapter/ai/codex/`) | Kind | Written to | What it holds |
 | --- | --- | --- | --- |
-| [`AGENTS.md`](templates/AGENTS.md) | Instructions | `AGENTS.md` | The project name as the title, a note that the harness manages the file, and where the Codex settings (`.codex/`) and the skills (`.agents/skills/`) are. The rule block is placed in it by `CodexRuleLayout` |
-| [`config.toml`](templates/config.toml) | Permissions | `.codex/config.toml` | `approval_policy = "on-request"`, `sandbox_mode = "workspace-write"` and an empty `[mcp_servers]` table. Written whole, never merged |
-| [`hooks.json`](templates/hooks.json) | Hook | `.codex/hooks.json` | `PreToolUse` runs `hscaffold hook guard`, `PostToolUse` runs `hscaffold hook format-edited` |
-| [`rules/hscaffold.rules`](templates/rules/hscaffold.rules) | Rule | `.codex/rules/hscaffold.rules` | One `prefix_rule(..., decision = "forbidden")` for each of `git commit`, `git merge`, `git rebase`, `git stash`, `git reset` and `git push` |
-| [`agents/<name>.toml`](templates/agents/) (13) | Agent | `.codex/agents/<name>.toml` | `name`, `description`, the `model` of the agent's tier, and a placeholder `developer_instructions` that the harness replaces with the real ones |
-| [`skills/board/SKILL.md`](templates/skills/board/SKILL.md) | Skill | `.agents/skills/board/SKILL.md` | A front matter and one sentence: a placeholder to show the ticket board |
-| [`skills/release/SKILL.md`](templates/skills/release/SKILL.md) | Skill | `.agents/skills/release/SKILL.md` | A front matter and one sentence: a placeholder to prepare a release |
-| [`skills/interview/SKILL.md`](templates/skills/interview/SKILL.md) | Skill | `.agents/skills/interview/SKILL.md` | The requirements interview of the project, one topic after another: one question at a time with two to four options, the recommended one first; without structured questions the options are numbered, `0` for a free answer, with `later`, `not applicable` and `back` accepted; only the person answers; each answer is written at once, with the person's name and the date, to `docs/INTERVIEW.md`; the generation of the specifications is never started |
+| [`AGENTS.md`](../../../../conf/templates/adapter/ai/codex/AGENTS.md) | Instructions | `AGENTS.md` | The project name as the title, a note that the harness manages the file, and where the Codex settings (`.codex/`) and the skills (`.agents/skills/`) are. The rule block is placed in it by `CodexRuleLayout` |
+| [`config.toml`](../../../../conf/templates/adapter/ai/codex/config.toml) | Permissions | `.codex/config.toml` | `approval_policy = "on-request"`, `sandbox_mode = "workspace-write"` and an empty `[mcp_servers]` table. Written whole, never merged |
+| [`hooks.json`](../../../../conf/templates/adapter/ai/codex/hooks.json) | Hook | `.codex/hooks.json` | `PreToolUse` runs `hscaffold hook guard`, `PostToolUse` runs `hscaffold hook format-edited` |
+| [`rules/hscaffold.rules`](../../../../conf/templates/adapter/ai/codex/rules/hscaffold.rules) | Rule | `.codex/rules/hscaffold.rules` | One `prefix_rule(..., decision = "forbidden")` for each of `git commit`, `git merge`, `git rebase`, `git stash`, `git reset` and `git push` |
+| [`agents/<name>.toml`](../../../../conf/templates/adapter/ai/codex/agents/) (13) | Agent | `.codex/agents/<name>.toml` | `name`, `description`, the `model` of the agent's tier, and a placeholder `developer_instructions` that the harness replaces with the real ones |
+| [`skills/board/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/board/SKILL.md) | Skill | `.agents/skills/board/SKILL.md` | A front matter and one sentence: a placeholder to show the ticket board |
+| [`skills/release/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/release/SKILL.md) | Skill | `.agents/skills/release/SKILL.md` | A front matter and one sentence: a placeholder to prepare a release |
+| [`skills/interview/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/interview/SKILL.md) | Skill | `.agents/skills/interview/SKILL.md` | The requirements interview of the project, one topic after another: one question at a time with two to four options, the recommended one first; without structured questions the options are numbered, `0` for a free answer, with `later`, `not applicable` and `back` accepted; only the person answers; each answer is written at once, with the person's name and the date, to `docs/INTERVIEW.md`; the generation of the specifications is never started |
 
 The 13 agents, with the `model` each template names (the `openai` catalogue gives the same models to the tiers):
 
@@ -187,7 +187,7 @@ The 13 agents, with the `model` each template names (the `openai` catalogue give
 | Light | `gpt-5-codex-mini` | `doc-writer`, `scribe`, `verifier`, `runner` |
 
 The model names are written in the templates, and the catalogue is read for a headless run: changing a tier in
-`openai.yaml` does not rewrite the agent files.
+The `openai` entry does not rewrite the agent files.
 
 ### Classes and methods
 
@@ -230,41 +230,17 @@ src/hscaffold/extension/adapter/ai/codex/
 ├── output/
 │   ├── __init__.py          # Package marker, no code
 │   └── output.py            # CodexOutputReader: JSON Lines of codex exec into an AgentOutput
-├── rule/                    # The layout of the rules, where the tool reads them
-│   ├── __init__.py          # Package marker, no code
-│   └── layout.py            # CodexRuleLayout: the rules in AGENTS.md, with no size limit
-└── templates/
-    ├── AGENTS.md            # Instructions of the harness for Codex
-    ├── config.toml          # Approval policy, sandbox and MCP servers
-    ├── hooks.json           # Guard before a tool runs, format after an edit
-    ├── agents/              # One TOML template per agent, thirteen in all
-    │   ├── doc-writer.toml          # gpt-5-codex-mini
-    │   ├── efficiency-analyst.toml  # gpt-5-codex
-    │   ├── explainer.toml           # gpt-5
-    │   ├── frontend-implementer.toml # gpt-5
-    │   ├── implementer.toml         # gpt-5
-    │   ├── integrator.toml          # gpt-5
-    │   ├── planner.toml             # gpt-5-codex
-    │   ├── reviewer.toml            # gpt-5-codex
-    │   ├── runner.toml              # gpt-5-codex-mini
-    │   ├── scribe.toml              # gpt-5-codex-mini
-    │   ├── test-writer.toml         # gpt-5
-    │   ├── ticket-writer.toml       # gpt-5
-    │   └── verifier.toml            # gpt-5-codex-mini
-    ├── rules/
-    │   └── hscaffold.rules  # Forbidden Git prefix rules
-    └── skills/
-        ├── board/SKILL.md      # Placeholder
-        ├── interview/SKILL.md  # The requirements interview
-        └── release/SKILL.md    # Placeholder
+└── rule/                    # The layout of the rules, where the tool reads them
+    ├── __init__.py          # Package marker, no code
+    └── layout.py            # CodexRuleLayout: the rules in AGENTS.md, with no size limit
 ```
 
 ## 🔧 Configuration
 
 The adapter has no configuration file of its own. What it writes into a repository is set by the templates in
-`templates/`. Its only scope is the project scope: a request for another scope is refused, with the supported scope
+`conf/templates/adapter/ai/codex/`. Its only scope is the project scope: a request for another scope is refused, with the supported scope
 named, as [REQ-T05-06](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
-asks. The approval policy and the sandbox of Codex are written in `templates/config.toml`.
+asks. The approval policy and the sandbox of Codex are written in `config.toml`.
 
 ## 📖 Related documentation
 

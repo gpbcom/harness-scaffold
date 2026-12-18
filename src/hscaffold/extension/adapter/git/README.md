@@ -108,7 +108,7 @@ does instead. Calls of an agent and of a person differ only for the four reserve
 | `milestones` | none | `GET .../milestones?state=open` | `GET .../milestones?state=active` | a degradation: no milestones | off |
 | `close_milestone` | none | `PATCH` it with `state: closed` | `PUT` it with `state_event: close` | a degradation: no milestones | off |
 | `create_issue` | `issue-forms` | `POST .../issues` | `POST .../issues` | a degradation | off |
-| `issue_form_files` | `issue-forms` | The two YAML forms of `templates/form/`, to `.github/ISSUE_TEMPLATE/`, with no call | The Markdown templates `bug` and `feature` in `.gitlab/issue_templates/`, flagged as a degradation in the log | a degradation | off |
+| `issue_form_files` | `issue-forms` | The two YAML forms of `conf/templates/adapter/git/github/form/`, to `.github/ISSUE_TEMPLATE/`, with no call | The Markdown templates `bug` and `feature` in `.gitlab/issue_templates/`, flagged as a degradation in the log | a degradation | off |
 | `pipeline_files` | `pipeline` | a degradation: no pipeline file | a degradation: the template is not shipped yet | a degradation | off |
 | `start_workflow` **R** | `workflows` | `POST .../dispatches`, then `GET .../runs` to find the run | `POST .../pipeline` with the ref and the variables | a degradation | off |
 | `follow_run` | `workflows` | `GET .../actions/runs/<id>` | `GET .../pipelines/<id>` | a degradation | off |

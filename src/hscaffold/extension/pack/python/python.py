@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.pack.catalog import PackRuleCatalog
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -39,7 +40,6 @@ class PythonPack(LanguagePack):
         DEFAULT_TOOLCHAIN (ClassVar[str]): The toolchain ``skeleton`` uses.
         TOOLCHAINS (ClassVar[Dict[str, Dict[str, Tuple[str, ...]]]]): The command lines of each toolchain.
         HEAVY_COMMANDS (ClassVar[Tuple[str, ...]]): The commands that are heavy work.
-        TEMPLATES_FOLDER (ClassVar[str]): The folder of the templates, beside this file.
         PYPROJECT_TEMPLATES (ClassVar[Dict[str, str]]): The ``pyproject.toml`` template of each toolchain.
         PACKAGE_TEMPLATE (ClassVar[str]): The template of the package's ``__init__.py``.
         TEST_TEMPLATE (ClassVar[str]): The template of the first test.
@@ -49,7 +49,7 @@ class PythonPack(LanguagePack):
         logger (Logger): Logger instance.
 
     Notes:
-        - The rules come from the catalogue ``rule/rules.yaml``, and the convention suite is written into every
+        - The rules come from ``pack.python.rules`` of ``app.yaml``, and the convention suite is written into every
           project folder of the skeleton.
         - Adoption, checks, hooks, CI steps, settings, instructions and scans come in later tickets: their
           operations return nothing here.
@@ -77,7 +77,6 @@ class PythonPack(LanguagePack):
         },
     }
     HEAVY_COMMANDS: ClassVar[Tuple[str, ...]] = ("install", "typecheck", "test")
-    TEMPLATES_FOLDER: ClassVar[str] = "templates"
     PYPROJECT_TEMPLATES: ClassVar[Dict[str, str]] = {
         "default": "pyproject-default.toml.tpl",
         "poetry": "pyproject-poetry.toml.tpl",
@@ -343,6 +342,6 @@ class PythonPack(LanguagePack):
             template (str): The name of the template.
 
         Returns:
-            Path: The path in the templates folder beside this file.
+            Path: The path in the pack's folder of ``conf/templates/pack``.
         """
-        return Path(__file__).resolve().parent / self.TEMPLATES_FOLDER / template
+        return AppConfigFile().templates_of(Path(__file__)) / template

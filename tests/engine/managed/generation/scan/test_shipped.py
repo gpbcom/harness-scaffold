@@ -22,7 +22,9 @@ class TestSafetyScanShipped:
 
     def _shipped(self) -> List[Path]:
         found: List[Path] = []
-        for templates in sorted(self.ROOT.glob("src/hscaffold/extension/adapter/ai/*/templates")):
+        folders = sorted(self.ROOT.glob("src/hscaffold/conf/templates/adapter/ai/*"))
+        assert folders, "No templates folder of an AI adapter is shipped."
+        for templates in folders:
             for path in sorted(templates.rglob("*")):
                 relative = path.relative_to(templates)
                 if not path.is_file():
@@ -47,6 +49,7 @@ class TestSafetyScanShipped:
 
     def test_the_shipped_files_include_skills_and_hooks(self) -> None:
         shipped = self._shipped()
+        assert shipped, "No shipped skill, hook or settings file was found."
         assert any("skills" in path.parts for path in shipped)
         assert any(path.name.startswith("hooks") or "hooks" in path.parts for path in shipped)
 

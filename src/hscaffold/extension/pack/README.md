@@ -16,8 +16,8 @@
 
 > [!NOTE]
 > **Status:** the `LanguagePack` interface is written, and the first-party packs `python` and `typescript` are
-> registered and declare their hook sets as data. The hooks run from that data: the hook runtime reads each pack's
-> `hook/hook-set.yaml` through `HookSetFile`, and calls no operation of the pack. The operations `hook_commands` and
+> registered and declare their hook sets as data. The hooks run from that data: the hook runtime reads each shipped
+> pack's `pack.<pack>.hook-set` section of `app.yaml` through `HookSetFile`, and calls no operation of the pack. The operations `hook_commands` and
 > `checks` are implemented by both packs (the Python ones return an empty list, the TypeScript ones return commands),
 > but nothing in `src/` calls them yet: only the tests do, and the registry checks that the attribute exists. The
 > other operations of the packs come with later phases of the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
@@ -72,17 +72,17 @@ flowchart LR
     sets --> registry["Registry of language packs"]
     registry --> python["python/ PythonPack"]
     registry --> typescript["typescript/ TypeScriptPack"]
-    python --> pyset["hook/hook-set.yaml"]
-    typescript --> tsset["hook/hook-set.yaml"]
+    python --> pyset["pack.python.hook-set of app.yaml"]
+    typescript --> tsset["pack.typescript.hook-set of app.yaml"]
     pyset --> run["Formatter on the edited file, then the checks of the touched layers"]
     tsset --> run
 ```
 
 1. **The engine finds the packs by their entry points.** Each pack is registered in the group `hscaffold.language_packs`
    of [`pyproject.toml`](../../../../pyproject.toml), so the engine loads it without importing it by name.
-2. **A pack declares its hooks as data.** Its `hook/hook-set.yaml` lists one `formatters` entry and any number of
-   `checks` entries. The file sits beside the pack's module, and the engine reads it with no change of its own
-   (REQ-T02-01).
+2. **A pack declares its hooks as data.** Its hook set lists one `formatters` entry and any number of `checks`
+   entries. A shipped pack's hook set is its `pack.<pack>.hook-set` section of [`app.yaml`](../../conf/app.yaml), and
+   the engine reads it with no change of its own (REQ-T02-01).
 3. **The formatter runs on the edited file.** The `format-edited` hook, which the Claude adapter wires to the tool's
    `PostToolUse` event, goes through the hook sets of every installed pack in order, and takes the first formatter
    whose pattern is found (`re.search`) in the edited path. It does nothing for a file that no longer exists, or when
@@ -136,16 +136,16 @@ list until the phase that fills them (see its [status](python/README.md)).
 
 | Method | What it does |
 | --- | --- |
-| `rules()` | Reads `rule/rules.yaml` in the pack's folder and returns one `PackRule` per entry of its `rules` list, in file order. An entry is validated as a model: a bad name, statement or list of enforcers raises `SEPackRuleInvalidName`, `SEPackRuleInvalidStatement` or `SEPackRuleInvalidEnforcers`. A file that is not a mapping gives no rule |
-| `files(prefix)` | Lists, without writing, one `SkeletonFile` per template below `templates/convention/` of the pack, sorted by template path. Each target is `<prefix>tests/convention/<path>`, with the `.tpl` dropped and the dashes of a `.py` or `.py.txt` name written as underscores. The prefix is `""` for the project root or a folder followed by a slash |
+| `rules()` | Reads the `pack.<pack>.rules` section of `app.yaml` for a shipped pack, or `rule/rules.yaml` beside the module of one that is not shipped, and returns one `PackRule` per entry of its `rules` list, in file order. An entry is validated as a model: a bad name, statement or list of enforcers raises `SEPackRuleInvalidName`, `SEPackRuleInvalidStatement` or `SEPackRuleInvalidEnforcers`. A file that is not a mapping gives no rule |
+| `files(prefix)` | Lists, without writing, one `SkeletonFile` per template below `convention/` of the pack's templates (`conf/templates/pack/<pack>/`, or `templates/` beside the module of a pack that is not shipped), sorted by template path. Each target is `<prefix>tests/convention/<path>`, with the `.tpl` dropped and the dashes of a `.py` or `.py.txt` name written as underscores. The prefix is `""` for the project root or a folder followed by a slash |
 
-A pack with no `templates/convention/` folder has no convention suite: its rules name commands as enforcers, as the
+A pack with no convention templates has no convention suite: its rules name commands as enforcers, as the
 [TypeScript pack](typescript/README.md) does. The catalogue file is the same shape for every language: `rules:` then, per
 entry, a `name`, a `statement` and its `enforcers`.
 
 ## 🪝 Declaring hooks
 
-A hook is one entry of the pack's `hook/hook-set.yaml`. Each entry has these parts:
+A hook is one entry of the pack's hook set. Each entry has these parts:
 
 | Part | Holds |
 | --- | --- |
@@ -189,6 +189,11 @@ packs, whose facades `PythonPack` and `TypeScriptPack` are the most connected no
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/pack
 ```
 
+**Where a pack's data sits.** A shipped pack keeps its data in `src/hscaffold/conf/`: its hook set, its interview fragment and
+its rules are the `pack.<pack>.hook-set`, `pack.<pack>.interview` and `pack.<pack>.rules` sections of `app.yaml`, and its
+templates are in `conf/templates/pack/<pack>/`. A pack that is not shipped keeps its catalogue and its templates in its own
+folder, beside its module, as [`catalog.py`](catalog.py) reads them.
+
 ## 📁 Structure
 
 ```text
@@ -199,13 +204,21 @@ pack/
 ├── catalog.py             # PackRuleCatalog: reads a pack's rules, lists its convention suite
 ├── pack.py                # LanguagePack: the interface every pack implements
 ├── python/                # The Python pack
+│   ├── .graphify/         # Its code graph and report
 │   ├── README.md
-│   └── hook/
-│       └── hook-set.yaml  # The Python formatter and checks
+│   ├── __init__.py
+│   └── python.py          # PythonPack
 └── typescript/            # The TypeScript pack
+    ├── .graphify/         # Its code graph and report
     ├── README.md
-    └── hook/
-        └── hook-set.yaml  # The Prettier formatter and the TypeScript checks
+    ├── __init__.py
+    └── typescript.py      # TypeScriptPack
+
+../conf/                   # Shipped with the engine, beside the extension
+├── app.yaml               # pack.python and pack.typescript: the hook sets, the interview fragments and the rules
+└── templates/pack/        # The files of a generated project
+    ├── python/            # The Python templates and the convention suite
+    └── typescript/        # The TypeScript templates, per test runner
 ```
 
 ## 📖 Related documentation

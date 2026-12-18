@@ -204,10 +204,11 @@ class Enforcer(BaseModel):
         """Tell whether the enforcer can run on one file.
 
         Returns:
-            bool: ``True`` for a ``pattern`` or ``command`` enforcer, and for a ``test`` enforcer with a command.
+            bool: ``True`` for a ``pattern``, ``command`` or ``structure`` enforcer,
+                and for a ``test`` enforcer with a command.
         """
         match self.kind:
-            case EnforcerKind.PATTERN | EnforcerKind.COMMAND:
+            case EnforcerKind.PATTERN | EnforcerKind.COMMAND | EnforcerKind.STRUCTURE:
                 return True
             case EnforcerKind.TEST:
                 return self.command is not None

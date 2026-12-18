@@ -21,6 +21,7 @@ class TestEnums:
             "PATTERN": "pattern",
             "REVIEW": "review",
             "SCRIPT": "script",
+            "STRUCTURE": "structure",
             "TEST": "test",
             "WORKFLOW": "workflow",
         }

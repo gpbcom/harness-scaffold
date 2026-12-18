@@ -16,7 +16,8 @@
 
 > [!NOTE]
 > **Status:** the `LanguagePack` interface is written, and the first-party packs `python` and `typescript` are
-> registered and declare their hook sets as data. The hooks run from that data: the hook runtime reads each shipped
+> registered and declare their hook sets as data. Each pack also declares the tree languages its files can be queried in,
+> through the optional operation `tree_languages()`, which the structural rules read. The hooks run from that data: the hook runtime reads each shipped
 > pack's `pack.<pack>.hook-set` section of `app.yaml` through `HookSetFile`, and calls no operation of the pack. The operations `hook_commands` and
 > `checks` are implemented by both packs (the Python ones return an empty list, the TypeScript ones return commands),
 > but nothing in `src/` calls them yet: only the tests do, and the registry checks that the attribute exists. The
@@ -44,6 +45,7 @@ and never another pack or adapter.
 | Delivers | Specification |
 | --- | --- |
 | The language pack interface every pack implements | [I-T02-01](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
+| The languages whose syntax trees a `structure` rule queries, declared by each pack | [I-T02-01](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [BR-F7-07](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md), [D45](../../../../docs/specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md) |
 | A language is added by a pack, never by changing the engine | [REQ-T02-01](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md) |
 | The Python pack, with uv, ruff, mypy and pytest | [REQ-T02-02](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md) |
 | The formatter and layer checks of a language, as pack data | [UC-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
@@ -126,9 +128,25 @@ twelve names below) and `CONTRACT`, the [`RegistryContract`](../../model/extensi
 | `rules()` | Nothing | The `PackRule` list the pack enforces | |
 | `agent_instructions(kind)` | The kind of instruction | The instruction lines, empty for an unknown kind | |
 | `scan(path, source)` | A path and its text | The `CodeItem` list, with one of kind `gap` for a file the pack cannot parse | |
+| `tree_languages()` | Nothing | The `TreeLanguage` list of the languages whose syntax trees a `structure` rule can query, empty by default | |
 
 Every operation is abstract, so a pack that leaves one out cannot be built. The Python pack answers some with an empty
 list until the phase that fills them (see its [status](python/README.md)).
+
+`tree_languages()` is the one operation that is not abstract and not in `OPERATIONS`: it is the Proposed operation of
+I-T02-01, so a pack written before it still passes the registry's check, and the base class answers an empty list. The
+engine names no language itself. [`PackTreeLanguages`](../../module/rule/structure/language/language.py) asks every
+installed pack for its list, and a `structure` rule takes the language of a file from the first list entry whose suffixes
+hold the file's suffix.
+
+| Pack | Language | Suffixes | Grammar module | Function that returns it |
+| --- | --- | --- | --- | --- |
+| [`python`](python/README.md) | `python` | `.py`, `.pyi` | `tree_sitter_python` | `language` |
+| [`typescript`](typescript/README.md) | `typescript` | `.ts`, `.mts`, `.cts` | `tree_sitter_typescript` | `language_typescript` |
+| [`typescript`](typescript/README.md) | `tsx` | `.tsx` | `tree_sitter_typescript` | `language_tsx` |
+
+The `TreeLanguage` model of each entry is in [`model/extension/pack/tree/`](../../model/extension/pack/tree/). The grammar
+of a language is loaded by the tree-sitter engine, from the module and function the pack names.
 
 ### `PackRuleCatalog`
 

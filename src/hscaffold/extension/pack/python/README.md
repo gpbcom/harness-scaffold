@@ -201,6 +201,12 @@ end in `.py` gives no item.
 the other items of the file are not reported. The scanner logs a warning, `Cannot parse <file> at line <n>: <error>`,
 and raises nothing, so the rest of the project is still scanned.
 
+### The tree language
+
+`tree_languages()` declares the one language of the pack: `python`, whose files end in `.py` and `.pyi`, and whose grammar is
+the function `language` of the module `tree_sitter_python`. A `structure` rule may query Python files with it. The list
+is a constant of the pack, `TREE_LANGUAGES`, and a new list is returned on each call.
+
 ## 📏 Rules and convention suite
 
 The pack enforces forty rules, the conventions of SimpleERP's `AGENT.md` that apply to any Python project. They are

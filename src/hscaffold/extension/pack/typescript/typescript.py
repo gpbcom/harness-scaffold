@@ -25,6 +25,7 @@ from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.settings.setting import PackSetting
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
 from hscaffold.model.extension.pack.toolchain.command.command import ToolchainCommand
+from hscaffold.model.extension.pack.tree.language.language import TreeLanguage
 
 
 class TypeScriptPack(LanguagePack):
@@ -39,6 +40,7 @@ class TypeScriptPack(LanguagePack):
         LOCK_FILES (ClassVar[Tuple[Tuple[str, str], ...]]): Each lock file with the package manager it names.
         CONFIG_PATTERNS (ClassVar[Tuple[str, ...]]): The name patterns of the tools' configuration files.
         INSTRUCTIONS (ClassVar[Dict[str, Tuple[str, ...]]]): The instructions given to each kind of agent.
+        TREE_LANGUAGES (ClassVar[Tuple[TreeLanguage, ...]]): The languages whose syntax trees the pack declares.
         logger (Logger): Logger instance.
         catalog(PackRuleCatalog): The rules the pack enforces, read from its catalogue.
         toolchain (TypeScriptToolchain): The commands, checks, hooks and CI steps.
@@ -61,6 +63,15 @@ class TypeScriptPack(LanguagePack):
         ("yarn.lock", "yarn"),
         ("bun.lock", "bun"),
         ("bun.lockb", "bun"),
+    )
+    TREE_LANGUAGES: ClassVar[Tuple[TreeLanguage, ...]] = (
+        TreeLanguage(
+            id="typescript",
+            suffixes=[".ts", ".mts", ".cts"],
+            module="tree_sitter_typescript",
+            function="language_typescript",
+        ),
+        TreeLanguage(id="tsx", suffixes=[".tsx"], module="tree_sitter_typescript", function="language_tsx"),
     )
     CONFIG_PATTERNS: ClassVar[Tuple[str, ...]] = (
         "eslint.config.*",
@@ -191,6 +202,14 @@ class TypeScriptPack(LanguagePack):
             toolchains=self.toolchain.names(),
             comment_styles=dict(TypeScriptToolchain.COMMENT_STYLES),
         )
+
+    def tree_languages(self) -> List[TreeLanguage]:
+        """List the languages whose syntax trees the pack lets the ``structure`` rules query.
+
+        Returns:
+            List[TreeLanguage]: A new list holding TypeScript, then TSX.
+        """
+        return list(self.TREE_LANGUAGES)
 
     def recognise(self, folder: Path) -> Optional[PackRecognition]:
         """Recognise TypeScript projects in a folder, writing nothing.

@@ -26,6 +26,7 @@ from hscaffold.model.module.rule.finding.finding import RuleFinding
 from hscaffold.model.module.rule.report.report import RuleReport
 from hscaffold.module.rule.enforcer.command.factory.factory import EnforcerCommandRunFactory
 from hscaffold.module.rule.exception import SERuleEnforcerRunError
+from hscaffold.module.rule.structure.structure import StructureEnforcer
 
 
 class RuleEnforcer:
@@ -34,6 +35,7 @@ class RuleEnforcer:
     Attributes:
         ENVIRONMENT_VARIABLE (ClassVar[str]): The variable that holds the file a command runs on.
         text (TextFile): Reads the files of the project.
+        structure (StructureEnforcer): Judges the structure enforcers, on the same text reader.
         logger (Logger): Logger instance.
 
     Notes:
@@ -44,14 +46,21 @@ class RuleEnforcer:
 
     ENVIRONMENT_VARIABLE: ClassVar[str] = "HSCAFFOLD_RULE_FILE"
 
-    def __init__(self, text: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        text: Optional[TextFile] = None,
+        structure: Optional[StructureEnforcer] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the enforcer.
 
         Args:
             text (Optional[TextFile]): Reader of the files, a new one by default.
+            structure (Optional[StructureEnforcer]): Judge of the structure enforcers, one on ``text`` by default.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when omitted.
         """
         self.text = text if text else TextFile()
+        self.structure = structure if structure else StructureEnforcer(text=self.text)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -70,7 +79,7 @@ class RuleEnforcer:
         self.logger.error("The enforcer of kind %s cannot be run on a file.", enforcer.kind.value)
         return SERuleEnforcerRunError(
             f"The enforcer of kind {enforcer.kind.value!r} cannot be run on a file.",
-            "Only a pattern, a command, or a test with a command can be run.",
+            "Only a pattern, a structure query, a command, or a test with a command can be run.",
         )
 
     def _normalise(self, root: Path, name: str) -> str:
@@ -450,6 +459,8 @@ class RuleEnforcer:
         match enforcer.kind:
             case EnforcerKind.PATTERN:
                 outcome = self._judge_pattern(enforcer, root, relative)
+            case EnforcerKind.STRUCTURE:
+                outcome = self.structure.outcome(enforcer, root, relative)
             case EnforcerKind.COMMAND | EnforcerKind.TEST:
                 outcome = await self._judge_command(enforcer, root, relative)
             case _:

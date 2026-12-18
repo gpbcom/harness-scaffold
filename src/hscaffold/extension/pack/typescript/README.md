@@ -306,6 +306,14 @@ string, comment or bracket, an unclosed or unexpected bracket, or a mismatched p
 `Cannot parse <file> at line <n>: <reason>`, and raises nothing. The tokeniser checks the brackets, not the whole
 syntax: a file that is wrong in a balanced way still gives its items.
 
+### The tree languages
+
+`tree_languages()` declares two languages, both read through the module `tree_sitter_typescript`. `typescript` covers the
+files ending in `.ts`, `.mts` and `.cts`, with the grammar of the function `language_typescript`. `tsx` covers the files
+ending in `.tsx`, with the grammar of the function `language_tsx`, because a JSX file needs its own grammar. A `structure`
+rule therefore writes one query for each of the two languages, as the engine judges each file with the first language
+whose suffixes hold its suffix. The list is the constant `TREE_LANGUAGES`, and a new list is returned on each call.
+
 ## 🧱 Templates
 
 Every template is a `.tpl` file, rendered by the engine with the project's configuration: `index.html.tpl` writes
@@ -380,7 +388,7 @@ paths. Each command is a list of arguments run in the project root, never a shel
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `TypeScriptPack` (the facade, 28
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `TypeScriptPack` (the facade, 29
 edges), `TypeScriptCodeItemScanner`, `SettingReader`, `EslintSettingReader` and `TypeScriptToolchain`.
 
 ```bash

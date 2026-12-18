@@ -18,6 +18,7 @@ from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.settings.setting import PackSetting
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
 from hscaffold.model.extension.pack.toolchain.command.command import ToolchainCommand
+from hscaffold.model.extension.pack.tree.language.language import TreeLanguage
 from hscaffold.model.extension.registry.contract.contract import RegistryContract
 from hscaffold.model.extension.registry.enums import RegistryKind
 
@@ -82,6 +83,18 @@ class LanguagePack(ABC):
             List[CodeItemKind]: The kinds, empty for a pack that scans nothing.
         """
         return list(self.scanner.KINDS)
+
+    def tree_languages(self) -> List[TreeLanguage]:
+        """List the languages whose syntax trees the pack lets the ``structure`` rules query.
+
+        Returns:
+            List[TreeLanguage]: The languages, empty for a pack that lets no structure rule query its files.
+
+        Notes:
+            - This is the Proposed operation of I-T02-01. It is not abstract, and not in ``OPERATIONS``, so that
+              a pack written before it still passes the registry's check.
+        """
+        return []
 
     @abstractmethod
     def describe(self) -> PackDescription:

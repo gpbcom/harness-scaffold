@@ -111,6 +111,25 @@ class TicketStates:
             return loaded
         return {"ticket": ticket, "integrated": [], "tree": ""}
 
+    def has_state(self, top: Path, ticket: str) -> bool:
+        """Tell whether the ticket has a state: prepared, and not finished yet.
+
+        Args:
+            top (Path): A checkout of the repository.
+            ticket (str): The ticket ID.
+
+        Returns:
+            bool: ``True`` when its ``state.json`` exists.
+
+        Notes:
+            - **``load_state`` returns an empty state for a ticket that has none, whose ``ticket_paths`` is the whole
+              checkout** (``["."]``): ``finish`` asks here first, so that a ticket finished already never commits the
+              shared checkout (L-123).
+        """
+        found = (self.state_dir(top, ticket) / self.STATE_FILE).is_file()
+        self.logger.debug("%s has a state: %s.", ticket, found)
+        return found
+
     def save_state(self, top: Path, ticket: str, state: JsonTypes.Object) -> None:
         """Write the ticket's state.
 

@@ -68,6 +68,15 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   <ID>` run again repairs a published `feature/tickets` whose pull request conflicts with `develop`**: it rebuilds the
   branch there, redraws the conflicting graphs and pushes it to its open pull request; `tickets.py sync` names that
   command when it finds such a branch (TKT-25).
+- **A finish commits only the files its state records, and pushes nothing outside them** (L-123). The ticket's own
+  files are read from `.git/erp/<ID>/state.json` only: a ticket with no state (its first finish removed it) commits
+  nothing, and `finish` run again only publishes the commit its branch holds; a state that records no own files (one
+  written before TKT-16, the whole checkout) is refused on `feature/tickets`. Before any push, `finish` lists the
+  commits that `origin/develop` and the published head lack, whose subject is the ticket's or names no ticket, and
+  refuses, pushing nothing, when one changes a file outside the ticket's own files, its folder `docs/tickets/<ID>/`,
+  the lock files, graphs and importers map it draws again, and the files of its commits already published
+  (`PushScope`, `.claude/scripts/bootstrap_harness/tickets/tree/scope/push_scope.py`). A ticket in its own home on
+  `feature/<ID>` owns its whole worktree.
 - **Lock files are rebuilt for the commit.** When the ticket changed a `pyproject.toml` or a `package.json` (or the
   lock itself), `finish` commits `uv.lock` and `pnpm-lock.yaml` rebuilt with `uv lock` and `pnpm install
   --lockfile-only` in a clean tree of `HEAD` holding only the ticket's own files, never the shared checkout's lock,
@@ -102,7 +111,10 @@ plan only, so the next verify still failed on data-placement, its clean tree hol
 run with the same paths. On 2026-12-18 T5.22's finish checked `develop` at 19:51,
 then drew its graphs for 21 minutes while #388 and #389 merged: its commit sat on the old `develop`, its pull request
 #390 conflicted on three graphs, CI never started and the tickets behind it waited, since GitHub cannot merge or update
-a conflicting branch (L-121).
+a conflicting branch (L-121). At 21:41 the same day, `finish` was run again to repair #390: T5.22's state was gone,
+the empty state read as the whole checkout, and a second commit `Tasks: none recorded.` pushed 74 files that were not
+T5.22's, the person's `.claude/github.json` and `.gitignore`, ten other tickets' documents and another ticket's
+unmerged code, to the public repository (L-123).
 
 **Check:** `git log develop` shows one commit per ticket and its merge; `python3 .claude/scripts/tickets/ticket_tree.py status
 --ticket <ID>` lists the tasks integrated so far; the tests of `tests/harness/ticket_tree/` pass, among them
@@ -121,4 +133,8 @@ pushed, with no open pull request or another branch is refused with nothing chan
 it; graphs both sides redrew are drawn again from the merged code; a source file both changed stops the finish with
 nothing published) and `finish_onto_develop/test_finish_republish.py` (a published branch that conflicts with
 `develop` is rebuilt and pushed with a lease by the next finish; a commit pushed since the last fetch is never
-overwritten).
+overwritten), and `finish_onto_develop/test_finish_own_files.py` (a finish in a checkout that holds another ticket's
+and the person's uncommitted files pushes exactly one commit of the ticket's own files and leaves the others
+uncommitted and unchanged, also when run again to repair its published branch; a commit of the ticket that holds
+another file is never pushed). Before a ticket's pull request merges, `git log --name-only origin/develop..HEAD`
+shows one commit of the ticket, naming only its own files, its folder and the graphs and locks drawn again.

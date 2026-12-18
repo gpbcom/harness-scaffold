@@ -43,7 +43,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     the main checkout's branch and a branch that conflicts are left, each with a line; it never pushes and never
     touches `develop`, `master` or `feature/tickets`. `HS_BRANCH_SYNC=0` turns it off. A merge happens on GitHub, and
     a local repository only learns of it when it fetches: every session start fetches.
-- **An open pull request GitHub cannot rebase is rebuilt and pushed by the harness** (L-102): when a ticket's branch
+- **An open pull request GitHub cannot rebase is rebuilt and pushed by the harness** (L-105): when a ticket's branch
   conflicts with `develop`, even in a generated file only, `ticket_tree.py refresh --ticket <ID> --push` replays its
   commits on `origin/develop`, regenerating the generated files, and force-pushes it with a lease on the head the remote
   had at the last fetch, never `develop` or `master` (TKT-5). A hand force-push stays refused by the guard.

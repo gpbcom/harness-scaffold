@@ -43,7 +43,7 @@ class TicketPublisher:
         - **A branch rebuilt after its publication is pushed again by ``republish`` only**, with a lease on the head
           the remote had when it was last fetched, never to ``develop`` or ``master``: ``refresh`` rebuilt T4.11's
           branch of the open pull request #358, whose conflict GitHub could not resolve, and no harness command could
-          push it (L-102).
+          push it (L-105).
     """
 
     TICKET_SUBJECT: ClassVar[re.Pattern[str]] = re.compile(r"^(T\d+\.\d{2})[: ]")

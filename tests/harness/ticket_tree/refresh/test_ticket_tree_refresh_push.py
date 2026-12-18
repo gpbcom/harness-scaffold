@@ -1,4 +1,4 @@
-"""``ticket_tree.py refresh --push`` publishes a rebuilt branch whose pull request is open (TKT-5, TKT-25, L-102).
+"""``ticket_tree.py refresh --push`` publishes a rebuilt branch whose pull request is open (TKT-5, TKT-25, L-105).
 
 Before it, ``refresh`` rebuilt T4.11's branch of the pull request #358, which GitHub could not update for a conflict in
 a generated file, but pushed nothing, ``finish`` no longer applied, and the guard refused a hand push in the ticket's

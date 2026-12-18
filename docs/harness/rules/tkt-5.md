@@ -63,7 +63,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   Nothing is ever pushed to `develop` or `master` by hand (TKT-15).
 - A finished ticket whose open pull request GitHub cannot bring up to date (a conflict, even in a generated file) is
   rebuilt and published again by `ticket_tree.py refresh --ticket <ID> --push`, in the main checkout on
-  `feature/tickets` or in the ticket's own home on `feature/<ID>` (L-102): it replays the branch's own commits on
+  `feature/tickets` or in the ticket's own home on `feature/<ID>` (L-105): it replays the branch's own commits on
   `origin/develop`, as `refresh` does, then pushes it with `--force-with-lease` on the head the remote had at the last
   fetch, never anything else, and prints what it pushed (`push`: `old`, `new`, `pull_request`). Before changing
   anything it refuses another branch, a branch never pushed and one with no open pull request; it refuses to push a

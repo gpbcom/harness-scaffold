@@ -101,7 +101,7 @@ happened, so that each problem is closed once and never met twice
 | [L-99](#l-99) | 2026-12-17 | A problem a finished task reports in another file is lost | 🟢 Closed |
 | [L-100](#l-100) | 2026-12-17 | A test that takes a real adapter as its example of one not built yet breaks when it is built | 🔴 Open |
 | [L-101](#l-101) | 2026-12-17 | An agent that starts in a sub-folder of the main checkout is taken for a worker | 🟢 Closed |
-| [L-102](#l-102) | 2026-12-18 | A refreshed ticket branch whose pull request is open cannot be published | 🟢 Closed |
+| [L-105](#l-105) | 2026-12-18 | A refreshed ticket branch whose pull request is open cannot be published | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1187,7 +1187,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/check_touched/test_check_touched.py`
 - **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)
 
-### <a id="l-102"></a>L-102: A refreshed ticket branch whose pull request is open cannot be published
+### <a id="l-105"></a>L-105: A refreshed ticket branch whose pull request is open cannot be published
 
 - **Status:** 🟢 Closed
 - **Seen:** #358, 2026-12-18

@@ -162,7 +162,7 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   It pushes nothing. It prints ``moved``, ``rebuilt`` and ``dropped``, and changes nothing when the branch is up to date.
   With ``--push``, run in the main checkout on ``feature/tickets`` or in the ticket's own home on ``feature/<ID>``, it
   then pushes the rebuilt branch to its open pull request, which GitHub's update could not bring up to date (a
-  conflict, L-102): only with ``--force-with-lease`` on the head the remote had when it was last fetched, never to
+  conflict, L-105): only with ``--force-with-lease`` on the head the remote had when it was last fetched, never to
   ``develop`` or ``master``, and prints what it pushed under ``push`` (``old``, ``new``, ``pull_request``). It refuses,
   before changing anything, another branch, a branch never pushed and one with no open pull request; it refuses to push
   a branch that lacks a commit of its published head or the ticket's commit, and a remote branch that moved since the

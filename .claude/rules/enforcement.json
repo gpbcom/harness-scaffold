@@ -233,7 +233,7 @@
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_push.py",
-    "what": "refresh --push pushes a branch rebuilt after its publication to its open pull request with a lease on its published head only; a remote branch that moved is never overwritten; a branch never pushed, with no open pull request or another branch is refused with nothing changed; run again it pushes nothing (L-102)"
+    "what": "refresh --push pushes a branch rebuilt after its publication to its open pull request with a lease on its published head only; a remote branch that moved is never overwritten; a branch never pushed, with no open pull request or another branch is refused with nothing changed; run again it pushes nothing (L-105)"
    }
   ],
   "TKT-6": [
@@ -1338,12 +1338,12 @@
    {
     "kind": "script",
     "path": ".claude/scripts/tickets/ticket_tree.py",
-    "what": "refresh --push force-pushes a rebuilt ticket branch only with a lease on its published head, never develop or master (L-102)"
+    "what": "refresh --push force-pushes a rebuilt ticket branch only with a lease on its published head, never develop or master (L-105)"
    },
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_push.py",
-    "what": "a rebuilt branch of an open pull request is pushed with a lease on its published head, GitHub's merge of develop included; a remote branch that moved since the fetch is never overwritten (L-102)"
+    "what": "a rebuilt branch of an open pull request is pushed with a lease on its published head, GitHub's merge of develop included; a remote branch that moved since the fetch is never overwritten (L-105)"
    }
   ],
   "TKT-26": [
@@ -1429,7 +1429,7 @@
    {
     "kind": "script",
     "path": ".claude/scripts/tickets/ticket_tree.py",
-    "what": "refresh --push pushes a rebuilt ticket branch and updates its open pull request with automerge (L-102)"
+    "what": "refresh --push pushes a rebuilt ticket branch and updates its open pull request with automerge (L-105)"
    }
   ],
   "TKT-29": [

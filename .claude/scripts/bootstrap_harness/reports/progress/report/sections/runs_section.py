@@ -34,7 +34,8 @@ class RunsSection:
         - A run is live while it has no end event, a file of it changed in the last 20 minutes (``LiveWorkflows``'
           limit, after which a run counts as killed) and an agent still works or its journal changed in the last 90
           seconds. **A run waiting on a tool call within its timeout stays live** until the call's deadline, at most
-          one hour, so its journal is read when it changed within that hour.
+          one hour, so its journal is read when it changed within that hour. ``LiveWorkflows.stalled`` is that rule,
+          the same for this section and for the milestone's ``⏹️ stopped``.
         - **A run that failed is not listed**, and one that ended normally, a hand stop included, only for
           ``RECENT_END_S``. A hand-stopped run shows ⏹️ in its heading.
         - **Deadlocked agents show 🪢**: blocked tasks whose blocking files belong to each other, the owners read from
@@ -93,9 +94,7 @@ class RunsSection:
             "Returning whether a run read from its journal is listed: live, or ended normally a moment ago."
         )
         if not run.ended:
-            if run.waiting_until is not None and now <= run.waiting_until:
-                return True
-            return now - run.last_change <= self.workflows.RUN_STALLED_S
+            return not self.workflows.stalled(run.last_change, run.waiting_until, now)
         return not run.failed and now - run.last_change <= self.RECENT_END_S
 
     def _count(self, agents: List[RunAgent], icon: str) -> int:

@@ -11,7 +11,9 @@ from typing import ClassVar, FrozenSet, List, Optional, Set
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.reports.progress.live.agent_state import AgentState
 from bootstrap_harness.reports.progress.live.session_processes import SessionProcesses
+from bootstrap_harness.reports.progress.transcripts.transcript_reader import TranscriptReader
 
 
 class LiveWorkflows:
@@ -26,6 +28,8 @@ class LiveWorkflows:
         TICKET_IN_LABEL (re.Pattern[str]): A ticket ID in the label of an agent.
         CONFIG_ENV (str): The variable that moves Claude Code's configuration folder.
         sessions (SessionProcesses): Tells whether the session that started a run still runs.
+        reader (TranscriptReader): Reads the transcripts of a run's agents, for their pending tool calls.
+        states (AgentState): Gives the deadline of a pending tool call.
         logger (Logger): Logger instance.
 
     Notes:
@@ -40,6 +44,11 @@ class LiveWorkflows:
           files (2026-11-28, T1.08 then T1.20 and T1.29 in ``backend/devops``, TKT-16).
         - ``running_runs`` tells the branch verdicts which worker worktrees a run still uses (TKT-25): the others are
           judged like any branch, so that ``prune`` and ``sync`` remove what finished runs left.
+        - **One rule of a stalled run for every reader** (``stalled``): the milestone of ``watch``, the start rule and
+          the 👥 Live runs section of the report. The milestone once read only the 20 minutes of file changes, and the
+          Live runs section also the deadline of a pending tool call: a verifier 20 minutes into one Bash call of
+          ``checks.py`` was listed live and its ticket written ``⏹️ stopped`` in the same report, and a second run of
+          T5.28 was started on it (2026-12-18, TKT-9, L-109).
     """
 
     PLAN_WORKFLOW: ClassVar[str] = "ticket-plan"
@@ -50,19 +59,53 @@ class LiveWorkflows:
     TICKET_IN_LABEL: ClassVar[re.Pattern[str]] = re.compile(r"T\d+\.\d{2}")
     CONFIG_ENV: ClassVar[str] = "CLAUDE_CONFIG_DIR"
 
-    def __init__(self, sessions: Optional[SessionProcesses] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        sessions: Optional[SessionProcesses] = None,
+        reader: Optional[TranscriptReader] = None,
+        states: Optional[AgentState] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the reading of the journals.
 
         Args:
             sessions (Optional[SessionProcesses]): Tells whether a run's session still runs. Defaults to a new one.
+            reader (Optional[TranscriptReader]): Reads the agents' transcripts. Defaults to a new one.
+            states (Optional[AgentState]): Gives the deadline of a pending tool call. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         self.logger = logger if logger else getLogger(__name__)
         self.sessions = sessions if sessions else SessionProcesses()
+        self.reader = reader if reader else TranscriptReader()
+        self.states = states if states else AgentState()
 
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _waiting_until(self, run: Path, events: List[JsonTypes.Object]) -> Optional[float]:
+        """Return the latest deadline of a tool call an agent of a run that has not returned is still inside.
+
+        Args:
+            run (Path): The folder of the run.
+            events (List[JsonTypes.Object]): The events of its journal.
+
+        Returns:
+            Optional[float]: The deadline, in seconds since the epoch, or None when no such agent waits on a call.
+
+        Notes:
+            - The deadline is ``AgentState.call_deadline``'s, the one ``RunReader`` gives the 👥 Live runs section.
+        """
+        returned = {str(event.get("key")) for event in events if event.get("type") == "result"}
+        waiting = [
+            str(event.get("agentId") or event.get("key"))
+            for event in events
+            if event.get("type") == "started" and str(event.get("key")) not in returned
+        ]
+        deadlines = [self.states.call_deadline(self.reader.agent_activity(run, agent)) for agent in waiting]
+        found = [deadline for deadline in deadlines if deadline is not None]
+        self.logger.debug("Run %s: %d agents inside a tool call.", run.name, len(found))
+        return max(found) if found else None
 
     def _active_events(self, run: Path, now: float) -> Optional[List[JsonTypes.Object]]:
         """Return the events of a workflow run's journal while the run still runs.
@@ -75,9 +118,10 @@ class LiveWorkflows:
             Optional[List[JsonTypes.Object]]: The events, or None when the run ended, stalled or has no journal.
 
         Notes:
-            - **The one rule of a run that still runs**, for ``plan_run_active`` and ``running_runs``: it has no end
-              event, a file of it changed in the last 20 minutes (a killed run stops there), and an agent has not
-              returned or its journal changed in the last 90 seconds (the gap between two agents).
+            - **The one rule of a run that still runs**, for ``plan_run_active``, ``live_tickets`` and
+              ``running_runs``: it has no end event, it has not ``stalled`` (a file of it changed in the last 20
+              minutes, or an agent of it is still inside a tool call within its deadline, at most one hour), and an
+              agent has not returned or its journal changed in the last 90 seconds (the gap between two agents).
             - **A run whose session's process exited is dead at once**, whatever its journal says: a session restart
               writes no end event, and its runs held their tickets and areas for 20 minutes (L-66).
             - The times are read before the journal, so that the many runs that ended long ago cost one ``stat``.
@@ -86,8 +130,8 @@ class LiveWorkflows:
         try:
             newest = max(path.stat().st_mtime for path in run.iterdir())
             quiet_s = now - journal.stat().st_mtime
-            if now - newest > self.RUN_STALLED_S:
-                self.logger.debug("Run %s stalled.", run.name)
+            if now - newest > max(self.RUN_STALLED_S, AgentState.CALL_TIMEOUT_MAX_S):
+                self.logger.debug("Run %s stalled long ago.", run.name)
                 return None
             lines = journal.read_text(encoding="utf-8").splitlines()
         except (OSError, ValueError) as error:
@@ -108,6 +152,10 @@ class LiveWorkflows:
         if started <= returned and quiet_s > self.JOURNAL_QUIET_S:
             self.logger.debug("Run %s is between two agents for too long.", run.name)
             return None
+        waiting_until = self._waiting_until(run, events) if now - newest > self.RUN_STALLED_S else None
+        if self.stalled(newest, waiting_until, now):
+            self.logger.debug("Run %s stalled.", run.name)
+            return None
         if self.sessions.run_alive(run) is False:
             self.logger.debug("Run %s died with its session.", run.name)
             return None
@@ -117,6 +165,29 @@ class LiveWorkflows:
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def stalled(self, last_change: float, waiting_until: Optional[float], now: float) -> bool:
+        """Tell whether a run with no end event stalled, so counts as killed.
+
+        Args:
+            last_change (float): When a file of the run last changed, in seconds since the epoch.
+            waiting_until (Optional[float]): The latest deadline of a tool call one of its agents is still inside,
+                ``None`` when none is.
+            now (float): The time now.
+
+        Returns:
+            bool: ``True`` when no file of it changed in ``RUN_STALLED_S`` and no agent of it waits on a tool call
+            within its deadline.
+
+        Notes:
+            - **A step still inside a running tool call is live**, however long the call: a run is never stalled
+              before the deadline of its pending call, so ``watch`` never writes its ticket ``⏹️ stopped`` while the
+              👥 Live runs section lists it.
+        """
+        if waiting_until is not None and now <= waiting_until:
+            self.logger.debug("A run waits on a tool call for %d more seconds.", int(waiting_until - now))
+            return False
+        return now - last_change > self.RUN_STALLED_S
 
     def claude_projects(self, main: Path) -> List[Path]:
         """Return the folders of Claude Code's transcripts for the main checkout.

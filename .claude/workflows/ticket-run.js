@@ -546,6 +546,10 @@ function holdUnowned(stuck, label) {
 // TKT-19 (T3.24, 2026-12-18): the event of a blocker that stops the run. A guard test (a convention test, or a test that
 // walks the whole source tree) that adopt refused is named as such: it fails on the ticket's own code.
 function heldNote(label, u) {
+  if (u.plan) {
+    note(`${label}: ${u.file} was given to ${u.task}, and PLAN.md now fails check_plan.py: ${u.task} not retried, plan change needed (TKT-11)`, 'workflow', '⛔')
+    return
+  }
   if (u.guard) {
     note(`${label}: ${u.file} is a guard test that fails on the code of ${u.task}: never given to a fixer, plan change or design change needed`, 'workflow', '⛔')
     return
@@ -560,9 +564,14 @@ function heldNote(label, u) {
 // TKT-19 (T3.24, 2026-12-18): a guard test no task owns (a file of tests/convention/, or a test that walks the whole source
 // tree) is refused with guard true and is never handed to a fixer: K06 was given test_language_name.py and exempted its
 // own enums.py from it. The blocker comes back with guard set, and the run stops on it.
-// TKT-29, L-92: adopt gives a README with its folder's graph files and checks the plan right after. A problem the plan
-// did not have before stops nothing now, but the push run's gate would refuse it after the person's review: it is noted
-// and handed back with the result, so that the plan is fixed before the push. T2.13 and T5.16 stopped at that gate.
+// TKT-29, L-92: adopt gives a README with its folder's graph files and checks the plan right after. T2.13 and T5.16
+// stopped at the push run's gate on a problem an adoption had given the plan.
+// TKT-11, TKT-19 (T3.24, 2026-12-18): a problem the plan did not have before the adoption stops the run there, before the
+// task's retry and before any other verifier or reviewer round: the blocker comes back with plan set to the problems.
+// Only noting it let T3.24's review fixer K05 be retried with freeze_setup.py, which no task pinned an interface for, and
+// packaging/, whose README no doc-writer owned: the run ended awaiting the person's code review with a plan the push
+// gate refuses. The missing interface and the README's owner are changes to the approved plan that only the person
+// approves (TKT-11), and no agent can write the interface without inventing it (TKT-8).
 const given = new Set()
 const planProblems = []
 async function adoptUnowned(stuck, label) {
@@ -585,7 +594,8 @@ async function adoptUnowned(stuck, label) {
     const refused = new Set((printed.refused || []).map(r => r.file))
     const guards = new Map((printed.refused || []).filter(r => r.guard).map(r => [r.file, String(r.reason || '')]))
     const derived = new Set(printed.derived || [])
-    for (const p of printed.problems || []) {
+    const problems = (printed.problems || []).map(String)
+    for (const p of problems) {
       planProblems.push(p)
       note(`${label}: PLAN.md fails check_plan.py since ${id} was given its files: ${p}`, 'ticket_tree.py', '⚠️')
     }
@@ -596,6 +606,7 @@ async function adoptUnowned(stuck, label) {
     for (const u of byTask[id]) {
       if (guards.has(u.file)) { kept.push({ ...u, guard: true, reason: guards.get(u.file) }); continue }
       if (refused.has(u.file)) { kept.push(u); continue }
+      if (problems.length && !derived.has(u.file)) { kept.push({ ...u, plan: problems }); continue }
       given.add(`${u.task}\n${u.file}`)
       if (derived.has(u.file)) {
         note(`${label}: ${u.file} blocked ${u.task}, a derived file that integrate redraws; ${u.task} retried once (TKT-16)`, 'ticket_tree.py', '🔄')
@@ -610,7 +621,8 @@ async function adoptUnowned(stuck, label) {
 // problem, and the change the person approves and records before /ticket-run again (TKT-11).
 function planChangeOf(where, unowned, others) {
   const guards = unowned.filter(u => u.guard)
-  const plain = unowned.filter(u => !u.guard)
+  const planned = unowned.filter(u => u.plan && !u.guard)
+  const plain = unowned.filter(u => !u.guard && !u.plan)
   const files = [...new Set(plain.map(u => u.file))]
   const kept = `The integrated work stays uncommitted in ${HOME} on ${BRANCH}`
   const record = `record it in 📝 Events with python3 .claude/scripts/reports/progress.py event --ticket ${ID} --row "| <the plan change> | 👤 person | 🟢 |", ` +
@@ -622,6 +634,12 @@ function planChangeOf(where, unowned, others) {
     `(a task that owns ${files.length > 1 ? 'each of these files' : 'this file'}, or a brief that no longer needs it), have the person approve the change, ${record}` : ''
   const guardStop = guards.length ? `${where}: guard test(s) fail on the ticket's own files, never handed to a fixer (TKT-19): ` +
     guards.map(u => `${u.file} fails on ${guardTargetsOf(u)}, which ${u.task} reported${u.problem ? ` (${u.problem})` : ''}`).join('; ') : ''
+  const problems = [...new Set(planned.flatMap(u => u.plan))]
+  const plannedTasks = [...new Set(planned.map(u => u.task))]
+  const planStop = planned.length ? `${where}: ${planned.map(u => `${u.file} given to ${u.task}`).join('; ')} (ticket_tree.py adopt), ` +
+    `and ${PLAN_FILE} now fails check_plan.py, so ${plannedTasks.join(', ')} ${plannedTasks.length > 1 ? 'are' : 'is'} not retried before the plan is changed (TKT-11): ${problems.join(' / ')}` : ''
+  const planNext = planned.length ? `Change ${HOME}/${PLAN_FILE} so that python3 .claude/skills/ticket/scripts/check_plan.py ${ID} prints nothing: ` +
+    `${problems.join(' / ')} Leave the "**Plan:**" line as it is; have the person approve the change, ${record}` : ''
   const guardFiles = [...new Set(guards.map(u => u.file))]
   const guardNext = guards.length ? `${guardFiles.join(', ')} ${guardFiles.length > 1 ? 'are guard tests' : 'is a guard test'} ` +
     `(a convention test, or a test that walks the whole source tree) that no task of the approved plan owns: the test is right, and the ticket's own code is not. ` +
@@ -629,8 +647,8 @@ function planChangeOf(where, unowned, others) {
     `or a plan change in ${HOME}/docs/tickets/${ID}/PLAN.md for that design change, approved by the person; ${record}` : ''
   return {
     blockedBy: unowned,
-    stopped: [guardStop, plainStop].filter(Boolean).join('. ') + also + '.',
-    next: [guardNext, plainNext, `${kept}.`].filter(Boolean).join(' '),
+    stopped: [guardStop, planStop, plainStop].filter(Boolean).join('. ') + also + '.',
+    next: [guardNext, planNext, plainNext, `${kept}.`].filter(Boolean).join(' '),
   }
 }
 // TKT-19: the ticket's own files a guard test fails on, as the blocked task's problem names them, or its code as a whole.
@@ -937,8 +955,9 @@ async function reportedItems(results, label) {
   const open = reported.flatMap(x => x.routed.unowned.map(file => ({ task: x.task.id, file, problem: String(x.blocker.problem || '').trim() })))
   const files = open.filter(u => namesAFile(u.file) && !/\s/.test(u.file) && tasks.some(t => t.id === u.task))
   const refused = await adoptUnowned(files, label)
-  // TKT-19 (T3.24): a guard test a finished task names is never given to it: its own code fails the guard, and the run stops.
-  const guards = refused.filter(u => u.guard)
+  // TKT-19 (T3.24): a guard test a finished task names is never given to it: its own code fails the guard, and the run
+  // stops. So does a file whose adoption left the plan failing check_plan.py (TKT-11).
+  const guards = refused.filter(u => u.guard || u.plan)
   holdUnowned(guards, label)
   for (const u of open) {
     if (guards.some(g => g.task === u.task && g.file === u.file)) continue
@@ -1517,7 +1536,7 @@ const untaken = unownedOf(openFailures).filter(f => !filesNamedBy(f).length)
 // with the timings when the run stops here. It runs before the scribe, which adds the follow-ups to the same file.
 if (done && !pushOnly) note(`Waiting for the person's code review: nothing is committed or pushed until PLAN.md says ${PUSH_APPROVED} (TKT-18)`, 'workflow', '👀')
 if (!done) {
-  const reason = planChanges.length ? 'a fixer blocked, or a hand-off refused as a whole, by a file no task of the approved plan owns, plan change needed (TKT-19)'
+  const reason = planChanges.length ? 'a fixer blocked, or a hand-off refused as a whole, by a file no task of the approved plan owns, or by a file whose adoption left PLAN.md failing check_plan.py, plan change needed (TKT-19)'
     : environmentFailure ? 'environment problem (missing tool or module, Playwright timeouts on an overloaded machine, or checks.py past its Bash timeout), the person fixes the environment and re-runs'
     : !verdict ? 'the verifier did not report'
     : !verdict.passed ? 'checks failing'
@@ -1630,10 +1649,7 @@ return {
   ...(planProblems.length ? { planProblems } : {}),
   next: planChange ? planChange.next
     : awaitingReview
-    ? (planProblems.length
-      ? `First fix ${PLAN_FILE}, which the push run's gate would refuse (check_plan.py): ${planProblems.join(' / ')} The person approves the change (TKT-11). `
-      : '') +
-      `Review the code before anything is committed or pushed (TKT-18): it is uncommitted in ${HOME} on ${BRANCH} ` +
+    ? `Review the code before anything is committed or pushed (TKT-18): it is uncommitted in ${HOME} on ${BRANCH} ` +
       `(python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID} shows only this ticket's files; VS Code's Source Control shows every running ticket), explained file by file in ` +
       `${HOME}/docs/tickets/${ID}/EXPLAIN.md. When it suits you, change "${PUSH_AWAITING}" to "${PUSH_APPROVED}" in ` +
       `${HOME}/docs/tickets/${ID}/PLAN.md and run /ticket-run ${ID}: it checks the code again, then commits and pushes it with its pull request.`

@@ -8,6 +8,11 @@ stops the run (L-44).
 A guard test no task owns (a convention test, or a test that walks the whole source tree) is never given (TKT-19): in
 T3.24 the fixer K06 was given ``test_language_name.py`` and exempted its own file from it. ``adopt`` refuses it with
 ``guard`` true, and the run stops at once, naming the test, the ticket's file it fails on and the only two fixes.
+
+A file given that leaves ``PLAN.md`` failing ``check_plan.py`` stops the run too, before the task's retry and before any
+other verifier or reviewer round (TKT-11, TKT-19): in T3.24 a review fixer was given ``freeze_setup.py`` with no pinned
+interface and no doc-writer for ``packaging/README.md``, the run ended awaiting the person's code review, and only the
+push run's gate would have refused the plan.
 """
 
 from __future__ import annotations
@@ -27,6 +32,25 @@ FAILED: Dict[str, JsonValue] = {
     "failures": [{"check": "pytest", "file": "src/a.py", "detail": "test_a fails"}],
 }
 PASSED: Dict[str, JsonValue] = {"passed": True, "failures": []}
+CODE = "pkg/code.py"
+PLAN_PROBLEM = (
+    f"task K02: implementer creates {CODE} but pins no interface: write the module paths, classes, signatures and "
+    "exceptions in 'interface' and in its brief (LV-P0-03, TKT-3)."
+)
+CHANGES: Dict[str, JsonValue] = {
+    "verdict": "changes",
+    "findings": [{"file": "src/a.py", "rule": "TKT-29", "change": "Freeze the grammars.", "severity": "blocking"}],
+    "resolved": [],
+    "assumptions_accepted": [],
+    "note": "One blocking finding.",
+}
+APPROVE: Dict[str, JsonValue] = {
+    "verdict": "approve",
+    "findings": [],
+    "resolved": [],
+    "assumptions_accepted": [],
+    "note": "Fine.",
+}
 GUARD = "tests/extension/pack/test_language_name.py"
 GUARD_PROBLEM = "test_the_engine_code_holds_no_language_name fails on src/a.py:12: python"
 GUARD_FAILED: Dict[str, JsonValue] = {
@@ -60,6 +84,11 @@ def guard_refused() -> Dict[str, Dict[str, JsonValue]]:
 
 def blocked_by_guard() -> Dict[str, JsonValue]:
     return {**DONE, "status": "blocked", "blocked_by": [{"file": GUARD, "problem": GUARD_PROBLEM}]}
+
+
+def adopt_breaking_the_plan() -> Dict[str, Dict[str, JsonValue]]:
+    printed = {"adopted": [{"task": "K02", "file": CODE}], "refused": [], "derived": [], "problems": [PLAN_PROBLEM]}
+    return gate_commands(**{"ticket_tree.py adopt": step([json.dumps(printed)])})
 
 
 def runner_prompts(ran: Dict[str, JsonValue]) -> str:
@@ -113,19 +142,33 @@ class TestAdoptedBlockers:
         ran = simulate(tmp_path, RUN, adopt([graph, README], [], []), {"implementer": [blocked(README), DONE]})
         assert graph in str(calls_of(ran, "implementer")[1]["prompt"])
 
-    def test_a_plan_the_adoption_made_wrong_is_named_before_the_person_approves_the_push(self, tmp_path: Path) -> None:
-        problem = "no task owns pkg/README.md, the README of a folder the plan changes."
-        printed = {
-            "adopted": [{"task": "K02", "file": "pkg/code.py"}],
-            "refused": [],
-            "derived": [],
-            "problems": [problem],
-        }
-        commands = gate_commands(**{"ticket_tree.py adopt": step([json.dumps(printed)])})
-        ran = simulate(tmp_path, RUN, commands, {"implementer": [blocked("pkg/code.py"), DONE]})
-        assert ran["result"]["planProblems"] == [problem]
-        assert str(ran["result"]["next"]).startswith("First fix docs/tickets/T9.99/PLAN.md")
-        assert problem in runner_prompts(ran)
+    def test_a_plan_the_adoption_made_wrong_stops_the_wave_with_the_change_to_approve(self, tmp_path: Path) -> None:
+        ran = simulate(tmp_path, RUN, adopt_breaking_the_plan(), {"implementer": [blocked(CODE), DONE]})
+        assert [c["label"] for c in calls_of(ran, "implementer")] == ["K02 implementer"]
+        stopped = str(ran["result"]["stopped"])
+        assert stopped.startswith(f"Wave 2: {CODE} given to K02 (ticket_tree.py adopt), and docs/tickets/T9.99/PLAN.md")
+        assert PLAN_PROBLEM in stopped
+        following = str(ran["result"]["next"])
+        assert "check_plan.py T9.99 prints nothing" in following
+        assert PLAN_PROBLEM in following
+        assert "have the person approve the change" in following
+        assert "PLAN.md now fails check_plan.py: K02 not retried" in runner_prompts(ran)
+
+    def test_a_plan_a_review_fixer_s_adoption_made_wrong_stops_before_the_next_review(self, tmp_path: Path) -> None:
+        answers = {"implementer": [DONE, blocked(CODE), DONE], "reviewer": [CHANGES, APPROVE]}
+        ran = simulate(tmp_path, RUN, adopt_breaking_the_plan(), answers)
+        fixes = [c for c in calls_of(ran, "implementer") if c["label"] == "K02 implementer (fix)"]
+        assert len(fixes) == 1
+        assert [c["label"] for c in calls_of(ran, "reviewer")] == ["reviewer round 1"]
+        assert ran["result"]["awaitingReview"] is False
+        assert str(ran["result"]["stopped"]).startswith(f"Review: {CODE} given to K02 (ticket_tree.py adopt)")
+        assert PLAN_PROBLEM in str(ran["result"]["next"])
+
+    def test_a_plan_the_adoption_for_a_finished_task_made_wrong_stops_the_run(self, tmp_path: Path) -> None:
+        reported = {**DONE, "blocked_by": [{"file": CODE, "problem": PROBLEM}]}
+        ran = simulate(tmp_path, RUN, adopt_breaking_the_plan(), {"implementer": [reported, DONE]})
+        assert [c["label"] for c in calls_of(ran, "implementer")] == ["K02 implementer"]
+        assert str(ran["result"]["stopped"]).startswith(f"Wave 2: {CODE} given to K02 (ticket_tree.py adopt)")
 
     def test_a_guard_test_adopt_refuses_stops_the_wave_and_names_the_ticket_s_file(self, tmp_path: Path) -> None:
         ran = simulate(tmp_path, RUN, guard_refused(), {"implementer": [blocked_by_guard(), DONE]})

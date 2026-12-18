@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, List, Optional
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
+from bootstrap_harness.tickets.tree.state.done_definition import DoneDefinition
 
 
 class TicketStates:
@@ -28,6 +29,7 @@ class TicketStates:
         INTEGRATED_PATCH (str): The patch of the ticket's whole integrated work.
         SLUG_PATTERN (re.Pattern[str]): The characters a task ID cannot keep in a file name.
         git (TicketGit): Runs git.
+        done (DoneDefinition): The definition of done (TKT-23).
         logger (Logger): Logger instance.
 
     Notes:
@@ -35,6 +37,8 @@ class TicketStates:
           integrator and the main session read the same one.
         - A state written before TKT-16 has no ``paths``: the ticket owns the whole checkout (``["."]``), and it locks
           no file of another ticket.
+        - **A done ticket is never open** (TKT-16, TKT-23): a state it left behind, merged or its issue closed, owns
+          no file and holds no other ticket (L-106).
     """
 
     TICKET_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"^T\d{1,2}\.\d{2}$")
@@ -49,14 +53,18 @@ class TicketStates:
     INTEGRATED_PATCH: ClassVar[str] = "integrated.patch"
     SLUG_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"[^A-Za-z0-9._-]+")
 
-    def __init__(self, git: Optional[TicketGit] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self, git: Optional[TicketGit] = None, done: Optional[DoneDefinition] = None, logger: Optional[Logger] = None
+    ) -> None:
         """Create the access to the states.
 
         Args:
             git (Optional[TicketGit]): Runs git. Defaults to a new one.
+            done (Optional[DoneDefinition]): The definition of done. Defaults to one on ``git``.
             logger (Optional[Logger]): Logger instance.
         """
         self.git = git if git else TicketGit()
+        self.done = done if done else DoneDefinition(self.git)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -117,23 +125,27 @@ class TicketStates:
         self.logger.debug("Saved the state of %s.", ticket)
 
     def open_states(self, top: Path) -> List[str]:
-        """Return the tickets that have a state: prepared, and not finished yet.
+        """Return the tickets that have a state: prepared, and not finished yet, nor done.
 
         Args:
             top (Path): A checkout of the repository.
 
         Returns:
-            List[str]: The ticket IDs, sorted.
+            List[str]: The ticket IDs, sorted, the done ones left out (TKT-23).
         """
         self.logger.debug("Open states: top %s.", top)
         root = self.git.common_dir(top) / self.STATE_FOLDER
         if not root.is_dir():
             return []
-        return sorted(
+        found = {
             path.name
             for path in root.iterdir()
             if self.TICKET_PATTERN.match(path.name) and (path / self.STATE_FILE).is_file()
-        )
+        }
+        done = self.done.done_tickets(top, among=found)
+        if done:
+            self.logger.info("Done tickets left a state, which holds nothing: %s.", ", ".join(sorted(done)))
+        return sorted(found - set(done))
 
     def states_in(self, home: Path) -> List[str]:
         """Return the open tickets that live in a checkout (TKT-16).

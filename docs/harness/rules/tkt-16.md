@@ -97,6 +97,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   (repeatable): when it conflicts, it keeps its working copy instead of stopping the move, unless it still holds a
   conflict marker, and the output lists it (`kept`). While the branch cannot move, `checks.py` still checks each
   ticket's own changes merged onto `origin/develop`, as CI will (TKT-6).
+- **A done ticket is never open** (TKT-23): merged on `develop` or its issue closed, it is left out of the open
+  tickets, whatever worktree on `feature/<ID>` or state in `.git/erp/<ID>/` it left behind. It shows in no list, holds
+  no area and no file in `check`, `next`, `adopt`, `integrate`, the worker's hook and the checks, and nothing is asked
+  of GitHub unless one of the tickets that look open is not merged and has an issue. The ledger (`open_tickets`), the
+  states (`open_states`) and the checks (`open_ticket_files`) all read the one definition, `DoneDefinition` (L-106).
 - `python3 .claude/scripts/tickets/tickets.py list` (the `tickets-list` skill, TKT-34) shows the open tickets and the
   files each owns; `prune` (the `tickets-prune` skill) removes the worktrees of tickets started before this rule once
   they are merged, and puts the main checkout back on `develop` once no ticket is open and `feature/tickets` is merged.
@@ -127,10 +132,14 @@ was killed. The e2e lock only serialised Playwright; the whole heavy work now wa
 of four files into the ticket's, as CI asked: from the old base, the three-way merge still saw both sides change the
 same lines, so `follow-develop` refused for good and the checks kept failing on those four files. On 2026-12-15 the
 project-management adapters (T4.09, T4.10, T4.12 to T4.15), which need nothing of each other, waited one for the other
-only because each adds one entry point to `pyproject.toml` and one line to a README.
+only because each adds one entry point to `pyproject.toml` and one line to a README. On 2026-12-18 T5.07 was merged
+by #359, yet its clean worktree on `feature/T5.07` was still there: `tickets.py list` showed it open, and
+`ticket_tree.py adopt` refused a file of T5.28 as "held by the open ticket T5.07".
 
 **Check:** the tests of `tests/harness/tickets/` and `tests/harness/ticket_tree/` pass, among them
 `tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py` (a manifest holds its lock file),
+`tests/harness/tickets/done/test_done_ticket_holds_nothing.py` (a ticket merged or whose issue is closed is not
+listed and holds no area nor file, whatever worktree or state it left, in a shallow clone too),
 `tests/harness/checks/gaps/test_checks_structure_across_tickets.py` and
 `tests/harness/check_touched/runs/test_check_touched_open_tickets.py` (the folder limit across tickets, in the verifier
 and in the worker), `tests/harness/checks/e2e_load/test_checks_e2e_lock.py` (the whole end-to-end step holds the lock

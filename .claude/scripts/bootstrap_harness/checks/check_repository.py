@@ -9,6 +9,7 @@ from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
 from bootstrap_harness.checks.check_commands import CheckCommands
+from bootstrap_harness.tickets.tree.state.done_definition import DoneDefinition
 
 
 class CheckRepository:
@@ -20,6 +21,7 @@ class CheckRepository:
         STATE_FILE (str): The state of one open ticket, with the files it owns (TKT-16).
         TICKET_ID (re.Pattern[str]): A ticket ID, such as ``T0.10``.
         runner (CheckCommands): Runs git.
+        done (DoneDefinition): The definition of done (TKT-23), whose tickets are never open.
         logger (Logger): Logger instance.
 
     Notes:
@@ -33,14 +35,21 @@ class CheckRepository:
     STATE_FILE: ClassVar[str] = "state.json"
     TICKET_ID: ClassVar[re.Pattern[str]] = re.compile(r"T\d{1,2}\.\d{2}")
 
-    def __init__(self, runner: Optional[CheckCommands] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        runner: Optional[CheckCommands] = None,
+        done: Optional[DoneDefinition] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the access to the repository.
 
         Args:
             runner (Optional[CheckCommands]): Runs git. Defaults to a new one.
+            done (Optional[DoneDefinition]): The definition of done. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         self.runner = runner if runner else CheckCommands()
+        self.done = done if done else DoneDefinition()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -189,14 +198,21 @@ class CheckRepository:
             Dict[str, List[str]]: The files of each open ticket, by ticket ID.
 
         Notes:
-            A recorded path that the main checkout no longer has is listed too: the ticket deleted it.
+            - A recorded path that the main checkout no longer has is listed too: the ticket deleted it.
+            - **A done ticket holds no file** (TKT-23): a state it left behind is skipped (L-106).
         """
         common = self.common_dir(main)
         states = common / self.STATE_FOLDER if common is not None else None
-        found: Dict[str, List[str]] = {}
+        recorded: Dict[str, List[str]] = {}
         for folder in sorted(states.iterdir()) if states is not None and states.is_dir() else []:
             paths = self.recorded_paths(folder / self.STATE_FILE) if self.TICKET_ID.fullmatch(folder.name) else None
-            if paths is None:
+            if paths is not None:
+                recorded[folder.name] = paths
+        done = self.done.done_tickets(main, among=set(recorded))
+        found: Dict[str, List[str]] = {}
+        for ticket, paths in recorded.items():
+            if ticket in done:
+                self.logger.info("%s is done (%s): the state it left holds no file.", ticket, done[ticket])
                 continue
             files = []
             for path in paths:
@@ -205,6 +221,6 @@ class CheckRepository:
                     files += sorted(str(f.relative_to(main)) for f in top.rglob("*.py") if "__pycache__" not in f.parts)
                 else:
                     files.append(path)
-            found[folder.name] = files
+            found[ticket] = files
         self.logger.debug("%d open tickets recorded their files.", len(found))
         return found

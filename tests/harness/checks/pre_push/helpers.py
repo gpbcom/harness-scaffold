@@ -15,7 +15,7 @@ from bootstrap_harness.models.json_types import JsonTypes
 ROOT = Path(__file__).resolve().parents[4]
 SCRIPTS = ROOT / ".claude" / "scripts"
 CHECKS = SCRIPTS / "tickets" / "checks.py"
-PACKAGE_PARTS = ("__init__.py", "commands", "checks", "layout", "docs", "models")
+PACKAGE_PARTS = ("__init__.py", "commands", "checks", "layout", "docs", "models", "tickets")
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "T",
     "GIT_AUTHOR_EMAIL": "t@example.com",

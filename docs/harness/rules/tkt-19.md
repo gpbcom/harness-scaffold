@@ -37,11 +37,13 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   stops the run for a plan change (L-44). The applied part could import the new path (T1.12).
 - Only files of tasks of earlier waves are sent: a file a later wave writes is missing, not wrong. The others are
   logged and left to the retry.
-- **The retry budget follows the blocking files, not the task** (L-107). A retried task blocked again, only by files of
-  earlier tasks whose owners were not asked in this wave, gets their owners' fix and one more retry. A blocker that
-  comes back (its owner already asked in this wave, a loop included), a file no task owns, or a task that is not
-  blocked still ends the wave as before, and a wave retries at most three times (`MAX_WAVE_RETRIES`), so that it
-  always ends; the stop says how many retries it made.
+- **The retry budget follows the blocking files and their problems, not the task** (L-107, L-118). A retried task
+  blocked again, only by files of earlier tasks whose owners were not asked in this wave, or were asked only for other
+  problems than the one now reported (compared without case, spacing or a final full stop), gets their owners' fix,
+  each new or changed blocker sent before the retry, and one more retry. A blocker that comes back with a problem its
+  owner was already sent in this wave (a loop included), a file no task owns, or a task that is not blocked still ends
+  the wave as before, and a wave retries at most three times (`MAX_WAVE_RETRIES`), so that it always ends; the stop
+  says how many retries it made.
 - **A blocking file that no task of the plan owns is given to the task it blocks** (LV-P0-02): `ticket_tree.py adopt`
   appends it to that task's `files` in `PLAN.md` with a ➕ event, and the task, or the fixer of a verify or review
   round, is retried once. A README is given with its folder's graph files, or refused when one of them is (TKT-29,
@@ -111,7 +113,10 @@ was blocked by it. Of 1,830 results in the journals 23 were like K26's, 3 of the
 reading as `blocked` could have turned into a stop. On 2026-12-18 T6.05's K21 was blocked by a test of an earlier task,
 fixed by its owner; its retry was then blocked by `survey.py`, a real bug of another earlier task, and the run stopped
 with "K21 not done after one retry": the one retry of the task was spent on the first file, and the owner of
-`survey.py` never heard of its bug. The same day T3.24's checks failed on `tests/extension/pack/test_language_name.py`,
+`survey.py` never heard of its bug. The same day T9.14's K17 was blocked by `tests/telemetry/test_default.py`, fixed
+by its owner; the retry was blocked again by that file, now with another problem (it failed under pytest-xdist), and by
+a new `tests/telemetry/conftest.py`: the file already asked ended the wave with "K17 not done after one retry", and
+neither problem reached its owner. The same day T3.24's checks failed on `tests/extension/pack/test_language_name.py`,
 which scans all of `src/hscaffold/` for a language name, on the ticket's new `enums.py`: the fixer K06, blocked by the
 test, was given it by `adopt` and exempted its own file from it, and K07 built the grammar module names at run time so
 that the scanner no longer saw them. Both hid the design problem the test had found.
@@ -126,8 +131,9 @@ misses the verifier's clean tree or the commit, or when `track` takes a file ano
 `tests/harness/workflows/blockers/test_unowned_blockers.py` fails when a task blocked by a file no task owns is
 retried, or when the stop does not name the file, the task, the problem and the plan change to approve;
 `tests/harness/workflows/retries/test_blocker_retries.py` fails when a retried task blocked by a new file of an earlier
-task does not get that file's owner and one more retry, or when a blocker that comes back, a loop, a file no task owns
-or a fourth retry does not end the wave;
+task, or by a file already asked in the wave with a new problem, does not get that file's owner, sent that problem, and
+one more retry, or when a blocker that comes back with the same problem (whatever its case or spacing), a loop, a file
+no task owns or a fourth retry does not end the wave;
 `tests/harness/workflows/blockers/test_fix_round_blockers.py` fails when the owner of a file that blocks a fixer of a
 verify round is not given a fix agent in that round before the fixer's retry and the next verifier, when a file no
 task owns gets one, or when a fixer blocked by a file no task owns does not stop the run for a plan change before the

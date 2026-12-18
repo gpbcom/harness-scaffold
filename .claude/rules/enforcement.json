@@ -1091,7 +1091,7 @@
    {
     "kind": "test",
     "path": "tests/harness/workflows/retries/test_blocker_retries.py",
-    "what": "a wave task whose retry is blocked by a file of an earlier task whose owner was not asked in the wave gets that owner's fix and one more retry; a blocker that comes back, a loop, a file no task owns or the bound of three retries ends the wave (L-107)"
+    "what": "a wave task whose retry is blocked by a file of an earlier task whose owner was not asked in the wave, or was asked only for another problem, gets that owner's fix of the new problem and one more retry; a blocker that comes back with the same problem, a loop, a file no task owns or the bound of three retries ends the wave (L-107, L-118)"
    },
    {
     "kind": "script",

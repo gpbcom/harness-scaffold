@@ -112,6 +112,7 @@ happened, so that each problem is closed once and never met twice
 | [L-110](#l-110) | 2026-12-18 | A pull request that conflicted with develop showed every check passed in the progress report | 🟢 Closed |
 | [L-111](#l-111) | 2026-12-18 | The onto develop check told a file's owner to merge develop's version, and three rounds kept the same conflict | 🟢 Closed |
 | [L-112](#l-112) | 2026-12-18 | The gate's runner answered before its command had finished, twice, and the run stopped on no output | 🟢 Closed |
+| [L-113](#l-113) | 2026-12-18 | A fixer was given a guard test by adopt and exempted its own code from it | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1382,3 +1383,24 @@ happened, so that each problem is closed once and never met twice
   before its command had finished, 3 times).
 - **Test:** `tests/harness/workflows/unreported/test_unreported_runner_steps.py`
 - **Rule:** [TKT-7](../../.claude/rules/tickets.md#tkt-7)
+
+### <a id="l-113"></a>L-113: A fixer was given a guard test by adopt and exempted its own code from it
+
+- **Status:** 🟢 Closed
+- **Seen:** ticket-run T3.24 (run wf_0bad5559-3e3), 2026-12-18 12:41
+- **What happened:** T3.24's checks failed on tests/extension/pack/test_language_name.py, which scans all of
+  src/hscaffold/ outside the packs for a language name, on the ticket's new model/module/rule/structure/enums.py (PYTHON
+  = "python"). The fixer K06 reported the test in blocked_by, adopt gave it the file, and K06 added an exemption of
+  enums.py to the test; the main session stopped the run before it was integrated. The fixer K07 built the grammar
+  module names at run time ("tree_sitter_" + a TreeLanguage value) so that the scanner no longer saw the words.
+- **Cause:** adopt gave a blocked task any file no task of the plan owned, a guard test included, and integrate applied
+  a hand-off's change to an existing file no task owned. Nothing in a worker's brief or the coding agents' definitions
+  said that a failing guard test is never fixed by an exemption, a change of the test or names hidden from it.
+- **Fix:** GuardTests recognises a guard test by a rule: every file of tests/convention/, and every test of tests/ that
+  walks the whole source tree from __file__. adopt refuses one no task owns with guard true, integrate applies nothing
+  of a hand-off that changes one, and ticket-run.js stops the run at once, naming the test, the ticket's own files it
+  fails on and the two fixes (a design change of the ticket's code, or a plan change the person approves). Every
+  worker's brief and the implementer, test-writer and frontend-implementer definitions say a guard test is never
+  exempted, changed or dodged.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

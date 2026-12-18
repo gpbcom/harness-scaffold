@@ -1122,6 +1122,36 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py",
     "what": "a problem the plan did not have before a file was given to a task is reported at once, not at the push gate (L-92)"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "adopt refuses, with guard true, a guard test no task of the plan owns (a file of tests/convention/, or a test that walks the whole source tree), and integrate applies nothing of a hand-off that changes one (L-113)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
+    "what": "adopt never gives a task tests/extension/pack/test_language_name.py or a file of tests/convention/ that no task owns, and still gives an ordinary test file (L-113)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_whole_handoffs.py",
+    "what": "a hand-off that changes a guard test no task owns applies nothing (L-113)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/blockers/test_adopted_blockers.py",
+    "what": "a guard test adopt refuses stops the run at once, with no retry and no further verifier round, naming the test, the ticket's file it fails on and the two fixes: a design change or a plan change the person approves (L-113)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/blockers/test_fixer_new_files.py",
+    "what": "every fixer's prompt says a failing convention or guard test is never exempted, changed or dodged by hiding the names it looks for (L-113)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/wiring/test_agent_definitions.py",
+    "what": "the implementer, test-writer and frontend-implementer definitions say a failing guard test is never dodged, and is reported blocked instead (L-113)"
    }
   ],
   "TKT-20": [

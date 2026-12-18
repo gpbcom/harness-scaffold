@@ -61,3 +61,14 @@ class TestFixerNewFiles:
     def test_a_refused_path_is_logged_with_its_reason(self, tmp_path: Path) -> None:
         ran = simulate(tmp_path, RUN, gate_commands(**integrated([], [OUTSIDE])), {})
         assert [line for line in ran["logs"] if f"other/new.py ({OUTSIDE['reason']})" in str(line)]
+
+    def test_a_fixer_is_told_a_guard_test_is_never_exempted_changed_or_dodged(self, tmp_path: Path) -> None:
+        ran = simulate(tmp_path, RUN, gate_commands(), {"verifier": [FAILED, PASSED]})
+        prompts = fix_prompts(ran)
+        assert prompts
+        sentence = (
+            "is never fixed by exempting a file from it, by changing the test, or by hiding the names it looks for "
+            "(building them at run time, renaming to dodge the scanner)"
+        )
+        assert all(sentence in p for p in prompts)
+        assert all("set status to blocked and name the test in blocked_by" in p for p in prompts)

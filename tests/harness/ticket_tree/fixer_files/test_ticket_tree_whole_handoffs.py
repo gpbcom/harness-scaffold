@@ -7,6 +7,9 @@ renames were dropped, and six checks failed.
 
 An existing file of another task is different (L-69): in T0.09 K16's fix came with 42 snapshots of K17, the whole
 hand-off was refused twice and the fix was lost. That file is sent to its owner and the rest is applied.
+
+A guard test no task owns is never changed by a hand-off (TKT-19): in T3.24 a fixer exempted its own file from
+``tests/extension/pack/test_language_name.py``, which scans the whole source tree. Its hand-off applies nothing.
 """
 
 from __future__ import annotations
@@ -24,10 +27,12 @@ from tests.harness.ticket_tree.fixer_files.helpers import (
     own_paths,
     plan_files,
     planned_repo,
+    write,
 )
-from tests.harness.ticket_tree.helpers import TICKET, add_worktree, run, run_json, worker_writes
+from tests.harness.ticket_tree.helpers import TICKET, add_worktree, git, repo_root, run, run_json, worker_writes
 
 OUTSIDE = "backend/svc/src/erp_svc/builders/problem_builder.py"
+GUARD = "tests/extension/pack/test_language_name.py"
 RENAMED = "backend/svc/src/erp_svc/entity/base_service.py"
 SERVICE = "class BaseService:\n    pass\n"
 REPOSITORY = "class BaseRepository:\n    pass\n"
@@ -182,3 +187,22 @@ class TestTicketTreeWholeHandoffs:
         assert again["integrated"] == ["K01"]
         assert again["blocked_handoffs"] == []
         assert "K01" in integrated_tasks(main)
+
+    def test_a_hand_off_that_changes_a_guard_test_no_task_owns_applies_nothing(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        guard = (repo_root() / GUARD).read_text(encoding="utf-8")
+        write(main, {GUARD: guard})
+        git(main, "add", "--", GUARD)
+        git(main, "commit", "-q", "-m", "guard")
+        exempted = guard.replace(
+            "            files.append(path)\n",
+            '            if path.name != "enums.py":\n                files.append(path)\n',
+        )
+        assert exempted != guard
+        worker_writes(main, "w1", "K01", {BASE_SERVICE: "class BaseService:\n    x = 1\n", GUARD: exempted})
+        result = run_json(main, "integrate", "--task", "K01")
+        assert (main / GUARD).read_text(encoding="utf-8") == guard
+        assert (main / BASE_SERVICE).read_text(encoding="utf-8") == SERVICE
+        assert result["integrated"] == []
+        assert blocked_files(result) == {"K01": [GUARD]}
+        assert "K01" not in integrated_tasks(main)

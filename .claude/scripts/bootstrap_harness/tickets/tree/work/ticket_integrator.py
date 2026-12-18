@@ -402,10 +402,10 @@ class TicketIntegrator:
 
         Returns:
             JsonTypes.Object: ``adopted`` (each file given, with its ``task``), ``tracked`` (the files given that
-                became the ticket's own files now), ``refused`` (each file another task or ticket holds, with its
-                ``owner`` and ``reason``), ``derived`` (the derived files, which block nothing: ``integrate`` redraws
-                them) and ``problems`` (what ``check_plan.py`` says of the plan now and did not say before: the push
-                run's gate would stop on it).
+                became the ticket's own files now), ``refused`` (each file another task or ticket holds, or a guard
+                test no task owns, with its ``owner``, ``reason`` and ``guard``, true for a guard test), ``derived``
+                (the derived files, which block nothing: ``integrate`` redraws them) and ``problems`` (what
+                ``check_plan.py`` says of the plan now and did not say before: the push run's gate would stop on it).
 
         Raises:
             SETicketTreeError: When a file given is to be recorded as the ticket's own and ``track`` refuses it: then
@@ -415,6 +415,8 @@ class TicketIntegrator:
             - A file the task already lists is in none of them: it was the task's already.
             - Run again, it gives nothing twice (TKT-23).
             - **A README is given with its folder's graph files, or not at all** (TKT-29, L-92).
+            - **A guard test no task of the plan owns is never given** (TKT-19, T3.24): a convention test, or a test
+              that walks the whole source tree, is refused with ``guard`` true, and the workflow stops the run.
             - **Every file given that is in the home or in ``HEAD``, a deleted one included, is recorded as the
               ticket's own, as ``track`` does** (TKT-5, L-108): the clean tree of the checks and ``finish`` take only
               those, so an adopted file left out was neither checked nor committed (T5.28). A file not written yet is
@@ -436,7 +438,12 @@ class TicketIntegrator:
         for problem in problems:
             self.logger.warning("The plan of %s has a new problem after the adoption: %s", ticket, problem)
         refused: List[JsonTypes.Value] = [
-            {"file": name, "owner": owner, "reason": verdict.reasons.get(name, "")}
+            {
+                "file": name,
+                "owner": owner,
+                "reason": verdict.reasons.get(name, ""),
+                "guard": bool(self.scope.guards.kind(top, name)),
+            }
             for name, owner in sorted(verdict.refused.items())
         ]
         self.logger.info("Gave %d files to %s of %s, %d refused.", len(adopted), task, ticket, len(refused))

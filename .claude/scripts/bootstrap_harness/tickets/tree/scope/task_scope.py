@@ -13,6 +13,7 @@ from bootstrap_harness.plans.rendering.plan_reader import PlanReader
 from bootstrap_harness.tickets.start.ticket_plans import TicketPlans
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.scope_verdict import ScopeVerdict
+from bootstrap_harness.tickets.tree.scope.guard_tests import GuardTests
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
 
 
@@ -28,6 +29,7 @@ class TaskScope:
         reader (PlanReader): Reads the task graph of a ``PLAN.md``.
         plans (Optional[TicketPlans]): The files the other open tickets hold, made when first needed.
         mergeable (MergeableFiles): Says which files two tickets in two worktrees may both change.
+        guards (GuardTests): Says which tests guard code no task owns.
         logger (Logger): Logger instance.
 
     Notes:
@@ -42,12 +44,16 @@ class TaskScope:
         - **A new path the task may not add refuses the whole hand-off, as before** (TKT-19): a new file of another
           task, a new path outside the task's folders or one another open ticket holds, never applied, and nor is the
           rest (``TicketIntegrator``), since the applied code may import it (T1.12). An existing file no task owns is
-          applied as before (a lock file a manifest rewrote).
+          applied as before (a lock file a manifest rewrote), but a guard test.
         - A task the plan does not know (a fix task named after a file no task owns) is not judged: its files are
           applied as before.
         - **A file no task of the plan owns that a task needs is given to it by ``adopt``** (LV-P0-02): before, the
           run stopped for a plan change (five stops in P0, T0.06 and T0.07 on the README of a parent folder). A file
           another task owns, or one another open ticket holds, is never given.
+        - **A guard test no task of the plan owns is never given, nor changed by a hand-off** (TKT-19, T3.24): a
+          convention test, or a test that walks the whole source tree, fails on the ticket's own code. ``adopt`` refuses
+          it, and ``judge`` refuses a hand-off that changes it, so that the run stops for a design change of the
+          ticket's code or a plan change the person approves, never an exemption written into the test.
         - The repository root is no folder of a task: a top-level file owns no folder. The ticket's own folder,
           ``docs/tickets/<ID>/``, is the ticket's, never judged.
     """
@@ -78,6 +84,7 @@ class TaskScope:
         self.reader = reader if reader else PlanReader()
         self.plans = plans
         self.mergeable = MergeableFiles()
+        self.guards = GuardTests()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -161,6 +168,23 @@ class TaskScope:
             if str(parent) in existing:
                 return str(parent)
         return ""
+
+    def _guard_reason(self, kind: str, task: str) -> str:
+        """Return why a guard test no task owns is not given to a task, nor changed by its hand-off.
+
+        Args:
+            kind (str): What kind of guard it is.
+            task (str): The task.
+
+        Returns:
+            str: The reason, which names the only two fixes.
+        """
+        self.logger.info("A guard test is refused to %s: %s.", task, kind)
+        return (
+            f"{kind}, which no task of the plan owns: never given to {task} nor changed by it. "
+            "The fix is a design change of the ticket's own code, or a plan change the person approves (TKT-11), "
+            "never an exemption (TKT-19)"
+        )
 
     def _holder(self, top: Path, ticket: str, name: str) -> str:
         """Return another open ticket that holds a new path: in its folder, its tasks' files or its plan (TKT-16).
@@ -274,6 +298,10 @@ class TaskScope:
                 verdict.reasons[name] = f"owned by {owner}, not by {task} (TKT-19)"
                 continue
             if name not in new:
+                guard = self.guards.kind(top, name)
+                if guard:
+                    verdict.refused[name] = ""
+                    verdict.reasons[name] = self._guard_reason(guard, task)
                 continue
             if existing is None:
                 existing = self._existing_folders(top, base_tree)
@@ -310,8 +338,8 @@ class TaskScope:
 
         Returns:
             ScopeVerdict: Under ``added``, each path given to the task (the first of a fix task's); under ``refused``,
-                each path another task of the plan or another open ticket holds, with it, or every path when the plan
-                does not know the task. A path the task already lists is in neither.
+                each path another task of the plan or another open ticket holds, with it, each guard test no task owns,
+                or every path when the plan does not know the task. A path the task already lists is in neither.
         """
         graph = self.plan_tasks(top, ticket)
         mine = self.tasks_of(task, graph)
@@ -329,6 +357,11 @@ class TaskScope:
             if owner:
                 verdict.refused[name] = owner
                 verdict.reasons[name] = f"owned by {owner}, which a fix round sends it to (TKT-19)"
+                continue
+            guard = self.guards.kind(top, name)
+            if guard:
+                verdict.refused[name] = ""
+                verdict.reasons[name] = self._guard_reason(guard, task)
                 continue
             holder = self._holder(top, ticket, name)
             if holder:

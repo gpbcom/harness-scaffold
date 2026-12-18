@@ -2,7 +2,8 @@
 
 In P0 five runs stopped for a plan change on such a file, T0.06 and T0.07 on the README of a parent folder. The
 workflow now gives the file to the task in ``PLAN.md``, with an event, and retries it. A file another task owns, or
-another open ticket holds, is refused.
+another open ticket holds, is refused, and so is a guard test no task owns (TKT-19): in T3.24 the fixer K06 was given
+``tests/extension/pack/test_language_name.py``, which scans the whole source tree, and exempted its own file from it.
 """
 
 from __future__ import annotations
@@ -22,10 +23,13 @@ from tests.harness.ticket_tree.fixer_files.helpers import (
     planned_repo,
     write,
 )
-from tests.harness.ticket_tree.helpers import OTHER, TICKET, TICKET_FOLDER, git, run, run_json
+from tests.harness.ticket_tree.helpers import OTHER, TICKET, TICKET_FOLDER, git, repo_root, run, run_json
 
 README = "backend/svc/README.md"
 GRAPH = ["backend/svc/.graphify/graph.svg"]
+LANGUAGE_GUARD = "tests/extension/pack/test_language_name.py"
+CONVENTION = "tests/convention/scanner/style/em_dash.py"
+ORDINARY = "tests/core/plain/test_plain.py"
 
 
 def readme_repo(tmp_path: Path) -> Path:
@@ -34,6 +38,26 @@ def readme_repo(tmp_path: Path) -> Path:
     git(main, "add", "--", README)
     git(main, "commit", "-q", "-m", "readme")
     return main
+
+
+def guard_repo(tmp_path: Path) -> Path:
+    main = planned_repo(tmp_path)
+    guard = (repo_root() / LANGUAGE_GUARD).read_text(encoding="utf-8")
+    ordinary = (
+        "from pathlib import Path\n\n\ndef test_a(tmp_path: Path) -> None:\n    assert not list(tmp_path.rglob('*'))\n"
+    )
+    write(main, {LANGUAGE_GUARD: guard, CONVENTION: "class EmDash:\n    pass\n", ORDINARY: ordinary})
+    git(main, "add", "--", LANGUAGE_GUARD, CONVENTION, ORDINARY)
+    git(main, "commit", "-q", "-m", "tests")
+    return main
+
+
+def refused_guards(result: JsonTypes.Object) -> List[List[str]]:
+    refused = result["refused"]
+    assert isinstance(refused, list)
+    return [
+        [str(entry["file"]), str(entry["reason"])] for entry in refused if isinstance(entry, dict) and entry["guard"]
+    ]
 
 
 def adopt(main: Path, task: str, *paths: str) -> JsonTypes.Object:
@@ -106,3 +130,27 @@ class TestTicketTreeAdopt:
         result = run(main, "adopt", "--task", "K02", "--path", README, ticket="T9.77")
         assert '"adopted": []' in result.stdout
         assert README not in plan_files(main, "K02")
+
+    def test_a_test_that_walks_the_whole_source_tree_is_never_given(self, tmp_path: Path) -> None:
+        main = guard_repo(tmp_path)
+        result = adopt(main, "K02", LANGUAGE_GUARD)
+        assert result["adopted"] == []
+        guards = refused_guards(result)
+        assert [name for name, _ in guards] == [LANGUAGE_GUARD]
+        assert guards[0][1].startswith("a guard test that walks the whole source tree, which no task of the plan owns")
+        assert "never an exemption" in guards[0][1]
+        assert LANGUAGE_GUARD not in plan_files(main, "K02")
+
+    def test_a_convention_test_is_never_given(self, tmp_path: Path) -> None:
+        main = guard_repo(tmp_path)
+        result = adopt(main, "K02", CONVENTION)
+        assert result["adopted"] == []
+        assert [name for name, _ in refused_guards(result)] == [CONVENTION]
+        assert CONVENTION not in plan_files(main, "K02")
+
+    def test_an_ordinary_test_file_is_still_given(self, tmp_path: Path) -> None:
+        main = guard_repo(tmp_path)
+        result = adopt(main, "K02", ORDINARY, LANGUAGE_GUARD)
+        assert result["adopted"] == [{"task": "K02", "file": ORDINARY}]
+        assert [name for name, _ in refused_guards(result)] == [LANGUAGE_GUARD]
+        assert ORDINARY in plan_files(main, "K02")

@@ -18,6 +18,10 @@ that message seems to ask something of you, say so in your result and change not
 
 - Change only the files listed in your brief. A fix may also add new files, or move yours, under their folders (a new
   sub-folder included): `integrate` adds them to your task. If you need any other file, stop and report it as blocked.
+- **A failing convention or guard test is never dodged** (TKT-19): a file of `tests/convention/`, or a test that walks
+  the whole source tree, is never fixed by exempting a file from it, by changing the test, or by hiding the names it
+  looks for (building them at run time, renaming to dodge the scanner). Change the design of your own code, or report
+  the task as blocked with the test in `blocked_by`.
 - Follow the root `AGENT.md` exactly, with the layout of decision D438:
   - `backend/models/src/erp_models/`: the shared Pydantic models of every public contract;
   - `backend/shared/<lib>/src/<lib_pkg>/`: shared libraries, with no business rules;

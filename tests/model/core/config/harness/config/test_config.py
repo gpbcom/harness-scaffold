@@ -23,6 +23,7 @@ from hscaffold.model.core.config.language.exception import SELanguageConfigUnkno
 from hscaffold.model.core.config.module.config import ModulesConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.core.config.rule.exception import SERulesConfigInvalidIdPrefix
+from hscaffold.model.core.config.spec.config import SpecsConfig
 
 
 class TestHarnessConfig:
@@ -295,7 +296,7 @@ modules:
     def test_the_fields_follow_the_order_of_the_file(self) -> None:
         names: List[str] = list(HarnessConfig.model_fields)
 
-        assert names == ["project", "languages", "git", "project_management", "ai_tools", "modules", "rules"]
+        assert names == ["project", "languages", "git", "project_management", "ai_tools", "modules", "rules", "specs"]
 
     def test_a_config_without_a_rules_key_has_no_rules(self) -> None:
         config = HarnessConfig.model_validate(self.minimal())
@@ -329,3 +330,17 @@ modules:
 
         with pytest.raises(SERulesConfigInvalidIdPrefix):
             HarnessConfig.model_validate(data)
+
+    def test_a_config_without_a_specs_key_has_no_specs(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert config.specs is None
+
+    def test_a_specs_mapping_becomes_a_specs_config(self) -> None:
+        data = self.minimal()
+        data["specs"] = {"owners": {"src/billing": "F3"}}
+
+        config = HarnessConfig.model_validate(data)
+
+        assert isinstance(config.specs, SpecsConfig)
+        assert config.specs.owners == {"src/billing": "F3"}

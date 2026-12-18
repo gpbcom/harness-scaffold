@@ -17,13 +17,26 @@ class TestEnums:
         assert CodeItemKind.FUNCTION.value == "function"
         assert CodeItemKind.GAP.value == "gap"
         assert CodeItemKind.ROUTE.value == "route"
+        assert CodeItemKind.EVENT.value == "event"
+        assert CodeItemKind.JOB.value == "job"
+        assert CodeItemKind.SCREEN.value == "screen"
+        assert CodeItemKind.STATE.value == "state"
 
     def test_the_cost_classes_have_their_values(self) -> None:
         assert CostClass.HEAVY.value == "heavy"
         assert CostClass.LIGHT.value == "light"
 
     def test_each_enum_has_exactly_its_pinned_members(self) -> None:
-        assert [kind.name for kind in CodeItemKind] == ["CLASS", "FUNCTION", "GAP", "ROUTE"]
+        assert [kind.name for kind in CodeItemKind] == [
+            "CLASS",
+            "EVENT",
+            "FUNCTION",
+            "GAP",
+            "JOB",
+            "ROUTE",
+            "SCREEN",
+            "STATE",
+        ]
         assert [cost.name for cost in CostClass] == ["HEAVY", "LIGHT"]
 
     @pytest.mark.parametrize("enum_class", [CodeItemKind, CostClass])

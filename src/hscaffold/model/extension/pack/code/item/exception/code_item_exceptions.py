@@ -16,6 +16,10 @@ class SECodeItemInvalidKind(SEInvalidCodeItemException):
     """Exception raised when an invalid ``kind`` is provided."""
 
 
+class SECodeItemInvalidLastLine(SEInvalidCodeItemException):
+    """Exception raised when an invalid ``last_line`` is provided."""
+
+
 class SECodeItemInvalidLine(SEInvalidCodeItemException):
     """Exception raised when an invalid ``line`` is provided."""
 

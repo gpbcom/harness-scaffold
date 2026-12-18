@@ -19,7 +19,7 @@
 > [!NOTE]
 > **Status:** the pack declares its two toolchains, lists the skeleton and the commands, lists its rules and writes
 > their convention suite, and is registered as an entry point. Its other operations (recognition, checks, hook commands,
-> CI steps, settings, agent instructions and scans) answer nothing yet, and the hooks run from the `pack.python.hook-set` section of `app.yaml`, not
+> CI steps, settings and agent instructions) answer nothing yet, and the hooks run from the `pack.python.hook-set` section of `app.yaml`, not
 > from those operations: they are filled from P2 of the
 > [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md) on, with the language packs of
 > [t02-language-packs](../../../../../docs/specs/03-technical/t02-language-packs/README.md).
@@ -30,6 +30,7 @@
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
 - [🧩 The pack class](#-the-pack-class)
+- [🔍 The code scanner](#the-code-scanner)
 - [📏 Rules and convention suite](#-rules-and-convention-suite)
 - [🧱 Templates](#-templates)
 - [🧭 Interview fragment](#-interview-fragment)
@@ -146,8 +147,8 @@ The commands of each toolchain:
 | typecheck | `uv run mypy` | `poetry run mypy` |
 | test | `uv run pytest` | `poetry run pytest` |
 
-The other operations (`recognise`, `checks`, `hook_commands`, `ci_steps`, `config_files`, `read_settings`,
-`agent_instructions` and `scan`) answer nothing yet, and the phases that fill them are named in the status above.
+The other operations (`recognise`, `checks`, `hook_commands`, `ci_steps`, `config_files`, `read_settings`
+and `agent_instructions`) answer nothing yet, and the phases that fill them are named in the status above.
 
 ## 🧩 The pack class
 
@@ -161,13 +162,44 @@ folder. It keeps no other state, writes nothing, runs nothing and prints nothing
 | `skeleton(config, folders)` | The files of the `default` toolchain, through `toolchain_skeleton` | |
 | `toolchain_skeleton(config, folders, toolchain)` | Per folder, in order: `pyproject.toml`, `src/<package>/__init__.py`, `tests/test_project.py`, then the files of the convention suite. A folder `.` writes at the project root, another folder is the prefix of every target | `SELanguagePackToolchainUnknownError`, `SELanguagePackTargetOutsideError` |
 | `commands(toolchain)` | The five commands in the order install, format, lint, typecheck, test, all run in the project root. Install, typecheck and test are heavy | `SELanguagePackToolchainUnknownError` |
-| `checks(changed_paths)`, `hook_commands(path)`, `ci_steps(config)`, `config_files()`, `read_settings(file)`, `agent_instructions(kind)`, `scan(path, source)` | An empty list: they come with the later phases named in the status above. `read_settings` does not read the file. Nothing in `src/` calls `checks` or `hook_commands`: the hooks run from `pack.python.hook-set` of `app.yaml` | |
+| `scan(path, source)` | The code items of one file, through `PythonCodeItemScanner.items_of`, described in [the code scanner](#the-code-scanner) | |
+| `checks(changed_paths)`, `hook_commands(path)`, `ci_steps(config)`, `config_files()`, `read_settings(file)`, `agent_instructions(kind)` | An empty list: they come with the later phases named in the status above. `read_settings` does not read the file. Nothing in `src/` calls `checks` or `hook_commands`: the hooks run from `pack.python.hook-set` of `app.yaml` | |
 | `rules()` | The forty rules of the `pack.python.rules` section of [`app.yaml`](../../../conf/app.yaml), through `PackRuleCatalog` | `SEPackRuleInvalidName`, `SEPackRuleInvalidStatement`, `SEPackRuleInvalidEnforcers` |
 | `package_name(config)` | The package folder: the project name in lower case, each run of characters outside `a-z0-9` as one underscore, `project` when nothing is left, `project_` before a name that starts with a digit, and a trailing `_` after a Python keyword | |
 | `template_path(template)` | The path of one template in `conf/templates/pack/python/`, without reading it | |
 
 The same toolchain is chosen in the skeleton and in the commands, but by two tables: an unknown toolchain is refused by
 `toolchain_skeleton` against the `pyproject` templates, and by `commands` against the command lines.
+
+### The code scanner
+
+[`PythonCodeItemScanner`](code/item/scanner.py) finds the code items of a Python file on its syntax tree, with the
+standard `ast` module. The file is parsed, never run, so nothing of the scanned code is imported. A path that does not
+end in `.py` gives no item.
+
+| Kind | Found as | Forms it recognises | Name of the item |
+| --- | --- | --- | --- |
+| `route` | A method decorator of a function | `@x.get`, `post`, `put`, `patch`, `delete`, `options` or `head` with a literal path; `@x.api_route(path, methods=[...])`, which is `GET` when no methods are listed; `@x.websocket(path)` | `GET /api/items`, or `WEBSOCKET /ws`, with the literal prefix of its router |
+| `job` | A decorator of a function | The last name of `cron`, `job`, `periodic_task`, `scheduled_job`, `shared_task` or `task`, bare or called | The name of the function |
+| `event` | A class | A base whose last name ends with `Event` | The name of the class |
+| `state` | A member of an enumeration | A class whose name ends with `State` or `Status` and that has a base `Enum`, `StrEnum` or `IntEnum`; each assigned name that does not start with `_` | `Class.MEMBER` |
+| `gap` | The file itself | A file that cannot be parsed | The path of the file |
+
+- **The prefix of a router.** `router = APIRouter(prefix="/api")`, with a literal prefix, puts `/api` before the paths
+  of the routes that `router` decorates. The assignment is read in the same file only.
+- **Sorted.** The items of a file come sorted by line, then by name.
+
+**What the scanner does not see:**
+
+- a path that is not a string literal, such as an f-string, a variable or a concatenation: the route is left out;
+- an `api_route` whose `methods` is not a literal list, tuple or set: the route is left out;
+- a router whose prefix is not a literal, or which is declared in another file: its routes show without the prefix;
+- routes added at run time, such as `include_router`, `add_api_route`, a factory or a loop: no item;
+- a decorator or a class that the forms above do not name.
+
+**A file that cannot be parsed** gives one `gap` item, at the line of the syntax error (line 1 when there is none), and
+the other items of the file are not reported. The scanner logs a warning, `Cannot parse <file> at line <n>: <error>`,
+and raises nothing, so the rest of the project is still scanned.
 
 ## 📏 Rules and convention suite
 
@@ -363,8 +395,9 @@ paths. The command is a list of arguments run in the project root, never a shell
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected node is `PythonPack`, which holds every
-operation of the pack; `PackRuleCatalog` of the packs' folder reads its rules and lists the convention suite.
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `PythonPack`, which holds every
+operation of the pack, and `PythonCodeItemScanner`, which reads the code items of a file. `PackRuleCatalog` of the packs' folder
+reads its rules and lists the convention suite.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/pack/python

@@ -7,10 +7,12 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Sequence, Tuple
 
 # First-party imports
+from hscaffold.extension.pack.scanner import CodeItemScanner
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.description.description import PackDescription
+from hscaffold.model.extension.pack.enums import CodeItemKind
 from hscaffold.model.extension.pack.recognition.recognition import PackRecognition
 from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.settings.setting import PackSetting
@@ -29,6 +31,7 @@ class LanguagePack(ABC):
         COMMAND_NAMES (ClassVar[Tuple[str, ...]]): The commands every toolchain holds at least.
         CONTRACT (ClassVar[RegistryContract]): The contract the registry checks a language pack against.
         logger (Logger): Logger of the pack.
+        scanner (CodeItemScanner): The scanner of the pack, one that scans nothing until a pack replaces it.
 
     Notes:
         - **The pack holds no state, calls no network, never prints and never exits**: it only says what to
@@ -66,10 +69,19 @@ class LanguagePack(ABC):
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.logger = logger if logger else getLogger(__name__)
+        self.scanner: CodeItemScanner = CodeItemScanner()
 
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def scanned_kinds(self) -> List[CodeItemKind]:
+        """List the kinds of code item the pack's scanner finds.
+
+        Returns:
+            List[CodeItemKind]: The kinds, empty for a pack that scans nothing.
+        """
+        return list(self.scanner.KINDS)
 
     @abstractmethod
     def describe(self) -> PackDescription:

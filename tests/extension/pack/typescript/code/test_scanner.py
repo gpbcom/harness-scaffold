@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, List
+from typing import ClassVar, List, Optional, Tuple
 
 # Third-party imports
 import pytest
 
 # First-party imports
 from hscaffold.extension.pack.typescript.code.scanner import TypeScriptCodeItemScanner
+from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.enums import CodeItemKind
 
@@ -81,9 +82,74 @@ class TestTypeScriptCodeItemScanner:
 
     def test_a_route_is_found_in_a_router_file(self) -> None:
         source = "export const routes = [\n  { path: '/about', component: About },\n];\n"
-        assert TypeScriptCodeItemScanner().items_of("src/router/index.ts", source) == [
-            CodeItem(kind=CodeItemKind.ROUTE, name="/about", file="src/router/index.ts", line=2)
+        items = TypeScriptCodeItemScanner().items_of("src/router/index.ts", source)
+        assert [(item.kind, item.name, item.file, item.line) for item in items] == [
+            (CodeItemKind.ROUTE, "/about", "src/router/index.ts", 2),
+            (CodeItemKind.SCREEN, "About", "src/router/index.ts", 2),
         ]
+
+    @pytest.mark.parametrize(
+        ("entry", "screen"),
+        [
+            ("{ path: '/about', component: About }", "About"),
+            ("{ path: '/about', component: () => import('../views/AboutView.vue') }", "AboutView"),
+            ("{ path: '/about', element: <About /> }", "About"),
+            ("<Route path='/about' element={<About />} />", "About"),
+        ],
+    )
+    def test_a_screen_is_named_after_its_component_in_each_of_the_three_forms(self, entry: str, screen: str) -> None:
+        source = "export const routes = [\n  " + entry + ",\n];\n"
+        items = TypeScriptCodeItemScanner().items_of("src/router/index.ts", source)
+        assert self._screens(items) == [(screen, 2, 2)]
+
+    def test_a_component_rendered_by_two_entries_is_one_screen_at_its_first_line(self) -> None:
+        source = (
+            "export const routes = [\n  { path: '/a', component: About },\n  { path: '/b', component: About },\n];\n"
+        )
+        items = TypeScriptCodeItemScanner().items_of("src/router/index.ts", source)
+        assert self._screens(items) == [("About", 2, 2)]
+        assert [item.name for item in items if item.kind == CodeItemKind.ROUTE] == ["/a", "/b"]
+
+    def test_an_entry_with_no_component_gives_a_route_only(self) -> None:
+        source = "export const routes = [\n  { path: '/old', redirect: '/new' },\n];\n"
+        items = TypeScriptCodeItemScanner().items_of("src/router/index.ts", source)
+        assert [(item.kind, item.name) for item in items] == [(CodeItemKind.ROUTE, "/old")]
+
+    def test_a_component_outside_a_router_file_gives_no_screen(self) -> None:
+        source = "export const routes = [\n  { path: '/about', component: About },\n];\n"
+        items = TypeScriptCodeItemScanner().items_of("src/data.ts", source)
+        assert self._screens(items) == []
+
+    def test_the_last_line_of_a_route_is_the_last_line_of_its_entry(self) -> None:
+        source = "export const routes = [\n  {\n    path: '/about',\n    component: About,\n  },\n];\n"
+        items = TypeScriptCodeItemScanner().items_of("src/router/index.ts", source)
+        route = next(item for item in items if item.kind == CodeItemKind.ROUTE)
+        assert (route.line, route.last_line) == (2, 5)
+        assert self._screens(items) == [("About", 2, 5)]
+
+    def test_classes_functions_and_gaps_have_no_last_line(self) -> None:
+        items = TypeScriptCodeItemScanner().items_of("src/a.ts", self.DECLARATIONS)
+        assert [item.last_line for item in items] == [None] * len(items)
+        gap = TypeScriptCodeItemScanner().items_of("src/a.ts", "function run() {")
+        assert [item.last_line for item in gap] == [None]
+
+    def test_the_kinds_of_the_retro_specs_are_routes_and_screens(self) -> None:
+        assert TypeScriptCodeItemScanner.KINDS == (CodeItemKind.ROUTE, CodeItemKind.SCREEN)
+
+    def test_the_pack_scans_routes_and_screens(self) -> None:
+        source = "export const routes = [\n  { path: '/about', component: About },\n];\n"
+        items = TypeScriptPack().scan("src/router/index.ts", source)
+        assert [(item.kind, item.name, item.line) for item in items] == [
+            (CodeItemKind.ROUTE, "/about", 2),
+            (CodeItemKind.SCREEN, "About", 2),
+        ]
+
+    def test_the_pack_scans_the_kinds_of_routes_and_screens(self) -> None:
+        assert TypeScriptPack().scanned_kinds() == [CodeItemKind.ROUTE, CodeItemKind.SCREEN]
+
+    @staticmethod
+    def _screens(items: List[CodeItem]) -> List[Tuple[str, int, Optional[int]]]:
+        return [(item.name, item.line, item.last_line) for item in items if item.kind == CodeItemKind.SCREEN]
 
     def test_the_same_entry_outside_a_router_file_is_no_route(self) -> None:
         source = "export const routes = [\n  { path: '/about', component: About },\n];\n"

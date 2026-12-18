@@ -10,6 +10,7 @@ import pytest
 # First-party imports
 from hscaffold.extension.pack.python.python import PythonPack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.pack.enums import CodeItemKind
 
 
 class TestPythonPackOtherOperations:
@@ -85,11 +86,26 @@ class TestPythonPackOtherOperations:
         assert pack.agent_instructions(kind) == []
         assert pack.agent_instructions(kind) == pack.agent_instructions(kind)
 
-    @pytest.mark.parametrize(
-        ("path", "source"),
-        [("src/demo/app.py", "def f() -> None: ..."), ("broken.py", "<<<")],
-    )
-    def test_scan_gives_nothing_and_never_raises(self, path: str, source: str) -> None:
+    def test_scan_gives_a_route_item_for_a_fastapi_route(self) -> None:
+        source = '@app.get("/items")\ndef list_items():\n    return []\n'
+        items = PythonPack().scan("src/demo/app.py", source)
+        assert [(item.kind, item.name, item.file, item.line) for item in items] == [
+            (CodeItemKind.ROUTE, "GET /items", "src/demo/app.py", 1)
+        ]
+
+    def test_scan_gives_nothing_for_a_plain_function(self) -> None:
+        assert PythonPack().scan("src/demo/app.py", "def f() -> None: ...") == []
+
+    def test_scan_gives_a_gap_for_broken_source_and_never_raises(self) -> None:
         pack = PythonPack()
-        assert pack.scan(path, source) == []
-        assert pack.scan(path, source) == pack.scan(path, source)
+        items = pack.scan("broken.py", "<<<")
+        assert [item.kind for item in items] == [CodeItemKind.GAP]
+        assert items == pack.scan("broken.py", "<<<")
+
+    def test_scanned_kinds_are_event_job_route_state(self) -> None:
+        assert PythonPack().scanned_kinds() == [
+            CodeItemKind.EVENT,
+            CodeItemKind.JOB,
+            CodeItemKind.ROUTE,
+            CodeItemKind.STATE,
+        ]

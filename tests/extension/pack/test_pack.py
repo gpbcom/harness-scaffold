@@ -9,7 +9,9 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.pack.pack import LanguagePack
+from hscaffold.extension.pack.scanner import CodeItemScanner
 from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.extension.pack.enums import CodeItemKind
 from hscaffold.model.extension.registry.contract.contract import RegistryContract
 from hscaffold.model.extension.registry.entry.entry import RegistryEntry
 from hscaffold.model.extension.registry.enums import RegistryKind
@@ -90,3 +92,22 @@ class TestLanguagePack:
         verified = Registry(contracts=[LanguagePack.CONTRACT]).verify(self._entry(), self._subclass())
 
         assert verified == "1"
+
+    def test_a_pack_without_a_scanner_of_its_own_scans_no_kind(self) -> None:
+        pack = self._subclass()()
+
+        assert isinstance(pack.scanner, CodeItemScanner)
+        assert pack.scanned_kinds() == []
+
+    def test_a_pack_lists_the_kinds_its_scanner_declares_in_order(self) -> None:
+        scanner_class = type(
+            "FakeScanner", (CodeItemScanner,), {"KINDS": (CodeItemKind.ROUTE, CodeItemKind.CLASS, CodeItemKind.JOB)}
+        )
+        pack = self._subclass()()
+        pack.scanner = scanner_class()
+
+        assert pack.scanned_kinds() == [CodeItemKind.ROUTE, CodeItemKind.CLASS, CodeItemKind.JOB]
+
+    def test_the_scanned_kinds_are_optional_so_not_an_operation(self) -> None:
+        assert "scanned_kinds" not in LanguagePack.OPERATIONS
+        assert len(LanguagePack.OPERATIONS) == 12

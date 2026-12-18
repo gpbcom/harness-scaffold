@@ -25,7 +25,8 @@
 > project: `rule new`, `rule enforce`, `rule check` and `rule budget`, in [`rule/`](rule/rule.py). `rule check` also
 > checks the byte budget of what every session loads, and `rule budget` prints that measure. The sub-group `spec`, built by T3.05,
 > creates the specifications folder from its templates with `spec init`, a page with its next free ID with `spec new`, and
-> checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). The sub-group
+> checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). The sub-group `spec retro`, built by T3.08, runs the six commands that specify existing
+> code from the code, in [`spec/retro.py`](spec/retro.py). The sub-group
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
 > [`credential/`](credential/credential.py). Its command name and its actions are Proposed, and may change before
 > the roadmap settles them. The sub-command `hook`, built by T3.03, runs one hook of the catalogue for an AI coding
@@ -86,6 +87,7 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | Create a specification page with its next free ID, or none at all when a step fails | [UC-F4-02](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md), [BR-F4-01](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md), [BR-F4-02](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md) |
 | Create the specifications folder from its templates, and refuse a folder that holds foreign files | [UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md) |
 | Check the specifications: sections, IDs, links, navigation and flowcharts, with the line of each breach, and the exit code | [UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
+| Specify existing code from the code: list its items, write the coverage pages, check them, create the pages, gate the code a change adds, and collect the findings of a run | [UC-F4-05](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [UC-F4-07](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
 | Run one hook of the catalogue for an AI coding tool, or list the hooks | [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md), [UC-F7-04](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
 | Give each branch its verdict, and print the verdicts of the local and remote branches | [UC-F6-05](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md) |
 | Delete the branches whose verdict allows it, after a backup bundle, never the main or the development branch | [UC-F6-05](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [BR-F6-04](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
@@ -175,6 +177,9 @@ flowchart LR
     specnew --> specpage[SpecPageCreation.new in module/spec/page]
     spec --> speccheck[SpecCommand.check]
     speccheck --> specchk[SpecCheck.check in module/spec/check]
+    spec --> retro[RetroCommand.register, retro group]
+    retro --> retrocmds[inventory, skeleton, new, check, gate and findings, each calling module/spec]
+    retrocmds --> leave
     app --> ticket[TicketCommand.register, ticket group]
     ticket --> ticketopen[TicketCommand.open_ticket]
     ticketopen --> opening[TicketOpening.open_ticket in module/ticket/opening]
@@ -419,6 +424,31 @@ each command in the order `HscaffoldCommand.application()` registers it.
       [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)).
       Its exit codes are `0` (no breach), `1` (one breach or more, or a module that is off) and `2` (no usable
       `harness.yaml`, a folder that is missing or invalid, or an unreadable page).
+    - `retro`, registered by `RetroCommand.register()` in [`spec/retro.py`](spec/retro.py), is a group of six
+      sub-commands, each one method of the class, which calls the retro-specification modules of
+      [`module/spec/`](../module/spec/README.md) and ends with `_leave()`:
+      - `inventory`, with `--owner`, `--json` and `--folder`, lists the routes, models, jobs and other items found in the
+        source files. Its exit codes are `0` and `2` (an unknown owner, a missing `harness.yaml` or a usage error);
+      - `skeleton`, with the required `--owner` and `--folder`, writes the coverage page of an owner, with one empty row
+        per inventory item. Its exit codes are `0` and `2` (a missing or unknown owner, or a missing `harness.yaml`);
+      - `new`, with the argument `<kind>` and the options `--title`, `--owner`, `--facts` and `--folder`, creates a page
+        drawn from the code with its next free ID, and prints `<ID> <path>`. Its exit codes are `0`, `1` (a failed
+        write) and `2` (an unknown kind, a malformed owner or a usage error);
+      - `check`, with `--owner`, `--summary` and `--folder`, checks that the coverage pages cover every item of the
+        inventory. It prints nothing with no finding, else one `FAIL` line per finding, or one summary line per owner
+        with `--summary`. Its exit codes are `0` (no finding), `1` (a finding) and `2` (an unknown owner or a check that
+        could not run);
+      - `gate`, with `--base`, `--folder` and the optional `<file>...` arguments, gates the code a change adds: code with
+        no specification is a finding. The files are the ones the change adds when none is named. It runs through
+        `asyncio.run()`. Its exit codes are `0` (no finding), `1` (code with no specification) and `2` (an unknown base
+        or a gate that could not run);
+      - `findings`, with the arguments `<journal>...` and the options `--date`, `--out` and `--folder`, collects the
+        findings of the JSON journals of the agents of a run into one page. Its exit codes are `0`, `1` (a failed write)
+        and `2` (an unreadable journal, an invalid date or a usage error).
+
+      Their use cases are [UC-F4-05](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md),
+      [UC-F4-06](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md) and
+      [UC-F4-07](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md).
 
     The group holds no logic: the modules decide what is written, and the templates and the refusals are in them.
 16. **`ticket`.** [`TicketCommand`](ticket/ticket.py) registers a Typer group named `ticket`, with three sub-commands
@@ -488,10 +518,10 @@ can read them, and takes its logger as its last constructor argument.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (17 edges), the base of
-the lifecycle commands, `HscaffoldCommand` (16), which registers the application, `RuleCommand` (11), the rule group,
-`SpecCommand` (10), the specification group, `TicketCommand` (10), the ticket group, and `CredentialsCommand` (8), the
-credentials group.
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (20 edges), the base of
+the lifecycle commands, `HscaffoldCommand` (17), which registers the application, `RetroCommand` (13), the retro group,
+`RuleCommand` (11), the rule group, `SpecCommand` (11), the specification group, `TicketCommand` (10), the ticket group,
+and `CredentialsCommand` (8), the credentials group.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/command
@@ -528,6 +558,7 @@ src/hscaffold/command/
 │   └── interview.py   # InterviewCommand: the interview command, with --tool, --report, --resume, --review and --topic
 ├── spec/              # The spec group
 │   ├── __init__.py    # Makes the folder a package
+│   ├── retro.py       # RetroCommand: the retro group, with inventory, skeleton, new, check, gate and findings
 │   └── spec.py        # SpecCommand: the spec group, with init, new and check, calling the specifications modules
 └── ticket/            # The ticket group
     ├── __init__.py    # Makes the folder a package
@@ -558,6 +589,12 @@ uv run hscaffold spec new br --owner F4 --title "Retry a failed write"
 uv run hscaffold spec new --batch pages.json
 uv run hscaffold spec check
 uv run hscaffold spec check --folder docs/specs
+uv run hscaffold spec retro inventory --json
+uv run hscaffold spec retro skeleton --owner F4
+uv run hscaffold spec retro new uc --owner F4 --title "Retry a failed write" --facts facts.json
+uv run hscaffold spec retro check --summary
+uv run hscaffold spec retro gate --base develop
+uv run hscaffold spec retro findings journal-1.json journal-2.json --date 2026-12-18
 uv run hscaffold credentials set github
 uv run hscaffold credentials show github
 uv run hscaffold credentials remove github
@@ -603,6 +640,16 @@ writes no file. Each breach is one line, `FAIL  <page>  line <line>  <check>  <m
 nothing in plain mode. Its exit codes are `0` with no breach, `1` with one breach or more or a module that is off, and `2`
 when the check cannot run: no usable `harness.yaml`, a folder that is missing or invalid, or a page that cannot be read as
 UTF-8.
+
+`spec retro` specifies code that already exists, from the code itself. Its six sub-commands print to stdout and use the same
+exit codes as the rest of the command line: `0` on success, `1` for a finding or a failed write, and `2` for a usage error
+or a check that cannot run. `inventory` lists the items of the source files, and `--json` prints them as JSON. `skeleton`
+writes the coverage page of one owner, `F<n>` or `T<nn>`, with an empty row per item. `check` verifies those pages and
+prints one `FAIL` line per finding, or one line per owner with `--summary`. `new <kind>` creates a page drawn from the code
+with its next free ID, from the facts of `--facts`. `gate` lists the code that a change adds, `--base` naming the reference
+it is compared with, and exits with `1` when code has no specification. `findings` gathers the JSON journals of a run into one
+page, dated by `--date` and written to `--out`. The sub-commands of `retro` are described under the status of this page and in
+the business logic table above, with the use cases UC-F4-05, UC-F4-06 and UC-F4-07.
 
 `credentials` stores the token of one tool (`bitbucket`, `github`, `gitlab`, `jira`, `linear`, `notion`, `shortcut`, `trello` or `trello-key`) in the keyring of the system.
 `set` asks for the token with no echo, and the token is never an option or an argument. `show` prints it masked, with its
@@ -680,6 +727,10 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
 - [UC-F4-03, check the specifications](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
   with its report [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md),
   and [module/spec/check](../module/spec/check/check.py), the checks that `spec check` calls.
+- [UC-F4-05, specify existing code from the code](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md),
+  [UC-F4-06, gate the code a change adds](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md)
+  and [UC-F4-07, collect the findings of a retro-spec run](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md),
+  the use cases that `hscaffold spec retro` delivers, with [module/spec](../module/spec/README.md).
 - [module/ticket](../module/ticket/README.md), the ticket modules that `ticket open`, `ticket plan` and `ticket run` call,
   with [UC-F5-01](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md),
   [UC-F5-02](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) and

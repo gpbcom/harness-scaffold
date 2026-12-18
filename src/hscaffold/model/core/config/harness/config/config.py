@@ -19,6 +19,7 @@ from hscaffold.model.core.config.module.config import ModulesConfig
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
 from hscaffold.model.core.config.project.config import ProjectConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
+from hscaffold.model.core.config.spec.config import SpecsConfig
 
 
 class HarnessConfig(HarnessSection):
@@ -33,6 +34,7 @@ class HarnessConfig(HarnessSection):
         ai_tools (List[AiToolConfig]): The AI tools, possibly none, each id once.
         modules (ModulesConfig): The modules switched on or off.
         rules (Optional[RulesConfig]): The rules section, absent unless the file writes it.
+        specs (Optional[SpecsConfig]): The specs section, absent unless the file writes it.
     """
 
     SECTION: ClassVar[str] = ""
@@ -44,6 +46,7 @@ class HarnessConfig(HarnessSection):
     ai_tools: List[AiToolConfig] = Field(description="The AI tools, possibly none, each id once.")
     modules: ModulesConfig = Field(default_factory=ModulesConfig, description="The modules switched on or off.")
     rules: Optional[RulesConfig] = Field(default=None, description="The rules section, absent unless written.")
+    specs: Optional[SpecsConfig] = Field(default=None, description="The specs section, absent unless written.")
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
@@ -115,6 +118,20 @@ class HarnessConfig(HarnessSection):
 
         Returns:
             Union[JsonValue, RulesConfig]: ``None`` for ``None``, else the value.
+        """
+        if value is None:
+            return None
+        return value
+
+    @field_validator("specs", mode="before")
+    def validate_specs(cls, value: JsonValue) -> Union[JsonValue, SpecsConfig]:
+        """Leave the specs section to ``SpecsConfig``, which raises its own exceptions.
+
+        Args:
+            value (JsonValue): The raw specs section.
+
+        Returns:
+            Union[JsonValue, SpecsConfig]: ``None`` for ``None``, else the value.
         """
         if value is None:
             return None

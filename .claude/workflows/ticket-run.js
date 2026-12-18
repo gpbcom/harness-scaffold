@@ -1136,6 +1136,20 @@ function unownedBlockers(r) {
   return b.flatMap(x => routeBlocker(x, r.task, r.task.wave).unowned
     .map(file => ({ task: r.task.id, file, problem: String(x.problem || '').trim() })))
 }
+// L-107: the retries a wave gives a task blocked by files of earlier tasks, one per file not asked yet, at most this many.
+// T6.05 (2026-12-18): K21 was blocked by a test of an earlier task, fixed by its owner, then by survey.py of another;
+// with one retry per task the run stopped with "K21 not done after one retry", and survey.py's owner never heard of it.
+const MAX_WAVE_RETRIES = 3
+// L-107: the files of earlier tasks a retried task is blocked by again, when each is new to this wave (its owner not yet
+// asked to fix it) and the task names no file without an owner. Empty when a blocker came back (or a loop went round),
+// when a file no task owns blocks it, or when it is not blocked: the wave then ends as before.
+function newBlockersOf(r, w, asked) {
+  const b = (r.result && r.result.status === 'blocked' && r.result.blocked_by) || []
+  const routed = b.map(x => routeBlocker(x, r.task, w - 1))
+  const files = [...new Set(routed.flatMap(x => x.sent.map(s => s.file)))]
+  if (routed.some(x => x.unowned.length) || files.some(f => asked.has(f))) return []
+  return files
+}
 for (let w = 1; w <= waveCount; w++) {
   lastWave = w
   const waveTasks = tasks.filter(t => t.wave === w && !alreadyDone.has(t.id))
@@ -1149,8 +1163,14 @@ for (let w = 1; w <= waveCount; w++) {
     unowned.forEach(u => note(`Wave ${w}: ${u.file} blocks ${u.task} and no task of the plan owns it, plan change needed`, 'workflow', '⛔'))
   }
   // REQ-T06-11: an entry that ended twice without its result (cause set, status failed) is never retried again.
-  const retry = results.filter(r => (!r.result || r.result.status !== 'done') && !held.has(r.task.id) && !(r.cause && r.result && r.result.status === 'failed'))
-  if (retry.length) {
+  let retry = results.filter(r => (!r.result || r.result.status !== 'done') && !held.has(r.task.id) && !(r.cause && r.result && r.result.status === 'failed'))
+  // L-107: the files whose owner was asked to fix them in this wave. The retry budget follows them: a task whose retry
+  // is blocked only by files of earlier tasks not asked yet gets their owners' fix and one more retry, up to
+  // MAX_WAVE_RETRIES; a blocker that comes back, a file no earlier task owns or anything else ends the wave as before.
+  const asked = new Set()
+  let retries = 0
+  while (retry.length) {
+    retries++
     // TKT-19: a task blocked by another task's file (most often a wrong test of wave 1) cannot fix it itself. Its owner
     // fixes it first and the fix is integrated, so that the retry starts from the corrected file instead of failing
     // the same way. The blocked task is never named in check, so that ownersOf does not send the problem back to it.
@@ -1158,7 +1178,7 @@ for (let w = 1; w <= waveCount; w++) {
     // REQ-T06-10 (criteria 1, 2, 8): each reported blocker is routed path by path with wave w - 1; a problem kept for an
     // owner that has not run waits for it.
     const reported = retry.flatMap(r => ((r.result && r.result.blocked_by) || []).map(b => ({ b, routed: routeBlocker(b, r.task, w - 1) })))
-    const blockers = reported.flatMap(x => x.routed.sent.map(s => ({
+    const blockers = reported.flatMap(x => x.routed.sent.filter(s => !asked.has(s.file)).map(s => ({
       file: s.file, check: 'a file that stops another task', detail: `${s.problem} (reported by the task that it blocks)`,
     })))
     reported.forEach(x => keepWaiting(x.routed.kept))
@@ -1170,12 +1190,25 @@ for (let w = 1; w <= waveCount; w++) {
       log(`Wave ${w}: ${blockers.length} file(s) of other tasks block ${retry.length} task(s); their owners fix them before the retry (TKT-19)`)
       note(`Wave ${w}: ${blockers.length} blocking file(s) sent to their owners: ${blockers.map(b => b.file).join(', ')}`, 'workers', '🔁')
       await fixRound(blockers, 'Waves')
+      blockers.forEach(b => asked.add(b.file))
     }
-    log(`Wave ${w}: retrying ${retry.length} task(s) once`)
+    log(`Wave ${w}: retrying ${retry.length} task(s) ${retries === 1 ? 'once' : `again (retry ${retries} of ${MAX_WAVE_RETRIES}, L-107)`}`)
     const again = await runTasks(retry.map(r => r.task), 'Waves',
-      `A first attempt did not finish: ${retry.map(r => (r.result && r.result.note) || 'no result').join(' | ')}. ` +
+      `${retries === 1 ? 'A first attempt' : `Attempt ${retries}`} did not finish: ${retry.map(r => (r.result && r.result.note) || 'no result').join(' | ')}. ` +
       `A failure that comes from a file a later wave of the plan writes does not block you: that file is missing, not wrong. Finish your own work and report done (L-37).`)
     results = results.filter(r => !retry.includes(r)).concat(again.map(r => laterOnly(r, w)))
+    const retried = results.filter(r => retry.some(x => x.task.id === r.task.id))
+    retry = retried.filter(r => newBlockersOf(r, w, asked).length)
+    if (retry.length && retries >= MAX_WAVE_RETRIES) {
+      log(`Wave ${w}: ${retry.map(r => r.task.id).join(', ')} still blocked after ${retries} retries, the bound of a wave (L-107)`)
+      note(`Wave ${w}: ${retry.map(r => r.task.id).join(', ')} still blocked after ${retries} retries, not retried again`, 'workflow', '⛔')
+      break
+    }
+    for (const r of retry) {
+      const files = newBlockersOf(r, w, asked).join(', ')
+      log(`Wave ${w}: ${r.task.id} now blocked by ${files}, whose owner was not asked in this wave: sent to it, then one more retry (L-107)`)
+      note(`Wave ${w}: ${r.task.id} blocked again, by a new file ${files}: its owner fixes it, one more retry`, 'workflow', '🔁')
+    }
   }
   collect(results)
   const merged = await integrate(results, 'Waves')
@@ -1248,7 +1281,7 @@ for (let w = 1; w <= waveCount; w++) {
     const others = failed.filter(f => !held.has(f.task.id))
     const kept = `The integrated work stays uncommitted in ${HOME} on ${BRANCH}`
     if (!unowned.length) {
-      return { ticket: ID, stopped: `Wave ${w}: ${failed.map(f => f.task.id).join(', ')} not done after one retry`, assumptions,
+      return { ticket: ID, stopped: `Wave ${w}: ${failed.map(f => f.task.id).join(', ')} not done after ${retries > 1 ? `${retries} retries` : 'one retry'}`, assumptions,
         next: `${kept}; /ticket-run ${ID} continues from wave ${w} (TKT-11).` }
     }
     // L-44: the person changes the approved plan; the workflow never retries a task no fix can unblock.

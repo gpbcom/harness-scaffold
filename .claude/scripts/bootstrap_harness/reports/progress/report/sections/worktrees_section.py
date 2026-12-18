@@ -9,6 +9,7 @@ from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.checks.trees.clean_trees import CleanTrees
+from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.reports.progress.models.exceptions import SEReportSourceFailed
 from bootstrap_harness.reports.progress.report.report_commands import ReportCommands
 
@@ -23,6 +24,8 @@ class WorktreesSection:
         COMMITS_SHOWN (int): The commits listed per worktree.
         STATUS_ICONS (Dict[str, str]): The icon of a file's git status: new, deleted, in conflict, changed.
         PR_FIELDS (str): The fields ``gh pr list`` gives.
+        CONFLICTS (FrozenSet[str]): The ``mergeable`` and ``mergeStateStatus`` values of a pull request that conflicts
+            with its base branch.
         commands (ReportCommands): Runs ``git`` and ``gh``.
         logger (Logger): Logger instance.
 
@@ -37,6 +40,11 @@ class WorktreesSection:
           holding ``erp-checks`` was once hidden, so inside ``checks.py`` (whose pytest temporary folder is
           ``.<repository>-erp-checks/erp-checks-<pid>-pytest/``) every worktree a test made disappeared, and a test of
           this section failed in every ticket's gate.
+        - **A pull request that conflicts with its base says so** (``⚠️ conflicts with develop``, 🙋 as it needs the
+          person): ``mergeable`` CONFLICTING or ``mergeStateStatus`` DIRTY, asked in the one ``gh pr list`` call.
+          ``automerge.yml`` never merges it, and on 2026-12-18 #365 and #367 sat for more than 30 minutes on a line
+          that showed every check passed (L-110). UNKNOWN, which GitHub gives for a few seconds after a push, shows
+          nothing.
     """
 
     CACHES: ClassVar[FrozenSet[str]] = frozenset(
@@ -46,7 +54,8 @@ class WorktreesSection:
     FILES_SHOWN: ClassVar[int] = 12
     COMMITS_SHOWN: ClassVar[int] = 3
     STATUS_ICONS: ClassVar[Dict[str, str]] = {"??": "🆕", "D": "🗑️", "U": "⚔️"}
-    PR_FIELDS: ClassVar[str] = "number,title,labels"
+    PR_FIELDS: ClassVar[str] = "number,title,labels,baseRefName,mergeable,mergeStateStatus"
+    CONFLICTS: ClassVar[FrozenSet[str]] = frozenset({"CONFLICTING", "DIRTY"})
 
     def __init__(self, commands: Optional[ReportCommands] = None, logger: Optional[Logger] = None) -> None:
         """Create the section.
@@ -159,8 +168,26 @@ class WorktreesSection:
         lines += [f"  - 🧾 {line}" for line in log.splitlines()[: self.COMMITS_SHOWN]]
         return lines
 
+    def _merge_problem(self, pull: JsonTypes.Object) -> str:
+        """Return what keeps an open pull request from merging, as the end of its line.
+
+        Args:
+            pull (JsonTypes.Object): The pull request, as ``gh pr list --json`` gives it.
+
+        Returns:
+            str: `` · ⚠️ conflicts with <base>`` when it conflicts with its base branch, or an empty string (UNKNOWN
+            included, which GitHub gives for a few seconds after a push).
+        """
+        states = {str(pull.get("mergeable", "")), str(pull.get("mergeStateStatus", ""))}
+        if not self.CONFLICTS & states:
+            self.logger.debug("Pull request #%s has no merge conflict.", pull.get("number"))
+            return ""
+        base = str(pull.get("baseRefName") or "develop")
+        self.logger.warning("Pull request #%s conflicts with %s and cannot merge.", pull.get("number"), base)
+        return f" · ⚠️ conflicts with {base}"
+
     def _pull_request_lines(self, main: Path) -> List[str]:
-        """Return every open pull request with its labels and its checks by state.
+        """Return every open pull request with its labels, its checks by state and a conflict with its base.
 
         Args:
             main (Path): The main checkout.
@@ -190,8 +217,9 @@ class WorktreesSection:
                 if len(parts) > 1:
                     tally[parts[1]] = tally.get(parts[1], 0) + 1
             ci = " · ".join(f"{state} {count}" for state, count in sorted(tally.items())) or "none"
-            icon = "🙋" if "needs-person" in labels else ("📦" if title.startswith("deps:") else "🔀")
-            lines.append(f"- {icon} #{number} {title} · 🏷️ {labels} · CI: {ci}")
+            problem = self._merge_problem(pull)
+            icon = "🙋" if "needs-person" in labels or problem else ("📦" if title.startswith("deps:") else "🔀")
+            lines.append(f"- {icon} #{number} {title} · 🏷️ {labels} · CI: {ci}{problem}")
         return lines
 
     ############################

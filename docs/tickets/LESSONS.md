@@ -1572,6 +1572,7 @@ happened, so that each problem is closed once and never met twice
   `tests/harness/ticket_tree/finish_onto_develop/test_finish_republish.py`,
   `tests/harness/tickets/sync/test_main_checkout_follows.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5), [TKT-25](../../.claude/rules/tickets.md#tkt-25)
+
 ### <a id="l-122"></a>L-122: The run gate refused the kinds of file a test task writes in tmp_path, in folders that exist
 
 - **Status:** 🟢 Closed

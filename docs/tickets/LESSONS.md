@@ -120,7 +120,8 @@ happened, so that each problem is closed once and never met twice
 | [L-118](#l-118) | 2026-12-18 | A blocker that came back with a new problem ended the wave, its owner never told | 🟢 Closed |
 | [L-119](#l-119) | 2026-12-18 | An adoption that leaves the plan failing check_plan.py stops the run | 🟢 Closed |
 | [L-120](#l-120) | 2026-12-18 | readmes.py graph --help redrew every graph instead of printing its usage | 🟢 Closed |
-| [L-121](#l-121) | 2026-12-18 | The run gate refused the kinds of file a test task writes in tmp_path, in folders that exist | 🟢 Closed |
+| [L-121](#l-121) | 2026-12-18 | A finish published a commit that no longer merged onto develop | 🟢 Closed |
+| [L-122](#l-122) | 2026-12-18 | The run gate refused the kinds of file a test task writes in tmp_path, in folders that exist | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1548,7 +1549,30 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/docs/test_readmes_arguments.py`
 - **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)
 
-### <a id="l-121"></a>L-121: The run gate refused the kinds of file a test task writes in tmp_path, in folders that exist
+### <a id="l-121"></a>L-121: A finish published a commit that no longer merged onto develop
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.22, 2026-12-18 20:12: ticket_tree.py finish committed b05a78ef on 7b6676b5 and opened #390, four commits
+  behind origin/develop
+- **What happened:** finish checked origin/develop at 19:51 and rebuilt the branch on it, then rebuilt the locks and
+  drew the graphs for 21 minutes while #388 and #389 merged. Its commit sat on the old develop and #390 conflicted on
+  three graphs (src/hscaffold, model, module), mergeStateStatus DIRTY: CI never started, automerge cannot update a
+  conflicting branch, and tickets.py sync only said to let the pull request merge
+- **Cause:** finish judged origin/develop once, before its slowest steps, and published whatever it had committed. Its
+  fallback push used a bare --force-with-lease after a fetch, which overwrites any commit pushed since, and sync did not
+  tell a conflicting feature/tickets apart from one waiting for its merge
+- **Fix:** Just before the push, finish fetches develop again and, when it moved, rebuilds the branch on it
+  (develop_moved), at most three times: a conflicting lock, graph or importers map takes develop's version and is drawn
+  again from the merged code, any other conflict stops the finish naming the files with nothing published. A branch
+  whose published commits the rebuild rewrote is pushed with a lease on the head the remote had before the finish
+  fetched (TicketPublisher.republish), so running finish again repairs a published branch that conflicts with develop
+  and never overwrites a commit pushed since. tickets.py sync names the conflicting files and the finish command that
+  repairs the branch
+- **Test:** `tests/harness/ticket_tree/finish_onto_develop/test_finish_onto_develop.py`,
+  `tests/harness/ticket_tree/finish_onto_develop/test_finish_republish.py`,
+  `tests/harness/tickets/sync/test_main_checkout_follows.py`
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5), [TKT-25](../../.claude/rules/tickets.md#tkt-25)
+### <a id="l-122"></a>L-122: The run gate refused the kinds of file a test task writes in tmp_path, in folders that exist
 
 - **Status:** 🟢 Closed
 - **Seen:** 2026-12-18, /ticket-run T3.35 at the gate (check_plan_paths.py)

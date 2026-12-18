@@ -43,6 +43,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   the logging once, to `sys.stderr`, at the level of `HS_HARNESS_LOG_LEVEL` (`WARNING` by default), then calls it.
   A command prints its results to stdout, and may use `argparse`; every other class returns values and never prints,
   nor reads `sys.argv` or `sys.path`.
+  **A command never ignores an argument**: one that reads its arguments by hand judges them with
+  `HarnessCommand._refusal` before any work, so `--help` or `-h` prints its usage on stdout and exits 0, and an
+  argument it does not accept prints the usage and a line naming it on stderr and exits 2 (`readmes.py graph --help`
+  had redrawn every graph for more than 8 minutes, L-120).
 - **Standard library only**, as code run by the system's `python3`, which holds `yaml` and nothing else for sure: no
   Pydantic. Data holders are `@dataclass(frozen=True)` or `NamedTuple` classes, one per file, in a `models/`
   sub-package of their concern; constants and compiled regular expressions are `ClassVar` in `UPPER_CASE`.
@@ -82,6 +86,8 @@ tree the test writes, a file of the backlog is not judged until its line goes bu
 `missing_docstrings`, which find a module docstring or an undocumented definition in any harness file, a command file
 of the template without a docstring passes its shape and one with a docstring does not, a stale or uneven backlog
 entry is found, and the real repository passes), the other tests of `tests/convention/` pass on the converted
-harness files, `tests/harness/commands/test_harness_command.py` passes (the logs go to stderr only), and CI runs
+harness files, `tests/harness/commands/test_harness_command.py` passes (the logs go to stderr only),
+`tests/harness/docs/test_readmes_arguments.py` passes (`readmes.py` answers `--help` and refuses an unknown argument,
+nothing drawn), and CI runs
 `uv run ruff check .claude .github/scripts tests` with the full rules on every converted file;
 `grep -n 'tkt-33' .claude/rules/tickets.md docs/harness/rules/tkt-33.md` finds the index entry and the heading.

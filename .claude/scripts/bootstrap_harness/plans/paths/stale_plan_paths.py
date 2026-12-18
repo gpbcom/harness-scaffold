@@ -33,6 +33,7 @@ class StalePlanPaths:
             in the repository.
         PACKAGE_FOLDERS (Tuple[str, ...]): The folders every package holds, which a path relative to its package
             starts with.
+        TESTS_FOLDER (str): The folder a test file sits in, at the root or in a package.
         reader (PlanReader): Reads the task graph.
         references (PlanPathReferences): Reads the paths a task cites.
         states (TicketStates): Reads the tasks already integrated.
@@ -70,6 +71,15 @@ class StalePlanPaths:
           adapter, ``path=".claude/rules/index.md"``): when no file of a task is in ``HARNESS_AREAS``, a path it
           cites in ``GENERATED_AREAS`` in its ``brief`` or its ``interface`` is not read. Its ``done_when`` still is,
           since a command runs in this repository (T1.06, 2026-12-06).
+        - **A test task of the product reads made-up paths as the data of its fixtures** (a path matcher fed
+          ``docs/technical/data/data-model.md``): when every file of a task sits in a ``TESTS_FOLDER`` and none in
+          ``HARNESS_AREAS``, a path it cites in its ``brief`` or its ``interface`` is not refused when its parent folder
+          is not in the tree and no task of the plan builds anything in it (T5.22 K04, 2026-12-18).
+        - That reading is kept narrow, so that a real stale citation is still refused: a missing page of a folder that
+          exists (a renamed page), a path attributed to another ticket, a ``--folder`` of a ``done_when``, any path of
+          the ``done_when`` (its commands run in this repository) and every path of a task that owns a file outside
+          the tests. A prerequisite that built something else leaves its folder in the tree, or a task of the plan
+          builds in it; sample data names folders that nobody builds.
     """
 
     DESCRIBING_FILE: ClassVar[str] = "README.md"
@@ -80,6 +90,7 @@ class StalePlanPaths:
     GENERATED_AREAS: ClassVar[Tuple[str, ...]] = (".claude", ".github")
     DESCRIBING_FIELDS: ClassVar[Tuple[str, ...]] = ("brief", "interface")
     PACKAGE_FOLDERS: ClassVar[Tuple[str, ...]] = ("conf", "src", "tests", "e2e")
+    TESTS_FOLDER: ClassVar[str] = "tests"
 
     def __init__(
         self,
@@ -232,6 +243,40 @@ class StalePlanPaths:
             self.logger.debug("%s is a file the product writes: not read.", reference.path)
         return generated
 
+    def _in_tests(self, entry: str) -> bool:
+        """Tell whether a path a task owns is a test file: one of its folders is ``TESTS_FOLDER``.
+
+        Args:
+            entry (str): A path a task owns.
+
+        Returns:
+            bool: ``True`` when it sits in a folder of tests, at the root or in a package.
+        """
+        return self.TESTS_FOLDER in entry.split("/")[:-1]
+
+    def _fixture_data(
+        self, reference: PathReference, test_task: bool, entries: List[str], paths: RepositoryPaths
+    ) -> bool:
+        """Tell whether a test task of the product cites a made-up path as the data of its fixtures.
+
+        Args:
+            reference (PathReference): The cited path, not in the tree and planned by no task.
+            test_task (bool): Whether every file of the task is a test file of the product.
+            entries (List[str]): Every path the plan's tasks own.
+            paths (RepositoryPaths): The tree.
+
+        Returns:
+            bool: ``True`` when the path is cited in a field of ``DESCRIBING_FIELDS``, its parent folder is not in
+            the tree and no task of the plan builds anything in it.
+        """
+        if not test_task or reference.field not in self.DESCRIBING_FIELDS:
+            return False
+        parent = reference.path.rsplit("/", 1)[0]
+        fixture = not paths.exists(parent) and not self._builds_in(parent, entries)
+        if fixture:
+            self.logger.debug("%s names a folder nobody builds: the data of a test task's fixtures.", reference.path)
+        return fixture
+
     def _relative_to_a_package(self, path: str, paths: RepositoryPaths) -> bool:
         """Tell whether a path reads as relative to a package rather than to the root (``tests/locales``).
 
@@ -266,7 +311,12 @@ class StalePlanPaths:
         return set(self.states.integrated_ids(state)) if self.STATE_INTEGRATED in state else set()
 
     def _reference_problem(
-        self, reference: PathReference, entries: List[str], paths: RepositoryPaths, own_folder: str
+        self,
+        reference: PathReference,
+        entries: List[str],
+        paths: RepositoryPaths,
+        own_folder: str,
+        test_task: bool = False,
     ) -> Optional[str]:
         """Return why one cited path is stale, or ``None`` when the plan may read it as it does.
 
@@ -275,6 +325,7 @@ class StalePlanPaths:
             entries (List[str]): Every path the plan's tasks own.
             paths (RepositoryPaths): The tree.
             own_folder (str): The ticket's own folder of documents.
+            test_task (bool): Whether every file of the citing task is a test file of the product.
 
         Returns:
             Optional[str]: The problem, without the task.
@@ -299,7 +350,7 @@ class StalePlanPaths:
                 f"{where} reads {path} as {reference.attributed_to}'s, but it does not exist: "
                 f"{reference.attributed_to} built something else."
             )
-        if self._planned(path, entries):
+        if self._planned(path, entries) or self._fixture_data(reference, test_task, entries, paths):
             return None
         self.logger.debug("%s is stale: no task creates it.", path)
         return f"{where} cites {path}, which does not exist and which no task of the plan creates."
@@ -334,10 +385,11 @@ class StalePlanPaths:
             owned = self._entries(task)
             harness = bool(owned) and all(self._in_harness(entry) for entry in owned)
             product = bool(owned) and not any(self._in_harness(entry) for entry in owned)
+            test_task = product and all(self._in_tests(entry) for entry in owned)
             for reference in self.references.references(task, ticket, roots):
                 if (harness and not self._in_harness(reference.path)) or self._generated(reference, product):
                     continue
-                problem = self._reference_problem(reference, entries, paths, own_folder)
+                problem = self._reference_problem(reference, entries, paths, own_folder, test_task)
                 if problem and (reference.path, reference.field) not in seen:
                     seen.add((reference.path, reference.field))
                     problems.append(f"{task_id}: {problem}")

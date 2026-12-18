@@ -34,7 +34,10 @@ hooks (`.claude/hooks/guard_ownership.py` and `.claude/hooks/guard_git.py`) refu
   a brief, interface or done-when reads as existing that is not in the tree and that no task creates, a path it
   attributes to another ticket (`T1.06's <path>`) that is not there, and a `--folder`, `README.md` or `.graphify/` of
   a folder that is not there and that no task builds, for the person to fix and approve the plan before the re-run
-  (TKT-11).
+  (TKT-11). A test task of the product (every file it owns in a `tests/` folder) feeds its fixtures made-up paths: a
+  path its brief or interface cites in a folder that is not there and in which no task builds is their data, not a
+  citation. A missing page of a folder that is there, an attributed path, a `--folder` and every path of a done-when
+  are still refused, as is every path of a task that owns code.
 
 **Why:** the person's single gate is the plan: once approved, the graph runs to the end without supervision. In P0
 (`docs/tickets/HARNESS-EFFICIENCY-P0.md`, LV-P0-03 and LV-P0-06) each plan cost 1.55M opus tokens, much of it finding
@@ -43,7 +46,9 @@ rounds sent 49 test files back because the tests and the code had each guessed t
 twice mid-run on paths its plan, approved before T1.06 and T1.37 merged, read as there (K25's "T1.06's
 `.../api/http/app_builder.py`", K26's README of the removed `backend/services/`), and eight more approved plans were as
 stale. On 2026-12-03 the planners of T1.33 and T1.46 numbered their tasks `T01`... and wrote `Same text as K03` in
-24 interfaces, whose workers would never have read the pinned text: both plans were fixed by hand.
+24 interfaces, whose workers would never have read the pinned text: both plans were fixed by hand. On 2026-12-18 the
+gate refused T5.22's approved plan for the sample paths its test task K04 feeds a path matcher
+(`docs/technical/data/data-model.md`), which nobody is meant to build.
 
 **Check:** `/ticket-run` reads the status first and stops when it is not approved. `python3 .claude/skills/ticket/scripts/check_plan.py <ID>`
 prints nothing (graph, waves, file ownership, tests first, and the pinned interfaces): `/ticket-plan` runs it after
@@ -57,5 +62,6 @@ only `K<nn>` ids and the prompt asks for interfaces written in full),
 `tests/harness/workflows/test_plan_facts_and_interfaces.py` (the planner is given the facts and the interface reaches
 both briefs) pass. `/ticket-run` runs `python3 .claude/skills/ticket/scripts/check_plan_paths.py <ID>` at the gate and
 stops before `prepare` when it prints anything: `tests/harness/plan_paths/` fails when the T1.12 K25 or K26 plan
-passes or a plan whose paths are all real is refused, and `tests/harness/workflows/stale_paths/` when a stale path
+passes, a plan whose paths are all real is refused, T5.22's K04 is refused for its sample paths, or a test task's
+missing page of an existing folder passes, and `tests/harness/workflows/stale_paths/` when a stale path
 does not stop the run before any wave with the plan change to make.

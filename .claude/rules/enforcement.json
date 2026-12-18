@@ -99,7 +99,7 @@
    {
     "kind": "script",
     "path": ".claude/skills/ticket/scripts/check_plan_paths.py",
-    "what": "at the run gate, once the prerequisites are merged: refuses an approved plan that reads as existing a path the tree lacks and no task creates, a path attributed to a prerequisite that did not build it, a --folder of a done_when, or a README or graph of a folder nobody builds (T1.12 K25 and K26)"
+    "what": "at the run gate, once the prerequisites are merged: refuses an approved plan that reads as existing a path the tree lacks and no task creates, a path attributed to a prerequisite that did not build it, a --folder of a done_when, or a README or graph of a folder nobody builds (T1.12 K25 and K26); a test task of the product reads a path of a folder nobody builds as its fixtures' data (T5.22 K04)"
    },
    {
     "kind": "workflow",
@@ -109,7 +109,7 @@
    {
     "kind": "test",
     "path": "tests/harness/plan_paths/test_stale_plan_paths.py",
-    "what": "the T1.12 K25 and K26 plans are refused and the fixed one passes; a cited path no task creates, a wrong command path, an attributed path owned by a task are refused; an integrated task is not read; a path on origin/develop counts"
+    "what": "the T1.12 K25 and K26 plans are refused and the fixed one passes; a cited path no task creates, a wrong command path, an attributed path owned by a task are refused; an integrated task is not read; a path on origin/develop counts; T5.22 K04's sample paths pass, while a test task's missing page of an existing folder, its done_when paths and a task owning code beside its tests are still refused"
    },
    {
     "kind": "test",

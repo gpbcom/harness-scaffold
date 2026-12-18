@@ -34,6 +34,8 @@ class StalePlanPaths:
         PACKAGE_FOLDERS (Tuple[str, ...]): The folders every package holds, which a path relative to its package
             starts with.
         TESTS_FOLDER (str): The folder a test file sits in, at the root or in a package.
+        TMP_FIXTURE (str): The pytest fixture of a temporary folder, which a test task that writes its files there
+            names in its ``brief`` or its ``interface``.
         reader (PlanReader): Reads the task graph.
         references (PlanPathReferences): Reads the paths a task cites.
         states (TicketStates): Reads the tasks already integrated.
@@ -75,11 +77,16 @@ class StalePlanPaths:
           ``docs/technical/data/data-model.md``): when every file of a task sits in a ``TESTS_FOLDER`` and none in
           ``HARNESS_AREAS``, a path it cites in its ``brief`` or its ``interface`` is not refused when its parent folder
           is not in the tree and no task of the plan builds anything in it (T5.22 K04, 2026-12-18).
-        - That reading is kept narrow, so that a real stale citation is still refused: a missing page of a folder that
-          exists (a renamed page), a path attributed to another ticket, a ``--folder`` of a ``done_when``, any path of
-          the ``done_when`` (its commands run in this repository) and every path of a task that owns a file outside
-          the tests. A prerequisite that built something else leaves its folder in the tree, or a task of the plan
-          builds in it; sample data names folders that nobody builds.
+        - **A test task of the product that writes its files in ``tmp_path`` reads every path as its fixtures' data**
+          (a kind of file fed ``docs/guide.md``): when such a task names ``TMP_FIXTURE`` in its ``brief`` or its
+          ``interface``, a path it cites there is not refused, whatever its parent folder, unless it is the target of
+          a Markdown link (``[UC-F4-10](docs/specs/...)``), which cites a page (T3.35 K05, 2026-12-18).
+        - Those readings are kept narrow, so that a real stale citation is still refused: a missing page of a folder
+          that exists (a renamed page), cited by a test task that writes nothing in ``tmp_path`` or cited as a link,
+          a path attributed to another ticket, a ``--folder`` of a ``done_when``, any path of the ``done_when`` (its
+          commands run in this repository) and every path of a task that owns a file outside the tests. A
+          prerequisite that built something else leaves its folder in the tree, or a task of the plan builds in it;
+          sample data names folders that nobody builds, or sits in ``tmp_path``.
     """
 
     DESCRIBING_FILE: ClassVar[str] = "README.md"
@@ -91,6 +98,7 @@ class StalePlanPaths:
     DESCRIBING_FIELDS: ClassVar[Tuple[str, ...]] = ("brief", "interface")
     PACKAGE_FOLDERS: ClassVar[Tuple[str, ...]] = ("conf", "src", "tests", "e2e")
     TESTS_FOLDER: ClassVar[str] = "tests"
+    TMP_FIXTURE: ClassVar[str] = "tmp_path"
 
     def __init__(
         self,
@@ -254,8 +262,26 @@ class StalePlanPaths:
         """
         return self.TESTS_FOLDER in entry.split("/")[:-1]
 
+    def _writes_in_tmp_path(self, task: JsonTypes.Object) -> bool:
+        """Tell whether a task says it writes its files in ``tmp_path``: its ``brief`` or ``interface`` names it.
+
+        Args:
+            task (JsonTypes.Object): The task.
+
+        Returns:
+            bool: ``True`` when a field of ``DESCRIBING_FIELDS`` holds ``TMP_FIXTURE``.
+        """
+        writes = any(self.TMP_FIXTURE in json.dumps(task.get(field, "")) for field in self.DESCRIBING_FIELDS)
+        self.logger.debug("Task %s writes its files in %s: %s.", task.get("id", "?"), self.TMP_FIXTURE, writes)
+        return writes
+
     def _fixture_data(
-        self, reference: PathReference, test_task: bool, entries: List[str], paths: RepositoryPaths
+        self,
+        reference: PathReference,
+        test_task: bool,
+        entries: List[str],
+        paths: RepositoryPaths,
+        in_tmp_path: bool = False,
     ) -> bool:
         """Tell whether a test task of the product cites a made-up path as the data of its fixtures.
 
@@ -264,13 +290,18 @@ class StalePlanPaths:
             test_task (bool): Whether every file of the task is a test file of the product.
             entries (List[str]): Every path the plan's tasks own.
             paths (RepositoryPaths): The tree.
+            in_tmp_path (bool): Whether the task says it writes its files in ``tmp_path``.
 
         Returns:
-            bool: ``True`` when the path is cited in a field of ``DESCRIBING_FIELDS``, its parent folder is not in
-            the tree and no task of the plan builds anything in it.
+            bool: ``True`` when the path is cited in a field of ``DESCRIBING_FIELDS`` and either the task writes in
+            ``tmp_path`` and the path is the target of no link, or its parent folder is not in the tree and no task
+            of the plan builds anything in it.
         """
         if not test_task or reference.field not in self.DESCRIBING_FIELDS:
             return False
+        if in_tmp_path and not reference.linked:
+            self.logger.debug("%s is cited by a test task writing in tmp_path: its fixtures' data.", reference.path)
+            return True
         parent = reference.path.rsplit("/", 1)[0]
         fixture = not paths.exists(parent) and not self._builds_in(parent, entries)
         if fixture:
@@ -317,6 +348,7 @@ class StalePlanPaths:
         paths: RepositoryPaths,
         own_folder: str,
         test_task: bool = False,
+        in_tmp_path: bool = False,
     ) -> Optional[str]:
         """Return why one cited path is stale, or ``None`` when the plan may read it as it does.
 
@@ -326,6 +358,7 @@ class StalePlanPaths:
             paths (RepositoryPaths): The tree.
             own_folder (str): The ticket's own folder of documents.
             test_task (bool): Whether every file of the citing task is a test file of the product.
+            in_tmp_path (bool): Whether the citing task says it writes its files in ``tmp_path``.
 
         Returns:
             Optional[str]: The problem, without the task.
@@ -350,7 +383,7 @@ class StalePlanPaths:
                 f"{where} reads {path} as {reference.attributed_to}'s, but it does not exist: "
                 f"{reference.attributed_to} built something else."
             )
-        if self._planned(path, entries) or self._fixture_data(reference, test_task, entries, paths):
+        if self._planned(path, entries) or self._fixture_data(reference, test_task, entries, paths, in_tmp_path):
             return None
         self.logger.debug("%s is stale: no task creates it.", path)
         return f"{where} cites {path}, which does not exist and which no task of the plan creates."
@@ -386,10 +419,11 @@ class StalePlanPaths:
             harness = bool(owned) and all(self._in_harness(entry) for entry in owned)
             product = bool(owned) and not any(self._in_harness(entry) for entry in owned)
             test_task = product and all(self._in_tests(entry) for entry in owned)
+            in_tmp_path = test_task and self._writes_in_tmp_path(task)
             for reference in self.references.references(task, ticket, roots):
                 if (harness and not self._in_harness(reference.path)) or self._generated(reference, product):
                     continue
-                problem = self._reference_problem(reference, entries, paths, own_folder, test_task)
+                problem = self._reference_problem(reference, entries, paths, own_folder, test_task, in_tmp_path)
                 if problem and (reference.path, reference.field) not in seen:
                     seen.add((reference.path, reference.field))
                     problems.append(f"{task_id}: {problem}")

@@ -121,6 +121,7 @@ happened, so that each problem is closed once and never met twice
 | [L-119](#l-119) | 2026-12-18 | An adoption that leaves the plan failing check_plan.py stops the run | 🟢 Closed |
 | [L-120](#l-120) | 2026-12-18 | readmes.py graph --help redrew every graph instead of printing its usage | 🟢 Closed |
 | [L-121](#l-121) | 2026-12-18 | A finish published a commit that no longer merged onto develop | 🟢 Closed |
+| [L-122](#l-122) | 2026-12-18 | The run gate refused the kinds of file a test task writes in tmp_path, in folders that exist | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1571,3 +1572,21 @@ happened, so that each problem is closed once and never met twice
   `tests/harness/ticket_tree/finish_onto_develop/test_finish_republish.py`,
   `tests/harness/tickets/sync/test_main_checkout_follows.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5), [TKT-25](../../.claude/rules/tickets.md#tkt-25)
+
+### <a id="l-122"></a>L-122: The run gate refused the kinds of file a test task writes in tmp_path, in folders that exist
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-18, /ticket-run T3.35 at the gate (check_plan_paths.py)
+- **What happened:** StalePlanPaths refused T3.35's approved plan for K05, a test-writer task whose every file is under
+  tests/module/ and whose brief says 'Write the files in tmp_path': it lists src/a.py, README.md, docs/guide.md,
+  docs/tickets/LESSONS.md, .github/workflows/ci.yml and docs/specs/mockup.html as the parametrised inputs of a
+  kind-of-file test. docs/guide.md and docs/specs/mockup.html were refused as missing.
+- **Cause:** L-116 read a test task's cited path as fixture data only when its parent folder is not in the tree. Here
+  docs/ and docs/specs/ exist, so the paths read as missing pages of existing folders, the very case L-116 kept refused.
+- **Fix:** StalePlanPaths reads a test task of the product (every file it owns in a tests/ folder, none in the harness)
+  whose brief or interface names tmp_path as writing its fixtures there: every path it cites in those fields is their
+  data, whatever its parent folder, but the target of a Markdown link (`[UC-F4-10](docs/specs/...)`), which
+  PlanPathReferences now marks as linked and which still cites a page. A test task that writes nothing in tmp_path keeps
+  L-116's reading, and a linked page, every done_when path and every path of a task that owns code are still refused.
+- **Test:** `tests/harness/plan_paths/test_stale_plan_paths.py`
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)

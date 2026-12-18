@@ -28,6 +28,11 @@
 > specified by [E-F7-01](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md) and
 > [E-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md), and the rule files
 > of any language by [D45](../../../../../docs/specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md).
+> T3.04 adds the byte budget of what every session loads: `BudgetMeasure`, the files measured against their limits, and
+> `BudgetFile`, one of those files with its size. It adds the five budget kinds of `FindingKind` and the `budget` of
+> `RuleReport`, which makes the report fail when the budget is exceeded. The measure of the files is taken by the check
+> that reads them, which comes with its ticket. The budget is specified by
+> [BR-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md).
 
 ## 📑 Table of contents
 
@@ -61,6 +66,7 @@ one folder per entity (D580) rule asks:
 | [`registry/`](registry/) | `EnforcementRegistry` | The enforcers of each rule, keyed by rule id |
 | [`finding/`](finding/) | `RuleFinding` | One gap that the check of the rules reports |
 | [`report/`](report/) | `RuleReport` | The report of the check: what was read, the gaps found, the questions asked and the rule files read |
+| [`budget/`](budget/) | `BudgetMeasure`, `BudgetFile` | The byte budget of what every session loads: the files measured, their sizes, their limits and the gaps found |
 | [`gap/`](gap/) | `GapChange` | A change that claims to close a harness gap: its fix, its tests and the rules it concerns |
 | [`hook/`](hook/) | `HookEvent`, `HookDecision` | The contract of a hook: the event a tool sends and the decision the hook returns |
 | [`rendering/`](rendering/) | `RuleRendering` | The rules rendered for one AI coding tool: its file, the text of that file, the rules left out and its limit |
@@ -83,6 +89,7 @@ The models deliver the following specifications:
 | The same rules rendered into the instruction file of each chosen AI coding tool | [BR-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md) |
 | An enforcer: its kind, its path and what it does | [E-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md) |
 | The findings and the report of the check of the rules | [S-F7-01](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md) |
+| The byte budget of what every session loads, and the gap when it is exceeded | [BR-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md) |
 | The change that closes a harness gap, with its fix and its tests | [UC-F7-05](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md) |
 | A rule written with its page and its index entry, its id never reused | [UC-F7-01](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md) |
 | The hook contract: the names of the hooks, their events and their decisions | [I-T13-01](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md) |
@@ -111,6 +118,11 @@ The models deliver the following specifications:
   `retired` flag for this reason.
 - **A statement stays short.** The index is read by every session, so a statement has a line limit
   (`rules.statement-lines-max`, [`RulesConfig`](../../core/config/rule/config.py)), and the model counts its lines.
+- **What every session loads stays under its byte budget.** The index is read by every session, so the files every
+  session loads are measured in bytes: the index may hold at most `index_bytes` and all of them at most `session_bytes`.
+  Both limits come from `RuleBudgetConfig`, by default 12000 and 48500 bytes. A total strictly above a limit is a gap,
+  and so is a file that is missing or unreadable, or a limit raised without a reason
+  ([BR-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
 - **A gap is closed with its proof.** A change that claims to close a gap names its fix, its new tests and the rules it
   concerns, and lists the tests that already pass without the fix: a test that passes before the fix proves nothing
   ([UC-F7-05](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md)).
@@ -148,7 +160,13 @@ The fields, their values and their rules:
 | `RuleScope` | `paths` | A non-empty list of relative globs, with no drive letter, backslash or `..` segment | `["**"]` |
 | `RuleScope` | `languages` | A list of language names in lower case, such as `python` | empty list, every language |
 | `RuleExamples` | `broken`, `clean` | Project-relative paths, with forward slashes and no `..`. The two must differ | `""` |
-| `RuleFinding` | `kind` | One of the eighteen finding kinds of `FindingKind` | none, required |
+| `BudgetFile` | `path` | A non-empty project-relative path, stripped, with forward slashes | none, required |
+| `BudgetFile` | `size_bytes` | An integer of at least 0, not a boolean | none, required |
+| `BudgetMeasure` | `files` | A list of `BudgetFile`, `None` giving an empty list | empty list |
+| `BudgetMeasure` | `index_path` | A non-empty path of the index among the files, stripped | `""` (validated, so required in practice) |
+| `BudgetMeasure` | `limits` | A `RuleBudgetConfig`, `None` giving the default limits | the default limits |
+| `BudgetMeasure` | `findings` | A list of `RuleFinding`, `None` giving an empty list | empty list |
+| `RuleFinding` | `kind` | One of the twenty-three finding kinds of `FindingKind` | none, required |
 | `RuleFinding` | `rule_id`, `subject`, `file` | Non-empty strings, paths with forward slashes | `None` |
 | `RuleFinding` | `line` | An integer from 1 | `None` |
 | `RuleReport` | `entries`, `findings`, `questions`, `definitions` | Lists | empty lists |
@@ -156,6 +174,7 @@ The fields, their values and their rules:
 | `RuleReport` | `registry` | An `EnforcementRegistry`, `None` giving an empty one | empty registry |
 | `RuleReport` | `page_count` | An integer from 0 | `0` |
 | `RuleReport` | `statement_lines_max` | An integer from 1 | `3` |
+| `RuleReport` | `budget` | A `BudgetMeasure`, or `None` when the budget was not measured | `None` |
 | `GapChange` | `fix_paths`, `test_paths`, `rule_ids`, `tests_passing_without_fix` | Lists of non-empty values | empty lists |
 | `HookEvent` | `name` | A `HookName`, such as `format-edited` | none, required |
 | `HookEvent` | `tool`, `cwd` | Non-empty strings: the AI tool's id and the working folder it sent | none, required |
@@ -281,10 +300,27 @@ classDiagram
         +findings list
         +questions list
         +definitions list
+        +budget BudgetMeasure
         +passed() bool
         +findings_of(rule_id) list
         +questions_of(rule_id) list
         +definition_of(rule_id) RuleDefinition
+    }
+    class BudgetFile {
+        +path str
+        +size_bytes int
+    }
+    class BudgetMeasure {
+        +files list
+        +index_path str
+        +limits RuleBudgetConfig
+        +findings list
+        +index_bytes() int
+        +session_bytes() int
+        +index_exceeded() bool
+        +session_exceeded() bool
+        +passed() bool
+        +largest(count) list
     }
     class GapChange {
         +fix_paths list
@@ -336,6 +372,10 @@ classDiagram
     RuleReport *-- EnforcementRegistry
     RuleReport *-- RuleFinding
     RuleReport *-- RuleDefinition
+    RuleReport o-- BudgetMeasure
+    BudgetMeasure *-- BudgetFile
+    BudgetMeasure *-- RuleBudgetConfig
+    BudgetMeasure *-- RuleFinding
 ```
 
 The mechanism, in the order it runs:
@@ -384,8 +424,8 @@ The mechanism, in the order it runs:
 8. **The report collects what the check found.** `RuleReport` holds the entries, the page count, the registry, the
    statement limit and the findings, in the order they were found. `passed` tells whether there is no finding, and
    `findings_of` returns those of one rule ([`report/report.py`](report/report.py)).
-9. **A finding names its kind.** `FindingKind` lists the eighteen gaps the check reports, such as `page-missing`,
-   `unenforced`, `reading-only`, `broken-example-passes` or `examples-missing`. `examples-missing` is the one question:
+9. **A finding names its kind.** `FindingKind` lists the twenty-three gaps the check reports, such as `page-missing`,
+   `unenforced`, `reading-only`, `broken-example-passes`, `examples-missing` or the five `budget-*` kinds. `examples-missing` is the one question:
    `is_question` is true for it alone, and a question is kept apart from the findings in `RuleReport.questions`, so it
    never fails the check. Its `words` property gives the kind as words for a report
    ([`finding/finding.py`](finding/finding.py)).
@@ -408,12 +448,23 @@ The mechanism, in the order it runs:
    only `hscaffold.model` and `hscaffold.core.exception`, and no `@classmethod` is written: validators take `cls` as the
    first argument of `field_validator`, which the project's ruff configuration allows.
 
+15. **The byte budget is measured per file and held against its limits.** `BudgetFile` takes a project-relative path,
+    stripped and with forward slashes, and a size in bytes of at least 0. `BudgetMeasure` holds the files every session
+    loads, the `index_path` among them, the `RuleBudgetConfig` limits and the findings. Its `index_bytes` and
+    `session_bytes` add the sizes of the index and of every file, and `index_exceeded` and `session_exceeded` are true
+    only when a total is strictly above its limit. `largest(count)` returns the biggest files first, then by path. A
+    limit is read in kebab-case or snake_case, as `harness.yaml` names it. `RuleReport.budget` holds the measure, and
+    `RuleReport.passed` is false when the measure has a finding ([`budget/measure/measure.py`](budget/measure/measure.py),
+    [`budget/file/file.py`](budget/file/file.py)).
+
 ### The exceptions
 
 Each model has one file of exceptions, in the `exception/` folder beside it. Its first class is the base, `SEInvalid<Model>Exception`, which derives from `SEInvalidModelException`. Each other class is raised by the validator of one field and is named `SE<Model>Invalid<Field>`, but for the cross-field refusals listed below the table. A refusal carries two sentences: `Invalid <field>: <value>.` and what the value must be.
 
 | Model | Base and field exceptions |
 | --- | --- |
+| `BudgetFile` | [`SEInvalidBudgetFileException`](budget/file/exception/budget_file_exceptions.py) and `SEBudgetFileInvalidPath`, `SEBudgetFileInvalidSizeBytes` |
+| `BudgetMeasure` | [`SEInvalidBudgetMeasureException`](budget/measure/exception/budget_measure_exceptions.py) and `SEBudgetMeasureInvalidFiles`, `SEBudgetMeasureInvalidFindings`, `SEBudgetMeasureInvalidIndexPath`, `SEBudgetMeasureInvalidLimits` |
 | `EnforcementRegistry` | [`SEInvalidEnforcementRegistryException`](registry/exception/enforcement_registry_exceptions.py) and `SEEnforcementRegistryInvalidRules` |
 | `Enforcer` | [`SEInvalidEnforcerException`](enforcer/exception/enforcer_exceptions.py) and `SEEnforcerInvalidCommand`, `SEEnforcerInvalidKind`, `SEEnforcerInvalidPath`, `SEEnforcerInvalidPattern`, `SEEnforcerInvalidWhat`, `SEEnforcerMisplacedField`, `SEEnforcerNoCommand`, `SEEnforcerNoPath`, `SEEnforcerNoPattern` |
 | `EnforcerCommand` | [`SEInvalidEnforcerCommandException`](enforcer/command/exception/enforcer_command_exceptions.py) and `SEEnforcerCommandInvalidFileKey`, `SEEnforcerCommandInvalidFilePattern`, `SEEnforcerCommandInvalidLine`, `SEEnforcerCommandInvalidOutput`, `SEEnforcerCommandNoFileKey`, `SEEnforcerCommandNoFilePattern` |
@@ -428,7 +479,7 @@ Each model has one file of exceptions, in the `exception/` folder beside it. Its
 | `RuleFinding` | [`SEInvalidRuleFindingException`](finding/exception/rule_finding_exceptions.py) and `SERuleFindingInvalidFile`, `SERuleFindingInvalidKind`, `SERuleFindingInvalidLine`, `SERuleFindingInvalidRuleId`, `SERuleFindingInvalidSubject` |
 | `RulePage` | [`SEInvalidRulePageException`](page/exception/rule_page_exceptions.py) and `SERulePageInvalidCheck`, `SERulePageInvalidId`, `SERulePageInvalidRule`, `SERulePageInvalidTitle`, `SERulePageInvalidWhy` |
 | `RuleRendering` | [`SEInvalidRuleRenderingException`](rendering/exception/rule_rendering_exceptions.py) and `SERuleRenderingInvalidBytesMax`, `SERuleRenderingInvalidCut`, `SERuleRenderingInvalidPath`, `SERuleRenderingInvalidText`, `SERuleRenderingInvalidTool` |
-| `RuleReport` | [`SEInvalidRuleReportException`](report/exception/rule_report_exceptions.py) and `SERuleReportInvalidDefinitions`, `SERuleReportInvalidEntries`, `SERuleReportInvalidFindings`, `SERuleReportInvalidPageCount`, `SERuleReportInvalidQuestions`, `SERuleReportInvalidRegistry`, `SERuleReportInvalidRegistryPath`, `SERuleReportInvalidStatementLinesMax` |
+| `RuleReport` | [`SEInvalidRuleReportException`](report/exception/rule_report_exceptions.py) and `SERuleReportInvalidBudget`, `SERuleReportInvalidDefinitions`, `SERuleReportInvalidEntries`, `SERuleReportInvalidFindings`, `SERuleReportInvalidPageCount`, `SERuleReportInvalidQuestions`, `SERuleReportInvalidRegistry`, `SERuleReportInvalidRegistryPath`, `SERuleReportInvalidStatementLinesMax` |
 | `RuleScope` | [`SEInvalidRuleScopeException`](scope/exception/rule_scope_exceptions.py) and `SERuleScopeInvalidLanguages`, `SERuleScopeInvalidPaths` |
 
 The cross-field refusals are these:
@@ -448,8 +499,8 @@ The cross-field refusals are these:
 ![Code graph of model/rule](.graphify/graph.svg)
 
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
-inheritance, and a dashed edge is a link the analysis infers. The most connected nodes are `Enforcer`, `RuleReport` and
-`RuleEntry`. Redraw it with:
+inheritance, and a dashed edge is a link the analysis infers. The most connected nodes are `RuleReport`, `Enforcer` and
+`BudgetMeasure`. Redraw it with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/rule
@@ -461,6 +512,13 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/modul
 rule/
 ├── __init__.py         # Package marker, no code
 ├── enums.py            # EnforcerKind, FindingKind and RuleSeverity, the kinds of enforcer and of gap, and the severities
+├── budget/             # BudgetMeasure and BudgetFile, the byte budget of what every session loads
+│   ├── file/           # BudgetFile, one file every session loads, with its size
+│   │   ├── file.py     # Path and size in bytes
+│   │   └── exception/  # The errors of a budget file
+│   └── measure/        # BudgetMeasure, the files measured against their limits
+│       ├── measure.py  # Files, index path, limits and findings
+│       └── exception/  # The errors of a budget measure
 ├── definition/         # RuleDefinition, the rule file of the new format
 │   ├── definition.py   # Id, scope, severity, examples and enforcers
 │   └── exception/      # The errors of a rule file

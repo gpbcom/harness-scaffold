@@ -7,6 +7,10 @@ class SEInvalidRuleReportException(SEInvalidModelException):
     """Exception raised when an invalid RuleReport is provided."""
 
 
+class SERuleReportInvalidBudget(SEInvalidRuleReportException):
+    """Exception raised when an invalid ``budget`` is provided."""
+
+
 class SERuleReportInvalidDefinitions(SEInvalidRuleReportException):
     """Exception raised when an invalid ``definitions`` is provided."""
 

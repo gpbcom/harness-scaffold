@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from hscaffold.model.module.rule.report.exception.rule_report_exceptions import (
     SEInvalidRuleReportException,
+    SERuleReportInvalidBudget,
     SERuleReportInvalidDefinitions,
     SERuleReportInvalidEntries,
     SERuleReportInvalidFindings,
@@ -14,6 +15,7 @@ from hscaffold.model.module.rule.report.exception.rule_report_exceptions import 
 
 __all__ = [
     "SEInvalidRuleReportException",
+    "SERuleReportInvalidBudget",
     "SERuleReportInvalidDefinitions",
     "SERuleReportInvalidEntries",
     "SERuleReportInvalidFindings",

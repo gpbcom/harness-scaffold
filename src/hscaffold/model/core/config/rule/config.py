@@ -9,7 +9,9 @@ from pydantic import Field, JsonValue, field_validator
 
 # First-party imports
 from hscaffold.model.core.config.harness_section import HarnessSection
+from hscaffold.model.core.config.rule.budget.config import RuleBudgetConfig
 from hscaffold.model.core.config.rule.exception import (
+    SERulesConfigInvalidBudget,
     SERulesConfigInvalidHooks,
     SERulesConfigInvalidIdPrefix,
     SERulesConfigInvalidIndexPath,
@@ -36,6 +38,7 @@ class RulesConfig(HarnessSection):
         id_prefix (str): The prefix of a rule id, such as ``RULE`` in ``RULE-1``.
         statement_lines_max (int): The most lines of a rule's statement in the index.
         hooks (RuleHooksConfig): What the hooks do after an edit, under the key ``hooks``.
+        budget (RuleBudgetConfig): How many bytes the rules may load, under the key ``budget``.
     """
 
     SECTION: ClassVar[str] = "rules"
@@ -50,6 +53,7 @@ class RulesConfig(HarnessSection):
     id_prefix: str = Field(default="RULE", description="The prefix of a rule id.")
     statement_lines_max: int = Field(default=3, description="The most lines of a statement in the index.")
     hooks: RuleHooksConfig = Field(default_factory=RuleHooksConfig, description="What the hooks do after an edit.")
+    budget: RuleBudgetConfig = Field(default_factory=RuleBudgetConfig, description="How many bytes the rules may load.")
 
     @field_validator("index_path", mode="before")
     def validate_index_path(cls, value: JsonValue) -> JsonValue:
@@ -185,4 +189,26 @@ class RulesConfig(HarnessSection):
         raise SERulesConfigInvalidHooks(
             f"Invalid hooks: {value!r}.",
             "Give a mapping with the keys format, check and max-fix-rounds.",
+        )
+
+    @field_validator("budget", mode="before")
+    def validate_budget(cls, value: Union[JsonValue, RuleBudgetConfig]) -> Union[JsonValue, RuleBudgetConfig]:
+        """Check that the budget section is a mapping, and give ``None`` the default.
+
+        Args:
+            value (Union[JsonValue, RuleBudgetConfig]): The raw budget section.
+
+        Returns:
+            Union[JsonValue, RuleBudgetConfig]: The mapping, or a default section for ``None``.
+
+        Raises:
+            SERulesConfigInvalidBudget: If the value is not a mapping.
+        """
+        if value is None:
+            return RuleBudgetConfig()
+        if isinstance(value, (dict, RuleBudgetConfig)):
+            return value
+        raise SERulesConfigInvalidBudget(
+            f"Invalid budget: {value!r}.",
+            "Give a mapping with the keys session-bytes, index-bytes and reason.",
         )

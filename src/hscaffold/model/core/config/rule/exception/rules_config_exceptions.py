@@ -8,6 +8,10 @@ class SEInvalidRulesConfigException(SEInvalidHarnessConfigException):
     """Base class of every exception raised while validating ``rules``."""
 
 
+class SERulesConfigInvalidBudget(SEInvalidRulesConfigException):
+    """Raised when ``rules.budget`` is not a mapping."""
+
+
 class SERulesConfigInvalidHooks(SEInvalidRulesConfigException):
     """Raised when ``rules.hooks`` is not a mapping."""
 

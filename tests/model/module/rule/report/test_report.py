@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Type
+from typing import Dict, List, Optional, Type
 
 # Third-party imports
 import pytest
@@ -9,6 +9,8 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.module.rule.budget.file.file import BudgetFile
+from hscaffold.model.module.rule.budget.measure.measure import BudgetMeasure
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
 from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.entry.entry import RuleEntry
@@ -17,6 +19,7 @@ from hscaffold.model.module.rule.finding.finding import RuleFinding
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.module.rule.report.exception import (
     SEInvalidRuleReportException,
+    SERuleReportInvalidBudget,
     SERuleReportInvalidDefinitions,
     SERuleReportInvalidEntries,
     SERuleReportInvalidFindings,
@@ -51,6 +54,14 @@ def a_definition(rule_id: str = "RULE-1") -> RuleDefinition:
     )
 
 
+def a_measure(findings: Optional[List[RuleFinding]] = None) -> BudgetMeasure:
+    return BudgetMeasure(
+        files=[BudgetFile(path="CLAUDE.md", size_bytes=120)],
+        index_path="CLAUDE.md",
+        findings=findings if findings else [],
+    )
+
+
 class TestRuleReport:
     def test_defaults(self) -> None:
         report = RuleReport(registry_path="docs/rules/enforcement.json")
@@ -63,6 +74,7 @@ class TestRuleReport:
         assert report.findings == []
         assert report.questions == []
         assert report.definitions == []
+        assert report.budget is None
 
     def test_full_valid_construction(self) -> None:
         registry = EnforcementRegistry(
@@ -77,6 +89,7 @@ class TestRuleReport:
             findings=[a_finding("RULE-2")],
             questions=[a_question("RULE-1")],
             definitions=[a_definition("RULE-3")],
+            budget=a_measure(),
         )
 
         assert [entry.id for entry in report.entries] == ["RULE-1", "RULE-2"]
@@ -87,6 +100,7 @@ class TestRuleReport:
         assert report.findings == [a_finding("RULE-2")]
         assert report.questions == [a_question("RULE-1")]
         assert report.definitions == [a_definition("RULE-3")]
+        assert report.budget == a_measure()
 
     def test_none_becomes_the_default(self) -> None:
         report = RuleReport.model_validate(
@@ -99,6 +113,7 @@ class TestRuleReport:
                 "findings": None,
                 "questions": None,
                 "definitions": None,
+                "budget": None,
             }
         )
 
@@ -109,6 +124,7 @@ class TestRuleReport:
         assert report.findings == []
         assert report.questions == []
         assert report.definitions == []
+        assert report.budget is None
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -146,6 +162,12 @@ class TestRuleReport:
             ("definitions", 5, SERuleReportInvalidDefinitions),
             ("definitions", [5], SERuleReportInvalidDefinitions),
             ("definitions", [{"id": "bad"}], SERuleReportInvalidDefinitions),
+            ("budget", "CLAUDE.md", SERuleReportInvalidBudget),
+            ("budget", 5, SERuleReportInvalidBudget),
+            ("budget", True, SERuleReportInvalidBudget),
+            ("budget", [5], SERuleReportInvalidBudget),
+            ("budget", {"index_path": 5}, SERuleReportInvalidBudget),
+            ("budget", {}, SERuleReportInvalidBudget),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
@@ -162,6 +184,7 @@ class TestRuleReport:
     @pytest.mark.parametrize(
         "exception",
         [
+            SERuleReportInvalidBudget,
             SERuleReportInvalidDefinitions,
             SERuleReportInvalidEntries,
             SERuleReportInvalidFindings,
@@ -198,6 +221,7 @@ class TestRuleReport:
             findings=[RuleFinding(kind=FindingKind.PAGE_MISSING, rule_id="RULE-1", file="docs/a.md", line=3)],
             questions=[a_question()],
             definitions=[a_definition()],
+            budget=a_measure(),
         )
 
         assert RuleReport.model_validate(report.model_dump()) == report
@@ -273,3 +297,21 @@ class TestRuleReport:
         report = RuleReport(registry_path="r.json", questions=[a_question()], findings=[a_finding()])
 
         assert report.passed is False
+
+    def test_a_budget_is_read_from_a_mapping(self) -> None:
+        report = RuleReport.model_validate({"registry_path": "r.json", "budget": {"index_path": "CLAUDE.md"}})
+
+        assert report.budget == BudgetMeasure(index_path="CLAUDE.md")
+
+    def test_a_report_with_a_passing_budget_passed(self) -> None:
+        assert RuleReport(registry_path="r.json", budget=a_measure()).passed is True
+
+    def test_a_report_with_a_budget_finding_did_not_pass(self) -> None:
+        exceeded = a_finding("RULE-1", FindingKind.BUDGET_SESSION_EXCEEDED)
+        report = RuleReport(registry_path="r.json", budget=a_measure([exceeded]))
+
+        assert report.findings == []
+        assert report.passed is False
+
+    def test_a_report_without_a_budget_passes_as_before(self) -> None:
+        assert RuleReport(registry_path="r.json", budget=None).passed is True

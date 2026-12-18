@@ -11,9 +11,11 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.core.config.harness.config.exception import SEHarnessConfigUnknownKey
+from hscaffold.model.core.config.rule.budget.config import RuleBudgetConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.core.config.rule.exception import (
     SEInvalidRulesConfigException,
+    SERulesConfigInvalidBudget,
     SERulesConfigInvalidHooks,
     SERulesConfigInvalidIdPrefix,
     SERulesConfigInvalidIndexPath,
@@ -35,6 +37,10 @@ hooks:
   format: false
   check: true
   max-fix-rounds: 4
+budget:
+  session-bytes: 60000
+  index-bytes: 15000
+  reason: More rules.
 """
 
     PATH_ERRORS: Dict[str, Type[SEInvalidRulesConfigException]] = {
@@ -52,6 +58,7 @@ hooks:
         assert config.id_prefix == "RULE"
         assert config.statement_lines_max == 3
         assert config.hooks == RuleHooksConfig()
+        assert config.budget == RuleBudgetConfig()
         assert RulesConfig.SECTION == "rules"
 
     def test_full_valid_construction(self) -> None:
@@ -63,6 +70,9 @@ hooks:
         assert config.id_prefix == "TKT"
         assert config.statement_lines_max == 5
         assert config.hooks == RuleHooksConfig.model_validate({"format": False, "check": True, "max-fix-rounds": 4})
+        assert config.budget == RuleBudgetConfig.model_validate(
+            {"session-bytes": 60000, "index-bytes": 15000, "reason": "More rules."}
+        )
 
     def test_a_mapping_under_hooks_is_read(self) -> None:
         config = RulesConfig.model_validate({"hooks": {"max-fix-rounds": 0}})
@@ -80,6 +90,22 @@ hooks:
         with pytest.raises(SERulesConfigInvalidHooks):
             RulesConfig.model_validate({"hooks": value})
 
+    def test_a_mapping_under_budget_is_read(self) -> None:
+        config = RulesConfig.model_validate({"budget": {"index-bytes": 13000}})
+
+        assert config.budget.index_bytes == 13000
+        assert config.budget.session_bytes == 48500
+
+    def test_a_budget_object_is_kept(self) -> None:
+        budget = RuleBudgetConfig.model_validate({"index-bytes": 13000})
+
+        assert RulesConfig.model_validate({"budget": budget}).budget == budget
+
+    @pytest.mark.parametrize("value", ["bytes", 5, True, ["bytes"]])
+    def test_budget_that_is_not_a_mapping_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SERulesConfigInvalidBudget):
+            RulesConfig.model_validate({"budget": value})
+
     def test_values_are_stripped(self) -> None:
         config = RulesConfig.model_validate(
             {"index-path": " a/index.md ", "pages-dir": " a/pages ", "id-prefix": " T1 "}
@@ -90,7 +116,7 @@ hooks:
         assert config.id_prefix == "T1"
 
     @pytest.mark.parametrize(
-        "key", ["index-path", "pages-dir", "registry-path", "id-prefix", "statement-lines-max", "hooks"]
+        "key", ["index-path", "pages-dir", "registry-path", "id-prefix", "statement-lines-max", "hooks", "budget"]
     )
     def test_none_becomes_the_default(self, key: str) -> None:
         assert RulesConfig.model_validate({key: None}) == RulesConfig()
@@ -172,7 +198,16 @@ hooks:
 
         dumped = yaml.safe_load(yaml.safe_dump(config.model_dump(mode="json", by_alias=True), sort_keys=False))
 
-        assert set(dumped) == {"index-path", "pages-dir", "registry-path", "id-prefix", "statement-lines-max", "hooks"}
+        assert set(dumped) == {
+            "index-path",
+            "pages-dir",
+            "registry-path",
+            "id-prefix",
+            "statement-lines-max",
+            "hooks",
+            "budget",
+        }
         assert set(dumped["hooks"]) == {"format", "check", "max-fix-rounds"}
+        assert set(dumped["budget"]) == {"session-bytes", "index-bytes", "reason"}
         assert RulesConfig.model_validate(dumped) == config
         assert RulesConfig.model_validate(config) == config

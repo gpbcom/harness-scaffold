@@ -10,6 +10,7 @@ import typer
 
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
+from hscaffold.module.rule.budget.budget import RuleBudget
 from hscaffold.module.rule.check.check import RuleCheck
 from hscaffold.module.rule.enforcer.registry.registry import RuleEnforcement
 from hscaffold.module.rule.index.index import RuleIndexFile
@@ -23,6 +24,7 @@ class RuleCommand(LifecycleCommand):
         HELP (str): Help of the group.
         NEW_HELP (str): Help of ``rule new``.
         ENFORCE_HELP (str): Help of ``rule enforce``.
+        BUDGET_HELP (str): Help of ``rule budget``.
         CHECK_HELP (str): Help of ``rule check``.
         TITLE_HELP (str): Help of the title argument.
         STATEMENT_HELP (str): Help of the ``--statement`` option.
@@ -42,7 +44,10 @@ class RuleCommand(LifecycleCommand):
     HELP: ClassVar[str] = "Write the rules of the project, name their enforcers and check them."
     NEW_HELP: ClassVar[str] = "Write a rule with its page and its index entry."
     ENFORCE_HELP: ClassVar[str] = "Name, or remove, an enforcer of a rule."
-    CHECK_HELP: ClassVar[str] = "Check that every rule has its page, its index entry and an enforcer."
+    BUDGET_HELP: ClassVar[str] = "Measure what every session loads against its byte budget."
+    CHECK_HELP: ClassVar[str] = (
+        "Check that every rule has its page, its index entry and an enforcer, and the byte budget."
+    )
     TITLE_HELP: ClassVar[str] = "Title of the new rule."
     STATEMENT_HELP: ClassVar[str] = "Statement of the rule."
     WHY_HELP: ClassVar[str] = "Why the rule exists."
@@ -77,7 +82,7 @@ class RuleCommand(LifecycleCommand):
         return self.check
 
     def register(self, app: typer.Typer) -> None:
-        """Add the ``rule`` group, with its three sub-commands, to a Typer application.
+        """Add the ``rule`` group, with its four sub-commands, to a Typer application.
 
         Args:
             app (typer.Typer): The application.
@@ -86,6 +91,7 @@ class RuleCommand(LifecycleCommand):
         group.command(name="new", help=self.NEW_HELP)(self.new)
         group.command(name="enforce", help=self.ENFORCE_HELP)(self.enforce)
         group.command(name="check", help=self.CHECK_HELP)(self.check)
+        group.command(name="budget", help=self.BUDGET_HELP)(self.budget)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)
 
@@ -150,4 +156,14 @@ class RuleCommand(LifecycleCommand):
         """
         self.logger.debug("Rule check, only %s.", only)
         code = asyncio.run(RuleCheck(self._roots().project).check(only))
+        self._leave(ctx, code)
+
+    def budget(self, ctx: typer.Context) -> None:
+        """Measure what every session loads against its byte budget.
+
+        Args:
+            ctx (typer.Context): Context of the invocation.
+        """
+        self.logger.debug("Rule budget.")
+        code = RuleBudget(self._roots().project).report()
         self._leave(ctx, code)

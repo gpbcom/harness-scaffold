@@ -19,7 +19,8 @@
 > adds the `languages` entry, a bare pack id or `{id, toolchain}`, and its toolchain checks. T5.05 adds the
 > `orchestrator` section, whose limits the runs of tickets will read. `HarnessConfig` does not read that section yet:
 > T5.07 makes it. T3.03 adds the `hooks` keys of `rules` (`format`, `check` and `max-fix-rounds`), with their model
-> [`RuleHooksConfig`](rule/hook/config.py). The loader that reads the file and the commands that write it come with the
+> [`RuleHooksConfig`](rule/hook/config.py). T3.04 adds the `budget` keys of `rules` (`session-bytes`, `index-bytes` and
+> `reason`), with their model [`RuleBudgetConfig`](rule/budget/config.py). The loader that reads the file and the commands that write it come with the
 > tickets that use them. The configuration is
 > specified by [E-F1-01](../../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
 > and [I-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
@@ -53,6 +54,7 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`orchestrator/`](orchestrator/) | `OrchestratorConfig` | `orchestrator`, optional (Proposed) |
 | [`rule/`](rule/) | `RulesConfig` | `rules`, optional |
 | [`rule/hook/`](rule/hook/) | `RuleHooksConfig` | `rules.hooks`, optional |
+| [`rule/budget/`](rule/budget/) | `RuleBudgetConfig` | `rules.budget`, optional (Proposed) |
 
 [`harness_section.py`](harness_section.py) holds `HarnessSection`, the base class that every section shares. It is the
 only file of this folder about no entity.
@@ -103,6 +105,12 @@ The models deliver the following specifications:
   a worker is sent back to fix a failed check (`max-fix-rounds`). A hook that finds its tool missing never fails the
   edit ([BR-F7-03](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)),
   and the hook use case is [UC-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md).
+- **What every session loads stays under a byte budget.** The optional `budget` key of `rules` sets the most bytes that
+  every session loads of the rules (`session-bytes`) and the most bytes of the rules index (`index-bytes`), and records
+  the reason of a raised limit (`reason`). The defaults are the limits of a project that does not write the section, and
+  are an assumption for the owner to confirm. A person raises a limit with a reason, and no agent raises it alone
+  ([BR-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md),
+  [UC-F7-07](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)).
 - **The machine is never saturated.** The optional `orchestrator` section sets how many agents run at once, and the
   CPU and memory use above which no new agent starts, and the seconds between two progress reports. A running agent is
   never stopped for a limit, only no new one starts ([BR-F5-09](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md),
@@ -151,6 +159,9 @@ The fields, their values and their defaults:
 | `rules.hooks` | `check` | A boolean, whether a hook checks the touched parts before hand-back | `true` |
 | `rules.hooks` | `max-fix-rounds` | An integer from 0 to 10, the most rounds a worker is sent back to fix a failed check (Proposed key) | `2` |
 | `rules` | `statement-lines-max` | A whole number from 1 to 20, the most lines of a rule's statement in the index (default 3, Proposed key) | `3` |
+| `rules.budget` | `session-bytes` | A whole number of at least 1, the most bytes every session loads of the rules (Proposed key, [BR-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md); the default is an assumption for the owner to confirm) | `48500` |
+| `rules.budget` | `index-bytes` | A whole number of at least 1, the most bytes of the rules index (Proposed key, as `session-bytes`; the default is an assumption for the owner to confirm) | `12000` |
+| `rules.budget` | `reason` | A non-blank text that says why a limit was raised, stripped (Proposed key, [UC-F7-07](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)) | none, absent |
 
 A branch name is refused when it is empty, holds `..`, a space or one of `~^:?*[\`, starts with `-` or `/`, or ends with
 `/`, `.` or `.lock`. The order of the fields in the models is the order of the written file.
@@ -206,6 +217,11 @@ classDiagram
         +check bool
         +fix_rounds int
     }
+    class RuleBudgetConfig {
+        +session_bytes int
+        +index_bytes int
+        +reason str
+    }
     HarnessSection <|-- HarnessConfig
     HarnessSection <|-- OrchestratorConfig
     HarnessSection <|-- ProjectConfig
@@ -224,6 +240,8 @@ classDiagram
     HarnessConfig *-- RulesConfig
     RulesConfig *-- RuleHooksConfig
     HarnessSection <|-- RuleHooksConfig
+    RulesConfig *-- RuleBudgetConfig
+    HarnessSection <|-- RuleBudgetConfig
     HarnessConfig ..> OrchestratorConfig : not read yet, T5.07
 ```
 
@@ -264,7 +282,13 @@ The mechanism, in the order it runs:
    and `fix_rounds` is an integer from `FIX_ROUNDS_MIN` to `FIX_ROUNDS_MAX`, read under the key `max-fix-rounds`, with
    the default 2. `RulesConfig.validate_hooks` accepts it as a mapping or as a model
    ([`rule/hook/config.py`](rule/hook/config.py)).
-8. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
+8. **The budget section is checked alone.** `RuleBudgetConfig` follows the same steps. `session-bytes` and `index-bytes`
+   are integers of at least `SESSION_BYTES_MIN` and `INDEX_BYTES_MIN`, a boolean is refused, and `None` takes the
+   default, 48,500 and 12,000 bytes, both an assumption for the owner to confirm. `reason` is a non-blank text, stripped,
+   and `None` keeps it absent. No check runs across the two limits and the reason, so a raised limit without a reason is
+   valid in the model. `RulesConfig.validate_budget` accepts the section as a mapping or as a model
+   ([`rule/budget/config.py`](rule/budget/config.py)).
+9. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
    ([D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
    only `hscaffold.model` and `hscaffold.core.exception`, and no `@classmethod` is written: validators take `cls` as the
    first argument of `field_validator`, which the project's ruff configuration allows.
@@ -326,6 +350,10 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SERuleHooksConfigInvalidCheck` | [`rule_hooks_config_exceptions.py`](rule/hook/exception/rule_hooks_config_exceptions.py) | Raised when `rules.hooks.check` is not a boolean. |
 | `SERuleHooksConfigInvalidFixRounds` | [`rule_hooks_config_exceptions.py`](rule/hook/exception/rule_hooks_config_exceptions.py) | Raised when `rules.hooks.max-fix-rounds` is not an integer within its bounds. |
 | `SERuleHooksConfigInvalidFormat` | [`rule_hooks_config_exceptions.py`](rule/hook/exception/rule_hooks_config_exceptions.py) | Raised when `rules.hooks.format` is not a boolean. |
+| `SEInvalidRuleBudgetConfigException` | [`rule_budget_config_exceptions.py`](rule/budget/exception/rule_budget_config_exceptions.py) | Base of the section: base class of every exception raised while validating `rules.budget`. |
+| `SERuleBudgetConfigInvalidIndexBytes` | [`rule_budget_config_exceptions.py`](rule/budget/exception/rule_budget_config_exceptions.py) | Raised when `rules.budget.index-bytes` is not an integer of at least its minimum. |
+| `SERuleBudgetConfigInvalidReason` | [`rule_budget_config_exceptions.py`](rule/budget/exception/rule_budget_config_exceptions.py) | Raised when `rules.budget.reason` is not a non-blank text. |
+| `SERuleBudgetConfigInvalidSessionBytes` | [`rule_budget_config_exceptions.py`](rule/budget/exception/rule_budget_config_exceptions.py) | Raised when `rules.budget.session-bytes` is not an integer of at least its minimum. |
 
 `AiToolConfig.validate_id` accepts every `AiToolId`, `antigravity` included, but its error hint reads "Use one of: claude-code, codex, gemini, cursor." (`ai/tool/config.py`, line 51), which omits `antigravity`.
 
@@ -381,6 +409,9 @@ config/
 └── rule/               # RulesConfig, the optional rules section
     ├── config.py       # The index, pages folder, registry, id prefix and line limit
     ├── exception/      # The errors of the rules section
+    ├── budget/         # RuleBudgetConfig, the budget section under rules (Proposed)
+    │   ├── config.py   # The session and index byte limits, and the reason
+    │   └── exception/  # The errors of the budget section
     └── hook/           # RuleHooksConfig, the hooks section under rules
         ├── config.py   # Format, check and the fix rounds
         └── exception/  # The errors of the hooks section

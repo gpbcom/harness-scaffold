@@ -22,7 +22,8 @@
 > T2.11, starts the requirements interview of [`module/setup/`](../module/setup/README.md). The sub-command `init`,
 > built by T2.05, starts the setup wizard of the same module, and its `--config` option, built by T2.08, replays a
 > saved `harness.yaml` with no question. The sub-group `rule`, built by T3.01, writes and checks the rules of a
-> project: `rule new`, `rule enforce` and `rule check`, in [`rule/`](rule/rule.py). The sub-group `spec`, built by T3.05,
+> project: `rule new`, `rule enforce`, `rule check` and `rule budget`, in [`rule/`](rule/rule.py). `rule check` also
+> checks the byte budget of what every session loads, and `rule budget` prints that measure. The sub-group `spec`, built by T3.05,
 > creates the specifications folder from its templates with `spec init`, a page with its next free ID with `spec new`, and
 > checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). The sub-group
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
@@ -74,6 +75,7 @@ setup, rule, spec and ticket. Nothing imports it except the console script decla
 | Write a rule with its page and its index entry | [UC-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md) |
 | Name the enforcers of a rule, and report it | [UC-F7-02](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md), [BR-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md) |
 | Check that every rule has its page, its index entry and an enforcer | [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md), [UC-F7-05](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md) |
+| Keep what every session loads under its byte budget, and measure it with `rule budget` | [UC-F7-07](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md), [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md) |
 | Diagnose an installation, drift included | [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 | Set up a new project, from the welcome screen to the generated project | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
@@ -146,10 +148,11 @@ flowchart LR
     dispatch --> interviewmod[Start, resume, review or revisit]
     dispatch --> interviewreport[InterviewReport, no terminal needed]
     dispatch --> conflict[SEInterviewOptionsConflict, exit 2]
-    app --> rule[RuleCommand.new, enforce, check]
+    app --> rule[RuleCommand.new, enforce, check, budget]
     rule --> rulenew[RuleIndexFile.create in module/rule/index]
     rule --> ruleenforce[RuleEnforcement.enforce in module/rule/enforcer/registry]
     rule --> rulecheck[RuleCheck.check in module/rule/check]
+    rule --> rulebudget[RuleBudget.report in module/rule/budget]
     app --> credentials[CredentialsCommand.register, credentials group]
     credentials --> credset[set_credential]
     credentials --> credshow[show_credential]
@@ -322,7 +325,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
     written, and exit with `2`. Without a terminal, a mode that needs one raises `SETerminalNonInteractiveError`, which
     `ErrorReport` turns into its usage exit code, `2`. A missing record is `SEInterviewRecordMissing`, exit `1`, and a
     `--tool` that `harness.yaml` does not list is `SEInterviewToolMissing`, exit `2`.
-12. **`rule`.** [`RuleCommand`](rule/rule.py) registers a Typer group named `rule`, with three sub-commands, each given
+12. **`rule`.** [`RuleCommand`](rule/rule.py) registers a Typer group named `rule`, with four sub-commands, each given
     one method of the class:
     - `new TITLE`, with `--statement`, `--why`, `--check` and `--non-interactive`, calls `RuleIndexFile.create` of
       [`module/rule/index/`](../module/rule/index/index.py) (UC-F7-01);
@@ -332,17 +335,26 @@ each command in the order `HscaffoldCommand.application()` registers it.
     - `check`, with `--only ID`, calls `RuleCheck` of [`module/rule/check/`](../module/rule/check/check.py),
       which prints the report of [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md).
       `RuleCheck.check` is a coroutine, so the command runs it once with `asyncio.run`, as `doctor` and `init` do.
+      The check also measures the byte budget of what every session loads, so a budget breach fails it too.
+    - `budget`, with no option, calls `RuleBudget.report` of [`module/rule/budget/`](../module/rule/budget/budget.py)
+      (UC-F7-07, [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)). It
+      prints the bytes of the index and of all the files every session loads, each against its limit, marked
+      `(default)` when the limit is the default, with the three largest files when a limit is exceeded. It also
+      lists a missing or unreadable file and a raised limit that has no `rules.budget.reason`. It writes no file and
+      starts no process.
 
     Each method passes the project root (`_roots().project`) to its module and ends with `_leave()`. The exit codes are
-    `0` for a rule written, a rule that passes after `enforce`, or a passing check; `1` for a failing check, for an
-    `enforce` after which the rule still fails, for a rule page that already exists, or for a malformed index or an
-    unreadable rule, an enforcer path that does not exist, or an `enforce` on a registry that names a rule missing
-    from the index; and `2` for a usage or configuration error, such as a
+    `0` for a rule written, a rule that passes after `enforce`, a passing check, or a budget within its limits; `1` for
+    a failing check, for an `enforce` after which the rule still fails, for a rule page that already exists, or for a
+    malformed index or an unreadable rule, an enforcer path that does not exist, or an `enforce` on a registry that
+    names a rule missing from the index, and for a budget that is exceeded or has a finding; and `2` for a usage or
+    configuration error, such as a
     missing `--statement` with `--non-interactive`, a statement that is too long, the rules module switched off, a
     `harness.yaml` that cannot be used, an unreadable registry, an unknown rule or an unknown enforcer kind. The
     group holds no logic: the verdicts of
     [BR-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)
-    live in `RuleCheck`, and the gap check of UC-F7-05 is not a sub-command yet.
+    live in `RuleCheck`, the byte budget of UC-F7-07 in `RuleBudget`, and the gap check of UC-F7-05 is not a
+    sub-command yet.
 13. **`credentials`.** [`CredentialsCommand`](credential/credential.py) is the one command that is no
     `LifecycleCommand`: it calls no `_leave`, since the store raises its errors and `ErrorReport` turns them into the
     exit code. Its `register` method builds a Typer group named `credentials`, with three sub-commands, and adds it to
@@ -429,7 +441,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
 | `DoctorCommand` | [`lifecycle/doctor.py`](lifecycle/doctor.py) | `LifecycleCommand` | `doctor(ctx, scope, drift_only)` |
 | `InitCommand` | [`setup/init.py`](setup/init.py) | `LifecycleCommand` | `init(ctx, folder, config)` |
 | `InterviewCommand` | [`setup/interview.py`](setup/interview.py) | `LifecycleCommand` | `interview(ctx, tool, report, resume, review, topic)` |
-| `RuleCommand` | [`rule/rule.py`](rule/rule.py) | `LifecycleCommand` | `register(app)`, `new(...)`, `enforce(...)`, `check(ctx, only)` |
+| `RuleCommand` | [`rule/rule.py`](rule/rule.py) | `LifecycleCommand` | `register(app)`, `new(...)`, `enforce(...)`, `check(ctx, only)`, `budget(ctx)` |
 | `HookCommand` | [`rule/hook.py`](rule/hook.py) | `LifecycleCommand` | `hook(ctx, name, show_list, tool, mode)` |
 | `CredentialsCommand` | [`credential/credential.py`](credential/credential.py) | None | `register(app)`, `set_credential(name)`, `show_credential(name)`, `remove_credential(name)` |
 | `SpecCommand` | [`spec/spec.py`](spec/spec.py) | `LifecycleCommand` | `register(app)`, `init(...)`, `new(...)`, `check(ctx, folder)` |
@@ -445,7 +457,7 @@ can read them, and takes its logger as its last constructor argument.
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (17 edges), the base of
-the lifecycle commands, `HscaffoldCommand` (16), which registers the application, `RuleCommand` (10), the rule group,
+the lifecycle commands, `HscaffoldCommand` (16), which registers the application, `RuleCommand` (11), the rule group,
 `SpecCommand` (10), the specification group, `TicketCommand` (10), the ticket group, and `CredentialsCommand` (8), the
 credentials group.
 
@@ -473,7 +485,7 @@ src/hscaffold/command/
 ├── rule/              # The rule group and the hook command
 │   ├── __init__.py    # Makes the folder a package
 │   ├── hook.py        # HookCommand: the hook command, with NAME, --list, --tool and --mode, calling HookFlow
-│   └── rule.py        # RuleCommand: the rule group, with new, enforce and check
+│   └── rule.py        # RuleCommand: the rule group, with new, enforce, check and budget
 ├── setup/             # The init and interview commands
 │   ├── __init__.py    # Makes the folder a package
 │   ├── init.py        # InitCommand: the init command, with the optional FOLDER argument and --config
@@ -503,6 +515,7 @@ uv run hscaffold interview --report
 uv run hscaffold interview --resume
 uv run hscaffold interview --review
 uv run hscaffold interview --topic FT-09
+uv run hscaffold rule budget
 uv run hscaffold spec init
 uv run hscaffold spec init --folder docs/specs --yes
 uv run hscaffold spec new br --owner F4 --title "Retry a failed write"

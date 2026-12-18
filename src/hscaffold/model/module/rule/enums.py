@@ -63,6 +63,11 @@ class FindingKind(StrEnum):
 
     Attributes:
         BROKEN_EXAMPLE_PASSES: A broken example of a rule passes its enforcer.
+        BUDGET_FILE_MISSING: A file that the byte budget counts does not exist.
+        BUDGET_FILE_UNREADABLE: A file that the byte budget counts cannot be read.
+        BUDGET_INDEX_EXCEEDED: The index is strictly above its byte limit.
+        BUDGET_REASON_MISSING: A budget limit was raised without a reason.
+        BUDGET_SESSION_EXCEEDED: What every session loads is strictly above its byte limit.
         CLEAN_EXAMPLE_FLAGGED: A clean example of a rule is flagged by its enforcer.
         ENFORCER_UNRUNNABLE: An enforcer cannot be run.
         ENTRY_UNKNOWN: An enforcement entry names a rule that the index does not hold.
@@ -83,6 +88,11 @@ class FindingKind(StrEnum):
     """
 
     BROKEN_EXAMPLE_PASSES = "broken-example-passes"
+    BUDGET_FILE_MISSING = "budget-file-missing"
+    BUDGET_FILE_UNREADABLE = "budget-file-unreadable"
+    BUDGET_INDEX_EXCEEDED = "budget-index-exceeded"
+    BUDGET_REASON_MISSING = "budget-reason-missing"
+    BUDGET_SESSION_EXCEEDED = "budget-session-exceeded"
     CLEAN_EXAMPLE_FLAGGED = "clean-example-flagged"
     ENFORCER_UNRUNNABLE = "enforcer-unrunnable"
     ENTRY_UNKNOWN = "entry-unknown"

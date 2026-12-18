@@ -59,7 +59,8 @@ class TicketTreeCommand(HarnessCommand):
         Carry the uncommitted work of a ticket between worktrees, and commit it once, when the ticket is done (TKT-5,
         TKT-16). Its usage, which ``--help`` prints, is ``USAGE``: ``prepare``, ``home``, ``status``, ``start``,
         ``handoff``, ``integrate``, ``integrate-team``, ``track``, ``diff``, ``changes``, ``docs``, ``finish``,
-        ``follow-develop`` and ``refresh``, each with ``--ticket <ID>``. Each prints JSON (or the diff or
+        ``follow-develop`` and ``refresh`` (``--push`` to republish a rebuilt branch whose pull request is open),
+        each with ``--ticket <ID>``. Each prints JSON (or the diff or
         table asked for) on stdout, and a failure on stderr with exit code 1; a ticket ID of the wrong shape exits 2.
         The work is done by the classes of ``bootstrap_harness.tickets.tree``.
 
@@ -91,7 +92,7 @@ Usage (any command but start and handoff may run from the main checkout or from 
     python3 .claude/scripts/tickets/ticket_tree.py changes   --ticket T0.07 [--write | --check]
     python3 .claude/scripts/tickets/ticket_tree.py docs      --ticket T0.07                 (prints nothing when all is well)
     python3 .claude/scripts/tickets/ticket_tree.py follow-develop --ticket T0.07 [--resolved <file> ...]
-    python3 .claude/scripts/tickets/ticket_tree.py refresh   --ticket T0.07 [--resolved <file> ...]
+    python3 .claude/scripts/tickets/ticket_tree.py refresh   --ticket T0.07 [--resolved <file> ...] [--push]
     python3 .claude/scripts/tickets/ticket_tree.py finish    --ticket T0.07 [--no-pull-request]
     python3 .claude/scripts/tickets/ticket_tree.py fixup     --ticket T0.07 --subject <what it fixes> --path <file> [--path ...]
 
@@ -159,6 +160,13 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   worktree, a generated file that conflicts is regenerated, and any other conflict changes nothing. The uncommitted
   work of the running tickets stays, as for ``follow-develop``, and ``--resolved <file>`` keeps a file's working copy.
   It pushes nothing. It prints ``moved``, ``rebuilt`` and ``dropped``, and changes nothing when the branch is up to date.
+  With ``--push``, run in the main checkout on ``feature/tickets`` or in the ticket's own home on ``feature/<ID>``, it
+  then pushes the rebuilt branch to its open pull request, which GitHub's update could not bring up to date (a
+  conflict, L-102): only with ``--force-with-lease`` on the head the remote had when it was last fetched, never to
+  ``develop`` or ``master``, and prints what it pushed under ``push`` (``old``, ``new``, ``pull_request``). It refuses,
+  before changing anything, another branch, a branch never pushed and one with no open pull request; it refuses to push
+  a branch that lacks a commit of its published head or the ticket's commit, and a remote branch that moved since the
+  fetch. Run again, it pushes nothing. Fetch first, so that ``origin/develop`` and the published head are known.
 - ``finish`` makes the one commit on ``feature/<ID>``. With a remote ``origin``, it rebuilds the branch on
   ``origin/develop`` when ``develop`` moved (its own commits replayed, as ``refresh`` does), then
   pushes the branch and opens its pull request to ``develop`` (``Closes #n``,
@@ -254,6 +262,8 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 command.add_argument("--resolved", action="store_true")
             if name in ("follow-develop", "refresh"):
                 command.add_argument("--resolved", action="append", default=[])
+            if name == "refresh":
+                command.add_argument("--push", action="store_true")
             if name in ("status", "prepare"):
                 command.add_argument("--brief", action="store_true")
             if name in ("track", "adopt"):
@@ -340,7 +350,8 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
             case "follow-develop":
                 return self.shared.follow_develop(self.homes.home_of(top, ticket), args.resolved), 0
             case "refresh":
-                return self.rebuild.refresh(self.homes.home_of(top, ticket), args.resolved), 0
+                push = ticket if args.push else None
+                return self.rebuild.refresh(self.homes.home_of(top, ticket), args.resolved, push), 0
             case "home":
                 return {"home": str(self.homes.home_of(top, ticket))}, 0
             case "status":
@@ -404,7 +415,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
             return 1
         self._print_notes()
         if (
-            args.command in ("finish", "fixup")
+            args.command in ("finish", "fixup", "refresh")
             and isinstance(output, dict)
             and output.get(TicketPublisher.PULL_REQUEST_ERROR)
         ):

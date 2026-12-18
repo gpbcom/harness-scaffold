@@ -11,6 +11,7 @@ from typing import ClassVar, Dict, List, Optional
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.tickets.tree.finish.lock_rebuilder import LockRebuilder
+from bootstrap_harness.tickets.tree.finish.ticket_publisher import TicketPublisher
 from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
@@ -32,6 +33,7 @@ class BranchRebuild:
         homes (TicketHomes): Finds the tickets' homes.
         shared (SharedBranch): Moves the main checkout to the rebuilt head.
         locks (LockRebuilder): Rebuilds the lock and derived files of a replayed commit.
+        publisher (TicketPublisher): Pushes a rebuilt branch whose pull request is open, with ``refresh --push``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -41,6 +43,9 @@ class BranchRebuild:
         - The main checkout then moves to the new head with ``SharedBranch.move_to``, which keeps the running tickets'
           uncommitted work.
         - **The temporary worktree is always removed**, failure included (TKT-27).
+        - ``refresh`` pushes nothing, unless it is given the ticket to push for (``refresh --push``): the branch must be
+          the shared one or the ticket's own, published, with an open pull request, which is checked before anything
+          changes. The rebuilt branch is then pushed with a lease on its published head (``TicketPublisher.republish``).
     """
 
     FINISH_LOCK: ClassVar[str] = "finish.lock"
@@ -55,6 +60,7 @@ class BranchRebuild:
         homes: Optional[TicketHomes] = None,
         shared: Optional[SharedBranch] = None,
         locks: Optional[LockRebuilder] = None,
+        publisher: Optional[TicketPublisher] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the rebuild.
@@ -67,6 +73,7 @@ class BranchRebuild:
             homes (Optional[TicketHomes]): The homes. Defaults to new ones on ``git``.
             shared (Optional[SharedBranch]): The shared branch. Defaults to a new one.
             locks (Optional[LockRebuilder]): Rebuilds the locks. Defaults to a new one.
+            publisher (Optional[TicketPublisher]): Pushes the rebuilt branch. Defaults to a new one on ``git``.
             logger (Optional[Logger]): Logger instance.
         """
         self.notes = notes
@@ -76,6 +83,7 @@ class BranchRebuild:
         self.homes = homes if homes else TicketHomes(self.git)
         self.shared = shared if shared else SharedBranch(self.git, self.trees, self.states, self.homes)
         self.locks = locks if locks else LockRebuilder(notes, git=self.git, trees=self.trees)
+        self.publisher = publisher if publisher else TicketPublisher(notes, self.git)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -177,6 +185,48 @@ class BranchRebuild:
             *("commit", "--quiet", "--no-verify", "-C", commit),
         )
         return self.git.head(worktree)
+
+    def _published(self, home: Path, ticket: str) -> str:
+        """Return the published head of the branch ``refresh --push`` would push, refusing a branch it never pushes.
+
+        Args:
+            home (Path): The checkout whose branch is rebuilt.
+            ticket (str): The ticket whose open pull request receives the rebuilt branch.
+
+        Returns:
+            str: The head the remote had for the branch when it was last fetched.
+
+        Raises:
+            SETicketTreeError: When the branch is neither the shared one nor the ticket's own, the checkout has no
+                remote, the branch was never pushed, or no pull request of it is open. Nothing is changed.
+        """
+        branch = self.git.current_branch(home)
+        accepted = (self.homes.SHARED_BRANCH, self.homes.ticket_branch(ticket))
+        if branch not in accepted or not self.git.has_remote(home):
+            self.logger.error("Refused refresh --push: %s is not %s or %s with a remote.", branch, *accepted)
+            raise SETicketTreeError(
+                f"refresh --push runs in the main checkout on {accepted[0]}, or in {ticket}'s own home on "  # noqa: E501
+                f"{accepted[1]}, with its remote. "
+                f"This checkout is on {branch or 'no branch'}. "
+                f"Nothing was changed."
+            )
+        published = self.publisher.published_head(home, branch)
+        if not published:
+            self.logger.error("Refused refresh --push: %s was never pushed.", branch)
+            raise SETicketTreeError(
+                f"{branch} was never pushed: refresh --push only updates a published branch. "  # noqa: E501
+                f"ticket_tree.py finish publishes a ticket the first time. "
+                f"Nothing was changed."
+            )
+        if not self.publisher.open_pull_requests(home, branch):
+            self.logger.error("Refused refresh --push: no pull request of %s is open.", branch)
+            raise SETicketTreeError(
+                f"No pull request of {branch} is open. "  # noqa: E501
+                f"refresh --push only updates the open pull request that holds {ticket}. "
+                f"Nothing was changed."
+            )
+        self.logger.debug("%s was published at %s.", branch, published)
+        return published
 
     def _remove(self, home: Path, worktree: Path) -> None:
         """Remove the temporary worktree, whatever state it is in.
@@ -295,19 +345,37 @@ class BranchRebuild:
         self.logger.info("Rebuilt %d commits on %s, dropped %d.", len(rebuilt), onto, len(dropped))
         return result
 
-    def refresh(self, top: Path, resolved: Optional[List[str]] = None) -> JsonTypes.Object:
-        """Rebuild the shared branch on ``origin/develop`` under the finish lock, and push nothing.
+    def refresh(
+        self, top: Path, resolved: Optional[List[str]] = None, push_ticket: Optional[str] = None
+    ) -> JsonTypes.Object:
+        """Rebuild the branch on ``origin/develop`` under the finish lock, and push it only when asked.
 
         Args:
             top (Path): A checkout of the repository.
             resolved (Optional[List[str]]): The files already merged by hand.
+            push_ticket (Optional[str]): The ticket whose open pull request receives the rebuilt branch
+                (``refresh --push``), or ``None`` to push nothing.
 
         Returns:
-            JsonTypes.Object: The result of ``rebuild``.
+            JsonTypes.Object: The result of ``rebuild``, with ``push``, the result of ``TicketPublisher.republish``,
+            when a ticket is given, and its ``pull_request_error`` when the pull request step failed after the push.
+
+        Raises:
+            SETicketTreeError: When ``rebuild`` refuses, or, with a ticket, when ``_published`` or
+                ``TicketPublisher.republish`` refuses. A refusal before the rebuild changes nothing.
         """
         home = self.homes.checkout_of(top)
         lock_path = self.git.common_dir(home) / self.states.STATE_FOLDER / self.FINISH_LOCK
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         with lock_path.open("w", encoding="utf-8") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            return self.rebuild(top, resolved)
+            published = self._published(home, push_ticket) if push_ticket else ""
+            result = self.rebuild(top, resolved)
+            if not push_ticket:
+                return result
+            pushed = self.publisher.republish(home, push_ticket, published)
+        result["push"] = pushed
+        if pushed.get(self.publisher.PULL_REQUEST_ERROR):
+            result[self.publisher.PULL_REQUEST_ERROR] = pushed[self.publisher.PULL_REQUEST_ERROR]
+        self.logger.info("Refreshed %s and pushed: %s.", push_ticket, pushed.get("pushed"))
+        return result

@@ -101,6 +101,7 @@ happened, so that each problem is closed once and never met twice
 | [L-99](#l-99) | 2026-12-17 | A problem a finished task reports in another file is lost | 🟢 Closed |
 | [L-100](#l-100) | 2026-12-17 | A test that takes a real adapter as its example of one not built yet breaks when it is built | 🔴 Open |
 | [L-101](#l-101) | 2026-12-17 | An agent that starts in a sub-folder of the main checkout is taken for a worker | 🟢 Closed |
+| [L-102](#l-102) | 2026-12-18 | A refreshed ticket branch whose pull request is open cannot be published | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1185,3 +1186,20 @@ happened, so that each problem is closed once and never met twice
   main checkout runs no check
 - **Test:** `tests/harness/check_touched/test_check_touched.py`
 - **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)
+
+### <a id="l-102"></a>L-102: A refreshed ticket branch whose pull request is open cannot be published
+
+- **Status:** 🟢 Closed
+- **Seen:** #358, 2026-12-18
+- **What happened:** T4.11's pull request #358 became dirty once develop moved, on a conflict in the generated
+  src/hscaffold/.graphify/graph.svg, so GitHub's update-branch could not bring it up to date. ticket_tree.py refresh
+  rebuilt feature/T4.11 on origin/develop (e7ad3040 then b9934432) but pushed nothing, finish no longer applied as the
+  ticket's state was removed after its publication, and guard_git.py refused a hand push in the ticket's home
+- **Cause:** Only finish and fixup pushed a ticket's branch, and both add a commit: no harness command pushed a branch
+  rebuilt after its publication, while the guard rightly refuses a hand force-push
+- **Fix:** ticket_tree.py refresh --push rebuilds the branch on origin/develop, then pushes it to its open pull request
+  with --force-with-lease on the head the remote had at the last fetch, never to develop or master, and prints what it
+  pushed; it refuses another branch, a branch never pushed or with no open pull request before changing anything, and a
+  branch that lacks a published commit or a remote branch that moved since the fetch. The guard's refusal names it
+- **Test:** `tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_push.py`
+- **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25)

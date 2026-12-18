@@ -59,8 +59,16 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   rebuilt stops the commit with the tool's output; a missing `uv` or `pnpm` leaves the lock as it is, with a note
   (TKT-24).
 - A ticket that stops keeps its work uncommitted in its home, and `/ticket-run` continues it (TKT-11).
-- **Only `finish` and `fixup` push**, and only `feature/tickets` or a ticket's own `feature/<ID>`. Nothing is ever pushed to `develop` or `master` by
-  hand (TKT-15).
+- **Only `finish`, `fixup` and `refresh --push` push**, and only `feature/tickets` or a ticket's own `feature/<ID>`.
+  Nothing is ever pushed to `develop` or `master` by hand (TKT-15).
+- A finished ticket whose open pull request GitHub cannot bring up to date (a conflict, even in a generated file) is
+  rebuilt and published again by `ticket_tree.py refresh --ticket <ID> --push`, in the main checkout on
+  `feature/tickets` or in the ticket's own home on `feature/<ID>` (L-102): it replays the branch's own commits on
+  `origin/develop`, as `refresh` does, then pushes it with `--force-with-lease` on the head the remote had at the last
+  fetch, never anything else, and prints what it pushed (`push`: `old`, `new`, `pull_request`). Before changing
+  anything it refuses another branch, a branch never pushed and one with no open pull request; it refuses to push a
+  branch that lacks the ticket's commit or a commit of its published head, and a remote branch that moved since the
+  fetch. Run again, it pushes nothing (TKT-23). Fetch first.
 - A finished ticket whose pull request goes red is fixed by `ticket_tree.py fixup --ticket <ID> --subject <what it
   fixes> --path <file>...`, in the main checkout on `feature/tickets`, or in the ticket's own home on `feature/<ID>` (L-70): it commits only the paths given, as a
   second commit of the ticket (`<ID>: <subject>`), and pushes it to the same pull request, under the finish lock. It
@@ -80,4 +88,7 @@ and a missing tool leaves the lock with a note), `finish_trailers/` (the commit 
 sign-off, then the co-author line, and `finish` without a git identity commits nothing), and
 `track/test_ticket_tree_track.py` (a tracked fix reaches the diff, the verifier's clean tree and the commit, tracking
 again adds nothing, and a file another open ticket holds, a worker worktree or a path outside the repository is
-refused with nothing added).
+refused with nothing added), and
+`refresh/test_ticket_tree_refresh_push.py` (a rebuilt branch, GitHub's merge of develop included, is pushed to its open
+pull request with a lease on its published head; a remote branch that moved is never overwritten, a branch never
+pushed, with no open pull request or another branch is refused with nothing changed, and run again it pushes nothing).

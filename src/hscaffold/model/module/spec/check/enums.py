@@ -21,3 +21,16 @@ class SpecCheckName(StrEnum):
     LINKS = "links"
     NAVIGATION = "navigation"
     SECTIONS = "sections"
+
+
+@unique
+class SpecReportFormat(StrEnum):
+    """Format of the report of the specification checker.
+
+    Attributes:
+        JSON: The report as JSON.
+        TEXT: The report as plain text.
+    """
+
+    JSON = "json"
+    TEXT = "text"

@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.32",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.32/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/spec/spec.py src/hscaffold/model/module/spec/check/enums.py src/hscaffold/model/module/spec/clarification/__init__.py src/hscaffold/model/module/spec/clarification/edit/__init__.py src/hscaffold/model/module/spec/clarification/edit/edit.py src/hscaffold/model/module/spec/clarification/edit/exception/__init__.py src/hscaffold/model/module/spec/clarification/edit/exception/clarification_edit_exceptions.py src/hscaffold/model/module/spec/clarification/enums.py src/hscaffold/model/module/spec/clarification/finding/__init__.py src/hscaffold/model/module/spec/clarification/finding/exception/__init__.py src/hscaffold/model/module/spec/clarification/finding/exception/clarification_finding_exceptions.py src/hscaffold/model/module/spec/clarification/finding/finding.py src/hscaffold/model/module/spec/clarification/option/__init__.py src/hscaffold/model/module/spec/clarification/option/exception/__init__.py src/hscaffold/model/module/spec/clarification/option/exception/clarification_option_exceptions.py src/hscaffold/model/module/spec/clarification/option/option.py src/hscaffold/model/module/spec/clarification/question/__init__.py src/hscaffold/model/module/spec/clarification/question/exception/__init__.py src/hscaffold/model/module/spec/clarification/question/exception/clarification_question_exceptions.py src/hscaffold/model/module/spec/clarification/question/question.py src/hscaffold/module/spec/check/check.py src/hscaffold/module/spec/check/semantic/__init__.py src/hscaffold/module/spec/check/semantic/semantic.py src/hscaffold/module/spec/clarification/__init__.py src/hscaffold/module/spec/clarification/clarification.py src/hscaffold/module/spec/clarification/edit/__init__.py src/hscaffold/module/spec/clarification/edit/edit.py src/hscaffold/module/spec/clarification/exception/__init__.py src/hscaffold/module/spec/clarification/exception/clarification_errors.py src/hscaffold/module/spec/clarification/record/__init__.py src/hscaffold/module/spec/clarification/record/record.py src/hscaffold/module/spec/clarification/report/__init__.py src/hscaffold/module/spec/clarification/report/report.py tests/command/spec/check/test_format.py tests/model/module/spec/check/test_enums.py tests/model/module/spec/clarification/edit/test_edit.py tests/model/module/spec/clarification/finding/test_finding.py tests/model/module/spec/clarification/option/test_option.py tests/model/module/spec/clarification/question/test_question.py tests/model/module/spec/clarification/test_enums.py tests/module/spec/check/semantic/stand_in_check.py tests/module/spec/check/semantic/test_format.py tests/module/spec/check/semantic/test_question.py tests/module/spec/check/semantic/test_semantic.py tests/module/spec/clarification/clarification/helpers.py tests/module/spec/clarification/clarification/stand_in_check.py tests/module/spec/clarification/clarification/test_apply.py tests/module/spec/clarification/clarification/test_ask.py tests/module/spec/clarification/clarification/test_raise.py tests/module/spec/clarification/edit/test_edit.py tests/module/spec/clarification/exception/test_clarification_errors.py tests/module/spec/clarification/record/test_record.py tests/module/spec/clarification/report/test_report.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.32/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/spec/spec.py src/hscaffold/model/module/spec/check/enums.py src/hscaffold/model/module/spec/clarification/__init__.py src/hscaffold/model/module/spec/clarification/edit/__init__.py src/hscaffold/model/module/spec/clarification/edit/edit.py src/hscaffold/model/module/spec/clarification/edit/exception/__init__.py src/hscaffold/model/module/spec/clarification/edit/exception/clarification_edit_exceptions.py src/hscaffold/model/module/spec/clarification/enums.py src/hscaffold/model/module/spec/clarification/finding/__init__.py src/hscaffold/model/module/spec/clarification/finding/exception/__init__.py src/hscaffold/model/module/spec/clarification/finding/exception/clarification_finding_exceptions.py src/hscaffold/model/module/spec/clarification/finding/finding.py src/hscaffold/model/module/spec/clarification/option/__init__.py src/hscaffold/model/module/spec/clarification/option/exception/__init__.py src/hscaffold/model/module/spec/clarification/option/exception/clarification_option_exceptions.py src/hscaffold/model/module/spec/clarification/option/option.py src/hscaffold/model/module/spec/clarification/question/__init__.py src/hscaffold/model/module/spec/clarification/question/exception/__init__.py src/hscaffold/model/module/spec/clarification/question/exception/clarification_question_exceptions.py src/hscaffold/model/module/spec/clarification/question/question.py src/hscaffold/module/spec/check/check.py src/hscaffold/module/spec/check/semantic/__init__.py src/hscaffold/module/spec/check/semantic/semantic.py src/hscaffold/module/spec/clarification/__init__.py src/hscaffold/module/spec/clarification/clarification.py src/hscaffold/module/spec/clarification/edit/__init__.py src/hscaffold/module/spec/clarification/edit/edit.py src/hscaffold/module/spec/clarification/exception/__init__.py src/hscaffold/module/spec/clarification/exception/clarification_errors.py src/hscaffold/module/spec/clarification/record/__init__.py src/hscaffold/module/spec/clarification/record/record.py src/hscaffold/module/spec/clarification/report/__init__.py src/hscaffold/module/spec/clarification/report/report.py tests/command/spec/check/test_format.py tests/model/module/spec/check/test_enums.py tests/model/module/spec/clarification/edit/test_edit.py tests/model/module/spec/clarification/finding/test_finding.py tests/model/module/spec/clarification/option/test_option.py tests/model/module/spec/clarification/question/test_question.py tests/model/module/spec/clarification/test_enums.py tests/module/spec/check/semantic/stand_in_check.py tests/module/spec/check/semantic/test_format.py tests/module/spec/check/semantic/test_question.py tests/module/spec/check/semantic/test_semantic.py tests/module/spec/clarification/clarification/helpers.py tests/module/spec/clarification/clarification/stand_in_check.py tests/module/spec/clarification/clarification/test_apply.py tests/module/spec/clarification/clarification/test_ask.py tests/module/spec/clarification/clarification/test_raise.py tests/module/spec/clarification/edit/test_edit.py tests/module/spec/clarification/exception/test_clarification_errors.py tests/module/spec/clarification/record/test_record.py tests/module/spec/clarification/report/test_report.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.32/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.32/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1010076-2qmrbh_q-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.32/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.32/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.32",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.32/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.32",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.32/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

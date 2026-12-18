@@ -438,12 +438,16 @@ each command in the order `HscaffoldCommand.application()` registers it.
       malformed owner or an owner with no folder, a missing title, a bad batch file or an invalid folder) and `1` (a
       module that is off, a page that already exists, a failed write, an unparsable Contents or navigation, an
       unreadable record or a lock timeout);
-    - `check`, with `--folder`, calls `SpecCheck.check()` in [`module/spec/check/`](../module/spec/check/check.py). It
+    - `check`, with `--folder` and `--format`, calls `SpecCheck.check()` in [`module/spec/check/`](../module/spec/check/check.py). It
       prints nothing for a clean folder, and one line per breach otherwise, as the module reports them
       ([UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
       [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)).
+      With `--format text|json` (`text` by default), it prints the breaches as lines, or one JSON object with
+      `findings` and `questions`. No semantic check is built yet, so `spec check` asks nothing and `questions` is always
+      `[]`; the clarification flow that asks in a terminal and never in `json` is in place, and the checks come with
+      T3.33 to T3.36. A question never changes the exit code ([BR-F4-08](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
       Its exit codes are `0` (no breach), `1` (one breach or more, or a module that is off) and `2` (no usable
-      `harness.yaml`, a folder that is missing or invalid, or an unreadable page).
+      `harness.yaml`, a folder that is missing or invalid, an unreadable page, or a format that is neither `text` nor `json`).
     - `retro`, registered by `RetroCommand.register()` in [`spec/retro.py`](spec/retro.py), is a group of six
       sub-commands, each one method of the class, which calls the retro-specification modules of
       [`module/spec/`](../module/spec/README.md) and ends with `_leave()`:
@@ -634,6 +638,7 @@ uv run hscaffold spec new br --owner F4 --title "Retry a failed write"
 uv run hscaffold spec new --batch pages.json
 uv run hscaffold spec check
 uv run hscaffold spec check --folder docs/specs
+uv run hscaffold spec check --format json
 uv run hscaffold spec retro inventory --json
 uv run hscaffold spec retro skeleton --owner F4
 uv run hscaffold spec retro new uc --owner F4 --title "Retry a failed write" --facts facts.json
@@ -689,11 +694,19 @@ folder, a missing title, a bad batch file or an invalid folder, and `1` for a mo
 README or navigation that cannot be read or parsed, an unreadable record or a timed-out ID lock. A failed run writes no
 file and takes no ID.
 
-`spec check [--folder <path>]` checks the pages of the specifications folder, `docs/specs` when `--folder` is omitted. It
-writes no file. Each breach is one line, `FAIL  <page>  line <line>  <check>  <message>`, and a clean folder prints
-nothing in plain mode. Its exit codes are `0` with no breach, `1` with one breach or more or a module that is off, and `2`
-when the check cannot run: no usable `harness.yaml`, a folder that is missing or invalid, or a page that cannot be read as
-UTF-8.
+`spec check [--folder <path>] [--format text|json]` checks the pages of the specifications folder, `docs/specs` when
+`--folder` is omitted. It writes no file. The option `--format` takes one of two values: `text`, the default, prints each
+breach as one line, `FAIL  <page>  line <line>  <check>  <message>`, and a clean folder prints nothing; `json` prints one
+object, `{"findings": [...], "questions": [...]}`, and nothing else. The semantic checks of wording, glossary, drift,
+contradiction and measurability are not built yet (T3.33 to T3.36), so today `spec check` raises no clarification question
+and `questions` is always `[]`. Once they are, they ask in `text` only, in a terminal, and print as warnings when there is
+no terminal; in `json` they are a list apart from the findings, and the command asks nothing
+([UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
+[S-F4-02](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-02-clarification-questions.md)). A question
+never changes the exit code, and the checks never change a page ([BR-F4-08](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+Its exit codes are `0` with no breach, `1` with one breach or more or a module that is off, and `2` when the check cannot
+run: no usable `harness.yaml`, a folder that is missing or invalid, a page that cannot be read as UTF-8, or a format that
+is neither `text` nor `json`.
 
 `spec retro` specifies code that already exists, from the code itself. Its six sub-commands print to stdout and use the same
 exit codes as the rest of the command line: `0` on success, `1` for a finding or a failed write, and `2` for a usage error

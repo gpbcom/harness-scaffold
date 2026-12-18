@@ -11,6 +11,7 @@ import typer
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.command.spec.retro import RetroCommand
 from hscaffold.core.terminal.version.version import PackageVersion
+from hscaffold.model.module.spec.check.enums import SpecReportFormat
 from hscaffold.module.spec.check.check import SpecCheck
 from hscaffold.module.spec.folder.folder import SpecFolder
 from hscaffold.module.spec.page.creation import SpecPageCreation
@@ -26,6 +27,7 @@ class SpecCommand(LifecycleCommand):
         NEW_HELP (str): Help of ``spec new``.
         CHECK_HELP (str): Help of ``spec check``.
         FOLDER_HELP (str): Help of the ``--folder`` option.
+        FORMAT_HELP (str): Help of the ``--format`` option.
         YES_HELP (str): Help of the ``--yes`` option.
         KIND_HELP (str): Help of the ``kind`` argument.
         OWNER_HELP (str): Help of the ``--owner`` option.
@@ -41,6 +43,7 @@ class SpecCommand(LifecycleCommand):
     NEW_HELP: ClassVar[str] = "Create a specification page with its next free ID."
     CHECK_HELP: ClassVar[str] = "Check the specifications: sections, IDs, links, navigation and flowcharts."
     FOLDER_HELP: ClassVar[str] = "Folder of the specifications, docs/specs when omitted."
+    FORMAT_HELP: ClassVar[str] = "Format of the report: text, or json, which asks nothing."
     YES_HELP: ClassVar[str] = "Write without asking."
     KIND_HELP: ClassVar[str] = "Kind of the page: uc, fl, br, e, s, req, i, d or q."
     OWNER_HELP: ClassVar[str] = "Capability that owns the page, F<n> or T<nn>, none for d and q."
@@ -143,21 +146,30 @@ class SpecCommand(LifecycleCommand):
         self,
         ctx: typer.Context,
         folder: Annotated[Optional[str], typer.Option("--folder", help=SpecCommand.FOLDER_HELP)] = None,
+        report_format: Annotated[
+            SpecReportFormat, typer.Option("--format", help=SpecCommand.FORMAT_HELP)
+        ] = SpecReportFormat.TEXT,
     ) -> None:
         """Check the specifications folder.
 
         Args:
             ctx (typer.Context): Context of the invocation.
             folder (Optional[str]): Folder of the specifications, ``docs/specs`` when ``None``.
+            report_format (SpecReportFormat): Format of the report, ``text`` or ``json``.
 
         Notes:
-            - Usage: ``hscaffold spec check [--folder <path>]``, which prints nothing with no finding, else one
-              ``FAIL  <page>  line <line>  <check>  <message>`` line per finding.
+            - Usage: ``hscaffold spec check [--folder <path>] [--format text|json]``, which prints nothing with no
+              finding, else one ``FAIL  <page>  line <line>  <check>  <message>`` line per finding.
+            - With ``--format json`` it prints one object, ``{"findings": [...], "questions": []}``, and nothing
+              else, and asks nothing.
+            - In ``text`` the semantic checks ask their questions in a terminal, or print them as warnings when
+              there is none.
+            - **A question never changes the exit code.**
             - Exit codes: 0 with no breach.
             - Exit code 1 with a breach or a module that is off.
             - Exit code 2 when the check could not run: no ``harness.yaml``, no folder, an invalid folder or an
-              unreadable page.
+              unreadable page, or a format that is neither ``text`` nor ``json``.
         """
-        self.logger.debug("Spec check, folder %s.", folder)
-        code = SpecCheck(self._roots(), folder).check()
+        self.logger.debug("Spec check, folder %s, format %s.", folder, report_format)
+        code = SpecCheck(self._roots(), folder, report_format=report_format).check()
         self._leave(ctx, code)

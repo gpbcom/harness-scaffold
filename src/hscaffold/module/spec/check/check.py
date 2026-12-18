@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 from logging import Logger, getLogger
 from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
@@ -12,13 +13,16 @@ from hscaffold.core.terminal.progress.enums import StepState
 from hscaffold.core.terminal.progress.progress import ProgressTracker
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
-from hscaffold.model.module.spec.check.enums import SpecCheckName
+from hscaffold.model.module.spec.check.enums import SpecCheckName, SpecReportFormat
 from hscaffold.model.module.spec.check.finding.finding import SpecFinding
+from hscaffold.model.module.spec.clarification.question.question import ClarificationQuestion
+from hscaffold.module.spec.check.semantic.semantic import SemanticCheck
 from hscaffold.module.spec.check.structure.page.flowchart import SpecFlowchartCheck
 from hscaffold.module.spec.check.structure.page.navigation import SpecNavigationCheck
 from hscaffold.module.spec.check.structure.page.section import SpecSectionCheck
 from hscaffold.module.spec.check.structure.reference.id import SpecIdCheck
 from hscaffold.module.spec.check.structure.reference.link import SpecLinkCheck
+from hscaffold.module.spec.clarification.clarification import SpecClarification
 from hscaffold.module.spec.exception import SESpecFolderMissing, SESpecPageUnreadable
 from hscaffold.module.spec.flow import SpecFlow
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
@@ -34,12 +38,15 @@ class SpecCheck(SpecFlow):
         MISSING_ACTION (ClassVar[str]): What to do when the folder does not exist.
         ORDER (ClassVar[Tuple[SpecCheckName, ...]]): The checks, in the order of the count line.
         WIDTH_COLS_MIN (ClassVar[int]): The width under which a plain finding goes below its page.
+        report_format (SpecReportFormat): The format of the report.
+        checks (List[SemanticCheck]): The semantic checks, run after the structural ones.
         logger (Logger): Logger instance.
 
     Notes:
-        - The run writes no file.
+        - The structural checks write no file: an approved edit and the record are written by ``SpecClarification``.
         - The report sorts nothing: it prints the findings in the order it is given them.
-        - Step 8 of the use case, the semantic checks, is not run here.
+        - The exit code comes from the structural findings alone, decided before any question is asked.
+        - In the JSON format the report is one object, and no question is asked.
     """
 
     COMMAND: ClassVar[str] = "spec check"
@@ -59,6 +66,8 @@ class SpecCheck(SpecFlow):
         roots: ScopeRoots,
         folder: Optional[str] = None,
         console: Optional[TerminalConsole] = None,
+        report_format: SpecReportFormat = SpecReportFormat.TEXT,
+        checks: Optional[Sequence[SemanticCheck]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -67,9 +76,13 @@ class SpecCheck(SpecFlow):
             roots (ScopeRoots): The root folder of each scope, the project one is used.
             folder (Optional[str]): The specifications folder, ``DEFAULT_FOLDER`` when ``None``.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
+            report_format (SpecReportFormat): The format of the report.
+            checks (Optional[Sequence[SemanticCheck]]): The semantic checks, none when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, folder, console)
+        self.report_format = report_format
+        self.checks: List[SemanticCheck] = list(checks) if checks else []
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -167,7 +180,7 @@ class SpecCheck(SpecFlow):
     ############################
 
     def read(self) -> SpecTree:
-        """Read every page of the folder, with a progress line on a rich terminal only.
+        """Read every page of the folder, with a progress line on a rich terminal in the text format only.
 
         Returns:
             SpecTree: The tree with every page added.
@@ -188,7 +201,7 @@ class SpecCheck(SpecFlow):
         tree = SpecTree(base)
         paths = tree.paths()
         tracker: Optional[ProgressTracker] = None
-        if not self.console.probe.is_plain():
+        if self.report_format == SpecReportFormat.TEXT and not self.console.probe.is_plain():
             tracker = ProgressTracker(self.console, 1)
             tracker.begin_step(f"Checking {self.folder}", len(paths), "pages")
         try:
@@ -243,11 +256,28 @@ class SpecCheck(SpecFlow):
             return
         self._write_rich(page_count, kind_count, findings)
 
+    def write_json(self, findings: Sequence[SpecFinding], questions: Sequence[ClarificationQuestion]) -> None:
+        """Write the findings and the questions as one JSON object.
+
+        Args:
+            findings (Sequence[SpecFinding]): The structural findings.
+            questions (Sequence[ClarificationQuestion]): The questions the semantic checks raised.
+        """
+        report = {
+            "findings": [
+                {"check": item.check.value, "line": item.line, "message": item.message, "page": item.page}
+                for item in findings
+            ],
+            "questions": [question.model_dump(mode="json", by_alias=True) for question in questions],
+        }
+        self.logger.info("Writing %d findings and %d questions as JSON.", len(findings), len(questions))
+        self.console.write(json.dumps(report, sort_keys=True, indent=2, ensure_ascii=True))
+
     def check(self) -> ExitCode:
-        """Check the folder and print the report.
+        """Check the folder, raise the questions and print the report.
 
         Returns:
-            ExitCode: ``SUCCESS`` with no finding, ``FAILURE`` with one or more.
+            ExitCode: ``SUCCESS`` with no structural finding, ``FAILURE`` with one or more.
 
         Raises:
             SELifecycleConfigRefused: When ``harness.yaml`` cannot be used.
@@ -255,11 +285,22 @@ class SpecCheck(SpecFlow):
             SESpecFolderInvalid: When the folder is not a folder below the project root.
             SESpecFolderMissing: When the folder does not exist.
             SESpecPageUnreadable: When a page cannot be read as UTF-8 text.
+
+        Notes:
+            - The code is decided before any question is asked, and a question never changes it.
         """
         config = self._spec_config()
         tree = self.read()
         found = self.findings(tree, config)
-        kinds = {kind.code for kind in map(tree.kind_of, tree.pages()) if kind is not None}
-        self.write_report(len(tree.pages()), len(kinds), found)
+        code = ExitCode.FAILURE if found else ExitCode.SUCCESS
+        as_text = self.report_format == SpecReportFormat.TEXT
+        clarification = SpecClarification(self.root, tree, self.console)
+        questions = clarification.raise_all(self.checks, config, asking=as_text)
+        if as_text:
+            kinds = {kind.code for kind in map(tree.kind_of, tree.pages()) if kind is not None}
+            self.write_report(len(tree.pages()), len(kinds), found)
+            questions = clarification.settle(questions, len(found), code)
+        else:
+            self.write_json(found, questions)
         self.logger.info("Checked %s, found %d breaches.", self.folder, len(found))
-        return ExitCode.FAILURE if found else ExitCode.SUCCESS
+        return code

@@ -20,7 +20,10 @@
 > [`template/`](template/). T3.06 writes the models of the page creation: `SpecKind` with its enum `SpecOwnerKind`, under
 > [`kind/`](kind/), `SpecId`, under [`id/`](id/), and `SpecPageRequest`, under [`page/`](page/), each with its exceptions.
 > T3.07 writes the models of the checks: `SpecFinding` and the enum `SpecCheckName`, under [`check/`](check/), each with its
-> exceptions. The reading of `templates.yaml` and of `kinds.yaml`, the writing of the pages and the checks themselves are in
+> exceptions. T3.32 writes the models of the clarification questions, that a semantic check asks the person about, under
+> [`clarification/`](clarification/): `ClarificationFinding`, `ClarificationOption`, `ClarificationEdit` and
+> `ClarificationQuestion`, with the enums `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, each with its
+> exceptions, and the enum `SpecReportFormat` of the report, under [`check/`](check/). The reading of `templates.yaml` and of `kinds.yaml`, the writing of the pages and the checks themselves are in
 > the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
@@ -46,14 +49,16 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`id/`](id/) | `SpecId` | One ID of a page, such as `BR-F4-07` or `D25`: its prefix, its owner, its number and its width |
 | [`page/`](page/) | `SpecPageRequest` | One page asked for by `spec new`: its kind, its owner and its title |
 | [`check/`](check/) | `SpecFinding` | One breach found by `spec check`: the page, the line, the check and the message |
+| [`clarification/`](clarification/) | `ClarificationFinding`, `ClarificationOption`, `ClarificationEdit`, `ClarificationQuestion` | One semantic problem found by a check, with the options that settle it, one option, the edit a line of a page would take, and the question put to the person with its answer |
 | [`inventory/`](inventory/) | `SpecInventoryItem` | One item of the code an inventory lists: its kind, its name, its file and line, its citations, its owner and the pack that found it |
 | [`coverage/`](coverage/) | `SpecCoverageRow`, `SpecCoverageFinding` | One row of the coverage file, that maps an item of the code to the page that covers it, and one problem found in that file, with its state |
 | [`retro/`](retro/) | `RetroNote`, `RetroReport` | One line a retro-spec agent reports, and the report of one agent about one owner, with its role |
 | [`drawing/`](drawing/) | `DrawnFact` | One fact drawn from the code for a section of a page, with the ID of the page or decision that states it |
 
 The enum of the template folder, `SpecTemplateKind`, is in [`template/enums.py`](template/enums.py), the enum of the kind
-folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), the enum of the check folder, `SpecCheckName`, is in
-[`check/enums.py`](check/enums.py), and the exceptions of each folder are in its `exception/` folder. The enum of the coverage folder, `SpecCoverageState`, is in [`coverage/enums.py`](coverage/enums.py), and the enum of the retro folder, `RetroRole`, is in [`retro/report/enums.py`](retro/report/enums.py). The models deliver
+folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), the enums of the check folder, `SpecCheckName` and `SpecReportFormat`, are in
+[`check/enums.py`](check/enums.py), the enums of the clarification folder, `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, are in
+[`clarification/enums.py`](clarification/enums.py), and the exceptions of each folder are in its `exception/` folder. The enum of the coverage folder, `SpecCoverageState`, is in [`coverage/enums.py`](coverage/enums.py), and the enum of the retro folder, `RetroRole`, is in [`retro/report/enums.py`](retro/report/enums.py). The models deliver
 the following specifications:
 
 | Delivers | Specification |
@@ -71,6 +76,8 @@ the following specifications:
 | Gate the code a change adds: every item it adds is specified, with its file and line | [UC-F4-06](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md) |
 | Collect the findings of a retro-spec run: the probable bugs, the unsourced facts, the questions and what remains | [UC-F4-07](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
 | The coverage row of one item of the code, and its state | [E-F4-03](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md) |
+| Ask rather than change: a semantic check produces a clarification question, with its options and the recommended one first | [E-F4-06](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md) |
+| The semantic checks ask, and never change the behaviour of the check | [BR-F4-08](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) |
 | The report of the check: one line per breach, and the exit code | [S-F4-01](../../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 
 ## 💼 Business logic
@@ -111,6 +118,13 @@ the following specifications:
   up to five lists of notes: probable bugs, unsourced facts, open questions, remaining work and harness problems. Each
   note is one line, so that the findings page of a run lists each one on one line
   ([UC-F4-07](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md)).
+- **A clarification question asks, and never changes the behaviour.** A semantic check produces a question with at least
+  two options, the recommended one first, and the person's answer is the only effect of the check. The question is a
+  warning in the report when there is no terminal, and an answer is applied only with the person's approval
+  ([BR-F4-08](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+- **A clarification edit changes one line, and really changes it.** An edit names the page, the line and the exact text
+  before and after, both on one line, and an edit whose after equals its before is refused, so that an option never
+  claims a change it does not make ([E-F4-06](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)).
 - **A drawn fact names the section it belongs to.** A fact drawn from the code is one line for one section of a page, and
   may name the ID that states it, so that a reviewer can check it against its source
   ([UC-F4-05](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)).
@@ -214,6 +228,41 @@ flowchart LR
 4. **The message is checked.** `message` is stripped and refused when it is empty or holds a line break, with
    `SESpecFindingInvalidMessage`.
 
+### The clarification question
+
+```mermaid
+flowchart LR
+    finding[ClarificationFinding] --> option[ClarificationOption, two or more]
+    option -. optional .-> edit[ClarificationEdit]
+    question[ClarificationQuestion] -.->|extends| finding
+    question --> answer{"answer: option number, keep or skip"}
+    answer --> closed{is_closed?}
+    closed -- no --> open[Still asked to the person]
+    closed -- yes --> done[Closed, nothing left to do]
+```
+
+1. **The edit is read.** [`ClarificationEdit`](clarification/edit/edit.py) takes `page`, `line`, `before` and `after`. The
+   page is a relative path below the specifications folder, the line is an integer from `LINE_MIN`, which is `1`, and
+   `before` and `after` are single lines of text, kept as they are. An edit whose `after` equals its `before` is refused
+   with `SEClarificationEditUnchanged`.
+2. **The option is read.** [`ClarificationOption`](clarification/option/option.py) takes a `label`, an optional `reason`,
+   an optional `edit` and `free`. A `free` option, where the person writes the new text of the line, carries no `edit`,
+   which `validate_free_without_edit` checks across the fields with `SEClarificationOptionFreeWithEdit`.
+3. **The finding is read.** [`ClarificationFinding`](clarification/finding/finding.py) takes the `check`, a
+   [`ClarificationCheck`](clarification/enums.py), the `page`, the `line`, the `finding` in one line, and the `options`. It
+   holds at least `OPTIONS_MIN`, which is `2`, options, and its `recommended` is always `RECOMMENDED`, which is `1`, the
+   first option.
+4. **The question is read.** [`ClarificationQuestion`](clarification/question/question.py) is a finding with an `id` of the
+   form `Q-` and at least three digits, a `mode` (`asked` or `warning`, from [`ClarificationMode`](clarification/enums.py)),
+   a `text_digest` of the line concerned, and an optional `answer`, `answered_at` and `applied`. The `answer` is a number
+   from 1, `keep` or `skip`, and it must be complete and within the options, and only a number can be applied. The time
+   of the answer is timezone-aware and stored in UTC. A question is changed only by a copy: `answered()` gives a copy
+   holding an answer, and `warned()` a copy whose mode is `warning`, when there is no terminal.
+5. **When a question is closed.** `is_closed` is true when the answer is `keep`, when the edit is applied, or when the
+   chosen option changes nothing, which is an option with no `edit` that is not `free`. Otherwise the question stays open.
+6. **When two questions are the same.** The `key` of a question is its check, its page, its finding and the digest of its
+   text, with the line left out, so that a question whose line moved is still the same question.
+
 ### The fields
 
 Every model forbids extra keys, is frozen, and validates its defaults.
@@ -272,6 +321,26 @@ Every model forbids extra keys, is frozen, and validates its defaults.
 | `DrawnFact` | `section` | A non-empty string, stripped, without the hashes | none, required |
 | | `text` | A non-empty string, its line breaks folded to one space | none, required |
 | | `source` | A non-empty string, stripped, or absent | `None` |
+| `ClarificationEdit` | `page` | A relative path below the specifications folder, with forward slashes | none, required |
+| | `line` | An integer from 1 | none, required |
+| | `before` | A single line of text, kept as it is | none, required |
+| | `after` | A string without a carriage return, kept as it is, and different from `before` | none, required |
+| `ClarificationOption` | `label` | A non-empty string on one line, stripped | none, required |
+| | `reason` | Absent, or a non-empty string on one line, stripped | `None` |
+| | `edit` | Absent, a `ClarificationEdit` or a mapping of one | `None` |
+| | `free` | A boolean, `None` becoming `False` | `False` |
+| `ClarificationFinding` | `check` | `wording`, `glossary`, `drift`, `contradiction`, `measure` or `data-model` (`ClarificationCheck`) | none, required |
+| | `page` | A relative path below the specifications folder, with forward slashes | none, required |
+| | `line` | An integer from 1 | none, required |
+| | `finding` | A non-empty string on one line, stripped | none, required |
+| | `options` | At least 2 options, each a `ClarificationOption` or a mapping of one | none, required |
+| | `recommended` | Always 1, the first option; `None` becomes 1 | `1` |
+| `ClarificationQuestion` | `id` | `Q-` and at least three digits | none, required |
+| | `mode` | `asked` or `warning` (`ClarificationMode`) | none, required |
+| | `text_digest` | `sha256:` and 64 lower-case hexadecimal digits | none, required |
+| | `answer` | Absent, a number from 1, `keep` or `skip` (`ClarificationAnswer`) | `None` |
+| | `answered_at` | Absent, or timezone-aware and stored in UTC | `None` |
+| | `applied` | A boolean, `None` becoming `False` | `False` |
 
 `SpecId` has two read-only properties: `text`, such as `BR-F4-07`, or `D25` with no owner, and `slug`, its lower case.
 
@@ -295,6 +364,10 @@ the cross-field check of the folder and the owner.
 | `RetroNote` | [`SEInvalidRetroNoteException`](retro/note/exception/retro_note_exceptions.py) and `SERetroNoteInvalidSource`, `SERetroNoteInvalidText` |
 | `RetroReport` | [`SEInvalidRetroReportException`](retro/report/exception/retro_report_exceptions.py) and `SERetroReportInvalidNotes`, `SERetroReportInvalidOwner`, `SERetroReportInvalidRole` |
 | `DrawnFact` | [`SEInvalidDrawnFactException`](drawing/fact/exception/drawn_fact_exceptions.py) and `SEDrawnFactInvalidSection`, `SEDrawnFactInvalidSource`, `SEDrawnFactInvalidText` |
+| `ClarificationEdit` | [`SEInvalidClarificationEditException`](clarification/edit/exception/clarification_edit_exceptions.py) and `SEClarificationEditInvalidAfter`, `SEClarificationEditInvalidBefore`, `SEClarificationEditInvalidLine`, `SEClarificationEditInvalidPage`, `SEClarificationEditUnchanged` |
+| `ClarificationOption` | [`SEInvalidClarificationOptionException`](clarification/option/exception/clarification_option_exceptions.py) and `SEClarificationOptionFreeWithEdit`, `SEClarificationOptionInvalidEdit`, `SEClarificationOptionInvalidFree`, `SEClarificationOptionInvalidLabel`, `SEClarificationOptionInvalidReason` |
+| `ClarificationFinding` | [`SEInvalidClarificationFindingException`](clarification/finding/exception/clarification_finding_exceptions.py) and `SEClarificationFindingInvalidCheck`, `SEClarificationFindingInvalidFinding`, `SEClarificationFindingInvalidLine`, `SEClarificationFindingInvalidOptions`, `SEClarificationFindingInvalidPage`, `SEClarificationFindingInvalidRecommended` |
+| `ClarificationQuestion` | [`SEInvalidClarificationQuestionException`](clarification/question/exception/clarification_question_exceptions.py) and `SEClarificationQuestionAnswerIncomplete`, `SEClarificationQuestionInvalidAnswer`, `SEClarificationQuestionInvalidAnsweredAt`, `SEClarificationQuestionInvalidApplied`, `SEClarificationQuestionInvalidId`, `SEClarificationQuestionInvalidMode`, `SEClarificationQuestionInvalidTextDigest` |
 
 ### The inventory and the coverage
 
@@ -379,9 +452,10 @@ flowchart LR
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecKind` (15 edges),
-`SEInvalidSpecKindException` (11), `SpecTemplate` (11), `SpecId` (10), `SEInvalidSpecInventoryItemException` (10),
-`SpecInventoryItem` (9) and `SpecCoverageRow` (9), the models of the inventory and the coverage.
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `ClarificationQuestion` (15 edges),
+`SpecKind` (15), `ClarificationFinding` (11), `ClarificationOption` (11), `SEInvalidSpecKindException` (11),
+`SpecTemplate` (11), `ClarificationEdit` (10), `SEInvalidClarificationQuestionException` (10), `SpecId` (10) and
+`SEInvalidSpecInventoryItemException` (10), the models of the clarification questions, the kinds and the templates.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/spec
@@ -394,11 +468,30 @@ spec/
 ├── __init__.py                              # The package of the specification models
 ├── check/
 │   ├── __init__.py                          # The package of the check models
-│   ├── enums.py                             # SpecCheckName: sections, ids, links, navigation or flowcharts
+│   ├── enums.py                             # SpecCheckName: sections, ids, links, navigation or flowcharts; SpecReportFormat: json or text
 │   └── finding/
 │       ├── __init__.py                      # The package of the finding model
 │       ├── finding.py                       # SpecFinding: one breach, with its page, its line, its check and its message
 │       └── exception/                       # Re-exports the exceptions, sorted, and the base and one per field
+├── clarification/
+│   ├── __init__.py                          # The package of the clarification models
+│   ├── enums.py                             # ClarificationAnswer, ClarificationCheck and ClarificationMode
+│   ├── edit/
+│   │   ├── __init__.py                      # The package of the clarification edit model
+│   │   ├── edit.py                          # ClarificationEdit: the replacement of one line of one page
+│   │   └── exception/                       # The base and one exception per field
+│   ├── finding/
+│   │   ├── __init__.py                      # The package of the clarification finding model
+│   │   ├── finding.py                       # ClarificationFinding: one semantic problem, with the options that settle it
+│   │   └── exception/                       # The base and one exception per field
+│   ├── option/
+│   │   ├── __init__.py                      # The package of the clarification option model
+│   │   ├── option.py                        # ClarificationOption: one answer proposed for a question
+│   │   └── exception/                       # The base and one exception per field
+│   └── question/
+│       ├── __init__.py                      # The package of the clarification question model
+│       ├── question.py                      # ClarificationQuestion: a finding put to the person, with its answer
+│       └── exception/                       # The base and one exception per field
 ├── coverage/
 │   ├── __init__.py                          # The package of the coverage models
 │   ├── enums.py                             # SpecCoverageState: covered, empty, invalid, missing or stale
@@ -461,6 +554,7 @@ uv run pytest tests/model/module/spec -n 2
 
 ## 📖 Related documentation
 
+- [E-F4-06, the clarification question](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md), and [BR-F4-08, the semantic checks ask and never change the behaviour](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
 - [UC-F4-02, create a page with its next free ID](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md), and [E-F4-02, the specification ID](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
 - [UC-F4-03, check the specifications](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), and its report [S-F4-01](../../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)
 - [UC-F4-05, specify existing code from the code](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06, gate the code a change adds](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md) and [UC-F4-07, collect the findings of a retro-spec run](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md)

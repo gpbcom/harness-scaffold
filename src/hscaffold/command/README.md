@@ -30,7 +30,8 @@
 > the roadmap settles them. The sub-command `hook`, built by T3.03, runs one hook of the catalogue for an AI coding
 > tool, with the tool's event on the standard input, in [`rule/hook.py`](rule/hook.py). The sub-group `ticket`, built by
 > T5.06, opens a ticket of the roadmap with `ticket open`, writes its plan with `ticket plan` and checks its approval
-> with `ticket run`, in [`ticket/`](ticket/ticket.py). The run of the approved plan comes with T5.07. The sub-commands
+> with `ticket run`, in [`ticket/`](ticket/ticket.py). The run of the approved plan, `ticket run`, is built by T5.07: it
+> runs the waves of the plan and leaves the files uncommitted. The sub-commands
 > `adopt`, `board`, `release` and `qa` come in later phases of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
@@ -172,7 +173,8 @@ flowchart LR
     ticket --> ticketplan[TicketCommand.plan_ticket]
     ticketplan --> planning[TicketPlanning.plan in module/ticket/plan]
     ticket --> ticketrun[TicketCommand.run_ticket]
-    ticketrun --> gate[PlanApprovalGate.answer in module/ticket/plan/approval]
+    ticketrun --> runfactory[TicketRunFactory.create in module/ticket/run/factory]
+    runfactory --> runexec[TicketRun.execute, wave by wave in module/ticket/run]
     upgrademod --> leave[LifecycleCommand._leave, ctx.exit with the code]
     uninstallmod --> leave
     doctormod --> leave
@@ -181,7 +183,7 @@ flowchart LR
     rulecheck --> leave
     hookdecision --> leave
     specchk --> leave
-    gate --> leave
+    runexec --> leave
     guard -->|SE exception| errout[ErrorReport.write: stderr message, exit 1 or 2]
     main --> exit[sys.exit with the code]
 ```
@@ -403,15 +405,16 @@ each command in the order `HscaffoldCommand.application()` registers it.
     - `plan ID`, `plan_ticket`, calls `TicketPlanning` in [`module/ticket/plan/`](../module/ticket/plan/planning.py),
       which writes the `PLAN.md` of the ticket as a task graph, awaiting approval (UC-F5-02). Its coroutine `plan` runs
       once with `asyncio.run`;
-    - `run ID`, `run_ticket`, calls `PlanApprovalGate.answer` in [`module/ticket/plan/approval/`](../module/ticket/plan/approval/gate.py),
-      which answers whether the plan of the ticket is approved (UC-F5-03). Its method `answer` is synchronous, and the
-      run of the approved plan comes with T5.07.
+    - `run ID`, `run_ticket`, builds a `TicketRun` with `TicketRunFactory` in
+      [`module/ticket/run/factory/`](../module/ticket/run/factory/factory.py), executes it with `asyncio.run` and leaves
+      with its exit code. The run walks the waves of the approved plan, and its files are left uncommitted: nothing is
+      committed, pushed or merged (UC-F5-04, FL-F5-02).
 
     The exit codes are:
-    - `0`: the file is written, or it is already there (`open` and `plan`);
+    - `0`: the file is written, or it is already there (`open` and `plan`), or, for `run`, every task of the plan is
+      integrated;
     - `1`: a failed check, a ticket the roadmap does not specify, an unreadable roadmap, or a plan that is missing,
-      stale or not approved. An approved plan also gives `1` until T5.07, since nothing is built yet and
-      `PlanApprovalGate.answer` returns `FAILURE` after saying so;
+      stale or not approved; for `run`, also a task that failed twice;
     - `2`: an unknown ticket, an invalid ID, a `harness.yaml` that cannot be used, the tickets module switched off, or a
       missing tool (a run in an empty folder: `ticket run T0.01` exits `2`).
 

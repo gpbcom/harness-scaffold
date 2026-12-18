@@ -17,10 +17,9 @@
 
 > [!NOTE]
 > **Status:** built by T5.06 for opening a ticket (`TicketOpening`), planning it (`TicketPlanning`) and the approval
-> gate (`PlanApprovalGate`). The gate checks the approval and records it, then says that running a plan is not built
-> yet: nothing is built by this module. What comes next, in later tickets of phase P5: the run of the tasks, the done
-> check, the review, the finish of the branch, the groups of tickets, the claim of a ticket and the questions a plan
-> raises.
+> gate (`PlanApprovalGate`), and by T5.07 for the run of the tasks in waves (`TicketRun`). What comes later, in other
+> tickets of phase P5: the done check, the review, the commit, the groups of tickets, the claim of a ticket and the
+> questions a plan raises.
 
 ## 📑 Table of contents
 
@@ -37,7 +36,7 @@
 ## 🔭 Overview
 
 This folder is the `ticket` module of the `hscaffold` package, the engine of Harness-Scaffold. It holds the flows
-behind the ticket commands: opening a ticket, planning it and gating its approval. Its shared base is
+behind the ticket commands: opening a ticket, planning it, gating its approval and running it in waves. Its shared base is
 [`TicketFlow`](flow.py), which gives every flow the project root, its `harness.yaml` and its paths. The exceptions of the
 module are in [`exception/ticket_errors.py`](exception/ticket_errors.py), and the module is one of the modules the
 `command/` layer calls. The layout is set by the
@@ -56,6 +55,11 @@ files of one ticket folder, `docs/tickets/<ID>/`.
 | Nothing is built before a person approves the plan | [BR-F5-01](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md) |
 | A ticket states nothing the specifications and the roadmap do not state | [BR-F5-06](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md) |
 | The plan view that the person reads | [S-F5-02](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-02-plan-view.md) |
+| Run an approved plan wave by wave, until every task is integrated | [UC-F5-04](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
+| Tests come first: a test-writer's tests load before its hand-off | [BR-F5-02](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md) |
+| A file is owned by one task per wave | [BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md) |
+| Workers hand off uncommitted patches from their own worktrees | [BR-F5-04](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md) |
+| Each agent kind runs on its tier | [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
 
 ## 💼 Business logic
 
@@ -91,6 +95,24 @@ files of one ticket folder, `docs/tickets/<ID>/`.
   ([REQ-T06-03](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md)).
 - **The machine is never saturated.** Only a few heavy checks run at once, each holding one of a fixed number of slots
   ([BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
+- **Tests come first, and they must load.** The plan puts the test-writers first, and a test-writer's hand-off is kept
+  only when its tests load. Tests that do not load are removed and the task runs again with the problem given
+  ([BR-F5-02](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)).
+- **A file is owned by one task per wave.** The tasks of a wave run at once, so no two of them own one file. A task
+  blocked by a file of another task sends that file to its owner, and the owner's fix is integrated before the blocked
+  task runs again ([BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)).
+- **Workers hand off uncommitted patches from their own worktrees.** Each worker runs in a worktree of its own and
+  hands off one uncommitted patch. The integrator applies the patches to the main checkout in task order, and a patch
+  that changes a file outside its task is refused. Nothing is committed by the run
+  ([BR-F5-04](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)).
+- **Each agent kind runs on its tier.** Every worker is started with the tier of its agent kind, so the cost of a run
+  follows the kind of work ([BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)).
+- **One retry, then the run stops.** A task whose hand-off is refused, or that fails, runs once more with the reason
+  given. A second failure stops the run, and the ticket is run again once the cause is corrected.
+- **Blocked files go to their owner.** A task blocked by files of integrated tasks sends each file to the task that
+  owns it, which runs once more to fix it. A file that no integrated task owns stops the run.
+- **Nothing is done twice.** The journal of the run records each task's state, so a re-run skips the tasks already
+  integrated and continues from the first wave with work left.
 
 ## ⚙️ How it works
 
@@ -132,7 +154,26 @@ flowchart TD
         G3 -- no --> G4[Void the approval, refuse: stale]
         G3 -- yes --> G7{Recorded approval matches the graph fingerprint?}
         G7 -- no --> G4
-        G7 -- yes --> G5[Record the approval once, then answer says nothing is built and exits 1]
+        G7 -- yes --> G5[Record the approval once, then the run goes on]
+    end
+    subgraph Run["run of the tasks (TicketRun)"]
+        R0[Gate: approval, paths and tool] --> R1[Begin or resume the journal]
+        R1 --> R2[Remove the worktrees a killed run left]
+        R2 --> R3{Wave with work left?}
+        R3 -- yes --> R4[Run the wave's tasks at once, within the limit]
+        R4 --> R5[Worker: own worktree, agent, hand-off]
+        R5 --> R6{Test-writer: its tests load?}
+        R6 -- no --> R7[Run the task again with the problem]
+        R6 -- yes --> R8[Integrate the hand-offs in task order]
+        R8 --> R9{Patch conflicts?}
+        R9 -- yes --> R10[Integrator resolves it in the main checkout]
+        R9 -- no --> R11{Blocked by files of other tasks?}
+        R10 --> R11
+        R11 -- yes --> R12[Owner fixes its file, then the task runs again]
+        R11 -- no --> R13[Task integrated in the journal]
+        R12 --> R3
+        R13 --> R3
+        R3 -- no --> R14[Print the closing line, then remove the worktrees]
     end
 ```
 
@@ -202,8 +243,111 @@ that line, except to void it. [`PlanApprovalGate`](plan/approval/gate.py) is the
 3. The approval is recorded once in `PROGRESS.md`, with its time, the fingerprint (SHA-256) of the task graph and no
    name. At each later check the fingerprint must still match the graph: if the json block and the view were both
    edited after the approval, the gate writes the awaiting status back, records the void event and refuses.
-4. `answer` then prints that the plan is approved but running a plan is not available yet, and returns a failure,
-   because nothing was built.
+4. The run of the ticket meets the same gate first ([`TicketRunGate`](run/gate/gate.py)), and goes on only when the
+   approval passes.
+
+### Running a ticket
+
+`TicketRun` ([`run.py`](run/run.py)) runs the approved plan wave by wave, until every task is integrated
+([UC-F5-04](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)). Its steps
+are:
+
+1. **The gate.** [`TicketRunGate`](run/gate/gate.py) passes the approval, then checks that each path a brief links
+   exists, or is created by a task of the plan, and that the configured tool is installed and has a headless mode. It
+   writes nothing. A failing check stops the run before any agent starts.
+2. **The journal.** [`TicketRun`](run/run.py) begins the journal of the run, or resumes it when a stopped run left one.
+   A plan changed and approved again is adopted by the journal. The worktrees a killed run left are removed. A resumed
+   run writes one event to `PROGRESS.md`, with the number of tasks already integrated.
+3. **The waves.** Each wave with work left runs its tasks at once, within the limit of agents of the machine
+   ([`TicketWave`](run/wave/wave.py)). Tasks already integrated in the journal are skipped. A wave's end is written to
+   `PROGRESS.md`.
+4. **The workers.** Each task runs in a worktree of its own, through [`TaskWorker`](run/worker/worker.py), built by
+   [`TaskWorkerFactory`](run/worker/factory/factory.py). Its agent gets the prompt of [`WorkerPrompt`](run/prompt/prompt.py)
+   and hands off one uncommitted patch, with the files it blocks on and its assumptions. A test-writer's hand-off is
+   kept only when [`TicketTestLoad`](run/load/load.py) finds its tests loading.
+5. **The integration.** [`TicketIntegration`](run/integration/integration.py) applies the hand-offs to the main checkout
+   in task order, and records each applied task as integrated. A patch that changes files outside its task is refused,
+   and its task is run again. A patch that does not apply goes to the integrator agent in the main checkout, which must
+   end done without moving HEAD, or the run stops with a conflict.
+6. **The clean-up.** When every task is integrated, the closing line says that its files are in the working tree,
+   uncommitted. Once the gate has passed, the worktrees of the ticket are removed whatever the outcome. Nothing is
+   committed.
+
+```mermaid
+flowchart LR
+    G[Gate] --> J[Journal] --> W[Waves]
+    W --> K[Workers in their worktrees] --> I[Integration in task order]
+    I -- conflict --> X[Integrator in the main checkout] --> I
+    I -- blocked by a file --> F[Owner fixes it] --> K
+    I -- all integrated --> C[Clean-up of the worktrees]
+```
+
+### Checking a ticket (the done check)
+
+`DoneCheck` ([`check.py`](done/check/check.py)) is the flow of the done check. Its `check(id)` method runs these steps
+in order:
+
+1. **The own files.** `own_files` gives the ticket's folder, then each file the tasks of its `PLAN.md` own, each once,
+   in plan order. A ticket with no plan is refused with `SETicketPlanMissing`.
+2. **The clean tree.** [`DoneTree`](done/check/tree/tree.py) makes a detached worktree named after the `done-check`
+   task, beside the checkout. It starts at the merge base of `HEAD` and `origin/<development branch>`, or at `HEAD` when
+   there is no base, copies the own files into it and stages them. The main checkout is never moved, and nothing is
+   committed.
+3. **The merge verdict.** `_merge` applies the staged changes onto the development branch with a three-way apply. A
+   conflict gives a failed verdict with one failure per conflicting file, and the checks then do not run. With no base,
+   the verdict is not applicable, and its reason says why.
+4. **The selection.** [`DoneSelection`](done/check/selection/selection.py) chooses the steps of each pack, from the
+   changed paths. The install command of a pack comes first, then its checks. When no check of the pack calls for the
+   changed paths, but a changed file has one of the pack's extensions, the checks `lint`, `typecheck` and `test` run,
+   in that order, when the toolchain has them. A pack with no step gets a not-applicable verdict.
+5. **The gate.** [`DoneGate`](done/check/gate/gate.py), built by [`DoneGateFactory`](done/check/gate/factory/factory.py),
+   runs the steps one after the other in a single run. Its verdicts are passed on exit code `0`, failed on any other
+   exit code or on a timeout, and not applicable when the step's folder is not in the tree. A failed `install` step makes
+   the other steps of its pack not applicable, and a failed step never stops the next ones.
+6. **The evidence.** [`EvidenceFile`](done/check/evidence/evidence.py) writes one file per step in the ticket's
+   `tests-evidences/` folder, named in kebab case. It holds the check, the command, the exit code and the output, with
+   ANSI codes removed. The values of the environment variables whose names end in `_TOKEN`, `_SECRET`, `_PASSWORD` or
+   `_API_KEY`, when they hold at least eight characters, are masked before the text is written.
+7. **The event and the report.** `DoneCheck` adds one event to `PROGRESS.md`, counting the passed, failed and not
+   applicable verdicts, then prints the report: one line per verdict, then its failures and the evidence folder.
+
+```mermaid
+flowchart TD
+    A[Own files: ticket folder and plan files] --> B[Clean tree: detached worktree beside the checkout]
+    B --> C{Merge onto origin develop}
+    C -- conflicts --> F[Failed merge verdict, no check runs]
+    C -- applies or no base --> D[Select the steps of each pack]
+    D --> E[Take a heavy slot when a step is heavy]
+    E --> G[Run the steps, one verdict per step]
+    G --> H[Evidence file per step, secrets masked]
+    H --> I[Event in PROGRESS.md and the report]
+    I --> J[Remove the clean tree]
+    F --> I
+```
+
+The tree is removed in a `finally`, so it is removed whatever happens.
+
+**The failures.** [`ToolOutput`](done/check/output/output.py) reads the first ten failures of a failed command
+(`FAILURES_MAX`). It recognises the forms that tools share: `path:line`, `path(line,column)`, the arrow of a linter, an
+indented `line:column` under a path, and the `FAILED` and `FAIL` lines of a test runner. Only files of the tree count,
+and the folders `node_modules`, `.venv` and `site-packages` are skipped. When no form matches, the last non-empty line
+of the output is the failure, or `The command failed and printed nothing.` when there is no output. The result never
+decides a verdict: it only explains a failed exit code.
+
+**The tools and the machine.**
+
+- **A missing tool stops the check before any step runs.** `DoneGate.initialize` finds every program of an applicable
+  step that is installed nowhere, and raises `SETicketToolMissing` (usage exit code) with the names. A program that
+  cannot start during a step raises the same error.
+- **A timeout is a failure.** Each command may take `TIMEOUT_S`, 1800 seconds. A command that takes longer is a failed
+  verdict, with its reason in the evidence file.
+- **Heavy slots.** When a step is heavy, the gate takes a slot of `HeavySlot` first. There are two slots, the lock files
+  `heavy-1.lock` and `heavy-2.lock` in `hscaffold/slot/` below the common Git directory, shared by every run of the
+  repository. A waiting gate polls every 2 seconds, and the slot is released in `close`, or when the holder dies.
+
+**Not done yet.** The fix rounds come in T5.09 and T5.24. The checks of the ticket's documents, the reuse of an earlier
+verdict and the command `hscaffold ticket check` are not built. `PythonPack.checks` returns nothing yet, which is why
+the selection falls back on the toolchain's commands, and its own checks are held by T5.28.
 
 ### Checking a ticket (the done check)
 
@@ -277,8 +421,8 @@ the selection falls back on the toolchain's commands, and its own checks are hel
 ![Code graph of the ticket module](.graphify/graph.svg)
 
 Each node is a class or a function, and its colour is its community. An edge is a call or a use, and a dashed edge is one
-that graphify inferred rather than read. The most connected nodes are the error base `SETicketError`, the flows
-`TicketOpening` and `TicketPlanning`, and the file classes `TicketPlanFile` and `TicketProgressFile`. Redraw the graph with
+that graphify inferred rather than read. The most connected nodes are `TicketPlanFile`, `TicketTestLoad`, `TicketWave`,
+`TicketProgressFile`, `SETicketError` and `TicketOpening`. Redraw the graph with
 `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/ticket`.
 
 ## 📁 Structure
@@ -311,22 +455,37 @@ ticket/
 │   ├── output/output.py            # ToolOutput: the first failures a tool reports
 │   ├── evidence/evidence.py        # EvidenceFile: the evidence of each step, secrets masked
 │   └── slot/slot.py                # HeavySlot: the lock files that bound the heavy checks
+├── run/                            # Running a ticket in waves (UC-F5-04)
+│   ├── run.py                      # TicketRun: the gate, the journal, the waves and the clean-up
+│   ├── exception/ticket_run_errors.py # SETicketRunError and its family, each with its exit code
+│   ├── factory/factory.py          # TicketRunFactory: builds the run of one ticket
+│   ├── gate/gate.py                # TicketRunGate: the approval, the paths and the tool, before any agent
+│   ├── integration/integration.py  # TicketIntegration: applies the hand-offs and resolves conflicts
+│   ├── load/load.py                # TicketTestLoad: loads the tests a test-writer wrote
+│   ├── prompt/
+│   │   ├── prompt.py               # WorkerPrompt: the prompts of the workers and of the integrator
+│   │   └── template/               # worker.md and integrator.md
+│   ├── wave/wave.py                # TicketWave: the tasks of one wave, in rounds
+│   └── worker/
+│       ├── worker.py               # TaskWorker: one task, run by one agent in a worktree of its own
+│       └── factory/factory.py      # TaskWorkerFactory: builds the worker of one task
 └── progress/progress.py            # TicketProgressFile: the header, assumptions and events of PROGRESS.md
 ```
 
 ## 🚀 Usage
 
-The module exposes three entry points, each called by a command of the `command/` layer with the project root and the
+The module exposes its entry points, each called by a command of the `command/` layer with the project root and the
 ticket ID:
 
 ```python
 await TicketOpening(root).open_ticket("T5.06")  # writes docs/tickets/T5.06/TICKET.md and PROGRESS.md
 await TicketPlanning(root).plan("T5.06")  # writes PLAN.md, awaiting approval, and prints its view
-PlanApprovalGate(root).answer("T5.06")  # checks the approval, records it, builds nothing
+PlanApprovalGate(root).check("T5.06")  # passes an approved and current plan, records its approval once
+await TicketRunFactory(root, "T5.06").create().execute()  # runs the approved plan wave by wave
 ```
 
 The person approves a plan by writing `**Plan:** 🟢 Approved` on the first line of `PLAN.md`. Then
-`PlanApprovalGate.check` accepts it, once its view is current.
+`PlanApprovalGate.check` accepts it, once its view is current, and the run of the ticket passes the same check first.
 
 ### Files each class owns
 
@@ -337,6 +496,12 @@ The person approves a plan by writing `**Plan:** 🟢 Approved` on the first lin
 | `TicketPlanFile` | `PLAN.md` |
 | `TicketProgressFile` | `PROGRESS.md` |
 | `PlanApprovalGate` | `PLAN.md` (only to void an approval), `PROGRESS.md` (the approval and void events) |
+| `TicketRun` | `PROGRESS.md` (the events of the run), the run journal, the worktrees of the ticket (removed) |
+| `TicketRunGate` | `PLAN.md` and the files the briefs link, read only |
+| `TicketWave` | `PROGRESS.md` (the retries, the fixes and the waves), the hand-offs of the ticket (through `HandoffFile`) |
+| `TaskWorker` | its worktree, created and removed, and its hand-off (`done` or `blocked`) |
+| `TicketIntegration` | the hand-offs of the ticket, the patches applied to the main checkout, `PROGRESS.md` (the appended and conflict events) |
+| `TicketTestLoad` | nothing written: it runs the toolchain commands of the packs in the worktree of a task |
 | `Roadmap` | the phase pages of `docs/specs/00-vision/roadmap/phases/` and the ticket graph, read only |
 | `TicketCheck` | the pages of `docs/specs/`, read only |
 
@@ -372,7 +537,19 @@ The person approves a plan by writing `**Plan:** 🟢 Approved` on the first lin
 | | `assumptions()`, `add_assumptions(list)` | Read the assumptions, and add each as one bullet, none twice |
 | | `events()`, `add_event(text, moment)` | Read the events oldest first, and add one stamped with its UTC time |
 | `PlanApprovalGate` | `check(id)` | Passes an approved and current plan and records its approval once, or refuses it |
-| | `answer(id)` | Runs `check`, then says that running a plan is not built yet and returns `FAILURE` |
+| `TicketRunFactory` | `create()` | Builds the run of one ticket, not yet initialised |
+| `TicketRun` | `initialize()` | Passes the gate, begins or resumes the journal, and removes the worktrees a killed run left |
+| | `run()` | Runs the waves with work left, in order, then prints the closing line |
+| | `close()` | Removes the worktrees of the ticket, once the gate has passed |
+| `TicketRunGate` | `check(id)` | Passes the approval, the paths and the tool, in that order, and returns the adapter that runs the agents |
+| | `missing_paths(id, tasks)` | Lists each path a brief links that is not in the tree and that no task creates |
+| `TicketWave` | `complete(wave)` | Runs the tasks of one wave at once, within the limit, until each is integrated, or raises |
+| `TicketIntegration` | `integrate(task_ids)` | Integrates the pending hand-offs in the order given, and returns each refused task with its files |
+| `TaskWorker` | `initialize()`, `run()`, `close()` | Create the worktree, run the agent and save its hand-off, then remove the worktree |
+| `TaskWorkerFactory` | `create()` | Builds a new worker, not yet initialised |
+| `TicketTestLoad` | `check(folder, task)` | Loads the test files of a task per language pack, and returns the problem, empty when they load or are skipped |
+| | `problem(pack_id, output, files, interface)` | Judges the output of a failed loading: only the imports the interface names are expected |
+| `WorkerPrompt` | `worker(ticket_id, task, instruction)`, `integrator(ticket_id, task, patch, owners)` | Write the prompt of a worker, and the prompt of the integrator |
 
 ### Exceptions and exit codes
 
@@ -396,12 +573,16 @@ Every exception of the module derives from `SETicketError`, which holds the exit
 | `SETicketPlanStale` | failure | The plan changed after its view, so its approval is void |
 | `SETicketPlanApproved` | failure | An approved plan would be replaced |
 | `SETicketPlanUnreadable` | failure | `PLAN.md` cannot be read |
+| `SETicketRunError` | failure | Base class of the errors of a run, with `FAILURE` as its exit code |
+| `SETicketRunConflictUnresolved` | failure | The integrator does not resolve a conflict, ends without a done status or moves HEAD |
+| `SETicketRunPathMissing` | failure | A brief links a path that is not in the tree and that no task creates |
+| `SETicketRunTaskFailed` | failure | A task fails twice, is blocked too many times, or is blocked by a file no integrated task owns |
 
 `SETemplateVariableMissing` is not in this family. It is defined in [`template_errors.py`](../../engine/managed/exception/template_errors.py) and raised by `TemplateRenderer.fill` ([`template.py`](../../engine/managed/file/template/template.py)) when a `{{name}}` placeholder has no value. The module meets it through `TicketAgent.ask` and `TicketOpening.render`, which call `fill`.
 
 The exit codes are `ExitCode.USAGE` for a call that cannot be made as written, and `ExitCode.FAILURE` for a call whose
-work did not pass. A success returns `ExitCode.SUCCESS`. `PlanApprovalGate.answer` returns `ExitCode.FAILURE`, as
-nothing was built.
+work did not pass. A success returns `ExitCode.SUCCESS`. A run ends with `ExitCode.FAILURE` until every task is
+integrated, then with `ExitCode.SUCCESS`, and the errors of a run all carry `ExitCode.FAILURE`.
 
 ## ⚙️ Configuration
 
@@ -412,7 +593,8 @@ The module reads `harness.yaml` at the project root. It uses `modules.tickets`, 
 ## ✅ Testing
 
 The tests of the module are in `tests/module/ticket/`, mirroring this folder, and the command tests in
-`tests/command/ticket/`. They run with:
+`tests/command/ticket/`. The run has its tests in `tests/module/ticket/run/`, one folder per class that needs several
+test classes. They run with:
 
 ```bash
 uv run pytest tests/module/ticket -n 2

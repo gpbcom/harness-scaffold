@@ -423,10 +423,17 @@ class TicketPlanFile:
             List[List[PlanTask]]: The waves.
 
         Raises:
-            SETicketPlanUnreadable: As ``tasks`` does.
-            SEGraphError: When the task graph is refused.
+            SETicketPlanUnreadable: As ``tasks`` does, or when the task graph is refused, naming why.
         """
-        return self.arrangement.waves(self.tasks())
+        tasks = self.tasks()
+        try:
+            return self.arrangement.waves(tasks)
+        except SEGraphError as error:
+            self.logger.error("Refused the task graph of %s.", self.path)
+            raise SETicketPlanUnreadable(
+                f"The task graph of {self.path} is refused: {error.cause}",
+                "Edit the json block of the plan, then render it again.",
+            ) from error
 
     def approved(self) -> bool:
         """Say whether the person approved the plan.
@@ -456,16 +463,12 @@ class TicketPlanFile:
         """Say whether the view and the fingerprint are those of the json block now.
 
         Returns:
-            bool: ``True`` when they are, ``False`` when one is not, or when the graph of the block is invalid.
+            bool: ``True`` when they are, ``False`` when one is not.
 
         Raises:
-            SETicketPlanUnreadable: As ``tasks`` does.
+            SETicketPlanUnreadable: As ``waves`` does.
         """
-        try:
-            rendered = self.render(self.waves())
-        except SEGraphError:
-            self.logger.warning("The graph of %s is invalid.", self.path)
-            return False
+        rendered = self.render(self.waves())
         if self.FINGERPRINT.format(digest=self.digest()) not in self._lines():
             self.logger.warning("The tasks of %s are not those it was written with.", self.path)
             return False
@@ -538,8 +541,7 @@ class TicketPlanFile:
             assumptions (List[str]): The assumptions of the plan.
 
         Raises:
-            SETicketPlanUnreadable: When the plan cannot be read.
-            SEGraphError: When the task graph is refused.
+            SETicketPlanUnreadable: When the plan cannot be read, or its task graph is refused.
         """
         ticket_id = self.folder.name
         self.console.header(self.COMMAND, f"Plan of {ticket_id} {title}")

@@ -1,0 +1,229 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, List, Optional, Set
+
+# First-party imports
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.git.exception import SEGitError
+from hscaffold.core.runnable.asynchronous import AsyncRunnable
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.engine.orchestrator.limit.gate import LimitGate
+from hscaffold.engine.orchestrator.limit.machine.meter import MachineMeter
+from hscaffold.engine.orchestrator.run.journal.exception import SEJournalPlanChanged
+from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
+from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
+from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
+from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
+from hscaffold.module.ticket.flow import TicketFlow
+from hscaffold.module.ticket.plan.document.document import TicketPlanFile
+from hscaffold.module.ticket.progress.progress import TicketProgressFile
+from hscaffold.module.ticket.run.gate.gate import TicketRunGate
+from hscaffold.module.ticket.run.integration.integration import TicketIntegration
+from hscaffold.module.ticket.run.load.load import TicketTestLoad
+from hscaffold.module.ticket.run.wave.wave import TicketWave
+
+
+class TicketRun(AsyncRunnable):
+    """The whole run of one ticket: the gate, the journal, the waves and the clean-up (UC-F5-04).
+
+    Attributes:
+        RESUMED_EVENT (ClassVar[str]): The event of a run that resumes a stopped one.
+        WAVE_EVENT (ClassVar[str]): The event of a wave that is done.
+        DONE_LINE (ClassVar[str]): The line printed when every task is integrated.
+        START_LINE (ClassVar[str]): The line printed when a wave starts.
+        root (Path): The main checkout.
+        ticket_id (str): The ticket.
+        console (TerminalConsole): The console everything is printed through.
+        adapter (Optional[AiToolAdapter]): The adapter that runs the agents, the configured one when ``None``.
+        load (Optional[TicketTestLoad]): What checks that tests load, one of the configuration when ``None``.
+        limit (LimitGate): The limit of agents at once.
+        exit_code (ExitCode): ``FAILURE`` until ``run`` has ended, then ``SUCCESS``.
+        passed (bool): Whether the gate passed.
+        waves (List[List[PlanTask]]): The waves of the plan.
+        plan_tasks (List[PlanTask]): Every task of the plan.
+        recorder (Optional[JournalRecorder]): The journal of the run.
+        progress (TicketProgressFile): The progress file of the ticket.
+        wave (Optional[TicketWave]): The runner of the waves.
+        logger (Logger): The logger of the class.
+
+    Notes:
+        - **Nothing but the approval event is written before the gate passes.**
+        - The done check, the review and the commit are not part of this run.
+    """
+
+    RESUMED_EVENT: ClassVar[str] = "Resumed: {done} of {total} tasks integrated"
+    WAVE_EVENT: ClassVar[str] = "Wave {number}: {done} of {total} done"
+    DONE_LINE: ClassVar[str] = "Every task of {ticket} is integrated. Its files are in the working tree, uncommitted."
+    START_LINE: ClassVar[str] = "Wave {number} of {count}: {tasks}"
+
+    def __init__(
+        self,
+        root: Path,
+        ticket_id: str,
+        console: Optional[TerminalConsole] = None,
+        adapter: Optional[AiToolAdapter] = None,
+        load: Optional[TicketTestLoad] = None,
+        limit: Optional[LimitGate] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the run.
+
+        Args:
+            root (Path): The main checkout.
+            ticket_id (str): The ticket.
+            console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
+            adapter (Optional[AiToolAdapter]): The adapter that runs the agents, the configured one when ``None``.
+            load (Optional[TicketTestLoad]): The test loader, one of the configuration when ``None``.
+            limit (Optional[LimitGate]): The limit of agents, a gate on the machine meter when ``None``.
+            logger (Optional[Logger]): The logger to use, a module logger when ``None``.
+        """
+        super().__init__()
+        self.root = root
+        self.ticket_id = ticket_id
+        self.console = console if console else TerminalConsole()
+        self.adapter = adapter
+        self.load = load
+        self.limit = limit if limit else LimitGate(MachineMeter())
+        self.exit_code = ExitCode.FAILURE
+        self.passed = False
+        self.waves: List[List[PlanTask]] = []
+        self.plan_tasks: List[PlanTask] = []
+        self.recorder: Optional[JournalRecorder] = None
+        self.progress = TicketProgressFile(root / "docs" / "tickets" / ticket_id)
+        self.wave: Optional[TicketWave] = None
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _own_files(self, flow: TicketFlow) -> List[str]:
+        """List the files the ticket owns: its folder, then each file of the plan once.
+
+        Args:
+            flow (TicketFlow): The flow that gives the folder of the ticket.
+
+        Returns:
+            List[str]: The own files.
+        """
+        owned = [flow.relative(flow.folder(self.ticket_id)) + "/"]
+        for task in self.plan_tasks:
+            for name in task.files:
+                if name not in owned:
+                    owned.append(name)
+        self.logger.debug("The ticket %s owns %d files.", self.ticket_id, len(owned))
+        return owned
+
+    def _integrated(self) -> Set[str]:
+        """Read the tasks the journal lists as integrated.
+
+        Returns:
+            Set[str]: Their ids.
+        """
+        journal = self.recorder.journal() if self.recorder is not None else None
+        if journal is None:
+            self.logger.debug("The run of %s has no journal yet.", self.ticket_id)
+            return set()
+        return {task.id for task in journal.tasks if task.state == JournalTaskState.INTEGRATED}
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    async def initialize(self) -> None:
+        """Pass the gate, begin the journal, then remove the worktrees a killed run left.
+
+        Raises:
+            SETicketPlanNotApproved: When the plan is not approved, as the gate raises it.
+            SETicketRunPathMissing: When a brief links a file that does not exist.
+        """
+        flow = TicketFlow(self.root, self.console)
+        identifier = flow.ticket_id(self.ticket_id)
+        gate = TicketRunGate(self.root, self.console, self.adapter)
+        self.adapter = await gate.check(identifier)
+        self.passed = True
+        plan = TicketPlanFile(flow.folder(identifier))
+        self.plan_tasks = plan.tasks()
+        self.waves = plan.waves()
+        if self.load is None:
+            self.load = TicketTestLoad(flow.harness())
+        pending = await HandoffFile(self.root, identifier).folder()
+        self.recorder = JournalRecorder(pending.parent.parent.parent, identifier)
+        existed = self.recorder.exists()
+        payload = [task.model_dump(mode="json", by_alias=True) for task in self.plan_tasks]
+        own = self._own_files(flow)
+        try:
+            self.recorder.begin(own, payload)
+        except SEJournalPlanChanged:
+            self.logger.warning("The plan of %s changed and was approved again, so the journal adopts it.", identifier)
+            old = self.recorder.journal()
+            kept = list(old.own_files) if old is not None else []
+            self.recorder.adopt_plan([*kept, *[name for name in own if name not in kept]], payload)
+        await WorktreeFolder(self.root, identifier).remove_all()
+        done = len(self._integrated())
+        if existed and done < len(self.plan_tasks):
+            self.progress.add_event(self.RESUMED_EVENT.format(done=done, total=len(self.plan_tasks)))
+        self.logger.debug("Initialised the run of %s.", identifier)
+
+    async def run(self) -> None:
+        """Run the waves with work left, in order, then print the closing line."""
+        if self.recorder is None or self.adapter is None or self.load is None:
+            self.logger.error("The run of %s was not initialised.", self.ticket_id)
+            return
+        integration = TicketIntegration(
+            self.root, self.ticket_id, self.plan_tasks, self.recorder, self.progress, self.adapter
+        )
+        runner = TicketWave(
+            self.root,
+            self.ticket_id,
+            self.plan_tasks,
+            self.adapter,
+            self.recorder,
+            integration,
+            self.progress,
+            self.load,
+            self.limit,
+        )
+        self.wave = runner
+        for number, wave in enumerate(self.waves, start=1):
+            integrated = self._integrated()
+            left = [task for task in wave if task.id not in integrated]
+            if not left:
+                self.logger.debug("Wave %d has no task left.", number)
+                continue
+            names = ", ".join(task.id for task in left)
+            self.console.line(
+                LineKind.RUNNING, self.START_LINE.format(number=number, count=len(self.waves), tasks=names)
+            )
+            await runner.complete(left)
+            done = len([task for task in wave if task.id in self._integrated()])
+            self.progress.add_event(self.WAVE_EVENT.format(number=number, done=done, total=len(wave)))
+        self.console.line(LineKind.DONE, self.DONE_LINE.format(ticket=self.ticket_id))
+        self.exit_code = ExitCode.SUCCESS
+        self.logger.info("Every task of %s is integrated.", self.ticket_id)
+
+    async def close(self) -> None:
+        """Remove every worktree of the ticket, unless the gate did not pass.
+
+        Raises:
+            SEGitError: When the clean-up fails after a successful run.
+            OSError: When the clean-up fails after a successful run.
+        """
+        if not self.passed:
+            self.logger.debug("The gate did not pass, so there is nothing to clean up.")
+            return
+        try:
+            await WorktreeFolder(self.root, self.ticket_id).remove_all()
+        except (SEGitError, OSError) as error:
+            if self.exit_code == ExitCode.SUCCESS:
+                self.logger.error("The clean-up of %s failed: %s.", self.ticket_id, type(error).__name__)
+                raise
+            self.logger.warning(
+                "The clean-up of %s failed during a failed run: %s.", self.ticket_id, type(error).__name__
+            )

@@ -11,8 +11,8 @@ import typer
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.module.ticket.opening.opening import TicketOpening
-from hscaffold.module.ticket.plan.approval.gate import PlanApprovalGate
 from hscaffold.module.ticket.plan.planning import TicketPlanning
+from hscaffold.module.ticket.run.factory.factory import TicketRunFactory
 
 
 class TicketCommand(LifecycleCommand):
@@ -32,7 +32,7 @@ class TicketCommand(LifecycleCommand):
     HELP: ClassVar[str] = "Open a ticket of the roadmap, plan it and run its approved plan."
     OPEN_HELP: ClassVar[str] = "Write the TICKET.md of a ticket of the roadmap."
     PLAN_HELP: ClassVar[str] = "Write the PLAN.md of a ticket as a task graph, awaiting approval."
-    RUN_HELP: ClassVar[str] = "Run the approved plan of a ticket."
+    RUN_HELP: ClassVar[str] = "Run the approved plan of a ticket wave by wave and leave its files uncommitted."
     ID_HELP: ClassVar[str] = "Id of the ticket, such as T1.01."
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
@@ -104,12 +104,13 @@ class TicketCommand(LifecycleCommand):
         ctx: typer.Context,
         ticket_id: Annotated[str, typer.Argument(metavar="ID", help=TicketCommand.ID_HELP)],
     ) -> None:
-        """Run the approved plan of a ticket.
+        """Run the approved plan of a ticket, wave by wave, and leave its files uncommitted.
 
         Args:
             ctx (typer.Context): Context of the invocation.
             ticket_id (str): Id of the ticket.
         """
         self.logger.debug("Ticket run, id %s.", ticket_id)
-        code = PlanApprovalGate(self._roots().project).answer(ticket_id)
-        self._leave(ctx, code)
+        run = TicketRunFactory(self._roots().project, ticket_id).create()
+        asyncio.run(run.execute())
+        self._leave(ctx, run.exit_code)

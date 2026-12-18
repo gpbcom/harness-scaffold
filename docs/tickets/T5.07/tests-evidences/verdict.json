@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.07",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.07/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/ticket/ticket.py src/hscaffold/module/ticket/plan/approval/gate.py src/hscaffold/module/ticket/plan/document/document.py src/hscaffold/module/ticket/run/__init__.py src/hscaffold/module/ticket/run/exception/__init__.py src/hscaffold/module/ticket/run/exception/ticket_run_errors.py src/hscaffold/module/ticket/run/factory/__init__.py src/hscaffold/module/ticket/run/factory/factory.py src/hscaffold/module/ticket/run/gate/__init__.py src/hscaffold/module/ticket/run/gate/gate.py src/hscaffold/module/ticket/run/integration/__init__.py src/hscaffold/module/ticket/run/integration/integration.py src/hscaffold/module/ticket/run/load/__init__.py src/hscaffold/module/ticket/run/load/load.py src/hscaffold/module/ticket/run/prompt/__init__.py src/hscaffold/module/ticket/run/prompt/prompt.py src/hscaffold/module/ticket/run/run.py src/hscaffold/module/ticket/run/wave/__init__.py src/hscaffold/module/ticket/run/wave/wave.py src/hscaffold/module/ticket/run/worker/__init__.py src/hscaffold/module/ticket/run/worker/factory/__init__.py src/hscaffold/module/ticket/run/worker/factory/factory.py src/hscaffold/module/ticket/run/worker/worker.py tests/command/ticket/test_run.py tests/module/ticket/plan/approval/test_gate.py tests/module/ticket/run/exception/test_ticket_run_errors.py tests/module/ticket/run/factory/test_factory.py tests/module/ticket/run/gate/test_gate.py tests/module/ticket/run/helpers.py tests/module/ticket/run/integration/test_integration.py tests/module/ticket/run/load/stand_in_pack_set.py tests/module/ticket/run/load/test_load.py tests/module/ticket/run/prompt/test_prompt.py tests/module/ticket/run/run/test_refusal.py tests/module/ticket/run/run/test_resume.py tests/module/ticket/run/run/test_waves.py tests/module/ticket/run/stand_in_worker.py tests/module/ticket/run/wave/test_retry.py tests/module/ticket/run/wave/test_wave.py tests/module/ticket/run/worker/factory/test_factory.py tests/module/ticket/run/worker/test_worker.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.07/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/ticket/ticket.py src/hscaffold/module/ticket/plan/approval/gate.py src/hscaffold/module/ticket/plan/document/document.py src/hscaffold/module/ticket/run/__init__.py src/hscaffold/module/ticket/run/exception/__init__.py src/hscaffold/module/ticket/run/exception/ticket_run_errors.py src/hscaffold/module/ticket/run/factory/__init__.py src/hscaffold/module/ticket/run/factory/factory.py src/hscaffold/module/ticket/run/gate/__init__.py src/hscaffold/module/ticket/run/gate/gate.py src/hscaffold/module/ticket/run/integration/__init__.py src/hscaffold/module/ticket/run/integration/integration.py src/hscaffold/module/ticket/run/load/__init__.py src/hscaffold/module/ticket/run/load/load.py src/hscaffold/module/ticket/run/prompt/__init__.py src/hscaffold/module/ticket/run/prompt/prompt.py src/hscaffold/module/ticket/run/run.py src/hscaffold/module/ticket/run/wave/__init__.py src/hscaffold/module/ticket/run/wave/wave.py src/hscaffold/module/ticket/run/worker/__init__.py src/hscaffold/module/ticket/run/worker/factory/__init__.py src/hscaffold/module/ticket/run/worker/factory/factory.py src/hscaffold/module/ticket/run/worker/worker.py tests/command/ticket/test_run.py tests/module/ticket/plan/approval/test_gate.py tests/module/ticket/run/exception/test_ticket_run_errors.py tests/module/ticket/run/factory/test_factory.py tests/module/ticket/run/gate/test_gate.py tests/module/ticket/run/helpers.py tests/module/ticket/run/integration/test_integration.py tests/module/ticket/run/load/stand_in_pack_set.py tests/module/ticket/run/load/test_load.py tests/module/ticket/run/prompt/test_prompt.py tests/module/ticket/run/run/test_refusal.py tests/module/ticket/run/run/test_resume.py tests/module/ticket/run/run/test_waves.py tests/module/ticket/run/stand_in_worker.py tests/module/ticket/run/wave/test_retry.py tests/module/ticket/run/wave/test_wave.py tests/module/ticket/run/worker/factory/test_factory.py tests/module/ticket/run/worker/test_worker.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.07/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.07/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.07/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.07/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.07",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.07/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.07",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.07/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

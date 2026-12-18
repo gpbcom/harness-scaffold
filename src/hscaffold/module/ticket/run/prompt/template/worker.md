@@ -1,0 +1,40 @@
+Agent: {{agent}}
+Ticket: {{ticket}}
+Task: {{task}}
+
+You work the task {{task}} of the ticket {{ticket}}: {{title}}.
+
+Brief:
+
+{{brief}}
+
+Files you may change:
+
+{{files}}
+
+Done when:
+
+{{done-when}}
+
+Interface, which the tests and the code meet on:
+
+{{interface}}
+
+What to correct from your previous run: {{instruction}}
+
+Rules:
+
+- Work only in your current folder.
+- Change only the files listed above. A new file beside one of them is allowed.
+- Never commit, merge, rebase, stash, reset or push. Leave your changes uncommitted.
+- Never work around a wrong file of another task: do what you can, then answer `blocked` with one `<path>: <what to change>` per file.
+- For what the specifications do not answer, take the most conservative option and give it as an assumption.
+- When you write tests, load them before you end. An import of code that the interface names is the only error allowed.
+- Answer with the one JSON object below and nothing else.
+
+The object has these keys:
+
+- `status`: `done`, `blocked` or `failed`.
+- `blocked-by`: a list of `<path>: <what to change>`, empty when nothing blocks you.
+- `assumptions`: a list of the assumptions you made, empty when there is none.
+- `problem`: why the task failed, empty when it did not.

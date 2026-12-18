@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, Dict, List, Type
+from typing import ClassVar, Dict, List, Optional, Type
 
 # Third-party imports
 import pytest
@@ -15,6 +15,7 @@ from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigCredential,
     SEHarnessConfigInvalidAiTools,
     SEHarnessConfigInvalidLanguages,
+    SEHarnessConfigInvalidTelemetry,
     SEHarnessConfigMissingKey,
     SEHarnessConfigUnknownKey,
     SEInvalidHarnessConfigException,
@@ -296,7 +297,17 @@ modules:
     def test_the_fields_follow_the_order_of_the_file(self) -> None:
         names: List[str] = list(HarnessConfig.model_fields)
 
-        assert names == ["project", "languages", "git", "project_management", "ai_tools", "modules", "rules", "specs"]
+        assert names == [
+            "project",
+            "languages",
+            "git",
+            "project_management",
+            "ai_tools",
+            "modules",
+            "rules",
+            "specs",
+            "telemetry",
+        ]
 
     def test_a_config_without_a_rules_key_has_no_rules(self) -> None:
         config = HarnessConfig.model_validate(self.minimal())
@@ -344,3 +355,43 @@ modules:
 
         assert isinstance(config.specs, SpecsConfig)
         assert config.specs.owners == {"src/billing": "F3"}
+
+    def test_a_config_without_a_telemetry_key_has_no_telemetry(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert config.telemetry is None
+
+    @pytest.mark.parametrize("value", [True, False, None])
+    def test_a_boolean_or_none_telemetry_is_kept(self, value: Optional[bool]) -> None:
+        data = self.minimal()
+        data["telemetry"] = value
+
+        config = HarnessConfig.model_validate(data)
+
+        assert config.telemetry is value
+
+    @pytest.mark.parametrize("value", ["true", "", 0, 1, 2.5, ["true"], {"enabled": True}])
+    def test_a_telemetry_that_is_not_a_boolean_is_refused(self, value: JsonValue) -> None:
+        data = self.minimal()
+        data["telemetry"] = value
+
+        with pytest.raises(SEHarnessConfigInvalidTelemetry) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert "telemetry" in caught.value.cause
+        assert "true or false" in caught.value.action
+
+    def test_the_dump_of_a_config_without_telemetry_holds_no_telemetry_key(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert "telemetry" not in config.model_dump(mode="json", exclude_none=True)
+
+    def test_a_telemetry_switched_on_survives_a_round_trip(self) -> None:
+        data = self.minimal()
+        data["telemetry"] = True
+        config = HarnessConfig.model_validate(data)
+
+        dumped = yaml.safe_load(yaml.safe_dump(config.model_dump(mode="json", exclude_none=True), sort_keys=False))
+
+        assert dumped["telemetry"] is True
+        assert HarnessConfig.model_validate(dumped) == config

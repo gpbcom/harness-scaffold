@@ -37,7 +37,8 @@
 > runs the waves of the plan and leaves the files uncommitted. The sub-group `board`, built by T6.05, gives each branch
 > its verdict with `board branches` and deletes the finished ones with `board prune`, in [`board/`](board/board.py).
 > Only these two commands of the group are built, and their names are Proposed, so they may change before the roadmap
-> settles them. The sub-commands `adopt`, `release` and `qa` come in later phases of the roadmap, with the rest of
+> settles them. The sub-group `telemetry`, built by T9.14, turns the anonymous usage telemetry on with
+> `telemetry on` and off with `telemetry off`, in [`telemetry/`](telemetry/telemetry.py). The sub-commands `adopt`, `release` and `qa` come in later phases of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 ## 📑 Table of contents
@@ -72,6 +73,8 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | One installable package with one console script, and one command class per command | [REQ-T01-01](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md) |
 | The command line: stdout and exit codes are the contract | [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md) |
 | Logs on stderr, a stable stdout for scripts | [REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) |
+| Telemetry off until the person turns it on, then only the command name, its outcome, the version and the system | [REQ-T01-08](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md) |
+| Telemetry is a choice, and off by default | [D50](../../../docs/specs/06-decisions/product/d50-telemetry-opt-in-and-off-by-default.md) |
 | Errors that say what to do, with their exit code | [REQ-T09-06](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md) |
 | Non-interactive mode asks nothing: a text or choice prompt stops with code `2`, and an upgrade or an uninstall that needs a confirmation writes nothing and exits with `1` | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
 | Every command can run again and does nothing twice | [REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
@@ -142,7 +145,8 @@ flowchart LR
     script --> main[HscaffoldCommand.main]
     main --> mask[SecretMask]
     main --> logs[LogSetup.configure, stderr]
-    main --> guard[ErrorReport.guard]
+    main --> telemetry[Telemetry.guard, queues the event]
+    telemetry --> guard[ErrorReport.guard]
     guard --> app[HscaffoldCommand.application]
     app --> root[Root callback, --version]
     app --> upgrade[UpgradeCommand.upgrade]
@@ -506,6 +510,23 @@ each command in the order `HscaffoldCommand.application()` registers it.
     - `1`: a failed backup, a deletion or a rebase that failed, or `--force`;
     - `2`: a `harness.yaml` that cannot be used, or the board module switched off.
 
+### The telemetry group
+
+`hscaffold telemetry on` and `hscaffold telemetry off` turn the opt-in telemetry of the project on or off
+([REQ-T01-08](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md), [D50](../../../docs/specs/06-decisions/product/d50-telemetry-opt-in-and-off-by-default.md)). It is off by default, so no command sends anything until the
+person turns it on. Both commands call the consent flow of [`module/telemetry/`](../module/telemetry/README.md).
+`on` first prints every field it would send, with an example, and asks for a confirmation.
+
+`HscaffoldCommand.main` runs every command through `Telemetry.guard`, which queues the command's event and
+delivers the queued ones when the project opted in. It calls `ErrorReport.guard` inside, so neither the output
+nor the exit code of a command changes because of the telemetry.
+
+The exit codes of `telemetry on` and `telemetry off`, from the errors of the consent flow:
+- `0`: telemetry is turned on after the person confirms, or turned off, with the queued events deleted;
+- `1`: another process holds the telemetry record (`SETelemetryBusyError`);
+- `2`: the project is missing (`SETelemetryProjectMissingError`), or nobody can answer the confirmation
+  (`SETelemetryUnattendedError`).
+
 ### The classes of the folder
 
 | Class | File | Base | Public methods |
@@ -515,6 +536,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
 | `UpgradeCommand` | [`lifecycle/upgrade.py`](lifecycle/upgrade.py) | `LifecycleCommand` | `upgrade(ctx, scope, dry_run, assume_yes)` |
 | `UninstallCommand` | [`lifecycle/uninstall.py`](lifecycle/uninstall.py) | `LifecycleCommand` | `uninstall(ctx, scope, dry_run, assume_yes, purge_overrides)` |
 | `DoctorCommand` | [`lifecycle/doctor.py`](lifecycle/doctor.py) | `LifecycleCommand` | `doctor(ctx, scope, drift_only)` |
+| `TelemetryCommand` | [`telemetry/telemetry.py`](telemetry/telemetry.py) | none | `register(app)`, `turn_on()`, `turn_off()` |
 | `InitCommand` | [`setup/init.py`](setup/init.py) | `LifecycleCommand` | `init(ctx, folder, config)` |
 | `InterviewCommand` | [`setup/interview.py`](setup/interview.py) | `LifecycleCommand` | `interview(ctx, tool, report, resume, review, topic)` |
 | `RuleCommand` | [`rule/rule.py`](rule/rule.py) | `LifecycleCommand` | `register(app)`, `new(...)`, `enforce(...)`, `check(ctx, only)`, `budget(ctx)`, `add(ctx, draft, yes)` |
@@ -535,7 +557,7 @@ can read them, and takes its logger as its last constructor argument.
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (20 edges), the base of
-the lifecycle commands, `HscaffoldCommand` (17), which registers the application, `RetroCommand` (13), the retro group,
+the lifecycle commands, `HscaffoldCommand` (18), which registers the application, `RetroCommand` (13), the retro group,
 `RuleCommand` (12), the rule group, `SpecCommand` (11), the specification group, `TicketCommand` (10), the ticket group,
 and `CredentialsCommand` (8), the credentials group.
 
@@ -576,6 +598,9 @@ src/hscaffold/command/
 │   ├── __init__.py    # Makes the folder a package
 │   ├── retro.py       # RetroCommand: the retro group, with inventory, skeleton, new, check, gate and findings
 │   └── spec.py        # SpecCommand: the spec group, with init, new and check, calling the specifications modules
+├── telemetry/         # The telemetry group
+│   ├── __init__.py    # Makes the folder a package
+│   └── telemetry.py   # TelemetryCommand: the telemetry group, with on and off
 └── ticket/            # The ticket group
     ├── __init__.py    # Makes the folder a package
     └── ticket.py      # TicketCommand: the ticket group, with open, plan and run, calling the ticket modules
@@ -591,6 +616,8 @@ uv run hscaffold --help
 uv run hscaffold upgrade --scope project --dry-run
 uv run hscaffold uninstall --scope global --yes --purge-overrides
 uv run hscaffold doctor --drift-only
+uv run hscaffold telemetry on
+uv run hscaffold telemetry off
 uv run hscaffold init ./my-project
 uv run hscaffold init --config harness.yaml
 uv run hscaffold interview --tool claude-code
@@ -749,6 +776,8 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
   [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md),
   [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) and
   [BR-F3-07](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md).
+- [REQ-T01-08, telemetry, opt-in and off by default](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md) and [D50](../../../docs/specs/06-decisions/product/d50-telemetry-opt-in-and-off-by-default.md), with
+  [module/telemetry](../module/telemetry/README.md), the consent flow that `hscaffold telemetry` calls.
 - [D2, Python with Rich and Typer](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md) and
   [D16, the names Harness-Scaffold and hscaffold](../../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md).
 - [UC-F4-03, check the specifications](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),

@@ -171,6 +171,7 @@ flowchart TD
 | --- | --- |
 | `load(path)` | Reads, parses and validates the file, and returns a `HarnessConfig` |
 | `read_data(path)` | Reads and parses the file without validating it |
+| `is_telemetry_on(path)` | Tells whether the file turns telemetry on: `True` only when it is a readable UTF-8 YAML mapping whose `telemetry` key is exactly `true`. It never raises, writes or logs above `DEBUG`, because a missing or broken file must change no output, and it logs only the type name of a failure |
 | `validate(data)` | Gives parsed data to `HarnessConfig.model_validate`, and turns the first Pydantic error into `SEInvalidHarnessConfigException` naming its field |
 | `dump(config)` | Renders a model as YAML text, refusing a credential key |
 | `write(config, path)` | Dumps a model and replaces the file atomically |

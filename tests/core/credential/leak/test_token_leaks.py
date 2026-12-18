@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Iterator, List, Optional
 
 import keyring
+import keyring.core
 import pytest
 from keyring.backend import KeyringBackend
 from keyring.backends.fail import Keyring as NoKeyring
@@ -39,12 +40,10 @@ class TestTokenLeaks:
         target.setLevel(previous_level)
 
     @pytest.fixture
-    def installed(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    def installed(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.chdir(tmp_path)
         monkeypatch.delenv(self.VARIABLE, raising=False)
-        previous = keyring.get_keyring()
-        yield
-        keyring.set_keyring(previous)
+        monkeypatch.setattr(keyring.core, "_keyring_backend", None)
 
     def _install(self, backend: KeyringBackend) -> None:
         keyring.set_keyring(backend)

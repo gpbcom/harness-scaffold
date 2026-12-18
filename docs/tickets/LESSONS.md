@@ -118,6 +118,7 @@ happened, so that each problem is closed once and never met twice
 | [L-116](#l-116) | 2026-12-18 | The run gate refused the sample paths a test task of the product feeds its fixtures | 🟢 Closed |
 | [L-117](#l-117) | 2026-12-18 | Harness fixes merged on develop never reached the gates run from the main checkout | 🟢 Closed |
 | [L-118](#l-118) | 2026-12-18 | A blocker that came back with a new problem ended the wave, its owner never told | 🟢 Closed |
+| [L-119](#l-119) | 2026-12-18 | An adoption that leaves the plan failing check_plan.py stops the run | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1508,3 +1509,22 @@ happened, so that each problem is closed once and never met twice
   bound of MAX_WAVE_RETRIES (3) still end the wave
 - **Test:** `tests/harness/workflows/retries/test_blocker_retries.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-119"></a>L-119: An adoption that leaves the plan failing check_plan.py stops the run
+
+- **Status:** 🟢 Closed
+- **Seen:** T3.24, run wf_cbc9a0bb-f03, Review: the fixer K05 was blocked by packaging/freeze/freeze_setup.py and a new
+  test that no task owned
+- **What happened:** ticket_tree.py adopt gave both files to K05 and reported that PLAN.md now failed check_plan.py (K05
+  creates freeze_setup.py but pins no interface; no task owns packaging/README.md). The run only noted it, retried K05,
+  ran reviewer round 2 and ended awaiting the person's code review with a plan the push run's gate refuses.
+- **Cause:** adoptUnowned in ticket-run.js turned the problems adopt printed into an event and a line of the result's
+  next, and still gave the files and retried the task: a change to the approved plan (an interface, a README's owner)
+  was left for after the code review, though only the person approves it (TKT-11) and no agent can write the interface
+  without inventing it (TKT-8).
+- **Fix:** adoptUnowned keeps a blocker whose adoption gave the plan a new problem, with plan set to the problems: the
+  task is not retried, the round ends, no other verifier or reviewer round runs, and planChangeOf stops the run naming
+  the file, its task, the problem and the change that makes check_plan.py print nothing, for the person to approve; a
+  finished task's report that adopt answers so stops the run too.
+- **Test:** `tests/harness/workflows/blockers/test_adopted_blockers.py`
+- **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)

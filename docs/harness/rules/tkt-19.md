@@ -47,9 +47,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 - **A blocking file that no task of the plan owns is given to the task it blocks** (LV-P0-02): `ticket_tree.py adopt`
   appends it to that task's `files` in `PLAN.md` with a ➕ event, and the task, or the fixer of a verify or review
   round, is retried once. A README is given with its folder's graph files, or refused when one of them is (TKT-29,
-  L-92), and the plan is checked right after, as `check_plan.py` does: a problem it did not have before is written in
-  📝 Events and named first in the run's `next`, so that it is fixed before the push is approved, not found by the push
-  run's gate. P0 stopped five times for a plan change on such a file, T0.06 and T0.07 on the README of a
+  L-92), and the plan is checked right after, as `check_plan.py` does: **a problem it did not have before stops the
+  run there** (L-119), before the task's retry and before any other verifier or reviewer round, with the problem in 📝
+  Events, `stopped` naming the file, its task and the problem, and `next` the change that makes `check_plan.py` print
+  nothing (a pinned interface, a doc-writer for the folder's README), which the person approves (TKT-11). P0 stopped five times for a plan change on such a file, T0.06 and T0.07 on the README of a
   parent folder. A derived file (a container's graph) blocks nothing, since `integrate` redraws it, and the task is
   retried too.
 - **A blocking file that `adopt` refuses stops the run at once** (L-44): a file another open ticket holds, or one
@@ -113,7 +114,10 @@ was blocked by it. Of 1,830 results in the journals 23 were like K26's, 3 of the
 reading as `blocked` could have turned into a stop. On 2026-12-18 T6.05's K21 was blocked by a test of an earlier task,
 fixed by its owner; its retry was then blocked by `survey.py`, a real bug of another earlier task, and the run stopped
 with "K21 not done after one retry": the one retry of the task was spent on the first file, and the owner of
-`survey.py` never heard of its bug. The same day T9.14's K17 was blocked by `tests/telemetry/test_default.py`, fixed
+`survey.py` never heard of its bug. The same day T3.24's review fixer K05 was given `packaging/freeze/freeze_setup.py`
+and a test that no task owned: `adopt` reported that the plan now failed `check_plan.py` (K05 pinned no interface for
+the module, no doc-writer owned `packaging/README.md`), the run only noted it, retried K05 and ended awaiting the
+person's code review with a plan the push run's gate refuses. The same day T9.14's K17 was blocked by `tests/telemetry/test_default.py`, fixed
 by its owner; the retry was blocked again by that file, now with another problem (it failed under pytest-xdist), and by
 a new `tests/telemetry/conftest.py`: the file already asked ended the wave with "K17 not done after one retry", and
 neither problem reached its owner. The same day T3.24's checks failed on `tests/extension/pack/test_language_name.py`,
@@ -153,8 +157,9 @@ left out of an applied hand-off does not go to its owner without a retry;
 owns to the task in `PLAN.md` with its event, gives it twice, or gives a file another task owns or another open ticket
 holds; `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py` fails when a README is given without
 its graph, or a new problem of the plan is not reported; and `tests/harness/workflows/blockers/test_adopted_blockers.py` fails when a task or a fixer blocked by a file
-`adopt` gave it is not retried once, when a refused file or a file that blocks again does not stop the run, or when a
-derived file stops it;
+`adopt` gave it is not retried once, when a refused file or a file that blocks again does not stop the run, when a
+derived file stops it, or when a file whose adoption left `PLAN.md` failing `check_plan.py` does not stop the run before
+the retry and the next reviewer round, naming the change to approve (L-119);
 `tests/harness/workflows/reports/test_judged_failures.py` fails when a failing file no task owns reaches no task, is not
 given to the task that judges it or does not stop the run by name when `adopt` refuses it, when a failure of the
 environment or a log line starts a fixer, or when the result does not name a failure no task could take; and

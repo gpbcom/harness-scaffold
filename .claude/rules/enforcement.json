@@ -621,6 +621,11 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/interrupted/test_ticket_tree_interrupted.py",
     "what": "an integration killed while its derived files are written has recorded the task it applied, and runs again as it is without applying it twice (T4.14); --resolved skips the patch of the first task only"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/blockers/test_adopted_blockers.py",
+    "what": "a file adopt gave a task that leaves PLAN.md failing check_plan.py stops the run before the task's retry and the next verifier or reviewer round, with the plan change for the person to approve (L-119)"
    }
   ],
   "TKT-12": [
@@ -1167,6 +1172,11 @@
     "kind": "test",
     "path": "tests/harness/wiring/test_agent_definitions.py",
     "what": "the implementer, test-writer and frontend-implementer definitions say a failing guard test is never dodged, and is reported blocked instead (L-113)"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "adoptUnowned holds a blocker whose adoption gave the plan a new check_plan.py problem, and planChangeOf stops the run naming the file, its task, the problem and the change to approve (L-119)"
    }
   ],
   "TKT-20": [

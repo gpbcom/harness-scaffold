@@ -896,6 +896,11 @@
     "kind": "test",
     "path": "tests/harness/tickets/start_rule/test_start_rule_shared_areas.py",
     "what": "one adapter's tests folder is an area of its own, and a folder overlaps the folders below it (L-75)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/done/test_done_ticket_holds_nothing.py",
+    "what": "a done ticket (merged, or its issue closed) is no open ticket and holds no area nor file, whatever worktree or state it left behind, in a shallow clone too (L-106)"
    }
   ],
   "TKT-17": [
@@ -1230,6 +1235,11 @@
     "kind": "test",
     "path": "tests/harness/roadmap_gantt/test_roadmap_gantt_pilots.py",
     "what": "roadmap_gantt.py pilots takes done from done_tickets: a ticket merged without an EXPLAIN.md, or behind a stale local develop, is no pilot"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/done/test_done_ticket_holds_nothing.py",
+    "what": "the open tickets, the states and the checks leave out the done tickets of DoneDefinition, the one definition of done (L-106)"
    }
   ],
   "TKT-24": [

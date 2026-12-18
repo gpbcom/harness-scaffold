@@ -102,6 +102,7 @@ happened, so that each problem is closed once and never met twice
 | [L-100](#l-100) | 2026-12-17 | A test that takes a real adapter as its example of one not built yet breaks when it is built | 🔴 Open |
 | [L-101](#l-101) | 2026-12-17 | An agent that starts in a sub-folder of the main checkout is taken for a worker | 🟢 Closed |
 | [L-105](#l-105) | 2026-12-18 | A refreshed ticket branch whose pull request is open cannot be published | 🟢 Closed |
+| [L-106](#l-106) | 2026-12-18 | A merged ticket's leftover worktree still counts as an open ticket and holds its files | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1203,3 +1204,24 @@ happened, so that each problem is closed once and never met twice
   branch that lacks a published commit or a remote branch that moved since the fetch. The guard's refusal names it
 - **Test:** `tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_push.py`
 - **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25)
+
+### <a id="l-106"></a>L-106: A merged ticket's leftover worktree still counts as an open ticket and holds its files
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.07, T5.28 (2026-12-18)
+- **What happened:** T5.07 was merged into develop by #359, yet its clean worktree ../harness-scaffold-tickets/T5.07 on
+  feature/T5.07, 0 commits ahead of origin/develop, was still there: tickets.py list showed T5.07 open in its own
+  worktree, and ticket_tree.py adopt --ticket T5.28 refused src/hscaffold/module/ticket/run/prompt/prompt.py as held by
+  the open ticket T5.07 (TKT-16).
+- **Cause:** The open tickets were gathered from what a ticket leaves behind, never from whether it is done:
+  TicketLedger.open_tickets counted every worktree on feature/<ID>, and TicketStates.open_states and
+  CheckRepository.open_ticket_files every state in .git/erp/<ID>/. Only the start rule left out the merged ones, and
+  none the tickets whose issue is closed, as the definition of done (TKT-23) sat above the ledger, which could not read
+  it.
+- **Fix:** The definition of done moved below the ledger and the states, to DoneDefinition (done_tickets, develop_ref,
+  merged_tickets, the closed issues), which DoneTickets passes on. TicketLedger.open_tickets, TicketStates.open_states
+  (so states_in and owners_of_files) and CheckRepository.open_ticket_files leave out every done ticket, whatever
+  worktree or state it left; home_of still finds its worktree. GitHub is asked only when a ticket that looks open is not
+  merged and has an issue, and its answer is reused for 60 s.
+- **Test:** `tests/harness/tickets/done/test_done_ticket_holds_nothing.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

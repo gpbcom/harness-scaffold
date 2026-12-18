@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, Optional, Set, Tuple
 from bootstrap_harness.reports.gantt.roadmap.ticket_text import TicketText
 from bootstrap_harness.tickets.tree.finish.ticket_publisher import TicketPublisher
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
+from bootstrap_harness.tickets.tree.state.done_definition import DoneDefinition
 from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
 
@@ -18,7 +19,7 @@ class TicketLedger:
     """Where each ticket stands in git: merged on ``develop``, committed on ``feature/tickets``, or open, and where.
 
     Attributes:
-        TICKET_ID (re.Pattern[str]): A ticket ID, such as ``T0.10``.
+        TICKET_ID (re.Pattern[str]): A ticket ID, such as ``T0.10``, as the definition of done reads it.
         git (TicketGit): Runs git.
         states (TicketStates): Reads the open tickets' states.
         text (TicketText): Sorts the ticket IDs.
@@ -27,9 +28,10 @@ class TicketLedger:
     Notes:
         Every running ticket shares the main checkout and the branch ``feature/tickets``; a ticket started before
         TKT-16 shared the checkout keeps its own worktree on ``feature/<ID>`` until ``tickets.py prune`` removes it.
+        **A done ticket is never open** (TKT-23, ``DoneDefinition``), whatever worktree or state it left behind (L-106).
     """
 
-    TICKET_ID: ClassVar[re.Pattern[str]] = re.compile(r"^T\d+\.\d{2}$")
+    TICKET_ID: ClassVar[re.Pattern[str]] = DoneDefinition.TICKET_ID
 
     def __init__(
         self,
@@ -50,6 +52,28 @@ class TicketLedger:
         self.states = states if states else TicketStates(self.git)
         self.text = text if text else TicketText()
         self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _homes(self, main: Path) -> Dict[str, Path]:
+        """Return every ticket recorded as running with its home, the done ones included.
+
+        Args:
+            main (Path): The main checkout.
+
+        Returns:
+            Dict[str, Path]: Each ticket's home: the main checkout, or its own worktree on ``feature/<ID>``.
+        """
+        self.logger.debug("Homes: main %s.", main)
+        prefix = TicketHomes.BRANCH_PREFIX
+        found: Dict[str, Path] = {ticket: main for ticket in self.states.open_states(main)}
+        for path, branch in self.git.worktrees(main):
+            legacy = branch[len(prefix) :] if branch.startswith(prefix) else ""
+            if self.TICKET_ID.match(legacy):
+                found[legacy] = path
+        return found
 
     ############################
     # Publicly Exposed Methods #
@@ -74,16 +98,9 @@ class TicketLedger:
             fetch (bool): Whether to fetch ``develop`` first.
 
         Returns:
-            str: The reference.
+            str: The reference, as the definition of done reads it.
         """
-        self.logger.debug("Develop ref: main %s.", main)
-        if self.git.has_remote(main):
-            if fetch:
-                self.git.command(main, "fetch", "--quiet", self.git.REMOTE, self.git.DEVELOP, check=False)
-            remote = f"{self.git.REMOTE}/{self.git.DEVELOP}"
-            if self.git.command(main, "rev-parse", "--verify", "--quiet", remote, check=False)[0] == 0:
-                return remote
-        return self.git.DEVELOP
+        return self.states.done.develop_ref(main, fetch)
 
     def merged_tickets(self, main: Path, ref: str) -> Set[str]:
         """Return the tickets merged on ``ref``: those whose ``EXPLAIN.md`` is committed there (TKT-14).
@@ -93,11 +110,9 @@ class TicketLedger:
             ref (str): The reference of ``develop``.
 
         Returns:
-            Set[str]: The ticket IDs.
+            Set[str]: The ticket IDs, as the definition of done reads them.
         """
-        self.logger.debug("Merged tickets: main %s, ref %s.", main, ref)
-        names = self.git.command(main, "ls-tree", "-r", "--name-only", ref, "docs/tickets", check=False)[1].splitlines()
-        return {name.split("/")[2] for name in names if name.endswith("/EXPLAIN.md")}
+        return self.states.done.merged_tickets(main, ref)
 
     def finished_tickets(self, main: Path, ref: str) -> Set[str]:
         """Return the tickets committed, but not merged yet: on ``feature/tickets`` or on a legacy ``feature/<ID>``.
@@ -129,15 +144,18 @@ class TicketLedger:
             main (Path): The main checkout.
 
         Returns:
-            Dict[str, Path]: Each open ticket's home, in ID order.
+            Dict[str, Path]: Each open ticket's home, in ID order, the done tickets left out (TKT-23).
+
+        Notes:
+            A done ticket, merged on ``develop`` or its issue closed, is never open, whatever it left behind: a clean
+            worktree on ``feature/<ID>`` made it look open, held its files and refused another ticket's (L-106).
         """
         self.logger.debug("Open tickets: main %s.", main)
-        prefix = TicketHomes.BRANCH_PREFIX
-        found: Dict[str, Path] = {ticket: main for ticket in self.states.open_states(main)}
-        for path, branch in self.git.worktrees(main):
-            legacy = branch[len(prefix) :] if branch.startswith(prefix) else ""
-            if self.TICKET_ID.match(legacy):
-                found[legacy] = path
+        homes = self._homes(main)
+        done = self.states.done.done_tickets(main, among=set(homes))
+        if done:
+            self.logger.info("Done tickets are not open, whatever they left behind: %s.", ", ".join(sorted(done)))
+        found = {ticket: home for ticket, home in homes.items() if ticket not in done}
         return dict(sorted(found.items(), key=lambda item: self.key(item[0])))
 
     def home_of(self, main: Path, ticket: str) -> Path:
@@ -151,7 +169,7 @@ class TicketLedger:
             Path: The checkout.
         """
         self.logger.debug("Home of: main %s, ticket %s.", main, ticket)
-        return self.open_tickets(main).get(ticket, main)
+        return self._homes(main).get(ticket, main)
 
     def folder_of(self, main: Path, ticket: str) -> Path:
         """Return the documents folder of a ticket, in the worktree it runs in or the main checkout.

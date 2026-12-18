@@ -1,12 +1,9 @@
 from __future__ import annotations
 
 # Standard library imports
-import json
-import os
-import subprocess
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, Optional, Set
+from typing import Dict, Optional, Set
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
@@ -15,23 +12,18 @@ from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 
 
 class DoneTickets:
-    """THE definition of done of the harness (TKT-23): the tickets that need no more work, with why.
+    """The tickets that need no more work, with why, by THE definition of done of the harness (TKT-23).
 
     Attributes:
-        CLOSED_ENV (str): The variable that gives the closed issues instead of GitHub, for tests.
-        GITHUB_STATE (Path): The issues and links of the board, from the main checkout.
-        CLOSED_LIMIT (str): The most closed issues asked of GitHub.
-        ledger (TicketLedger): Reads the tickets merged and committed.
+        ledger (TicketLedger): Reads the tickets merged and committed, and the definition of done.
         logger (Logger): Logger instance.
 
     Notes:
         A ticket is done when it is merged on ``origin/develop`` (its ``EXPLAIN.md`` is there, TKT-14) or when its issue
-        is closed on GitHub (done another way, or not planned). Every command that acts on tickets skips these.
+        is closed on GitHub (done another way, or not planned). Every command that acts on tickets skips these. The
+        definition itself is ``DoneDefinition``, below the ledger and the states, which leave the done tickets out of
+        the open ones with it (L-106).
     """
-
-    CLOSED_ENV: ClassVar[str] = "HS_CLOSED_ISSUES"
-    GITHUB_STATE: ClassVar[Path] = Path(".claude/github.json")
-    CLOSED_LIMIT: ClassVar[str] = "1000"
 
     def __init__(self, ledger: Optional[TicketLedger] = None, logger: Optional[Logger] = None) -> None:
         """Create the definition of done.
@@ -56,12 +48,7 @@ class DoneTickets:
         Returns:
             JsonTypes.Object: The recorded state.
         """
-        self.logger.debug("Github state: main %s.", main)
-        path = main / self.GITHUB_STATE
-        if not path.is_file():
-            return {"issues": {}, "subissues": []}
-        state: JsonTypes.Object = json.loads(path.read_text(encoding="utf-8"))
-        return state
+        return self.ledger.states.done.github_state(main)
 
     def closed_issues(self, main: Path, state: JsonTypes.Object) -> Set[int]:
         """Return the numbers of the closed issues of the repository: a ticket closed on GitHub is done (TKT-20).
@@ -71,44 +58,9 @@ class DoneTickets:
             state (JsonTypes.Object): The state of ``.claude/github.json``.
 
         Returns:
-            Set[int]: The issue numbers.
-
-        Notes:
-            ``HS_CLOSED_ISSUES`` (comma-separated numbers) replaces the question to GitHub, for tests; without it and
-            without GitHub (no ``repo`` in ``.claude/github.json``, ``gh`` missing or offline), no issue counts as
-            closed.
+            Set[int]: The issue numbers, none without GitHub (TKT-24).
         """
-        given = os.environ.get(self.CLOSED_ENV)
-        if given is not None:
-            return {int(n) for n in given.split(",") if n.strip().isdigit()}
-        repo = state.get("repo")
-        if not isinstance(repo, str):
-            return set()
-        result = subprocess.run(
-            [
-                "gh",
-                "issue",
-                "list",
-                "-R",
-                repo,
-                "--state",
-                "closed",
-                "--limit",
-                self.CLOSED_LIMIT,
-                "--json",
-                "number",
-                "--jq",
-                ".[].number",
-            ],
-            cwd=main,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if result.returncode != 0:
-            self.logger.info("GitHub gave no closed issue (exit code %d).", result.returncode)
-            return set()
-        return {int(n) for n in result.stdout.split() if n.isdigit()}
+        return self.ledger.states.done.closed_issues(main, state)
 
     def done_tickets(self, main: Path, fetch: bool = False) -> Dict[str, str]:
         """Return every ticket that needs no more work, with why.
@@ -120,16 +72,7 @@ class DoneTickets:
         Returns:
             Dict[str, str]: Why each done ticket is done, by ID.
         """
-        state = self.github_state(main)
-        ref = self.ledger.develop_ref(main, fetch)
-        found = {ticket: f"merged on {ref}" for ticket in self.ledger.merged_tickets(main, ref)}
-        closed = self.closed_issues(main, state)
-        issues = state.get("issues", {})
-        for ticket, issue in issues.items() if isinstance(issues, dict) else []:
-            if self.ledger.TICKET_ID.match(ticket) and isinstance(issue, dict) and issue.get("number") in closed:
-                found.setdefault(ticket, f"its issue #{issue['number']} is closed on GitHub")
-        self.logger.debug("%d tickets are done.", len(found))
-        return found
+        return self.ledger.states.done.done_tickets(main, fetch)
 
     def finished_reason(self, main: Path, ticket: str) -> str:
         """Return why a ticket needs no more work (done, or finished with its pull request open).

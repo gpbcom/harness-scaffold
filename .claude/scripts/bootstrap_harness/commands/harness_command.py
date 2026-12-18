@@ -7,7 +7,7 @@ import sys
 from abc import ABC, abstractmethod
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional
+from typing import ClassVar, FrozenSet, List, Optional, Tuple
 
 
 class HarnessCommand(ABC):
@@ -19,6 +19,7 @@ class HarnessCommand(ABC):
         LOG_LEVEL_VARIABLE (str): The environment variable that sets the level of the logs.
         DEFAULT_LOG_LEVEL (int): The level of the logs when the variable is unset or names no level.
         LOG_FORMAT (str): The format of one log line.
+        HELP_OPTIONS (FrozenSet[str]): The options that ask for the usage, wherever they stand.
         logger (Logger): Logger instance.
 
     Notes:
@@ -30,6 +31,9 @@ class HarnessCommand(ABC):
           subclass writes its work in ``handle``; ``main`` configures the logging, then calls it.
         - ``REPOSITORY`` is found from this file: the command file puts its own ``.claude/scripts`` first on
           ``sys.path``, so the package, and the root found here, are always those of the checkout it runs from.
+        - **A command never ignores an argument.** A command that reads its arguments by hand judges them with
+          ``_refusal`` before any work: ``--help`` prints its usage, an argument it does not accept is refused.
+          ``readmes.py graph --help`` once redrew every graph, for more than 8 minutes.
     """
 
     REPOSITORY: ClassVar[Path] = Path(__file__).resolve().parents[4]
@@ -37,6 +41,7 @@ class HarnessCommand(ABC):
     LOG_LEVEL_VARIABLE: ClassVar[str] = "HS_HARNESS_LOG_LEVEL"
     DEFAULT_LOG_LEVEL: ClassVar[int] = logging.WARNING
     LOG_FORMAT: ClassVar[str] = "%(levelname)s %(name)s: %(message)s"
+    HELP_OPTIONS: ClassVar[FrozenSet[str]] = frozenset({"--help", "-h"})
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the command.
@@ -71,6 +76,63 @@ class HarnessCommand(ABC):
                 self.LOG_LEVEL_VARIABLE,
                 logging.getLevelName(level),
             )
+
+    def _refused_argument(self, argv: List[str], flags: Tuple[str, ...], options: Tuple[str, ...]) -> Optional[str]:
+        """Find the first argument a command does not accept.
+
+        Args:
+            argv (List[str]): The arguments to judge.
+            flags (Tuple[str, ...]): The options that take no value.
+            options (Tuple[str, ...]): The options that take one value, each as often as it is given.
+
+        Returns:
+            Optional[str]: The line that names the refused argument, ``None`` when every argument is accepted.
+
+        Notes:
+            - An option's value is the argument after it, and never starts with ``-``.
+        """
+        index = 0
+        while index < len(argv):
+            value = argv[index]
+            if value in options:
+                if index + 1 == len(argv) or argv[index + 1].startswith("-"):
+                    self.logger.debug("The option %s has no value.", value)
+                    return f"Missing value: {value} needs one."
+                index += 2
+                continue
+            if value not in flags:
+                self.logger.debug("The argument %r is not accepted.", value)
+                return f"Unknown argument: {value!r}."
+            index += 1
+        self.logger.debug("Accepted %d arguments.", len(argv))
+        return None
+
+    def _refusal(
+        self, argv: List[str], usage: str, flags: Tuple[str, ...] = (), options: Tuple[str, ...] = ()
+    ) -> Optional[int]:
+        """Answer a request for the usage, or refuse an argument the command does not accept, before any work.
+
+        Args:
+            argv (List[str]): The arguments to judge, without the action they follow, if any.
+            usage (str): The usage of the command.
+            flags (Tuple[str, ...]): The options that take no value.
+            options (Tuple[str, ...]): The options that take one value, each as often as it is given.
+
+        Returns:
+            Optional[int]: 0 when ``--help`` or ``-h`` stands anywhere, the usage printed on stdout; 2 when an argument
+                is refused, the usage and a line naming the argument printed on stderr; ``None`` when every argument
+                is accepted and the command may do its work.
+        """
+        if self.HELP_OPTIONS & set(argv):
+            self.logger.info("Printed the usage, as asked.")
+            print(usage)
+            return 0
+        problem = self._refused_argument(argv, flags, options)
+        if problem is None:
+            return None
+        self.logger.info("Refused the arguments: %s", problem)
+        print(f"{usage}\n{problem}", file=sys.stderr)
+        return 2
 
     ############################
     # Publicly Exposed Methods #

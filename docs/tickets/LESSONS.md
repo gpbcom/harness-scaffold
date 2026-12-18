@@ -119,6 +119,7 @@ happened, so that each problem is closed once and never met twice
 | [L-117](#l-117) | 2026-12-18 | Harness fixes merged on develop never reached the gates run from the main checkout | 🟢 Closed |
 | [L-118](#l-118) | 2026-12-18 | A blocker that came back with a new problem ended the wave, its owner never told | 🟢 Closed |
 | [L-119](#l-119) | 2026-12-18 | An adoption that leaves the plan failing check_plan.py stops the run | 🟢 Closed |
+| [L-120](#l-120) | 2026-12-18 | readmes.py graph --help redrew every graph instead of printing its usage | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1528,3 +1529,20 @@ happened, so that each problem is closed once and never met twice
   finished task's report that adopt answers so stops the run too.
 - **Test:** `tests/harness/workflows/blockers/test_adopted_blockers.py`
 - **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)
+
+### <a id="l-120"></a>L-120: readmes.py graph --help redrew every graph instead of printing its usage
+
+- **Status:** 🟢 Closed
+- **Seen:** A doc-writer agent's worktree, 2026-12-18 20:11: python3 .claude/scripts/docs/readmes.py graph --help, run
+  to read the usage
+- **What happened:** The command took --help for no option and redrew the graphify graph of every README folder, a run
+  of more than 8 minutes on a loaded machine; the agent's 10-minute Bash timeout nearly expired. A typo (--folders,
+  --dry-run) or a stray word did the same on folders, graph, check and verify.
+- **Cause:** ReadmesCommand.handle read only its action and the values after --folder (and --changed, --keep for
+  verify), and ignored every other argument, so an unknown one fell back to every folder.
+- **Fix:** HarnessCommand._refusal judges the arguments a command reads by hand before any work: --help or -h anywhere
+  prints the usage on stdout and exits 0, an unknown option, an option without its value or a stray word prints the
+  usage and a line naming it on stderr and exits 2. ReadmesCommand declares what each action accepts (--folder for all,
+  --changed and --keep for verify) and calls it first; every accepted form works as before.
+- **Test:** `tests/harness/docs/test_readmes_arguments.py`
+- **Rule:** [TKT-33](../../.claude/rules/tickets.md#tkt-33)

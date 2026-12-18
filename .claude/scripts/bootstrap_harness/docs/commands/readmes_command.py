@@ -4,7 +4,7 @@ from __future__ import annotations
 import sys
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.commands.harness_command import HarnessCommand
@@ -18,7 +18,9 @@ class ReadmesCommand(HarnessCommand):
     """The command ``readmes.py folders|graph|check|verify [--folder <path>]...``: the READMEs of the folders (TKT-29).
 
     Attributes:
-        USAGE (str): What the command prints to stderr when its arguments are wrong.
+        USAGE (str): What the command prints to stderr when its arguments are wrong, and to stdout for ``--help``.
+        FLAGS (Dict[str, Tuple[str, ...]]): The options without a value that each action accepts.
+        OPTIONS (Dict[str, Tuple[str, ...]]): The options with a value that each action accepts, the actions.
         sources (ReadmeSources): The folders and the code files of the tree.
         logger (Logger): Logger instance.
 
@@ -57,12 +59,22 @@ class ReadmesCommand(HarnessCommand):
         - ``folders`` prints every folder that has a README of the shape, ``graph`` draws their graphs with the pinned
           graphify, and ``check`` prints one line per problem and exits 1 when there is one.
         - ``--folder`` may repeat and names the folders to work on, every folder without it.
+        - **No argument is ever ignored**: ``--help`` or ``-h`` anywhere prints the usage on stdout and exits 0, and
+          an argument the action does not accept (an unknown option, ``--folder`` without a value, a stray word)
+          prints the usage and a line naming it on stderr and exits 2, before any graph is drawn.
     """
 
     USAGE: ClassVar[str] = (
         "usage: readmes.py folders | graph [--folder <path>]... | check [--folder <path>]..."
         " | verify [--folder <path>]... [--changed] [--keep <folder>]"
     )
+    FLAGS: ClassVar[Dict[str, Tuple[str, ...]]] = {"folders": (), "graph": (), "check": (), "verify": ("--changed",)}
+    OPTIONS: ClassVar[Dict[str, Tuple[str, ...]]] = {
+        "folders": ("--folder",),
+        "graph": ("--folder",),
+        "check": ("--folder",),
+        "verify": ("--folder", "--keep"),
+    }
 
     def __init__(self, sources: Optional[ReadmeSources] = None, logger: Optional[Logger] = None) -> None:
         """Create the command.
@@ -86,9 +98,15 @@ class ReadmesCommand(HarnessCommand):
                 ``--changed`` and ``--keep <folder>`` for ``verify``.
 
         Returns:
-            int: 0 when done, 1 when ``check`` or ``verify`` found problems, 2 when the arguments are wrong.
+            int: 0 when done or the usage was asked for, 1 when ``check`` or ``verify`` found problems, 2 when the
+                arguments are wrong.
         """
-        if not argv or argv[0] not in ("folders", "graph", "check", "verify"):
+        action = argv[0] if argv and argv[0] in self.OPTIONS else ""
+        arguments = argv[1:] if action else argv
+        refusal = self._refusal(arguments, self.USAGE, self.FLAGS.get(action, ()), self.OPTIONS.get(action, ()))
+        if refusal is not None:
+            return refusal
+        if not action:
             self.logger.info("Refused the arguments of readmes.py.")
             print(self.USAGE, file=sys.stderr)
             return 2

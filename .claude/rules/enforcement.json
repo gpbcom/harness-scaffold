@@ -254,6 +254,16 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/finish_onto_develop/test_finish_republish.py",
     "what": "a published feature/tickets that conflicts with develop is rebuilt and pushed with a lease by the next finish; a commit pushed since the last fetch is never overwritten (L-121)"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "finish takes the ticket's own files from its state only: with no state it commits nothing and only publishes, a state with no own files is refused on the shared branch; before any push it refuses, pushing nothing, a commit of the ticket that changes a file outside its own files, its folder, the files it draws again and its published commits' files (L-123)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/finish_onto_develop/test_finish_own_files.py",
+    "what": "a finish in a checkout holding another ticket's and the person's uncommitted files pushes one commit of the ticket's own files and leaves the others uncommitted and unchanged, run again to repair its published branch too; a commit of the ticket holding another file is never pushed (L-123)"
    }
   ],
   "TKT-6": [

@@ -21,6 +21,7 @@ from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
 from bootstrap_harness.tickets.tree.rebuild.branch_rebuild import BranchRebuild
+from bootstrap_harness.tickets.tree.scope.push_scope import PushScope
 from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
 from bootstrap_harness.tickets.tree.work.ticket_integrator import TicketIntegrator
@@ -48,11 +49,18 @@ class TicketFinisher:
         integrator (TicketIntegrator): Removes the worktrees of the hand-offs left.
         signature (CommitTrailers): Writes the sign-off and the co-author lines that end the commit.
         rebuild (BranchRebuild): Rebuilds the branch's commits on ``origin/develop`` when develop moved.
+        scope (PushScope): Refuses a push whose commits change a file outside the ticket's scope.
         logger (Logger): Logger instance.
 
     Notes:
         - The commit holds only the ticket's own files: it is built on a temporary index from ``HEAD`` and those
           files, so the other running tickets' work is never staged (TKT-16).
+        - **A ticket with no state commits nothing** (L-123): its first finish removed the state, so a finish run again
+          only publishes the commit the branch holds. Its own files are never read from the empty state, whose
+          ``["."]`` is the whole shared checkout: T5.22's second finish committed 74 files of other tickets and of the
+          person that way, and pushed them. A state written before TKT-16 (``["."]``) is refused on the shared branch.
+        - **Nothing is pushed when a commit to push changes a file outside the ticket's scope** (``PushScope``): its
+          own files, its folder, the files finish draws again, and the files its published commits already hold.
         - **Finish rebuilds the branch on ``origin/develop`` first when develop moved** (UC-F5-08 step 3): the branch's
           commits and the ticket's work are replayed on it, the generated files regenerated, and the result reports
           ``rebuilt``. A ticket already on ``origin/develop`` finishes as before (D47).
@@ -99,6 +107,7 @@ class TicketFinisher:
         integrator: Optional[TicketIntegrator] = None,
         signature: Optional[CommitTrailers] = None,
         rebuild: Optional[BranchRebuild] = None,
+        scope: Optional[PushScope] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the finish.
@@ -117,6 +126,7 @@ class TicketFinisher:
             integrator (Optional[TicketIntegrator]): Removes the worktrees. Defaults to a new one.
             signature (Optional[CommitTrailers]): Writes the last lines of the commit. Defaults to new ones on ``git``.
             rebuild (Optional[BranchRebuild]): Rebuilds the branch on develop. Defaults to a new one on ``locks``.
+            scope (Optional[PushScope]): Judges the files of the push. Defaults to a new one on ``git``.
             logger (Optional[Logger]): Logger instance.
         """
         self.notes = notes
@@ -138,6 +148,7 @@ class TicketFinisher:
             if rebuild
             else BranchRebuild(notes, self.git, self.trees, self.states, self.homes, locks=self.locks)
         )
+        self.scope = scope if scope else PushScope(self.git, self.states)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -214,6 +225,34 @@ class TicketFinisher:
         self.git.command(home, "reset", "--quiet", "--", *present, *(contents or {}))
         self.logger.info("Committed %s as %s.", title, commit)
         return commit
+
+    def _own_paths(self, home: Path, ticket: str, state: JsonTypes.Object) -> List[str]:
+        """Return the ticket's own files to commit: none when it has no state.
+
+        Args:
+            home (Path): The ticket's home.
+            ticket (str): The ticket ID.
+            state (JsonTypes.Object): The ticket's state, as ``load_state`` returns it.
+
+        Returns:
+            List[str]: The files and folders, sorted; empty when the ticket has no state.
+
+        Raises:
+            SETicketTreeError: When the state records no own files (``["."]``, written before TKT-16) and the home is
+                the shared branch, where the whole checkout holds the other tickets' work.
+        """
+        if not self.states.has_state(home, ticket):
+            self.logger.info("%s has no state: finish commits nothing, it only publishes.", ticket)
+            return []
+        paths = self.states.ticket_paths(state, ticket)
+        if paths == ["."] and self.git.current_branch(home) == self.homes.SHARED_BRANCH:
+            self.logger.error("Refused finish: the state of %s records no own files.", ticket)
+            raise SETicketTreeError(
+                f"The state of {ticket} records no own files: it was written before TKT-16. "  # noqa: E501
+                f"Finish commits only a ticket's own files, never the whole shared checkout. "
+                f"Nothing was committed."
+            )
+        return paths
 
     def _cleanup_ticket(self, home: Path, ticket: str) -> None:
         """Remove a finished ticket's state, the worktrees of its hand-offs and the link to its folder (TKT-27).
@@ -318,7 +357,9 @@ class TicketFinisher:
             f"Run ticket_tree.py finish --ticket {ticket} again: it publishes the commit."
         )
 
-    def _publish(self, home: Path, ticket: str, open_pull_request: bool, published: str) -> JsonTypes.Object:
+    def _publish(
+        self, home: Path, ticket: str, open_pull_request: bool, published: str, own: List[str]
+    ) -> JsonTypes.Object:
         """Land the branch on the current ``origin/develop``, then push it and open or update its pull request.
 
         Args:
@@ -326,15 +367,18 @@ class TicketFinisher:
             ticket (str): The ticket ID.
             open_pull_request (bool): Whether to open or update the pull request after the push.
             published (str): The head the remote had for the branch before the finish fetched, or an empty string.
+            own (List[str]): The ticket's own files, empty when it has no state, which bound what the push may change.
 
         Returns:
             JsonTypes.Object: The push and its pull request, with ``develop_moved`` when the branch was rebuilt, and
             ``old`` and ``new`` when it replaced a published head.
 
         Raises:
-            SETicketTreeError: When ``_land_on_develop`` refuses, or the push fails.
+            SETicketTreeError: When ``_land_on_develop`` refuses, a commit to push changes a file outside the ticket's
+                scope (``PushScope``), or the push fails. Nothing is pushed before the scope is checked.
         """
         landed = self._land_on_develop(home, ticket)
+        self.scope.refuse_outside(home, ticket, own, published)
         if self._rewritten(home, published):
             pushed = self.publisher.republish(home, ticket, published, open_pull_request)
         else:
@@ -404,9 +448,10 @@ class TicketFinisher:
             JsonTypes.Object: The commit, the home, the tasks, the locks rebuilt, and the push or merge.
 
         Raises:
-            SETicketTreeError: When ``.rej`` files are left, nothing is to commit, the documents have problems, the
-                branch does not land on the current ``origin/develop``, or a step of the commit, the push or the merge
-                fails.
+            SETicketTreeError: When ``.rej`` files are left, the state records no own files on the shared branch,
+                nothing is to commit, the documents have problems, the branch does not land on the current
+                ``origin/develop``, a commit to push changes a file outside the ticket's scope, or a step of the
+                commit, the push or the merge fails.
         """
         left = self.trees.rejects(home)
         if left:
@@ -416,8 +461,11 @@ class TicketFinisher:
         published = self.publisher.published_head(home, self.git.current_branch(home)) if remote else ""
         rebuilt = self.rebuild.rebuild(home) if remote and self.rebuild.behind(home) else None
         state = self.states.load_state(home, ticket)
-        paths = self.states.ticket_paths(state, ticket)
-        if not self.git.command(home, "diff", "--name-only", "HEAD", self.trees.snapshot(home), "--", *paths)[1]:
+        paths = self._own_paths(home, ticket, state)
+        changed = bool(paths) and bool(
+            self.git.command(home, "diff", "--name-only", "HEAD", self.trees.snapshot(home), "--", *paths)[1]
+        )
+        if not changed:
             pending = self._unpublished_commit(home, ticket) if remote else ""
             if not pending:
                 self.logger.error("Refused finish: %s has nothing to commit.", ticket)
@@ -427,7 +475,7 @@ class TicketFinisher:
                 "home": str(home),
                 "tasks": list(self.states.integrated_ids(state)),
             }
-            resumed.update(self._publish(home, ticket, open_pull_request, published))
+            resumed.update(self._publish(home, ticket, open_pull_request, published, paths))
             resumed["resumed"] = True
             if rebuilt is not None:
                 resumed["rebuilt"] = rebuilt
@@ -449,7 +497,7 @@ class TicketFinisher:
         if rebuilt is not None:
             result["rebuilt"] = rebuilt
         if remote:
-            result.update(self._publish(home, ticket, open_pull_request, published))
+            result.update(self._publish(home, ticket, open_pull_request, published, paths))
         else:
             result.update(
                 {"pushed": False, "merge": self.merge.merge_locally(home, ticket), "branch": self.git.DEVELOP}

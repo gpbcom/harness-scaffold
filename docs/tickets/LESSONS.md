@@ -122,6 +122,7 @@ happened, so that each problem is closed once and never met twice
 | [L-120](#l-120) | 2026-12-18 | readmes.py graph --help redrew every graph instead of printing its usage | 🟢 Closed |
 | [L-121](#l-121) | 2026-12-18 | A finish published a commit that no longer merged onto develop | 🟢 Closed |
 | [L-122](#l-122) | 2026-12-18 | The run gate refused the kinds of file a test task writes in tmp_path, in folders that exist | 🟢 Closed |
+| [L-123](#l-123) | 2026-12-18 | A finish run again committed the whole shared checkout and pushed it | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1590,3 +1591,27 @@ happened, so that each problem is closed once and never met twice
   L-116's reading, and a linked page, every done_when path and every path of a task that owns code are still refused.
 - **Test:** `tests/harness/plan_paths/test_stale_plan_paths.py`
 - **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-123"></a>L-123: A finish run again committed the whole shared checkout and pushed it
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.22, 2026-12-18 21:41: ticket_tree.py finish, run again in the main checkout to repair #390, committed
+  672eca93 on top of the rebuilt 2d598956 and pushed both
+- **What happened:** The first finish (20:12) committed T5.22's own 68 files and removed its state. Run again once
+  develop had moved, finish rebuilt the branch, then made a second commit, 'Tasks: none recorded.', of 74 files that
+  were not T5.22's: the person's uncommitted .claude/github.json and .gitignore, the documents of ten other tickets,
+  another ticket's unmerged code under src/hscaffold/extension/adapter/ai/open/ and its tests, and five graphs. It
+  pushed both commits to the public repository with a lease.
+- **Cause:** TicketStates.load_state returns an empty state for a ticket that has none, and ticket_paths reads a state
+  with no paths as one written before TKT-16, the whole checkout ['.']. TicketFinisher._finish_locked took those paths
+  as the ticket's own files: the diff of the shared checkout over '.' was not empty, so _commit_paths staged 'git add -A
+  -- .' on its temporary index and committed every uncommitted file of every ticket and of the person. Nothing judged
+  what the push carried, and test_finish_republish ran the same repair in a checkout that held no other work.
+- **Fix:** finish reads a ticket's own files only from its state (TicketStates.has_state): a ticket with no state
+  commits nothing and only publishes the commit its branch holds, and a state that records no own files (['.']) is
+  refused on the shared branch. Before any push, PushScope refuses, and nothing is pushed, when a commit of the ticket
+  (or naming no ticket) that origin/develop and the published head lack changes a file outside its own files, its
+  docs/tickets/<ID>/ folder, the locks, graphs and importers map finish draws again, and the files of its commits
+  already published. A ticket in its own home still owns its whole worktree.
+- **Test:** `tests/harness/ticket_tree/finish_onto_develop/test_finish_own_files.py`
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5), [TKT-16](../../.claude/rules/tickets.md#tkt-16)

@@ -120,6 +120,19 @@ class TestMainCheckoutFollows:
         assert f"{SHARED_BRANCH} left: it holds commits {ORIGIN_DEVELOP} does not have" in result.stdout
         assert snapshot(main) == before
 
+    def test_a_branch_whose_commit_conflicts_with_develop_names_the_finish_that_repairs_it(
+        self, tmp_path: Path
+    ) -> None:
+        main = behind_develop(tmp_path)
+        write(main, GRAPH, "the ticket's graph\n")
+        git(main, "commit", "-q", "-am", "T9.01: own work")
+        before = snapshot(main)
+        result = tickets(main, main, "sync")
+        assert result.returncode == 0, result.stderr
+        assert f"{SHARED_BRANCH} left: its commits conflict with {ORIGIN_DEVELOP} on {GRAPH}" in result.stdout
+        assert "python3 .claude/scripts/tickets/ticket_tree.py finish --ticket T9.01" in result.stdout
+        assert snapshot(main) == before
+
     def test_a_graph_both_changed_keeps_its_working_copy(self, tmp_path: Path) -> None:
         main = behind_develop(tmp_path)
         write(main, GRAPH, "the checkout's graph\n")

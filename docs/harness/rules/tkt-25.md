@@ -50,12 +50,19 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     as it is, and every ticket that lives in the main checkout records its new start. A file of a `.graphify/` folder
     both changed is no overlap: its working copy is put aside and written back, since the graphs are drawn again from
     the code (TKT-16, TKT-29). Otherwise the branch is left, with a ⏸️ line naming the commits of its own or the
-    overlapping files, and while a `prepare` or a `finish` runs it waits for the next sync. It makes no commit,
+    overlapping files, and while a `prepare` or a `finish` runs it waits for the next sync. **A `feature/tickets`
+    whose commits conflict with `develop`** (`git merge-tree`, as GitHub would merge its pull request) gets a ⚠️ line
+    instead, naming the conflicting files and the command that repairs it,
+    `python3 .claude/scripts/tickets/ticket_tree.py finish --ticket <ID>` for its last ticket (TKT-5, L-121): the sync
+    itself never rebuilds or pushes `feature/tickets`. It makes no commit,
     rewrites nothing and does nothing twice; `sync --dry-run` says what it would do.
 - **An open pull request GitHub cannot rebase is rebuilt and pushed by the harness** (L-105): when a ticket's branch
   conflicts with `develop`, even in a generated file only, `ticket_tree.py refresh --ticket <ID> --push` replays its
   commits on `origin/develop`, regenerating the generated files, and force-pushes it with a lease on the head the remote
-  had at the last fetch, never `develop` or `master` (TKT-5). A hand force-push stays refused by the guard.
+  had at the last fetch, never `develop` or `master` (TKT-5). A hand force-push stays refused by the guard. `finish` lands the ticket's commit on the
+  `origin/develop` it fetches just before its push, and, run again on a published `feature/tickets` that conflicts,
+  does the same replay and pushes it with a lease on the head the remote had before it fetched (L-121): the replay of a
+  branch already pushed is what this rule allows for it, never a merge commit.
 - **A file the replay conflicts on is merged by hand, never with a merge commit** (L-114): `refresh` refuses with
   nothing changed and names the file, its two sides (`git show origin/develop:<file>`, `git show <commit>:<file>`) and
   what to run. The person writes the file in the ticket's home as it must read on top of `origin/develop`, with no
@@ -76,7 +83,8 @@ moved it (L-117).
 one is kept; sync rebases, leaves and aborts as above, twice changes nothing;
 `tests/harness/tickets/sync/test_main_checkout_follows.py`: a main checkout behind `develop` is fast-forwarded with
 its uncommitted and untracked files kept, one with a local change to a file `develop` changed or a commit of its own
-is left and reported, a graph both changed keeps its working copy), `tests/harness/sync_branches/` (the
+is left and reported, a branch whose commit conflicts with `develop` names the `finish` that repairs it, a graph both
+changed keeps its working copy), `tests/harness/sync_branches/` (the
 session hook returns at once and stays off where it must), `tests/harness/wiring/test_harness_settings.py` (the hook
 is wired) and `tests/ci/workflows/branches/` (the GitHub rebase) pass; the tests of `tests/harness/tickets/test_branches.py` (verdicts, backup before deletion, dry run, workers
 kept while a ticket is open, GitHub branches, leftover folders) and of `tests/harness/gitflow/test_gitflow.py` (the

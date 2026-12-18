@@ -335,13 +335,15 @@ class TicketPublisher:
         self.logger.debug("Published head of %s: %s.", branch, head if code == 0 else "none")
         return head if code == 0 else ""
 
-    def republish(self, home: Path, ticket: str, published: str) -> JsonTypes.Object:
+    def republish(self, home: Path, ticket: str, published: str, open_pull_request: bool = True) -> JsonTypes.Object:
         """Push a branch rebuilt after its publication, with a lease on its published head, and update its pull request.
 
         Args:
             home (Path): The ticket's home, on the branch of an open pull request.
             ticket (str): The ticket ID, whose commit the branch must hold.
             published (str): The head the remote had when it was last fetched, which the push replaces.
+            open_pull_request (bool): Whether to update the pull request after the push (``finish --no-pull-request``
+                leaves it).
 
         Returns:
             JsonTypes.Object: ``pushed``, ``branch``, ``old`` and ``new``, and the pull request or the error of its
@@ -376,6 +378,9 @@ class TicketPublisher:
             )
         self.logger.info("Pushed the rebuilt %s: %s replaces %s.", branch, head, published)
         result: JsonTypes.Object = {"pushed": True, "branch": branch, "old": published, "new": head}
+        if not open_pull_request:
+            self.logger.debug("The pull request of %s is left as it is.", branch)
+            return result
         try:
             result["pull_request"] = self.pull_request(home, branch)
         except SETicketTreeError as error:

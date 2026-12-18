@@ -115,6 +115,7 @@ happened, so that each problem is closed once and never met twice
 | [L-113](#l-113) | 2026-12-18 | A fixer was given a guard test by adopt and exempted its own code from it | 🟢 Closed |
 | [L-114](#l-114) | 2026-12-18 | refresh refused a replayed commit's conflict forever, with no way to merge it by hand | 🟢 Closed |
 | [L-115](#l-115) | 2026-12-18 | next started fewer tickets than could run together, and the report offered tickets whose runs it listed live | 🟢 Closed |
+| [L-116](#l-116) | 2026-12-18 | The run gate refused the sample paths a test task of the product feeds its fixtures | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1447,3 +1448,24 @@ happened, so that each problem is closed once and never met twice
   is starting for its CAN START lines and its Waiting tickets.
 - **Test:** `tests/harness/tickets/choice/test_tickets_next_largest_set.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-116"></a>L-116: The run gate refused the sample paths a test task of the product feeds its fixtures
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-18, /ticket-run T5.22 at the gate (check_plan_paths.py)
+- **What happened:** StalePlanPaths refused T5.22's approved plan twice for K04, a test-writer task whose every file is
+  under tests/module/: its brief cites docs/specs/02-functional/f01-shop/data/e-f1-01-order.md and
+  docs/technical/data/data-model.md as the data model pages its tests feed a path matcher, neither in the tree nor built
+  by any task. The other sample paths of the same sentence passed only because their first folder is no root
+  (migrations/, charts/, infra/) or reads as relative to a package (src/shop). T3.08 had stopped the same way earlier
+  that day for default values.
+- **Cause:** The gate read every path a product task cites as a citation of this repository. Only a task of the harness
+  read the product's paths as fixture data; a test task of the product, whose sample paths start at a real root (docs/),
+  had no such reading.
+- **Fix:** StalePlanPaths reads a test task of the product (every file it owns in a tests/ folder, none in the harness)
+  as feeding its fixtures made-up paths: a path its brief or interface cites whose parent folder is not in the tree and
+  in which no task of the plan builds anything is their data, not a citation. A missing page of a folder that exists, a
+  path attributed to another ticket, a --folder and every path of a done_when, and every path of a task that owns code
+  beside its tests are still refused.
+- **Test:** `tests/harness/plan_paths/test_stale_plan_paths.py`
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)

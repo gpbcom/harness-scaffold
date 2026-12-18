@@ -122,3 +122,42 @@ class TestStalePlanPaths:
         files = [".claude/scripts/rules/rule_index.py"]
         write_plan(make_tree(tmp_path), [a_task("K02", brief, files=files)])
         assert "K02: its brief cites .claude/scripts/rules/index.py" in run_check(tmp_path).stdout
+
+    def test_t5_22_k04_a_test_task_reads_made_up_paths_as_the_data_of_its_fixtures(self, tmp_path: Path) -> None:
+        brief = (
+            "test_catalog.py: with the shipped catalogue, migrations/0001.sql and src/shop/models/order.py are "
+            "storage, Dockerfile, charts/shop/Chart.yaml and infra/helm/values.yaml are an image or a chart, "
+            "compose.yaml and docker-compose.yml are a Compose file, and "
+            "docs/specs/02-functional/f01-shop/data/e-f1-01-order.md and docs/technical/data/data-model.md are data "
+            "model pages."
+        )
+        files = [
+            "tests/module/ticket/plan/question/detection/test_catalog.py",
+            "tests/module/ticket/plan/question/detection/test_detection.py",
+        ]
+        write_plan(make_tree(tmp_path), [a_task("K04", brief, files=files)])
+        result = run_check(tmp_path)
+        assert (result.returncode, result.stdout) == (0, "")
+
+    def test_a_test_task_still_has_a_missing_page_of_an_existing_folder_refused(self, tmp_path: Path) -> None:
+        page = "docs/specs/02-functional/f25-devops-agents/business-rules/br-f25-12-agents-audited.md"
+        files = ["tests/module/ticket/plan/question/detection/test_detection.py"]
+        write_plan(make_tree(tmp_path), [a_task("K04", f"Follow {page} for the rule.", files=files)])
+        assert f"K04: its brief cites {page}, which does not exist" in run_check(tmp_path).stdout
+
+    def test_a_task_that_owns_code_beside_its_tests_still_has_made_up_paths_refused(self, tmp_path: Path) -> None:
+        brief = "docs/technical/data/data-model.md is a data model page."
+        files = [
+            "tests/module/ticket/plan/question/detection/test_detection.py",
+            "src/hscaffold/module/ticket/plan/question/detection/detection.py",
+        ]
+        write_plan(make_tree(tmp_path), [a_task("K04", brief, files=files)])
+        assert "K04: its brief cites docs/technical/data/data-model.md" in run_check(tmp_path).stdout
+
+    def test_a_test_task_still_runs_its_done_when_commands_against_the_repository(self, tmp_path: Path) -> None:
+        done_when = (
+            "`uv run pytest tests/module/ticket/plan/question/detection` and `cat docs/technical/data/data-model.md`."
+        )
+        files = ["tests/module/ticket/plan/question/detection/test_detection.py"]
+        write_plan(make_tree(tmp_path), [a_task("K04", "Write the tests.", files=files, done_when=done_when)])
+        assert "K04: its done_when cites docs/technical/data" in run_check(tmp_path).stdout

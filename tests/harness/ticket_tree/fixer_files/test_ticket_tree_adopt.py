@@ -10,16 +10,19 @@ from __future__ import annotations
 from pathlib import Path
 from typing import List
 
+from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.models.json_types import JsonTypes
 from tests.harness.ticket_tree.fixer_files.helpers import (
     BASE_SERVICE,
     HELD_BY_OTHER,
+    OLD_SUB_FOLDER_FILE,
     other_ticket_holds,
+    own_paths,
     plan_files,
     planned_repo,
     write,
 )
-from tests.harness.ticket_tree.helpers import OTHER, TICKET_FOLDER, git, run, run_json
+from tests.harness.ticket_tree.helpers import OTHER, TICKET, TICKET_FOLDER, git, run, run_json
 
 README = "backend/svc/README.md"
 GRAPH = ["backend/svc/.graphify/graph.svg"]
@@ -53,6 +56,20 @@ class TestTicketTreeAdopt:
         assert README in plan_files(main, "K02")
         progress = (main / TICKET_FOLDER / "PROGRESS.md").read_text(encoding="utf-8")
         assert f"No task owned {README}: given to K02" in progress
+
+    def test_an_adopted_change_and_deletion_become_the_ticket_s_own_files(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        write(main, {README: "# svc, changed by the coordinator\n"})
+        (main / OLD_SUB_FOLDER_FILE).unlink()
+        assert README not in own_paths(main)
+        result = adopt(main, "K02", README, OLD_SUB_FOLDER_FILE)
+        assert {"task": "K02", "file": OLD_SUB_FOLDER_FILE} in result["adopted"]
+        assert {README, OLD_SUB_FOLDER_FILE} <= set(own_paths(main))
+        assert result["tracked"] == [README, OLD_SUB_FOLDER_FILE]
+        assert not set(GRAPH) & set(own_paths(main))
+        changed = CheckRepository().changed_files("develop", TICKET, main)
+        assert README in changed
+        assert OLD_SUB_FOLDER_FILE in changed
 
     def test_run_again_it_gives_nothing_twice(self, tmp_path: Path) -> None:
         main = readme_repo(tmp_path)

@@ -33,6 +33,8 @@ class TicketTracker:
           the lock files they imply) is refused, as the start rule's file lock refuses it (TKT-16): ``finish`` commits
           a file whole, so it would carry the other ticket's changes too. A refusal adds nothing at all.
         - Run again on the same files, it adds nothing twice (TKT-23).
+        - ``adopt`` records through ``track`` the files it gives to a task (L-108): otherwise the clean tree of the
+          checks and ``finish`` would leave them out.
     """
 
     def __init__(
@@ -84,7 +86,7 @@ class TicketTracker:
                 f"Invalid path: {path!r}. "  # noqa: E501
                 "Must be a file or folder of the repository, relative to its root."
             )
-        if not (home / name).exists() and self.git.command(home, "cat-file", "-e", f"HEAD:{name}", check=False)[0]:
+        if not self.names_a_file(home, name):
             self.logger.error("Refused to track %s: no such file.", name)
             raise SETicketTreeError(
                 f"No such file: {name}. "  # noqa: E501
@@ -121,6 +123,20 @@ class TicketTracker:
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def names_a_file(self, home: Path, name: str) -> bool:
+        """Return whether a path names a file or folder of the ticket's home or of ``HEAD``, a deleted one included.
+
+        Args:
+            home (Path): The ticket's home.
+            name (str): The path, relative to the repository root.
+
+        Returns:
+            bool: True when the path is in the home or in ``HEAD``.
+        """
+        found = (home / name).exists() or not self.git.command(home, "cat-file", "-e", f"HEAD:{name}", check=False)[0]
+        self.logger.debug("%s names a file: %s.", name, found)
+        return found
 
     def track(self, top: Path, ticket: str, paths: List[str]) -> JsonTypes.Object:
         """Add files the coordinator changed to the ticket's own files, all of them or none.

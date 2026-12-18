@@ -103,6 +103,7 @@ happened, so that each problem is closed once and never met twice
 | [L-101](#l-101) | 2026-12-17 | An agent that starts in a sub-folder of the main checkout is taken for a worker | 🟢 Closed |
 | [L-105](#l-105) | 2026-12-18 | A refreshed ticket branch whose pull request is open cannot be published | 🟢 Closed |
 | [L-107](#l-107) | 2026-12-18 | A wave task blocked by a second, different file stopped the run after its one retry | 🟢 Closed |
+| [L-108](#l-108) | 2026-12-18 | An adopted file was not the ticket's own, so the checks and finish left it out | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1222,3 +1223,20 @@ happened, so that each problem is closed once and never met twice
   how many retries it made
 - **Test:** `tests/harness/workflows/retries/test_blocker_retries.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-108"></a>L-108: An adopted file was not the ticket's own, so the checks and finish left it out
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.28 (2026-12-18)
+- **What happened:** Two Markdown templates were moved from src/hscaffold/module/ticket/run/prompt/template/ to
+  src/hscaffold/conf/templates/ticket/run/ and prompt.py changed, then all were adopted into K31 with ticket_tree.py
+  adopt. The next verify still failed on data-placement: its clean tree still held the old files, as neither the
+  deletions nor the new files were recorded. Running ticket_tree.py track with the same paths fixed it
+- **Cause:** adopt wrote the files in the task's files of PLAN.md and in the events, but not in the ticket's recorded
+  paths of state.json, which the verifier's clean tree and finish take: an adopted file was checked and committed only
+  if it was also tracked
+- **Fix:** adopt records every file it gives that is in the home or in HEAD as the ticket's own, through
+  TicketTracker.track, a deleted one included, and prints them under tracked; a file not written yet is recorded by
+  integrate once a hand-off brings it
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)

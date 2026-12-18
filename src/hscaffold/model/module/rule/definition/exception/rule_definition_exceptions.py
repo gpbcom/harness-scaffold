@@ -7,6 +7,10 @@ class SEInvalidRuleDefinitionException(SEInvalidModelException):
     """Exception raised when an invalid RuleDefinition is provided."""
 
 
+class SERuleDefinitionInvalidBacklog(SEInvalidRuleDefinitionException):
+    """Exception raised when an invalid ``backlog`` is provided."""
+
+
 class SERuleDefinitionInvalidEnforcers(SEInvalidRuleDefinitionException):
     """Exception raised when an invalid ``enforcers`` is provided."""
 

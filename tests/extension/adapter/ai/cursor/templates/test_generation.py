@@ -49,13 +49,13 @@ class TestCursorTemplatesGeneration:
             batch.append((managed, text.encode("utf-8")))
         return batch
 
-    def test_the_15_files_are_written_and_listed_in_the_manifest(
+    def test_the_17_files_are_written_and_listed_in_the_manifest(
         self, tmp_path: Path, harness_config: HarnessConfig
     ) -> None:
         batch = self._batch(harness_config)
         manifest = Generation(tmp_path, AiToolScope.PROJECT, "0.1.0").generate(batch)
         paths = [file.path for file, _content in batch]
-        assert len(paths) == 15
+        assert len(paths) == 17
         for path in paths:
             assert (tmp_path / path).is_file()
             assert manifest.is_managed(path) is True

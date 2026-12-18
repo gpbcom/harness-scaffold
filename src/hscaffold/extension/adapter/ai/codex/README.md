@@ -97,7 +97,7 @@ The rules go into `AGENTS.md`. [`rule/layout.py`](rule/layout.py) names that pat
    kinds of file it holds: instructions, agents, skills, permissions, hooks and rules, in
    [`codex.py`](codex.py).
 2. **It lists the files of the scope.** `_entries()` gives one template id and one template file for each file: the
-   instruction file, one agent per name of `AGENT_TIERS`, three skills, the configuration, the hooks and the rules.
+   instruction file, one agent per name of `AGENT_TIERS`, four skills, the configuration, the hooks and the rules.
    `_target_path()` turns each kind into its path, so the adapter never writes a file itself.
 3. **The templates are read in place.** `templates()` returns the template of each file from the
    [`conf/templates/adapter/ai/codex/`](../../../../conf/templates/adapter/ai/codex/) folder, at version `TEMPLATE_VERSION`.
@@ -162,7 +162,7 @@ The values of the levels are the catalogue's, as the owner confirms them.
 
 ### Every template, file by file
 
-The adapter lists 20 files at the project scope, the only scope. The template ids are `codex-<name>`, and the engine
+The adapter lists 21 files at the project scope, the only scope. The template ids are `codex-<name>`, and the engine
 fills each template with the values of `harness.yaml` (`{{ project.name }}` is the project's name). `_templates()` flags as
 repository only the kinds of `ScopeSpec.REPOSITORY_ONLY_KINDS` (rule, hook, CI and skeleton), which here are the hooks and
 the rules file. Codex declares no global scope, so nothing is written outside the project.
@@ -177,6 +177,7 @@ the rules file. Codex declares no global scope, so nothing is written outside th
 | [`skills/board/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/board/SKILL.md) | Skill | `.agents/skills/board/SKILL.md` | A front matter and one sentence: a placeholder to show the ticket board |
 | [`skills/release/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/release/SKILL.md) | Skill | `.agents/skills/release/SKILL.md` | A front matter and one sentence: a placeholder to prepare a release |
 | [`skills/interview/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/interview/SKILL.md) | Skill | `.agents/skills/interview/SKILL.md` | The requirements interview of the project, one topic after another: one question at a time with two to four options, the recommended one first; without structured questions the options are numbered, `0` for a free answer, with `later`, `not applicable` and `back` accepted; only the person answers; each answer is written at once, with the person's name and the date, to `docs/INTERVIEW.md`; the generation of the specifications is never started |
+| [`skills/rule-add/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/rule-add/SKILL.md) | Skill | `.agents/skills/rule-add/SKILL.md` | The front matter, and the steps that add a rule from the chat: the draft is proved with `hscaffold rule add` on a broken and a clean example, and the person approves it before `hscaffold upgrade` renders it for each tool |
 
 The 13 agents, with the `model` each template names (the `openai` catalogue gives the same models to the tiers):
 

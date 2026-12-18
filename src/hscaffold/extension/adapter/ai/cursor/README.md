@@ -39,12 +39,12 @@
 
 Cursor keeps its settings in two places: the editor reads `.cursor/`, and the command line, `grok`, reads `.grok/`.
 The adapter covers both, so a team that chooses Cursor gets the same harness as a team that chooses another tool. It
-declares 15 files, listed in [`CursorAdapter`](cursor.py):
+declares 17 files, listed in [`CursorAdapter`](cursor.py):
 
 - `AGENTS.md`, the instructions, which both surfaces read;
-- `.cursor/` for the editor: a rule, two agents (planner and implementer), two skills (`hscaffold` and `interview`),
+- `.cursor/` for the editor: a rule, two agents (planner and implementer), three skills (`hscaffold`, `interview` and `rule-add`),
   two commands (`ticket-plan` and `ticket-run`), the hooks of `hooks.json` and the MCP settings of `mcp.json`;
-- `.grok/` for the `grok` command line: a rule, two skills (`hscaffold` and `interview`), the hooks of
+- `.grok/` for the `grok` command line: a rule, three skills (`hscaffold`, `interview` and `rule-add`), the hooks of
   `hooks/hscaffold.json` and the settings of `config.toml`.
 
 The contents of those files are the templates of the [`conf/templates/adapter/ai/cursor/`](../../../../conf/templates/adapter/ai/cursor/) folder. Its
@@ -69,7 +69,7 @@ and the requirement that [Cursor is configured](../../../../../../docs/specs/03-
   repository, never for the global scope of the person's machine. A request for the global scope is refused, and the
   error names the project scope as the one supported.
 - **Every chosen tool is configured fully** ([REQ-T13-09](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
-  The 15 files cover the editor, the command line and the shared instructions, so no surface is left out.
+  The 17 files cover the editor, the command line and the shared instructions, so no surface is left out.
 - **A managed file belongs to the tool** ([BR-F3-01](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)).
   The engine installs the files listed here, and only those.
 - **What belongs to one repository never goes to the global scope** ([BR-F3-05](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
@@ -149,7 +149,7 @@ is one JSON object, it becomes the structured result; otherwise there is none.
 
 ### Every template, file by file
 
-The catalogue `adapter.ai.cursor.templates` of [`app.yaml`](../../../../conf/app.yaml) holds the same 15 rows as `TEMPLATES`, and `PATHS` gives the path of each. The
+The catalogue `adapter.ai.cursor.templates` of [`app.yaml`](../../../../conf/app.yaml) holds the same 17 rows as `TEMPLATES`, and `PATHS` gives the path of each. The
 engine fills each template with the values of `harness.yaml` (`{{ project.name }}` is the project's name). The adapter
 has no global scope, so each file is written at the project scope only. "Repository only" is the flag of the row.
 
@@ -164,6 +164,8 @@ has no global scope, so each file is written at the project scope only. "Reposit
 | [`grok/skills/hscaffold/SKILL.md`](../../../../conf/templates/adapter/ai/cursor/grok/skills/hscaffold/SKILL.md) | `grok-skill-hscaffold` | Skill | `.grok/skills/hscaffold/SKILL.md` | No | The same text, for `grok` |
 | [`cursor/skills/interview/SKILL.md`](../../../../conf/templates/adapter/ai/cursor/cursor/skills/interview/SKILL.md) | `cursor-skill-interview` | Skill | `.cursor/skills/interview/SKILL.md` | No | The requirements interview, answers written to `docs/INTERVIEW.md` |
 | [`grok/skills/interview/SKILL.md`](../../../../conf/templates/adapter/ai/cursor/grok/skills/interview/SKILL.md) | `grok-skill-interview` | Skill | `.grok/skills/interview/SKILL.md` | No | The same interview text as the editor's, byte for byte |
+| [`cursor/skills/rule-add/SKILL.md`](../../../../conf/templates/adapter/ai/cursor/cursor/skills/rule-add/SKILL.md) | `cursor-skill-rule-add` | Skill | `.cursor/skills/rule-add/SKILL.md` | No | Add a rule from the chat, proved on a broken and a clean example before the person approves it |
+| [`grok/skills/rule-add/SKILL.md`](../../../../conf/templates/adapter/ai/cursor/grok/skills/rule-add/SKILL.md) | `grok-skill-rule-add` | Skill | `.grok/skills/rule-add/SKILL.md` | No | The same text, for `grok` |
 | [`cursor/commands/ticket-plan.md`](../../../../conf/templates/adapter/ai/cursor/cursor/commands/ticket-plan.md) | `cursor-command-ticket-plan` | Command | `.cursor/commands/ticket-plan.md` | No | Read the ticket and the specifications it links, write its plan as a graph of tasks, and stop for the person's approval |
 | [`cursor/commands/ticket-run.md`](../../../../conf/templates/adapter/ai/cursor/cursor/commands/ticket-run.md) | `cursor-command-ticket-run` | Command | `.cursor/commands/ticket-run.md` | No | Run the approved plan wave by wave, each task changing only its own files, and stop for the person's code review without committing or pushing |
 | [`cursor/hooks.json`](../../../../conf/templates/adapter/ai/cursor/cursor/hooks.json) | `cursor-hooks` | Hook | `.cursor/hooks.json` | Yes | `beforeShellExecution` runs `hscaffold hook guard-git` and fails closed, `afterFileEdit` runs `format-edited`, `stop` runs `check-touched` |
@@ -176,7 +178,7 @@ so that two files of one kind do not share a name; `_target_path` reads the path
 name `PATHS` does not list it falls back to the editor's folder (`.cursor/rules/<name>.mdc`, `.cursor/agents/<name>.md`,
 `.cursor/skills/<name>/SKILL.md`, `.cursor/commands/<name>.md`, `.cursor/hooks.json`), and to `.grok/config.toml` for
 permissions. A kind outside the seven raises `SEAdapterKindUnsupported`. The rules file that `CursorRuleLayout` fills,
-`.cursor/rules/index.mdc`, is not one of the 15 templates.
+`.cursor/rules/index.mdc`, is not one of the 17 templates.
 
 ### Classes and methods
 
@@ -230,7 +232,7 @@ src/hscaffold/extension/adapter/ai/cursor/
 ├── .graphify/                  # The code graph of this folder, drawn by readmes.py
 ├── README.md                   # This page
 ├── __init__.py                 # Package marker, no code
-├── cursor.py                   # CursorAdapter: the scope, the 15 files, the headless command and the lacks
+├── cursor.py                   # CursorAdapter: the scope, the 17 files, the headless command and the lacks
 ├── output/                     # The reader of a headless run's output
 │   ├── __init__.py             # Package marker, no code
 │   └── output.py               # CursorOutputReader: the text, and the structured result when it is JSON

@@ -175,7 +175,11 @@ class RuleIndexFile(RulesFlow):
             )
         return answer.strip()
 
-    def _check_length(self, statement: str, lines_max: int) -> None:
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def check_length(self, statement: str, lines_max: int) -> None:
         """Check the number of lines of a statement.
 
         Args:
@@ -192,10 +196,6 @@ class RuleIndexFile(RulesFlow):
                 f"The statement has {count} lines, and the limit is {lines_max}.",
                 "Shorten the statement, and put the detail in the Why part.",
             )
-
-    ############################
-    # Publicly Exposed Methods #
-    ############################
 
     def parse_entries(self, text: str, source: str) -> List[RuleEntry]:
         """Parse the entries of an index.
@@ -298,6 +298,36 @@ class RuleIndexFile(RulesFlow):
         self.logger.debug("The next ID is %s.", next_id)
         return next_id
 
+    def append_text(self, path: Path, entry: RuleEntry, link: str) -> str:
+        """Give the text of the index once an entry is added, without writing it.
+
+        Args:
+            path (Path): The index file.
+            entry (RuleEntry): The entry to add.
+            link (str): The link to the page of the rule.
+
+        Returns:
+            str: The whole text, the header and an empty line first when the file does not exist.
+
+        Raises:
+            SETextFileUnreadable: If the index cannot be read.
+            SERuleIndexMalformedError: If the index is malformed or already holds the ID.
+        """
+        existing = self.entries(path)
+        if any(item.id == entry.id for item in existing):
+            self.logger.error("The index %s already holds %s.", path, entry.id)
+            raise SERuleIndexMalformedError(
+                f"The index {path} already holds {entry.id}.",
+                "Use the next free ID of the index.",
+            )
+        rendered = self.render_entry(entry, link)
+        if not path.exists():
+            return self.HEADER + "\n" + rendered
+        current = self.text.read(path)
+        if not current.endswith("\n"):
+            current += "\n"
+        return current + rendered
+
     def append(self, path: Path, entry: RuleEntry, link: str) -> bool:
         """Append an entry to the index, creating the index when it does not exist.
 
@@ -314,20 +344,7 @@ class RuleIndexFile(RulesFlow):
             SETextFileUnwritable: If the index cannot be written.
             SERuleIndexMalformedError: If the index is malformed or already holds the ID.
         """
-        existing = self.entries(path)
-        if any(item.id == entry.id for item in existing):
-            self.logger.error("The index %s already holds %s.", path, entry.id)
-            raise SERuleIndexMalformedError(
-                f"The index {path} already holds {entry.id}.",
-                "Use the next free ID of the index.",
-            )
-        rendered = self.render_entry(entry, link)
-        if not path.exists():
-            return self.text.replace_text(path, self.HEADER + "\n" + rendered)
-        current = self.text.read(path)
-        if not current.endswith("\n"):
-            current += "\n"
-        return self.text.replace_text(path, current + rendered)
+        return self.text.replace_text(path, self.append_text(path, entry, link))
 
     def create(
         self,
@@ -362,7 +379,7 @@ class RuleIndexFile(RulesFlow):
         index_path = self.project_path(settings.index_path)
         entries = self.entries(index_path)
         rule_id = self.next_id(entries, settings.id_prefix)
-        self._check_length(statement_text, settings.statement_lines_max)
+        self.check_length(statement_text, settings.statement_lines_max)
         entry = RuleEntry(id=rule_id, title=title, statement=statement_text)
         page_path = self.pages.page_path(self.project_path(settings.pages_dir), rule_id)
         page = RulePage(id=rule_id, title=entry.title, rule=statement_text, why=why_text, check=check_text)

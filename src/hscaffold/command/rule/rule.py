@@ -3,6 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import asyncio
 from logging import Logger, getLogger
+from pathlib import Path
 from typing import Annotated, Callable, ClassVar, Optional
 
 # Third-party imports
@@ -12,6 +13,7 @@ import typer
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.module.rule.budget.budget import RuleBudget
 from hscaffold.module.rule.check.check import RuleCheck
+from hscaffold.module.rule.draft.addition import RuleAddition
 from hscaffold.module.rule.enforcer.registry.registry import RuleEnforcement
 from hscaffold.module.rule.index.index import RuleIndexFile
 
@@ -37,6 +39,9 @@ class RuleCommand(LifecycleCommand):
         WHAT_HELP (str): Help of the ``--what`` option.
         REMOVE_HELP (str): Help of the ``--remove`` option.
         ONLY_HELP (str): Help of the ``--only`` option.
+        ADD_HELP (str): Help of ``rule add``.
+        DRAFT_HELP (str): Help of the draft argument.
+        YES_HELP (str): Help of the ``--yes`` option.
         logger (Logger): Logger instance.
     """
 
@@ -59,6 +64,9 @@ class RuleCommand(LifecycleCommand):
     WHAT_HELP: ClassVar[str] = "What the enforcer does."
     REMOVE_HELP: ClassVar[str] = "Path of the enforcer to remove."
     ONLY_HELP: ClassVar[str] = "Check only this rule."
+    ADD_HELP: ClassVar[str] = "Save a drafted rule once it proves itself and you approve it."
+    DRAFT_HELP: ClassVar[str] = "YAML file of the drafted rule."
+    YES_HELP: ClassVar[str] = "Save without asking. Only a person may pass it."
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the command.
@@ -82,7 +90,7 @@ class RuleCommand(LifecycleCommand):
         return self.check
 
     def register(self, app: typer.Typer) -> None:
-        """Add the ``rule`` group, with its four sub-commands, to a Typer application.
+        """Add the ``rule`` group, with its five sub-commands, to a Typer application.
 
         Args:
             app (typer.Typer): The application.
@@ -92,6 +100,7 @@ class RuleCommand(LifecycleCommand):
         group.command(name="enforce", help=self.ENFORCE_HELP)(self.enforce)
         group.command(name="check", help=self.CHECK_HELP)(self.check)
         group.command(name="budget", help=self.BUDGET_HELP)(self.budget)
+        group.command(name="add", help=self.ADD_HELP)(self.add)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)
 
@@ -166,4 +175,21 @@ class RuleCommand(LifecycleCommand):
         """
         self.logger.debug("Rule budget.")
         code = RuleBudget(self._roots().project).report()
+        self._leave(ctx, code)
+
+    def add(
+        self,
+        ctx: typer.Context,
+        draft: Annotated[Path, typer.Argument(metavar="DRAFT", help=RuleCommand.DRAFT_HELP)],
+        yes: Annotated[bool, typer.Option("--yes", help=RuleCommand.YES_HELP)] = False,
+    ) -> None:
+        """Save a drafted rule once it proves itself and the person approves it.
+
+        Args:
+            ctx (typer.Context): Context of the invocation.
+            draft (Path): YAML file of the drafted rule.
+            yes (bool): Save without asking.
+        """
+        self.logger.debug("Rule add, draft %s, yes %s.", draft, yes)
+        code = asyncio.run(RuleAddition(self._roots().project).add_draft(draft, yes))
         self._leave(ctx, code)

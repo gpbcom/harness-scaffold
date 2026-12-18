@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import re
+from fnmatch import fnmatchcase
 from typing import ClassVar, List
 
 # Third-party imports
@@ -30,6 +31,28 @@ class RuleScope(BaseModel):
     languages: List[str] = Field(
         default_factory=list, description="The languages the rule covers, empty for every language."
     )
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _match(self, patterns: List[str], parts: List[str]) -> bool:
+        """Match path segments against glob segments, ``**`` standing for any number of segments.
+
+        Args:
+            patterns (List[str]): The glob's segments.
+            parts (List[str]): The path's segments.
+
+        Returns:
+            bool: ``True`` when the whole path matches.
+        """
+        if not patterns:
+            return not parts
+        if patterns[0] == "**":
+            return any(self._match(patterns[1:], parts[index:]) for index in range(len(parts) + 1))
+        if not parts or not fnmatchcase(parts[0], patterns[0]):
+            return False
+        return self._match(patterns[1:], parts[1:])
 
     ############################
     # Publicly Exposed Methods #
@@ -96,3 +119,18 @@ class RuleScope(BaseModel):
                 )
             languages.append(text)
         return languages
+
+    def covers(self, relative: str) -> bool:
+        """Tell whether one glob of ``paths`` matches a project-relative path.
+
+        Args:
+            relative (str): The path from the project root, backslashes read as slashes.
+
+        Returns:
+            bool: ``True`` when a glob matches the whole path, case-sensitively.
+
+        Notes:
+            - ``languages`` is not read.
+        """
+        parts = relative.replace("\\", "/").split("/")
+        return any(self._match(glob.split("/"), parts) for glob in self.paths)

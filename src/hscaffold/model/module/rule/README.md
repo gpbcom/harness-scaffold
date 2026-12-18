@@ -33,6 +33,10 @@
 > `RuleReport`, which makes the report fail when the budget is exceeded. The measure of the files is taken by the check
 > that reads them, which comes with its ticket. The budget is specified by
 > [BR-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md).
+> T3.25 adds the rule drafted from the chat: `RuleDraft`, with its `RuleDraftExample`, one of its two examples, in
+> `draft/`. It adds the `backlog` of a rule file, the files that already broke the rule when it was added, and it
+> reads the globs of a scope, `RuleScope.paths`, which `RuleScope.covers` matches against a project path. The flow
+> that writes a draft is specified by [UC-F7-08](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-08-add-a-rule-from-the-chat.md).
 
 ## 📑 Table of contents
 
@@ -59,6 +63,8 @@ one folder per entity (D580) rule asks:
 | [`definition/`](definition/) | `RuleDefinition` | The rule file of the new format, beside the page: its id, its scope, its severity, its examples and its enforcers |
 | [`scope/`](scope/) | `RuleScope` | The globs of the files a rule covers and the languages it applies to |
 | [`example/`](example/) | `RuleExamples` | The broken and the clean example of a rule, each a project-relative path |
+| [`draft/`](draft/) | `RuleDraft` | A rule drafted from the chat, before it is saved: its title, statement, why, check, scope, severity, enforcers and two examples |
+| [`draft/example/`](draft/example/) | `RuleDraftExample` | One example file of a draft: its relative name and its text |
 | [`enforcer/`](enforcer/) | `Enforcer` | One thing that enforces a rule: its kind, its path, what it does, and its `command` or `pattern` when it runs one |
 | [`enforcer/command/`](enforcer/command/) | `EnforcerCommand` | The tool a `command` enforcer runs on each file, and the format of its findings |
 | [`enforcer/pattern/`](enforcer/pattern/) | `EnforcerPattern` | The regular expression a `pattern` enforcer looks for, and whether it must or must not appear |
@@ -157,8 +163,12 @@ The fields, their values and their rules:
 | `RuleDefinition` | `severity` | A `RuleSeverity`: `error` or `warning` | `error` |
 | `RuleDefinition` | `examples` | A `RuleExamples` | empty examples |
 | `RuleDefinition` | `enforcers` | A list of `Enforcer` | empty list |
+| `RuleDefinition` | `backlog` | A list of relative paths, the files that already broke the rule when it was added | empty list |
+| `RuleDraft` | `title` | One non-empty line, stripped | `""`, refused when empty |
+| `RuleDraft` | `statement`, `why`, `check` | Non-empty text, stripped | `""`, refused when empty |
 | `RuleScope` | `paths` | A non-empty list of relative globs, with no drive letter, backslash or `..` segment | `["**"]` |
 | `RuleScope` | `languages` | A list of language names in lower case, such as `python` | empty list, every language |
+| `RuleScope` | `paths` | Used by `covers`, which tells whether a project-relative path matches one of the globs | `["**"]` |
 | `RuleExamples` | `broken`, `clean` | Project-relative paths, with forward slashes and no `..`. The two must differ | `""` |
 | `BudgetFile` | `path` | A non-empty project-relative path, stripped, with forward slashes | none, required |
 | `BudgetFile` | `size_bytes` | An integer of at least 0, not a boolean | none, required |
@@ -457,6 +467,15 @@ The mechanism, in the order it runs:
     `RuleReport.passed` is false when the measure has a finding ([`budget/measure/measure.py`](budget/measure/measure.py),
     [`budget/file/file.py`](budget/file/file.py)).
 
+### The draft of a rule
+
+`RuleDraft` is the model of a rule written in the chat, before any of its files is written. Its `scope` is a
+`RuleScope`, its `severity` a `RuleSeverity` that defaults to `error`, its `enforcers` a list of `Enforcer`, and its
+`broken` and `clean` fields are `RuleDraftExample`s. A draft is frozen and refuses unknown keys, so the flow of
+`rule add` works on a value that cannot change under it. `RuleDraftExample` holds a relative file name, which is
+normalised to forward slashes, and the text of the file. `RuleDefinition.backlog` is written by the flow after the
+backlog has been judged, and it is empty in a rule file that was never added with `rule add`.
+
 ### The exceptions
 
 Each model has one file of exceptions, in the `exception/` folder beside it. Its first class is the base, `SEInvalid<Model>Exception`, which derives from `SEInvalidModelException`. Each other class is raised by the validator of one field and is named `SE<Model>Invalid<Field>`, but for the cross-field refusals listed below the table. A refusal carries two sentences: `Invalid <field>: <value>.` and what the value must be.
@@ -522,6 +541,12 @@ rule/
 ├── definition/         # RuleDefinition, the rule file of the new format
 │   ├── definition.py   # Id, scope, severity, examples and enforcers
 │   └── exception/      # The errors of a rule file
+├── draft/              # RuleDraft, a rule drafted from the chat, before it is saved
+│   ├── draft.py        # Title, statement, why, check, scope, severity, enforcers and examples
+│   ├── example/        # RuleDraftExample, one example file of a draft
+│   │   ├── example.py  # Name and text
+│   │   └── exception/  # The errors of a draft example
+│   └── exception/      # The errors of a draft
 ├── enforcer/           # Enforcer, one thing that enforces a rule
 │   ├── enforcer.py     # Kind, path, what it does, and its command or pattern
 │   ├── command/        # EnforcerCommand, the tool a command enforcer runs

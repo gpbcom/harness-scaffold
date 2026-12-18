@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import List
+from typing import List, Set
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator
@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, f
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.module.rule.definition.exception import (
+    SERuleDefinitionInvalidBacklog,
     SERuleDefinitionInvalidEnforcers,
     SERuleDefinitionInvalidExamples,
     SERuleDefinitionInvalidId,
@@ -32,6 +33,7 @@ class RuleDefinition(BaseModel):
         severity (RuleSeverity): The severity of a gap of this rule.
         examples (RuleExamples): The broken and the clean example of the rule.
         enforcers (List[Enforcer]): The enforcers of the rule, at least one.
+        backlog (List[str]): The project's files that already broke the rule when it was added.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True, validate_default=True)
@@ -41,6 +43,9 @@ class RuleDefinition(BaseModel):
     severity: RuleSeverity = Field(default=RuleSeverity.ERROR, description="The severity of a gap of this rule.")
     examples: RuleExamples = Field(default_factory=dict, description="The broken and the clean example.")  # type: ignore[assignment]
     enforcers: List[Enforcer] = Field(default_factory=list, description="The enforcers of the rule.")
+    backlog: List[str] = Field(
+        default_factory=list, description="The project's files that already broke the rule when it was added."
+    )
 
     ############################
     # Publicly Exposed Methods #
@@ -159,6 +164,40 @@ class RuleDefinition(BaseModel):
                     f"Invalid enforcer: {item!r}.", "Must be an enforcer."
                 ) from error
         return enforcers
+
+    @field_validator("backlog", mode="before")
+    def validate_backlog(cls, value: JsonValue) -> List[str]:
+        """Check that ``backlog`` is a list of relative paths, ``None`` giving an empty list.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            List[str]: The stripped paths, with forward slashes, sorted and without duplicates.
+
+        Raises:
+            SERuleDefinitionInvalidBacklog: If the value is no list or holds an invalid path.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise SERuleDefinitionInvalidBacklog(f"Invalid backlog: {value!r}.", "Must be a list of paths.")
+        paths: Set[str] = set()
+        for item in value:
+            text = item.strip().replace("\\", "/") if isinstance(item, str) else ""
+            invalid = (
+                not text
+                or text.startswith("/")
+                or re.match(RuleScope.DRIVE_PATTERN, text) is not None
+                or ".." in text.split("/")
+            )
+            if invalid:
+                raise SERuleDefinitionInvalidBacklog(
+                    f"Invalid backlog: {value!r}.",
+                    "Each must be a relative path without a drive letter or a parent segment.",
+                )
+            paths.add(text)
+        return sorted(paths)
 
     @property
     def provable_enforcers(self) -> List[Enforcer]:

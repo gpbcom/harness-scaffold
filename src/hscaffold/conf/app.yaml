@@ -7209,6 +7209,13 @@ adapter:
             file: skills/ticket-run/SKILL.md
             repository-only: false
             scopes: [project, global]
+          - id: antigravity-skill-rule-add
+            version: "1"
+            kind: skill
+            name: rule-add
+            file: skills/rule-add/SKILL.md
+            repository-only: false
+            scopes: [project, global]
           - id: antigravity-hooks
             version: "1"
             kind: hook
@@ -7287,6 +7294,20 @@ adapter:
             file: grok/skills/interview/SKILL.md
             kind: skill
             name: grok-interview
+            scopes: [project]
+            repository-only: false
+          - id: cursor-skill-rule-add
+            version: "1"
+            file: cursor/skills/rule-add/SKILL.md
+            kind: skill
+            name: cursor-rule-add
+            scopes: [project]
+            repository-only: false
+          - id: grok-skill-rule-add
+            version: "1"
+            file: grok/skills/rule-add/SKILL.md
+            kind: skill
+            name: grok-rule-add
             scopes: [project]
             repository-only: false
           - id: cursor-command-ticket-plan
@@ -7374,6 +7395,13 @@ adapter:
             kind: skill
             name: interview
             file: skills/interview/SKILL.md
+            repository-only: false
+            scopes: [project, global]
+          - id: gemini-skill-rule-add
+            version: "1"
+            kind: skill
+            name: rule-add
+            file: skills/rule-add/SKILL.md
             repository-only: false
             scopes: [project, global]
           - id: gemini-command-ticket-plan

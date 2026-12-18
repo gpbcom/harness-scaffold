@@ -18,7 +18,7 @@
 > **Status:** the adapter is written by T1.08 (tasks K07 to K10). Its declarations, its templates and its output reader
 > are in this folder, and it is registered under the `gemini` name of the `hscaffold.ai_tools` entry point of
 > [`pyproject.toml`](../../../../../../pyproject.toml). Its templates hold two placeholder agents
-> (`planner`, `implementer`), two skills and two commands. The rules come with P3, and the agents'
+> (`planner`, `implementer`), three skills and two commands. The rules come with P3, and the agents'
 > real work with P5 ([roadmap](../../../../../../docs/specs/00-vision/roadmap/README.md)).
 
 > [!WARNING]
@@ -60,7 +60,7 @@ CLI as its constants describe it, and the open question is the reason to check t
   same instructions, agents, skills, commands, hooks and permissions as a team that uses Claude Code or Codex
   ([REQ-T05-04](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md),
   [REQ-T13-09](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
-  Today the templates hold two placeholder agents (`planner` and `implementer`), two skills (`hscaffold` and `interview`) and two commands
+  Today the templates hold two placeholder agents (`planner` and `implementer`), three skills (`hscaffold`, `interview` and `rule-add`) and two commands
   (`ticket-plan` and `ticket-run`), and two hooks in `settings.json` (the guard and the formatter). The rules come with
   P3, and the agents' real work with P5.
 - **The requirements interview is a skill at both scopes.** The adapter installs the `interview` skill at project
@@ -148,7 +148,7 @@ settings, because the hooks belong to the repository ([BR-F3-05](../../../../../
 
 ### Every template, file by file
 
-The adapter lists 8 files, and the catalogue `adapter.ai.gemini.templates` of [`app.yaml`](../../../../conf/app.yaml) holds the same 8 rows. The template ids are
+The adapter lists 9 files, and the catalogue `adapter.ai.gemini.templates` of [`app.yaml`](../../../../conf/app.yaml) holds the same 9 rows. The template ids are
 `gemini-<name>`. The engine fills each template with the values of `harness.yaml` (`{{ project.name }}` is the
 project's name). At the global scope the root is `~/.gemini` and the `.gemini/` folder name is dropped from the path.
 
@@ -160,6 +160,7 @@ project's name). At the global scope the root is `~/.gemini` and the `.gemini/` 
 | [`agents/implementer.md`](../../../../conf/templates/adapter/ai/gemini/agents/implementer.md) | Agent | `.gemini/agents/implementer.md` | `~/.gemini/agents/implementer.md` | Front matter: model `gemini-2.5-flash`, every tool including `replace`, `write_file` and `run_shell_command`. The same placeholder body |
 | [`skills/hscaffold/SKILL.md`](../../../../conf/templates/adapter/ai/gemini/skills/hscaffold/SKILL.md) | Skill | `.gemini/skills/hscaffold/SKILL.md` | `~/.gemini/skills/hscaffold/SKILL.md` | Run `hscaffold --help`, call the command the work needs, and report its output as it is |
 | [`skills/interview/SKILL.md`](../../../../conf/templates/adapter/ai/gemini/skills/interview/SKILL.md) | Skill | `.gemini/skills/interview/SKILL.md` | `~/.gemini/skills/interview/SKILL.md` | The requirements interview: one question at a time with two to four options, the recommended one first; without structured questions the options are numbered, `0` for a free answer, with `later`, `not applicable` and `back` accepted; only the person answers; a proposal is marked `(Proposed)`; each answer is written to `docs/INTERVIEW.md` with the person's name and the date; the generation of the specifications is never started |
+| [`skills/rule-add/SKILL.md`](../../../../conf/templates/adapter/ai/gemini/skills/rule-add/SKILL.md) | Skill | `.gemini/skills/rule-add/SKILL.md` | `~/.gemini/skills/rule-add/SKILL.md` | The front matter, and the steps that add a rule from the chat: the draft is proved with `hscaffold rule add` on a broken and a clean example, and the person approves it before `hscaffold upgrade` renders it for each tool |
 | [`commands/ticket-plan.toml`](../../../../conf/templates/adapter/ai/gemini/commands/ticket-plan.toml) | Command | `.gemini/commands/ticket-plan.toml` | `~/.gemini/commands/ticket-plan.toml` | A `description` and a `prompt`: plan the ticket given after the prompt, write its plan, and stop for a person's approval |
 | [`commands/ticket-run.toml`](../../../../conf/templates/adapter/ai/gemini/commands/ticket-run.toml) | Command | `.gemini/commands/ticket-run.toml` | `~/.gemini/commands/ticket-run.toml` | A `description` and a `prompt`: run the approved plan of the ticket given, and stop for a person's code review |
 

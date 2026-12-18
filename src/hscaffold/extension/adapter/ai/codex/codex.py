@@ -115,7 +115,7 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         "verifier": AgentTier.LIGHT,
         "runner": AgentTier.LIGHT,
     }
-    SKILL_NAMES: ClassVar[Tuple[str, ...]] = ("board", "interview", "release")
+    SKILL_NAMES: ClassVar[Tuple[str, ...]] = ("board", "interview", "release", "rule-add")
     FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]] = (
         "git-commit",
         "git-merge",

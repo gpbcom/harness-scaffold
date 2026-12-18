@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, NoReturn, Optional
+from typing import ClassVar, Dict, NoReturn, Optional
 
 # Third-party imports
 from pydantic import JsonValue, ValidationError
@@ -12,6 +12,7 @@ from pydantic import JsonValue, ValidationError
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.core.file.text.text import TextFile
+from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.enums import EnforcerKind
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.module.rule.exception import SERuleRegistryUnreadableError
@@ -85,6 +86,23 @@ class EnforcementRegistryFile:
         except (SEInvalidModelException, ValidationError) as error:
             self._refuse(f"Registry {source} holds invalid enforcers for {rule_id}.", source, error)
 
+    def _enforcer_data(self, enforcer: Enforcer) -> Dict[str, JsonValue]:
+        """Build the saved mapping of one enforcer.
+
+        Args:
+            enforcer (Enforcer): The enforcer.
+
+        Returns:
+            Dict[str, JsonValue]: Its kind, path and what, then its command and its pattern when it has them.
+        """
+        self.logger.debug("Building the mapping of a %s enforcer.", enforcer.kind.value)
+        data: Dict[str, JsonValue] = {"kind": enforcer.kind.value, "path": enforcer.path, "what": enforcer.what}
+        if enforcer.command is not None:
+            data["command"] = enforcer.command.model_dump(mode="json", exclude_none=True)
+        if enforcer.pattern is not None:
+            data["pattern"] = enforcer.pattern.model_dump(mode="json")
+        return data
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -143,9 +161,7 @@ class EnforcementRegistryFile:
             str: The JSON, rule IDs sorted by number, ending with a line end.
         """
         rules = {
-            rule_id: [
-                {"kind": item.kind.value, "path": item.path, "what": item.what} for item in registry.enforcers(rule_id)
-            ]
+            rule_id: [self._enforcer_data(item) for item in registry.enforcers(rule_id)]
             for rule_id in registry.rule_ids
         }
         self.logger.debug("Rendering %d rules.", len(rules))

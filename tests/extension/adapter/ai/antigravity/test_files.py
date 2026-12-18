@@ -24,6 +24,7 @@ class TestAntigravityAdapterFiles:
         (FileKind.SKILL, ".agents/skills/hscaffold/SKILL.md", "antigravity-skill-hscaffold", False),
         (FileKind.SKILL, ".agents/skills/ticket-plan/SKILL.md", "antigravity-skill-ticket-plan", False),
         (FileKind.SKILL, ".agents/skills/ticket-run/SKILL.md", "antigravity-skill-ticket-run", False),
+        (FileKind.SKILL, ".agents/skills/rule-add/SKILL.md", "antigravity-skill-rule-add", False),
         (FileKind.HOOK, ".agents/hooks.json", "antigravity-hooks", True),
         (FileKind.SKELETON, ".agents/mcp_config.json", "antigravity-mcp-config", True),
     ]
@@ -34,6 +35,7 @@ class TestAntigravityAdapterFiles:
         (FileKind.SKILL, "skills/hscaffold/SKILL.md", "antigravity-skill-hscaffold", False),
         (FileKind.SKILL, "skills/ticket-plan/SKILL.md", "antigravity-skill-ticket-plan", False),
         (FileKind.SKILL, "skills/ticket-run/SKILL.md", "antigravity-skill-ticket-run", False),
+        (FileKind.SKILL, "skills/rule-add/SKILL.md", "antigravity-skill-rule-add", False),
     ]
 
     def _specs(self, rows: List[Tuple[FileKind, str, str, bool]]) -> List[FileSpec]:
@@ -53,10 +55,10 @@ class TestAntigravityAdapterFiles:
             }
         )
 
-    def test_the_project_files_are_the_ten_of_the_interface(self, harness_config: HarnessConfig) -> None:
+    def test_the_project_files_are_the_eleven_of_the_interface(self, harness_config: HarnessConfig) -> None:
         specs = AntigravityAdapter().files(harness_config, AiToolScope.PROJECT)
 
-        assert len(specs) == 10
+        assert len(specs) == 11
         assert specs == self._specs(self.PROJECT_ROWS)
 
     def test_only_the_rules_the_hooks_and_the_mcp_config_belong_to_one_repository(
@@ -71,10 +73,10 @@ class TestAntigravityAdapterFiles:
             ".agents/mcp_config.json",
         ]
 
-    def test_the_global_files_are_the_six_of_the_interface(self, harness_config: HarnessConfig) -> None:
+    def test_the_global_files_are_the_seven_of_the_interface(self, harness_config: HarnessConfig) -> None:
         specs = AntigravityAdapter().files(harness_config, AiToolScope.GLOBAL)
 
-        assert len(specs) == 6
+        assert len(specs) == 7
         assert specs == self._specs(self.GLOBAL_ROWS)
 
     def test_nothing_that_belongs_to_one_repository_goes_to_the_global_scope(

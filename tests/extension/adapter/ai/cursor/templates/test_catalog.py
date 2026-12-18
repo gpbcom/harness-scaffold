@@ -27,6 +27,8 @@ class TestCursorTemplatesCatalog:
         "grok-skill-hscaffold": "grok/skills/hscaffold/SKILL.md",
         "cursor-skill-interview": "cursor/skills/interview/SKILL.md",
         "grok-skill-interview": "grok/skills/interview/SKILL.md",
+        "cursor-skill-rule-add": "cursor/skills/rule-add/SKILL.md",
+        "grok-skill-rule-add": "grok/skills/rule-add/SKILL.md",
         "cursor-command-ticket-plan": "cursor/commands/ticket-plan.md",
         "cursor-command-ticket-run": "cursor/commands/ticket-run.md",
         "cursor-hooks": "cursor/hooks.json",
@@ -44,12 +46,12 @@ class TestCursorTemplatesCatalog:
         assert list(data) == ["templates"]
         return TypeAdapter(List[Dict[str, JsonValue]]).validate_python(data["templates"])
 
-    def test_the_catalogue_lists_the_15_templates_in_order(self) -> None:
+    def test_the_catalogue_lists_the_17_templates_in_order(self) -> None:
         entries = self._entries()
-        assert len(entries) == 15
+        assert len(entries) == 17
         assert [entry["id"] for entry in entries] == [row[2] for row in CursorAdapter.TEMPLATES]
 
-    @pytest.mark.parametrize("index", range(15))
+    @pytest.mark.parametrize("index", range(17))
     def test_an_entry_equals_its_row_of_the_adapter(self, index: int) -> None:
         kind, name, template_id, repository_only = CursorAdapter.TEMPLATES[index]
         entry = self._entries()[index]
@@ -58,14 +60,14 @@ class TestCursorTemplatesCatalog:
         assert entry["name"] == name
         assert entry["repository-only"] is repository_only
 
-    @pytest.mark.parametrize("index", range(15))
+    @pytest.mark.parametrize("index", range(17))
     def test_an_entry_has_its_version_scope_and_file(self, index: int) -> None:
         entry = self._entries()[index]
         assert entry["version"] == "1"
         assert entry["scopes"] == ["project"]
         assert entry["file"] == self.FILES[str(entry["id"])]
 
-    @pytest.mark.parametrize("index", range(15))
+    @pytest.mark.parametrize("index", range(17))
     def test_every_file_of_the_catalogue_exists(self, index: int) -> None:
         entry = self._entries()[index]
         assert (self._folder() / str(entry["file"])).is_file()

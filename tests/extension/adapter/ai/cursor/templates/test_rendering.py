@@ -53,7 +53,7 @@ class TestCursorTemplatesRendering:
         end = lines.index("---", 1)
         return yaml.safe_load("\n".join(lines[1:end])), "\n".join(lines[end + 1 :])
 
-    @pytest.mark.parametrize("index", range(15))
+    @pytest.mark.parametrize("index", range(17))
     def test_every_template_renders(self, index: int, harness_config: HarnessConfig) -> None:
         template_id = CursorAdapter.TEMPLATES[index][2]
         assert self._render(template_id, harness_config).strip()
@@ -95,6 +95,8 @@ class TestCursorTemplatesRendering:
             ("grok-skill-hscaffold", "hscaffold"),
             ("cursor-skill-interview", "interview"),
             ("grok-skill-interview", "interview"),
+            ("cursor-skill-rule-add", "rule-add"),
+            ("grok-skill-rule-add", "rule-add"),
         ],
     )
     def test_a_skill_front_matter_holds_its_name_and_description(

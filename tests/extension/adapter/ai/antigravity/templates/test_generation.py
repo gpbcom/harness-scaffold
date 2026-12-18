@@ -65,10 +65,10 @@ class TestTemplateGeneration:
     def _global_root(self, tmp_path: Path) -> Path:
         return tmp_path / "home" / ".gemini" / "config"
 
-    def test_the_project_generation_writes_the_ten_files(self, tmp_path: Path) -> None:
+    def test_the_project_generation_writes_the_eleven_files(self, tmp_path: Path) -> None:
         project = tmp_path / "project"
         _manifest, specs = self._generate(project, AiToolScope.PROJECT)
-        assert len(specs) == 10
+        assert len(specs) == 11
         for spec in specs:
             assert (project / spec.path).is_file()
 
@@ -93,10 +93,10 @@ class TestTemplateGeneration:
         extra.write_text("---\ntrigger: always\n---\nBody.\n", encoding="utf-8")
         assert AntigravityRuleCheck().unread_rules(project) == [".agents/rules/extra.md"]
 
-    def test_the_global_generation_writes_the_six_files_in_the_scope_root(self, tmp_path: Path) -> None:
+    def test_the_global_generation_writes_the_seven_files_in_the_scope_root(self, tmp_path: Path) -> None:
         root = self._global_root(tmp_path)
         manifest, specs = self._generate(root, AiToolScope.GLOBAL)
-        assert len(specs) == 6
+        assert len(specs) == 7
         for spec in specs:
             assert (root / spec.path).is_file()
             assert manifest.is_managed(spec.path)

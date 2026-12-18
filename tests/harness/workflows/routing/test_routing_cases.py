@@ -29,9 +29,14 @@ def outcome(
     return {"sent": sent or [], "kept": kept or [], "own": own or [], "unowned": unowned or []}
 
 
-def route(tmp_path: Path, blocker: Dict[str, str], by: str, wave: int) -> JsonValue:
+NOT_IN_REPOSITORY = "tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt"
+NAMES_A_TEST = f"FAILED {A}::test_unchanged: the skeleton writes {NOT_IN_REPOSITORY} with an old header."
+
+
+def route(tmp_path: Path, blocker: Dict[str, str], by: str, wave: int, absent: str = "") -> JsonValue:
     blocked = next(task for task in ROUTING_TASKS if task["id"] == by)
-    expression = f"routeBlocker({json.dumps(blocker)}, {json.dumps(blocked)}, {wave})"
+    known = f"notInRepository.add({json.dumps(absent)}), " if absent else ""
+    expression = f"({known}routeBlocker({json.dumps(blocker)}, {json.dumps(blocked)}, {wave}))"
     return run_js(tmp_path, ROUTING_FUNCTIONS, ROUTING_CONSTANTS, ROUTING_TASKS, expression)
 
 
@@ -112,3 +117,14 @@ class TestRoutingCases:
     def test_a_blocker_naming_no_path_is_unowned_under_its_normalised_name(self, tmp_path: Path) -> None:
         found = route(tmp_path, {"file": "./nothing", "problem": "It fails."}, "K02", 1)
         assert found == outcome(unowned=["nothing"])
+
+    def test_a_path_in_no_file_of_the_repository_sends_the_test_its_problem_names_to_its_owner(
+        self, tmp_path: Path
+    ) -> None:
+        blocker = {"file": NOT_IN_REPOSITORY, "problem": NAMES_A_TEST}
+        found = route(tmp_path, blocker, "K02", 1, absent=NOT_IN_REPOSITORY)
+        assert found == outcome(sent=[item(A, "K01", NAMES_A_TEST)])
+
+    def test_a_path_adopt_has_not_found_absent_is_still_unowned(self, tmp_path: Path) -> None:
+        found = route(tmp_path, {"file": NOT_IN_REPOSITORY, "problem": NAMES_A_TEST}, "K02", 1)
+        assert found == outcome(unowned=[NOT_IN_REPOSITORY])

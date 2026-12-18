@@ -391,7 +391,9 @@ class TicketIntegrator:
         }
         return result, 1 if conflicts else 0
 
-    def adopt(self, top: Path, ticket: str, task: str, paths: List[str]) -> JsonTypes.Object:
+    def adopt(
+        self, top: Path, ticket: str, task: str, paths: List[str], present_only: bool = False
+    ) -> JsonTypes.Object:
         """Give a task the files it needs that no task of the plan owns, in ``PLAN.md`` and 📝 Events (LV-P0-02).
 
         Args:
@@ -399,13 +401,16 @@ class TicketIntegrator:
             ticket (str): The ticket ID.
             task (str): The task blocked by them.
             paths (List[str]): The files that block it.
+            present_only (bool): Whether only the paths that name a file or a folder of the repository are given.
 
         Returns:
             JsonTypes.Object: ``adopted`` (each file given, with its ``task``), ``tracked`` (the files given that
                 became the ticket's own files now), ``refused`` (each file another task or ticket holds, or a guard
                 test no task owns, with its ``owner``, ``reason`` and ``guard``, true for a guard test), ``derived``
                 (the derived files, which block nothing: ``integrate`` redraws them) and ``problems`` (what
-                ``check_plan.py`` says of the plan now and did not say before: the push run's gate would stop on it).
+                ``check_plan.py`` says of the plan now and did not say before: the push run's gate would stop on it) and
+                ``absent`` (with ``present_only``, each path that names no file or folder of the home or of ``HEAD``,
+                never given).
 
         Raises:
             SETicketTreeError: When a file given is to be recorded as the ticket's own and ``track`` refuses it: then
@@ -417,6 +422,10 @@ class TicketIntegrator:
             - **A README is given with its folder's graph files, or not at all** (TKT-29, L-92).
             - **A guard test no task of the plan owns is never given** (TKT-19, T3.24): a convention test, or a test
               that walks the whole source tree, is refused with ``guard`` true, and the workflow stops the run.
+            - **A path that names no file or folder of the repository is never a guard test** (TKT-19, T3.28): K14 of
+              T3.28 named a path the Python pack's skeleton writes into a user's project, under ``tests/convention/``,
+              and the run stopped on it as a guard. With ``present_only`` such a path is not given either: it is listed
+              under ``absent``, and the workflow sends the failing test the task's problem names to its owner.
             - **Every file given that is in the home or in ``HEAD``, a deleted one included, is recorded as the
               ticket's own, as ``track`` does** (TKT-5, L-108): the clean tree of the checks and ``finish`` take only
               those, so an adopted file left out was neither checked nor committed (T5.28). A file not written yet is
@@ -425,7 +434,12 @@ class TicketIntegrator:
         names = sorted({name.strip().removeprefix("./") for name in paths if name.strip()})
         containers = self.derived.container_folders(top)
         derived = [name for name in names if self.derived.is_derived(name, containers)]
-        asked = [name for name in names if name not in derived]
+        absent = [
+            name for name in names if present_only and name not in derived and not self.tracker.names_a_file(top, name)
+        ]
+        for name in absent:
+            self.logger.info("%s names no file or folder of the repository: not given to %s (TKT-19).", name, task)
+        asked = [name for name in names if name not in derived and name not in absent]
         graphs = self.graphs.graphs_of(top, asked)
         wanted = [*asked, *(name for files in graphs.values() for name in files)]
         verdict = self.graphs.together(self.scope.adopt(top, ticket, task, wanted), graphs, asked)
@@ -453,4 +467,5 @@ class TicketIntegrator:
             "refused": refused,
             "derived": list(derived),
             "problems": list(problems),
+            "absent": list(absent),
         }

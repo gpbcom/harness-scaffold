@@ -23,6 +23,7 @@ class PlanPathReferences:
         TICKET (re.Pattern[str]): A ticket ID, such as ``T1.06``.
         CLAUSE_BREAK (re.Pattern[str]): What ends a clause around a path.
         FOLDER_OPTION (re.Pattern[str]): A command option, just before a path, that names a folder.
+        LINK_OPENING (str): What opens the target of a Markdown link, just before a path.
         ASIDE (re.Pattern[str]): A word that sets the path aside: it is not meant to exist (``no longer``,
             ``delete``), or it is an example (``e.g.``, ``fixture``, ``such as``).
         DEFAULT_VALUE (re.Pattern[str]): What ends the text just before a path that is a value: an assignment in
@@ -49,6 +50,8 @@ class PlanPathReferences:
         - A path that another ticket's ID closely precedes (``In T1.06's backend/...``, ``T1.06 built backend/...``)
           is attributed to that ticket: the plan reads it as built by a prerequisite. A ticket further away
           (``T1.04's reusable workflow with that prompt, backend/...``) speaks of something else.
+        - A path that is the target of a Markdown link (``[UC-F4-10](docs/specs/...)``) is marked ``linked``: the
+          plan cites it as a page, so it is never read as the data of a test's fixtures.
     """
 
     FIELDS: ClassVar[Tuple[str, ...]] = ("brief", "interface", "done_when")
@@ -59,6 +62,7 @@ class PlanPathReferences:
     TICKET: ClassVar[re.Pattern[str]] = re.compile(r"\bT\d{1,2}\.\d{2}\b")
     CLAUSE_BREAK: ClassVar[re.Pattern[str]] = re.compile(r"[.;:]\s|\n|[()]")
     FOLDER_OPTION: ClassVar[re.Pattern[str]] = re.compile(r"--(?:folder|dir|directory)[ =]$")
+    LINK_OPENING: ClassVar[str] = "]("
     ASIDE: ClassVar[re.Pattern[str]] = re.compile(
         r"\b(?:no|not|never|nor|without|removed?|removes|deleted?|deletes|gone|longer|instead|rather|obsolete|stale"
         r"|retired|e\.g|examples?|fixtures?|samples?|scenario|temporary|throwaway|fake|dummy|hypothetical"
@@ -199,7 +203,8 @@ class PlanPathReferences:
                     if self.DEFAULT_VALUE.search(text[max(0, match.start() - self.WINDOW) : match.start()]):
                         continue
                     folder = bool(self.FOLDER_OPTION.search(text[max(0, match.start() - 16) : match.start()]))
-                    reference = PathReference(path, field, self._attributed_to(before, ticket), folder)
+                    linked = text[max(0, match.start() - len(self.LINK_OPENING)) : match.start()] == self.LINK_OPENING
+                    reference = PathReference(path, field, self._attributed_to(before, ticket), folder, linked)
                     if reference not in found:
                         found.append(reference)
         self.logger.debug("Task %s cites %d paths of the repository.", task.get("id", "?"), len(found))

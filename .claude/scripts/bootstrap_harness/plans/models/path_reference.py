@@ -12,9 +12,12 @@ class PathReference(NamedTuple):
         field (str): The field of the task that cites it: ``brief``, ``interface`` or ``done_when``.
         attributed_to (Optional[str]): The other ticket the text says built it (``T1.06's <path>``), or ``None``.
         folder_argument (bool): Whether a command names it as a folder (``--folder <path>``).
+        linked (bool): Whether it is the target of a Markdown link (``[UC-F4-10](docs/specs/...)``): a page the text
+            cites, never the data of a fixture.
     """
 
     path: str
     field: str
     attributed_to: Optional[str]
     folder_argument: bool
+    linked: bool = False

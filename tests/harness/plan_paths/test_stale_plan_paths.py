@@ -161,3 +161,39 @@ class TestStalePlanPaths:
         files = ["tests/module/ticket/plan/question/detection/test_detection.py"]
         write_plan(make_tree(tmp_path), [a_task("K04", "Write the tests.", files=files, done_when=done_when)])
         assert "K04: its done_when cites docs/technical/data" in run_check(tmp_path).stdout
+
+    def test_t3_35_k05_a_test_task_writing_in_tmp_path_reads_its_paths_as_fixture_data(self, tmp_path: Path) -> None:
+        brief = (
+            "Write the files in `tmp_path`. One class per file.\n\n"
+            "1. `test_project.py`, the kind of each file:\n"
+            "   - `src/a.py`, `README.md`, `docs/guide.md`, `docs/tickets/LESSONS.md`, `.github/workflows/ci.yml`, "
+            "`docs/specs/mockup.html`: `file`, parametrised."
+        )
+        files = ["tests/module/spec/impact/project/test_project.py", "tests/module/spec/impact/project/test_skip.py"]
+        write_plan(make_tree(tmp_path), [a_task("K05", brief, files=files)])
+        result = run_check(tmp_path)
+        assert (result.returncode, result.stdout) == (0, "")
+
+    def test_a_test_task_writing_in_tmp_path_still_has_a_missing_linked_page_refused(self, tmp_path: Path) -> None:
+        page = "docs/specs/02-functional/f25-devops-agents/business-rules/br-f25-12-agents-audited.md"
+        brief = f"Specifications: [BR-F25-12]({page}). Write the files in `tmp_path`: `docs/guide.md` is a file."
+        files = ["tests/module/spec/impact/project/test_project.py"]
+        write_plan(make_tree(tmp_path), [a_task("K05", brief, files=files)])
+        lines = run_check(tmp_path).stdout.splitlines()
+        assert lines == [
+            f"docs/tickets/{TICKET}/PLAN.md: K05: its brief cites {page}, which does not exist and which no task of "
+            "the plan creates."
+        ]
+
+    def test_a_task_that_owns_code_still_has_its_missing_paths_refused_in_tmp_path(self, tmp_path: Path) -> None:
+        brief = "Write the files in `tmp_path`: `docs/guide.md` is a file."
+        files = ["tests/module/spec/impact/project/test_project.py", "src/hscaffold/module/spec/impact/project.py"]
+        write_plan(make_tree(tmp_path), [a_task("K05", brief, files=files)])
+        assert "K05: its brief cites docs/guide.md, which does not exist" in run_check(tmp_path).stdout
+
+    def test_a_test_task_writing_in_tmp_path_still_has_its_done_when_paths_refused(self, tmp_path: Path) -> None:
+        done_when = "`uv run pytest tests/module/spec/impact/project` passes and `cat docs/guide.md` prints it."
+        brief = "Write the files in `tmp_path`."
+        files = ["tests/module/spec/impact/project/test_project.py"]
+        write_plan(make_tree(tmp_path), [a_task("K05", brief, files=files, done_when=done_when)])
+        assert "K05: its done_when cites docs/guide.md" in run_check(tmp_path).stdout

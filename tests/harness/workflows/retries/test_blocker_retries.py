@@ -5,13 +5,18 @@ In T6.05 (2026-12-18) K21 was blocked by a test of an earlier task, whose owner 
 done after one retry", and the owner of ``survey.py`` never heard of it. A file whose owner was not asked in the wave
 now goes to that owner before one more retry; a blocker that comes back, a loop, a file no task owns or the bound of
 ``MAX_WAVE_RETRIES`` still ends the wave.
+
+In T9.14 (2026-12-18, L-118) K17's retry was blocked again by ``test_default.py``, already fixed once in the wave but
+now with another problem, and by a new ``conftest.py``: the file already asked ended the wave, and its owner never heard
+of the new problem. A file asked again with a problem its owner was not sent goes back to it too; the same problem,
+whatever its case or spacing, still ends the wave.
 """
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 from pydantic import JsonValue
 
@@ -41,8 +46,19 @@ TASKS: List[Dict[str, JsonValue]] = [
 ]
 
 
+FLAKY = "The test fails under pytest-xdist: it reads a module-level cache that another worker fills."
+
+
 def blocked(file: str) -> Dict[str, JsonValue]:
     return {**DONE, "status": "blocked", "blocked_by": [{"file": file, "problem": PROBLEM}]}
+
+
+def blocked_by(*blockers: Tuple[str, str]) -> Dict[str, JsonValue]:
+    return {
+        **DONE,
+        "status": "blocked",
+        "blocked_by": [{"file": file, "problem": problem} for file, problem in blockers],
+    }
 
 
 class TestBlockerRetries:
@@ -111,3 +127,31 @@ class TestBlockerRetries:
         assert self.stopped(ran) == "Wave 2: K02 not done after 3 retries"
         bound = "K02 still blocked after 3 retries, the bound of a wave (L-107)"
         assert any(bound in line for line in self.logs(ran))
+
+    def test_a_blocker_that_comes_back_with_a_new_problem_goes_to_its_owner_again(self, tmp_path: Path) -> None:
+        again = blocked_by(("tests/a.py", FLAKY), ("src/b.py", PROBLEM))
+        ran = self.run(tmp_path, [blocked("tests/a.py"), again, FIXED, DONE])
+        assert self.labels(ran) == [
+            "K03 implementer",
+            "K02 implementer",
+            "K02 implementer",
+            "K03 implementer (fix)",
+            "K02 implementer",
+            "K01 test-writer",
+            "K01 test-writer (fix)",
+            "K01 test-writer (fix)",
+        ]
+        assert self.stopped(ran) == ""
+        fixes = [str(call["prompt"]) for call in calls_of(ran, "test-writer") if "(fix)" in str(call["label"])]
+        assert PROBLEM in fixes[0]
+        assert FLAKY not in fixes[0]
+        assert FLAKY in fixes[1]
+        assert PROBLEM not in fixes[1]
+        expected = "K02 blocked again by tests/a.py, with a problem its owner was not asked to fix in this wave"
+        assert any(expected in line for line in self.logs(ran))
+
+    def test_the_same_problem_in_another_case_or_spacing_still_ends_the_wave(self, tmp_path: Path) -> None:
+        same = blocked_by(("tests/a.py", "  " + PROBLEM.upper().replace(" ", "   ").rstrip(".")))
+        ran = self.run(tmp_path, [blocked("tests/a.py"), same])
+        assert [c["label"] for c in calls_of(ran, "test-writer")] == ["K01 test-writer", "K01 test-writer (fix)"]
+        assert self.stopped(ran) == "Wave 2: K02 not done after one retry"

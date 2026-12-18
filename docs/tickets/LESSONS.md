@@ -117,6 +117,7 @@ happened, so that each problem is closed once and never met twice
 | [L-115](#l-115) | 2026-12-18 | next started fewer tickets than could run together, and the report offered tickets whose runs it listed live | 🟢 Closed |
 | [L-116](#l-116) | 2026-12-18 | The run gate refused the sample paths a test task of the product feeds its fixtures | 🟢 Closed |
 | [L-117](#l-117) | 2026-12-18 | Harness fixes merged on develop never reached the gates run from the main checkout | 🟢 Closed |
+| [L-118](#l-118) | 2026-12-18 | A blocker that came back with a new problem ended the wave, its owner never told | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1489,3 +1490,21 @@ happened, so that each problem is closed once and never met twice
   otherwise it leaves the branch with a line naming the commits of its own or the overlapping files.
 - **Test:** `tests/harness/tickets/sync/test_main_checkout_follows.py`
 - **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25)
+
+### <a id="l-118"></a>L-118: A blocker that came back with a new problem ended the wave, its owner never told
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.14 (2026-12-18)
+- **What happened:** In run wf_a19ed47f-d8f, K17 was blocked by tests/telemetry/test_default.py and two other files of
+  earlier tasks, whose owners fixed them before the retry (TKT-19). The retry was blocked again by test_default.py, now
+  with another problem (it failed under pytest-xdist), and by a new file, tests/telemetry/conftest.py (Typer vendors its
+  own click, so isinstance(command, click.Group) was always False). The run stopped with "K17 not done after one retry",
+  although a second round of the owners would have fixed both
+- **Cause:** newBlockersOf took a blocker as new to the wave only when its file had not been asked yet: any file already
+  asked ended the wave, whatever problem was now reported for it, and the new conftest.py beside it was dropped too
+- **Fix:** A blocker counts as new to the wave when its file was not asked yet or when the problem now reported for it
+  differs, without case, spacing or a final full stop, from every problem its owner was sent in this wave. Every new or
+  changed blocker goes to its owner before one more retry; the same problem coming back, a file no task owns and the
+  bound of MAX_WAVE_RETRIES (3) still end the wave
+- **Test:** `tests/harness/workflows/retries/test_blocker_retries.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

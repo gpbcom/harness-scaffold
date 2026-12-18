@@ -1238,15 +1238,29 @@ function unownedBlockers(r) {
 // T6.05 (2026-12-18): K21 was blocked by a test of an earlier task, fixed by its owner, then by survey.py of another;
 // with one retry per task the run stopped with "K21 not done after one retry", and survey.py's owner never heard of it.
 const MAX_WAVE_RETRIES = 3
-// L-107: the files of earlier tasks a retried task is blocked by again, when each is new to this wave (its owner not yet
-// asked to fix it) and the task names no file without an owner. Empty when a blocker came back (or a loop went round),
-// when a file no task owns blocks it, or when it is not blocked: the wave then ends as before.
+// L-118: a problem as its words say it, whatever its case, spacing or final full stop, so that a worker quoting the same
+// problem again is not taken for a new one.
+function problemKey(problem) {
+  return String(problem || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '')
+}
+// L-107, L-118: whether the owner of a blocking file was not yet asked, in this wave, to fix the problem now reported for
+// it: its file was not asked at all, or only for other problems. asked maps each file to the problems sent for it.
+function newToWave(asked, sent) {
+  const problems = asked.get(sent.file)
+  return !problems || !problems.has(problemKey(sent.problem))
+}
+// L-107, L-118: the files of earlier tasks a retried task is blocked by again, when each is new to this wave (its owner
+// not yet asked to fix that file, or asked only for another problem than the one now reported) and the task names no
+// file without an owner. Empty when a blocker came back with a problem already sent (or a loop went round), when a file
+// no task owns blocks it, or when it is not blocked: the wave then ends as before.
+// T9.14 (2026-12-18): K17's retry was blocked again by test_default.py, fixed once but now flaky under pytest-xdist, and
+// by a new conftest.py; the file already asked ended the wave, although its owner had never heard of the new problem.
 function newBlockersOf(r, w, asked) {
   const b = (r.result && r.result.status === 'blocked' && r.result.blocked_by) || []
   const routed = b.map(x => routeBlocker(x, r.task, w - 1))
-  const files = [...new Set(routed.flatMap(x => x.sent.map(s => s.file)))]
-  if (routed.some(x => x.unowned.length) || files.some(f => asked.has(f))) return []
-  return files
+  const sent = routed.flatMap(x => x.sent)
+  if (routed.some(x => x.unowned.length) || sent.some(s => !newToWave(asked, s))) return []
+  return [...new Set(sent.map(s => s.file))]
 }
 for (let w = 1; w <= waveCount; w++) {
   lastWave = w
@@ -1262,10 +1276,11 @@ for (let w = 1; w <= waveCount; w++) {
   }
   // REQ-T06-11: an entry that ended twice without its result (cause set, status failed) is never retried again.
   let retry = results.filter(r => (!r.result || r.result.status !== 'done') && !held.has(r.task.id) && !(r.cause && r.result && r.result.status === 'failed'))
-  // L-107: the files whose owner was asked to fix them in this wave. The retry budget follows them: a task whose retry
-  // is blocked only by files of earlier tasks not asked yet gets their owners' fix and one more retry, up to
-  // MAX_WAVE_RETRIES; a blocker that comes back, a file no earlier task owns or anything else ends the wave as before.
-  const asked = new Set()
+  // L-107, L-118: the files whose owner was asked to fix them in this wave, each with the problems it was sent. The retry
+  // budget follows them: a task whose retry is blocked only by files of earlier tasks not asked yet, or asked for another
+  // problem, gets their owners' fix and one more retry, up to MAX_WAVE_RETRIES; a blocker that comes back with a problem
+  // already sent, a file no earlier task owns or anything else ends the wave as before.
+  const asked = new Map()
   let retries = 0
   while (retry.length) {
     retries++
@@ -1276,9 +1291,10 @@ for (let w = 1; w <= waveCount; w++) {
     // REQ-T06-10 (criteria 1, 2, 8): each reported blocker is routed path by path with wave w - 1; a problem kept for an
     // owner that has not run waits for it.
     const reported = retry.flatMap(r => ((r.result && r.result.blocked_by) || []).map(b => ({ b, routed: routeBlocker(b, r.task, w - 1) })))
-    const blockers = reported.flatMap(x => x.routed.sent.filter(s => !asked.has(s.file)).map(s => ({
+    const fresh = reported.flatMap(x => x.routed.sent.filter(s => newToWave(asked, s)))
+    const blockers = fresh.map(s => ({
       file: s.file, check: 'a file that stops another task', detail: `${s.problem} (reported by the task that it blocks)`,
-    })))
+    }))
     reported.forEach(x => keepWaiting(x.routed.kept))
     const notSent = reported.filter(x => !x.routed.sent.length)
     if (notSent.length) {
@@ -1288,7 +1304,7 @@ for (let w = 1; w <= waveCount; w++) {
       log(`Wave ${w}: ${blockers.length} file(s) of other tasks block ${retry.length} task(s); their owners fix them before the retry (TKT-19)`)
       note(`Wave ${w}: ${blockers.length} blocking file(s) sent to their owners: ${blockers.map(b => b.file).join(', ')}`, 'workers', '🔁')
       await fixRound(blockers, 'Waves')
-      blockers.forEach(b => asked.add(b.file))
+      fresh.forEach(s => asked.set(s.file, (asked.get(s.file) || new Set()).add(problemKey(s.problem))))
     }
     log(`Wave ${w}: retrying ${retry.length} task(s) ${retries === 1 ? 'once' : `again (retry ${retries} of ${MAX_WAVE_RETRIES}, L-107)`}`)
     const again = await runTasks(retry.map(r => r.task), 'Waves',
@@ -1303,9 +1319,17 @@ for (let w = 1; w <= waveCount; w++) {
       break
     }
     for (const r of retry) {
-      const files = newBlockersOf(r, w, asked).join(', ')
-      log(`Wave ${w}: ${r.task.id} now blocked by ${files}, whose owner was not asked in this wave: sent to it, then one more retry (L-107)`)
-      note(`Wave ${w}: ${r.task.id} blocked again, by a new file ${files}: its owner fixes it, one more retry`, 'workflow', '🔁')
+      const found = newBlockersOf(r, w, asked)
+      const files = found.filter(f => !asked.has(f)).join(', ')
+      const changed = found.filter(f => asked.has(f)).join(', ')
+      if (files) {
+        log(`Wave ${w}: ${r.task.id} now blocked by ${files}, whose owner was not asked in this wave: sent to it, then one more retry (L-107)`)
+        note(`Wave ${w}: ${r.task.id} blocked again, by a new file ${files}: its owner fixes it, one more retry`, 'workflow', '🔁')
+      }
+      if (changed) {
+        log(`Wave ${w}: ${r.task.id} blocked again by ${changed}, with a problem its owner was not asked to fix in this wave: sent to it, then one more retry (L-118)`)
+        note(`Wave ${w}: ${r.task.id} blocked again, by ${changed} with a new problem: its owner fixes it, one more retry`, 'workflow', '🔁')
+      }
     }
   }
   collect(results)

@@ -16,7 +16,11 @@ class TestLoggerPackages:
         for node in ast.walk(tree):
             if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "PACKAGES":
                 assert isinstance(node.value, ast.Tuple)
-                return {element.value for element in node.value.elts if isinstance(element, ast.Constant)}
+                return {
+                    element.value
+                    for element in node.value.elts
+                    if isinstance(element, ast.Constant) and isinstance(element.value, str)
+                }
         raise AssertionError("FreezeSetup has no PACKAGES constant.")
 
     def _named_modules(self) -> List[str]:

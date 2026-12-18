@@ -19,12 +19,14 @@ from hscaffold.command.rule.rule import RuleCommand
 from hscaffold.command.setup.init import InitCommand
 from hscaffold.command.setup.interview import InterviewCommand
 from hscaffold.command.spec.spec import SpecCommand
+from hscaffold.command.telemetry.telemetry import TelemetryCommand
 from hscaffold.command.ticket.ticket import TicketCommand
 from hscaffold.core.terminal.error.report import ErrorReport
 from hscaffold.core.terminal.log.mask import SecretMask
 from hscaffold.core.terminal.log.setup import LogSetup
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.core.terminal.version.version import PackageVersion
+from hscaffold.module.telemetry.telemetry import Telemetry
 
 
 class HscaffoldCommand:
@@ -36,6 +38,7 @@ class HscaffoldCommand:
         VERSION_HELP (str): Help of the ``--version`` option.
         version (PackageVersion): Reader of the installed version.
         probe (ModeProbe): Probe of the terminal, which tells whether the help is plain.
+        telemetry (Telemetry): The opt-in telemetry, which counts each command.
         logger (Logger): Logger of the command.
     """
 
@@ -47,6 +50,7 @@ class HscaffoldCommand:
         self,
         version: Optional[PackageVersion] = None,
         probe: Optional[ModeProbe] = None,
+        telemetry: Optional[Telemetry] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the command.
@@ -54,11 +58,13 @@ class HscaffoldCommand:
         Args:
             version (Optional[PackageVersion]): Reader of the version, a default one when ``None``.
             probe (Optional[ModeProbe]): Probe of the terminal, a default one when ``None``.
+            telemetry (Optional[Telemetry]): The telemetry, a default one for this version when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.logger = logger if logger else getLogger(__name__)
         self.version = version or PackageVersion()
         self.probe = probe or ModeProbe()
+        self.telemetry = telemetry or Telemetry(version=self.version)
 
     ############################
     # Internal Helpers Methods #
@@ -69,7 +75,7 @@ class HscaffoldCommand:
         ctx: typer.Context,
         version: Annotated[bool, typer.Option("--version", help=HscaffoldCommand.VERSION_HELP, is_eager=True)] = False,
     ) -> None:
-        """Run the root callback, which handles ``--version``.
+        """Run the root callback, which handles ``--version`` then counts the command.
 
         Args:
             ctx (typer.Context): Context of the invocation.
@@ -77,6 +83,7 @@ class HscaffoldCommand:
         """
         self.logger.debug("Root callback, version flag %s.", version)
         self.version.show(self.NAME, version, ctx.exit)
+        self.telemetry.record_command(ctx.invoked_subcommand)
 
     ############################
     # Publicly Exposed Methods #
@@ -87,8 +94,8 @@ class HscaffoldCommand:
 
         Returns:
             typer.Typer: The application, with the upgrade, uninstall, doctor, init and interview commands,
-            the rule group, the hook command, the credentials group, the spec group, the ticket group
-            and the board group.
+            the rule group, the hook command, the credentials group, the spec group, the ticket group,
+            the board group and the telemetry group.
 
         Notes:
             - In plain mode the help and the usage errors are Click's plain text (``ModeProbe.help_markup``).
@@ -113,6 +120,7 @@ class HscaffoldCommand:
         SpecCommand(version=self.version).register(app)
         TicketCommand().register(app)
         BoardCommand().register(app)
+        TelemetryCommand(self.telemetry).register(app)
         self.logger.debug("Built the %s application.", self.NAME)
         return app
 
@@ -124,6 +132,8 @@ class HscaffoldCommand:
             - A static method, because the console script needs a callable and nothing sits at module level, and
               no method is a class method (D37).
             - Logs go to stderr at ``HSCAFFOLD_LOG_LEVEL``, so stdout keeps only the command's own output.
+            - Every command runs through ``Telemetry.guard``, which queues its event and delivers the previous ones
+              when the project opted in, and which calls ``ErrorReport.guard``.
             - The process exits with the code of ``ErrorReport.guard``: 0 on success, 1 on an ``SE`` exception,
               2 on a usage error.
         """
@@ -131,4 +141,4 @@ class HscaffoldCommand:
         LogSetup(mask=mask).configure()
         command = HscaffoldCommand()
         command.logger.debug("Starting %s.", command.NAME)
-        sys.exit(ErrorReport(mask).guard(command.application(), command.NAME))
+        sys.exit(command.telemetry.guard(ErrorReport(mask), command.application(), command.NAME))

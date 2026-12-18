@@ -12,6 +12,7 @@ from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigInvalidAiTools,
     SEHarnessConfigInvalidLanguages,
+    SEHarnessConfigInvalidTelemetry,
 )
 from hscaffold.model.core.config.harness_section import HarnessSection
 from hscaffold.model.core.config.language.config import LanguageConfig
@@ -35,6 +36,7 @@ class HarnessConfig(HarnessSection):
         modules (ModulesConfig): The modules switched on or off.
         rules (Optional[RulesConfig]): The rules section, absent unless the file writes it.
         specs (Optional[SpecsConfig]): The specs section, absent unless the file writes it.
+        telemetry (Optional[bool]): Whether telemetry is on, absent unless the file writes it.
     """
 
     SECTION: ClassVar[str] = ""
@@ -47,6 +49,7 @@ class HarnessConfig(HarnessSection):
     modules: ModulesConfig = Field(default_factory=ModulesConfig, description="The modules switched on or off.")
     rules: Optional[RulesConfig] = Field(default=None, description="The rules section, absent unless written.")
     specs: Optional[SpecsConfig] = Field(default=None, description="The specs section, absent unless written.")
+    telemetry: Optional[bool] = Field(default=None, description="Whether telemetry is on, absent unless written.")
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
@@ -136,6 +139,25 @@ class HarnessConfig(HarnessSection):
         if value is None:
             return None
         return value
+
+    @field_validator("telemetry", mode="before")
+    def validate_telemetry(cls, value: JsonValue) -> Optional[bool]:
+        """Check that the telemetry key is true or false.
+
+        Args:
+            value (JsonValue): The raw telemetry key.
+
+        Returns:
+            Optional[bool]: ``None`` for ``None``, else the boolean.
+
+        Raises:
+            SEHarnessConfigInvalidTelemetry: If the value is neither ``None`` nor a boolean.
+        """
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            return value
+        raise SEHarnessConfigInvalidTelemetry(f"Invalid telemetry: {value!r}.", "Must be true or false.")
 
     @model_validator(mode="after")
     def validate_ai_tool_ids(self) -> HarnessConfig:  # noqa: N804

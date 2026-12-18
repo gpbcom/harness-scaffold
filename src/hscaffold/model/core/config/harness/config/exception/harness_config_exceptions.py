@@ -24,6 +24,10 @@ class SEHarnessConfigInvalidSection(SEInvalidHarnessConfigException):
     """Raised when a section of harness.yaml is not a mapping."""
 
 
+class SEHarnessConfigInvalidTelemetry(SEInvalidHarnessConfigException):
+    """Raised when the ``telemetry`` of harness.yaml is not true or false."""
+
+
 class SEHarnessConfigMissingKey(SEInvalidHarnessConfigException):
     """Raised when a required key of harness.yaml is absent."""
 

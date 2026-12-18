@@ -329,6 +329,27 @@ class HarnessConfigFile:
         self.logger.debug("Reading the data of %s.", path)
         return self._parse(path, self._read(path))
 
+    def is_telemetry_on(self, path: Path) -> bool:
+        """Tell whether harness.yaml turns the telemetry on, without ever failing.
+
+        Args:
+            path (Path): The file to read.
+
+        Returns:
+            bool: ``True`` only when the file is a readable UTF-8 YAML mapping whose ``telemetry`` key is exactly true.
+
+        Notes:
+            - Nothing is raised, written or logged above ``DEBUG``, so a missing or broken file changes no output.
+            - **No value is logged**, only the type name of a failure.
+        """
+        self.logger.debug("Reading the telemetry key of %s.", path)
+        try:
+            data: JsonValue = yaml.safe_load(path.read_bytes().decode("utf-8"))
+        except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+            self.logger.debug("The telemetry key of %s is off: %s.", path, type(error).__name__)
+            return False
+        return isinstance(data, dict) and data.get("telemetry") is True
+
     def validate(self, data: JsonValue) -> HarnessConfig:
         """Validate parsed data as a harness configuration.
 
@@ -422,6 +443,9 @@ class HarnessConfigFile:
                 f"Invalid {path}: it holds no mapping.",
                 "Make the file a mapping of harness.yaml keys, or remove it.",
             )
+        telemetry = values.get("telemetry", True)
+        if not isinstance(telemetry, bool):
+            self._refuse_key("telemetry", telemetry, "Use true or false.")
         merged = self._merge(current, values)
         found = self._find_credential(merged, "")
         if found:

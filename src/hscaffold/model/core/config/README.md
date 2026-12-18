@@ -25,6 +25,8 @@
 > tickets that use them. The configuration is
 > specified by [E-F1-01](../../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
 > and [I-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
+> Proposed: the optional root key `telemetry`, true or false and absent unless the file writes it, is checked by
+> `SEHarnessConfigInvalidTelemetry`, as [REQ-T01-08](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md) requires.
 
 ## 📑 Table of contents
 
@@ -132,6 +134,7 @@ The fields, their values and their defaults:
 | root | `project-management` | Required, a `project-management` section | none |
 | root | `ai-tools` | A list, possibly empty, each AI tool id once | none, required |
 | root | `modules` | A `modules` section | all modules on, but `qa` |
+| root | `telemetry` | Proposed, optional: a boolean, true or false, and absent unless the file writes it, so that telemetry is off by default ([REQ-T01-08](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md)) | off, the key is absent |
 | `project` | `name` | Required, from 1 to 100 characters | none |
 | `project` | `description` | One line of 1 to 200 characters, stripped; empty is refused | none |
 | `git` | `host` | One of `github`, `gitlab`, `bitbucket`, `plain` | none, required |
@@ -343,6 +346,7 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEHarnessConfigInvalidAiTools` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when the `ai-tools` of harness.yaml is invalid. |
 | `SEHarnessConfigInvalidLanguages` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when the `languages` of harness.yaml is invalid. |
 | `SEHarnessConfigInvalidSection` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when a section of harness.yaml is not a mapping. |
+| `SEHarnessConfigInvalidTelemetry` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when the `telemetry` of harness.yaml is not true or false. |
 | `SEHarnessConfigMissingKey` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when a required key of harness.yaml is absent. |
 | `SEHarnessConfigUnknownKey` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when harness.yaml holds a key the schema does not know. |
 | `SEInvalidLanguageConfigException` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Base of the section: base class of every exception raised while validating an entry of `languages`. |

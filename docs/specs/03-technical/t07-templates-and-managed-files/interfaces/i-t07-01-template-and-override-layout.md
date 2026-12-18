@@ -25,7 +25,7 @@ The interface says how templates and overrides are laid out and how the engine t
 
 ## Data exchanged
 
-- **Template**: a file in a `templates/` folder of the pack or the adapter that renders it, plus its metadata: `id`, `version`, `kind`, `target` (the path it writes, which may hold variables), `scope` (the scopes it may be written to) and `repository-only` ([BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)). The metadata is in a `templates.yaml` beside the files (Proposed).
+- **Template**: a file of the pack or the adapter that renders it, plus its metadata: `id`, `version`, `kind`, `target` (the path it writes, which may hold variables), `scope` (the scopes it may be written to) and `repository-only` ([BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)). A shipped template is in `src/hscaffold/conf/templates/<owner>/`, where `<owner>` is the id of the pack or adapter, and its metadata is a section of `src/hscaffold/conf/app.yaml`; a third party's template is in a `templates/` folder beside its module, with its metadata in a `templates.yaml` there (Proposed, [D56](../../../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
 - **Configuration**: the validated model of [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md). Only `project`, `languages`, `git`, `project-management`, `ai-tools`, `modules`, `team`, `gui`, `specs`, `rules`, `tickets`, `orchestrator`, `board`, `release` and `qa` are visible to a template.
 - **Override**: [E-F3-02](../../../02-functional/f03-harness-lifecycle/data/e-f3-02-override.md). It sits in the overrides folder at the same relative path as its target: the target `.claude/agents/planner.md` has its override at `.hscaffold/overrides/.claude/agents/planner.md`. A file replaces the generated one by default. A file that begins with the line `hscaffold-override: extend` in the comment form of its type (Proposed), which the language pack declares for its own files ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)) and the engine for the general formats, is appended to the generated text; for a JSON or YAML target, it is merged key by key, and lists are appended (Proposed).
 - **Specification templates**: the folder named by `specs.templates` is laid out the same way, one file per page kind, and replaces the pack's template of that kind.
@@ -45,11 +45,11 @@ The interface says how templates and overrides are laid out and how the engine t
 
 ## Implementations
 
-One, in `src/hscaffold/engine/managed/`. The templates are contributed by registered packs and adapters: a new adapter or pack adds a `templates/` folder and a `templates.yaml`, and no registration of its own. A third-party package's templates are found through the same entry point as its adapter ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)).
+One, in `src/hscaffold/engine/managed/`. The templates are contributed by registered packs and adapters: a new third-party adapter or pack adds a `templates/` folder and a `templates.yaml` beside its module, and a shipped one adds its files to `src/hscaffold/conf/templates/<owner>/` and its section to `app.yaml`; neither needs a registration of its own. A third-party package's templates are found through the same entry point as its adapter ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)).
 
 ## Versioning
 
-Each template has its own `version`, written to the manifest, so that `plan` can tell an outdated file from a drifted one. The manifest and the `templates.yaml` carry a schema version; the engine reads older ones and writes the newest, and refuses a newer one with both versions named. A change to the override syntax (the `extend` header) is a change to this interface and is announced in the changelog.
+Each template has its own `version`, written to the manifest, so that `plan` can tell an outdated file from a drifted one. The manifest and a third party's `templates.yaml` carry a schema version; the engine reads older ones and writes the newest, and refuses a newer one with both versions named. A change to the override syntax (the `extend` header) is a change to this interface and is announced in the changelog.
 
 ## Tests
 

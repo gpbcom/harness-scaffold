@@ -19,7 +19,7 @@
 > [!NOTE]
 > **Status:** the pack declares its two toolchains, lists the skeleton and the commands, lists its rules and writes
 > their convention suite, and is registered as an entry point. Its other operations (recognition, checks, hook commands,
-> CI steps, settings, agent instructions and scans) answer nothing yet, and the hooks run from `hook/hook-set.yaml`, not
+> CI steps, settings, agent instructions and scans) answer nothing yet, and the hooks run from the `pack.python.hook-set` section of `app.yaml`, not
 > from those operations: they are filled from P2 of the
 > [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md) on, with the language packs of
 > [t02-language-packs](../../../../../docs/specs/03-technical/t02-language-packs/README.md).
@@ -96,11 +96,11 @@ flowchart LR
     pack --> skel["skeleton and toolchain_skeleton"]
     pack --> cmds["commands(toolchain): five per toolchain"]
     pack --> rules["rules(): PackRuleCatalog"]
-    hookset["HookSetFile (module/rule/hook)"] -->|"reads beside the pack module"| hooks["hook/hook-set.yaml: one formatter, four checks"]
+    hookset["HookSetFile (module/rule/hook)"] -->|"reads pack.python.hook-set of app.yaml"| hooks["pack.python.hook-set: one formatter, four checks"]
     hookset -.-> pack
-    skel --> tpl["templates/: pyproject, package __init__, first test"]
-    skel --> conv["templates/convention/: scanners, fixtures, two tests"]
-    rules --> yaml["rule/rules.yaml: forty rules"]
+    skel --> tpl["conf/templates/pack/python/: pyproject, package __init__, first test"]
+    skel --> conv["conf/templates/pack/python/convention/: scanners, fixtures, two tests"]
+    rules --> yaml["pack.python.rules of app.yaml: forty rules"]
     tpl --> project["Generated project: pyproject.toml, src/<package>/, tests/test_project.py"]
     conv --> suite["Generated project: tests/convention/"]
     cmds --> toolchain["install, format, lint, typecheck, test"]
@@ -118,11 +118,11 @@ flowchart LR
    `src/<package>/__init__.py` and `tests/test_project.py`, then the files of the convention suite. The package name comes
    from `package_name()`, which lower-cases the project name, replaces each run of other characters with one underscore,
    and adds a prefix or a suffix when the name starts with a digit or is a Python keyword.
-4. **The templates give the content.** Each file names its template in the [`templates/`](templates) folder:
-   [`pyproject-default.toml.tpl`](templates/pyproject-default.toml.tpl) or
-   [`pyproject-poetry.toml.tpl`](templates/pyproject-poetry.toml.tpl) for the `pyproject.toml`,
-   [`package-init.py.tpl`](templates/package-init.py.tpl) for the package, and
-   [`test-project.py.tpl`](templates/test-project.py.tpl) for the first test. `template_path()` gives their path
+4. **The templates give the content.** Each file names its template in the [`conf/templates/pack/python/`](../../../conf/templates/pack/python) folder:
+   [`pyproject-default.toml.tpl`](../../../conf/templates/pack/python/pyproject-default.toml.tpl) or
+   [`pyproject-poetry.toml.tpl`](../../../conf/templates/pack/python/pyproject-poetry.toml.tpl) for the `pyproject.toml`,
+   [`package-init.py.tpl`](../../../conf/templates/pack/python/package-init.py.tpl) for the package, and
+   [`test-project.py.tpl`](../../../conf/templates/pack/python/test-project.py.tpl) for the first test. `template_path()` gives their path
    without reading them. The `[project] name` is the fixed `generated-project`, since neither toolchain builds the
    project and a free project name is no valid distribution name; the package folder keeps the derived name.
 5. **The commands are listed per toolchain.** `commands(toolchain)` returns the five commands of the toolchain, in the
@@ -130,10 +130,10 @@ flowchart LR
    and every command runs in the project root. An undeclared toolchain raises `SELanguagePackToolchainUnknownError`,
    which names the declared ones ([`python.py`](python.py)).
 6. **The rules are read from their catalogue.** `rules()` hands the call to [`PackRuleCatalog`](../catalog.py), which every
-   pack shares. It reads [`rule/rules.yaml`](rule/rules.yaml) and gives one rule per entry, each enforced by its scanner
+   pack shares. It reads the `pack.python.rules` section of [`app.yaml`](../../../conf/app.yaml) and gives one rule per entry, each enforced by its scanner
    in the generated `tests/convention/scanner/` folder.
 7. **The convention suite is written beside the project.** `PackRuleCatalog.files()` lists the templates of the
-   [`templates/convention/`](templates/convention) folder and names each target below `tests/convention/`. Nothing is
+   [`conf/templates/pack/python/convention/`](../../../conf/templates/pack/python/convention) folder and names each target below `tests/convention/`. Nothing is
    written by the pack: the engine writes the listed files.
 
 The commands of each toolchain:
@@ -161,10 +161,10 @@ folder. It keeps no other state, writes nothing, runs nothing and prints nothing
 | `skeleton(config, folders)` | The files of the `default` toolchain, through `toolchain_skeleton` | |
 | `toolchain_skeleton(config, folders, toolchain)` | Per folder, in order: `pyproject.toml`, `src/<package>/__init__.py`, `tests/test_project.py`, then the files of the convention suite. A folder `.` writes at the project root, another folder is the prefix of every target | `SELanguagePackToolchainUnknownError`, `SELanguagePackTargetOutsideError` |
 | `commands(toolchain)` | The five commands in the order install, format, lint, typecheck, test, all run in the project root. Install, typecheck and test are heavy | `SELanguagePackToolchainUnknownError` |
-| `checks(changed_paths)`, `hook_commands(path)`, `ci_steps(config)`, `config_files()`, `read_settings(file)`, `agent_instructions(kind)`, `scan(path, source)` | An empty list: they come with the later phases named in the status above. `read_settings` does not read the file. Nothing in `src/` calls `checks` or `hook_commands`: the hooks run from `hook/hook-set.yaml` | |
-| `rules()` | The forty rules of [`rule/rules.yaml`](rule/rules.yaml), through `PackRuleCatalog` | `SEPackRuleInvalidName`, `SEPackRuleInvalidStatement`, `SEPackRuleInvalidEnforcers` |
+| `checks(changed_paths)`, `hook_commands(path)`, `ci_steps(config)`, `config_files()`, `read_settings(file)`, `agent_instructions(kind)`, `scan(path, source)` | An empty list: they come with the later phases named in the status above. `read_settings` does not read the file. Nothing in `src/` calls `checks` or `hook_commands`: the hooks run from `pack.python.hook-set` of `app.yaml` | |
+| `rules()` | The forty rules of the `pack.python.rules` section of [`app.yaml`](../../../conf/app.yaml), through `PackRuleCatalog` | `SEPackRuleInvalidName`, `SEPackRuleInvalidStatement`, `SEPackRuleInvalidEnforcers` |
 | `package_name(config)` | The package folder: the project name in lower case, each run of characters outside `a-z0-9` as one underscore, `project` when nothing is left, `project_` before a name that starts with a digit, and a trailing `_` after a Python keyword | |
-| `template_path(template)` | The path of one template in `templates/`, without reading it | |
+| `template_path(template)` | The path of one template in `conf/templates/pack/python/`, without reading it | |
 
 The same toolchain is chosen in the skeleton and in the commands, but by two tables: an unknown toolchain is refused by
 `toolchain_skeleton` against the `pyproject` templates, and by `commands` against the command lines.
@@ -172,7 +172,7 @@ The same toolchain is chosen in the skeleton and in the commands, but by two tab
 ## 📏 Rules and convention suite
 
 The pack enforces forty rules, the conventions of SimpleERP's `AGENT.md` that apply to any Python project. They are
-listed in [`rule/rules.yaml`](rule/rules.yaml), one entry per rule with its `name`, its `statement` and its `enforcers`, the path of its scanner. The family is the folder of that path.
+listed in the `pack.python.rules` section of [`app.yaml`](../../../conf/app.yaml), one entry per rule with its `name`, its `statement` and its `enforcers`, the path of its scanner. The family is the folder of that path.
 Each rule has three parts in the generated project:
 
 | Part | Where, in a generated project | Holds |
@@ -202,7 +202,7 @@ scanner on its broken fixture. The families of the rules and their number are:
 The total is forty.
 
 **Left out as specific to Harness-Scaffold.** Sixteen rules of `AGENT.md` describe the engine's own layout and are not
-written into a project. They are not in `rules.yaml`:
+written into a project. They are not in the `pack.python.rules` section:
 
 - **Entity and sibling layout:** `one-class-per-entity`, `entity-folders`, `sibling-folders`, `folder-names`,
   `kebab-case-values` and `kebab-case-files`, which follow SimpleERP's one-folder-per-entity and kebab-case rules (D38);
@@ -219,35 +219,35 @@ name, its title and the file and line of each break (UC-F7-03).
 
 ## 🧱 Templates
 
-Every template is a `.tpl` file of [`templates/`](templates). The pack lists the files; the engine writes them.
+Every template is a `.tpl` file of [`conf/templates/pack/python/`](../../../conf/templates/pack/python). The pack lists the files; the engine writes them.
 
 ### The project files
 
 | Template | Written as | Holds |
 | --- | --- | --- |
-| [`pyproject-default.toml.tpl`](templates/pyproject-default.toml.tpl) | `pyproject.toml`, toolchain `default` | A uv project: the dependency group `dev` with mypy, pytest and ruff, ruff with line length 120 and the rules `E F I W B UP`, mypy strict on `src` and `tests`, and pytest on `tests` with `.` and `src` on its path |
-| [`pyproject-poetry.toml.tpl`](templates/pyproject-poetry.toml.tpl) | `pyproject.toml`, toolchain `poetry` | The same tools and settings, declared in `[tool.poetry.group.dev.dependencies]`, with `package-mode = false` |
-| [`package-init.py.tpl`](templates/package-init.py.tpl) | `src/<package>/__init__.py` | An empty package with a one-line docstring |
-| [`test-project.py.tpl`](templates/test-project.py.tpl) | `tests/test_project.py` | `TestProject`, one test that passes, so that the five commands run on a fresh project |
+| [`pyproject-default.toml.tpl`](../../../conf/templates/pack/python/pyproject-default.toml.tpl) | `pyproject.toml`, toolchain `default` | A uv project: the dependency group `dev` with mypy, pytest and ruff, ruff with line length 120 and the rules `E F I W B UP`, mypy strict on `src` and `tests`, and pytest on `tests` with `.` and `src` on its path |
+| [`pyproject-poetry.toml.tpl`](../../../conf/templates/pack/python/pyproject-poetry.toml.tpl) | `pyproject.toml`, toolchain `poetry` | The same tools and settings, declared in `[tool.poetry.group.dev.dependencies]`, with `package-mode = false` |
+| [`package-init.py.tpl`](../../../conf/templates/pack/python/package-init.py.tpl) | `src/<package>/__init__.py` | An empty package with a one-line docstring |
+| [`test-project.py.tpl`](../../../conf/templates/pack/python/test-project.py.tpl) | `tests/test_project.py` | `TestProject`, one test that passes, so that the five commands run on a fresh project |
 
 ### The convention suite
 
-[`templates/convention/`](templates/convention) is written to `tests/convention/` of each project folder. A target
+[`conf/templates/pack/python/convention/`](../../../conf/templates/pack/python/convention) is written to `tests/convention/` of each project folder. A target
 loses its `.tpl`, and a name ending in `.py` or `.py.txt` has its dashes written as underscores, so `except-name.py.tpl`
 becomes `except_name.py` and `--init--.py.txt.tpl` becomes `__init__.py.txt`. A broken fixture is kept as `.py.txt`, so
 that no tool reads it as code, and `test_fixtures.py` copies it as `.py` into a temporary folder.
 
 | Template | Written as | Holds |
 | --- | --- | --- |
-| [`test-conventions.py.tpl`](templates/convention/test-conventions.py.tpl) | `test_conventions.py` | `TestConventions`: one test per scanner that the project breaks no rule, and one that rule names are unique |
-| [`test-fixtures.py.tpl`](templates/convention/test-fixtures.py.tpl) | `test_fixtures.py` | `TestFixtures`: per scanner, a test that its fixture folder exists and holds a file, and a test that the scanner reports exactly one breach on the fixture, in one of its files |
-| [`base/scanner.py.tpl`](templates/convention/base/scanner.py.tpl) | `base/scanner.py` | `RuleScanner`, the abstract base of every scanner: it lists the Python files of `src/` and `tests/`, skips folders such as `.git`, `.venv`, `node_modules` and caches, parses files, and helpers for names, bases, annotations and functions. A subclass sets `RULE` and `TITLE` and writes `breaches()` |
-| [`catalog/catalog.py.tpl`](templates/convention/catalog/catalog.py.tpl) | `catalog/catalog.py` | `RuleCatalog`: imports every module below `scanner/` and returns its concrete scanners sorted by rule name, so a new scanner is found by being put in the folder |
+| [`test-conventions.py.tpl`](../../../conf/templates/pack/python/convention/test-conventions.py.tpl) | `test_conventions.py` | `TestConventions`: one test per scanner that the project breaks no rule, and one that rule names are unique |
+| [`test-fixtures.py.tpl`](../../../conf/templates/pack/python/convention/test-fixtures.py.tpl) | `test_fixtures.py` | `TestFixtures`: per scanner, a test that its fixture folder exists and holds a file, and a test that the scanner reports exactly one breach on the fixture, in one of its files |
+| [`base/scanner.py.tpl`](../../../conf/templates/pack/python/convention/base/scanner.py.tpl) | `base/scanner.py` | `RuleScanner`, the abstract base of every scanner: it lists the Python files of `src/` and `tests/`, skips folders such as `.git`, `.venv`, `node_modules` and caches, parses files, and helpers for names, bases, annotations and functions. A subclass sets `RULE` and `TITLE` and writes `breaches()` |
+| [`catalog/catalog.py.tpl`](../../../conf/templates/pack/python/convention/catalog/catalog.py.tpl) | `catalog/catalog.py` | `RuleCatalog`: imports every module below `scanner/` and returns its concrete scanners sorted by rule name, so a new scanner is found by being put in the folder |
 
 ### One scanner and one fixture per rule
 
-The scanner of a rule is `templates/convention/scanner/<family>/<rule>.py.tpl`, and its broken fixture is below
-`templates/convention/fixtures/<rule>/`. The fixture breaks the rule exactly once.
+The scanner of a rule is `conf/templates/pack/python/convention/scanner/<family>/<rule>.py.tpl`, and its broken fixture is below
+`conf/templates/pack/python/convention/fixtures/<rule>/`. The fixture breaks the rule exactly once.
 
 | Family | Rule | Scanner, below `scanner/<family>/` | What it enforces | Fixture, below `fixtures/<rule>/` |
 | --- | --- | --- | --- | --- |
@@ -297,7 +297,7 @@ The `files-per-folder` fixture holds six files, one more than the limit, and the
 
 ## 🧭 Interview fragment
 
-The pack ships [`interview.yaml`](interview.yaml), its catalogue fragment for the requirements interview. The fragment
+The pack ships the `pack.python.interview` section of [`app.yaml`](../../../conf/app.yaml), its catalogue fragment for the requirements interview. The fragment
 only adds to the catalogue of the interview, as [how a language pack adds options](../../../../../docs/specs/02-functional/f11-requirements-interview/question-catalogue.md#how-a-language-pack-adds-options-proposed)
 describes: it names an existing topic by its ID and adds options to it, and it never removes a topic, a question or an
 option, nor adds a topic. Its content is listed in [E-F11-02, the question catalogue](../../../../../docs/specs/02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md):
@@ -316,14 +316,14 @@ option, nor adds a topic. Its content is listed in [E-F11-02, the question catal
 - **Refused when unknown.** A fragment that names a topic the catalogue does not hold is refused when the pack is
   loaded, with the pack, the file and the unknown ID.
 
-The fragment is read by the interview, not by the pack: the pack only ships the file, and the interface it implements is
+The fragment is read by the interview, not by the pack: the pack only ships the section, and the interface it implements is
 [I-T02-01, the language pack interface](../../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md),
 with [D3, the language packs](../../../../../docs/specs/06-decisions/product/d3-language-packs.md) as the decision behind them.
 
 ## 🪝 Hooks
 
-The pack declares its hooks as data, in [`hook/hook-set.yaml`](hook/hook-set.yaml), beside its module. The engine
-reads that file, so adding a hook to Python needs no change to the engine (REQ-T02-01). The hook set is catalogued
+The pack declares its hooks as data, in the `pack.python.hook-set` section of [`app.yaml`](../../../conf/app.yaml). The engine
+reads that section, so adding a hook to Python needs no change to the engine (REQ-T02-01). The hook set is catalogued
 once for every AI coding tool, and run through `hscaffold hook <name>` (REQ-T13-01).
 
 | Kind | Name | Pattern on the path | Command | Files it needs | Cost class |
@@ -377,22 +377,19 @@ python/
 ├── .graphify/                      # The code graph and its report
 ├── README.md                       # This page
 ├── __init__.py                     # Empty: the package of the pack
-├── interview.yaml                  # The pack's options for the requirements interview
 ├── python.py                       # PythonPack: the toolchains, the skeleton, the commands and the rules
-├── hook/                           # The hooks of the pack
-│   └── hook-set.yaml               # One formatter and four checks: pattern, command, needs, cost class
-├── rule/                           # The rules of the pack
-│   └── rules.yaml                  # The forty rules: name, statement and enforcer
-└── templates/                      # The files a skeleton is made of
-    ├── package-init.py.tpl         # The package's __init__.py
-    ├── pyproject-default.toml.tpl  # uv, ruff, mypy and pytest
-    ├── pyproject-poetry.toml.tpl   # The Poetry variant
-    ├── test-project.py.tpl         # The first test
-    └── convention/                 # The convention suite, written into tests/convention/
-        ├── base/                   # RuleScanner, the base of the scanners
-        ├── catalog/                # RuleCatalog, the list of the scanners
-        ├── fixtures/               # One broken fixture per rule
-        └── scanner/                # One scanner per rule, in twelve families
+└── (src/hscaffold/conf/)           # Shipped with the engine, beside this folder's parent
+    ├── app.yaml                    # pack.python: the hook set, the interview fragment and the rules
+    └── templates/pack/python/      # The files a skeleton is made of
+        ├── package-init.py.tpl         # The package's __init__.py
+        ├── pyproject-default.toml.tpl  # uv, ruff, mypy and pytest
+        ├── pyproject-poetry.toml.tpl   # The Poetry variant
+        ├── test-project.py.tpl         # The first test
+        └── convention/                 # The convention suite, written into tests/convention/
+            ├── base/                   # RuleScanner, the base of the scanners
+            ├── catalog/                # RuleCatalog, the list of the scanners
+            ├── fixtures/               # One broken fixture per rule
+            └── scanner/                # One scanner per rule, in twelve families
 ```
 
 ## ✅ Testing

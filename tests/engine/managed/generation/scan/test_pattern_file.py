@@ -8,7 +8,7 @@ from typing import List, Tuple
 import pytest
 
 # First-party imports
-from hscaffold.engine.managed.generation import scan as scans_package
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.generation.scan.exception import SEScanPatternFileUnparsable, SEScanPatternFileUnreadable
 from hscaffold.engine.managed.generation.scan.scan import SafetyScan
 
@@ -90,10 +90,9 @@ UNPARSABLE: List[Tuple[str, str]] = [
 
 
 class TestSafetyScanPatterns:
-    def test_the_location_is_the_packaged_catalogue_and_exists(self) -> None:
+    def test_the_location_is_app_yaml_and_exists(self) -> None:
         location = SafetyScan(patterns=[]).catalogue()
-        assert location.name == "scan-patterns.yaml"
-        assert location.parent == Path(scans_package.__file__).parent
+        assert location == AppConfigFile().path
         assert location.is_file()
 
     def test_the_packaged_catalogue_holds_the_pinned_patterns_in_order(self) -> None:

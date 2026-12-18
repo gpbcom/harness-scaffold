@@ -1,57 +1,58 @@
 # Harness-Scaffold
 
-This file is a verbatim copy of SimpleERP's `AGENT.md` (decision D21, REQ-T01-06). Below the copy is the original text;
-this section is the only part written for Harness-Scaffold. Where the two differ, this section wins.
+This file copies SimpleERP's `AGENT.md` verbatim (D21, REQ-T01-06), below this section, the only one written for
+Harness-Scaffold. Where the two differ, this section wins.
 
-**Sections of the copy that do not apply here:** the FastAPI layers (`api`, `service`, `storage`, `models`) and the
-services, `erp_models` and the models library, the "Mono-repo" section (services, Docker images, front ends, CI/CD,
-the `@simpleerp` scope), "Lifecycle and factories" as far as the FastAPI application goes, "Harness code", and the
-graphify graphs of "READMEs". The engine is one package, `src/hscaffold/`, laid out as in
-`docs/specs/03-technical/repository-layout.md`. The bootstrap harness of T0.04 (`.claude/`, `tests/harness/`,
-`.github/scripts/bootstrap_ci/`, `tests/ci/`) is SimpleERP's harness, copied (D34): it was written to SimpleERP's
-"Harness code" rules, runs on Python 3.13 and Linux only, and is removed once P5 is done.
+**Sections of the copy that do not apply here:** the FastAPI layers, the services, `erp_models` and the models
+library, "Mono-repo" (services, images, front ends, CI/CD, `@simpleerp`), "Lifecycle and factories" as far as the
+FastAPI application goes, "Harness code" and the graphify graphs of "READMEs".
+The engine is one package, `src/hscaffold/`, laid out as in `docs/specs/03-technical/repository-layout.md`. The
+bootstrap harness of T0.04 (`.claude/`, `tests/harness/`, `.github/scripts/bootstrap_ci/`, `tests/ci/`) is SimpleERP's
+harness, copied (D34) and written to its "Harness code" rules: Python 3.13 and Linux only, removed once P5 is done.
 
 **The rule that is reversed:** SimpleERP has no command line. The engine IS a command line:
 
 - Typer is imported only in `src/hscaffold/command/`, and `argparse`, `optparse` and `getopt` never.
-- A command class holds no logic (no branch, loop, `try`, `with` or comprehension): it calls a module.
+- A command class holds no logic (no branch, loop, `try`, `with`, comprehension): it calls a module.
 - Nothing reads `sys.argv`: Typer's entry does. The console script of `pyproject.toml` points to a static method of
-  `command/`, because nothing sits at module level.
+  `command/`.
 
-**Layers (D54):** `command` → `module` → `engine` → `extension` → `core` → `model`, each using only those below it.
+**Layers (D54):** `command` → `module` → `engine` → `extension` → `core` → `model`, each using only the ones below.
 
 **Models (D37):** Pydantic models, never dataclasses, in `model/<layer>/<folder>/<entity>/` with their enums and
-exceptions. They import only `hscaffold.model` and `hscaffold.core.exception`, and never log. No `@classmethod` in `src/`.
+exceptions. They import only `hscaffold.model` and `hscaffold.core.exception`, never log. No `@classmethod` in `src/`.
 
-**Data names (D38):** enum values, the keys of the files the engine reads or writes, other data and the names of
-files that are not Python are kebab-case (`ai-tool`). Python names keep snake_case.
+**Data names (D38):** enum values, keys of the files the engine reads or writes, other data and names of files that
+are not Python are kebab-case (`ai-tool`). Python names keep snake_case. YAML lives only in
+`src/hscaffold/conf/`, one section of `app.yaml` per catalogue, and Markdown but `README.md` only in
+`conf/templates/<owner>/`.
 
-**Layout rule:** a pack (`extension/pack/<name>/`) or an adapter (`extension/adapter/<kind>/<name>/`) imports the
-engine's interfaces, and never another pack or adapter.
+**Layout rule:** a pack (`extension/pack/<name>/`) or adapter (`extension/adapter/<kind>/<name>/`) imports the
+engine's interfaces, never another pack or adapter.
 
 **One class and one file per entity:** every operation on one entity (read, validate, write...) is a method of one
-class in one file, never a loader beside a writer or a reader beside a saver: `HarnessConfigFile` reads and writes
-`harness.yaml`. Several test classes of a file share a folder of its name.
+class in one file, never a loader beside a writer: `HarnessConfigFile` reads and writes `harness.yaml`. Several test
+classes of a file share a folder of its name.
 
 **Entity folders:** a feature folder is the first below its layer (`core/config/`), deeper in `model/`, `pack/` and
-`adapter/`. Its files are about no entity; a folder below it is one, its parts in sub-folders (`manifest/entry/`).
+`adapter/`. Its files are about no entity; a folder below it is one, its parts in sub-folders.
 
-**Folder names:** every folder is one singular word; several words nest (`git/host`), runs go under `run/`.
+**Folder names:** every folder is one singular word; several words nest (`git/host`); runs go under `run/`.
 
 **File names:** a Python file's name never starts with the name of a folder it sits in, nor its singular:
 `spec/init.py`, never `spec_init.py`. A file named like its entity (`folder/folder.py`) is fine. This reverses D580's
-file names below. Exempt: `<model>_exceptions.py`,
-`<domain>_errors.py`, `__init__.py`, `conftest.py`, `helpers.py`, `enums.py`, `tests/harness/` and `tests/ci/`.
+file names below. Exempt: `<model>_exceptions.py`, `<domain>_errors.py`, `__init__.py`, `conftest.py`, `helpers.py`,
+`enums.py`, `tests/harness/`, `tests/ci/`.
 
 **Loggers:** a class that logs stores its own logger, `self.logger = logger if logger else getLogger(__name__)`,
-and never hands it to `super().__init__`: its base makes its own, so each class logs under its own module's name.
+and never hands it to `super().__init__`: its base makes its own, so each logs under its own module's name.
 
-**Exceptions:** the roots of the hierarchy, `SEException`, `SEError` and `SEInvalidModelException`, are the only
-exceptions that fit no grouped file, in `core/exception/base_exceptions.py` only.
+**Exceptions:** the roots `SEException`, `SEError` and `SEInvalidModelException` are the only exceptions that fit no
+grouped file, in `core/exception/base_exceptions.py` only.
 
 **The convention tests** are in `tests/convention/` (`uv run pytest tests/convention -n 2`). Each rule's scanner reads
-every Python file of `src/hscaffold/` and `tests/`, so a new package is covered unchanged. Its broken fixture (`*.py.txt`,
-copied as `.py`) fails it exactly once and names the file. `fixtures/clean/` and a new empty package pass every rule.
+every file of `src/hscaffold/` and `tests/`, so a new package is covered unchanged. Its broken fixture (`*.txt`, copied
+without it) fails it exactly once and names the file. `fixtures/clean/` and a new empty package pass every rule.
 
 | Rule | What it enforces | Scanner, in `tests/convention/` | Broken fixture, in `tests/convention/` |
 | --- | --- | --- | --- |
@@ -68,7 +69,8 @@ copied as `.py`) fails it exactly once and names the file. `fixtures/clean/` and
 | `enum-tests` | Tests: each `enums.py` is mirrored by a `test_enums.py` | `scanner/enumeration/enum_tests.py` | `fixtures/enum-tests/` |
 | `kebab-case-values` | Names (D38): an enum value holds no underscore | `scanner/name/kebab_value.py` | `fixtures/kebab-case-values/` |
 | `folder-names` | Names: every folder is one singular word | `scanner/name/folder.py` | `fixtures/folder-names/` |
-| `kebab-case-files` | Names (D38): a file that is not Python holds no underscore in its name | `scanner/name/kebab_file.py` | `fixtures/kebab-case-files/` |
+| `kebab-case-files` | Names (D38): a non-Python file's name holds no underscore | `scanner/name/kebab_file.py` | `fixtures/kebab-case-files/` |
+| `data-placement` | Data: YAML only in `conf/`, Markdown only in `conf/templates/` but `README.md` | `scanner/layout/data_placement.py` | `fixtures/data-placement/` |
 | `unit-names` | Naming: sizes and durations carry their unit, bounds are `<FIELD>_MIN`/`_MAX` | `scanner/name/unit_name.py` | `fixtures/unit-names/` |
 | `enum-folder` | File shape: no folder is named `enums` | `scanner/enumeration/enum_folder.py` | `fixtures/enum-folder/` |
 | `exception-names` | Exceptions: every exception starts with `SE` | `scanner/exception/name.py` | `fixtures/exception-names/` |
@@ -90,7 +92,7 @@ copied as `.py`) fails it exactly once and names the file. `fixtures/clean/` and
 | `docstring-sections` | Docstrings: after the summary line, only Google sections | `scanner/docstring/section.py` | `fixtures/docstring-sections/` |
 | `docstring-completeness` | Docstrings: every parameter in `Args:`, `Returns:` and `Raises:` where they apply | `scanner/docstring/completeness.py` | `fixtures/docstring-completeness/` |
 | `attribute-docs` | Docstrings: `Attributes:` lists every attribute, constants included | `scanner/docstring/attribute_docstring.py` | `fixtures/attribute-docs/` |
-| `logger-argument` | Logging: a class that logs takes its logger as its last argument and stores it itself | `scanner/log/logger_argument.py` | `fixtures/logger-argument/` |
+| `logger-argument` | Logging: a class that logs takes its logger as last argument and stores it itself | `scanner/log/logger_argument.py` | `fixtures/logger-argument/` |
 | `logger-not-passed` | Logging: `src/` never passes a logger when it creates a class, nor to `super().__init__` | `scanner/logger/passed.py` | `fixtures/logger-not-passed/` |
 | `lazy-log` | Logging: lazy arguments, never an f-string | `scanner/log/lazy_log.py` | `fixtures/lazy-log/` |
 | `raise-log` | Logging: log at `ERROR` just before each `raise` | `scanner/log/raise_log.py` | `fixtures/raise-log/` |
@@ -114,8 +116,8 @@ copied as `.py`) fails it exactly once and names the file. `fixtures/clean/` and
 | `async-test` | Tests: a coroutine runs through `asyncio.run`, no async test or runner | `scanner/lifecycle/async_test.py` | `fixtures/async-test/` |
 
 **Kept by review**, as no test can judge them (LV-P0-01): `_key` fields hold no secret (a value is not in the code),
-data goes in YAML catalogues and `match`/`case` branches on enums, and classes that share a public method
-name share a base class.
+data goes in YAML catalogues and `match`/`case` branches on enums, and classes sharing a public method name share a
+base class.
 
 ---
 

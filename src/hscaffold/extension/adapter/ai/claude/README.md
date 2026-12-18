@@ -146,11 +146,11 @@ classDiagram
     }
     AiToolAdapter <|-- ClaudeCodeAdapter
     AiToolAdapter ..> ProviderCatalogFile : catalog() of CATALOG_PROVIDER
-    ProviderCatalogFile ..> ProviderCatalog : reads extension/catalog/data/anthropic.yaml
+    ProviderCatalogFile ..> ProviderCatalog : reads model-catalog.anthropic of app.yaml
     AiToolAdapter ..> ReasoningSetting : setting_for_reasoning() builds it from the catalogue, for --effort
     ClaudeCodeAdapter --> ClaudeCodeOutputReader : output_reader
     ClaudeCodeAdapter --> ClaudeCodeRuleLayout : rule_layout()
-    ClaudeCodeAdapter ..> Template : lists the templates/ files
+    ClaudeCodeAdapter ..> Template : lists the files of conf/templates/adapter/ai/claude/
     TemplateRenderer ..> Template : renders each one
     Generation ..> ManagedFile : writes the rendered texts
     Generation ..> ManifestFile : records what was written
@@ -170,7 +170,7 @@ The adapter works in four steps, in [`claude.py`](claude.py) and the base class
    settings, the rule index, the CI settings and the MCP servers. The base class's `_files` turns each row into a
    `FileSpec`, leaves out the repository-only ones at global scope, and asks `_target_path` for each path (see the
    table below).
-3. **Declare the templates.** `templates` maps each template id to its file in [`templates/`](templates/), and sorts
+3. **Declare the templates.** `templates` maps each template id to its file in [`conf/templates/adapter/ai/claude/`](../../../../conf/templates/adapter/ai/claude/), and sorts
    them by id. The engine renders them through [`TemplateRenderer`](../../../../engine/managed/file/template/template.py),
    with the values of `harness.yaml`, and writes them through [`Generation`](../../../../engine/managed/generation/generation.py),
    which creates a missing scope folder and its parents, so that a first global install writes `~/.claude`.
@@ -185,7 +185,7 @@ The adapter works in four steps, in [`claude.py`](claude.py) and the base class
 `file_in_force` answers which file counts for a kind and a name: the project file when it exists, otherwise the global
 one, and only for the kinds the global scope holds ([BR-F3-04](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
 
-The hooks of [`templates/settings.json`](templates/settings.json) call the engine's `hscaffold hook <name>` command. The
+The hooks of [`settings.json`](../../../../conf/templates/adapter/ai/claude/settings.json) call the engine's `hscaffold hook <name>` command. The
 adapter maps each hook name to the Claude Code event it fires on, in `HOOK_EVENTS`.
 
 ### 🗂️ Paths, models and tools
@@ -205,21 +205,21 @@ Paths of the files, relative to the root of each scope:
 
 ### Every template, file by file
 
-The adapter lists 20 files, each from one template of [`templates/`](templates/) with the id `claude-code/<name>`. The
+The adapter lists 20 files, each from one template of [`conf/templates/adapter/ai/claude/`](../../../../conf/templates/adapter/ai/claude/) with the id `claude-code/<name>`. The
 engine fills a template with the values of `harness.yaml` (`{{ project.name }}` is the project's name) and writes it
 at the path below. A file marked **repository only** is never written at global scope.
 
-| Template (in `templates/`) | Kind | Project scope | Global scope (`~/.claude`) | What it holds |
+| Template (in `conf/templates/adapter/ai/claude/`) | Kind | Project scope | Global scope (`~/.claude`) | What it holds |
 | --- | --- | --- | --- | --- |
-| [`instructions.md`](templates/instructions.md) | Instructions | `CLAUDE.md`, repository only | Not written | The project name as the title, and one sentence: the files of the harness are managed by `hscaffold`, so change them through the overrides folder |
-| [`rules/index.md`](templates/rules/index.md) | Rule | `.claude/rules/index.md`, repository only | Not written | The title `Rules` and one sentence saying the rules are rendered by `hscaffold` from the rule index and the language packs. The rule block is placed in it by `ClaudeCodeRuleLayout` |
-| [`settings.json`](templates/settings.json) | Permissions (also the hooks) | `.claude/settings.json`, repository only, merged key by key | Not written | The allow and deny lists, the five hooks, the environment and the status line, described under [Settings, permissions and hooks](#settings-permissions-and-hooks) |
-| [`ci/settings.json`](templates/ci/settings.json) | CI | `.claude/ci/settings.json`, repository only | Not written | The `guard-role` hook on every tool and the CI deny list |
-| [`mcp.json`](templates/mcp.json) | Permissions | `.mcp.json`, repository only, merged key by key | Not written | `{"mcpServers": {}}`: no MCP server yet |
-| [`agents/<name>.md`](templates/agents/) (13) | Agent | `.claude/agents/<name>.md` | `agents/<name>.md` | A front matter with `name`, `description` and `model` (the tier's model, see below), then one sentence: the instructions of the agent come with P5 |
-| [`skills/board.md`](templates/skills/board.md) | Skill | `.claude/skills/board/SKILL.md` | `skills/board/SKILL.md` | A front matter (`name`, `description`: show the board in the terminal) and one sentence: the skill runs `hscaffold board` |
-| [`skills/release.md`](templates/skills/release.md) | Skill | `.claude/skills/release/SKILL.md` | `skills/release/SKILL.md` | The front matter, and one sentence: the skill runs `hscaffold release`, only after the person asked for a release |
-| [`skills/interview.md`](templates/skills/interview.md) | Skill | `.claude/skills/interview/SKILL.md` | `skills/interview/SKILL.md` | The requirements interview of the project: one question at a time through the `AskUserQuestion` tool with two to four options, the recommended one first; only the person answers; a proposal is marked `(Proposed)`; a topic can be left open or not applicable with a reason; each answer is written at once, with the person's name and the date, to `docs/INTERVIEW.md`; the generation of the specifications is never started |
+| [`instructions.md`](../../../../conf/templates/adapter/ai/claude/instructions.md) | Instructions | `CLAUDE.md`, repository only | Not written | The project name as the title, and one sentence: the files of the harness are managed by `hscaffold`, so change them through the overrides folder |
+| [`rules/index.md`](../../../../conf/templates/adapter/ai/claude/rules/index.md) | Rule | `.claude/rules/index.md`, repository only | Not written | The title `Rules` and one sentence saying the rules are rendered by `hscaffold` from the rule index and the language packs. The rule block is placed in it by `ClaudeCodeRuleLayout` |
+| [`settings.json`](../../../../conf/templates/adapter/ai/claude/settings.json) | Permissions (also the hooks) | `.claude/settings.json`, repository only, merged key by key | Not written | The allow and deny lists, the five hooks, the environment and the status line, described under [Settings, permissions and hooks](#settings-permissions-and-hooks) |
+| [`ci/settings.json`](../../../../conf/templates/adapter/ai/claude/ci/settings.json) | CI | `.claude/ci/settings.json`, repository only | Not written | The `guard-role` hook on every tool and the CI deny list |
+| [`mcp.json`](../../../../conf/templates/adapter/ai/claude/mcp.json) | Permissions | `.mcp.json`, repository only, merged key by key | Not written | `{"mcpServers": {}}`: no MCP server yet |
+| [`agents/<name>.md`](../../../../conf/templates/adapter/ai/claude/agents/) (13) | Agent | `.claude/agents/<name>.md` | `agents/<name>.md` | A front matter with `name`, `description` and `model` (the tier's model, see below), then one sentence: the instructions of the agent come with P5 |
+| [`skills/board.md`](../../../../conf/templates/adapter/ai/claude/skills/board.md) | Skill | `.claude/skills/board/SKILL.md` | `skills/board/SKILL.md` | A front matter (`name`, `description`: show the board in the terminal) and one sentence: the skill runs `hscaffold board` |
+| [`skills/release.md`](../../../../conf/templates/adapter/ai/claude/skills/release.md) | Skill | `.claude/skills/release/SKILL.md` | `skills/release/SKILL.md` | The front matter, and one sentence: the skill runs `hscaffold release`, only after the person asked for a release |
+| [`skills/interview.md`](../../../../conf/templates/adapter/ai/claude/skills/interview.md) | Skill | `.claude/skills/interview/SKILL.md` | `skills/interview/SKILL.md` | The requirements interview of the project: one question at a time through the `AskUserQuestion` tool with two to four options, the recommended one first; only the person answers; a proposal is marked `(Proposed)`; a topic can be left open or not applicable with a reason; each answer is written at once, with the person's name and the date, to `docs/INTERVIEW.md`; the generation of the specifications is never started |
 
 The 13 agents, with the `model` each one names in its front matter. The same tiers run through the other adapters:
 
@@ -271,7 +271,7 @@ Public methods of `ClaudeCodeAdapter` beyond those of [`AiToolAdapter`](../READM
 
 | Method | What it does |
 | --- | --- |
-| `templates()` | One `Template` per file of `templates/`: 13 agents, 3 skills, the instructions, the settings, the CI settings, the MCP file and the rule index, with the id `claude-code/<name>` (for example `claude-code/agents/planner`, `claude-code/ci-settings`), the version `1` and the path, sorted by id |
+| `templates()` | One `Template` per file of `conf/templates/adapter/ai/claude/`: 13 agents, 3 skills, the instructions, the settings, the CI settings, the MCP file and the rule index, with the id `claude-code/<name>` (for example `claude-code/agents/planner`, `claude-code/ci-settings`), the version `1` and the path, sorted by id |
 | `rule_layout()` | A new `ClaudeCodeRuleLayout` |
 | `settings_problems(settings)` | Checks a settings object already read, opening no file, and returns the problems sorted: an allow entry equal to, or starting with, a wide pattern of `WIDE_ALLOW_PATTERNS` (`Bash` is refused only when it is the whole entry), and a `hscaffold hook <name>` command whose name is neither in `HOOK_EVENTS` nor `guard-role` |
 | `scope_folder(scope, project_root, home_root)` | The folder a scope is written in: the project root, or `<home>/.claude`. Refuses an undeclared scope |
@@ -287,7 +287,7 @@ The actions an agent never takes, in `FORBIDDEN_ACTIONS`: `git-commit`, `git-mer
 
 ### Models and reasoning
 
-The models of the tiers come from the `anthropic` catalogue, [`anthropic.yaml`](../../../catalog/data/anthropic.yaml),
+The models of the tiers come from the `anthropic` entry of `model-catalog`, in [`app.yaml`](../../../../conf/app.yaml),
 and not from a constant of the adapter ([REQ-T05-10](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)). The adapter reads it once, through
 `catalog()`, and `_tier_models()` returns its tiers: the strong tier runs on `opus`, the mid tier on `sonnet` and the
 light tier on `haiku`. The catalogue also gives each reasoning level its effort value: `low`, `medium` and `high`.
@@ -303,7 +303,7 @@ The effort values are the catalogue's, as the owner confirms them.
 ### Settings, permissions and hooks
 
 The file `.claude/settings.json` is the one the engine manages key by key (REQ-T13-03): the team's own keys stay, and
-only the harness part is merged in. Its template, [`templates/settings.json`](templates/settings.json), holds four
+only the harness part is merged in. Its template, [`settings.json`](../../../../conf/templates/adapter/ai/claude/settings.json), holds four
 parts:
 
 - **`permissions.allow`**, only the read-only entry `Bash(hscaffold doctor)`, listed in `READ_ONLY_ALLOW`. An allow
@@ -317,13 +317,13 @@ parts:
   (7200000 ms), and `HSCAFFOLD_WORKTREE_BASE`, set to `.claude/worktrees`, where the worktrees of the harness are made.
 - **`statusLine`**, a command of type `command` that runs `hscaffold status-line`.
 
-The file `.claude/ci/settings.json`, from [`templates/ci/settings.json`](templates/ci/settings.json), is the one the
+The file `.claude/ci/settings.json`, from [`ci/settings.json`](../../../../conf/templates/adapter/ai/claude/ci/settings.json), is the one the
 agents of CI read (REQ-T13-05). It holds a single hook, `guard-role` (`GUARD_ROLE_HOOK`), on every tool, and the CI
 deny list `CI_DENY`. An agent in CI may not merge a pull request, mark one ready, edit a project item, delete a label,
 run a workflow, create a release, apply or delete a Kubernetes object, upgrade or uninstall a Helm release, or apply or
 destroy a Terraform plan.
 
-The file `.mcp.json`, from [`templates/mcp.json`](templates/mcp.json), declares the MCP servers of the project, and is
+The file `.mcp.json`, from [`mcp.json`](../../../../conf/templates/adapter/ai/claude/mcp.json), declares the MCP servers of the project, and is
 empty (`mcpServers: {}`) in the template. It is key-managed as well.
 
 `settings_problems(settings)` checks a settings object that has already been read, without opening any file
@@ -368,35 +368,9 @@ src/hscaffold/extension/adapter/ai/claude/
 ├── output/                     # The reader of the JSON output of claude -p
 │   ├── __init__.py             # Makes the package importable
 │   └── output.py               # ClaudeCodeOutputReader: the JSON object into an AgentOutput
-├── rule/                       # The layout of the rules, where Claude Code reads them
-│   ├── __init__.py             # Makes the package importable
-│   └── layout.py               # ClaudeCodeRuleLayout: the rule index, which Claude Code loads with CLAUDE.md, with no size limit
-└── templates/                  # The files written into a project or a global scope
-    ├── instructions.md         # CLAUDE.md of the project scope
-    ├── mcp.json                # .mcp.json: the MCP servers of the project, empty
-    ├── settings.json           # .claude/settings.json: permissions, hooks, environment and status line
-    ├── agents/                 # One template per agent, thirteen in all, each a placeholder with its tier's model
-    │   ├── doc-writer.md       # haiku
-    │   ├── efficiency-analyst.md # opus
-    │   ├── explainer.md        # sonnet
-    │   ├── frontend-implementer.md # sonnet
-    │   ├── implementer.md      # sonnet
-    │   ├── integrator.md       # sonnet
-    │   ├── planner.md          # opus
-    │   ├── reviewer.md         # opus
-    │   ├── runner.md           # haiku
-    │   ├── scribe.md           # haiku
-    │   ├── test-writer.md      # sonnet
-    │   ├── ticket-writer.md    # sonnet
-    │   └── verifier.md         # haiku
-    ├── ci/
-    │   └── settings.json       # .claude/ci/settings.json: the hook and the deny list of the agents in CI
-    ├── rules/
-    │   └── index.md            # .claude/rules/index.md: the index of the rules, filled in by the rules of P3
-    └── skills/                 # One template per skill, written as <name>/SKILL.md
-        ├── board.md            # Runs hscaffold board
-        ├── interview.md        # The requirements interview
-        └── release.md          # Runs hscaffold release, only when asked
+└── rule/                       # The layout of the rules, where Claude Code reads them
+    ├── __init__.py             # Makes the package importable
+    └── layout.py               # ClaudeCodeRuleLayout: the rule index, which Claude Code loads with CLAUDE.md, with no size limit
 ```
 
 ## ✅ Testing

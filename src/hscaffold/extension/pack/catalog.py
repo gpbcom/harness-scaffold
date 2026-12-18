@@ -9,16 +9,17 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 import yaml
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
 
 
 class PackRuleCatalog:
-    """The rules of one language pack, read from its YAML catalogue, and the convention suite that enforces them.
+    """The rules of one language pack, read from ``app.yaml`` or a YAML catalogue, and the convention suite.
 
     Attributes:
-        CATALOG_FILE (ClassVar[str]): The catalogue of rules, in the pack's folder.
-        TEMPLATES_FOLDER (ClassVar[str]): The folder of the pack's templates, in the pack's folder.
+        CATALOG_FILE (ClassVar[str]): The catalogue of rules of a pack that is not shipped, in the pack's folder.
+        TEMPLATES_FOLDER (ClassVar[str]): The folder of the templates of a pack that is not shipped, in its folder.
         TEMPLATES_ROOT (ClassVar[str]): The folder of the convention templates, in the pack's templates folder.
         TARGET_ROOT (ClassVar[str]): The folder of the convention suite in a generated project.
         TEMPLATE_SUFFIX (ClassVar[str]): The suffix of every template, dropped from its target.
@@ -27,6 +28,7 @@ class PackRuleCatalog:
         logger (Logger): Logger instance.
 
     Notes:
+        - A shipped pack reads ``pack.<pack>.rules`` of ``app.yaml`` and ``conf/templates/pack/<pack>``.
         - Each entry of the catalogue has a ``name``, a ``statement`` and its ``enforcers``, whatever the language.
         - A pack with no convention templates, as TypeScript's, has no suite: its rules name commands.
     """
@@ -82,8 +84,14 @@ class PackRuleCatalog:
             SEPackRuleInvalidStatement: When an entry has a bad statement.
             SEPackRuleInvalidEnforcers: When an entry has bad enforcers.
         """
-        data = yaml.safe_load((self.folder / self.CATALOG_FILE).read_text(encoding="utf-8"))
-        entries = data["rules"] if isinstance(data, dict) else []
+        app = AppConfigFile()
+        owner = app.owner_of(self.folder / self.TEMPLATES_FOLDER)
+        if owner:
+            data = app.section(*owner, "rules")
+        else:
+            data = yaml.safe_load((self.folder / self.CATALOG_FILE).read_text(encoding="utf-8"))
+        listed = data["rules"] if isinstance(data, dict) else []
+        entries = listed if isinstance(listed, list) else []
         rules = [PackRule.model_validate(entry) for entry in entries]
         self.logger.debug("Read %d rules from %s.", len(rules), self.CATALOG_FILE)
         return rules
@@ -98,7 +106,7 @@ class PackRuleCatalog:
             List[SkeletonFile]: One file per template below the convention folder, sorted by template path, or none when
                 the pack has no convention folder.
         """
-        root = self.folder / self.TEMPLATES_FOLDER / self.TEMPLATES_ROOT
+        root = AppConfigFile().templates_of(self.folder / self.TEMPLATES_FOLDER) / self.TEMPLATES_ROOT
         relatives = sorted(path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file())
         names: Dict[str, str] = {}
         for relative in relatives:

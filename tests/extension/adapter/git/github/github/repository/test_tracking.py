@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-from pathlib import Path
 from typing import Callable, ClassVar, Dict, List
 
 # Third-party imports
@@ -9,7 +8,7 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
-import hscaffold.extension.adapter.git.github as github_package
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.adapter.git.github.github import GitHubAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.git.approval.approval import Approval
@@ -132,7 +131,7 @@ class TestGitHubTracking:
             PipelineFile(path=".github/ISSUE_TEMPLATE/bug-report.yml", template="form/bug-report.yml"),
             PipelineFile(path=".github/ISSUE_TEMPLATE/feature-request.yml", template="form/feature-request.yml"),
         ]
-        templates = Path(github_package.__file__).parent / "templates"
+        templates = AppConfigFile().templates("adapter", "git", "github")
         assert all((templates / file.template).is_file() for file in files)
         assert server.requests == []
 

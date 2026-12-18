@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import inspect
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -9,6 +10,7 @@ from typing import Dict, List, Optional, Tuple
 import yaml
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
@@ -39,7 +41,8 @@ class ScopeRender:
         - The rules are placed in the instruction files before the overrides merge, as ``init`` does.
         - A template whose file is absent is not given to the renderer, which then refuses its id.
         - A template is found where the adapter keeps it: its own ``templates()`` when it has one, the
-          ``templates.yaml`` of its folder, or a file of its folder named by the template id.
+          catalogue of its section of ``app.yaml``, a ``templates.yaml`` of its folder, or a file of its folder
+          named by the template id.
         - **No content of a file is logged.**
     """
 
@@ -89,13 +92,18 @@ class ScopeRender:
         own = getattr(adapter, "templates", None)
         if callable(own):
             found.extend(own())
+        app = AppConfigFile()
+        owner = app.owner_of(Path(inspect.getfile(type(adapter))))
+        data = app.find(*owner, "templates") if owner else None
         catalogue = folder / "templates.yaml"
-        if catalogue.is_file():
+        if data is None and catalogue.is_file():
             data = yaml.safe_load(catalogue.read_text(encoding="utf-8"))
-            entries = data["templates"] if isinstance(data, dict) else (data or [])
+        entries = data.get("templates") if isinstance(data, dict) else data
+        if isinstance(entries, list):
             found.extend(
                 Template(id=str(entry["id"]), version=str(entry["version"]), path=folder / str(entry["file"]))
                 for entry in entries
+                if isinstance(entry, dict)
             )
         found.append(Template(id=spec_template, version=version, path=folder / spec_template))
         existing = [template for template in found if template.path.is_file()]

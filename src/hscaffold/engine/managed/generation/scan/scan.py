@@ -10,6 +10,8 @@ import yaml
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.core.config.app.exception import SEAppConfigSectionMissing, SEAppConfigUnreadable
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.file.text.exception import SETextFileUnreadable
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
@@ -34,7 +36,7 @@ class SafetyScan(TerminalView[SafetyScanQuestion]):
 
     Attributes:
         SCANNED_KINDS (ClassVar[Tuple[ManagedFileKind, ...]]): The kinds of managed file a batch scan reads.
-        FILE_NAME (ClassVar[str]): The name of the packaged catalogue of patterns, beside this module.
+        SECTION (ClassVar[str]): The section of ``app.yaml`` that holds the catalogue of patterns.
         KEY (ClassVar[str]): The only top-level key of the catalogue.
         ANSWER_FROM (ClassVar[str]): Where the answers come from, as the prompts word it.
         QUESTION (ClassVar[str]): The question of a prompt.
@@ -42,7 +44,8 @@ class SafetyScan(TerminalView[SafetyScanQuestion]):
         LABELS (ClassVar[Dict[SafetyScanAnswer, str]]): The label of each option in a question.
         SHORT_LABELS (ClassVar[Dict[SafetyScanAnswer, str]]): The label of each option in a warning line.
         console (TerminalConsole): The console that writes and reads.
-        text_file (TextFile): The reader of the catalogue.
+        text_file (TextFile): The reader of a catalogue file given by path.
+        app_config (AppConfigFile): The reader of ``app.yaml``.
         patterns (List[SafetyScanPattern]): The patterns looked for, in order.
         logger (Logger): The logger of the scan.
 
@@ -63,7 +66,7 @@ class SafetyScan(TerminalView[SafetyScanQuestion]):
         ManagedFileKind.PERMISSIONS,
         ManagedFileKind.SKILL,
     )
-    FILE_NAME: ClassVar[str] = "scan-patterns.yaml"
+    SECTION: ClassVar[str] = "scan-patterns"
     KEY: ClassVar[str] = "patterns"
     ANSWER_FROM: ClassVar[str] = "a terminal"
     QUESTION: ClassVar[str] = "Your answer"
@@ -84,6 +87,7 @@ class SafetyScan(TerminalView[SafetyScanQuestion]):
         console: Optional[TerminalConsole] = None,
         patterns: Optional[Sequence[SafetyScanPattern]] = None,
         text_file: Optional[TextFile] = None,
+        app_config: Optional[AppConfigFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the scan.
@@ -92,12 +96,14 @@ class SafetyScan(TerminalView[SafetyScanQuestion]):
             console (Optional[TerminalConsole]): The console to use, a new one by default.
             patterns (Optional[Sequence[SafetyScanPattern]]): The patterns to look for, the packaged catalogue by
                 default.
-            text_file (Optional[TextFile]): The reader of the catalogue, a new one by default.
+            text_file (Optional[TextFile]): The reader of a catalogue file, a new one by default.
+            app_config (Optional[AppConfigFile]): The reader of ``app.yaml``, a new one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__(console)
         self.logger = logger if logger else getLogger(__name__)
         self.text_file = text_file if text_file else TextFile()
+        self.app_config = app_config if app_config else AppConfigFile()
         self.patterns: List[SafetyScanPattern] = list(patterns) if patterns is not None else self.read_patterns()
 
     ############################
@@ -119,27 +125,42 @@ class SafetyScan(TerminalView[SafetyScanQuestion]):
             "Write a patterns list of name, kind, pattern and what, with each name once.",
         )
 
-    def _items(self, path: Path, text: str) -> List[JsonValue]:
-        """Parse the text and return the list of items under ``patterns``.
+    def _parse(self, path: Path, text: str) -> JsonValue:
+        """Parse the text of a catalogue file.
 
         Args:
             path (Path): The file read.
             text (str): Its text.
 
         Returns:
-            List[JsonValue]: The items, each a mapping.
+            JsonValue: The parsed document.
 
         Raises:
-            SEScanPatternFileUnparsable: If the text is not YAML or not a catalogue.
+            SEScanPatternFileUnparsable: If the text is not YAML.
         """
         try:
-            data = yaml.safe_load(text)
+            data: JsonValue = yaml.safe_load(text)
         except yaml.YAMLError as error:
             self.logger.error("Cannot parse %s: %s.", path, type(error).__name__)
             raise SEScanPatternFileUnparsable(
                 f"The scan patterns of {path} are no YAML.",
                 "Fix the file, then run the command again.",
             ) from error
+        return data
+
+    def _items(self, path: Path, data: JsonValue) -> List[JsonValue]:
+        """Return the list of items under ``patterns`` of a parsed catalogue.
+
+        Args:
+            path (Path): The file read.
+            data (JsonValue): Its parsed document.
+
+        Returns:
+            List[JsonValue]: The items, each a mapping.
+
+        Raises:
+            SEScanPatternFileUnparsable: If the document is not a catalogue.
+        """
         if not isinstance(data, dict) or set(data) != {self.KEY}:
             self.logger.error("The top level of %s is no mapping of the one key.", path)
             raise self._unparsable(path, f"the top level must be a mapping of the one key {self.KEY}.")
@@ -148,6 +169,42 @@ class SafetyScan(TerminalView[SafetyScanQuestion]):
             self.logger.error("The patterns of %s are no list of mappings.", path)
             raise self._unparsable(path, f"{self.KEY} must be a list of mappings.")
         return items
+
+    def _document(self, path: Optional[Path]) -> Tuple[Path, JsonValue]:
+        """Read the document of the catalogue: a file given by path, or the section of ``app.yaml``.
+
+        Args:
+            path (Optional[Path]): The file to read, or ``None`` for the section of ``app.yaml``.
+
+        Returns:
+            Tuple[Path, JsonValue]: The path read and its parsed document.
+
+        Raises:
+            SEScanPatternFileUnreadable: If the file cannot be read.
+            SEScanPatternFileUnparsable: If the file is not YAML or the section is missing.
+        """
+        if path is None:
+            path = self.catalogue()
+            try:
+                return path, self.app_config.section(self.SECTION)
+            except SEAppConfigUnreadable as error:
+                self.logger.error("Cannot read %s.", path)
+                raise SEScanPatternFileUnreadable(
+                    f"Cannot read the scan patterns of {path}.",
+                    "Check that it is a file in UTF-8 that you may read.",
+                ) from error
+            except SEAppConfigSectionMissing as error:
+                self.logger.error("The section %s is missing from %s.", self.SECTION, path)
+                raise self._unparsable(path, f"the section {self.SECTION} is missing.") from error
+        try:
+            text = self.text_file.read(path)
+        except SETextFileUnreadable as error:
+            self.logger.error("Cannot read %s.", path)
+            raise SEScanPatternFileUnreadable(
+                f"Cannot read the scan patterns of {path}.",
+                "Check that it is a file in UTF-8 that you may read.",
+            ) from error
+        return path, self._parse(path, text)
 
     def _build(self, path: Path, item: JsonValue) -> SafetyScanPattern:
         """Build one pattern from its mapping.
@@ -219,15 +276,15 @@ class SafetyScan(TerminalView[SafetyScanQuestion]):
         """Give the place of the packaged catalogue.
 
         Returns:
-            Path: The packaged catalogue, beside this module.
+            Path: The file ``app.yaml``, whose section ``scan-patterns`` holds the patterns.
         """
-        return Path(__file__).parent / self.FILE_NAME
+        return self.app_config.path
 
     def read_patterns(self, path: Optional[Path] = None) -> List[SafetyScanPattern]:
         """Read the patterns of a catalogue.
 
         Args:
-            path (Optional[Path]): The file to read, or ``None`` for the packaged catalogue.
+            path (Optional[Path]): The file to read, or ``None`` for the section of ``app.yaml``.
 
         Returns:
             List[SafetyScanPattern]: The patterns, in the order of the file.
@@ -236,17 +293,9 @@ class SafetyScan(TerminalView[SafetyScanQuestion]):
             SEScanPatternFileUnreadable: If the file is missing, is a folder, cannot be read or is not UTF-8.
             SEScanPatternFileUnparsable: If the file is no catalogue, a pattern is refused or a name is listed twice.
         """
-        path = path if path else self.catalogue()
+        path, data = self._document(path)
         self.logger.debug("Reading the scan patterns of %s.", path)
-        try:
-            text = self.text_file.read(path)
-        except SETextFileUnreadable as error:
-            self.logger.error("Cannot read %s.", path)
-            raise SEScanPatternFileUnreadable(
-                f"Cannot read the scan patterns of {path}.",
-                "Check that it is a file in UTF-8 that you may read.",
-            ) from error
-        patterns = [self._build(path, item) for item in self._items(path, text)]
+        patterns = [self._build(path, item) for item in self._items(path, data)]
         names: Set[str] = set()
         for pattern in patterns:
             if pattern.name in names:

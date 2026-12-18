@@ -10,6 +10,7 @@ from typing import Callable, ClassVar, Dict, List, Optional, Sequence, Set, Tupl
 import yaml
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.file.text.exception import SETextFileUnwritable
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
@@ -36,7 +37,6 @@ class StepFiles:
 
     Attributes:
         PACK_TEMPLATE_VERSION (str): The version given to the templates of a pack.
-        TEMPLATES_FOLDER (str): The folder of a pack's templates, beside its module.
         engine_version (str): The version of the engine written in the manifest.
         lookup (AdapterLookup): The adapters of the configuration.
         rules (RuleRender): The renderer of the rules into each tool's instruction file.
@@ -55,7 +55,6 @@ class StepFiles:
     """
 
     PACK_TEMPLATE_VERSION: ClassVar[str] = "1"
-    TEMPLATES_FOLDER: ClassVar[str] = "templates"
 
     def __init__(
         self,
@@ -102,13 +101,18 @@ class StepFiles:
         own = getattr(adapter, "templates", None)
         if callable(own):
             found.extend(own())
+        app = AppConfigFile()
+        owner = app.owner_of(Path(inspect.getfile(type(adapter))))
+        data = app.find(*owner, "templates") if owner else None
         catalogue = folder / "templates.yaml"
-        if catalogue.is_file():
+        if data is None and catalogue.is_file():
             data = yaml.safe_load(catalogue.read_text(encoding="utf-8"))
-            entries = data["templates"] if isinstance(data, dict) else (data or [])
+        entries = data.get("templates") if isinstance(data, dict) else data
+        if isinstance(entries, list):
             found.extend(
                 Template(id=str(entry["id"]), version=str(entry["version"]), path=folder / str(entry["file"]))
                 for entry in entries
+                if isinstance(entry, dict)
             )
         found.append(Template(id=template_id, version=version, path=folder / template_id))
         existing = [template for template in found if template.path.is_file()]
@@ -212,9 +216,9 @@ class StepFiles:
             pack (LanguagePack): The pack.
 
         Returns:
-            Path: The ``templates`` folder beside the pack's module.
+            Path: The pack's folder of ``conf/templates``, or ``templates`` beside the module of another pack.
         """
-        return Path(inspect.getfile(type(pack))).resolve().parent / self.TEMPLATES_FOLDER
+        return AppConfigFile().templates_of(Path(inspect.getfile(type(pack))))
 
     def render_skeleton(
         self, config: HarnessConfig, pack: LanguagePack, folders: Sequence[str], scope_root: Path

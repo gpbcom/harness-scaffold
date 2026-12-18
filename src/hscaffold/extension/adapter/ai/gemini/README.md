@@ -93,9 +93,9 @@ CLI as its constants describe it, and the open question is the reason to check t
 flowchart LR
     engine[Engine: installation and runs] --> gemini[GeminiAdapter]
     gemini --> base[AiToolAdapter: the interface and the logic it shares]
-    gemini --> templates[(templates/: GEMINI.md, .gemini files with the interview skill, templates.yaml)]
+    gemini --> templates[(conf/templates/adapter/ai/gemini/)]
     templates --> files[Files written by the engine]
-    gemini --> catalog[(extension/catalog/data/google.yaml: model of each tier, thinking budgets with no option to pass them)]
+    gemini --> catalog[(conf/app.yaml model-catalog.google: model of each tier, thinking budgets with no option to pass them)]
     catalog --> cmd
     gemini --> cmd[gemini -p command line]
     cmd --> tool[gemini CLI]
@@ -116,12 +116,12 @@ The rules go into `GEMINI.md`. [`rule/layout.py`](rule/layout.py) names that pat
    `settings.json` in `.gemini/` for the hooks and the permissions. At the project scope the folder is `.gemini/`, and at
    the global one the root is `~/.gemini` itself. A kind that Gemini CLI does not hold raises `SEAdapterKindUnsupported`.
 3. **The templates are read in place.** `TEMPLATES` names the template id, the file and the repository-only flag of each
-   file, in the order of [`templates/`](templates/), at version `TEMPLATE_VERSION`. [`templates/templates.yaml`](templates/templates.yaml)
+   file, in the order of [`conf/templates/adapter/ai/gemini/`](../../../../conf/templates/adapter/ai/gemini/), at version `TEMPLATE_VERSION`. The catalogue `adapter.ai.gemini.templates` of [`app.yaml`](../../../../conf/app.yaml)
    mirrors `TEMPLATES` row for row, and the upgrade renderer [`render.py`](../../../../module/lifecycle/upgrade/render/render.py) reads it to find the file of a template id (the adapter has no `templates()` method). The tests of
    [`test_catalog.py`](../../../../../../tests/extension/adapter/ai/gemini/templates/test_catalog.py) check that the
    two agree, and that every file the catalogue names exists.
 4. **The model of each tier comes from the catalogue.** `CATALOG_PROVIDER` is `google`, and the tiers of
-   [`google.yaml`](../../../catalog/data/google.yaml) map the strong tier to `gemini-2.5-pro`, the mid tier to
+   the `google` entry of [`app.yaml`](../../../../conf/app.yaml) maps the strong tier to `gemini-2.5-pro`, the mid tier to
    `gemini-2.5-flash` and the light tier to `gemini-2.5-flash-lite`. The base class's `_tier_models()` returns a copy.
 5. **The headless command is built.** `_headless_command()` makes `gemini -p <prompt> --model <model> --output-format json`,
    with the working folder of the worktree and nothing on the standard input. When the request names tools, the command
@@ -148,20 +148,20 @@ settings, because the hooks belong to the repository ([BR-F3-05](../../../../../
 
 ### Every template, file by file
 
-The adapter lists 8 files, and [`templates.yaml`](templates/templates.yaml) holds the same 8 rows. The template ids are
+The adapter lists 8 files, and the catalogue `adapter.ai.gemini.templates` of [`app.yaml`](../../../../conf/app.yaml) holds the same 8 rows. The template ids are
 `gemini-<name>`. The engine fills each template with the values of `harness.yaml` (`{{ project.name }}` is the
 project's name). At the global scope the root is `~/.gemini` and the `.gemini/` folder name is dropped from the path.
 
-| Template (in `templates/`) | Kind | Project scope | Global scope | What it holds |
+| Template (in `conf/templates/adapter/ai/gemini/`) | Kind | Project scope | Global scope | What it holds |
 | --- | --- | --- | --- | --- |
-| [`GEMINI.md`](templates/GEMINI.md) | Instructions | `GEMINI.md` | `~/.gemini/GEMINI.md` | Generic instructions for every Gemini CLI session: read a file before changing it, keep changes small, never commit, merge, rebase, stash, reset or push, and call `hscaffold` for what the harness manages. The rule block is placed in it by `GeminiRuleLayout` |
-| [`settings.json`](templates/settings.json) | Permissions (also the hooks) | `.gemini/settings.json`, repository only, merged key by key | Not written | `tools.exclude`: the six Git commands as `run_shell_command(git ...)`; a `BeforeTool` hook on `run_shell_command\|write_file\|replace` running `hscaffold hook guard`; an `AfterTool` hook on `write_file\|replace` running `hscaffold hook format-edited`; and an empty `mcpServers` |
-| [`agents/planner.md`](templates/agents/planner.md) | Agent | `.gemini/agents/planner.md` | `~/.gemini/agents/planner.md` | Front matter: model `gemini-2.5-pro`, read and search tools only. Body: a placeholder, its instructions come with a later phase |
-| [`agents/implementer.md`](templates/agents/implementer.md) | Agent | `.gemini/agents/implementer.md` | `~/.gemini/agents/implementer.md` | Front matter: model `gemini-2.5-flash`, every tool including `replace`, `write_file` and `run_shell_command`. The same placeholder body |
-| [`skills/hscaffold/SKILL.md`](templates/skills/hscaffold/SKILL.md) | Skill | `.gemini/skills/hscaffold/SKILL.md` | `~/.gemini/skills/hscaffold/SKILL.md` | Run `hscaffold --help`, call the command the work needs, and report its output as it is |
-| [`skills/interview/SKILL.md`](templates/skills/interview/SKILL.md) | Skill | `.gemini/skills/interview/SKILL.md` | `~/.gemini/skills/interview/SKILL.md` | The requirements interview: one question at a time with two to four options, the recommended one first; without structured questions the options are numbered, `0` for a free answer, with `later`, `not applicable` and `back` accepted; only the person answers; a proposal is marked `(Proposed)`; each answer is written to `docs/INTERVIEW.md` with the person's name and the date; the generation of the specifications is never started |
-| [`commands/ticket-plan.toml`](templates/commands/ticket-plan.toml) | Command | `.gemini/commands/ticket-plan.toml` | `~/.gemini/commands/ticket-plan.toml` | A `description` and a `prompt`: plan the ticket given after the prompt, write its plan, and stop for a person's approval |
-| [`commands/ticket-run.toml`](templates/commands/ticket-run.toml) | Command | `.gemini/commands/ticket-run.toml` | `~/.gemini/commands/ticket-run.toml` | A `description` and a `prompt`: run the approved plan of the ticket given, and stop for a person's code review |
+| [`GEMINI.md`](../../../../conf/templates/adapter/ai/gemini/GEMINI.md) | Instructions | `GEMINI.md` | `~/.gemini/GEMINI.md` | Generic instructions for every Gemini CLI session: read a file before changing it, keep changes small, never commit, merge, rebase, stash, reset or push, and call `hscaffold` for what the harness manages. The rule block is placed in it by `GeminiRuleLayout` |
+| [`settings.json`](../../../../conf/templates/adapter/ai/gemini/settings.json) | Permissions (also the hooks) | `.gemini/settings.json`, repository only, merged key by key | Not written | `tools.exclude`: the six Git commands as `run_shell_command(git ...)`; a `BeforeTool` hook on `run_shell_command\|write_file\|replace` running `hscaffold hook guard`; an `AfterTool` hook on `write_file\|replace` running `hscaffold hook format-edited`; and an empty `mcpServers` |
+| [`agents/planner.md`](../../../../conf/templates/adapter/ai/gemini/agents/planner.md) | Agent | `.gemini/agents/planner.md` | `~/.gemini/agents/planner.md` | Front matter: model `gemini-2.5-pro`, read and search tools only. Body: a placeholder, its instructions come with a later phase |
+| [`agents/implementer.md`](../../../../conf/templates/adapter/ai/gemini/agents/implementer.md) | Agent | `.gemini/agents/implementer.md` | `~/.gemini/agents/implementer.md` | Front matter: model `gemini-2.5-flash`, every tool including `replace`, `write_file` and `run_shell_command`. The same placeholder body |
+| [`skills/hscaffold/SKILL.md`](../../../../conf/templates/adapter/ai/gemini/skills/hscaffold/SKILL.md) | Skill | `.gemini/skills/hscaffold/SKILL.md` | `~/.gemini/skills/hscaffold/SKILL.md` | Run `hscaffold --help`, call the command the work needs, and report its output as it is |
+| [`skills/interview/SKILL.md`](../../../../conf/templates/adapter/ai/gemini/skills/interview/SKILL.md) | Skill | `.gemini/skills/interview/SKILL.md` | `~/.gemini/skills/interview/SKILL.md` | The requirements interview: one question at a time with two to four options, the recommended one first; without structured questions the options are numbered, `0` for a free answer, with `later`, `not applicable` and `back` accepted; only the person answers; a proposal is marked `(Proposed)`; each answer is written to `docs/INTERVIEW.md` with the person's name and the date; the generation of the specifications is never started |
+| [`commands/ticket-plan.toml`](../../../../conf/templates/adapter/ai/gemini/commands/ticket-plan.toml) | Command | `.gemini/commands/ticket-plan.toml` | `~/.gemini/commands/ticket-plan.toml` | A `description` and a `prompt`: plan the ticket given after the prompt, write its plan, and stop for a person's approval |
+| [`commands/ticket-run.toml`](../../../../conf/templates/adapter/ai/gemini/commands/ticket-run.toml) | Command | `.gemini/commands/ticket-run.toml` | `~/.gemini/commands/ticket-run.toml` | A `description` and a `prompt`: run the approved plan of the ticket given, and stop for a person's code review |
 
 The agents name the models of the strong and mid tiers in their front matter; the light tier has no agent here. The
 instructions file is not repository only, so unlike Claude Code's it is also written at the global scope.
@@ -230,22 +230,9 @@ src/hscaffold/extension/adapter/ai/gemini/
 ├── output/             # The reader of the JSON output of gemini -p
 │   ├── __init__.py     # Package marker, no code
 │   └── output.py       # GeminiOutputReader: reads the envelope into an agent output
-├── rule/               # The layout of the rules, where the tool reads them
-│   ├── __init__.py     # Package marker, no code
-│   └── layout.py       # GeminiRuleLayout: the rules in GEMINI.md, with no size limit
-└── templates/          # The files the engine writes, with their catalogue
-    ├── GEMINI.md       # The instructions of the harness at both scopes
-    ├── settings.json   # The tools, the hooks and the MCP servers of the project scope
-    ├── templates.yaml  # Mirrors TEMPLATES: the id, version, kind, file, repository-only flag and scopes of each template
-    ├── agents/
-    │   ├── implementer.md   # gemini-2.5-flash, every tool
-    │   └── planner.md       # gemini-2.5-pro, read and search tools
-    ├── commands/
-    │   ├── ticket-plan.toml # Plan a ticket and stop for approval
-    │   └── ticket-run.toml  # Run an approved plan and stop for review
-    └── skills/
-        ├── hscaffold/SKILL.md  # How to call the hscaffold command line
-        └── interview/SKILL.md  # The requirements interview
+└── rule/               # The layout of the rules, where the tool reads them
+    ├── __init__.py     # Package marker, no code
+    └── layout.py       # GeminiRuleLayout: the rules in GEMINI.md, with no size limit
 ```
 
 ## 🔧 Configuration

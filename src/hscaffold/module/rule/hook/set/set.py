@@ -8,9 +8,11 @@ from typing import ClassVar, List, Optional, Type
 
 # Third-party imports
 import yaml
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.core.config.app.exception import SEAppConfigUnreadable
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.exception import SEError, SEInvalidModelException
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.registry.registry import Registry
@@ -20,11 +22,12 @@ from hscaffold.module.rule.hook.exception import SEHookSetUnreadableError
 
 
 class HookSetFile:
-    """Reads each language pack's ``hook/hook-set.yaml``, beside the pack's module.
+    """Reads each language pack's hook set: ``pack.<pack>.hook-set`` of ``app.yaml``, or ``hook/hook-set.yaml``.
 
     Attributes:
-        FOLDER (ClassVar[str]): The folder of the file, beside the pack's module.
-        FILE_NAME (ClassVar[str]): The name of the file.
+        FOLDER (ClassVar[str]): The folder of the file of a pack that is not shipped, beside the pack's module.
+        FILE_NAME (ClassVar[str]): The name of that file.
+        SECTION (ClassVar[str]): The key of a shipped pack's hook set, below the pack.
         registry (Registry): The registry that names the installed packs.
         logger (Logger): The logger of the file.
 
@@ -34,6 +37,7 @@ class HookSetFile:
 
     FOLDER: ClassVar[str] = "hook"
     FILE_NAME: ClassVar[str] = "hook-set.yaml"
+    SECTION: ClassVar[str] = "hook-set"
 
     def __init__(self, registry: Optional[Registry] = None, logger: Optional[Logger] = None) -> None:
         """Create the reader of hook sets.
@@ -64,6 +68,35 @@ class HookSetFile:
             f"Fix {self.FILE_NAME} so that it is a YAML mapping with a pack, formatters and checks.",
         )
 
+    def _build(self, data: JsonValue, path: Path) -> HookSet:
+        """Validate the data of one hook set.
+
+        Args:
+            data (JsonValue): The parsed data.
+            path (Path): The file or module the data comes from, named in the refusal.
+
+        Returns:
+            HookSet: The validated set.
+
+        Raises:
+            SEHookSetUnreadableError: If the data is not a mapping or is invalid.
+        """
+        if not isinstance(data, dict):
+            self.logger.error("The hook set %s is not a mapping.", path)
+            raise self._refuse(path, "its top level is not a mapping.")
+        try:
+            hook_set = HookSet.model_validate(data)
+        except (SEInvalidModelException, ValidationError) as error:
+            self.logger.error("The hook set %s is refused: %s.", path, type(error).__name__)
+            raise self._refuse(path, f"it is invalid ({type(error).__name__}).") from error
+        self.logger.debug(
+            "Read the hook set of %s with %d formatters and %d checks.",
+            hook_set.pack,
+            len(hook_set.formatters),
+            len(hook_set.checks),
+        )
+        return hook_set
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -90,24 +123,10 @@ class HookSetFile:
         except yaml.YAMLError as error:
             self.logger.error("The hook set %s is refused: %s.", path, type(error).__name__)
             raise self._refuse(path, "it is not valid YAML.") from error
-        if not isinstance(data, dict):
-            self.logger.error("The hook set %s is not a mapping.", path)
-            raise self._refuse(path, "its top level is not a mapping.")
-        try:
-            hook_set = HookSet.model_validate(data)
-        except (SEInvalidModelException, ValidationError) as error:
-            self.logger.error("The hook set %s is refused: %s.", path, type(error).__name__)
-            raise self._refuse(path, f"it is invalid ({type(error).__name__}).") from error
-        self.logger.debug(
-            "Read the hook set of %s with %d formatters and %d checks.",
-            hook_set.pack,
-            len(hook_set.formatters),
-            len(hook_set.checks),
-        )
-        return hook_set
+        return self._build(data, path)
 
     def of_pack(self, pack: Type[LanguagePack]) -> Optional[HookSet]:
-        """Read the hook set beside a pack's module.
+        """Read the hook set of a pack.
 
         Args:
             pack (Type[LanguagePack]): The pack class.
@@ -116,9 +135,22 @@ class HookSetFile:
             Optional[HookSet]: The set, or ``None`` when the pack has none.
 
         Raises:
-            SEHookSetUnreadableError: If the file is there but cannot be loaded.
+            SEHookSetUnreadableError: If the set is there but cannot be loaded.
         """
-        path = Path(inspect.getfile(pack)).resolve().parent / self.FOLDER / self.FILE_NAME
+        module = Path(inspect.getfile(pack)).resolve()
+        app = AppConfigFile()
+        owner = app.owner_of(module)
+        if owner:
+            try:
+                data = app.find(*owner, self.SECTION)
+            except SEAppConfigUnreadable as error:
+                self.logger.error("The hook set of %s is refused: %s.", pack.__name__, type(error).__name__)
+                raise self._refuse(module, "app.yaml cannot be read.") from error
+            if data is None:
+                self.logger.debug("The pack %s has no %s.", pack.__name__, self.SECTION)
+                return None
+            return self._build(data, module)
+        path = module.parent / self.FOLDER / self.FILE_NAME
         if not path.is_file():
             self.logger.debug("The pack %s has no %s.", pack.__name__, self.FILE_NAME)
             return None

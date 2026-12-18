@@ -159,7 +159,7 @@ wrappers of `host.py` that check the caller or the branch before the private met
 | `milestones` | Lists the active milestones | `GET {project}/milestones?state=active`, paged | `List[str]` of titles | nothing special |
 | `close_milestone` | Closes a milestone by its title | `GET {project}/milestones?title=<name>`, then `PUT {project}/milestones/{id}` with `state_event` `close` | `None` | `SEGitHostNotFoundError` when no milestone has the title |
 | `create_issue` | Creates an issue | `POST {project}/issues` with `title`, `description`, `labels` joined by commas | `GitIssue` from `iid` and `web_url` | nothing special |
-| `issue_form_files` | Lists the issue templates to copy | none | `PipelineFile` for `.gitlab/issue_templates/bug.md` and `feature.md`, from [`templates/issue/`](templates/issue/) | nothing |
+| `issue_form_files` | Lists the issue templates to copy | none | `PipelineFile` for `.gitlab/issue_templates/bug.md` and `feature.md`, from [`conf/templates/adapter/git/gitlab/issue/`](../../../../conf/templates/adapter/git/gitlab/issue) | nothing |
 | `pipeline_files` | Would list the CI file | none | a `Degradation`: the pipeline template is not shipped yet, write `.gitlab-ci.yml` by hand | always degrades |
 | `start_workflow` | Starts a pipeline | `POST {project}/pipeline` with `ref` and the inputs as `variables`, sorted by key | `WorkflowRun` | `SEGitHostReservedError` to an agent |
 | `follow_run` | Reads a pipeline again | `GET {project}/pipelines/{id}` | `WorkflowRun` | nothing special |
@@ -207,14 +207,14 @@ gitlab/
 ├── client/
 │   ├── __init__.py        # The package, with no code of its own
 │   └── client.py          # GitLabApi: the REST calls, the token, the retries and the pages
-├── reader/
-│   ├── __init__.py        # The package, with no code of its own
-│   └── reader.py          # GitLabReader: merge requests, approvals, checks, accounts and protected branches
-└── templates/
-    └── issue/
-        ├── bug.md         # The bug report template, copied to .gitlab/issue_templates/bug.md
-        └── feature.md     # The feature request template, copied to .gitlab/issue_templates/feature.md
+└── reader/
+    ├── __init__.py        # The package, with no code of its own
+    └── reader.py          # GitLabReader: merge requests, approvals, checks, accounts and protected branches
 ```
+
+The two issue templates are not in this folder: they are in `src/hscaffold/conf/templates/adapter/git/gitlab/issue/`,
+the templates the engine ships, with `bug.md` (the bug report template) and `feature.md` (the feature request template),
+copied to `.gitlab/issue_templates/`.
 
 ## 🔧 Configuration
 

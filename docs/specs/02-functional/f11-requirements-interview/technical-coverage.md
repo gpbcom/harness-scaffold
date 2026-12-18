@@ -16,8 +16,8 @@ linked. Functional topics met in the same sources map to `FT` topics.
 
 How the mapping is kept (Proposed):
 
-- **Data shipped with the tool.** The mapping is a data file of the interview module, `coverage/simpleerp.yaml`, one
-  entry per row of this page; this page is rendered from it
+- **Data shipped with the tool.** The mapping is the section `interview-coverage.simpleerp` of the engine's
+  `src/hscaffold/conf/app.yaml`, one entry per row of this page; this page is rendered from it
   ([E-F11-05](../../02-functional/f11-requirements-interview/data/e-f11-05-technical-coverage.md)).
 - **A test keeps it.** A test of the tool fails when a listed SimpleERP topic maps to no catalogue topic, or to a topic
   ID the catalogue does not hold, so that no version of the catalogue drops a topic SimpleERP covers.

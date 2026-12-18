@@ -1,9 +1,0 @@
-kinds:
-  - code: u
-    prefix: U
-    template: persona
-    icon: "🧑"
-    section: 01-users/personas
-    folder: null
-    owner: none
-    digits: 2

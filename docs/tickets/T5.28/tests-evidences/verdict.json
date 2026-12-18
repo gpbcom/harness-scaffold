@@ -1,0 +1,87 @@
+{
+ "ticket": "T5.28",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.28/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/core/config/app/__init__.py src/hscaffold/core/config/app/exception/__init__.py src/hscaffold/core/config/app/exception/app_config_errors.py src/hscaffold/core/config/app/file.py src/hscaffold/core/terminal/log/setup.py src/hscaffold/engine/managed/generation/scan/scan.py src/hscaffold/engine/managed/override/override.py src/hscaffold/extension/adapter/ai/tool.py src/hscaffold/extension/adapter/lookup/lookup.py src/hscaffold/extension/catalog/provider/provider.py src/hscaffold/extension/pack/catalog.py src/hscaffold/extension/pack/python/python.py src/hscaffold/extension/pack/typescript/skeleton/skeleton.py src/hscaffold/extension/pack/typescript/typescript.py src/hscaffold/extension/registry/source/manifest/manifest.py src/hscaffold/model/module/setup/interview/objective/__init__.py src/hscaffold/model/module/setup/interview/objective/enums.py src/hscaffold/model/module/setup/interview/objective/exception/__init__.py src/hscaffold/model/module/setup/interview/objective/exception/interview_objective_exceptions.py src/hscaffold/model/module/setup/interview/objective/objective.py src/hscaffold/model/module/setup/interview/panel/__init__.py src/hscaffold/model/module/setup/interview/panel/ask/__init__.py src/hscaffold/model/module/setup/interview/panel/ask/ask.py src/hscaffold/model/module/setup/interview/panel/ask/exception/__init__.py src/hscaffold/model/module/setup/interview/panel/ask/exception/panel_ask_exceptions.py src/hscaffold/model/module/setup/interview/panel/brief/__init__.py src/hscaffold/model/module/setup/interview/panel/brief/brief.py src/hscaffold/model/module/setup/interview/panel/brief/exception/__init__.py src/hscaffold/model/module/setup/interview/panel/brief/exception/panel_briefs_exceptions.py src/hscaffold/model/module/setup/interview/panel/enums.py src/hscaffold/model/module/setup/interview/panel/proposal/__init__.py src/hscaffold/model/module/setup/interview/panel/proposal/exception/__init__.py src/hscaffold/model/module/setup/interview/panel/proposal/exception/panel_proposal_exceptions.py src/hscaffold/model/module/setup/interview/panel/proposal/proposal.py src/hscaffold/model/module/setup/interview/question/question.py src/hscaffold/module/lifecycle/upgrade/render/render.py src/hscaffold/module/rule/hook/set/set.py src/hscaffold/module/setup/generation/step/file/file.py src/hscaffold/module/setup/interview/catalog/catalog.py src/hscaffold/module/setup/interview/catalog/coverage/coverage.py src/hscaffold/module/setup/interview/facilitation/__init__.py src/hscaffold/module/setup/interview/facilitation/agent/__init__.py src/hscaffold/module/setup/interview/facilitation/agent/agent.py src/hscaffold/module/setup/interview/facilitation/agent/headless/__init__.py src/hscaffold/module/setup/interview/facilitation/agent/headless/headless.py src/hscaffold/module/setup/interview/facilitation/band/__init__.py src/hscaffold/module/setup/interview/facilitation/band/band.py src/hscaffold/module/setup/interview/facilitation/choice/__init__.py src/hscaffold/module/setup/interview/facilitation/choice/choice.py src/hscaffold/module/setup/interview/facilitation/exception/__init__.py src/hscaffold/module/setup/interview/facilitation/exception/facilitation_errors.py src/hscaffold/module/setup/interview/facilitation/facilitation.py src/hscaffold/module/setup/interview/facilitation/panel/__init__.py src/hscaffold/module/setup/interview/facilitation/panel/panel.py src/hscaffold/module/setup/interview/question/proposal/scan.py src/hscaffold/module/spec/page/kind/kind.py src/hscaffold/module/spec/page/template/template.py src/hscaffold/module/spec/tree/tree.py src/hscaffold/module/ticket/opening/opening.py src/hscaffold/module/ticket/plan/planning.py src/hscaffold/module/ticket/run/prompt/prompt.py tests/command/test_log_levels.py tests/conftest.py tests/contract/language/pack/contract.py tests/convention/catalog/rule_catalog.py tests/convention/scanner/layout/data_placement.py tests/convention/scanner/layout/test_data_placement.py tests/core/config/app/exception/test_app_config_errors.py tests/core/config/app/test_file.py tests/core/config/app/test_section.py tests/core/config/app/test_template_folder.py tests/core/terminal/log/test_setup.py tests/engine/managed/generation/scan/test_pattern_file.py tests/engine/managed/generation/scan/test_shipped.py tests/extension/adapter/ai/antigravity/surface/test_surfaces.py tests/extension/adapter/ai/antigravity/templates/test_catalog.py tests/extension/adapter/ai/antigravity/templates/test_generation.py tests/extension/adapter/ai/codex/test_files.py tests/extension/adapter/ai/cursor/surface/test_surfaces.py tests/extension/adapter/ai/cursor/templates/test_catalog.py tests/extension/adapter/ai/cursor/templates/test_generation.py tests/extension/adapter/ai/cursor/templates/test_rendering.py tests/extension/adapter/ai/gemini/surface/test_surfaces.py tests/extension/adapter/ai/gemini/templates/test_catalog.py tests/extension/adapter/ai/gemini/templates/test_generation.py tests/extension/adapter/git/github/github/repository/test_tracking.py tests/extension/catalog/provider/test_file.py tests/extension/pack/typescript/skeleton/test_skeleton.py tests/extension/pack/typescript/typescript/test_operations.py tests/extension/registry/source/manifest/test_check.py tests/model/module/setup/interview/objective/test_enums.py tests/model/module/setup/interview/objective/test_objective.py tests/model/module/setup/interview/panel/ask/test_ask.py tests/model/module/setup/interview/panel/brief/test_brief.py tests/model/module/setup/interview/panel/proposal/test_proposal.py tests/model/module/setup/interview/panel/test_enums.py tests/module/lifecycle/command/test_doctor.py tests/module/setup/interview/catalog/coverage/coverage/test_missing_section.py tests/module/setup/interview/facilitation/agent/headless/test_headless.py tests/module/setup/interview/facilitation/band/conftest.py tests/module/setup/interview/facilitation/band/test_band.py tests/module/setup/interview/facilitation/choice/conftest.py tests/module/setup/interview/facilitation/choice/test_choice.py tests/module/setup/interview/facilitation/exception/test_facilitation_errors.py tests/module/setup/interview/facilitation/panel/test_panel.py tests/module/setup/interview/facilitation/stand_in_agent.py tests/module/setup/interview/facilitation/test_facilitation.py tests/module/spec/check/helpers.py tests/module/spec/page/creation/test_create.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.28/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/core/config/app/__init__.py src/hscaffold/core/config/app/exception/__init__.py src/hscaffold/core/config/app/exception/app_config_errors.py src/hscaffold/core/config/app/file.py src/hscaffold/core/terminal/log/setup.py src/hscaffold/engine/managed/generation/scan/scan.py src/hscaffold/engine/managed/override/override.py src/hscaffold/extension/adapter/ai/tool.py src/hscaffold/extension/adapter/lookup/lookup.py src/hscaffold/extension/catalog/provider/provider.py src/hscaffold/extension/pack/catalog.py src/hscaffold/extension/pack/python/python.py src/hscaffold/extension/pack/typescript/skeleton/skeleton.py src/hscaffold/extension/pack/typescript/typescript.py src/hscaffold/extension/registry/source/manifest/manifest.py src/hscaffold/model/module/setup/interview/objective/__init__.py src/hscaffold/model/module/setup/interview/objective/enums.py src/hscaffold/model/module/setup/interview/objective/exception/__init__.py src/hscaffold/model/module/setup/interview/objective/exception/interview_objective_exceptions.py src/hscaffold/model/module/setup/interview/objective/objective.py src/hscaffold/model/module/setup/interview/panel/__init__.py src/hscaffold/model/module/setup/interview/panel/ask/__init__.py src/hscaffold/model/module/setup/interview/panel/ask/ask.py src/hscaffold/model/module/setup/interview/panel/ask/exception/__init__.py src/hscaffold/model/module/setup/interview/panel/ask/exception/panel_ask_exceptions.py src/hscaffold/model/module/setup/interview/panel/brief/__init__.py src/hscaffold/model/module/setup/interview/panel/brief/brief.py src/hscaffold/model/module/setup/interview/panel/brief/exception/__init__.py src/hscaffold/model/module/setup/interview/panel/brief/exception/panel_briefs_exceptions.py src/hscaffold/model/module/setup/interview/panel/enums.py src/hscaffold/model/module/setup/interview/panel/proposal/__init__.py src/hscaffold/model/module/setup/interview/panel/proposal/exception/__init__.py src/hscaffold/model/module/setup/interview/panel/proposal/exception/panel_proposal_exceptions.py src/hscaffold/model/module/setup/interview/panel/proposal/proposal.py src/hscaffold/model/module/setup/interview/question/question.py src/hscaffold/module/lifecycle/upgrade/render/render.py src/hscaffold/module/rule/hook/set/set.py src/hscaffold/module/setup/generation/step/file/file.py src/hscaffold/module/setup/interview/catalog/catalog.py src/hscaffold/module/setup/interview/catalog/coverage/coverage.py src/hscaffold/module/setup/interview/facilitation/__init__.py src/hscaffold/module/setup/interview/facilitation/agent/__init__.py src/hscaffold/module/setup/interview/facilitation/agent/agent.py src/hscaffold/module/setup/interview/facilitation/agent/headless/__init__.py src/hscaffold/module/setup/interview/facilitation/agent/headless/headless.py src/hscaffold/module/setup/interview/facilitation/band/__init__.py src/hscaffold/module/setup/interview/facilitation/band/band.py src/hscaffold/module/setup/interview/facilitation/choice/__init__.py src/hscaffold/module/setup/interview/facilitation/choice/choice.py src/hscaffold/module/setup/interview/facilitation/exception/__init__.py src/hscaffold/module/setup/interview/facilitation/exception/facilitation_errors.py src/hscaffold/module/setup/interview/facilitation/facilitation.py src/hscaffold/module/setup/interview/facilitation/panel/__init__.py src/hscaffold/module/setup/interview/facilitation/panel/panel.py src/hscaffold/module/setup/interview/question/proposal/scan.py src/hscaffold/module/spec/page/kind/kind.py src/hscaffold/module/spec/page/template/template.py src/hscaffold/module/spec/tree/tree.py src/hscaffold/module/ticket/opening/opening.py src/hscaffold/module/ticket/plan/planning.py src/hscaffold/module/ticket/run/prompt/prompt.py tests/command/test_log_levels.py tests/conftest.py tests/contract/language/pack/contract.py tests/convention/catalog/rule_catalog.py tests/convention/scanner/layout/data_placement.py tests/convention/scanner/layout/test_data_placement.py tests/core/config/app/exception/test_app_config_errors.py tests/core/config/app/test_file.py tests/core/config/app/test_section.py tests/core/config/app/test_template_folder.py tests/core/terminal/log/test_setup.py tests/engine/managed/generation/scan/test_pattern_file.py tests/engine/managed/generation/scan/test_shipped.py tests/extension/adapter/ai/antigravity/surface/test_surfaces.py tests/extension/adapter/ai/antigravity/templates/test_catalog.py tests/extension/adapter/ai/antigravity/templates/test_generation.py tests/extension/adapter/ai/codex/test_files.py tests/extension/adapter/ai/cursor/surface/test_surfaces.py tests/extension/adapter/ai/cursor/templates/test_catalog.py tests/extension/adapter/ai/cursor/templates/test_generation.py tests/extension/adapter/ai/cursor/templates/test_rendering.py tests/extension/adapter/ai/gemini/surface/test_surfaces.py tests/extension/adapter/ai/gemini/templates/test_catalog.py tests/extension/adapter/ai/gemini/templates/test_generation.py tests/extension/adapter/git/github/github/repository/test_tracking.py tests/extension/catalog/provider/test_file.py tests/extension/pack/typescript/skeleton/test_skeleton.py tests/extension/pack/typescript/typescript/test_operations.py tests/extension/registry/source/manifest/test_check.py tests/model/module/setup/interview/objective/test_enums.py tests/model/module/setup/interview/objective/test_objective.py tests/model/module/setup/interview/panel/ask/test_ask.py tests/model/module/setup/interview/panel/brief/test_brief.py tests/model/module/setup/interview/panel/proposal/test_proposal.py tests/model/module/setup/interview/panel/test_enums.py tests/module/lifecycle/command/test_doctor.py tests/module/setup/interview/catalog/coverage/coverage/test_missing_section.py tests/module/setup/interview/facilitation/agent/headless/test_headless.py tests/module/setup/interview/facilitation/band/conftest.py tests/module/setup/interview/facilitation/band/test_band.py tests/module/setup/interview/facilitation/choice/conftest.py tests/module/setup/interview/facilitation/choice/test_choice.py tests/module/setup/interview/facilitation/exception/test_facilitation_errors.py tests/module/setup/interview/facilitation/panel/test_panel.py tests/module/setup/interview/facilitation/stand_in_agent.py tests/module/setup/interview/facilitation/test_facilitation.py tests/module/spec/check/helpers.py tests/module/spec/page/creation/test_create.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.28/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.28/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2162446-_09yjlei-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.28/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2162446-_09yjlei-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.28/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.28/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.28",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.28/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.28",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.28/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

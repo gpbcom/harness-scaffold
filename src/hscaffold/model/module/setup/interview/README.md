@@ -54,6 +54,7 @@ asks it.
 | --- | --- | --- |
 | The catalogue | `catalog/`, `coverage/` (with `row/`), `fragment/` (with `topic/`), `project/fact/`, `topic/` (with `condition/`, `option/`, `question/`) | `Catalog`, `Coverage`, `CoverageRow`, `Fragment`, `FragmentTopic`, `ProjectFacts`, `Topic`, `TopicCondition`, `TopicOption`, `TopicQuestion` |
 | The run | `answer/`, `finding/`, `marker/`, `question/` (with `option/`), `record/` (with `topic/`) | `InterviewAnswer`, `ScanFinding`, `ScanMarker`, `InterviewQuestion`, `QuestionOption`, `InterviewRecord`, `InterviewTopic` |
+| The panel and the objectives | `panel/` (with `ask/`, `brief/`, `proposal/`, and the enums of the panel), `objective/` (with the enum `ObjectiveBand`) | `PanelAsk`, `PanelBriefs`, `PanelProposal`, `PanelRole`, `FacilitationTechnique`, `InterviewObjective`, `ObjectiveBand` |
 
 | Delivers | Specification |
 | --- | --- |
@@ -68,6 +69,8 @@ asks it.
 | Every topic is answered, left open or not applicable, with its reason | [BR-F11-01](../../../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md) |
 | A proposal stays a proposal until the person chooses it | [BR-F11-03](../../../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md) |
 | One question at a time, with the recommended option first | [BR-F11-04](../../../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md) |
+| Objectives are stated in three bands, and never refused for one value | [BR-F11-08](../../../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-08-objectives-are-stated-in-three-bands.md) |
+| The interview is facilitated by a panel and by objectives | [UC-F11-08](../../../../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-08-facilitate-the-interview.md) |
 | The question on the screen | [S-F11-01](../../../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md) |
 | The interview is a skill of the AI coding tool | [D30](../../../../../../docs/specs/06-decisions/product/d30-requirements-interview-skill.md) |
 
@@ -119,6 +122,23 @@ asks it.
   topics that still need the person's attention.
 - **A finding and a marker name a harness key and a source.** A source is a relative path with `/` separators, with an
   optional line, and a marker file never climbs out of the project with `..`.
+
+**The panel and the objectives**
+
+- **A proposal has exactly one author.** A `PanelProposal` names either a role of the panel or a facilitation
+  technique, never both and never neither, and its `made_by` gives that author. It holds two to four options, and its
+  recommended option comes first ([BR-F11-03](../../../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md),
+  [BR-F11-04](../../../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)).
+- **A proposal stays a proposal.** Nothing in the panel models records a choice: a `PanelProposal` and a `PanelAsk` are
+  only what an agent proposes or is asked, and the person's answer is kept by the answer models of the run.
+- **Every role and technique has its brief.** `PanelBriefs` refuses a brief that is missing or empty, and a key that is
+  no role or technique, so each agent of the panel is given one brief.
+- **An objective has three bands and keeps one value.** `InterviewObjective` holds a `passable`, a `good` and an
+  `excellent` band, read through `value(band)`. A band the person has not given is left empty and is not refused: an
+  objective with one value is kept, and the bands are asked about later. Only an objective with no value at all is
+  refused ([BR-F11-08](../../../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-08-objectives-are-stated-in-three-bands.md)).
+- **An objective with no scale has one value.** When `scaled` is false, as for a yes or no, the objective is not asked
+  for three bands.
 
 ## ⚙️ How it works
 
@@ -376,6 +396,66 @@ The other exceptions say a rule of the model, or of several fields together:
 | [`topic_option_exceptions.py`](topic/option/exception/topic_option_exceptions.py) | `SEInvalidTopicOptionException` | `SETopicOptionInvalidAddedBy`, `SETopicOptionInvalidLabel`, `SETopicOptionInvalidRecommended` | None |
 | [`topic_question_exceptions.py`](topic/question/exception/topic_question_exceptions.py) | `SEInvalidTopicQuestionException` | `SETopicQuestionInvalidAddedBy`, `SETopicQuestionInvalidCondition`, `SETopicQuestionInvalidId`, `SETopicQuestionInvalidOptions`, `SETopicQuestionInvalidOwnAnswer`, `SETopicQuestionInvalidText` | None |
 
+### The panel and the objectives
+
+The panel models describe what the agents of the panel propose and are asked. The objective models state each objective
+in three bands. Both are plain models of the `model` layer: they hold the rules, and the interview module decides what
+to ask.
+
+```mermaid
+classDiagram
+    class InterviewModel {
+        <<BaseModel>>
+        +extra forbidden, frozen
+        +kebab-case keys
+    }
+    class PanelProposal {
+        +role or technique
+        +topic_id
+        +question
+        +reason
+        +options
+        +made_by
+    }
+    class PanelAsk {
+        +role or technique
+        +topic_id
+        +record_text
+    }
+    class PanelBriefs {
+        +roles
+        +techniques
+    }
+    class InterviewObjective {
+        +name
+        +passable
+        +good
+        +excellent
+        +scaled
+        +value(band)
+    }
+    class PanelRole {
+        <<enum>>
+    }
+    class FacilitationTechnique {
+        <<enum>>
+    }
+    class ObjectiveBand {
+        <<enum>>
+    }
+    InterviewModel <|-- PanelProposal
+    InterviewModel <|-- PanelAsk
+    InterviewModel <|-- PanelBriefs
+    InterviewModel <|-- InterviewObjective
+    PanelProposal --> PanelRole : role
+    PanelProposal --> FacilitationTechnique : technique
+    PanelAsk --> PanelRole : role
+    PanelAsk --> FacilitationTechnique : technique
+    PanelBriefs --> PanelRole : keys of roles
+    PanelBriefs --> FacilitationTechnique : keys of techniques
+    InterviewObjective --> ObjectiveBand : value(band)
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of interview](.graphify/graph.svg)
@@ -421,6 +501,21 @@ interview/
 ├── marker/
 │   ├── marker.py         # ScanMarker: file, harness key and value
 │   └── exception/        # The SEInvalidScanMarkerException family
+├── objective/
+│   ├── enums.py          # ObjectiveBand: passable, good and excellent
+│   ├── objective.py      # InterviewObjective: one objective, its three bands
+│   └── exception/        # The SEInvalidInterviewObjectiveException family
+├── panel/
+│   ├── enums.py          # FacilitationTechnique and PanelRole
+│   ├── ask/
+│   │   ├── ask.py        # PanelAsk: what one agent of the panel is asked
+│   │   └── exception/    # The SEInvalidPanelAskException family
+│   ├── brief/
+│   │   ├── brief.py      # PanelBriefs: the brief of each role and technique
+│   │   └── exception/    # The SEInvalidPanelBriefsException family
+│   └── proposal/
+│       ├── proposal.py   # PanelProposal: one proposal of one author, with its options
+│       └── exception/    # The SEInvalidPanelProposalException family
 ├── project/
 │   └── fact/
 │       ├── facts.py      # ProjectFacts: what decides which topics are asked

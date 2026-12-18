@@ -58,7 +58,7 @@ differently:
     the reasoning-levels and turn-limit lacks by itself when the capability is not in `CAPABILITIES` and not already a
     row; `ci_lacks()` returns the rows of `CI_LACKS`);
   - `CATALOG_PROVIDER`, the provider whose catalogue gives the tier models and the reasoning settings (`anthropic`,
-    `openai`, `google` or `cursor`, the files of `src/hscaffold/extension/catalog/data/`), `REASONING_ARGUMENTS` and
+    `openai`, `google` or `cursor`, the entries of `model-catalog` in [`app.yaml`](../../../conf/app.yaml)), `REASONING_ARGUMENTS` and
     `TURN_ARGUMENTS`, the argument templates of a reasoning level and of a turn limit;
   - `TIER_MODELS`, only for an adapter with no catalogue (Antigravity CLI), `TOOL_NAMES` and `FORBIDDEN_ACTIONS`, the
     model of each tier, the tool's names of each generic tool, and the actions an agent never takes;
@@ -127,7 +127,7 @@ classDiagram
     }
     class ReasoningSetting
     AiToolAdapter --> ProviderCatalogFile : catalog()
-    ProviderCatalogFile --> ProviderCatalog : reads catalog/data/<provider>.yaml
+    ProviderCatalogFile --> ProviderCatalog : reads model-catalog.<provider> of app.yaml
     AiToolAdapter ..> ReasoningSetting : setting_for_reasoning() builds it from catalog.reasoning
     class AgentOutputReader~PayloadT~ {
         <<abstract>>
@@ -230,7 +230,7 @@ The protected helpers an adapter relies on: `_target_path` and `_headless_comman
 `_tool_names(request)` (the tool's names of the request's generic tools, each once), `_reasoning_arguments(request)` and
 `_turn_arguments(request)` (the argument templates filled in, empty when the request sets nothing or the capability is
 missing), `_headless(arguments, request, stdin_text)` (the `HeadlessCommand` run in the request's worktree with an empty
-environment), `_unsupported(kind, scope)`, `_templates_folder()` (the `templates/` folder beside the adapter's module),
+environment), `_unsupported(kind, scope)`, `_templates_folder()` (the adapter's folder of `conf/templates/adapter/ai/<tool>/` for a shipped adapter, the `templates/` folder beside the module of a third-party one),
 `_resolve_executable()` (a lookup on the `PATH`) and the async `_version(executable)`.
 
 ### The readers of a headless run

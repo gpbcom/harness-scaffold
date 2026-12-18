@@ -122,8 +122,9 @@ The upgrade flow, in the order it runs:
    files before any override is merged, and returns the text of each one by path: it is the new render that the
    three-way merge needs. The adapters come from [`AdapterLookup`](../../extension/adapter/lookup/lookup.py), which loads each AI tool adapter
    through the registry and refuses a class that is no adapter (`SELookupAdapterInvalidError`). A template is found where
-   its adapter keeps it: through the adapter's own `templates()` when it has one, through the `templates.yaml` of its
-   templates folder, or as the file of its folder named by the template id. Nothing is written by the render. At the
+   its adapter keeps it: through the adapter's own `templates()` when it has one, through the list of templates that the `adapter` section of
+   `app.yaml` gives for its tool, or as the file of its folder named by the template id. The shipped files are in
+   [`conf/templates/adapter/`](../../conf/templates/adapter/). Nothing is written by the render. At the
    project scope only, the rules of the project and of its chosen language packs are placed in the instruction file of
    each chosen tool before the overrides merge, through [`RuleRender`](../rule/render/render.py). The bytes match those
    that `init` writes, as [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)

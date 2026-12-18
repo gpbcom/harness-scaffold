@@ -9,7 +9,7 @@ from typing import List, NoReturn, Sequence, Union
 from pydantic import BaseModel
 
 # First-party imports
-from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.pack.ci.step.step import CiStep
@@ -61,7 +61,8 @@ class LanguagePackContract:
     def check_comment_styles(self, pack: LanguagePack, config: HarnessConfig) -> None:
         """Check that each extension and each type of file of the skeleton has a comment style."""
         description = pack.describe()
-        known = {**OverrideFolder.GENERAL_STYLES, **description.comment_styles}
+        general = AppConfigFile().section("comment-styles")
+        known = {**(general if isinstance(general, dict) else {}), **description.comment_styles}
         written = [PurePosixPath(file.target_path).suffix.lower() for file in pack.skeleton(config, ["."])]
         missing = sorted({suffix for suffix in [*description.extensions, *written] if suffix and suffix not in known})
         self._require(type(pack), not missing, f"describe() gives no comment style for {', '.join(missing)}.")

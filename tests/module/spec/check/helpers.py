@@ -34,9 +34,7 @@ class CheckProject:
         "- id: claude-code\n"
         "  scope: project\n"
     )
-    TEMPLATES = (
-        Path(__file__).resolve().parents[4] / "src" / "hscaffold" / "module" / "spec" / "page" / "template" / "pages"
-    )
+    TEMPLATES = Path(__file__).resolve().parents[4] / "src" / "hscaffold" / "conf" / "templates" / "spec" / "pages"
     FOLDER = "docs/specs"
     OVERRIDE = ".hscaffold/overrides/docs/specs/_templates/business-rule.md"
     FEATURE = "02-functional/f04-specifications"

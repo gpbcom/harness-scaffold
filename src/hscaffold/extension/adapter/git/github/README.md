@@ -142,8 +142,8 @@ The mechanism, step by step, in the order it runs:
    `create_release` are refused to an agent, and `push_branch` and `delete_branch` refuse the long-lived branches
    ([`host.py`](../host.py)).
 9. **The issue forms ship with the adapter.** The two forms of the harness are in
-   [`templates/form/`](templates/form/): [`bug-report.yml`](templates/form/bug-report.yml) and
-   [`feature-request.yml`](templates/form/feature-request.yml). They are copied to `.github/ISSUE_TEMPLATE/` of a
+   [`conf/templates/adapter/git/github/form/`](../../../../conf/templates/adapter/git/github/form): [`bug-report.yml`](../../../../conf/templates/adapter/git/github/form/bug-report.yml) and
+   [`feature-request.yml`](../../../../conf/templates/adapter/git/github/form/feature-request.yml). They are copied to `.github/ISSUE_TEMPLATE/` of a
    repository, and each carries a warning never to paste a secret.
 10. **The adapter is found by name.** [`pyproject.toml`](../../../../../../pyproject.toml) declares it in the
     `hscaffold.git_hosts` entry-point group as `github = "hscaffold.extension.adapter.git.github.github:GitHubAdapter"`. The
@@ -181,7 +181,7 @@ missing `git.repository` raises `SEGitHostNotFoundError` before any call.
 | `milestones` | Lists the open milestones | `GET {repo}/milestones?state=open`, paged | `List[str]` of titles | nothing special |
 | `close_milestone` | Closes a milestone by its title | `GET {repo}/milestones?state=open`, then `PATCH {repo}/milestones/{number}` with `state` `closed` | `None` | `SEGitHostNotFoundError` when no open milestone has the title |
 | `create_issue` | Creates an issue | `POST {repo}/issues` with `title`, `body`, `labels` | `GitIssue` (number and address) | nothing special |
-| `issue_form_files` | Lists the two issue forms to copy | none | `PipelineFile` for `.github/ISSUE_TEMPLATE/bug-report.yml` and `feature-request.yml`, from [`templates/form/`](templates/form/) | nothing |
+| `issue_form_files` | Lists the two issue forms to copy | none | `PipelineFile` for `.github/ISSUE_TEMPLATE/bug-report.yml` and `feature-request.yml`, from [`conf/templates/adapter/git/github/form/`](../../../../conf/templates/adapter/git/github/form) | nothing |
 | `pipeline_files` | Would list the workflow files | none | a `Degradation`: the adapter writes no pipeline file, and the project's workflows are kept as they are | always degrades |
 | `start_workflow` | Dispatches a workflow, then finds its run | `POST {repo}/actions/workflows/{name}/dispatches`, then `GET .../runs?branch=<ref>&event=workflow_dispatch&per_page=1` | `WorkflowRun` | `SEGitHostReservedError` to an agent; a `Degradation` when no run is listed yet |
 | `follow_run` | Reads a run again | `GET {repo}/actions/runs/{id}` | `WorkflowRun` | nothing special |
@@ -237,14 +237,14 @@ github/
 ├── client/
 │   ├── __init__.py              # The package, with no code of its own
 │   └── client.py                # GitHubClient: the REST and GraphQL calls, the token, the retries and the errors
-├── reader/
-│   ├── __init__.py              # The package, with no code of its own
-│   └── reader.py                # GitHubAnswer: GitHub's bodies read into the engine's models
-└── templates/
-    └── form/
-        ├── bug-report.yml       # The bug report issue form, copied to .github/ISSUE_TEMPLATE/
-        └── feature-request.yml  # The feature request issue form
+└── reader/
+    ├── __init__.py              # The package, with no code of its own
+    └── reader.py                # GitHubAnswer: GitHub's bodies read into the engine's models
 ```
+
+The two issue forms are not in this folder: they are in `src/hscaffold/conf/templates/adapter/git/github/form/`, the
+templates the engine ships, with `bug-report.yml` (the bug report issue form) and `feature-request.yml` (the feature
+request issue form), copied to `.github/ISSUE_TEMPLATE/`.
 
 ## 🔧 Configuration
 

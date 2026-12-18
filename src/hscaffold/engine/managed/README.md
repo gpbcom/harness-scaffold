@@ -409,6 +409,7 @@ flowchart TD
    `OverrideFolder.header(path)` gives the extend header line of a target's type, and
    `OverrideFolder.three_way_header(path)` the three-way header line, each with no line end.
    The comment form is a [`CommentStyle`](../../model/core/file/enums.py): `<!-- -->` (markup), `//` (slash) or `#` (hash).
+The general styles, one per file ending of no language, are the `comment-styles` section of [`app.yaml`](../../conf/app.yaml).
    **Each language pack declares the one of its own file types** in its description, so a new language needs no change
    here: the Python pack declares `.py` and `.toml`, the TypeScript pack `.ts`, `.js`, `.vue` and the others.
    `OverrideFolder` knows only the general formats (Markdown, HTML, XML, JSON, YAML and text), and reads a type that
@@ -583,7 +584,7 @@ flowchart TD
 ```
 
 [`SafetyScan`](generation/scan/scan.py) reads each skill and hook of a batch line by line, against the patterns that
-`read_patterns` gives. Its catalogue is [`scan/scan-patterns.yaml`](generation/scan/scan-patterns.yaml),
+`read_patterns` gives. Its catalogue is the `scan-patterns` section of [`app.yaml`](../../conf/app.yaml),
 and each pattern has one of three kinds: `command` (a shell command that removes, elevates, evaluates or changes
 permissions), `network` (a request to another machine) or `secret` (what looks like a private key or a token).
 
@@ -675,8 +676,7 @@ src/hscaffold/engine/managed/
 │   │   └── claim.py                         # PackClaim: refuse shared folders, clashing paths and foreign files
 │   └── scan/                                # The safety scan of skills and hooks before they are written
 │       ├── __init__.py                      # Makes the package importable
-│       ├── scan-patterns.yaml               # The catalogue: command, network and secret patterns
-│       ├── scan.py                          # SafetyScan: read the catalogue, scan each skill and hook, and ask about each finding
+│       ├── scan.py                          # SafetyScan: read the catalogue of app.yaml, scan each skill and hook, and ask about each finding
 │       └── exception/                       # The scan catalogue error family
 │           ├── __init__.py                  # Re-exports the errors through a sorted __all__
 │           └── scan_pattern_file_errors.py  # SEScanPatternFileError and its two refusals

@@ -8,10 +8,10 @@ from typing import Dict, List, Tuple
 
 # Third-party imports
 import pytest
-import yaml
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.generation.generation import Generation
 from hscaffold.extension.adapter.ai.gemini.gemini import GeminiAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -48,9 +48,11 @@ class TestGeminiAdapterSurfaces:
         return [spec.path for spec in GeminiAdapter().files(self._config(), AiToolScope.PROJECT)]
 
     def _template_file(self, template: str) -> Path:
-        folder = Path(inspect.getfile(GeminiAdapter)).parent / "templates"
-        catalogue = yaml.safe_load((folder / "templates.yaml").read_text(encoding="utf-8"))["templates"]
-        return folder / next(entry["file"] for entry in catalogue if entry["id"] == template)
+        folder = AppConfigFile().templates_of(Path(inspect.getfile(GeminiAdapter)))
+        catalogue = TypeAdapter(Dict[str, List[Dict[str, JsonValue]]]).validate_python(
+            AppConfigFile().section("adapter", "ai", "gemini", "templates")
+        )["templates"]
+        return folder / next(str(entry["file"]) for entry in catalogue if entry["id"] == template)
 
     def _template_text(self, path: str) -> str:
         adapter = GeminiAdapter()

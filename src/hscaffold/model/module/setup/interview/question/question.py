@@ -257,7 +257,8 @@ class InterviewQuestion(BaseModel):
             SEInterviewQuestionInvalidPosition: If ``position`` is above ``total``.
             SEInterviewQuestionOptionCount: If the options are neither none nor two to four.
             SEInterviewQuestionDuplicateOption: If two options share one id.
-            SEInterviewQuestionOptionOrder: If the recommended or proposed options are repeated or misplaced.
+            SEInterviewQuestionOptionOrder: If the proposals have several sources, or the recommended or proposed
+                options are repeated or misplaced.
         """
         if not self.id.startswith(f"{self.topic_id}."):
             raise SEInterviewQuestionInvalidId(f"Invalid id: {self.id!r}.", f"Must start with {self.topic_id + '.'!r}.")
@@ -278,12 +279,14 @@ class InterviewQuestion(BaseModel):
             )
         proposed = [index for index, option in enumerate(self.options) if option.is_proposed]
         recommended = [index for index, option in enumerate(self.options) if option.recommended]
-        if len(proposed) > 1 or len(recommended) > 1:
+        sources = {option.proposed_from for option in self.options if option.is_proposed}
+        if len(sources) > 1 or len(recommended) > 1:
             raise SEInterviewQuestionOptionOrder(
-                "Invalid options: several are proposed or recommended.", "Must have at most one of each."
+                "Invalid options: several sources propose them, or several are recommended.",
+                "Must have one source of proposals and at most one recommended option.",
             )
         first = proposed or recommended
-        if first and first[0] != 0:
+        if first and (first[0] != 0 or (proposed and proposed != list(range(len(proposed))))):
             raise SEInterviewQuestionOptionOrder(
                 "Invalid options: the proposed or recommended option is not first.",
                 "Must put the proposal first, else the recommended option.",

@@ -157,6 +157,7 @@ src/hscaffold/
 ├── .graphify/       # The code graph of this folder, drawn by readmes.py
 ├── README.md        # This page
 ├── __init__.py      # Empty: the package has no module-level code
+├── conf/            # The engine's data: app.yaml, logger.yaml and the templates
 ├── command/         # The command line: hscaffold.py and one folder per command group
 │   ├── credential/  # credentials
 │   ├── lifecycle/   # upgrade, uninstall, doctor
@@ -165,7 +166,7 @@ src/hscaffold/
 │   ├── spec/        # spec
 │   └── ticket/      # ticket
 ├── core/            # The foundations
-│   ├── config/      # Reading, validating and writing harness.yaml
+│   ├── config/      # Reading, validating and writing harness.yaml, and reading app.yaml
 │   ├── credential/  # Keyring and environment variables
 │   ├── exception/   # The three roots of the errors and their exit codes
 │   ├── file/        # Text files written atomically, locks, file trees

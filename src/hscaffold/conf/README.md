@@ -1,0 +1,165 @@
+<p align="center">
+  <h1 align="center">🗂️ <code>conf/</code></h1>
+</p>
+
+<p align="center">
+  <img alt="YAML" src="https://img.shields.io/badge/data-YAML-CB171E?logo=yaml&logoColor=white">
+  <img alt="Markdown" src="https://img.shields.io/badge/templates-Markdown-083FA1?logo=markdown&logoColor=white">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
+
+<p align="center">
+  <b>The data of the engine, in one place</b>: one <b>catalogue file</b> with a section per catalogue, one
+  <b>logging file</b> and one <b>folder of templates</b> per owner, so that <b>no other YAML or Markdown</b> sits among the code.
+</p>
+
+> [!NOTE]
+> **Status:** the folder holds every catalogue, the logging and every shipped template that the engine reads today. A
+> catalogue, a logging setting or a template added later goes here, under its own section or owner
+> ([D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)). This
+> folder holds no Python code: its graph draws the sections of `app.yaml` and the keys of its catalogues.
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+`conf/` is the configuration folder of the `hscaffold` package. It is shipped with the engine: the package reads it at run
+time from its own folder, beside [`core/config/`](../core/config/README.md), which holds the reader of `app.yaml`. Three
+kinds of file sit in it:
+
+- [`app.yaml`](app.yaml), one top-level section per catalogue that the engine reads, given on demand by `AppConfigFile` one section at a time, so that
+  no YAML file is read from a Python module;
+- [`logger.yaml`](logger.yaml), the logging: the console on stderr and a rotating file in the user's log folder;
+- [`templates/`](templates/), every shipped template, in one folder per owner: the pack or the adapter that renders it.
+
+The folder sits in the `hscaffold` package of the [repository layout](../../../docs/specs/03-technical/repository-layout.md),
+and is the only place where the engine keeps its data. The rule is held by the decision of the owner
+([D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)): under
+`src/hscaffold/`, the only files that are not Python are the files of `conf/` and the `README.md` of each folder.
+
+| Delivers | Specification |
+| --- | --- |
+| One place for the engine's data, with one file of logging | [D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md) |
+| The logging on stderr, so that stdout stays for scripts | [REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) |
+| The layout of the templates and of their overrides | [I-T07-01](../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
+
+## 💼 Business logic
+
+- **One file to read and change the engine's data.** A rule, a catalogue or a question is changed in one place, and a
+  reviewer knows where to look ([D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
+- **Logs never disturb a script.** The console writes to stderr, so the output a script reads on stdout never changes
+  ([REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)).
+- **A template belongs to the pack or the adapter that renders it.** A first-party template is found under its owner's
+  folder, and a third party keeps its own templates beside its module, which the engine reads from there instead
+  ([D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    app[(app.yaml)] -->|one section per catalogue| reader[AppConfigFile]
+    reader -->|find and section| readers[the readers of each section]
+    logger[(logger.yaml)] -->|dictConfig| setup[LogSetup]
+    setup -->|level from HSCAFFOLD_LOG_LEVEL| console[console on stderr]
+    setup -->|rotating file| file[the user's log folder]
+    templates[(templates/owner)] -->|templates_of| owners[the pack or adapter that renders them]
+```
+
+### The catalogue file
+
+[`app.yaml`](app.yaml) is read by [`AppConfigFile`](../core/config/app/file.py), once per instance, and each reader asks for
+its own section. The sections, and the code that reads each one:
+
+| Section | Holds | Read by |
+| --- | --- | --- |
+| `comment-styles` | The comment style of the formats of no language | [`engine/managed/override/override.py`](../engine/managed/override/override.py) |
+| `scan-patterns` | The patterns that the scan of the managed files looks for | [`engine/managed/generation/scan/scan.py`](../engine/managed/generation/scan/scan.py) |
+| `model-catalog` | The providers, their models and their tiers, one entry per provider (`model-catalog.<provider>`) | [`extension/catalog/provider/provider.py`](../extension/catalog/provider/provider.py) |
+| `vendor-words` | The words of the vendors that the registry knows | [`extension/registry/source/manifest/manifest.py`](../extension/registry/source/manifest/manifest.py) |
+| `interview-catalog` | The `functional` and `technical` parts of the interview | [`module/setup/interview/catalog/catalog.py`](../module/setup/interview/catalog/catalog.py) |
+| `interview-coverage` | The shipped coverage of the technical interview, for the SimpleERP project | [`module/setup/interview/catalog/coverage/coverage.py`](../module/setup/interview/catalog/coverage/coverage.py) |
+| `proposal-markers` | The markers that a proposal of an answer is found by | [`module/setup/interview/question/proposal/scan.py`](../module/setup/interview/question/proposal/scan.py) |
+| `interview-briefs` | The roles and the techniques of the interview panel | [`module/setup/interview/facilitation/agent/headless/headless.py`](../module/setup/interview/facilitation/agent/headless/headless.py) |
+| `spec-kinds` | The kinds of specification page | [`module/spec/page/kind/kind.py`](../module/spec/page/kind/kind.py) |
+| `spec-tree-kinds` | The kinds of the specification tree | [`module/spec/tree/tree.py`](../module/spec/tree/tree.py) |
+| `spec-templates` | The shipped templates of the specification pages | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py) |
+| `pack` | Per pack (`pack.python`, `pack.typescript`): its `rules`, its `interview` and its `hook-set` | [`extension/pack/catalog.py`](../extension/pack/catalog.py), [`module/rule/hook/set/set.py`](../module/rule/hook/set/set.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
+| `adapter` | Per AI tool (`adapter.ai.<tool>`): its `templates` | [`module/lifecycle/upgrade/render/render.py`](../module/lifecycle/upgrade/render/render.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
+
+A missing section is refused by name, with the file and the keys asked for: the reader raises `SEAppConfigSectionMissing`,
+and a file that cannot be read or parsed raises `SEAppConfigUnreadable`
+([`core/config/`](../core/config/README.md)).
+
+### The logging file
+
+[`logger.yaml`](logger.yaml) is applied by [`LogSetup`](../core/terminal/log/setup.py) when the engine starts, with the
+[`dictConfig`](https://docs.python.org/3/library/logging.config.html) schema:
+
+1. **The console** is a handler on stderr, with colours. Its level is set from `HSCAFFOLD_LOG_LEVEL`, and `WARNING` when the
+   variable is unset or unknown, so the logs never reach stdout.
+2. **The file** is a rotating handler of 10 MiB with five backups, in `hscaffold/logs/hscaffold.log` of the user's state
+   folder (`XDG_STATE_HOME`, or `~/.local/state`), never in the working folder. Its colours are kept, so read it with
+   `less -R` or `tail -f`.
+3. **The secrets** are masked by a filter of both handlers, [`SecretMask`](../core/terminal/log/mask.py), so no secret reaches a line.
+
+### The templates
+
+A template is found through [`AppConfigFile.templates`](../core/config/app/file.py), with its owner's folder:
+
+| Folder | Renders | Found by |
+| --- | --- | --- |
+| `templates/ticket/` | The ticket page and the planner's and ticket writer's prompts | [`module/ticket/opening/opening.py`](../module/ticket/opening/opening.py) and [`module/ticket/plan/planning.py`](../module/ticket/plan/planning.py) |
+| `templates/spec/` | The specification pages and the READMEs of the specification tree | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py) |
+| `templates/pack/python/` | The Python pack's files and its convention suite | [`extension/pack/python/python.py`](../extension/pack/python/python.py) and [`extension/pack/catalog.py`](../extension/pack/catalog.py) |
+| `templates/pack/typescript/` | The TypeScript pack's files | [`extension/pack/typescript/skeleton/skeleton.py`](../extension/pack/typescript/skeleton/skeleton.py) |
+| `templates/adapter/ai/<tool>/` | The files of each AI coding tool | [`extension/adapter/ai/tool.py`](../extension/adapter/ai/tool.py) |
+| `templates/adapter/git/<host>/` | The files of each Git host | [`extension/adapter/git/github/github.py`](../extension/adapter/git/github/github.py) and [`extension/adapter/git/gitlab/gitlab.py`](../extension/adapter/git/gitlab/gitlab.py) |
+
+The templates of an owner are the files of its folder, rendered by the engine's managed files of
+[`engine/managed/`](../engine/managed/README.md), so that the change of a template is a change to one file of `conf/`.
+
+## 🕸️ Code graph
+
+![graphify graph of conf](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the data of this folder, `app.yaml` and
+`logger.yaml`, and not from code: each node is a key of a catalogue, and each colour a group of keys that belong together.
+The most connected nodes are the keys that repeat across the catalogues, such as `comment-styles`, the `file` handler of
+the logging and the `models` and `topics` of the interview catalogues. The code that reads these keys is drawn in the
+graphs of [`core/config/`](../core/config/README.md) and [`core/terminal/`](../core/terminal/README.md).
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/conf
+```
+
+## 📁 Structure
+
+```text
+src/hscaffold/conf/
+├── README.md              # This page
+├── app.yaml               # The catalogues of the engine, one top-level section each
+├── logger.yaml            # The logging: the console on stderr and a rotating file
+└── templates/             # Every shipped template, one folder per owner
+    ├── adapter/           # The AI coding tools (ai/<tool>/) and the Git hosts (git/<host>/)
+    ├── pack/              # The language packs: python/ and typescript/
+    ├── spec/              # The specification pages (pages/) and the READMEs (readmes/)
+    └── ticket/            # The ticket page and the planner's and ticket writer's prompts
+```
+
+## 📖 Related documentation
+
+- [`core/config/`, the reader of `app.yaml`](../core/config/README.md).
+- [`core/terminal/`, the logging that reads `logger.yaml`](../core/terminal/README.md).
+- [`engine/managed/`, the templates rendered into the files of a project](../engine/managed/README.md).
+- [D56, the engine's data and templates in one conf folder](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md).
+- [REQ-T01-04, the logs on stderr and a stable stdout](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md).
+- [I-T07-01, the template and override layout](../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md).
+
+<p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

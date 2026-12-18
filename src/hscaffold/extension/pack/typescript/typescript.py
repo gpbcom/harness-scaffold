@@ -246,7 +246,7 @@ class TypeScriptPack(LanguagePack):
         """Give the folder of the pack's templates.
 
         Returns:
-            Path: The ``templates`` folder beside the pack.
+            Path: The folder of the pack in ``conf/templates/pack``.
         """
         return self.skeleton_builder.template_root()
 

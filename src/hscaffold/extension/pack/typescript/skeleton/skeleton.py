@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.model.extension.pack.exception import (
     SELanguagePackTargetOutsideError,
     SELanguagePackToolchainUnknownError,
@@ -19,7 +20,6 @@ class TypeScriptSkeleton:
 
     Attributes:
         PACK_ID (ClassVar[str]): ``typescript``.
-        TEMPLATES_FOLDER (ClassVar[str]): The folder of the templates, beside ``skeletons/``.
         COMMON_FILES (ClassVar[Tuple[Tuple[str, str], ...]]): The template and target of each file every toolchain has.
         PNPM_FILES (ClassVar[Tuple[Tuple[str, str], ...]]): The template and target of each file of the toolchains that
             run pnpm.
@@ -31,7 +31,6 @@ class TypeScriptSkeleton:
     """
 
     PACK_ID: ClassVar[str] = "typescript"
-    TEMPLATES_FOLDER: ClassVar[str] = "templates"
     COMMON_FILES: ClassVar[Tuple[Tuple[str, str], ...]] = (
         ("common/index.html.tpl", "index.html"),
         ("common/gitignore.tpl", ".gitignore"),
@@ -103,9 +102,9 @@ class TypeScriptSkeleton:
         """Give the folder of the templates, without reading it.
 
         Returns:
-            Path: The ``templates`` folder of the pack.
+            Path: The folder of the pack in ``conf/templates/pack``.
         """
-        return Path(__file__).resolve().parent.parent / self.TEMPLATES_FOLDER
+        return AppConfigFile().templates_of(Path(__file__).resolve().parent.parent / "typescript.py")
 
     def files_of(self, folders: Sequence[str], toolchain: str) -> List[SkeletonFile]:
         """List the skeleton files of one toolchain in each folder, without writing any.

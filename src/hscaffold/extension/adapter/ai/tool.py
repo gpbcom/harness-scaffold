@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, Generic, List, Optional, Tuple, TypeVar
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.output import AgentOutputReader
 from hscaffold.extension.adapter.ai.version.factory.factory import ToolVersionProbeFactory
@@ -68,7 +69,6 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         PROJECT_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the project scope holds.
         GLOBAL_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the global scope holds.
         TEMPLATE_VERSION (ClassVar[str]): The version of every template.
-        TEMPLATES_FOLDER (ClassVar[str]): The folder of the template files, beside the adapter's module.
         TEMPLATES (ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]]): The kind, name, template id and
             repository-only flag of each file, in order.
         TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The folders the tool owns at each scope.
@@ -121,7 +121,6 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
     PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]] = ()
     GLOBAL_KINDS: ClassVar[Tuple[FileKind, ...]] = ()
     TEMPLATE_VERSION: ClassVar[str] = "1"
-    TEMPLATES_FOLDER: ClassVar[str] = "templates"
     TEMPLATES: ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]] = ()
     TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {}
     FOLDER_EXCEPTIONS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {}
@@ -237,9 +236,10 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         """Give the folder of the adapter's template files.
 
         Returns:
-            Path: The ``TEMPLATES_FOLDER`` beside the module of the adapter's class.
+            Path: The folder of the adapter's templates in ``conf/templates/`` for a shipped one, else the
+                ``templates`` folder beside the module of the adapter's class.
         """
-        return Path(inspect.getfile(type(self))).resolve().parent / self.TEMPLATES_FOLDER
+        return AppConfigFile().templates_of(Path(inspect.getfile(type(self))))
 
     def _templates(self) -> List[Tuple[FileKind, str, str, bool]]:
         """List the kind, name, template id and repository-only flag of each file.

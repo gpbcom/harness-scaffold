@@ -3,9 +3,10 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, Optional
+from typing import ClassVar, Dict, Optional, Tuple
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 
@@ -14,8 +15,9 @@ class WorkerPrompt:
     """The prompts of the workers and of the integrator of a ticket run (UC-F5-04).
 
     Attributes:
-        WORKER_FILE (ClassVar[str]): The template of a worker, relative to this file.
-        INTEGRATOR_FILE (ClassVar[str]): The template of the integrator, relative to this file.
+        TEMPLATE_OWNER (ClassVar[Tuple[str, ...]]): The folders of the templates below ``conf/templates``.
+        WORKER_FILE (ClassVar[str]): The template of a worker, in ``conf/templates/ticket/run``.
+        INTEGRATOR_FILE (ClassVar[str]): The template of the integrator, in ``conf/templates/ticket/run``.
         NONE (ClassVar[str]): The text of an empty interface or instruction.
         logger (Logger): The logger of the prompt.
 
@@ -23,8 +25,9 @@ class WorkerPrompt:
         - **The text of a brief is never logged**, only the ticket and the task ids.
     """
 
-    WORKER_FILE: ClassVar[str] = "template/worker.md"
-    INTEGRATOR_FILE: ClassVar[str] = "template/integrator.md"
+    TEMPLATE_OWNER: ClassVar[Tuple[str, ...]] = ("ticket", "run")
+    WORKER_FILE: ClassVar[str] = "worker.md"
+    INTEGRATOR_FILE: ClassVar[str] = "integrator.md"
     NONE: ClassVar[str] = "none"
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
@@ -40,15 +43,15 @@ class WorkerPrompt:
     ############################
 
     def _template(self, file: str) -> Path:
-        """Find a template beside this module.
+        """Find a template of a ticket run in ``conf/templates/ticket/run``.
 
         Args:
-            file (str): The path of the template, relative to this file, with slashes.
+            file (str): The name of the template.
 
         Returns:
             Path: The absolute path of the template.
         """
-        return Path(__file__).resolve().parent.joinpath(*file.split("/"))
+        return AppConfigFile().templates(*self.TEMPLATE_OWNER) / file
 
     ############################
     # Publicly Exposed Methods #

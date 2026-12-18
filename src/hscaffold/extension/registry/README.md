@@ -178,7 +178,7 @@ Public methods of the other classes of `source/`:
 | `PackRepository.clone(source, version, target)` (async) | A shallow clone (`--depth 1`) of one tag, with `core.autocrlf=false` |
 | `PackRepository.signature_of(source, checkout, version)` (async) | `unsigned` when the tag object holds no PGP or SSH signature (a lightweight tag included). Otherwise `git verify-tag --raw`, and the key as `gpg:<fingerprint>` or `ssh:SHA256:...`. A signature that does not verify raises `SEPackSourceSignatureError` |
 | `PackManifestFile.load(checkout)` | The validated `PackManifest` of `hscaffold-pack.yaml`; `SEPackSourceManifestError` when it is missing, not YAML, not a mapping or invalid |
-| `PackManifestFile.words()` | The words of [`vendor.yaml`](source/manifest/vendor.yaml): the providers (`anthropic`, `openai`, `mistral`, `deepseek`), the tools (`claude-code`, `codex`, `cursor`, `copilot`, `aider`, `antigravity`, `gemini-cli`) and the models (`claude`, `opus`, `sonnet`, `haiku`, `gpt`, `gemini`, `llama`, `codestral`) |
+| `PackManifestFile.words()` | The words of the section `vendor-words` of [`conf/app.yaml`](../../conf/app.yaml): the providers (`anthropic`, `openai`, `mistral`, `deepseek`), the tools (`claude-code`, `codex`, `cursor`, `copilot`, `aider`, `antigravity`, `gemini-cli`) and the models (`claude`, `opus`, `sonnet`, `haiku`, `gpt`, `gemini`, `llama`, `codestral`) |
 | `PackManifestFile.ensure_neutral(folder, names)` | Looks for each word as a whole word, case-insensitively, in every UTF-8 file, and raises `SEPackSourceNotNeutralError` at the first one, naming the file and the word. A file that is not UTF-8 is skipped |
 | `PackLockFile.location(root)` | `<root>/hscaffold.lock` |
 | `PackLockFile.read(root)` | The `PackLock`, empty when the file is absent; `SEPackSourceLockError` when it is unreadable or invalid |
@@ -237,7 +237,7 @@ registry/
     ├── source.py           # PackSource: preview, install, discard, remove and pinned
     ├── exception/          # the SEPackSourceError family, one grouped file
     ├── lock/               # PackLockFile: reads and writes hscaffold.lock
-    ├── manifest/           # PackManifestFile: reads hscaffold-pack.yaml, and refuses a word of vendor.yaml
+    ├── manifest/           # PackManifestFile: reads hscaffold-pack.yaml, and refuses a word of vendor-words
     ├── repository/         # PackRepository: the tags of a pack, its clone and the signature of a tag
     └── store/              # PackStore: the copies of the packs in .hscaffold/packs/, listed and hashed
 ```

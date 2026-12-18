@@ -7,8 +7,9 @@ from typing import Dict, List
 
 import pytest
 import yaml
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter
 
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.exception import SETemplateVariableMissing
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.extension.adapter.ai.gemini import gemini
@@ -19,11 +20,12 @@ from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
 
 
 class TestTemplateCatalog:
-    FOLDER = Path(gemini.__file__).parent / GeminiAdapter.TEMPLATES_FOLDER
+    FOLDER = AppConfigFile().templates_of(Path(gemini.__file__))
 
     def _entries(self) -> List[Dict[str, JsonValue]]:
-        data = yaml.safe_load((self.FOLDER / "templates.yaml").read_text(encoding="utf-8"))
-        return data["templates"] if isinstance(data, dict) else data
+        data = AppConfigFile().section("adapter", "ai", "gemini", "templates")
+        assert isinstance(data, dict)
+        return TypeAdapter(List[Dict[str, JsonValue]]).validate_python(data["templates"])
 
     def _config(self) -> HarnessConfig:
         return HarnessConfig.model_validate(

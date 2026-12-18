@@ -6,7 +6,7 @@ from typing import List, Tuple
 
 # First-party imports
 from hscaffold.model.module.spec.page.request import SpecPageRequest
-from hscaffold.module.spec.page import template as shipped_templates
+from hscaffold.module.spec.page.template.template import SpecPageTemplate
 from tests.module.spec.page.creation.helpers import CreationProject
 
 
@@ -19,8 +19,7 @@ class TestCreate:
         return project.flow().create_all([SpecPageRequest(kind="br", owner="F4", title=title)])[0]
 
     def _shipped_template(self) -> str:
-        folder = Path(shipped_templates.__file__).parent
-        return (folder / "pages" / "business-rule.md").read_text(encoding="utf-8")
+        return (SpecPageTemplate().folder / "pages" / "business-rule.md").read_text(encoding="utf-8")
 
     def test_the_next_business_rule_of_f4_is_br_f4_08_and_its_name_starts_br_f4_08(self, tmp_path: Path) -> None:
         project = CreationProject(tmp_path)

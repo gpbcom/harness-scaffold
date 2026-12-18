@@ -5,9 +5,10 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 # Third-party imports
-import yaml
+from pydantic import JsonValue, TypeAdapter
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.generation.generation import Generation
@@ -22,10 +23,15 @@ from hscaffold.model.engine.managed.file.file import ManagedFile
 
 class TestCursorTemplatesGeneration:
     def _renderer(self) -> TemplateRenderer:
-        folder = Path(cursor.__file__).parent / CursorAdapter.TEMPLATES_FOLDER
-        data: Dict[str, List[Dict[str, str]]] = yaml.safe_load((folder / "templates.yaml").read_text(encoding="utf-8"))
+        folder = AppConfigFile().templates_of(Path(cursor.__file__))
+        data = TypeAdapter(Dict[str, List[Dict[str, JsonValue]]]).validate_python(
+            AppConfigFile().section("adapter", "ai", "cursor", "templates")
+        )
         return TemplateRenderer(
-            [Template(id=entry["id"], version="1", path=folder / entry["file"]) for entry in data["templates"]]
+            [
+                Template(id=str(entry["id"]), version="1", path=folder / str(entry["file"]))
+                for entry in data["templates"]
+            ]
         )
 
     def _batch(self, config: HarnessConfig) -> List[Tuple[ManagedFile, bytes]]:

@@ -274,7 +274,7 @@ flowchart TD
     flow --> config[(harness.yaml: rules.hooks)]
     flow --> formatter[FormatEditedHook]
     flow --> checker[CheckTouchedHook]
-    formatter --> sets[(hook/hook-set.yaml of each pack)]
+    formatter --> sets[(pack.PACK.hook-set of app.yaml, or hook/hook-set.yaml)]
     checker --> sets
     formatter --> fmt[formatter command, file only]
     checker --> change[git status of the worktree]
@@ -291,9 +291,11 @@ flowchart TD
    inside `cwd`, as a POSIX path relative to it. An unreadable event is a warning, and the hook does nothing.
 2. **The settings.** [`HookFlow`](hook/flow.py) reads `harness.yaml` in `cwd`. An unusable file gives the defaults and a
    warning, and `modules.rules` set to `false` ends the run with success.
-3. **The hook sets.** [`HookSetFile.installed`](hook/set/set.py) reads, for each language pack of the registry, the
-   `hook/hook-set.yaml` beside the pack's module: the pack ID, its `formatters` and its `checks`. A pack without the file
-   has no set. `of_pack` and `load` refuse a file that is there but unreadable, not YAML, not a mapping or invalid, with
+3. **The hook sets.** [`HookSetFile.installed`](hook/set/set.py) reads, for each language pack of the registry, its hook
+   set: the section `pack.<pack>.hook-set` of [`conf/app.yaml`](../../conf/app.yaml) for a pack shipped with the engine,
+   or the `hook/hook-set.yaml` beside the module of a pack that is not shipped. The set gives the pack ID, its
+   `formatters` and its `checks`. A pack without one has no set. `of_pack` and `load` refuse a set that is there but
+   unreadable, not YAML, not a mapping or invalid, with
    [`SEHookSetUnreadableError`](hook/exception/hook_errors.py), but `installed` catches that error, logs a `WARNING` and
    skips the pack, so one bad set never stops the other packs.
 4. **The base.** [`Hook`](hook/hook.py) is the abstract base of both hooks. Its `decide(event, settings)` returns a
@@ -323,7 +325,7 @@ flowchart TD
 | Error | Raised when | Exit code |
 | --- | --- | --- |
 | `SEHookEventUnreadableError` | The event is not a JSON object, or has no `cwd` | `1` (the flow logs and allows, so the tool sees `0`) |
-| `SEHookSetUnreadableError` | `HookSetFile.load` or `of_pack` meets a `hook-set.yaml` that cannot be read, is not YAML, is not a mapping or is invalid. `installed` catches it and skips the pack | `1` |
+| `SEHookSetUnreadableError` | `HookSetFile.load` or `of_pack` meets a hook set that cannot be read, is not YAML, is not a mapping or is invalid. `installed` catches it and skips the pack | `1` |
 | `SEHookUnknownError` | The hook name is missing or not in the catalogue | `2` |
 
 ### The command enforcer run

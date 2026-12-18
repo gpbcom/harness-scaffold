@@ -10,8 +10,8 @@
 
 <p align="center">
   The <b>provider catalogue</b> is the one place where the engine learns which models an AI coding tool runs, which
-  <b>tier</b> each model serves and how each reasoning <b>level</b> is set. Each provider has one <b>YAML file</b> in
-  <code>data/</code>, read, parsed and validated by <b>ProviderCatalogFile</b>, so a new model or a changed setting
+  <b>tier</b> each model serves and how each reasoning <b>level</b> is set. Each provider has one <b>section</b> of
+  <code>conf/app.yaml</code>, read and validated by <b>ProviderCatalogFile</b>, so a new model or a changed setting
   never needs a change to the engine.
 </p>
 
@@ -37,7 +37,8 @@
 `hscaffold.extension.catalog` reads the model catalogues. An AI coding tool adapter
 ([`adapter/ai/`](../adapter/ai/)) needs to know, for each agent tier, which model to ask for and how to set its
 reasoning. The catalogue of the tool's provider answers both questions, and the adapter builds its headless command from
-the answer. The catalogue is data, not code: it sits in YAML files under [`data/`](data/), and the models that describe
+the answer. The catalogue is data, not code: it sits in the section `model-catalog` of
+[`conf/app.yaml`](../../conf/app.yaml), one entry per provider, and the models that describe
 it live in [`hscaffold.model.extension.catalog`](../../model/extension/catalog/README.md).
 
 The package delivers the following specifications:
@@ -53,12 +54,12 @@ The package delivers the following specifications:
 
 The first four catalogues are:
 
-| Provider | File | Reasoning kind | Models |
+| Provider | Entry of `model-catalog` | Reasoning kind | Models |
 | --- | --- | --- | --- |
-| Anthropic | [`anthropic.yaml`](data/anthropic.yaml) | `effort` | `opus`, `sonnet`, `haiku` |
-| Cursor | [`cursor.yaml`](data/cursor.yaml) | none | `default` |
-| Google | [`google.yaml`](data/google.yaml) | `thinking-budget` | `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.5-flash-lite` |
-| OpenAI | [`openai.yaml`](data/openai.yaml) | `reasoning-effort` | `gpt-5-codex`, `gpt-5`, `gpt-5-codex-mini` |
+| Anthropic | `model-catalog.anthropic` | `effort` | `opus`, `sonnet`, `haiku` |
+| Cursor | `model-catalog.cursor` | none | `default` |
+| Google | `model-catalog.google` | `thinking-budget` | `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.5-flash-lite` |
+| OpenAI | `model-catalog.openai` | `reasoning-effort` | `gpt-5-codex`, `gpt-5`, `gpt-5-codex-mini` |
 
 ## 💼 Business logic
 
@@ -75,26 +76,28 @@ The first four catalogues are:
 
 ## ⚙️ How it works
 
-An adapter asks the reader for the catalogue of its provider. [`ProviderCatalogFile`](provider/provider.py) finds the file,
-reads it as UTF-8, parses it as YAML and validates it into a [`ProviderCatalog`](../../model/extension/catalog/provider/provider.py),
+An adapter asks the reader for the catalogue of its provider. [`ProviderCatalogFile`](provider/provider.py) finds the entry,
+reads the file `conf/app.yaml` as UTF-8, parses it as YAML and validates the entry into a [`ProviderCatalog`](../../model/extension/catalog/provider/provider.py),
 which the adapter then reads for its tiers, its levels and its models.
 
 ```mermaid
 flowchart LR
     adapter[AI coding tool adapter] -->|read the provider| file[ProviderCatalogFile]
-    file -->|path of provider.yaml| disk[(data/provider.yaml)]
-    disk -->|text| file
+    file -->|path of app.yaml| disk[(conf/app.yaml)]
+    disk -->|model-catalog.provider| file
     file -->|parsed and validated| catalog[ProviderCatalog]
     catalog -->|tier to model| adapter
     catalog -->|level to setting| adapter
 ```
 
-1. **The folder.** [`ProviderCatalogFile`](provider/provider.py) reads from the packaged [`data/`](data/) folder, or from
-   another folder given to its constructor. Each file is named `<provider>.yaml`, and its suffix is `.yaml`.
-2. **The path.** `path(provider)` gives the file of a provider, and `providers()` lists the providers that have one, sorted.
-   A missing folder lists no provider.
+1. **The section.** [`ProviderCatalogFile`](provider/provider.py) reads the section `model-catalog` of
+   [`conf/app.yaml`](../../conf/app.yaml) through `AppConfigFile`, or the YAML files of another folder given to its
+   constructor, each named `<provider>.yaml`.
+2. **The path.** `path(provider)` gives the file of a provider in a folder given to the constructor, and `providers()`
+   lists the providers that have one, sorted. A missing folder lists no provider.
 3. **The read.** `_read` reports a missing file as `SECatalogMissing` and a file that is a folder, cannot be read or is
-   not UTF-8 as `SECatalogUnreadable`.
+   not UTF-8 as `SECatalogUnreadable`. `_section` reports a missing entry the same way, and an unreadable `app.yaml`
+   as `SECatalogUnreadable`.
 4. **The parse.** `_parse` reads the YAML text, and raises `SECatalogUnparsable` when it is not valid YAML.
 5. **The validation.** `_validate` builds a `ProviderCatalog` from the data. The model refuses a provider id that is not
    lower-case words joined by hyphens, a version that is not a non-empty string (so `"1"`, never `1`), an unknown
@@ -128,11 +131,6 @@ The graph is drawn from the code of this folder: the reader and the error family
 catalog/
 ├── README.md              # This page
 ├── __init__.py            # The package marker
-├── data/                  # One catalogue per provider, read at run time
-│   ├── anthropic.yaml     # Opus, Sonnet and Haiku, with the effort levels
-│   ├── cursor.yaml        # One default model, with no reasoning setting
-│   ├── google.yaml        # Gemini 2.5 models, with the thinking budgets
-│   └── openai.yaml        # GPT-5 models, with the reasoning efforts
 ├── exception/
 │   ├── __init__.py        # Re-exports the catalogue errors
 │   └── catalog_errors.py  # SECatalogError and its four subclasses
@@ -155,11 +153,11 @@ model = catalog.tiers[AgentTier.STRONG]
 
 ## 🔧 Configuration
 
-The catalogues are the configuration. Each file holds:
+The catalogues are the configuration. Each entry of `model-catalog` in `conf/app.yaml` holds:
 
 | Key | Holds |
 | --- | --- |
-| `provider` | The id of the provider, which must match the file name |
+| `provider` | The id of the provider, which must match the entry's name
 | `version` | The version of the catalogue format, `"1"` |
 | `reasoning-kind` | How the levels are set: `effort`, `reasoning-effort` or `thinking-budget`, or no key for none |
 | `tiers` | The model of each tier: `strong`, `mid` and `light` |

@@ -63,6 +63,7 @@ def put(base, files):
     for name, text in files.items():
         target = Path(base) / name
         target.parent.mkdir(parents=True, exist_ok=True)
+        target.unlink(missing_ok=True)  # Windows refuses to rewrite a hidden file, as Git's .git is there.
         with open(target, "w", encoding="utf-8", newline="") as handle:
             handle.write(text)
 

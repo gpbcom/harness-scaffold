@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.core.git.command.command import GitCommand
@@ -55,12 +55,15 @@ class GitProcess:
         """
         return next((line.strip() for line in stderr.decode("utf-8", "replace").splitlines() if line.strip()), "")
 
-    async def _execute(self, arguments: List[str], cwd: Path) -> GitCommand:
+    async def _execute(
+        self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]] = None
+    ) -> GitCommand:
         """Run Git once and return its finished command.
 
         Args:
             arguments (List[str]): The arguments given to Git.
             cwd (Path): The folder Git runs in.
+            environment (Optional[Dict[str, str]]): Extra variables for Git, which win over those of the process.
 
         Returns:
             GitCommand: The finished command, whatever its exit code.
@@ -68,7 +71,7 @@ class GitProcess:
         Raises:
             SEGitError: If Git is missing, cannot start or times out.
         """
-        command = GitCommandFactory(self.executable, arguments, cwd, self.GIT_TIMEOUT_S).create()
+        command = GitCommandFactory(self.executable, arguments, cwd, self.GIT_TIMEOUT_S, environment).create()
         self.logger.debug("Executing git %s in %s.", command.sub_command, cwd)
         await command.execute()
         return command
@@ -77,12 +80,13 @@ class GitProcess:
     # Publicly Exposed Methods #
     ############################
 
-    async def call(self, arguments: List[str], cwd: Path) -> str:
+    async def call(self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]] = None) -> str:
         """Run Git and return its output as text.
 
         Args:
             arguments (List[str]): The arguments given to Git.
             cwd (Path): The folder Git runs in.
+            environment (Optional[Dict[str, str]]): Extra variables for Git, which win over those of the process.
 
         Returns:
             str: The standard output, decoded as UTF-8 with ``surrogateescape``.
@@ -90,14 +94,15 @@ class GitProcess:
         Raises:
             SEGitError: If Git is missing, times out or exits with an error.
         """
-        return (await self.call_bytes(arguments, cwd)).decode("utf-8", errors="surrogateescape")
+        return (await self.call_bytes(arguments, cwd, environment)).decode("utf-8", errors="surrogateescape")
 
-    async def call_bytes(self, arguments: List[str], cwd: Path) -> bytes:
+    async def call_bytes(self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]] = None) -> bytes:
         """Run Git and return its raw output.
 
         Args:
             arguments (List[str]): The arguments given to Git.
             cwd (Path): The folder Git runs in.
+            environment (Optional[Dict[str, str]]): Extra variables for Git, which win over those of the process.
 
         Returns:
             bytes: The raw standard output.
@@ -105,7 +110,7 @@ class GitProcess:
         Raises:
             SEGitError: If Git is missing, times out or exits with an error.
         """
-        command = await self._execute(arguments, cwd)
+        command = await self._execute(arguments, cwd, environment)
         if command.exit_code != 0:
             message = self._first_line(command.stderr) or f"exit code {command.exit_code}"
             self.logger.error("Git %s failed in %s with exit code %s.", command.sub_command, cwd, command.exit_code)
@@ -115,12 +120,15 @@ class GitProcess:
             )
         return command.stdout
 
-    async def probe(self, arguments: List[str], cwd: Path) -> Tuple[int, str]:
+    async def probe(
+        self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]] = None
+    ) -> Tuple[int, str]:
         """Run Git and return its exit code and error text, whatever the exit code.
 
         Args:
             arguments (List[str]): The arguments given to Git.
             cwd (Path): The folder Git runs in.
+            environment (Optional[Dict[str, str]]): Extra variables for Git, which win over those of the process.
 
         Returns:
             Tuple[int, str]: The exit code and the standard error, decoded as UTF-8.
@@ -128,7 +136,7 @@ class GitProcess:
         Raises:
             SEGitError: If Git is missing, cannot start or times out.
         """
-        command = await self._execute(arguments, cwd)
+        command = await self._execute(arguments, cwd, environment)
         exit_code = command.exit_code if command.exit_code is not None else -1
         self.logger.debug("Git %s exited with %d.", command.sub_command, exit_code)
         return exit_code, command.stderr.decode("utf-8", errors="replace")

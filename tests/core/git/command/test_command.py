@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import sys
 from pathlib import Path
-from typing import List
+from typing import Dict, List, Optional
 
 # Third-party imports
 import pytest
@@ -98,3 +98,47 @@ class TestGitCommand:
         asyncio.run(command.execute())
         asyncio.run(command.close())
         assert command.exit_code == 0
+
+    def _with_environment(
+        self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]] = None
+    ) -> GitCommand:
+        return GitCommand("git", arguments, cwd, 60, environment)
+
+    def test_without_an_environment_it_holds_an_empty_dictionary(self, sample_repository: Path) -> None:
+        assert self._with_environment(["status"], sample_repository).environment == {}
+
+    def test_the_environment_is_copied(self, sample_repository: Path) -> None:
+        environment = {"GIT_INDEX_FILE": "x"}
+        command = self._with_environment(["status"], sample_repository, environment)
+        environment["OTHER"] = "y"
+        assert command.environment == {"GIT_INDEX_FILE": "x"}
+
+    def test_an_index_file_in_the_environment_is_written_and_the_own_index_is_left_alone(
+        self, sample_repository: Path, tmp_path: Path
+    ) -> None:
+        own_index = sample_repository / ".git" / "index"
+        before = own_index.read_bytes()
+        index_file = tmp_path / "other-index"
+        command = self._with_environment(["read-tree", "HEAD"], sample_repository, {"GIT_INDEX_FILE": str(index_file)})
+        asyncio.run(command.execute())
+        assert command.exit_code == 0
+        assert index_file.is_file()
+        assert own_index.read_bytes() == before
+
+    def test_git_never_prompts_even_when_the_environment_allows_it(self, sample_repository: Path) -> None:
+        command = self._with_environment(
+            ["-c", "alias.prompt=!printenv GIT_TERMINAL_PROMPT", "prompt"],
+            sample_repository,
+            {"GIT_TERMINAL_PROMPT": "1"},
+        )
+        asyncio.run(command.execute())
+        assert command.stdout.strip() == b"0"
+
+    def test_a_variable_of_the_environment_reaches_git(self, sample_repository: Path) -> None:
+        command = self._with_environment(
+            ["-c", "alias.show-it=!printenv HSCAFFOLD_TEST_VALUE", "show-it"],
+            sample_repository,
+            {"HSCAFFOLD_TEST_VALUE": "given"},
+        )
+        asyncio.run(command.execute())
+        assert command.stdout.strip() == b"given"

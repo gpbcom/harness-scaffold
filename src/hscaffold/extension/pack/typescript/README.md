@@ -278,14 +278,33 @@ the line of the key and the command that enforces it. A file that cannot be pars
 
 ### The code scanner
 
-[`TypeScriptCodeItemScanner`](code/scanner.py) has one public method, `items_of(path, source)`. It reads `.ts`, `.tsx`,
-`.mts`, `.cts` and `.vue` files and answers an empty list for any other. It uses no parser library: one pass blanks
-comments, strings, template literals and regular expressions, then patterns find declarations. It reports classes,
-named functions and variables bound to an arrow or function expression, but only outside class bodies, so methods are
-left out. In a `.vue` file only the `<script>` blocks are read. In a file whose path has a `router` folder or whose name
-starts with `router`, each `path: '<route>'` entry is a route, except an empty one or a template string with `${`. The
-items come sorted by place. A file that cannot be tokenised, for instance an unclosed string or bracket, gives one `gap`
-item with the line and a warning in the log, and never an exception.
+[`TypeScriptCodeItemScanner`](code/scanner.py) has one public method, `items_of(path, source)`, reached through `scan`.
+It reads `.ts`, `.tsx`, `.mts`, `.cts` and `.vue` files and answers an empty list for any other. It uses no parser
+library: one pass blanks comments, strings, template literals and regular expressions, then patterns find the
+declarations. The items come sorted by place.
+
+| Kind | Found as | Forms it recognises |
+| --- | --- | --- |
+| `class` | A class declaration | `class Name`, outside every class body |
+| `function` | A named function | `function name`, and `const`, `let` or `var name` bound to an arrow function or a function expression. A function expression used as a value, after `=`, `(`, `,` or `:` for instance, is skipped |
+| `route` | An entry of a router file | In a router file (a file with a `router` folder, or whose name starts with `router`): `path: '<route>'`, or `path="<route>"` as a JSX attribute. An empty route, or a template string with `${`, is left out |
+| `screen` | The component an entry shows | `component:` or `element:` followed by a lazy `() => import('<file>')`, which gives the file's name, a JSX element `<Name`, or an identifier. Each name is reported once per file |
+| `gap` | The file itself | A file that cannot be tokenised, named by the reason |
+
+**What the scanner does not see:**
+
+- the methods of a class, since only declarations outside class bodies are reported;
+- an anonymous default export, and a function expression stored in a property;
+- `.js` and `.jsx` files, which are not in the list of extensions;
+- a route declared outside a router file, such as one in `main.ts`;
+- a path built from a variable or a template string with `${`;
+- a component given as a call or another expression, or a lazy import whose path is a variable;
+- in a `.vue` file, anything outside the `<script>` blocks.
+
+**A file that cannot be tokenised** gives one `gap` item, named by the reason and placed at its line: an unterminated
+string, comment or bracket, an unclosed or unexpected bracket, or a mismatched pair. The scanner logs a warning,
+`Cannot parse <file> at line <n>: <reason>`, and raises nothing. The tokeniser checks the brackets, not the whole
+syntax: a file that is wrong in a balanced way still gives its items.
 
 ## 🧱 Templates
 

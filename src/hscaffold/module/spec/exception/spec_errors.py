@@ -18,6 +18,16 @@ class SESpecError(SEError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SESpecBaseUnreadable(SESpecError):
+    """Raised when the Git base of the gate cannot be read.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of an unreadable Git base, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
 class SESpecContentsUnparsable(SESpecError):
     """Raised when the Contents of a folder README is missing or cannot be parsed.
 
@@ -26,6 +36,36 @@ class SESpecContentsUnparsable(SESpecError):
     """
 
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
+class SESpecCoverageUnreadable(SESpecError):
+    """Raised when a coverage file is not UTF-8 or its table cannot be parsed.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of an unreadable coverage file, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
+class SESpecDateInvalid(SESpecError):
+    """Raised when the date of the findings page is not a ``YYYY-MM-DD`` date.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of an invalid date, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
+class SESpecFactsInvalid(SESpecError):
+    """Raised when the facts file of a drawn page cannot be read or is refused.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of invalid facts, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
 
 
 class SESpecFolderForeignFile(SESpecError):
@@ -66,6 +106,16 @@ class SESpecIdRecordUnreadable(SESpecError):
     """
 
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
+class SESpecJournalMissing(SESpecError):
+    """Raised when no readable journal of a retro-spec run remains.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a missing journal, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
 
 
 class SESpecKindCatalogUnreadable(SESpecError):

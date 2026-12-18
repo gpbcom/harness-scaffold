@@ -10,15 +10,23 @@ class CodeItemKind(StrEnum):
 
     Attributes:
         CLASS: A class.
+        EVENT: An event.
         FUNCTION: A function.
         GAP: A file the pack could not parse, reported as a gap and never raised.
+        JOB: A job.
         ROUTE: A route.
+        SCREEN: A screen.
+        STATE: A state.
     """
 
     CLASS = "class"
+    EVENT = "event"
     FUNCTION = "function"
     GAP = "gap"
+    JOB = "job"
     ROUTE = "route"
+    SCREEN = "screen"
+    STATE = "state"
 
 
 @unique

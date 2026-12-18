@@ -11,6 +11,7 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.pack.catalog import PackRuleCatalog
 from hscaffold.extension.pack.pack import LanguagePack
+from hscaffold.extension.pack.python.code.item.scanner import PythonCodeItemScanner
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
@@ -45,13 +46,14 @@ class PythonPack(LanguagePack):
         TEST_TEMPLATE (ClassVar[str]): The template of the first test.
         TEST_FILE (ClassVar[str]): The path of the first test, in a folder.
         PACKAGE_FALLBACK (ClassVar[str]): The package name when the project name leaves nothing usable.
+        scanner (PythonCodeItemScanner): The scanner of routes, jobs, events and states.
         catalog(PackRuleCatalog): The rules of the pack and the convention suite that enforces them.
         logger (Logger): Logger instance.
 
     Notes:
         - The rules come from ``pack.python.rules`` of ``app.yaml``, and the convention suite is written into every
           project folder of the skeleton.
-        - Adoption, checks, hooks, CI steps, settings, instructions and scans come in later tickets: their
+        - Adoption, checks, hooks, CI steps, settings and instructions come in later tickets: their
           operations return nothing here.
     """
 
@@ -93,6 +95,7 @@ class PythonPack(LanguagePack):
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         super().__init__()
+        self.scanner = PythonCodeItemScanner()
         self.catalog = PackRuleCatalog(Path(__file__).resolve().parent)
         self.logger = logger if logger else getLogger(__name__)
 
@@ -311,9 +314,9 @@ class PythonPack(LanguagePack):
             source (str): The text of the file.
 
         Returns:
-            List[CodeItem]: Always empty here.
+            List[CodeItem]: The routes, jobs, events and states of a Python file, or one gap if it cannot be parsed.
         """
-        return []
+        return self.scanner.items_of(path, source)
 
     def package_name(self, config: HarnessConfig) -> str:
         """Derive the Python package name from the project name.

@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 from hscaffold.module.spec.exception.spec_errors import (
+    SESpecBaseUnreadable,
     SESpecContentsUnparsable,
+    SESpecCoverageUnreadable,
+    SESpecDateInvalid,
     SESpecError,
+    SESpecFactsInvalid,
     SESpecFolderForeignFile,
     SESpecFolderInvalid,
     SESpecFolderMissing,
     SESpecIdRecordUnreadable,
+    SESpecJournalMissing,
     SESpecKindCatalogUnreadable,
     SESpecKindUnknown,
     SESpecModuleOff,
@@ -22,12 +27,17 @@ from hscaffold.module.spec.exception.spec_errors import (
 )
 
 __all__ = [
+    "SESpecBaseUnreadable",
     "SESpecContentsUnparsable",
+    "SESpecCoverageUnreadable",
+    "SESpecDateInvalid",
     "SESpecError",
+    "SESpecFactsInvalid",
     "SESpecFolderForeignFile",
     "SESpecFolderInvalid",
     "SESpecFolderMissing",
     "SESpecIdRecordUnreadable",
+    "SESpecJournalMissing",
     "SESpecKindCatalogUnreadable",
     "SESpecKindUnknown",
     "SESpecModuleOff",

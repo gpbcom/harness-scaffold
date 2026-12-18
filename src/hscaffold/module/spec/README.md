@@ -44,6 +44,14 @@ new page. The folder is a **flow**, not a store: it renders the shipped template
 only the files that differ from the disk and the manifest. `spec new` creates one page, or the pages of a batch file, each with the next free ID of its kind and owner, and writes it with the index row of its folder and the record of the IDs given.
 `spec check` reads every page of the folder and reports each breach of its five structural checks, with its page and its line, and writes no file.
 
+The module also holds the retro-spec side, which specifies code written before its specification. Three folders do the
+work, each a flow of its own on the same base: [`inventory/`](inventory/inventory.py) lists the routes, jobs, events,
+states and screens of the code with their owners; [`coverage/`](coverage/coverage.py) writes one coverage file per owner
+and judges the rows of that file, with the file, cell, drawing and finding parts beside it; and [`gate/`](gate/gate.py)
+refuses a change that adds an item no specification covers. The command layer reaches them through the
+`hscaffold spec retro` sub-commands, `inventory`, `skeleton`, `new`, `check`, `gate` and `findings`, registered by
+[`RetroCommand`](../../command/spec/retro.py) and covered by its tests.
+
 The module sits in the lifecycle of the harness. Its flows share one base, [`SpecFlow`](flow.py), which extends the
 [`LifecycleFlow`](../lifecycle/flow.py) base of [`module/lifecycle/`](../lifecycle/README.md) and holds the project
 root, the folder of the specifications and the switch of the module. [`SpecFolder`](folder/folder.py) (`spec init`),
@@ -68,6 +76,10 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
 | The layout of the templates and of the overrides | [I-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
 | A manifest lists every managed file | [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md) |
 | Running a command again changes nothing the second time | [REQ-T01-03](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
+| Specify existing code from the code, one owner at a time | [UC-F4-05](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [FL-F4-02](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md) |
+| Gate the code a change adds: every added item is specified | [UC-F4-06](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [BR-F4-05](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md) |
+| Collect the findings of a retro-spec run into one dated page | [UC-F4-07](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
+| Nothing is invented: a fact no page states is marked as proposed | [BR-F4-04](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md) |
 
 ## 💼 Business logic
 
@@ -106,6 +118,23 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
   blank, an ID that is duplicated or cited but unknown, and a relative link or anchor that resolves to nothing
   ([BR-F4-03](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md),
   [BR-F4-07](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)).
+- **Every item of the code has one owner.** The owner is the one its cited IDs name most, else the owner of the longest
+  code folder above it in `specs.owners`, else `unowned`
+  ([UC-F4-05](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)).
+- **Each item is covered once, with a cell a person can check.** A coverage row names the pages that cover the item, a
+  technical design anchor, or a decision that leaves it out. A cell naming an unknown ID, a missing anchor or a
+  decision that does not exist is reported, and a row that points at a line that moved is stale
+  ([E-F4-03](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md)).
+- **Nothing is invented.** A fact drawn from the code that no specification or decision states is written as
+  `(Proposed)`, and a fact with a source ends with that source's ID
+  ([BR-F4-04](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)).
+- **A change cannot add an unspecified item.** The gate judges only the items the change adds, against the Git base, and
+  leaves the legacy code alone
+  ([BR-F4-05](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md),
+  [UC-F4-06](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md)).
+- **The findings of a run are kept, not lost.** The reports of the run's agents become one dated page, per owner and per
+  kind, and a line repeated by two reports is written once
+  ([UC-F4-07](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md)).
 - **The module must be on.** `spec init`, `spec new` and `spec check` refuse to run while `modules.specs` is `false` in `harness.yaml`.
 
 ## ⚙️ How it works
@@ -388,15 +417,109 @@ Every error is in [`spec_errors.py`](exception/spec_errors.py), under `SESpecErr
 | `SESpecTemplateSectionRemoved` | An overriding page template lacks a required section | `1` |
 | `SESpecTemplateSetUnreadable` | The `spec-templates` section of `app.yaml` is missing or invalid | `1` |
 
+### The retro-spec folders
+
+The retro-spec side reads the code and never runs it. [`SpecInventory`](inventory/inventory.py) lists its items, one
+owner at a time; [`SpecCoverage`](coverage/coverage.py) keeps one coverage file per owner and judges its rows, with
+[`SpecCoverageFile`](coverage/file/file.py) and [`SpecCoverageCell`](coverage/cell/cell.py) doing the reading and the
+judging of a cell; [`SpecPageDrawing`](coverage/drawing/drawing.py) draws a page from a facts file;
+[`SpecRetroFindings`](coverage/finding/finding.py) gathers the reports of a run; and [`SpecGate`](gate/gate.py) judges the
+items a change adds, against the base read by [`SpecGateBase`](gate/base/base.py).
+
+```mermaid
+flowchart TD
+    inv["SpecInventory.items: routes, jobs, events, states, screens"] --> owner["SpecInventoryOwner.owner_of"]
+    owner --> skel["SpecCoverage.skeleton: one file per owner"]
+    skel --> file["coverage/owner.md: one row per item"]
+    file --> cell["SpecCoverageCell.reason: judge each Covered by cell"]
+    cell --> check["SpecCoverage.check: covered, empty, invalid, missing, stale"]
+    draw["SpecPageDrawing.new: pages drawn from a facts file"] --> pages["pages marked drawn from the code"]
+    journals["run journals, the reports of the agents"] --> find["SpecRetroFindings.findings"]
+    find --> runs["runs/date.md: one page of the run"]
+    base["SpecGateBase: merge base and changed files"] --> gate["SpecGate.gate"]
+    inv --> gate
+    gate --> added{"Every added item specified?"}
+    added -- no --> fail["FAIL line, exit 1"]
+    added -- yes --> pass["Exit 0, no output"]
+```
+
+1. **The inventory.** [`SpecInventory.items`](inventory/inventory.py) asks each language pack of the project for the
+   folders it scans, walks them and skips the hidden folders, `node_modules`, `dist`, `build`, `__pycache__`, `venv`,
+   the test folders (`tests`, `test`, `e2e`) and the test files. The specifications folder and the retro-specs folder
+   are never code. A file that is not UTF-8 gives an `unreadable` gap at line 1, and a file no pack scans is left out.
+   The items are sorted by file, line, kind and name.
+2. **The owner of an item.** [`SpecInventoryOwner`](inventory/owner/owner.py) gives each item the owner its cited IDs
+   name most (an ID such as `UC-F4-01` names `F4`, the first cited on a tie), else the owner of the longest folder of
+   `specs.owners` above its file, else `unowned`. The citations are the IDs of the comment directly above the item and
+   of its own lines.
+3. **The printed inventory.** `SpecInventory.inventory` prints one tab-separated line per item: its kind, its name,
+   its `file:line`, its owner and its IDs. With `--json` it prints one array of objects instead. An owner that has no
+   folder in the specifications is refused.
+4. **The skeleton.** [`SpecCoverage.skeleton`](coverage/coverage.py) writes the coverage file of one owner once, under
+   `specs.retro.folder` (`docs/harness/retro-specs/` by default), in `coverage/<owner>.md`. Its title is
+   `# Coverage of <owner>`, two `Scanned` and `Not scanned` lines list the kinds a pack scans, and a table of four
+   columns (Kind, Item, Evidence, Covered by) holds one row per item. The Evidence cell links the item's line, and the
+   Covered by cell is empty. A later run adds the rows that are missing and refreshes the two lines, but never changes a
+   cell a person filled or a text they added, and writes nothing when nothing changes. A damaged file is left as it is
+   and raises `SESpecCoverageUnreadable`.
+5. **The Covered by cell.** [`SpecCoverageCell.reason`](coverage/cell/cell.py) accepts three forms, and gives the reason
+   in one sentence when none fits:
+   - **IDs** separated by commas, each of which a page of the specifications holds;
+   - **a technical form**, `🛠 technical: [link](page.md#anchor)`, whose page exists inside the project and has the
+     anchor;
+   - **a not specified form**, `🚫 not specified: Dnnn`, where `Dnnn` is an existing decision.
+6. **The check.** [`SpecCoverage.check`](coverage/coverage.py) judges the coverage files of every owner, or of one, and
+   prints one `FAIL` line per finding, with its file, its line, its state and its reason. Each row and each item of the
+   code gets one of five states ([`SpecCoverageState`](../../model/module/spec/coverage/enums.py)):
+   - `covered`, the row names a valid cell and is not a finding;
+   - `empty`, the Covered by cell is blank;
+   - `invalid`, the cell names a page or a decision that does not exist, or does not cover the item;
+   - `missing`, the item has no row, or the file does not exist yet;
+   - `stale`, the row names a kind, a name and a file that no item of the code has any more.
+
+   It exits `0` without a finding and `1` with one or more.
+7. **The drawn pages.** [`SpecPageDrawing.new`](coverage/drawing/drawing.py) creates one page of a kind and owner from a
+   JSON list of facts. Each fact is an object with a `section` of the template, a `text` on one line and an optional
+   `source`, an ID that a page holds. Every fact is validated before the first write. The page gets the status
+   `🔄 drawn from the code`, and a fact with no source is marked `(Proposed)`, so that a person sees what no
+   specification states. The number of the page comes from the same allocator as `spec new`.
+8. **The findings of a run.** [`SpecRetroFindings.findings`](coverage/finding/finding.py) reads each run journal, a JSON
+   object whose `reports` list holds one report per agent: its owner (`F<n>`, `T<nn>` or a lower-case word such as
+   `unowned`), its role, and the five optional lists `probable-bugs`, `unsourced-facts`, `open-questions`, `remaining`
+   and `harness-problems`. A journal that cannot be read, is not JSON or holds no report is skipped with its reason. The
+   notes of each owner and each list are merged, a note that repeats one already written is kept once, and each line
+   keeps its source and its journal. A list no report gave reads `not reported`, and an empty one `None.`. The page is
+   `runs/<date>.md` under the retro-specs folder, with a `# Findings of the retro-spec run of <date>` title, one section
+   per owner and one heading per list. The date is today unless it is given, and it must be a calendar date written
+   `YYYY-MM-DD`.
+9. **The gate.** [`SpecGate.gate`](gate/gate.py) does nothing and passes when `specs.retro.gate` is `false`. Otherwise
+   it resolves the base: the development branch, read locally on plain Git and as `origin/<branch>` on a hosted
+   repository, and the merge base of that reference with `HEAD`. Its changed files are those Git reports since the
+   base, the staged and unstaged ones and the untracked ones, or the files named on the command line. It leaves out
+   the Markdown files, the specifications and retro-specs folders, the files that are not code and the files that no
+   longer exist.
+10. **The added items.** For each remaining file, the gate scans it now and at the base
+    ([`SpecGateBase`](gate/base/base.py)). An item is added when the base does not define an item of the same kind and
+    name. A file that is not UTF-8 gives one `unreadable` line, and a file no pack scans gives one `SKIP` line.
+11. **The verdict.** An added item passes when its code cites at least one ID that a page holds, or when its owner's
+    coverage file has a row for it whose Covered by cell is valid. Otherwise the gate prints
+    `FAIL <file>  line <line>  <kind> <name>: <reason>`, and exits `1`. Lines are sorted by file and line, and a clean
+    change prints nothing and exits `0`.
+
+**The base is never guessed.** A base that cannot be read, a reference that starts with a dash or is unknown, and a
+Git failure all raise `SESpecBaseUnreadable`, which exits `2`, so the gate never passes by default. Git is never asked
+to prompt, and nothing is written by the gate.
+
 ## 🕸️ Code graph
 
 ![graphify graph of specs](.graphify/graph.svg)
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (57 edges), the parsed page, `SpecTree` (42), the
-index of the pages, `SESpecError` (20), `SpecPageCreation` (19), the flow of `spec new`, `SpecCheck` (19), the flow of
-`spec check`, `SpecPageTemplate` (18) and `SpecIdCheck` (17).
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (59 edges), the parsed page, `SpecTree` (51), the
+index of the pages, `SpecInventory` (29), the scan of the code, `SESpecError` (25), `SpecCoverage` (22), the flow of the
+coverage check, `SpecCoverageFile` (21), the coverage file, `SpecPageTemplate` (21), `SpecPageCreation` (20), the flow of
+`spec new`, `SpecCheck` (19), the flow of `spec check`, and `SpecGate` (18), the flow of the gate.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/spec
@@ -422,12 +545,39 @@ spec/
 │       └── reference/         # The checks of what a page refers to
 │           ├── id.py          # SpecIdCheck: the IDs of the pages and the IDs they cite
 │           └── link.py        # SpecLinkCheck: the relative links and their anchors
+├── coverage/
+│   ├── __init__.py
+│   ├── coverage.py            # SpecCoverage: the coverage skeleton of an owner and the judge of its files
+│   ├── cell/
+│   │   ├── __init__.py
+│   │   └── cell.py            # SpecCoverageCell: judges a Covered by cell, shared with the gate
+│   ├── drawing/
+│   │   ├── __init__.py
+│   │   └── drawing.py         # SpecPageDrawing: a page drawn from the code, its facts marked as proposed
+│   ├── file/
+│   │   ├── __init__.py
+│   │   └── file.py            # SpecCoverageFile: reads and writes the coverage file of one owner
+│   └── finding/
+│       ├── __init__.py
+│       └── finding.py         # SpecRetroFindings: the findings page of a retro-spec run
 ├── exception/
 │   ├── __init__.py
 │   └── spec_errors.py         # The SESpecError family
 ├── folder/
 │   ├── __init__.py
 │   └── folder.py              # SpecFolder: init, render, check, first_foreign, the flow of spec init
+├── gate/
+│   ├── __init__.py
+│   ├── gate.py                # SpecGate: judges the items a change adds, the flow behind the gate
+│   └── base/
+│       ├── __init__.py
+│       └── base.py            # SpecGateBase: the Git base, its changed files and their text there
+├── inventory/
+│   ├── __init__.py
+│   ├── inventory.py           # SpecInventory: the routes, jobs, events, states and screens of the code
+│   └── owner/
+│       ├── __init__.py
+│       └── owner.py           # SpecInventoryOwner: the owner of an item, from its IDs or its folder
 ├── page/
 │   ├── __init__.py
 │   ├── creation.py            # SpecPageCreation: the flow behind spec new, its batch file and the file name of a page
@@ -529,5 +679,11 @@ uv run --package hscaffold pytest tests/module/spec -n 2
   with its report [S-F4-01](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)
   and [BR-F4-03](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md).
 - [Roadmap](../../../../docs/specs/00-vision/roadmap/README.md): the tickets `T3.05`, `T3.06` and `T3.07` that build this module.
+- [UC-F4-05, specify existing code from the code](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md),
+  with its flow [FL-F4-02](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md).
+- [UC-F4-06, gate the code a change adds](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md),
+  with [BR-F4-05](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md).
+- [UC-F4-07, collect the findings of a retro-spec run](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md),
+  and the coverage row [E-F4-03](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md).
 
 <p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, the generic engine of the harness of SimpleERP · Apache-2.0</sub></p>

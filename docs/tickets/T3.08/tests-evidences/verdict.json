@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.08",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.08/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/spec/retro.py src/hscaffold/command/spec/spec.py src/hscaffold/extension/pack/pack.py src/hscaffold/extension/pack/python/code/__init__.py src/hscaffold/extension/pack/python/code/item/__init__.py src/hscaffold/extension/pack/python/code/item/scanner.py src/hscaffold/extension/pack/python/python.py src/hscaffold/extension/pack/scanner.py src/hscaffold/extension/pack/typescript/code/scanner.py src/hscaffold/model/core/config/harness/config/config.py src/hscaffold/model/core/config/spec/__init__.py src/hscaffold/model/core/config/spec/config.py src/hscaffold/model/core/config/spec/exception/__init__.py src/hscaffold/model/core/config/spec/exception/specs_config_exceptions.py src/hscaffold/model/core/config/spec/retro/__init__.py src/hscaffold/model/core/config/spec/retro/config.py src/hscaffold/model/core/config/spec/retro/exception/__init__.py src/hscaffold/model/core/config/spec/retro/exception/specs_retro_config_exceptions.py src/hscaffold/model/extension/pack/code/item/exception/__init__.py src/hscaffold/model/extension/pack/code/item/exception/code_item_exceptions.py src/hscaffold/model/extension/pack/code/item/item.py src/hscaffold/model/extension/pack/enums.py src/hscaffold/model/module/spec/coverage/__init__.py src/hscaffold/model/module/spec/coverage/enums.py src/hscaffold/model/module/spec/coverage/finding/__init__.py src/hscaffold/model/module/spec/coverage/finding/exception/__init__.py src/hscaffold/model/module/spec/coverage/finding/exception/spec_coverage_finding_exceptions.py src/hscaffold/model/module/spec/coverage/finding/finding.py src/hscaffold/model/module/spec/coverage/row/__init__.py src/hscaffold/model/module/spec/coverage/row/exception/__init__.py src/hscaffold/model/module/spec/coverage/row/exception/spec_coverage_row_exceptions.py src/hscaffold/model/module/spec/coverage/row/row.py src/hscaffold/model/module/spec/drawing/__init__.py src/hscaffold/model/module/spec/drawing/fact/__init__.py src/hscaffold/model/module/spec/drawing/fact/exception/__init__.py src/hscaffold/model/module/spec/drawing/fact/exception/drawn_fact_exceptions.py src/hscaffold/model/module/spec/drawing/fact/fact.py src/hscaffold/model/module/spec/inventory/__init__.py src/hscaffold/model/module/spec/inventory/item/__init__.py src/hscaffold/model/module/spec/inventory/item/exception/__init__.py src/hscaffold/model/module/spec/inventory/item/exception/spec_inventory_item_exceptions.py src/hscaffold/model/module/spec/inventory/item/item.py src/hscaffold/model/module/spec/retro/__init__.py src/hscaffold/model/module/spec/retro/note/__init__.py src/hscaffold/model/module/spec/retro/note/exception/__init__.py src/hscaffold/model/module/spec/retro/note/exception/retro_note_exceptions.py src/hscaffold/model/module/spec/retro/note/note.py src/hscaffold/model/module/spec/retro/report/__init__.py src/hscaffold/model/module/spec/retro/report/enums.py src/hscaffold/model/module/spec/retro/report/exception/__init__.py src/hscaffold/model/module/spec/retro/report/exception/retro_report_exceptions.py src/hscaffold/model/module/spec/retro/report/report.py src/hscaffold/module/spec/coverage/__init__.py src/hscaffold/module/spec/coverage/cell/__init__.py src/hscaffold/module/spec/coverage/cell/cell.py src/hscaffold/module/spec/coverage/coverage.py src/hscaffold/module/spec/coverage/drawing/__init__.py src/hscaffold/module/spec/coverage/drawing/drawing.py src/hscaffold/module/spec/coverage/file/__init__.py src/hscaffold/module/spec/coverage/file/file.py src/hscaffold/module/spec/coverage/finding/__init__.py src/hscaffold/module/spec/coverage/finding/finding.py src/hscaffold/module/spec/exception/__init__.py src/hscaffold/module/spec/exception/spec_errors.py src/hscaffold/module/spec/gate/__init__.py src/hscaffold/module/spec/gate/base/__init__.py src/hscaffold/module/spec/gate/base/base.py src/hscaffold/module/spec/gate/gate.py src/hscaffold/module/spec/inventory/__init__.py src/hscaffold/module/spec/inventory/inventory.py src/hscaffold/module/spec/inventory/owner/__init__.py src/hscaffold/module/spec/inventory/owner/owner.py tests/command/spec/test_retro.py tests/command/spec/test_spec.py tests/extension/pack/python/code/item/test_scanner.py tests/extension/pack/python/test_other_operations.py tests/extension/pack/test_pack.py tests/extension/pack/test_scanner.py tests/extension/pack/typescript/code/test_scanner.py tests/model/core/config/harness/config/test_config.py tests/model/core/config/spec/retro/test_config.py tests/model/core/config/spec/test_config.py tests/model/extension/pack/code/item/test_item.py tests/model/extension/pack/test_enums.py tests/model/module/spec/coverage/finding/test_finding.py tests/model/module/spec/coverage/row/test_row.py tests/model/module/spec/coverage/test_enums.py tests/model/module/spec/drawing/fact/test_fact.py tests/model/module/spec/inventory/item/test_item.py tests/model/module/spec/retro/note/test_note.py tests/model/module/spec/retro/report/test_enums.py tests/model/module/spec/retro/report/test_report.py tests/module/spec/coverage/cell/test_cell.py tests/module/spec/coverage/drawing/test_drawing.py tests/module/spec/coverage/file/test_file.py tests/module/spec/coverage/finding/test_finding.py tests/module/spec/coverage/finding/test_refusal.py tests/module/spec/coverage/test_check.py tests/module/spec/coverage/test_skeleton.py tests/module/spec/exception/test_spec_errors.py tests/module/spec/gate/base/test_base.py tests/module/spec/gate/test_gate.py tests/module/spec/gate/test_skip.py tests/module/spec/inventory/owner/test_owner.py tests/module/spec/inventory/test_inventory.py tests/module/spec/inventory/test_speed.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.08/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/spec/retro.py src/hscaffold/command/spec/spec.py src/hscaffold/extension/pack/pack.py src/hscaffold/extension/pack/python/code/__init__.py src/hscaffold/extension/pack/python/code/item/__init__.py src/hscaffold/extension/pack/python/code/item/scanner.py src/hscaffold/extension/pack/python/python.py src/hscaffold/extension/pack/scanner.py src/hscaffold/extension/pack/typescript/code/scanner.py src/hscaffold/model/core/config/harness/config/config.py src/hscaffold/model/core/config/spec/__init__.py src/hscaffold/model/core/config/spec/config.py src/hscaffold/model/core/config/spec/exception/__init__.py src/hscaffold/model/core/config/spec/exception/specs_config_exceptions.py src/hscaffold/model/core/config/spec/retro/__init__.py src/hscaffold/model/core/config/spec/retro/config.py src/hscaffold/model/core/config/spec/retro/exception/__init__.py src/hscaffold/model/core/config/spec/retro/exception/specs_retro_config_exceptions.py src/hscaffold/model/extension/pack/code/item/exception/__init__.py src/hscaffold/model/extension/pack/code/item/exception/code_item_exceptions.py src/hscaffold/model/extension/pack/code/item/item.py src/hscaffold/model/extension/pack/enums.py src/hscaffold/model/module/spec/coverage/__init__.py src/hscaffold/model/module/spec/coverage/enums.py src/hscaffold/model/module/spec/coverage/finding/__init__.py src/hscaffold/model/module/spec/coverage/finding/exception/__init__.py src/hscaffold/model/module/spec/coverage/finding/exception/spec_coverage_finding_exceptions.py src/hscaffold/model/module/spec/coverage/finding/finding.py src/hscaffold/model/module/spec/coverage/row/__init__.py src/hscaffold/model/module/spec/coverage/row/exception/__init__.py src/hscaffold/model/module/spec/coverage/row/exception/spec_coverage_row_exceptions.py src/hscaffold/model/module/spec/coverage/row/row.py src/hscaffold/model/module/spec/drawing/__init__.py src/hscaffold/model/module/spec/drawing/fact/__init__.py src/hscaffold/model/module/spec/drawing/fact/exception/__init__.py src/hscaffold/model/module/spec/drawing/fact/exception/drawn_fact_exceptions.py src/hscaffold/model/module/spec/drawing/fact/fact.py src/hscaffold/model/module/spec/inventory/__init__.py src/hscaffold/model/module/spec/inventory/item/__init__.py src/hscaffold/model/module/spec/inventory/item/exception/__init__.py src/hscaffold/model/module/spec/inventory/item/exception/spec_inventory_item_exceptions.py src/hscaffold/model/module/spec/inventory/item/item.py src/hscaffold/model/module/spec/retro/__init__.py src/hscaffold/model/module/spec/retro/note/__init__.py src/hscaffold/model/module/spec/retro/note/exception/__init__.py src/hscaffold/model/module/spec/retro/note/exception/retro_note_exceptions.py src/hscaffold/model/module/spec/retro/note/note.py src/hscaffold/model/module/spec/retro/report/__init__.py src/hscaffold/model/module/spec/retro/report/enums.py src/hscaffold/model/module/spec/retro/report/exception/__init__.py src/hscaffold/model/module/spec/retro/report/exception/retro_report_exceptions.py src/hscaffold/model/module/spec/retro/report/report.py src/hscaffold/module/spec/coverage/__init__.py src/hscaffold/module/spec/coverage/cell/__init__.py src/hscaffold/module/spec/coverage/cell/cell.py src/hscaffold/module/spec/coverage/coverage.py src/hscaffold/module/spec/coverage/drawing/__init__.py src/hscaffold/module/spec/coverage/drawing/drawing.py src/hscaffold/module/spec/coverage/file/__init__.py src/hscaffold/module/spec/coverage/file/file.py src/hscaffold/module/spec/coverage/finding/__init__.py src/hscaffold/module/spec/coverage/finding/finding.py src/hscaffold/module/spec/exception/__init__.py src/hscaffold/module/spec/exception/spec_errors.py src/hscaffold/module/spec/gate/__init__.py src/hscaffold/module/spec/gate/base/__init__.py src/hscaffold/module/spec/gate/base/base.py src/hscaffold/module/spec/gate/gate.py src/hscaffold/module/spec/inventory/__init__.py src/hscaffold/module/spec/inventory/inventory.py src/hscaffold/module/spec/inventory/owner/__init__.py src/hscaffold/module/spec/inventory/owner/owner.py tests/command/spec/test_retro.py tests/command/spec/test_spec.py tests/extension/pack/python/code/item/test_scanner.py tests/extension/pack/python/test_other_operations.py tests/extension/pack/test_pack.py tests/extension/pack/test_scanner.py tests/extension/pack/typescript/code/test_scanner.py tests/model/core/config/harness/config/test_config.py tests/model/core/config/spec/retro/test_config.py tests/model/core/config/spec/test_config.py tests/model/extension/pack/code/item/test_item.py tests/model/extension/pack/test_enums.py tests/model/module/spec/coverage/finding/test_finding.py tests/model/module/spec/coverage/row/test_row.py tests/model/module/spec/coverage/test_enums.py tests/model/module/spec/drawing/fact/test_fact.py tests/model/module/spec/inventory/item/test_item.py tests/model/module/spec/retro/note/test_note.py tests/model/module/spec/retro/report/test_enums.py tests/model/module/spec/retro/report/test_report.py tests/module/spec/coverage/cell/test_cell.py tests/module/spec/coverage/drawing/test_drawing.py tests/module/spec/coverage/file/test_file.py tests/module/spec/coverage/finding/test_finding.py tests/module/spec/coverage/finding/test_refusal.py tests/module/spec/coverage/test_check.py tests/module/spec/coverage/test_skeleton.py tests/module/spec/exception/test_spec_errors.py tests/module/spec/gate/base/test_base.py tests/module/spec/gate/test_gate.py tests/module/spec/gate/test_skip.py tests/module/spec/inventory/owner/test_owner.py tests/module/spec/inventory/test_inventory.py tests/module/spec/inventory/test_speed.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.08/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.08/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.08/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.08/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.08",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.08/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.08",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.08/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

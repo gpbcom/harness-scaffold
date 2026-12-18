@@ -4,17 +4,19 @@ from __future__ import annotations
 import re
 from logging import Logger, getLogger
 from operator import itemgetter
-from typing import ClassVar, Dict, List, Optional, Pattern, Tuple
+from typing import ClassVar, Dict, List, Optional, Pattern, Set, Tuple
 
 # First-party imports
+from hscaffold.extension.pack.scanner import CodeItemScanner
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.enums import CodeItemKind
 
 
-class TypeScriptCodeItemScanner:
-    """Find the classes, functions and routes of a TypeScript or Vue source file.
+class TypeScriptCodeItemScanner(CodeItemScanner):
+    """Find the classes, functions, routes and screens of a TypeScript or Vue source file.
 
     Attributes:
+        KINDS (ClassVar[Tuple[CodeItemKind, ...]]): The kinds of the retro-specs, routes and screens.
         EXTENSIONS (ClassVar[Tuple[str, ...]]): The file extensions the scanner reads, lower case.
         OPENERS (ClassVar[Dict[str, str]]): Each closing bracket and the opening bracket it matches.
         REGEX_BEFORE (ClassVar[str]): The characters after which a ``/`` starts a regular expression literal.
@@ -23,7 +25,11 @@ class TypeScriptCodeItemScanner:
         FUNCTION_PATTERN (ClassVar[Pattern[str]]): A named ``function`` declaration.
         VARIABLE_PATTERN (ClassVar[Pattern[str]]): A variable bound to an arrow function or a function expression.
         SCRIPT_PATTERN (ClassVar[Pattern[str]]): A ``<script>`` block of a Vue file.
-        ROUTE_PATTERN (ClassVar[Pattern[str]]): The start of a ``path: '<route>'`` object entry.
+        ROUTE_PATTERN (ClassVar[Pattern[str]]): The start of a ``path: '<route>'`` entry or a JSX ``path`` attribute.
+        COMPONENT_PATTERN (ClassVar[Pattern[str]]): The start of a ``component`` or ``element`` entry or attribute.
+        IMPORT_PATTERN (ClassVar[Pattern[str]]): A lazy ``() => import('<file>')`` component.
+        ELEMENT_PATTERN (ClassVar[Pattern[str]]): A JSX element, optionally inside braces.
+        TAG_PATTERN (ClassVar[Pattern[str]]): The start of a JSX tag.
         logger (Logger): The logger of the scanner.
 
     Notes:
@@ -31,6 +37,7 @@ class TypeScriptCodeItemScanner:
         - Only declarations outside every class body are reported, so methods are left out.
     """
 
+    KINDS: ClassVar[Tuple[CodeItemKind, ...]] = (CodeItemKind.ROUTE, CodeItemKind.SCREEN)
     EXTENSIONS: ClassVar[Tuple[str, ...]] = (".ts", ".tsx", ".mts", ".cts", ".vue")
     OPENERS: ClassVar[Dict[str, str]] = {")": "(", "]": "[", "}": "{"}
     REGEX_BEFORE: ClassVar[str] = ",=:[(!&|?{};+-*%~^"
@@ -44,7 +51,12 @@ class TypeScriptCodeItemScanner:
         + r"(?:\((?:[^()]|\([^()]*\))*\)|[\w$]+)\s*(?::\s*[^=;]+?)?\s*=>)"
     )
     SCRIPT_PATTERN: ClassVar[Pattern[str]] = re.compile(r"<script\b[^>]*>(.*?)</script\s*>", re.DOTALL | re.IGNORECASE)
-    ROUTE_PATTERN: ClassVar[Pattern[str]] = re.compile(r"(?<![\w$.])path\s*:\s*(['\"`])")
+    ROUTE_PATTERN: ClassVar[Pattern[str]] = re.compile(r"(?<![\w$.])path\s*(?P<sep>[:=])\s*(['\"`])")
+
+    COMPONENT_PATTERN: ClassVar[Pattern[str]] = re.compile(r"(?<![\w$.])(?:component|element)\s*[:=]\s*")
+    IMPORT_PATTERN: ClassVar[Pattern[str]] = re.compile(r"\(\s*\)\s*=>\s*import\(\s*(['\"`])([^'\"`]+)\1")
+    ELEMENT_PATTERN: ClassVar[Pattern[str]] = re.compile(r"\{?\s*<(" + NAME + r")")
+    TAG_PATTERN: ClassVar[Pattern[str]] = re.compile(r"<[A-Za-z_$][\w$.]*")
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Store the logger.
@@ -52,6 +64,7 @@ class TypeScriptCodeItemScanner:
         Args:
             logger (Optional[Logger]): The logger to use, or ``None`` for the module's own.
         """
+        super().__init__()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -287,26 +300,107 @@ class TypeScriptCodeItemScanner:
                 found.append((offset, CodeItem(kind=kind, name=match.group(1), file=file, line=line)))
         return found
 
-    def _routes(self, text: str, blanked: str, file: str) -> List[Tuple[int, CodeItem]]:
-        """Match the ``path: '<route>'`` entries of a router file.
+    def _entry_bounds(self, blanked: str, pairs: Dict[int, int], offset: int) -> Tuple[int, int]:
+        """Find the extent of the router entry that holds a ``path`` key or attribute.
+
+        Args:
+            blanked (str): The blanked text.
+            pairs (Dict[int, int]): The offset of each opening bracket with that of its closer.
+            offset (int): The offset of the ``path`` key.
+
+        Returns:
+            Tuple[int, int]: The offset where the entry starts and that of its last character.
+        """
+        tag = None
+        for tag in self.TAG_PATTERN.finditer(blanked, 0, offset):
+            self.logger.debug("Tag %s opens before offset %d.", tag.group(0), offset)
+        if tag is not None and not re.search(r"[>{};]", blanked[tag.end() : offset]):
+            index = tag.end()
+            while index < len(blanked):
+                if index in pairs:
+                    index = pairs[index] + 1
+                    continue
+                if blanked[index] == ">":
+                    self.logger.debug("Router tag at offset %d ends at offset %d.", tag.start(), index)
+                    return tag.start(), index
+                index += 1
+            return tag.start(), len(blanked) - 1
+        openers = [start for start, end in pairs.items() if start < offset < end and blanked[start] == "{"]
+        if openers:
+            start = max(openers)
+            self.logger.debug("Router entry at offset %d ends at offset %d.", start, pairs[start])
+            return start, pairs[start]
+        self.logger.debug("Path entry at offset %d has no enclosing object.", offset)
+        return offset, offset
+
+    def _component_of(self, text: str, blanked: str, pairs: Dict[int, int], bounds: Tuple[int, int]) -> Optional[str]:
+        """Find the name of the component an entry shows.
 
         Args:
             text (str): The original text.
             blanked (str): The blanked text.
+            pairs (Dict[int, int]): The offset of each opening bracket with that of its closer.
+            bounds (Tuple[int, int]): The offset where the entry starts and that of its last character.
+
+        Returns:
+            Optional[str]: The component's name, or ``None`` if the entry shows none.
+        """
+        start, end = bounds
+        nested = [(inner, close) for inner, close in pairs.items() if start < inner < close < end]
+        for match in self.COMPONENT_PATTERN.finditer(blanked, start, end):
+            if any(inner < match.start() < close for inner, close in nested):
+                continue
+            lazy = self.IMPORT_PATTERN.match(text, match.end())
+            if lazy:
+                name = lazy.group(2).replace("\\", "/").rsplit("/", 1)[-1]
+                return name.rsplit(".", 1)[0] if "." in name else name
+            element = self.ELEMENT_PATTERN.match(text, match.end())
+            if element:
+                return element.group(1)
+            word = re.compile(self.NAME).match(text, match.end())
+            if word:
+                return word.group(0)
+        self.logger.debug("Entry at offset %d shows no component.", start)
+        return None
+
+    def _routes(self, text: str, blanked: str, pairs: Dict[int, int], file: str) -> List[Tuple[int, CodeItem]]:
+        """Match the ``path: '<route>'`` entries of a router file and the screens they show.
+
+        Args:
+            text (str): The original text.
+            blanked (str): The blanked text.
+            pairs (Dict[int, int]): The offset of each opening bracket with that of its closer.
             file (str): The POSIX path.
 
         Returns:
-            List[Tuple[int, CodeItem]]: Each route with the offset of its entry.
+            List[Tuple[int, CodeItem]]: Each route, then its screen if new, with the offset of its entry.
         """
         found: List[Tuple[int, CodeItem]] = []
+        screens: Set[str] = set()
         for match in self.ROUTE_PATTERN.finditer(blanked):
-            close = blanked.find(match.group(1), match.end())
+            close = blanked.find(match.group(2), match.end())
             route = text[match.end() : close] if close >= 0 else ""
-            if not route.strip() or (match.group(1) == "`" and "${" in route):
+            if not route.strip() or (match.group(2) == "`" and "${" in route):
                 self.logger.debug("Skipped a path entry that is no plain route.")
                 continue
-            line = self._line_of(blanked, match.start())
-            found.append((match.start(), CodeItem(kind=CodeItemKind.ROUTE, name=route, file=file, line=line)))
+            bounds = self._entry_bounds(blanked, pairs, match.start())
+            if match.group("sep") == "=" and blanked[bounds[0]] != "<":
+                self.logger.debug("Skipped an assignment of ``path``, which is no JSX attribute.")
+                continue
+            line = self._line_of(blanked, bounds[0])
+            last = self._line_of(blanked, bounds[1])
+            found.append(
+                (bounds[0], CodeItem(kind=CodeItemKind.ROUTE, name=route, file=file, line=line, last_line=last))
+            )
+            component = self._component_of(text, blanked, pairs, bounds)
+            if component is not None and component not in screens:
+                screens.add(component)
+                found.append(
+                    (
+                        bounds[0],
+                        CodeItem(kind=CodeItemKind.SCREEN, name=component, file=file, line=line, last_line=last),
+                    )
+                )
         return found
 
     ############################
@@ -340,7 +434,7 @@ class TypeScriptCodeItemScanner:
             return [CodeItem(kind=CodeItemKind.GAP, name=gap[0], file=file, line=gap[1])]
         found = self._declarations(blanked, pairs, file)
         if self._is_router_file(file):
-            found.extend(self._routes(text, blanked, file))
+            found.extend(self._routes(text, blanked, pairs, file))
         found.sort(key=itemgetter(0))
         self.logger.info("Found %d code items in %s.", len(found), file)
         return [item for _, item in found]

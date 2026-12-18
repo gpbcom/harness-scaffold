@@ -20,7 +20,8 @@
 > `orchestrator` section, whose limits the runs of tickets will read. `HarnessConfig` does not read that section yet:
 > T5.07 makes it. T3.03 adds the `hooks` keys of `rules` (`format`, `check` and `max-fix-rounds`), with their model
 > [`RuleHooksConfig`](rule/hook/config.py). T3.04 adds the `budget` keys of `rules` (`session-bytes`, `index-bytes` and
-> `reason`), with their model [`RuleBudgetConfig`](rule/budget/config.py). The loader that reads the file and the commands that write it come with the
+> `reason`), with their model [`RuleBudgetConfig`](rule/budget/config.py). T3.08 documents the `specs` section, with its owners of the code folders ([`SpecsConfig`](spec/config.py)) and its
+> `retro` settings, folder and gate ([`SpecsRetroConfig`](spec/retro/config.py)). The loader that reads the file and the commands that write it come with the
 > tickets that use them. The configuration is
 > specified by [E-F1-01](../../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
 > and [I-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
@@ -71,6 +72,7 @@ The models deliver the following specifications:
 | A language's toolchain chosen per pack, in the wizard | [D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) |
 | The limits on agents, CPU and memory, and the progress report every two minutes (Proposed) | [REQ-T06-08](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md), [REQ-T06-06](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) |
 | The machine is never saturated (Proposed) | [BR-F5-09](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
+| The owners of the code folders, and the retro-spec folder and gate | [UC-F4-05](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [UC-F4-07](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
 | The layer rule of the models | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 
 ## 💼 Business logic
@@ -162,9 +164,31 @@ The fields, their values and their defaults:
 | `rules.budget` | `session-bytes` | A whole number of at least 1, the most bytes every session loads of the rules (Proposed key, [BR-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md); the default is an assumption for the owner to confirm) | `48500` |
 | `rules.budget` | `index-bytes` | A whole number of at least 1, the most bytes of the rules index (Proposed key, as `session-bytes`; the default is an assumption for the owner to confirm) | `12000` |
 | `rules.budget` | `reason` | A non-blank text that says why a limit was raised, stripped (Proposed key, [UC-F7-07](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)) | none, absent |
+| `specs` | `owners` | A mapping of code folders, relative to the project root, with `/` separators and no trailing `/`, each folder once and none absolute, with a drive letter or a `..` segment, to an owner: `F` and a number not starting with zero, such as `F3`, or `T` and two digits, such as `T07` | empty mapping |
+| `specs.retro` | `folder` | A relative path inside the repository, with no `..`, no backslash, no drive letter and no trailing `/` | `docs/harness/retro-specs` |
+| `specs.retro` | `gate` | A boolean, whether the code a change adds must be specified | `true` |
+
+The `specs` section, with its defaults written out and an example of its owners:
+
+```yaml
+specs:
+  owners:
+    src/billing: F3
+  retro:
+    folder: docs/harness/retro-specs
+    gate: true
+```
 
 A branch name is refused when it is empty, holds `..`, a space or one of `~^:?*[\`, starts with `-` or `/`, or ends with
 `/`, `.` or `.lock`. The order of the fields in the models is the order of the written file.
+
+- **Every code folder has one owner.** The `specs` section maps each code folder, relative to the project root, to the
+  feature (`F3`) or the technical capability (`T07`) that owns it, so that an unowned folder is found and the pages of its
+  code are written by the right owner ([UC-F4-05](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)).
+- **The retro-spec settings say where the reports go and whether they gate.** `specs.retro.folder` is where the retro-specs
+  of the project are written, and `specs.retro.gate` says whether the code a change adds must be specified
+  ([UC-F4-06](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md),
+  [UC-F4-07](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md)).
 
 ## ⚙️ How it works
 
@@ -406,15 +430,21 @@ config/
 ├── project/            # ProjectConfig, the project section
 │   ├── config.py       # Name and description, with their bounds
 │   └── exception/      # The errors of the project section
-└── rule/               # RulesConfig, the optional rules section
-    ├── config.py       # The index, pages folder, registry, id prefix and line limit
-    ├── exception/      # The errors of the rules section
-    ├── budget/         # RuleBudgetConfig, the budget section under rules (Proposed)
-    │   ├── config.py   # The session and index byte limits, and the reason
-    │   └── exception/  # The errors of the budget section
-    └── hook/           # RuleHooksConfig, the hooks section under rules
-        ├── config.py   # Format, check and the fix rounds
-        └── exception/  # The errors of the hooks section
+├── rule/               # RulesConfig, the optional rules section
+│   ├── config.py       # The index, pages folder, registry, id prefix and line limit
+│   ├── exception/      # The errors of the rules section
+│   ├── budget/         # RuleBudgetConfig, the budget section under rules (Proposed)
+│   │   ├── config.py   # The session and index byte limits, and the reason
+│   │   └── exception/  # The errors of the budget section
+│   └── hook/           # RuleHooksConfig, the hooks section under rules
+│       ├── config.py   # Format, check and the fix rounds
+│       └── exception/  # The errors of the hooks section
+└── spec/               # SpecsConfig, the specs section: the owners of the code folders
+    ├── config.py       # The owners map, its checks and its folder normalising
+    ├── exception/      # The errors of the specs section
+    └── retro/          # SpecsRetroConfig, the retro-spec settings under specs
+        ├── config.py   # The folder and the gate
+        └── exception/  # The errors of the retro-spec section
 ```
 
 ## 📖 Related documentation

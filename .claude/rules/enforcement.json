@@ -1837,6 +1837,11 @@
     "what": "a harness command logs to stderr only, at the level of HS_HARNESS_LOG_LEVEL, and its stdout is the same at every level"
    },
    {
+    "kind": "test",
+    "path": "tests/harness/docs/test_readmes_arguments.py",
+    "what": "a command that reads its arguments by hand (readmes.py) answers --help with its usage and refuses an argument it does not accept with exit 2, before it draws anything"
+   },
+   {
     "kind": "agent",
     "path": ".claude/agents/reviewer.md",
     "what": "reads a harness change against AGENT.md, Harness code"

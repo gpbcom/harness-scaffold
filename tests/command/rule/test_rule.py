@@ -25,6 +25,14 @@ ai-tools:
 modules:
   rules: true
 """
+SMALL_BUDGET_YAML = (
+    HARNESS_YAML
+    + """\
+rules:
+  budget:
+    session-bytes: 10
+"""
+)
 WHY = "A test written second proves nothing."
 NEW_ARGUMENTS = [
     "rule",
@@ -48,6 +56,9 @@ class TestRuleCommand:
 
     def _project(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         (tmp_path / "harness.yaml").write_text(HARNESS_YAML, encoding="utf-8")
+        (tmp_path / "CLAUDE.md").write_text("# Demo\n\nRules are in the index.\n", encoding="utf-8")
+        (tmp_path / ".claude" / "rules").mkdir(parents=True)
+        (tmp_path / ".claude" / "rules" / "index.md").write_text("# Rules\n", encoding="utf-8")
         (tmp_path / "check.py").write_text("print('ok')\n", encoding="utf-8")
         monkeypatch.chdir(tmp_path)
         return tmp_path
@@ -115,4 +126,54 @@ class TestRuleCommand:
         assert self._invoke(["rule", "check"]).exit_code == 0
         before = self._snapshot(project)
         assert self._invoke(["rule", "check"]).exit_code == 0
+        assert self._snapshot(project) == before
+
+    def test_the_group_help_lists_budget(self) -> None:
+        result = self._invoke(["rule", "--help"])
+        assert result.exit_code == 0
+        assert "budget" in result.output
+
+    def test_the_budget_help_texts_are_pinned(self) -> None:
+        assert RuleCommand.BUDGET_HELP == "Measure what every session loads against its byte budget."
+        assert (
+            RuleCommand.CHECK_HELP
+            == "Check that every rule has its page, its index entry and an enforcer, and the byte budget."
+        )
+
+    def test_budget_prints_the_total_the_index_and_both_limits(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._project(tmp_path, monkeypatch)
+        result = self._invoke(["rule", "budget"])
+        assert result.exit_code == 0
+        assert "rule budget: project: demo" in result.output
+        assert "Budget bytes loaded by every session" in result.output
+        assert "index " in result.output
+        assert "all loaded files " in result.output
+        assert "(default)" in result.output
+        assert "What every session loads is within the budget." in result.output
+
+    def test_budget_fails_and_names_claude_md_when_it_goes_over_the_limit(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        project = self._project(tmp_path, monkeypatch)
+        (project / "harness.yaml").write_text(SMALL_BUDGET_YAML, encoding="utf-8")
+        result = self._invoke(["rule", "budget"])
+        assert result.exit_code == 1
+        assert "CLAUDE.md" in result.output
+        assert "FAIL" in result.output
+        assert "Exit code 1." in result.output
+
+    def test_budget_prints_no_rule_table(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self._project(tmp_path, monkeypatch)
+        assert self._invoke(NEW_ARGUMENTS).exit_code == 0
+        result = self._invoke(["rule", "budget"])
+        assert result.exit_code == 0
+        assert "RULE-1" not in result.output
+
+    def test_a_second_budget_changes_no_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        project = self._project(tmp_path, monkeypatch)
+        assert self._invoke(["rule", "budget"]).exit_code == 0
+        before = self._snapshot(project)
+        assert self._invoke(["rule", "budget"]).exit_code == 0
         assert self._snapshot(project) == before

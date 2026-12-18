@@ -69,6 +69,8 @@ modules:
         }
         self.write(root / ".harness/rules/enforcement.json", json.dumps({"rules": rules}))
         self.write(root / "tests/test_a.py", "x\n")
+        self.write(root / "CLAUDE.md", "# Demo\n")
+        self.write(root / ".claude/rules/index.md", "# Rules\n")
         self.write(root / "agents/reviewer.md", "x\n")
 
     def rule_file(self, root: Path, rule_id: str, expression: str, broken: str, clean: str) -> None:
@@ -98,7 +100,7 @@ modules:
         flow, stream = self.flow(tmp_path)
         assert run(flow.check()) == ExitCode.SUCCESS
         output = stream.getvalue()
-        assert "All 2 rules are enforced." in output
+        assert "All 2 rules are enforced and within the budget." in " ".join(output.split())
         assert "project: demo" in output
 
     def test_a_second_run_leaves_every_file_unchanged(self, tmp_path: Path) -> None:

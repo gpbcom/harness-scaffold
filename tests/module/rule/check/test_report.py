@@ -8,6 +8,8 @@ from pydantic import JsonValue
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
+from hscaffold.model.module.rule.budget.file.file import BudgetFile
+from hscaffold.model.module.rule.budget.measure.measure import BudgetMeasure
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
 from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.entry.entry import RuleEntry
@@ -48,6 +50,7 @@ class TestReport:
         page_count: int = 0,
         questions: Optional[List[RuleFinding]] = None,
         definitions: Optional[List[RuleDefinition]] = None,
+        budget: Optional[BudgetMeasure] = None,
     ) -> RuleReport:
         return RuleReport(
             questions=questions or [],
@@ -57,6 +60,7 @@ class TestReport:
             registry_path=self.REGISTRY,
             registry=self.registry(rules),
             findings=findings,
+            budget=budget,
         )
 
     @staticmethod
@@ -310,3 +314,77 @@ class TestReport:
         row = self.row(self.show(report), "RULE-1")
         assert "pattern, review docs/r.md" in row
         assert row.endswith("FAIL path not found")
+
+    INDEX: str = ".harness/rules/index.md"
+
+    def passing_budget(self) -> BudgetMeasure:
+        files = [BudgetFile(path="CLAUDE.md", size_bytes=31000), BudgetFile(path=self.INDEX, size_bytes=9000)]
+        return BudgetMeasure(files=files, index_path=self.INDEX)
+
+    def failing_budget(self) -> BudgetMeasure:
+        files = [BudgetFile(path="CLAUDE.md", size_bytes=60000), BudgetFile(path=self.INDEX, size_bytes=9000)]
+        finding = RuleFinding(kind=FindingKind.BUDGET_SESSION_EXCEEDED, subject="69,000 bytes, the limit is 48,500")
+        return BudgetMeasure(files=files, index_path=self.INDEX, findings=[finding])
+
+    def one_rule(self, budget: Optional[BudgetMeasure], questions: Optional[List[RuleFinding]] = None) -> RuleReport:
+        return self.report(
+            [self.entry("RULE-1")],
+            {"RULE-1": [(EnforcerKind.TEST, "t.py")]},
+            [],
+            questions=questions,
+            budget=budget,
+        )
+
+    def test_a_report_with_no_budget_prints_no_budget_part(self) -> None:
+        output = self.show(self.one_rule(None))
+        assert "Budget bytes loaded by every session" not in " ".join(output.split())
+
+    def test_a_passing_budget_is_printed_with_its_two_measures(self) -> None:
+        lines = self.lines(self.show(self.one_rule(self.passing_budget())))
+        assert "Budget bytes loaded by every session" in lines
+        assert "index 9,000 / 12,000 (default) ok" in lines
+        assert "all loaded files 40,000 / 48,500 (default) ok" in lines
+
+    def test_the_budget_comes_after_the_rules_table_and_before_the_last_line(self) -> None:
+        lines = self.lines(self.show(self.one_rule(self.passing_budget())))
+        rule_row = next(i for i, line in enumerate(lines) if line.startswith("RULE-1 "))
+        title = lines.index("Budget bytes loaded by every session")
+        assert rule_row < title < len(lines) - 1
+
+    def test_a_passing_budget_ends_with_the_done_budget_line(self) -> None:
+        lines = self.lines(self.show(self.one_rule(self.passing_budget())))
+        assert lines[-1] == "All 1 rules are enforced and within the budget."
+        assert RuleCheck.DONE_BUDGET == "All {count} rules are enforced and within the budget."
+
+    def test_a_failing_budget_prints_its_fail_line_and_the_largest_files(self) -> None:
+        lines = self.lines(self.show(self.one_rule(self.failing_budget())))
+        assert "all loaded files 69,000 / 48,500 (default) FAIL" in lines
+        assert "largest files" in lines
+        assert "CLAUDE.md 60,000" in lines
+
+    def test_a_failing_budget_ends_with_the_failed_budget_line(self) -> None:
+        lines = self.lines(self.show(self.one_rule(self.failing_budget())))
+        assert lines[-1] == "0 findings in rules, 0 in the index, 1 in the budget. Exit code 1."
+
+    def test_a_failing_budget_and_a_failing_rule_are_counted_apart(self) -> None:
+        report = self.report(
+            [self.entry("RULE-4")],
+            {},
+            [self.finding(FindingKind.UNENFORCED, "RULE-4")],
+            budget=self.failing_budget(),
+        )
+        assert self.lines(self.show(report))[-1] == "1 findings in rules, 0 in the index, 1 in the budget. Exit code 1."
+
+    def test_a_question_is_added_to_the_done_budget_line(self) -> None:
+        report = self.one_rule(self.passing_budget(), questions=[self.question("RULE-1")])
+        assert self.lines(self.show(report))[-1] == "All 1 rules are enforced and within the budget. 1 question."
+
+    def test_an_empty_index_with_a_failing_budget_says_so_and_ends_with_the_failed_budget_line(self) -> None:
+        lines = self.lines(self.show(self.report([], {}, [], budget=self.failing_budget())))
+        assert "No rules in the index. Add one with hscaffold rule new." in lines
+        assert lines[-1] == "0 findings in rules, 0 in the index, 1 in the budget. Exit code 1."
+
+    def test_an_empty_index_with_a_passing_budget_adds_no_last_line(self) -> None:
+        lines = self.lines(self.show(self.report([], {}, [], budget=self.passing_budget())))
+        assert "No rules in the index. Add one with hscaffold rule new." in lines
+        assert not any("Exit code 1" in line or "within the budget." in line for line in lines)

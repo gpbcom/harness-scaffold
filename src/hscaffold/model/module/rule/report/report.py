@@ -8,11 +8,13 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, f
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.module.rule.budget.measure.measure import BudgetMeasure
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
 from hscaffold.model.module.rule.entry.entry import RuleEntry
 from hscaffold.model.module.rule.finding.finding import RuleFinding
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.module.rule.report.exception import (
+    SERuleReportInvalidBudget,
     SERuleReportInvalidDefinitions,
     SERuleReportInvalidEntries,
     SERuleReportInvalidFindings,
@@ -36,6 +38,7 @@ class RuleReport(BaseModel):
         findings (List[RuleFinding]): The gaps found, in order.
         questions (List[RuleFinding]): The clarification questions, which never fail the check.
         definitions (List[RuleDefinition]): The rule files read.
+        budget (Optional[BudgetMeasure]): The byte budget measure, ``None`` when it was not measured.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -54,6 +57,9 @@ class RuleReport(BaseModel):
         default_factory=list, description="The clarification questions, which never fail the check."
     )
     definitions: List[RuleDefinition] = Field(default_factory=list, description="The rule files read.")
+    budget: Optional[BudgetMeasure] = Field(
+        default=None, description="The byte budget measure, None when it was not measured."
+    )
 
     ############################
     # Publicly Exposed Methods #
@@ -243,14 +249,34 @@ class RuleReport(BaseModel):
                 ) from error
         return definitions
 
+    @field_validator("budget", mode="before")
+    def validate_budget(cls, value: JsonValue) -> Optional[BudgetMeasure]:
+        """Check that ``budget`` is a budget measure, ``None`` staying ``None``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[BudgetMeasure]: The measure, or ``None``.
+
+        Raises:
+            SERuleReportInvalidBudget: If the value is no budget measure.
+        """
+        if value is None:
+            return None
+        try:
+            return BudgetMeasure.model_validate(value)
+        except (SEInvalidModelException, ValidationError) as error:
+            raise SERuleReportInvalidBudget(f"Invalid budget: {value!r}.", "Must be a budget measure.") from error
+
     @property
     def passed(self) -> bool:
         """Tell whether the check found no gap.
 
         Returns:
-            bool: ``True`` when there is no finding.
+            bool: ``True`` when there is no finding and the budget is absent or passed.
         """
-        return not self.findings
+        return not self.findings and (self.budget is None or self.budget.passed)
 
     def findings_of(self, rule_id: str) -> List[RuleFinding]:
         """Return the findings of one rule.

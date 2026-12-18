@@ -17,6 +17,7 @@ from hscaffold.model.module.rule.enums import FindingKind
 from hscaffold.model.module.rule.finding.finding import RuleFinding
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.module.rule.report.report import RuleReport
+from hscaffold.module.rule.budget.budget import RuleBudget
 from hscaffold.module.rule.enforcer.enforcer import RuleEnforcer
 from hscaffold.module.rule.enforcer.registry.file import EnforcementRegistryFile
 from hscaffold.module.rule.exception import SERuleDefinitionUnreadableError, SERuleUnknownError
@@ -33,6 +34,8 @@ class RuleCheck(RulesFlow):
         EMPTY (ClassVar[str]): The last line when the index holds no rule.
         DONE (ClassVar[str]): The last line when every rule is enforced.
         FAILED (ClassVar[str]): The last line when the check found gaps.
+        DONE_BUDGET (ClassVar[str]): The last line when every rule is enforced and the budget is kept.
+        FAILED_BUDGET (ClassVar[str]): The last line when the check found gaps, the budget's included.
         ASK (ClassVar[str]): The verdict of a rule that has a question.
         QUESTION (ClassVar[str]): The end of the last line for one question.
         QUESTIONS (ClassVar[str]): The end of the last line for several questions.
@@ -46,6 +49,7 @@ class RuleCheck(RulesFlow):
         registry (EnforcementRegistryFile): The reader of the enforcement registry.
         text (TextFile): The reader of the files.
         enforcer (RuleEnforcer): The proof of each rule on its examples.
+        budget (RuleBudget): The measure of the bytes every session loads.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -55,6 +59,8 @@ class RuleCheck(RulesFlow):
         - Each file is read once per run, so that 200 rules stay fast.
         - Every verdict is a word, so that colour is never the only signal.
         - The table is written as padded lines, because the console's table has two columns only.
+        - ``check`` measures the budget last, for the whole index only, and nothing switches it off.
+        - ``inspect`` never measures the budget, so that ``rule enforce`` prints what it printed.
         - **No rule text is logged**, only paths, IDs and counts.
     """
 
@@ -62,6 +68,10 @@ class RuleCheck(RulesFlow):
     EMPTY: ClassVar[str] = "No rules in the index. Add one with hscaffold rule new."
     DONE: ClassVar[str] = "All {count} rules are enforced."
     FAILED: ClassVar[str] = "{rules} findings in rules, {index} in the index. Exit code 1."
+    DONE_BUDGET: ClassVar[str] = "All {count} rules are enforced and within the budget."
+    FAILED_BUDGET: ClassVar[str] = (
+        "{rules} findings in rules, {index} in the index, {budget} in the budget. Exit code 1."
+    )
     ASK: ClassVar[str] = "ASK no examples, add them?"
     QUESTION: ClassVar[str] = " 1 question."
     QUESTIONS: ClassVar[str] = " {count} questions."
@@ -86,6 +96,7 @@ class RuleCheck(RulesFlow):
         registry: Optional[EnforcementRegistryFile] = None,
         text: Optional[TextFile] = None,
         enforcer: Optional[RuleEnforcer] = None,
+        budget: Optional[RuleBudget] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the check.
@@ -98,6 +109,7 @@ class RuleCheck(RulesFlow):
             registry (Optional[EnforcementRegistryFile]): The registry reader, a new one when ``None``.
             text (Optional[TextFile]): The file reader, a new one when ``None``.
             enforcer (Optional[RuleEnforcer]): The proof to use, a new one when ``None``.
+            budget (Optional[RuleBudget]): The budget measure, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
@@ -106,6 +118,7 @@ class RuleCheck(RulesFlow):
         self.index = index if index else RuleIndexFile(root, self.console, self.pages, self.text)
         self.registry = registry if registry else EnforcementRegistryFile(self.text)
         self.enforcer = enforcer if enforcer else RuleEnforcer()
+        self.budget = budget if budget else RuleBudget(root, self.console, text=self.text)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -305,6 +318,22 @@ class RuleCheck(RulesFlow):
             return self.ASK
         return "ok"
 
+    def _failed_line(self, report: RuleReport, index_count: int) -> str:
+        """Write the last line of a report that failed.
+
+        Args:
+            report (RuleReport): The report.
+            index_count (int): The findings listed under the index.
+
+        Returns:
+            str: ``FAILED``, or ``FAILED_BUDGET`` when the budget was measured.
+        """
+        rules = len(report.findings) - index_count
+        if report.budget is None:
+            return self.FAILED.format(rules=rules, index=index_count)
+        self.logger.debug("The budget has %d findings.", len(report.budget.findings))
+        return self.FAILED_BUDGET.format(rules=rules, index=index_count, budget=len(report.budget.findings))
+
     def _index_line(self, kind: FindingKind, rule_id: Optional[str], subject: Optional[str]) -> str:
         """Write the line of one finding under the index.
 
@@ -420,13 +449,18 @@ class RuleCheck(RulesFlow):
                 self.console.text(f"Proof  {finding.rule_id}: {finding.kind.words}: {finding.subject}  FAIL")
         count = len(report.questions)
         ending = "" if not count else self.QUESTION if count == 1 else self.QUESTIONS.format(count=count)
+        measured = report.budget
+        if measured is not None:
+            self.budget.show(measured)
         if not report.entries:
             self.console.text(self.EMPTY)
+            if measured is not None and not measured.passed:
+                self.console.text(self._failed_line(report, len(indexed)))
         elif report.passed:
-            self.console.text(self.DONE.format(count=len(report.entries)) + ending)
+            done = self.DONE if measured is None else self.DONE_BUDGET
+            self.console.text(done.format(count=len(report.entries)) + ending)
         else:
-            failed = self.FAILED.format(rules=len(report.findings) - len(indexed), index=len(indexed))
-            self.console.text(failed + ending)
+            self.console.text(self._failed_line(report, len(indexed)) + ending)
         self.logger.info("Printed the report of %d rules.", len(report.entries))
 
     async def check(self, only: Optional[str] = None) -> ExitCode:
@@ -442,9 +476,12 @@ class RuleCheck(RulesFlow):
         settings = self.settings(config)
         report = self.inspect(settings, only)
         report = await self.enforcer.prove(self.root, settings, report)
+        if only is None:
+            report = report.model_copy(update={"budget": self.budget.measure(config, settings)})
         self.show(report, config.project.name)
         if report.passed:
             self.logger.info("Every rule is enforced.")
             return ExitCode.SUCCESS
-        self.logger.warning("The check found %d gaps.", len(report.findings))
+        budget_count = len(report.budget.findings) if report.budget is not None else 0
+        self.logger.warning("The check found %d gaps.", len(report.findings) + budget_count)
         return ExitCode.FAILURE

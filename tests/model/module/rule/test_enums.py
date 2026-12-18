@@ -30,6 +30,11 @@ class TestEnums:
     def test_the_finding_kinds_have_their_values(self) -> None:
         expected: Dict[str, str] = {
             "BROKEN_EXAMPLE_PASSES": "broken-example-passes",
+            "BUDGET_FILE_MISSING": "budget-file-missing",
+            "BUDGET_FILE_UNREADABLE": "budget-file-unreadable",
+            "BUDGET_INDEX_EXCEEDED": "budget-index-exceeded",
+            "BUDGET_REASON_MISSING": "budget-reason-missing",
+            "BUDGET_SESSION_EXCEEDED": "budget-session-exceeded",
             "CLEAN_EXAMPLE_FLAGGED": "clean-example-flagged",
             "ENFORCER_UNRUNNABLE": "enforcer-unrunnable",
             "ENTRY_UNKNOWN": "entry-unknown",
@@ -82,6 +87,8 @@ class TestEnums:
             (FindingKind.UNENFORCED, "unenforced"),
             (FindingKind.BROKEN_EXAMPLE_PASSES, "broken example passes"),
             (FindingKind.RULE_FILE_INVALID, "rule file invalid"),
+            (FindingKind.BUDGET_INDEX_EXCEEDED, "budget index exceeded"),
+            (FindingKind.BUDGET_REASON_MISSING, "budget reason missing"),
         ],
     )
     def test_the_words_of_a_finding_kind_replace_each_dash_with_a_space(self, kind: FindingKind, words: str) -> None:

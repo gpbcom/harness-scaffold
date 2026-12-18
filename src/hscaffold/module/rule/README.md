@@ -24,8 +24,9 @@
 > `hscaffold hook check-touched`. T3.23 reads the rule files of the new format (`RulePageFile.read_definition`),
 > runs the provable enforcers of a rule on its examples (`enforcer/`: `RuleEnforcer`, with `EnforcerCommandRun` and its
 > factory), and makes `rule check` ask for the missing examples without changing its exit code.
-> `rule check` now runs its coroutine once with `asyncio.run`. What comes next: the byte budget of what every session
-> loads (T3.04), the structural rules (T3.24), a rule added from the chat (T3.25) and the rule packs (T3.26).
+> `rule check` now runs its coroutine once with `asyncio.run`. T3.04 built the byte budget of what every session loads
+> (`budget/`: `RuleBudget`, run by `hscaffold rule budget` and by the last step of `rule check`). What comes next: the
+> structural rules (T3.24), a rule added from the chat (T3.25) and the rule packs (T3.26).
 
 ## 📑 Table of contents
 
@@ -60,6 +61,7 @@ command group.
 | A rule file of the new format, beside its page, in any language | [D45](../../../../docs/specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md), [BR-F7-07](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md) |
 | Every rule proves itself on its broken and clean examples | [BR-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md), [UC-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md) |
 | Every rule has an enforcer that is not only an agent's reading | [BR-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md) |
+| What every session loads stays under its byte budget, measured by `rule budget` | [UC-F7-07](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md), [BR-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md) |
 | The report of the rules check | [S-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md) |
 | Close a harness gap with a fix, a proving test and an enforced rule | [UC-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md), [FL-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/flows/fl-f7-01-from-a-gap-to-an-enforced-rule.md) |
 | Every chosen AI coding tool gets the same rules, in its own file | [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md) |
@@ -85,6 +87,13 @@ command group.
   enforced by a reading alone is still a gap ([BR-F7-01](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)).
 - **A gap in the harness closes in one change.** The fix, a test that fails without it and the enforcers of the rule
   arrive together, or the gap stays open ([UC-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md)).
+- **A page is not counted in the byte budget.** What every session loads is the index and the instruction and rule
+  files of each chosen tool. The rule pages are read on demand, so they are left out of the measure
+  ([UC-F7-07](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)).
+- **A raised limit needs its reason.** A `session-bytes` or `index-bytes` above its default is a finding unless
+  `rules.budget.reason` says why it was raised ([BR-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
+- **A missing file fails the budget.** A file the session loads that is not on disk, or is not UTF-8 text, is a finding
+  that names the file, so the measure never passes on a file it could not count.
 - **A refusal changes no file.** A rule that cannot be written, or an enforcer that cannot be named, leaves the index, the
   pages and the registry as they were, so a second run gives the same result.
 - **The same rules reach every chosen tool.** Each AI coding tool of `ai-tools` gets the same rule lines, in the file its
@@ -124,6 +133,10 @@ flowchart LR
     check --> pages
     check --> registry
     check --> rulefiles[(pages/RULE-n.yaml)]
+    cmd --> budget[RuleBudget]
+    budget --> session[(index and files every session loads)]
+    budget --> measure[BudgetMeasure]
+    check --> budget
     check --> report[RuleReport]
     check --> proof[RuleEnforcer.prove]
     proof --> run[EnforcerCommandRun]
@@ -210,6 +223,42 @@ flowchart LR
     places the block in an existing file, replacing the
     span between its markers or appending it, so that placing the same block twice gives the same text. A file that does
     not exist is framed by the layout's `_frame`: the Cursor layout puts its front matter (`alwaysApply: true`) before the block, and the other three give the block alone.
+
+### The byte budget
+
+[`RuleBudget`](budget/budget.py) measures what every session loads and holds it against the two limits of
+`rules.budget`. It is run by `hscaffold rule budget`, and by `rule check` as its last step.
+
+1. **The files.** [`RuleBudget.session_files`](budget/budget.py) lists the index, when it exists, then the files of
+   kinds `instructions` and `rule` of each AI coding tool at the project scope, and the file of the tool's rule layout.
+   Each path is listed once. The lookup of the tools is the adapters' answer, so no tool is named here. The pages are
+   not listed.
+2. **The bytes.** [`RuleBudget.size_bytes`](budget/budget.py) reads each file as text, which normalises its line ends
+   and byte order mark, then counts its UTF-8 bytes. A missing file gives `budget-file-missing`, and a file that is not
+   readable as UTF-8 gives `budget-file-unreadable`, named by the cause, never by its text.
+3. **The measure.** [`BudgetMeasure`](../../model/module/rule/budget/measure/measure.py) sums the sizes into
+   `session_bytes` and takes the size of the index as `index_bytes`. The index is over when its size is above
+   `index-bytes`, and everything together is over when it is above `session-bytes`. A limit is strictly exceeded, so a
+   file of exactly the limit passes.
+4. **The findings.** The findings come in this order: the missing and unreadable files, in the order of the listing,
+   then `budget-index-exceeded`, then `budget-session-exceeded`, then `budget-reason-missing` when a limit is raised
+   without `rules.budget.reason`.
+5. **The report.** [`RuleBudget.show`](budget/budget.py) prints the index and the total against their limits, marking each
+   `ok` or `FAIL`, the reason when there is one, each finding, and, when a limit is exceeded, the three largest files,
+   by size then path. [`RuleBudget.report`](budget/budget.py) gives `0` when the measure passed, else `1`.
+6. **The check.** [`RuleCheck.check`](check/check.py) measures the budget last, and only when it checks every rule. With
+   `--only`, the budget is left out, so a check of one rule reports that rule alone.
+
+```mermaid
+flowchart LR
+    budget[RuleBudget] --> list[session_files]
+    list --> index[(index)]
+    list --> tools[(instructions and rule files of each tool)]
+    budget --> size[size_bytes]
+    size --> measure[BudgetMeasure]
+    measure --> findings[findings, in order]
+    findings --> show[show]
+```
 
 ### The hooks
 
@@ -310,6 +359,11 @@ The output and the values of the environment are never logged.
 | | `next_id(entries, prefix)` | Gives the prefix, a dash and one more than the highest number of that prefix, retired rules included, or 1 |
 | | `append(path, entry, link)` | Adds an entry, creating the index when needed, and refuses an ID the index already holds. It returns whether the file changed |
 | | `create(...)` | Is `rule new`: asks for the missing inputs, writes the page, then the entry |
+| `RuleBudget` | `session_files(config, settings)` | Lists the index and the instruction and rule files of each chosen tool, each once |
+| | `size_bytes(path)` | Counts the UTF-8 bytes of a file once its line ends and byte order mark are normalised |
+| | `measure(config, settings)` | Holds the sizes against the limits and gives the `BudgetMeasure` with its findings |
+| | `show(measure)` | Prints the report of the budget |
+| | `report()` | Measures, prints and gives `0` or `1` |
 | `RulePageFile` | `page_path(folder, id)` | Gives `<folder>/<ID>.md` |
 | | `definition_path(pages_dir, id)` | Gives `<pages-dir>/<ID>.yaml`, the rule file beside the page |
 | | `render_page(page)` | Renders the three parts, ending with one line end |
@@ -372,6 +426,7 @@ rule/
 ├── README.md             # This page
 ├── __init__.py           # The package
 ├── flow.py               # What every rules command shares: root, configuration, paths
+├── budget/               # RuleBudget: rule budget, the bytes every session loads against their limits
 ├── check/                # RuleCheck: rule check, the gaps of every rule and their report
 │   └── gap/              # GapCheck: the gap change of UC-F7-05
 ├── enforcer/             # The proof of each rule on its examples, and the enforcement registry
@@ -394,11 +449,13 @@ hscaffold rule new "Commands print nothing on stdout" --statement "A command nev
   --why "Scripts parse stdout." --check "A test runs the command and reads its stdout."
 hscaffold rule enforce RULE-1 --kind test --path tests/command/test_stdout.py --what "Runs the command and checks stdout."
 hscaffold rule check
+hscaffold rule budget
 ```
 
 `rule new` asks for the statement, the why and the check when an option is missing, and `--non-interactive` refuses
-instead. `rule enforce ID --remove PATH` removes an enforcer. `rule check --only ID` checks one rule. The commands
-print through the terminal kit, and their logs go to stderr.
+instead. `rule enforce ID --remove PATH` removes an enforcer. `rule check --only ID` checks one rule, and leaves the
+byte budget out. `rule budget` prints the bytes every session loads against `rules.budget`, and checks nothing else.
+The commands print through the terminal kit, and their logs go to stderr.
 
 **Rule files.** A rule of the new format has a rule file beside its page, `<rules.pages-dir>/<ID>.yaml`, which names its
 examples and its enforcers. A `command` or a `pattern` enforcer is written here, not with `rule enforce`, which refuses
@@ -444,6 +501,9 @@ which runs the hook named by `<name>` and returns its exit code. A hook writes i
 `0` lets it go on, and `2` sends the messages back to the tool. The hooks never fail on a missing tool
 ([BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
 
+**Exit codes of the budget.** `rule budget` and the budget part of `rule check` exit with `0` when every limit holds, and
+with `1` when a finding was made, such as an exceeded limit, a raised limit without its reason or a missing file.
+
 **Exit codes.** A passing check and a written rule exit with `0`. `rule enforce` exits with the verdict of the check of its rule, so a registry written for a rule that still has a gap exits with `1`. A question of `rule check`, such as a
 missing example, never changes the code. A failing check exits with `1`. A
 refused input, configuration, unknown rule, unknown enforcer kind, statement over the limit or unreadable registry exits with `2`. A malformed index, a rule file that cannot be read, an
@@ -462,6 +522,12 @@ default, and the module is on only when `modules.rules` is `true`.
 | `rules.registry-path` | `.harness/rules/enforcement.json` | The enforcement registry |
 | `rules.id-prefix` | `RULE` | The prefix of a rule ID, such as `RULE` in `RULE-1` |
 | `rules.statement-lines-max` | `3` | The most lines of a statement, from 1 to 20 |
+| `rules.budget.session-bytes` | `48500` | The most bytes every session loads of the rules, from 1 |
+| `rules.budget.index-bytes` | `12000` | The most bytes of the rules index, from 1 |
+| `rules.budget.reason` | none | Why a limit was raised. Required when a limit is above its default |
+
+The two limits of the byte budget are an assumption that the owner confirms: the defaults `48500` and `12000` are not yet
+settled by the specifications (TKT-8).
 
 The keys are kebab-case, as in [`model/core/config/`](../../model/core/config/README.md), and an unknown key is refused.
 

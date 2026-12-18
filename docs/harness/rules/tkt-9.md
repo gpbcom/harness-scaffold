@@ -33,7 +33,8 @@ prints one ⚠️ line in its own section, and the report still prints. `progres
 
 **One definition of a live run.** The 🧭 Milestone writes an open ticket `⏹️ stopped` only when the 👥 Live runs
 section lists no live run of it: both decide by `LiveWorkflows.stalled`, and a step still inside a running tool call is
-live until that call's deadline, however long the call.
+live until that call's deadline, however long the call. **The report reads its 👥 Live runs before its milestone**, so that a
+ticket whose run it lists live is counted as starting by its `▶️ CAN START` lines and its ✋ Waiting tickets (L-115).
 
 **Every sub-agent, not only the ticket workflows.** Background work the harness does not watch (sub-agents of the
 Agent tool, a long shell job) is added to the relay one line each: 🔄 working, ✅ finished, ❌ failed, ⚠️ silent; its
@@ -66,5 +67,7 @@ conflicts with develop does not say so; when the usage line shows without `HS_US
 `tests/harness/progress/report/sections/test_milestone_section.py` fails when a run whose agent has been inside one
 Bash call for longer than 20 minutes is written `⏹️ stopped` while the Live runs section lists it.
 `tests/harness/tickets/test_groups.py` checks the milestone lines of `tickets.py watch` (`▶️ CAN START`, 🛠️ plan
-being written, ✋ waiting for the person). The conversation shows the whole report at least every 2 minutes for the
+being written, ✋ waiting for the person). `tests/harness/tickets/choice/test_report_live_run.py` fails when a run
+whose gate agent starts while the report is written is listed live but offered by a `▶️ CAN START` line, or a ticket
+it overlaps is said to wait for another. The conversation shows the whole report at least every 2 minutes for the
 whole run.

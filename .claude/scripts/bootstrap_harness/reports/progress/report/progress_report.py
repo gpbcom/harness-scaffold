@@ -191,12 +191,18 @@ class ProgressReport:
 
         Returns:
             ProgressSnapshot: The report, what may start, and whether the group or the followed run ended.
+
+        Notes:
+            - **The live runs are read before the milestone**, so that a ticket whose run the 👥 Live runs section
+              lists is counted as starting by the ``▶️ CAN START`` lines and the ✋ Waiting tickets of the same report:
+              read after the milestone, the runs of T9.14 and T3.32, started seconds before, were listed live while the
+              milestone offered T3.32 and held T9.14 back for T6.08 (2026-12-18, L-115).
         """
-        first, second, facts = self._milestone_parts(main, refs)
         value, warning = self.guard.call(
             "live runs", partial(self.runs.live_runs, main, target), self.SECTION_TIMEOUT_S
         )
         runs: List[LiveRun] = value if isinstance(value, list) else []
+        first, second, facts = self._milestone_parts(main, refs)
         third = self.guard.lines("API throttle", partial(self.throttle.lines, main), self.THROTTLE_TIMEOUT_S)
         third += [warning] if warning else self.guard.lines("live runs", partial(self.runs.lines, main, runs), 60)
         fourth = self.guard.lines("worktrees", partial(self.worktrees.lines, main), self.SECTION_TIMEOUT_S)

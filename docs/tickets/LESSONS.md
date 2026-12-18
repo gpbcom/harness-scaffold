@@ -114,6 +114,7 @@ happened, so that each problem is closed once and never met twice
 | [L-112](#l-112) | 2026-12-18 | The gate's runner answered before its command had finished, twice, and the run stopped on no output | 🟢 Closed |
 | [L-113](#l-113) | 2026-12-18 | A fixer was given a guard test by adopt and exempted its own code from it | 🟢 Closed |
 | [L-114](#l-114) | 2026-12-18 | refresh refused a replayed commit's conflict forever, with no way to merge it by hand | 🟢 Closed |
+| [L-115](#l-115) | 2026-12-18 | next started fewer tickets than could run together, and the report offered tickets whose runs it listed live | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1425,3 +1426,24 @@ happened, so that each problem is closed once and never met twice
   origin/develop:<file>, git show <commit>:<file>) and the exact --merged options to run again with.
 - **Test:** `tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_merged.py`
 - **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25)
+
+### <a id="l-115"></a>L-115: next started fewer tickets than could run together, and the report offered tickets whose runs it listed live
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-18, /issue-run of T3.04 to T9.14 with T3.24 open; the report of 16:53
+- **What happened:** tickets.py next took the waiting tickets greedily in roadmap order: T3.09, whose plan shared files
+  with T3.13, T3.32, T3.35, T3.37, T5.22, T6.08 and T9.14, came first and held them all back, so next offered T3.09 and
+  T7.01 where T3.13, T3.32 and T5.22 could all have run. The report of 16:53 then printed CAN START T3.32 and held T9.14
+  back for T6.08 while its Live runs section listed the runs of T3.32 and T9.14, started seconds before; tickets.py
+  check --ticket T6.08 rightly refused it.
+- **Cause:** TicketGroups.rows kept each free ticket that overlapped no ticket kept before it, in roadmap order, so one
+  ticket that changes many shared files locked out several later ones. ProgressReport.render read the milestone before
+  the live runs, so a run whose gate agent had not yet named its ticket in its journal was not starting for the
+  milestone but listed live a few seconds later.
+- **Fix:** TicketGroups.rows now asks StartChoice for the largest set of the free approved tickets that share no area
+  and no plan file (an exact branch and bound over their conflict graph, the earliest in roadmap order of the sets of
+  one size), the tickets whose run is live counted as running first; a ticket left out waits for the first ticket of
+  that set it overlaps. ProgressReport.render reads the live runs before the milestone, so a run the report lists live
+  is starting for its CAN START lines and its Waiting tickets.
+- **Test:** `tests/harness/tickets/choice/test_tickets_next_largest_set.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

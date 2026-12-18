@@ -31,8 +31,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   the harness...): the ticket of that kind with the fewest prerequisites of the phase before it. `/issue-run` starts
   only those pilots, fixes each harness gap they meet the harness way (TKT-22), and starts the rest of the phase once
   `pilots` prints `no pilot left` (each kind has a merged ticket); the person may skip it.
-- **`/issue-run <refs>`** starts, at once, every approved ticket of the group that the start rule allows
-  (`tickets.py next`), with no fixed number of lanes; it follows the group with `tickets.py watch <refs>` (a report
+- **`/issue-run <refs>`** starts, at once, the approved tickets of the group that `tickets.py next` returns: the
+  largest set of them that the start rule allows together, none sharing an area or a plan file with another or with
+  a running ticket (TKT-16), with no fixed number of lanes; it follows the group with `tickets.py watch <refs>` (a report
   every 2 minutes, TKT-9) and starts each ticket as soon as its `▶️ CAN START` line appears, until the group is merged.
   A ticket that stops is reported and the others go on; each still stops for the person's code review (TKT-18).
 
@@ -41,6 +42,7 @@ start rule pace the runs, keeps the agents busy while the person reviews ([⛓�
 plan](../../specs/00-vision/roadmap/phases/parallel-plan.md)).
 
 **Check:** the tests of `tests/harness/tickets/test_groups.py` pass, among them the watch that keeps going while the
-plans of the group are written, and those of `tests/harness/roadmap_gantt/test_roadmap_gantt_pilots.py` (one pilot per
+plans of the group are written, those of `tests/harness/tickets/choice/test_tickets_next_largest_set.py` (`next`
+starts the largest set the start rule allows together, not the first tickets in roadmap order), and those of `tests/harness/roadmap_gantt/test_roadmap_gantt_pilots.py` (one pilot per
 kind of new area, none once a ticket of that kind is merged);
 `grep -n 'tkt-20' .claude/rules/tickets.md docs/harness/rules/tkt-20.md` finds the index entry and the heading.

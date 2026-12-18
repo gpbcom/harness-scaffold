@@ -4,11 +4,12 @@ from __future__ import annotations
 import re
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
 # First-party imports
 from bootstrap_harness.tickets.group.models.exceptions import SETicketGroupError
 from bootstrap_harness.tickets.group.models.group_row import GroupRow
+from bootstrap_harness.tickets.group.start_choice import StartChoice
 from bootstrap_harness.tickets.start.live_workflows import LiveWorkflows
 from bootstrap_harness.tickets.start.start_rule import StartRule
 
@@ -23,6 +24,7 @@ class TicketGroups:
         ISSUE_REF (re.Pattern[str]): An issue number, such as ``#12``.
         rule (StartRule): The start rule, with the graph, the ledger, the plans and the definition of done.
         workflows (LiveWorkflows): Reads the workflows running now.
+        choice (StartChoice): Chooses the largest set of tickets that start together.
         notes (List[str]): The notes for the person, in the order they arise: the command prints them on stderr.
         logger (Logger): Logger instance.
 
@@ -32,9 +34,9 @@ class TicketGroups:
         the rest are ordered by their prerequisites.
 
         **``rows`` is the one answer of ``resolve``, ``next`` and ``watch``**: a ticket may start when the start rule
-        (``StartRule.problems``, the same as ``check``) finds nothing and no earlier ticket of the group that may start
-        changes one of its areas or plan files. ``watch`` once printed ``CAN START`` for two tickets of one area where
-        ``next`` returned one (TKT-16, TKT-20).
+        (``StartRule.problems``, the same as ``check``) finds nothing and it belongs to the largest set of such tickets
+        that change no area and no plan file in common (``StartChoice``). ``watch`` once printed ``CAN START`` for two
+        tickets of one area where ``next`` returned one (TKT-16, TKT-20).
     """
 
     TICKET_ID: ClassVar[re.Pattern[str]] = re.compile(r"^T\d+\.\d{2}$")
@@ -59,6 +61,7 @@ class TicketGroups:
         """
         self.rule = rule if rule else StartRule()
         self.workflows = workflows if workflows else self.rule.workflows
+        self.choice = StartChoice()
         self.notes = notes if notes is not None else []
         self.logger = logger if logger else getLogger(__name__)
 
@@ -100,6 +103,38 @@ class TicketGroups:
                 raise SETicketGroupError(f"Unknown reference {ref}: use #<issue>, T0.10, E0.4 or P1.")
             idents.append(ident)
         return idents, children
+
+    def _held_back(self, main: Path, free: List[str]) -> Dict[str, List[str]]:
+        """Return why each ticket the start rule lets start is held back by a ticket that starts with it.
+
+        Args:
+            main (Path): The main checkout.
+            free (List[str]): The approved tickets the start rule lets start, in roadmap order.
+
+        Returns:
+            Dict[str, List[str]]: For each of them, the reasons it waits: none for the tickets that start now, the
+            first of them that changes one of its areas or plan files for the others.
+        """
+        overlaps: Dict[Tuple[str, str], str] = {}
+        for index, ticket in enumerate(free):
+            for other in free[index + 1 :]:
+                what = self.rule.overlap(main, ticket, other)
+                if what:
+                    overlaps[(ticket, other)] = overlaps[(other, ticket)] = what
+        conflicts: Dict[str, Set[str]] = {}
+        for ticket, other in overlaps:
+            conflicts.setdefault(ticket, set()).add(other)
+        chosen = self.choice.largest(free, conflicts)
+        held: Dict[str, List[str]] = {}
+        for ticket in free:
+            other = next((c for c in chosen if (ticket, c) in overlaps), None)
+            held[ticket] = self.rule.starting_overlaps(main, ticket, {other}) if other else []
+            if other:
+                self.notes.append(
+                    f"note: {ticket} waits for {other}, which starts now and changes {overlaps[(ticket, other)]}."
+                )
+        self.logger.debug("%d of %d free tickets start now.", len(chosen), len(free))
+        return held
 
     ############################
     # Publicly Exposed Methods #
@@ -209,8 +244,12 @@ class TicketGroups:
             List[GroupRow]: One row per ticket, in order.
 
         Notes:
-            A ticket held back only by an earlier ticket of the group that may start gets a note for the person: the
-            two cannot start together, and once the earlier one runs, ``check`` refuses this one as well.
+            - **The tickets that may start are the largest set of approved ones that the start rule lets start and
+              that change nothing in common** (``StartChoice``), the earliest in roadmap order among sets of one size:
+              ``next`` once took them greedily, and one ticket that changed many shared files held back several that
+              could all have run (L-115).
+            - A ticket held back only by a ticket of that set gets a note for the person, naming the first such ticket
+              of the group: the two cannot start together, and once that one runs, ``check`` refuses this one as well.
         """
         rule, ledger = self.rule, self.rule.ledger
         ref = ledger.develop_ref(main, fetch=True)
@@ -222,8 +261,8 @@ class TicketGroups:
         starting = self.workflows.starting_tickets(main, set(running))
         tickets = rule.graph_file.graph(main)
         all_done = set(rule.done.done_tickets(main))
-        found: List[GroupRow] = []
-        kept: List[str] = []
+        states: Dict[str, str] = {}
+        blockers: Dict[str, List[str]] = {}
         for ticket in group:
             if ticket in merged:
                 state = "merged"
@@ -237,26 +276,22 @@ class TicketGroups:
                 state = rule.plans.plan_state(main, ticket)
                 if state in ("no_plan", "planned") and ticket in planning:
                     state = "planning"
-            blockers = rule.problems(main, ticket, done, merged, all_done, starting) if state == "approved" else []
-            if state == "approved" and not blockers:
-                for other in kept:
-                    what = rule.overlap(main, ticket, other)
-                    if what:
-                        blockers = rule.starting_overlaps(main, ticket, {other})
-                        self.notes.append(f"note: {ticket} waits for {other}, which starts now and changes {what}.")
-                        break
-                if not blockers:
-                    kept.append(ticket)
-            deps = [d for d in rule.graph_file.deps_of(tickets, ticket) if d not in done]
-            found.append(
-                GroupRow(
-                    ticket=ticket,
-                    state=state,
-                    title=rule.plans.title_of(main, ticket),
-                    waits_for=deps,
-                    can_start=state == "approved" and not blockers,
-                    problems=blockers,
-                )
+            states[ticket] = state
+            blockers[ticket] = (
+                rule.problems(main, ticket, done, merged, all_done, starting) if state == "approved" else []
             )
+        free = [ticket for ticket in group if states[ticket] == "approved" and not blockers[ticket]]
+        blockers.update(self._held_back(main, free))
+        found = [
+            GroupRow(
+                ticket=ticket,
+                state=states[ticket],
+                title=rule.plans.title_of(main, ticket),
+                waits_for=[d for d in rule.graph_file.deps_of(tickets, ticket) if d not in done],
+                can_start=states[ticket] == "approved" and not blockers[ticket],
+                problems=blockers[ticket],
+            )
+            for ticket in group
+        ]
         self.logger.debug("Read the state of %d tickets.", len(found))
         return found

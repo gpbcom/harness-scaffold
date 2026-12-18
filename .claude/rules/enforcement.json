@@ -542,6 +542,11 @@
     "kind": "test",
     "path": "tests/harness/progress/report/sections/test_milestone_section.py",
     "what": "a ticket whose run the Live runs section lists, an agent inside a Bash call longer than 20 minutes, is shown running, never stopped (LiveWorkflows.stalled)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/choice/test_report_live_run.py",
+    "what": "the report reads the live runs before the milestone: a run whose gate starts while the report is written is listed live, never offered by a CAN START line, and the tickets it overlaps wait for it (L-115)"
    }
   ],
   "TKT-10": [
@@ -921,6 +926,16 @@
     "kind": "test",
     "path": "tests/harness/tickets/done/test_done_ticket_holds_nothing.py",
     "what": "a done ticket (merged, or its issue closed) is no open ticket and holds no area nor file, whatever worktree or state it left behind, in a shallow clone too (L-106)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/choice/test_tickets_next_largest_set.py",
+    "what": "next and watch offer the largest set of approved tickets that share no area and no plan file, never one that overlaps an open ticket or a run live at its gate, the earliest in roadmap order of sets of one size; a ticket held back waits for one they offer and still passes check (L-115)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/choice/test_start_choice.py",
+    "what": "StartChoice finds the largest set of tickets with no conflict, the same as a search of every subset, the earliest of its size, thirty tickets well under a second (L-115)"
    }
   ],
   "TKT-17": [
@@ -1179,6 +1194,11 @@
     "kind": "test",
     "path": "tests/harness/roadmap_gantt/test_roadmap_gantt_pilots.py",
     "what": "one pilot per kind of new area, the ticket that can start first; an area an earlier phase built needs none; a kind merged once is rehearsed"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/choice/test_tickets_next_largest_set.py",
+    "what": "next starts the largest set of the group's approved tickets that the start rule allows together, not the first ones in roadmap order (L-115)"
    }
   ],
   "TKT-21": [

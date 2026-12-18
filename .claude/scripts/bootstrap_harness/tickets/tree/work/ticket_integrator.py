@@ -19,6 +19,7 @@ from bootstrap_harness.tickets.tree.scope.readme_graphs import ReadmeGraphs
 from bootstrap_harness.tickets.tree.scope.task_scope import TaskScope
 from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
+from bootstrap_harness.tickets.tree.work.ticket_tracker import TicketTracker
 
 
 class TicketIntegrator:
@@ -35,6 +36,7 @@ class TicketIntegrator:
         additions (PlanAdditions): Records the paths added to a task in ``PLAN.md`` and in 📝 Events.
         graphs (ReadmeGraphs): Finds the graph files that go with a README given to a task.
         checker (PlanChecker): Checks the plan before and after files are given to a task, as ``check_plan.py`` does.
+        tracker (TicketTracker): Records the files ``adopt`` gives to a task as the ticket's own.
         logger (Logger): Logger instance.
 
     Notes:
@@ -78,6 +80,7 @@ class TicketIntegrator:
         derived: Optional[DerivedFiles] = None,
         scope: Optional[TaskScope] = None,
         additions: Optional[PlanAdditions] = None,
+        tracker: Optional[TicketTracker] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the integration.
@@ -91,6 +94,8 @@ class TicketIntegrator:
             derived (Optional[DerivedFiles]): The files that belong to no ticket. Defaults to new ones.
             scope (Optional[TaskScope]): Judges a hand-off's files. Defaults to a new one on ``git`` and ``states``.
             additions (Optional[PlanAdditions]): Records the paths added. Defaults to a new one on ``states``.
+            tracker (Optional[TicketTracker]): Records adopted files as the ticket's own. Defaults to a new one on
+                ``git``, ``states`` and ``homes``.
             logger (Optional[Logger]): Logger instance.
         """
         self.notes = notes
@@ -103,6 +108,7 @@ class TicketIntegrator:
         self.additions = additions if additions else PlanAdditions(self.states)
         self.graphs = ReadmeGraphs(self.derived)
         self.checker = PlanChecker()
+        self.tracker = tracker if tracker else TicketTracker(self.git, self.states, self.homes)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -395,15 +401,24 @@ class TicketIntegrator:
             paths (List[str]): The files that block it.
 
         Returns:
-            JsonTypes.Object: ``adopted`` (each file given, with its ``task``), ``refused`` (each file another task
-                or ticket holds, with its ``owner`` and ``reason``), ``derived`` (the derived files, which block
-                nothing: ``integrate`` redraws them) and ``problems`` (what ``check_plan.py`` says of the plan now and
-                did not say before: the push run's gate would stop on it).
+            JsonTypes.Object: ``adopted`` (each file given, with its ``task``), ``tracked`` (the files given that
+                became the ticket's own files now), ``refused`` (each file another task or ticket holds, with its
+                ``owner`` and ``reason``), ``derived`` (the derived files, which block nothing: ``integrate`` redraws
+                them) and ``problems`` (what ``check_plan.py`` says of the plan now and did not say before: the push
+                run's gate would stop on it).
+
+        Raises:
+            SETicketTreeError: When a file given is to be recorded as the ticket's own and ``track`` refuses it: then
+                nothing is given.
 
         Notes:
             - A file the task already lists is in none of them: it was the task's already.
             - Run again, it gives nothing twice (TKT-23).
             - **A README is given with its folder's graph files, or not at all** (TKT-29, L-92).
+            - **Every file given that is in the home or in ``HEAD``, a deleted one included, is recorded as the
+              ticket's own, as ``track`` does** (TKT-5, L-108): the clean tree of the checks and ``finish`` take only
+              those, so an adopted file left out was neither checked nor committed (T5.28). A file not written yet is
+              recorded by ``integrate``, once a hand-off brings it.
         """
         names = sorted({name.strip().removeprefix("./") for name in paths if name.strip()})
         containers = self.derived.container_folders(top)
@@ -414,6 +429,8 @@ class TicketIntegrator:
         verdict = self.graphs.together(self.scope.adopt(top, ticket, task, wanted), graphs, asked)
         plan = top / self.states.ticket_folder(ticket) / "PLAN.md"
         before = self.checker.check_plan(plan, 1)
+        own = [name for name in sorted(verdict.added) if self.tracker.names_a_file(top, name)]
+        tracked = self.tracker.track(top, ticket, own).get("added") if own else []
         adopted = self.additions.record(top, ticket, verdict.added, PlanAdditions.ADOPTED)
         problems = [problem for problem in self.checker.check_plan(plan, 1) if problem not in before]
         for problem in problems:
@@ -425,6 +442,7 @@ class TicketIntegrator:
         self.logger.info("Gave %d files to %s of %s, %d refused.", len(adopted), task, ticket, len(refused))
         return {
             "adopted": [dict(entry) for entry in adopted],
+            "tracked": list(tracked) if isinstance(tracked, list) else [],
             "refused": refused,
             "derived": list(derived),
             "problems": list(problems),

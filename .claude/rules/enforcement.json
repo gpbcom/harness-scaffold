@@ -222,6 +222,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
+    "what": "a changed file and a deleted file that adopt gives a task are recorded as the ticket's own, so the verifier's clean tree and finish take them (L-108)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/ticket_tree/fixups/test_ticket_tree_fixup.py",
     "what": "ticket_tree.py fixup commits only the paths given as a second commit of a finished ticket and pushes it to its open pull request; it refuses a ticket with no commit waiting, a branch with no open pull request, another open ticket's file, paths with no change and another branch, committing nothing (L-70)"
    },

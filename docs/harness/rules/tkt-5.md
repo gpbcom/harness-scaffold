@@ -39,6 +39,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   worker worktree, a ticket not prepared, a path that names no file of the repository and a file another open ticket
   holds (its folder, the files its tasks changed or those of its plan, as the start rule's file lock, TKT-16), and
   then adds nothing; run again, it adds nothing twice (TKT-23). Nobody edits `state.json` by hand.
+- **An adopted file is the ticket's own.** `ticket_tree.py adopt`, which gives a blocked task a file no task of the
+  plan owns, records each file it gives that is in the home or in `HEAD` as the ticket's own, through `track`, a
+  deleted one included, so that the verifier's clean tree and `finish` delete it too (L-108); a file not written yet
+  is recorded by `integrate` once a hand-off brings it.
 - When the ticket is done (TKT-6), the documents are written first, and the run stops for the person's code review
   (TKT-18). Once the person approves the push, the next run checks the code again, then the integrator runs
   `ticket_tree.py finish`:
@@ -79,7 +83,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 and one merge per wave, and a ticket that stops halfway leaves nothing half-finished in the history. Parallel agents
 never edit the same checkout; parallel tickets share one, but each commits only its own files. In T1.17 the
 coordinator added a backlog line to `pyproject.toml`, which no task owned: the verifier's clean tree left it out, the
-checks failed twice more, and the one commit would have lacked it until `state.json` was edited by hand.
+checks failed twice more, and the one commit would have lacked it until `state.json` was edited by hand. In T5.28
+two Markdown templates were moved from `src/hscaffold/module/ticket/run/prompt/template/` to
+`src/hscaffold/conf/templates/ticket/run/` and `prompt.py` changed, all adopted into K31: `adopt` wrote them in the
+plan only, so the next verify still failed on data-placement, its clean tree holding the old files, until `track` was
+run with the same paths.
 
 **Check:** `git log develop` shows one commit per ticket and its merge; `python3 .claude/scripts/tickets/ticket_tree.py status
 --ticket <ID>` lists the tasks integrated so far; the tests of `tests/harness/ticket_tree/` pass, among them
@@ -88,7 +96,9 @@ and a missing tool leaves the lock with a note), `finish_trailers/` (the commit 
 sign-off, then the co-author line, and `finish` without a git identity commits nothing), and
 `track/test_ticket_tree_track.py` (a tracked fix reaches the diff, the verifier's clean tree and the commit, tracking
 again adds nothing, and a file another open ticket holds, a worker worktree or a path outside the repository is
-refused with nothing added), and
+refused with nothing added),
+`fixer_files/test_ticket_tree_adopt.py` (a changed file and a deleted file that `adopt` gives a task are in the
+ticket's recorded paths and in the verifier's clean tree), and
 `refresh/test_ticket_tree_refresh_push.py` (a rebuilt branch, GitHub's merge of develop included, is pushed to its open
 pull request with a lease on its published head; a remote branch that moved is never overwritten, a branch never
 pushed, with no open pull request or another branch is refused with nothing changed, and run again it pushes nothing).

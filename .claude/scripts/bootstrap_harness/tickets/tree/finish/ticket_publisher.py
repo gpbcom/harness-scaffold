@@ -28,6 +28,7 @@ class TicketPublisher:
         ERROR_NAME (str): The name the note of a failed pull request step gives its error.
         BODY_NOTE (str): The paragraph of every pull request body.
         BODY_MERGE (str): The last line of every pull request body.
+        PROTECTED (Tuple[str, ...]): The branches a republication never pushes to (TKT-15, TKT-25).
         notes (List[str]): The notes for the person, in the order they arise: the command prints them on stderr.
         git (TicketGit): Runs git.
         logger (Logger): Logger instance.
@@ -39,6 +40,10 @@ class TicketPublisher:
         - The note of a failed pull request step names its error ``TicketTreeError``, as it did before the error became
           ``SETicketTreeError`` (TKT-33): the stderr of the command does not change.
         - The body has one ``Closes #<issue>`` per ticket committed on the branch and not on ``develop`` yet.
+        - **A branch rebuilt after its publication is pushed again by ``republish`` only**, with a lease on the head
+          the remote had when it was last fetched, never to ``develop`` or ``master``: ``refresh`` rebuilt T4.11's
+          branch of the open pull request #358, whose conflict GitHub could not resolve, and no harness command could
+          push it (L-105).
     """
 
     TICKET_SUBJECT: ClassVar[re.Pattern[str]] = re.compile(r"^(T\d+\.\d{2})[: ]")
@@ -54,6 +59,7 @@ class TicketPublisher:
         "PROGRESS.md."
     )
     BODY_MERGE: ClassVar[str] = "Merged into `develop` by the `automerge` workflow once the checks pass (TKT-15)."
+    PROTECTED: ClassVar[Tuple[str, ...]] = ("develop", "master", "main")
 
     def __init__(self, notes: List[str], git: Optional[TicketGit] = None, logger: Optional[Logger] = None) -> None:
         """Create the publication.
@@ -89,6 +95,58 @@ class TicketPublisher:
                 if isinstance(issue, dict) and isinstance(issue.get("number"), int):
                     return int(issue["number"])
         return None
+
+    def _subjects(self, home: Path, base: str, head: str) -> List[str]:
+        """Return the subjects of the commits ``head`` holds and ``base`` lacks, merge commits left out.
+
+        Args:
+            home (Path): The ticket's home.
+            base (str): The commit the branch is compared with, ``origin/develop``.
+            head (str): The head of the branch.
+
+        Returns:
+            List[str]: The subjects, oldest first.
+        """
+        listing = self.git.command(home, "log", "--reverse", "--no-merges", "--format=%s", f"{base}..{head}")[1]
+        return [line for line in listing.splitlines() if line]
+
+    def _refuse_republish(self, home: Path, ticket: str, branch: str, published: str) -> None:
+        """Refuse a republication that would push to a protected branch or lose a commit of the published head.
+
+        Args:
+            home (Path): The ticket's home.
+            ticket (str): The ticket ID.
+            branch (str): The branch to push.
+            published (str): The head the remote had when it was last fetched.
+
+        Raises:
+            SETicketTreeError: When the branch is protected, holds no commit of the ticket that ``develop`` lacks, lacks
+                the published head's commits, or lacks a commit of its own that the published head holds.
+        """
+        if branch in self.PROTECTED:
+            self.logger.error("Refused the republication of the protected branch %s.", branch)
+            raise SETicketTreeError(f"{branch} changes only through pull requests (TKT-15): it is never pushed here.")
+        if ticket not in [name for name, _ in self.tickets_on_branch(home)]:
+            self.logger.error("Refused the republication: %s has no commit on %s.", ticket, branch)
+            raise SETicketTreeError(
+                f"{ticket} has no commit on {branch} that develop lacks. "  # noqa: E501
+                "Nothing was pushed."
+            )
+        if self.git.command(home, "merge-base", "--is-ancestor", "HEAD", published, check=False)[0] == 0:
+            self.logger.error("Refused the republication: %s is behind its published head.", branch)
+            raise SETicketTreeError(
+                f"{branch} lacks commits of its published head {published}. "  # noqa: E501
+                "Nothing was pushed."
+            )
+        onto = f"{self.git.REMOTE}/{self.git.DEVELOP}"
+        rebuilt = self._subjects(home, onto, "HEAD")
+        lost = [subject for subject in self._subjects(home, onto, published) if subject not in rebuilt]
+        if lost:
+            self.logger.error("Refused the republication: %d published commits would be lost.", len(lost))
+            raise SETicketTreeError(
+                f"The published {branch} holds commits the rebuilt one lacks: {'; '.join(lost)}. "  # noqa: E501
+                "Nothing was pushed."
+            )
 
     ############################
     # Publicly Exposed Methods #
@@ -260,4 +318,68 @@ class TicketPublisher:
             board = home / ".claude" / "scripts" / "github" / "board.py"
             if board.is_file():
                 self.run_tool(home, sys.executable, str(board), "move", "--ticket", ticket, "--status", "review")
+        return result
+
+    def published_head(self, home: Path, branch: str) -> str:
+        """Return the head the remote had for a branch when it was last fetched or pushed.
+
+        Args:
+            home (Path): The ticket's home.
+            branch (str): The branch.
+
+        Returns:
+            str: The commit of ``refs/remotes/origin/<branch>``, or an empty string when the branch was never pushed.
+        """
+        ref = f"refs/remotes/{self.git.REMOTE}/{branch}"
+        code, head = self.git.command(home, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", check=False)
+        self.logger.debug("Published head of %s: %s.", branch, head if code == 0 else "none")
+        return head if code == 0 else ""
+
+    def republish(self, home: Path, ticket: str, published: str) -> JsonTypes.Object:
+        """Push a branch rebuilt after its publication, with a lease on its published head, and update its pull request.
+
+        Args:
+            home (Path): The ticket's home, on the branch of an open pull request.
+            ticket (str): The ticket ID, whose commit the branch must hold.
+            published (str): The head the remote had when it was last fetched, which the push replaces.
+
+        Returns:
+            JsonTypes.Object: ``pushed``, ``branch``, ``old`` and ``new``, and the pull request or the error of its
+            step. ``pushed`` is ``False`` when the remote already holds the head.
+
+        Raises:
+            SETicketTreeError: When ``_refuse_republish`` refuses, or the push fails because the remote branch moved
+                since ``published``.
+
+        Notes:
+            - **The lease names the published head**, ``--force-with-lease=refs/heads/<branch>:<published>``: a commit
+              pushed since the last fetch is never overwritten, and the push refuses instead.
+            - Run again, it pushes nothing: the push moved the remote-tracking branch to the head (TKT-23).
+        """
+        branch = self.git.current_branch(home)
+        head = self.git.head(home)
+        if head == published:
+            self.logger.info("%s is already published at %s.", branch, head)
+            return {"pushed": False, "branch": branch, "old": published, "new": head}
+        self._refuse_republish(home, ticket, branch, published)
+        remote = self.git.REMOTE
+        lease = f"--force-with-lease=refs/heads/{branch}:{published}"
+        code, output = self.git.command(
+            home, "push", "--quiet", lease, remote, f"HEAD:refs/heads/{branch}", check=False
+        )
+        if code != 0:
+            self.logger.error("git push %s %s with a lease exited with %d.", remote, branch, code)
+            raise SETicketTreeError(
+                f"git push of {branch} with a lease on {published} failed: {output}. "  # noqa: E501
+                f"The remote branch may have moved since it was fetched. "
+                f"Fetch, look at {remote}/{branch}, then run again."
+            )
+        self.logger.info("Pushed the rebuilt %s: %s replaces %s.", branch, head, published)
+        result: JsonTypes.Object = {"pushed": True, "branch": branch, "old": published, "new": head}
+        try:
+            result["pull_request"] = self.pull_request(home, branch)
+        except SETicketTreeError as error:
+            self.logger.info("The pull request step failed after the push (%s).", type(error).__name__)
+            self.notes.append(f"note: the pull request step failed after the push ({self.ERROR_NAME}).")
+            result[self.PULL_REQUEST_ERROR] = str(error)
         return result

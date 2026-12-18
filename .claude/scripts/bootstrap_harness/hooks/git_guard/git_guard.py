@@ -66,7 +66,8 @@ class GitGuard(PreToolUseGuard):
     TICKET_WRITE_REASON: ClassVar[str] = (
         "`{write}` is not run by hand in a ticket's or a worker's worktree (TKT-5): "
         "workers hand off with `python3 .claude/scripts/tickets/ticket_tree.py handoff`, the integrator integrates "
-        "with `ticket_tree.py integrate`, and only `ticket_tree.py finish` commits, pushes and opens the pull request."
+        "with `ticket_tree.py integrate`, and only `ticket_tree.py finish` commits, pushes and opens the pull request; "
+        "`ticket_tree.py fixup` pushes a fix of it, and `ticket_tree.py refresh --push` a branch rebuilt on develop."
     )
     APPROVE_REASON: ClassVar[str] = (
         "This approves the plans of a group of tickets: the approval is the person's (TKT-3, TKT-20). Approve?"

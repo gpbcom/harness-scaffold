@@ -43,6 +43,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     the main checkout's branch and a branch that conflicts are left, each with a line; it never pushes and never
     touches `develop`, `master` or `feature/tickets`. `HS_BRANCH_SYNC=0` turns it off. A merge happens on GitHub, and
     a local repository only learns of it when it fetches: every session start fetches.
+- **An open pull request GitHub cannot rebase is rebuilt and pushed by the harness** (L-105): when a ticket's branch
+  conflicts with `develop`, even in a generated file only, `ticket_tree.py refresh --ticket <ID> --push` replays its
+  commits on `origin/develop`, regenerating the generated files, and force-pushes it with a lease on the head the remote
+  had at the last fetch, never `develop` or `master` (TKT-5). A hand force-push stays refused by the guard.
 
 **Why:** after a few weeks of parallel tickets, a repository holds many local branches, merged branches on GitHub and
 worker worktrees, most of them with no work of their own. Worker branches hold first attempts that later fix rounds
@@ -55,5 +59,7 @@ session hook returns at once and stays off where it must), `tests/harness/wiring
 is wired) and `tests/ci/workflows/branches/` (the GitHub rebase) pass; the tests of `tests/harness/tickets/test_branches.py` (verdicts, backup before deletion, dry run, workers
 kept while a ticket is open, GitHub branches, leftover folders) and of `tests/harness/gitflow/test_gitflow.py` (the
 PreToolUse hook `.claude/hooks/guard_git.py` refuses a rebase, a reset or a forced push of `develop` or `master`; the
-pre-push hook refuses deleting them) pass; `grep -n 'tkt-25' .claude/rules/tickets.md docs/harness/rules/tkt-25.md`
+pre-push hook refuses deleting them) pass; `tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_push.py` (a rebuilt branch of an open pull request
+is pushed with a lease on its published head, and a remote branch that moved is never overwritten) passes; `grep -n
+'tkt-25' .claude/rules/tickets.md docs/harness/rules/tkt-25.md`
 finds the index entry and the heading.

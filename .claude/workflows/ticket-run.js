@@ -1039,7 +1039,7 @@ const startRule = verdictOf(gate.start, { exit: 0, quiet: false })
 // commits the fix as a second commit of the ticket and pushes it to the same pull request.
 if (!startRule.passed && startRule.problems.some(p => String(p).includes('already finished'))) {
   return { ticket: ID, stopped: `${ID} is finished: its commit waits in the open pull request of feature/tickets (TKT-23)`, problems: startRule.problems,
-    next: `If that pull request is red, fix the files in the main checkout on feature/tickets, then run ` +
+    next: `If that pull request is red, fix the files in the main checkout on feature/tickets, or in the ticket's own home on feature/<ID>, then run ` +
       `python3 .claude/scripts/tickets/ticket_tree.py fixup --ticket ${ID} --subject "<what the fix does>" --path <file> [--path <file> ...]: ` +
       `it commits only those files as a second commit of ${ID} and pushes it to the same pull request (L-70).` }
 }

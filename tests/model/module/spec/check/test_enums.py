@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 # First-party imports
-from hscaffold.model.module.spec.check.enums import SpecCheckName
+from hscaffold.model.module.spec.check.enums import SpecCheckName, SpecReportFormat
 
 
 class TestEnums:
@@ -33,3 +33,16 @@ class TestEnums:
     def test_an_unknown_value_is_refused(self) -> None:
         with pytest.raises(ValueError, match="images"):
             SpecCheckName("images")
+
+    def test_the_report_formats_have_their_values_in_order(self) -> None:
+        assert [name.value for name in SpecReportFormat] == ["json", "text"]
+        assert SpecReportFormat.JSON.value == "json"
+        assert SpecReportFormat.TEXT.value == "text"
+
+    def test_a_report_format_is_built_from_its_value(self) -> None:
+        assert SpecReportFormat("text") is SpecReportFormat.TEXT
+        assert SpecReportFormat.JSON == "json"
+
+    def test_an_unknown_report_format_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="xml"):
+            SpecReportFormat("xml")

@@ -19,8 +19,10 @@
 > **Status:** the creation of the folder (`T3.05`), the creation of a page with its next free ID (`T3.06`) and the
 > checks of the five structural rules (`T3.07`) exist and are covered by their tests. The folder is reached through
 > `hscaffold spec init`, a page through `hscaffold spec new` and the checks through `hscaffold spec check`, all wired in
-> the command layer. What comes next: the semantic checks of step 8 of [UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
-> which are not built yet, in the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
+> the command layer. The clarification flow that turns the findings of the semantic checks into questions
+> ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md))
+> exists with its base class `SemanticCheck` and its tests, but no semantic check is built yet: `spec check` asks
+> nothing until the checks of `T3.33` to `T3.36` come, in the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -42,7 +44,7 @@ default, in the layout of SimpleERP's specifications: a root README, one README 
 technical, decisions, questions) and a `_templates/` folder holding the page templates that the person copies to write a
 new page. The folder is a **flow**, not a store: it renders the shipped templates, shows what it would write, and writes
 only the files that differ from the disk and the manifest. `spec new` creates one page, or the pages of a batch file, each with the next free ID of its kind and owner, and writes it with the index row of its folder and the record of the IDs given.
-`spec check` reads every page of the folder and reports each breach of its five structural checks, with its page and its line, and writes no file.
+`spec check` reads every page of the folder and reports each breach of its five structural checks, with its page and its line. It writes no file of its own: the clarification flow of the semantic checks may write an approved edit to a page and a record of its answers, beside the report ([the clarification flow](#the-clarification-flow)).
 
 The module also holds the retro-spec side, which specifies code written before its specification. Three folders do the
 work, each a flow of its own on the same base: [`inventory/`](inventory/inventory.py) lists the routes, jobs, events,
@@ -71,6 +73,8 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
 | A project may override the templates | [BR-F4-06](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md) |
 | Every use case and every flow has its flowchart | [BR-F4-07](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md) |
 | Check the specifications: sections, IDs, links, navigation and flowcharts, with the page and the line of each breach | [UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) |
+| The semantic checks ask a question and never change the behaviour, the exit code included | [BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [FL-F4-03](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-03-from-a-change-to-its-clarifications.md) |
+| The questions of a check, asked one at a time, with the recommended option first, and their record | [S-F4-02](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-02-clarification-questions.md), [E-F4-06](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md) |
 | The report of the check: one line per breach, and the exit code | [S-F4-01](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 | The templates are adapted to a developer tool | [D25](../../../../docs/specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md) |
 | The layout of the templates and of the overrides | [I-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
@@ -111,9 +115,13 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
   override first, so the sections of a use case or a flow stay in order and none is left blank
   ([BR-F4-03](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md),
   [BR-F4-06](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)).
-- **The checks read the folder and change nothing.** `spec check` reads every page once and prints each breach with its page,
-  its line and its check. A clean folder prints nothing in plain mode
+- **The checks read the folder and change nothing by themselves.** `spec check` reads every page once and prints each
+  breach with its page, its line and its check. A clean folder prints nothing in plain mode
   ([UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)).
+- **A semantic check asks, and never decides.** Its findings are questions with options, the recommended one first. An
+  edit is written only when the person approves it, and no question changes the exit code
+  ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md),
+  [FL-F4-03](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-03-from-a-change-to-its-clarifications.md)).
 - **A page keeps its sections, its IDs and its links.** The checks refuse a section that is missing, out of order, repeated or
   blank, an ID that is duplicated or cited but unknown, and a relative link or anchor that resolves to nothing
   ([BR-F4-03](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md),
@@ -302,7 +310,8 @@ its kind needs. The check reads only the override's text, so it never judges the
 
 `spec check` runs the flow of [`SpecCheck`](check/check.py), which writes no file. It is the part of
 [UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) that reads
-the structure of the pages, and it leaves out the semantic checks of its step 8.
+the structure of the pages. Its semantic checks, step 8 of that use case, run after the structural ones through the
+[clarification flow](#the-clarification-flow), which asks and never changes the exit code.
 
 ```mermaid
 flowchart TD
@@ -350,7 +359,90 @@ flowchart TD
    `FAIL  <page>  line <line>  <check>  <message>`, which splits into two lines on a terminal narrower than 80 columns,
    and nothing when there is none; on a rich terminal the findings grouped by page, the count of each check and the
    result.
-6. **Exit.** `SpecCheck.check` returns `ExitCode.SUCCESS` with no finding and `ExitCode.FAILURE` with one or more.
+6. **Exit.** `SpecCheck.check` returns `ExitCode.SUCCESS` with no finding and `ExitCode.FAILURE` with one or more. The code
+   is decided from the structural findings before any question is raised, so no question, refused edit or unwritten record
+   changes it.
+
+### The clarification flow
+
+A semantic check reads the pages for what is unclear, such as a vague word, a term outside the glossary or two statements
+that contradict each other, and it only proposes questions. [`SpecClarification`](clarification/clarification.py) runs the
+checks, turns each finding into a numbered question and, in a terminal, asks the person one question at a time. Nothing is
+written without a `y` to the edit shown first ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md),
+[BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)).
+The screen is [S-F4-02](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-02-clarification-questions.md) and
+the question's data is [E-F4-06](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md).
+
+```mermaid
+flowchart TD
+    raise[SpecClarification.raise_all: run each SemanticCheck] --> gather{A check fails?}
+    gather -- yes --> skip[Pass it over with a notice] --> sort
+    gather -- no --> sort[Sort the findings and number them Q-001 on]
+    sort --> closed{Closed in a record?}
+    closed -- yes --> gone[Not raised again]
+    closed -- no --> mode{Text format and a terminal?}
+    mode -- no --> warn[Warning line of the report, nothing asked]
+    mode -- yes --> list[SpecClarification.settle: list the questions]
+    list --> ask[Ask one question: a number, s or k]
+    ask -- s --> later[Skipped, raised again at the next run]
+    ask -- k --> keep[Kept as it is, not asked again for this text]
+    ask -- number --> shown[Show the proposed edit]
+    shown --> confirm{Write this edit? y}
+    confirm -- no --> declined[Answered, nothing written]
+    confirm -- yes --> write[SpecPageEdit.apply: replace the line]
+    write -- page no longer as shown --> refused[Notice, the question stays open]
+    write -- written --> applied[Answered and applied]
+    later --> record[ClarificationRecord.write]
+    keep --> record
+    declined --> record
+    applied --> record
+    refused --> record
+    warn --> done[Report printed, exit code as before]
+    record --> done
+```
+
+- **The exit code is the structural one.** A question, a refused edit, a record that cannot be written and a check that
+  fails never change it ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+- **No edit without a `y`.** The edit is shown with its removed and added lines, and only a `y` writes it. `n`, Enter and
+  Ctrl-C decline it. `SpecPageEdit.apply` writes only when the page still holds the line that was shown, else it refuses
+  with `SEClarificationEditRefused` and the question stays open.
+- **Nothing is asked or written without a terminal.** With no terminal, or with `--format json`, each question is a warning
+  line of the report, mode `warning`, and no prompt is shown.
+- **The text typed and the text of a page are never logged.** Only the names of the checks, the counts and the types of
+  the errors reach the logs.
+
+**The record** is one JSON file per run, `.hscaffold/clarifications/<run>.json`, where `<run>` is the UTC time of the run
+(`%Y%m%dT%H%M%S%fZ`). It is written by [`ClarificationRecord`](clarification/record/record.py) only when at least one
+question of the run has an answer, and it is rewritten after each answer, so an interrupted run keeps what it had
+answered. It holds every question of the run with its `id`, `check`, `page`, `line`, `finding`, `options`, `mode`,
+`answer`, `answered-at`, `applied` and `text-digest`. A question is **closed** when it is answered `k`, when its edit is
+applied, or when its option changes nothing. A closed question is not raised again, because its key holds its check, page, finding and the digest of its
+line: **a question comes back when the text of its line changes**, and a skipped or warned question comes back at every
+run. An unreadable record is passed over with a warning, and the other records of the folder still count.
+
+**The report** is printed by [`ClarificationReport`](clarification/report/report.py). In the text format, `spec check`
+prints the question list and the summary after the structural report; in the JSON format it prints one object, with the
+structural `findings` and the `questions` each with its `mode`, and asks nothing.
+
+**Writing a semantic check.** Subclass [`SemanticCheck`](check/semantic/semantic.py) and set its `NAME` to a member of
+`ClarificationCheck`, in `model/module/spec/clarification/enums.py`. Implement `questions(tree, config)`, which returns one
+`ClarificationFinding` per line, built with `self._clarification(document, line, finding, options)`, and whose options are
+at least two, the recommended one first. Each option may carry an edit, and the free option is added when none is free. A
+check must not change a page, and it may read only the tree and the configuration it is given. Pass the instances to
+`SpecCheck(..., checks=[...])`: `spec check` passes none yet, so an empty list is the current behaviour.
+`SpecClarification` passes over a check that raises, so a broken check is reported as a notice and never stops the run.
+
+**The JSON report and `--format`.** `hscaffold spec check --format json` prints one object, with sorted keys and an
+indent of two, and nothing else:
+
+```json
+{
+  "findings": [{"check": "links", "line": 7, "message": "...", "page": "02-functional/f01-x/README.md"}],
+  "questions": []
+}
+```
+
+`--format text` is the default. The format accepts only `text` and `json`, and any other value is a usage error (exit `2`).
 
 ### The classes and their public methods
 
@@ -364,6 +456,15 @@ flowchart TD
 | | `recorded(folder)` | Lists the IDs of `ids.md`, empty when the file does not exist |
 | | `record_with(folder, id)` | Writes the text of the record with one more ID, `RECORD_HEADER` first for a new file, and writes no file |
 | | `next_id(kind, owner, folder)` | Gives the highest number found plus one, or 1 |
+| `SpecClarification` | `raise_all(checks, config, asking)` | Runs the semantic checks, sorts their findings, numbers them `Q-001` on and drops the questions a record closed |
+| | `can_ask()` | Tells whether the input and the out stream are a terminal |
+| | `settle(questions, failure_count, code)` | Prints the list, asks each question in turn and records the answers; nothing when no question is asked |
+| `SemanticCheck` | `questions(tree, config)` | The abstract method of a check: returns its findings, each with at least two options |
+| | `_clarification(document, line, finding, options)` | Builds one finding with the page and the name of the check |
+| `ClarificationRecord` | `closed()` | Collects the keys of the questions closed in every record of `.hscaffold/clarifications/`, passing over an unreadable one |
+| | `write(questions)` | Replaces the file of this run with the questions of the run |
+| `ClarificationReport` | `write_list`, `write_question`, `write_edit`, `write_warnings`, `write_summary`, `write_notice` | Print the questions, the proposed edit, the warnings, the summary and the notices |
+| `SpecPageEdit` | `lines(edit)`, `apply(edit)` | List the lines that show an edit, and replace one line of a page when the page still holds the line that was shown |
 | `SpecPageTemplate` | `entries()` | Reads and validates the `spec-templates` section of `app.yaml`, and refuses a repeated ID, a repeated target or a file that is missing |
 | | `templates()`, `sections(text)` | Build the engine's `Template` list, and list the `## ` lines outside code fences |
 | | `check_sections(entry, text, source)` | Refuses an override with no section, or without a section of the entry's `required-sections` |
@@ -416,6 +517,13 @@ Every error is in [`spec_errors.py`](exception/spec_errors.py), under `SESpecErr
 | `SESpecTemplateNoSection` | An overriding page template has no `## ` section | `1` |
 | `SESpecTemplateSectionRemoved` | An overriding page template lacks a required section | `1` |
 | `SESpecTemplateSetUnreadable` | The `spec-templates` section of `app.yaml` is missing or invalid | `1` |
+
+The clarification errors are in [`clarification_errors.py`](clarification/exception/clarification_errors.py), under
+`SEClarificationError`. They never reach the command: the flow prints them as notices and the exit code stays as it was.
+
+| Error | Raised when | Exit code |
+| --- | --- | --- |
+| `SEClarificationEditRefused` | An approved edit cannot be applied, because its page is no longer what the person was shown | Not raised to the command |
 
 ### The retro-spec folders
 
@@ -516,10 +624,7 @@ to prompt, and nothing is written by the gate.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (59 edges), the parsed page, `SpecTree` (51), the
-index of the pages, `SpecInventory` (29), the scan of the code, `SESpecError` (25), `SpecCoverage` (22), the flow of the
-coverage check, `SpecCoverageFile` (21), the coverage file, `SpecPageTemplate` (21), `SpecPageCreation` (20), the flow of
-`spec new`, `SpecCheck` (19), the flow of `spec check`, and `SpecGate` (18), the flow of the gate.
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (61 edges), the parsed page, `SpecTree` (55), the index of the pages, `SpecInventory` (29), the scan of the code, `SESpecError` (25), `SpecClarification` (24), the clarification flow, `SpecCheck` (22), the flow of `spec check`, `SpecCoverage` (22), the flow of the coverage check, `SpecCoverageFile` (21), the coverage file, and `SpecPageTemplate` (21), the template of a page.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/spec
@@ -535,6 +640,9 @@ spec/
 ├── check/
 │   ├── __init__.py
 │   ├── check.py               # SpecCheck: the flow behind spec check, the five checks and the plain and rich report
+│   ├── semantic/
+│   │   ├── __init__.py
+│   │   └── semantic.py        # SemanticCheck: the base of a check that asks and never decides
 │   └── structure/             # The structural checks, one class each
 │       ├── structure.py       # StructuralCheck: the base of a check that reads the parsed pages
 │       ├── page/
@@ -545,6 +653,21 @@ spec/
 │       └── reference/         # The checks of what a page refers to
 │           ├── id.py          # SpecIdCheck: the IDs of the pages and the IDs they cite
 │           └── link.py        # SpecLinkCheck: the relative links and their anchors
+├── clarification/
+│   ├── __init__.py
+│   ├── clarification.py       # SpecClarification: runs the semantic checks, asks the questions and writes the approved edits
+│   ├── edit/
+│   │   ├── __init__.py
+│   │   └── edit.py            # SpecPageEdit: replaces one line of a page, when it still holds the line shown
+│   ├── exception/
+│   │   ├── __init__.py
+│   │   └── clarification_errors.py # SEClarificationError and its edit refusal
+│   ├── record/
+│   │   ├── __init__.py
+│   │   └── record.py          # ClarificationRecord: the JSON record of a run and the closed questions of every run
+│   └── report/
+│       ├── __init__.py
+│       └── report.py          # ClarificationReport: prints the questions, the edits, the warnings and the summary
 ├── coverage/
 │   ├── __init__.py
 │   ├── coverage.py            # SpecCoverage: the coverage skeleton of an owner and the judge of its files
@@ -629,8 +752,9 @@ from hscaffold.module.spec.folder.folder import SpecFolder
 exit_code = SpecFolder(roots, engine_version, assume_yes=True).init()
 ```
 
-`spec check [--folder <path>]` checks the pages of the folder, `docs/specs` when `--folder` is omitted, and prints the
-breaches of the five checks of [the check flow](#the-check-flow). A clean folder prints nothing in plain mode. Its exit
+`spec check [--folder <path>] [--format text|json]` checks the pages of the folder, `docs/specs` when `--folder` is omitted,
+and prints the breaches of the five checks of [the check flow](#the-check-flow), then the questions of
+[the clarification flow](#the-clarification-flow). `--format json` prints one object and asks nothing. A clean folder prints nothing in plain mode. Its exit
 codes are `0` with no breach, `1` with one breach or more, or a module that is off, and `2` when the check cannot run: no
 usable `harness.yaml`, a folder that is missing or invalid, or a page that cannot be read as UTF-8.
 
@@ -664,6 +788,10 @@ its page is fixed, and a new page adds none, because a new page passes the check
 uv run --package hscaffold pytest tests/module/spec -n 2
 ```
 
+The clarification flow is covered by `tests/module/spec/clarification/`: the raise of the questions, the asking and the
+applied edits (`clarification/`), the edit of a page (`edit/`), the record (`record/`), the report (`report/`) and the
+errors (`exception/`). The semantic check base is covered by `tests/module/spec/check/semantic/`.
+
 ## 📖 Related documentation
 
 - [f04-specifications](../../../../docs/specs/02-functional/f04-specifications/README.md): the use cases, screens and
@@ -678,6 +806,12 @@ uv run --package hscaffold pytest tests/module/spec -n 2
 - [UC-F4-03, check the specifications](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
   with its report [S-F4-01](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)
   and [BR-F4-03](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md).
+- [UC-F4-03, check the specifications](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
+  with its clarification rule [BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md),
+  its flow [FL-F4-03](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-03-from-a-change-to-its-clarifications.md),
+  its screen [S-F4-02](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-02-clarification-questions.md),
+  its data [E-F4-06](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md) and the
+  decision [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md).
 - [Roadmap](../../../../docs/specs/00-vision/roadmap/README.md): the tickets `T3.05`, `T3.06` and `T3.07` that build this module.
 - [UC-F4-05, specify existing code from the code](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md),
   with its flow [FL-F4-02](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md).

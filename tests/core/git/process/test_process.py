@@ -64,3 +64,40 @@ class TestGitProcess:
 
         heads = asyncio.run(together())
         assert len(set(heads)) == 1
+
+    def test_call_passes_the_environment_on(self, sample_repository: Path) -> None:
+        output = asyncio.run(
+            GitProcess().call(
+                ["-c", "alias.show-it=!printenv HSCAFFOLD_TEST_VALUE", "show-it"],
+                sample_repository,
+                {"HSCAFFOLD_TEST_VALUE": "given"},
+            )
+        )
+        assert output.strip() == "given"
+
+    def test_call_bytes_passes_the_environment_on(self, sample_repository: Path) -> None:
+        output = asyncio.run(
+            GitProcess().call_bytes(
+                ["-c", "alias.show-it=!printenv HSCAFFOLD_TEST_VALUE", "show-it"],
+                sample_repository,
+                {"HSCAFFOLD_TEST_VALUE": "given"},
+            )
+        )
+        assert output.strip() == b"given"
+
+    def test_probe_passes_the_environment_on(self, sample_repository: Path) -> None:
+        arguments = ["-c", 'alias.check-it=!test "$HSCAFFOLD_TEST_VALUE" = given', "check-it"]
+        with_value, _ = asyncio.run(GitProcess().probe(arguments, sample_repository, {"HSCAFFOLD_TEST_VALUE": "given"}))
+        without_value, _ = asyncio.run(GitProcess().probe(arguments, sample_repository))
+        assert with_value == 0
+        assert without_value != 0
+
+    def test_an_index_file_in_the_environment_leaves_the_own_index_alone(
+        self, sample_repository: Path, tmp_path: Path
+    ) -> None:
+        own_index = sample_repository / ".git" / "index"
+        before = own_index.read_bytes()
+        index_file = tmp_path / "other-index"
+        asyncio.run(GitProcess().call(["read-tree", "HEAD"], sample_repository, {"GIT_INDEX_FILE": str(index_file)}))
+        assert index_file.is_file()
+        assert own_index.read_bytes() == before

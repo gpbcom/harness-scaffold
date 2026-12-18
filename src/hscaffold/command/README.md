@@ -32,8 +32,10 @@
 > tool, with the tool's event on the standard input, in [`rule/hook.py`](rule/hook.py). The sub-group `ticket`, built by
 > T5.06, opens a ticket of the roadmap with `ticket open`, writes its plan with `ticket plan` and checks its approval
 > with `ticket run`, in [`ticket/`](ticket/ticket.py). The run of the approved plan, `ticket run`, is built by T5.07: it
-> runs the waves of the plan and leaves the files uncommitted. The sub-commands
-> `adopt`, `board`, `release` and `qa` come in later phases of the roadmap, with the rest of
+> runs the waves of the plan and leaves the files uncommitted. The sub-group `board`, built by T6.05, gives each branch
+> its verdict with `board branches` and deletes the finished ones with `board prune`, in [`board/`](board/board.py).
+> Only these two commands of the group are built, and their names are Proposed, so they may change before the roadmap
+> settles them. The sub-commands `adopt`, `release` and `qa` come in later phases of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 ## 📑 Table of contents
@@ -59,7 +61,7 @@ It imports the terminal kit's [`ErrorReport`](../core/terminal/error/report.py),
 [`ModeProbe`](../core/terminal/output/mode/mode.py) and [`PackageVersion`](../core/terminal/version/version.py), the
 [`CredentialStore`](../core/credential/store.py), the `ExitCode` of [`core/exception/`](../core/exception/README.md),
 the enums and `ScopeRoots` of the models, the `AdapterLookup` of `extension/`, and the flows of `module/`: lifecycle,
-setup, rule, spec and ticket. Nothing imports it except the console script declared in
+setup, rule, spec, ticket and board. Nothing imports it except the console script declared in
 [`pyproject.toml`](../../../pyproject.toml) and the entry script of the frozen build in
 [`packaging/`](../../../packaging/README.md).
 
@@ -85,6 +87,9 @@ setup, rule, spec and ticket. Nothing imports it except the console script decla
 | Create the specifications folder from its templates, and refuse a folder that holds foreign files | [UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md) |
 | Check the specifications: sections, IDs, links, navigation and flowcharts, with the line of each breach, and the exit code | [UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 | Run one hook of the catalogue for an AI coding tool, or list the hooks | [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md), [UC-F7-04](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
+| Give each branch its verdict, and print the verdicts of the local and remote branches | [UC-F6-05](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md) |
+| Delete the branches whose verdict allows it, after a backup bundle, never the main or the development branch | [UC-F6-05](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [BR-F6-04](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
+| Change the long-lived branches only through pull requests | [BR-F6-01](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md) |
 | Open a ticket of the roadmap, write its plan as a task graph, and check its approval | [UC-F5-01](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md), [UC-F5-02](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md), [UC-F5-03](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md) |
 | Start the requirements interview from the command line | [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
 | Resume, review or revisit an interview, and report its coverage | [UC-F11-04](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md), [UC-F11-05](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md), [UC-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md), [S-F11-02](../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md) |
@@ -187,6 +192,13 @@ flowchart LR
     hookdecision --> leave
     specchk --> leave
     runexec --> leave
+    app --> board[BoardCommand.register, board group]
+    board --> boardbranches[BranchesCommand.branches]
+    boardbranches --> listing[BranchListing.branches in module/board/branch/listing]
+    board --> boardprune[BranchesCommand.prune]
+    boardprune --> pruneflow[BranchPrune.prune in module/board/branch/prune]
+    listing --> leave
+    pruneflow --> leave
     guard -->|SE exception| errout[ErrorReport.write: stderr message, exit 1 or 2]
     main --> exit[sys.exit with the code]
 ```
@@ -204,7 +216,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
    The class holds no logic of its own: it only calls these modules. Its constructor takes a `PackageVersion`, a
    `ModeProbe` and a logger, so that a test can pass its own.
 3. **The application.** `HscaffoldCommand.application()` builds the Typer application, with no completion
-   and the help shown when no argument is given, and registers its root callback, `_root`, then ten commands, in
+   and the help shown when no argument is given, and registers its root callback, `_root`, then eleven commands, in
    [`hscaffold.py`](hscaffold.py). Each one adds itself with its `register(app)`, under its `NAME` and its `HELP`:
    - `UpgradeCommand`, as `upgrade`, in [`lifecycle/upgrade.py`](lifecycle/upgrade.py);
    - `UninstallCommand`, as `uninstall`, in [`lifecycle/uninstall.py`](lifecycle/uninstall.py);
@@ -215,7 +227,8 @@ each command in the order `HscaffoldCommand.application()` registers it.
    - `CredentialsCommand`, as the group `credentials`, in [`credential/credential.py`](credential/credential.py);
    - `HookCommand`, as `hook`, in [`rule/hook.py`](rule/hook.py);
    - `SpecCommand`, as the group `spec`, in [`spec/spec.py`](spec/spec.py);
-   - `TicketCommand`, as the group `ticket`, in [`ticket/ticket.py`](ticket/ticket.py).
+   - `TicketCommand`, as the group `ticket`, in [`ticket/ticket.py`](ticket/ticket.py);
+   - `BoardCommand`, as the group `board`, in [`board/board.py`](board/board.py).
 
    With no argument, Typer prints the help, in plain text when `ModeProbe.help_markup()` finds plain mode (no terminal,
    `NO_COLOR`, `TERM=dumb`). Each group does the same.
@@ -429,6 +442,23 @@ each command in the order `HscaffoldCommand.application()` registers it.
       stale or not approved; for `run`, also a task that failed twice;
     - `2`: an unknown ticket, an invalid ID, a `harness.yaml` that cannot be used, the tickets module switched off, or a
       missing tool (a run in an empty folder: `ticket run T0.01` exits `2`).
+17. **`board`.** [`BoardCommand`](board/board.py) registers a Typer group named `board`, with two sub-commands that
+    `BranchesCommand` ([`board/branches.py`](board/branches.py)) registers on it. Each one calls one module, and
+    `_leave()` ends the command with the code the module returns:
+    - `branches`, `BranchesCommand.branches`, calls `BranchListing` in
+      [`module/board/branch/listing/`](../module/board/branch/listing/listing.py), which prints the verdict of every
+      branch, local and on the host, and runs once with `asyncio.run`;
+    - `prune`, `BranchesCommand.prune`, calls `BranchPrune` in
+      [`module/board/branch/prune/`](../module/board/branch/prune/prune.py) with the options `--dry-run`,
+      `--rebase-live` and `--force`. It deletes the branches whose verdict allows it, after a backup bundle
+      (UC-F6-05, BR-F6-04). With `--dry-run` it shows what would be deleted, writes no bundle and deletes nothing.
+      With `--rebase-live` it rebases the live branches onto the base branch afterwards. `--force` changes no verdict:
+      the main and the development branches are always refused (BR-F6-01). It runs once with `asyncio.run`.
+
+    The exit codes are:
+    - `0`: the listing is printed, or the prune is done, or nothing is to do;
+    - `1`: a failed backup, a deletion or a rebase that failed, or `--force`;
+    - `2`: a `harness.yaml` that cannot be used, or the board module switched off.
 
 ### The classes of the folder
 
@@ -446,6 +476,8 @@ each command in the order `HscaffoldCommand.application()` registers it.
 | `CredentialsCommand` | [`credential/credential.py`](credential/credential.py) | None | `register(app)`, `set_credential(name)`, `show_credential(name)`, `remove_credential(name)` |
 | `SpecCommand` | [`spec/spec.py`](spec/spec.py) | `LifecycleCommand` | `register(app)`, `init(...)`, `new(...)`, `check(ctx, folder)` |
 | `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
+| `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
+| `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
 
 Every class keeps its help texts as `ClassVar` constants (`NAME`, `HELP` and one `*_HELP` per option), so that a test
 can read them, and takes its logger as its last constructor argument.
@@ -473,6 +505,10 @@ src/hscaffold/command/
 ├── README.md          # This page
 ├── __init__.py        # Makes the folder a package
 ├── hscaffold.py       # HscaffoldCommand: the Typer application, its root callback, its commands and the console-script entry
+├── board/             # The board group
+│   ├── __init__.py    # Makes the folder a package
+│   ├── board.py       # BoardCommand: the board group, which registers branches and prune
+│   └── branches.py    # BranchesCommand: the branches and prune commands, with --dry-run, --rebase-live and --force
 ├── credential/        # The credentials group
 │   ├── __init__.py    # Makes the folder a package
 │   └── credential.py  # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
@@ -528,6 +564,9 @@ uv run hscaffold credentials remove github
 uv run hscaffold ticket open T5.06
 uv run hscaffold ticket plan T5.06
 uv run hscaffold ticket run T5.06
+uv run hscaffold board branches
+uv run hscaffold board prune --dry-run
+uv run hscaffold board prune --rebase-live
 HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 uv run hscaffold hook --list
 uv run hscaffold hook format-edited --tool claude --mode local
@@ -571,6 +610,13 @@ source and its variable, and an environment variable overrides the keyring in CI
 ([REQ-T08-02](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
 `remove` deletes the token, and a second run does nothing. The exit codes are `0` on success, `1` for a missing credential
 or an unusable keyring, and `2` for an empty token, one that cannot be sent in a request, or an unknown name.
+
+`board branches` prints the verdict of every branch, local and on the host, and exits with `0`. `board prune` deletes
+the branches whose verdict allows it, after a backup bundle of each. `--dry-run` shows what would be deleted, writes no
+bundle and deletes nothing. `--rebase-live` rebases the live branches onto the base branch afterwards, and `--force`
+changes no verdict, as the main and the development branches are always refused. The exit codes of `prune` are `0` when
+it is done or nothing is to do, `1` for a failed backup, a deletion or a rebase, or `--force`, and `2` for a
+`harness.yaml` that cannot be used or a board module switched off.
 
 The interview modes are told apart by their options, and they cannot be combined:
 
@@ -638,6 +684,10 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
   with [UC-F5-01](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md),
   [UC-F5-02](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) and
   [UC-F5-03](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md).
+- [module/board](../module/board/README.md), the board modules that `board branches` and `board prune` call, with
+  [UC-F6-05, give each branch its verdict and prune](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md),
+  [BR-F6-04, a branch is deleted only after a backup](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md)
+  and [BR-F6-01, long-lived branches change only through pull requests](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md).
 - [I-T01-01, the command line](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md), whose
   `ticket` row lists the same exit codes.
 - [Repository layout](../../../docs/specs/03-technical/repository-layout.md).

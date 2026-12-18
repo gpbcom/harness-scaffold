@@ -9,6 +9,7 @@ from typing import Annotated, ClassVar, Optional
 import typer
 
 # First-party imports
+from hscaffold.command.board.board import BoardCommand
 from hscaffold.command.credential.credential import CredentialsCommand
 from hscaffold.command.lifecycle.doctor import DoctorCommand
 from hscaffold.command.lifecycle.uninstall import UninstallCommand
@@ -86,7 +87,8 @@ class HscaffoldCommand:
 
         Returns:
             typer.Typer: The application, with the upgrade, uninstall, doctor, init and interview commands,
-            the rule group, the hook command, the credentials group, the spec group and the ticket group.
+            the rule group, the hook command, the credentials group, the spec group, the ticket group
+            and the board group.
 
         Notes:
             - In plain mode the help and the usage errors are Click's plain text (``ModeProbe.help_markup``).
@@ -110,6 +112,7 @@ class HscaffoldCommand:
         HookCommand().register(app)
         SpecCommand(version=self.version).register(app)
         TicketCommand().register(app)
+        BoardCommand().register(app)
         self.logger.debug("Built the %s application.", self.NAME)
         return app
 

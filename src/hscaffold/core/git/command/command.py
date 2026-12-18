@@ -22,6 +22,7 @@ class GitCommand(AsyncRunnable):
         arguments (List[str]): The arguments given to Git, after ``-c core.quotepath=false``.
         cwd (Path): The folder Git runs in.
         timeout_s (int): The time the invocation may take, in seconds.
+        environment (Dict[str, str]): A copy of the extra variables, empty when none were given.
         process (Optional[Process]): The process, ``None`` until ``run()`` starts it.
         exit_code (Optional[int]): The exit code, ``None`` until the process has ended.
         stdout (bytes): The raw standard output, empty until the process has ended.
@@ -43,6 +44,7 @@ class GitCommand(AsyncRunnable):
         arguments: List[str],
         cwd: Path,
         timeout_s: int,
+        environment: Optional[Dict[str, str]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the command, not started yet.
@@ -52,6 +54,8 @@ class GitCommand(AsyncRunnable):
             arguments (List[str]): The arguments given to Git.
             cwd (Path): The folder Git runs in.
             timeout_s (int): The time the invocation may take, in seconds.
+            environment (Optional[Dict[str, str]]): Extra variables for Git, which win over those of the process.
+                Copied, so a later change by the caller has no effect.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when omitted.
         """
         super().__init__()
@@ -59,6 +63,7 @@ class GitCommand(AsyncRunnable):
         self.arguments = list(arguments)
         self.cwd = cwd
         self.timeout_s = timeout_s
+        self.environment = dict(environment) if environment else {}
         self.process: Optional[Process] = None
         self.exit_code: Optional[int] = None
         self.stdout = b""
@@ -73,9 +78,10 @@ class GitCommand(AsyncRunnable):
         """Return the process environment with the Git prompt turned off.
 
         Returns:
-            Dict[str, str]: The environment of this process plus ``GIT_TERMINAL_PROMPT=0``.
+            Dict[str, str]: The environment of this process, then the given variables, then
+            ``GIT_TERMINAL_PROMPT=0``, which no given variable can change.
         """
-        return {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+        return {**os.environ, **self.environment, "GIT_TERMINAL_PROMPT": "0"}
 
     ############################
     # Publicly Exposed Methods #
@@ -104,7 +110,13 @@ class GitCommand(AsyncRunnable):
         Raises:
             SEGitError: If Git is missing, cannot start or times out.
         """
-        self.logger.debug("Running %s %s in %s.", self.executable, self.sub_command, self.cwd)
+        self.logger.debug(
+            "Running %s %s in %s with %d extra variables.",
+            self.executable,
+            self.sub_command,
+            self.cwd,
+            len(self.environment),
+        )
         try:
             self.process = await asyncio.create_subprocess_exec(
                 self.executable,

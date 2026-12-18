@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 # First-party imports
 from hscaffold.core.git.command.command import GitCommand
@@ -18,6 +18,7 @@ class GitCommandFactory(RunnableFactory[GitCommand]):
         arguments (List[str]): The arguments given to Git.
         cwd (Path): The folder Git runs in.
         timeout_s (int): The time the invocation may take, in seconds.
+        environment (Dict[str, str]): A copy of the extra variables, empty when none were given.
         logger (Logger): Logger instance.
     """
 
@@ -27,6 +28,7 @@ class GitCommandFactory(RunnableFactory[GitCommand]):
         arguments: List[str],
         cwd: Path,
         timeout_s: int,
+        environment: Optional[Dict[str, str]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the factory.
@@ -36,6 +38,8 @@ class GitCommandFactory(RunnableFactory[GitCommand]):
             arguments (List[str]): The arguments given to Git.
             cwd (Path): The folder Git runs in.
             timeout_s (int): The time the invocation may take, in seconds.
+            environment (Optional[Dict[str, str]]): Extra variables for Git, which win over those of the process.
+                Copied, so a later change by the caller has no effect.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when omitted.
         """
         super().__init__()
@@ -43,6 +47,7 @@ class GitCommandFactory(RunnableFactory[GitCommand]):
         self.arguments = list(arguments)
         self.cwd = cwd
         self.timeout_s = timeout_s
+        self.environment = dict(environment) if environment else {}
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -56,4 +61,4 @@ class GitCommandFactory(RunnableFactory[GitCommand]):
             GitCommand: A new command, not yet initialised.
         """
         self.logger.debug("Creating a Git command for %s in %s.", self.arguments[:1], self.cwd)
-        return GitCommand(self.executable, self.arguments, self.cwd, self.timeout_s)
+        return GitCommand(self.executable, self.arguments, self.cwd, self.timeout_s, self.environment)

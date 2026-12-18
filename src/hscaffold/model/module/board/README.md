@@ -1,0 +1,200 @@
+<p align="center">
+  <h1 align="center">🏷️ <code>model/module/board/</code></h1>
+</p>
+
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
+
+<p align="center">
+  <b>The models of the board module</b>: the <b>verdict</b> given to each branch of the repository, the <b>report</b> that
+  lists the verdicts of one survey, and the four enums they use. Each is a <b>Pydantic model</b> that <b>refuses</b> a bad
+  field and says <b>which field</b> is wrong and <b>what it must be</b>, and a verdict refuses an <b>action</b> that does not
+  fit its kind.
+</p>
+
+> [!NOTE]
+> **Status:** T6.05 writes the models `BranchVerdict` and `BranchReport`, with the enums `BranchAction`, `BranchLocation`,
+> `BranchReason` and `BranchVerdictKind` of [`branch/enums.py`](branch/enums.py), and their exceptions. The survey, the
+> judge and the prune that build and use them are in [`module/board/`](../../../module/board/README.md).
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [🧪 Testing](#-testing)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+The board module reads the branches of the repository and decides what to do with each. This folder holds the data
+those decisions are made of, one entity per folder, as the
+[one class per entity](../../../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)
+rule asks:
+
+| Folder | Entity | Holds |
+| --- | --- | --- |
+| [`branch/verdict/`](branch/verdict/) | `BranchVerdict` | The verdict of one branch against the base branch, with its reason and its action |
+| [`branch/report/`](branch/report/) | `BranchReport` | The verdicts of one survey, with the base, the remote and the notes |
+| [`branch/`](branch/) | `BranchAction`, `BranchLocation`, `BranchReason`, `BranchVerdictKind` | The enums, in [`branch/enums.py`](branch/enums.py) |
+
+The models deliver the following specification:
+
+| Delivers | Specification |
+| --- | --- |
+| The verdict of each branch, live, merged, abandoned or to keep, and the action `prune` takes | [UC-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [E-F6-02](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md) |
+| The prune deletes a branch only after its backup | [BR-F6-04](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
+
+## 💼 Business logic
+
+- **A verdict says what the branch is.** `BranchVerdictKind` is one of `keep`, `live`, `merged` or `abandoned`. A
+  `merged` branch is in the base branch already, and an `abandoned` one holds only commits of done tickets. A `keep`
+  branch is never touched, and a `live` branch holds commits of its own that are not in the base.
+- **A verdict gives a reason.** `BranchReason` names the check that decided it (`protected`, `open`, `ancestor`,
+  `integrated`, `superseded`, `own-commits` or `not-comparable`), so that a person can read why a branch stays.
+- **Deletion is allowed only for what is merged or abandoned.** `BranchVerdict` allows the action `delete` for a
+  `merged` or an `abandoned` verdict and for no other. A protected or open branch can never be deleted by a verdict.
+- **Only a live branch is rebased.** The action `rebase` is allowed for `live` only, and a `live` verdict may also carry
+  the action `none`. A branch that cannot be compared is `live` with no rebase, so that nothing is moved blindly.
+- **A report is the survey of one run.** `BranchReport` lists the verdicts sorted by name, the base branch and its
+  reference, the remote read, and the notes, such as a missing development branch or a shallow clone.
+
+Rules: [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) (Pydantic
+models, no `@classmethod`, and the layers of `model/`).
+
+## ⚙️ How it works
+
+Each model is a frozen Pydantic model that forbids unknown fields. Each field has a `mode="before"` validator that accepts
+the raw input and raises its own `SE` exception, which names the field, the value it was given and what it must be. The
+enums are `StrEnum`s marked `@unique`, and a validator also accepts an enum's exact value as a string.
+
+The rule between a verdict and its action is checked after the fields, in `validate_action_for_verdict`, against the
+table `ALLOWED_ACTIONS` of `BranchVerdict`:
+
+| Verdict | Allowed actions |
+| --- | --- |
+| `keep` | `none` |
+| `merged` | `delete` |
+| `abandoned` | `delete` |
+| `live` | `rebase` or `none` |
+
+A pair outside this table raises `SEBranchVerdictActionMismatch`. `BranchReport` gives the two lists that the prune uses:
+`doomed()` returns the verdicts whose action is `delete`, and `live()` those whose action is `rebase`.
+
+```mermaid
+classDiagram
+    direction LR
+    class BranchVerdict {
+        +str branch
+        +BranchLocation location
+        +BranchVerdictKind verdict
+        +BranchReason reason
+        +str base
+        +Optional~Path~ worktree
+        +Optional~str~ ticket
+        +BranchAction action
+    }
+    class BranchReport {
+        +str base
+        +str base_reference
+        +Optional~str~ remote
+        +List~str~ notes
+        +List~BranchVerdict~ verdicts
+        +doomed() List~BranchVerdict~
+        +live() List~BranchVerdict~
+    }
+    class BranchVerdictKind {
+        <<enumeration>>
+        ABANDONED
+        KEEP
+        LIVE
+        MERGED
+    }
+    class BranchAction {
+        <<enumeration>>
+        DELETE
+        NONE
+        REBASE
+    }
+    class BranchLocation {
+        <<enumeration>>
+        BOTH
+        LOCAL
+        REMOTE
+    }
+    class BranchReason {
+        <<enumeration>>
+        ANCESTOR
+        INTEGRATED
+        NOT_COMPARABLE
+        OPEN
+        OWN_COMMITS
+        PROTECTED
+        SUPERSEDED
+    }
+    BranchReport --> BranchVerdict
+    BranchVerdict --> BranchVerdictKind
+    BranchVerdict --> BranchAction
+    BranchVerdict --> BranchLocation
+    BranchVerdict --> BranchReason
+```
+
+1. **Fields.** `branch` must be a name with no space, no control character and none of `~ ^ : ? * [` or a backslash.
+   `ticket` must match `T<phase>.<nn>`, as `T6.05`. `worktree` is a non-empty path, or nothing.
+2. **Missing fields.** A missing required field is set to `None` before its validator runs, so that the refusal names it.
+3. **Action.** The rule of the table above, after the fields.
+4. **Report.** `BranchReport` checks its base, its base reference, its remote and its notes, then its verdicts, and
+   takes them in the order they are given.
+
+The enums are in [`branch/enums.py`](branch/enums.py). The judge that gives the verdicts is
+[`judge/judge.py`](../../../module/board/branch/judge/judge.py), and the survey that builds the report is
+[`survey/survey.py`](../../../module/board/branch/survey/survey.py).
+
+## 🕸️ Code graph
+
+![graphify graph of this folder](.graphify/graph.svg)
+
+The graph draws the models, their enums and their links. A node is a class or a function, and an edge a reference. The
+most connected nodes are the ones the rest of the code depends on, as the command prints them.
+
+The command that redraws it: `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/board`.
+
+## 📁 Structure
+
+```text
+board/
+├── .graphify/         # The graph of this folder
+├── branch/            # The branch verdicts, one entity per folder
+│   ├── report/        # BranchReport: the verdicts of one survey
+│   │   ├── exception/ # The SEBranchReport errors
+│   │   └── report.py  # The report model
+│   ├── verdict/       # BranchVerdict: the verdict of one branch
+│   │   ├── exception/ # The SEBranchVerdict errors, the action rule among them
+│   │   └── verdict.py # The verdict model
+│   └── enums.py       # BranchAction, BranchLocation, BranchReason, BranchVerdictKind
+├── README.md          # This page
+└── __init__.py        # The package
+```
+
+## 🧪 Testing
+
+The tests of the folder are in `tests/model/module/board/`, one `Test<Model>` class per model. They run with:
+
+```bash
+uv run pytest tests/model/module/board -n 2
+```
+
+## 📖 Related documentation
+
+- [E-F6-02, the branch verdict](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md)
+  and [UC-F6-05, give each branch its verdict and prune](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md).
+- [BR-F6-04, a branch is deleted only after a backup](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md).
+- [The module of the board](../../../module/board/README.md) and [the models of the modules](../README.md).
+
+<p align="center"><sub>Part of <a href="../../../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

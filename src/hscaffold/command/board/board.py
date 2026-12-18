@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from typing import Callable, ClassVar, Optional
+
+# Third-party imports
+import typer
+
+# First-party imports
+from hscaffold.command.board.branches import BranchesCommand
+from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
+
+
+class BoardCommand(LifecycleCommand):
+    """Command class of the ``hscaffold board`` group, which holds no logic.
+
+    Attributes:
+        NAME (str): Name of the command group.
+        HELP (str): Help of the group.
+        branches (BranchesCommand): The command class of ``branches`` and ``prune``.
+        logger (Logger): Logger instance.
+    """
+
+    NAME: ClassVar[str] = "board"
+    HELP: ClassVar[str] = "Give each branch its verdict, and delete the ones that are done."
+
+    def __init__(self, logger: Optional[Logger] = None) -> None:
+        """Create the command.
+
+        Args:
+            logger (Optional[Logger]): Logger to use, a default one when ``None``.
+        """
+        super().__init__()
+        self.logger = logger if logger else getLogger(__name__)
+        self.branches = BranchesCommand()
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def callback(self) -> Callable[..., None]:
+        """Give the method Typer runs for the ``branches`` command.
+
+        Returns:
+            Callable[..., None]: The callback of the branches command.
+        """
+        return self.branches.callback()
+
+    def register(self, app: typer.Typer) -> None:
+        """Add the ``board`` group to a Typer application.
+
+        Args:
+            app (typer.Typer): The application.
+        """
+        group = typer.Typer(name=self.NAME, help=self.HELP, no_args_is_help=True)
+        self.branches.register(group)
+        app.add_typer(group, name=self.NAME, help=self.HELP)
+        self.logger.debug("Registered the %s group.", self.NAME)

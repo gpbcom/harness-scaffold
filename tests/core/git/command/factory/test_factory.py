@@ -30,3 +30,17 @@ class TestGitCommandFactory:
         factory = GitCommandFactory("git", arguments, tmp_path, 5)
         arguments.append("--short")
         assert factory.create().arguments == ["status"]
+
+    def test_without_an_environment_the_command_holds_an_empty_dictionary(self, tmp_path: Path) -> None:
+        assert GitCommandFactory("git", ["status"], tmp_path, 5).create().environment == {}
+
+    def test_the_environment_is_handed_to_the_command(self, tmp_path: Path) -> None:
+        factory = GitCommandFactory("git", ["status"], tmp_path, 5, {"GIT_INDEX_FILE": "x"})
+        assert factory.create().environment == {"GIT_INDEX_FILE": "x"}
+
+    def test_the_environment_is_copied(self, tmp_path: Path) -> None:
+        environment = {"GIT_INDEX_FILE": "x"}
+        factory = GitCommandFactory("git", ["status"], tmp_path, 5, environment)
+        environment["OTHER"] = "y"
+        assert factory.environment == {"GIT_INDEX_FILE": "x"}
+        assert factory.create().environment == {"GIT_INDEX_FILE": "x"}

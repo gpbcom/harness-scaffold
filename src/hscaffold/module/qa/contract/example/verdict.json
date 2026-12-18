@@ -1,0 +1,35 @@
+{
+  "run-id": "1.4-7c21e0a94b1f-a1",
+  "run-key": "7c21e0a94b1f",
+  "script-results": [
+    {
+      "id": "sc-a1-04-positive",
+      "status": "fail",
+      "attempts": 2,
+      "failed-then": 1,
+      "evidence": [
+        "runs/1.4-7c21e0a94b1f-a1/evidence/sc-a1-04-positive-1.png"
+      ]
+    },
+    {
+      "id": "sc-a1-03-positive",
+      "status": "pass",
+      "attempts": 1
+    }
+  ],
+  "persona-verdicts": {
+    "field-technician": "not-usable"
+  },
+  "provisional": [],
+  "release-status": "blocked",
+  "degraded": false,
+  "counts": {
+    "bug": {
+      "S1": 1
+    }
+  },
+  "coverage": {
+    "covered": 22,
+    "delivered": 25
+  }
+}

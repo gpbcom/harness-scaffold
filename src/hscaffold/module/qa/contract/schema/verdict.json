@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verdict of a run of the fleet",
+  "description": "What the fleet concludes at the end of one run: its script results, the verdict of each persona, the status of the release, the findings counted and the coverage. Written once, never edited. The agreement of the status with the findings (an S1 bug or a not-usable persona needs blocked, pass allows no persona with workarounds) is checked by the model, not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run-id",
+    "run-key",
+    "script-results",
+    "persona-verdicts",
+    "release-status",
+    "degraded",
+    "counts",
+    "coverage"
+  ],
+  "properties": {
+    "run-id": {
+      "type": "string",
+      "pattern": "^\\S+-[0-9a-f]{12}-a[1-9][0-9]*$",
+      "description": "The ID of the run, as <release>-<run-key>-a<attempt>."
+    },
+    "run-key": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$",
+      "description": "The run key, the first 12 hexadecimal characters of a SHA-256. It must be the key of run-id, checked by the model."
+    },
+    "script-results": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/script-result",
+        "description": "The result of one script."
+      },
+      "description": "The result of the script of each scenario."
+    },
+    "persona-verdicts": {
+      "type": "object",
+      "description": "The verdict of each persona, by persona ID in kebab-case.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "enum": [
+          "usable",
+          "usable-with-workarounds",
+          "not-usable",
+          "not-applicable"
+        ],
+        "description": "The verdict of one persona."
+      }
+    },
+    "provisional": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+        "description": "A persona ID of persona-verdicts."
+      },
+      "description": "The personas, among persona-verdicts, that are not approved. Null reads as none."
+    },
+    "release-status": {
+      "enum": [
+        "pass",
+        "pass-with-findings",
+        "blocked",
+        "aborted"
+      ],
+      "description": "The status of the release."
+    },
+    "degraded": {
+      "type": "boolean",
+      "description": "True for a run without a test-environment contract. The status cannot then be pass."
+    },
+    "counts": {
+      "type": "object",
+      "description": "The findings by kind, then by rating: S1 to S4 for bug, low, medium or high for usability-issue, unrated for the other kinds.",
+      "propertyNames": {
+        "enum": [
+          "bug",
+          "usability-issue",
+          "ambiguity",
+          "test-defect",
+          "not-yet-delivered"
+        ]
+      },
+      "properties": {
+        "bug": {
+          "$ref": "#/$defs/severity-counts",
+          "description": "The bugs by severity."
+        },
+        "usability-issue": {
+          "$ref": "#/$defs/impact-counts",
+          "description": "The usability issues by impact."
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/unrated-counts",
+        "description": "The findings of a kind with no rating."
+      }
+    },
+    "coverage": {
+      "$ref": "#/$defs/coverage",
+      "description": "The delivered items an accepted scenario covers."
+    },
+    "cost": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The tokens by stage, then by model. Null when there is no cost.",
+      "additionalProperties": {
+        "type": "object",
+        "description": "The tokens of each model of one stage.",
+        "additionalProperties": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The tokens used, at least 0."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "script-result": {
+      "type": "object",
+      "description": "The result of the script of one scenario.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "attempts"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S+$",
+          "description": "The scenario the script belongs to."
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "flaky"
+          ],
+          "description": "How the script ended."
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many times the script ran, at least 1."
+        },
+        "failed-then": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "The index, from 0, of the then line that failed. Required when status is fail and refused when it is pass, by the model. Null when there is none."
+        },
+        "evidence": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[^\\\\\\s]+/[^\\\\\\s]+$",
+            "description": "A relative path with forward slashes."
+          },
+          "description": "The relative paths, with /, of the evidence. Null reads as none."
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "description": "The delivered items that an accepted scenario covers.",
+      "additionalProperties": false,
+      "required": [
+        "covered",
+        "delivered"
+      ],
+      "properties": {
+        "covered": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The delivered items with an accepted scenario, at least 0 and at most delivered (checked by the model)."
+        },
+        "delivered": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The delivered items, at least 0."
+        }
+      }
+    },
+    "severity-counts": {
+      "type": "object",
+      "description": "The bugs counted by severity, S1 to S4.",
+      "propertyNames": {
+        "enum": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "The number of findings of this rating, at least 0."
+      }
+    },
+    "impact-counts": {
+      "type": "object",
+      "description": "The usability issues counted by impact, low, medium or high.",
+      "propertyNames": {
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "The number of findings of this rating, at least 0."
+      }
+    },
+    "unrated-counts": {
+      "type": "object",
+      "description": "The findings of a kind that has no rating, counted under unrated.",
+      "propertyNames": {
+        "enum": [
+          "unrated"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "The number of findings of this rating, at least 0."
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "A degraded run is never a pass.",
+      "if": {
+        "required": [
+          "degraded"
+        ],
+        "properties": {
+          "degraded": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "release-status": {
+            "not": {
+              "const": "pass"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

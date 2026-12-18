@@ -1,0 +1,263 @@
+<p align="center">
+  <h1 align="center">🕵️ <code>model/module/qa/</code></h1>
+</p>
+
+<p align="center">
+  <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
+
+<p align="center">
+  <b>The data models of the QA persona fleet</b>: the <b>persona</b> the fleet plays, its <b>scenarios</b>, the
+  <b>verdicts</b> it concludes, its <b>bug reports</b> and the <b>release</b> files it reads. Each <b>Pydantic model</b>
+  <b>refuses</b> a bad value, says <b>which field</b> is wrong and <b>what it must be</b>, and every citation of the
+  product's specifications must name an item that exists.
+</p>
+
+> [!NOTE]
+> **Status:** T8.01 writes the contracts of the fleet: the models `QaPersona`, `QaScenario`, `RunVerdict`, `ReleaseVerdict`,
+> `BugReport` and the release models, with their enums and exceptions. The personas read from the specifications come with
+> T8.02, the scenarios of a release with T8.03, the verdict computation with T8.05, the fingerprint and the filing of bugs
+> with T8.06. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [✅ Testing](#-testing)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+The QA persona fleet plays the users of a product against its specifications, and reports what it finds. This folder holds
+the models of what the fleet reads and writes, one entity per folder, as the one folder per entity rule asks (D580, a
+decision of SimpleERP with no page here). It is a module of the engine, in the layer `model` of D54, and it imports only
+`hscaffold.model` and `hscaffold.core.exception`, never a logger.
+
+| Folder | Entity | Holds |
+| --- | --- | --- |
+| [`persona/`](persona/) | `QaPersona`, `PersonaDevice` | One kind of user of the product, with its skill, surfaces and device |
+| [`scenario/`](scenario/) | `QaScenario`, `ScenarioAmbiguity` | One test design for one persona and one release, and the question it leaves open |
+| [`verdict/`](verdict/) | `RunVerdict`, `VerdictModel`, `VerdictCoverage`, `ScriptResult` | What the fleet concludes of one run |
+| [`bug/`](bug/) | `BugReport`, `BugOccurrence` | One finding of a run, once classified, and the runs that saw it |
+| [`release/`](release/) | `ReleaseEvent`, `ReleaseManifest`, `ReleaseVerdict` | The event that announces a build, the list of what it delivers, and the verdict sent to the release pipeline |
+
+The base of every model is [`QaModel`](model.py), and the enums shared by several folders are in [`enums.py`](enums.py).
+Each folder's own enums are in its `enums.py`, and its exceptions in its `exception/` folder. The models deliver the
+following specifications:
+
+| Delivers | Specification |
+| --- | --- |
+| The description of a persona, with its kind, surfaces, skill and device | [E-F8-01](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) |
+| The scenario: one rule, one persona, one release, what is given, done and expected | [E-F8-02](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) |
+| The verdict of a run: script results, persona verdicts, release status and counts | [E-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) |
+| The bug report: a classified finding, its citations, its replay and its occurrences | [E-F8-04](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md) |
+| Every bug cites the specification it contradicts and quotes the line | [BR-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md) |
+| The layer rule of the models: Pydantic, never dataclasses, no class method | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
+
+## 💼 Business logic
+
+A team that reads a verdict or a bug report must be able to trust it. The models refuse what would make it unreliable:
+
+| Rule | Refused by | Why it matters to a team |
+| --- | --- | --- |
+| A bug has a severity, at least one specification ID, a quotation and a script | `SEBugReportNoSeverity`, `SEBugReportNoSpecRefs`, `SEBugReportNoQuote`, `SEBugReportNoScript` | A bug without a specification line is an opinion ([BR-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)), and a bug without a script cannot be replayed |
+| The cited IDs of a bug exist in the specifications | `SEBugReportUnknownSpecRef` | A citation to a missing page sends the team to nothing |
+| A quotation holds at most 25 words | `SEBugReportInvalidQuote` | The line is quoted, not copied: the team reads it in one glance |
+| A usability issue has an impact | `SEBugReportNoImpact` | A struggle is ranked by how much it costs the persona |
+| A fingerprint starts with the prefix of its kind, and the replay command names it | `SEBugReportFingerprintMismatch`, `SEBugReportReplayMismatch` | The same symptom is found once, and the replay command reproduces that finding |
+| No string of a report holds a token, a cookie or an authorisation header | `SEBugReportCredential` | A report goes to a tracker: it must not leak a secret. The message names the key, never the value |
+| A persona's surfaces are distinct and exist, and its spec-refs exist | `SEQaPersonaInvalidSurfaces`, `SEQaPersonaUnknownSpecRef` | A persona that uses a surface the product does not offer cannot be played |
+| A persona gives a viewport or a terminal | `SEPersonaDeviceNoSize` | The fleet must know the screen it plays on |
+| Every line of `then` ends with the IDs of the specifications it checks | `SEQaScenarioNoCitation`, `SEQaScenarioUnknownSpecRef` | An expected result without its specification cannot be judged ([BR-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)) |
+| A scenario's oracle is one of six, and its severity is S1 to S4 | `SEQaScenarioInvalidOracle`, `SEQaScenarioInvalidSeverityIfFailed` | The team knows how each outcome was judged and how much a failure costs |
+| The options of an ambiguity are non-empty strings | `SEScenarioAmbiguityInvalidOptions` | An open question lists the readings the specifications allow, so that it is not decided by the agent |
+| A release manifest lists each ID once, in `delivers` or in `later`, never both | `SEReleaseManifestOverlap`, `SEReleaseManifestUnknownSpecId` | A delivered item is never judged as not yet delivered, and the other way round |
+| The spec checksum is 64 lower-case hexadecimal characters | `SEReleaseManifestInvalidSpecChecksum` | The team knows the specification export the run judged |
+| The target of a release event is an HTTP or HTTPS address with no user information | `SEReleaseEventInvalidTarget` | A password in an address would be written in a report |
+| A run ID reads `<release>-<12 hex>-a<attempt>` | `SEVerdictInvalidRunId`, `SERunVerdictRunKeyMismatch` | A run is identified and reproduced from its ID |
+| A `pass` has no S1 bug, no not-usable persona and no persona with workarounds | `SEVerdictStatusMismatch` | A release is never passed while it is blocked |
+| A `blocked` release has an S1 bug or a not-usable persona | `SEVerdictStatusMismatch` | A blocking status is never given without a reason |
+| A `pass` is refused for a degraded run, which has no test-environment contract | `SERunVerdictDegradedPass` | Without a contract, the run cannot pass a release |
+| A coverage counts at most the items it delivers | `SEVerdictCoverageExceeded` | A coverage above 100 per cent would hide a gap |
+| A script that passed has no failed `then` index, and one that failed has it | `SEScriptResultFailedThenMismatch` | The team knows which line of the scenario broke |
+
+The rules of the verdict itself, computed from the scripts, are in
+[BR-F8-02](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md).
+The models only check that a verdict is consistent: they do not compute it.
+
+## ⚙️ How it works
+
+```mermaid
+classDiagram
+    class QaModel {
+        <<base>>
+        kebab-case keys
+        frozen, extra forbidden
+        known-ids context
+    }
+    class QaPersona
+    class PersonaDevice
+    class QaScenario
+    class ScenarioAmbiguity
+    class BugReport
+    class BugOccurrence
+    class VerdictModel {
+        <<base>>
+        run-id
+        persona-verdicts
+        release-status
+        counts
+    }
+    class RunVerdict
+    class ReleaseVerdict
+    class VerdictCoverage
+    class ScriptResult
+    class ReleaseEvent
+    class ReleaseManifest
+    QaModel <|-- QaPersona
+    QaModel <|-- QaScenario
+    QaModel <|-- ScenarioAmbiguity
+    QaModel <|-- BugReport
+    QaModel <|-- BugOccurrence
+    QaModel <|-- PersonaDevice
+    QaModel <|-- VerdictModel
+    QaModel <|-- VerdictCoverage
+    QaModel <|-- ScriptResult
+    QaModel <|-- ReleaseEvent
+    QaModel <|-- ReleaseManifest
+    VerdictModel <|-- RunVerdict
+    VerdictModel <|-- ReleaseVerdict
+    QaPersona --> PersonaDevice : device
+    QaScenario --> ScenarioAmbiguity : ambiguity
+    BugReport --> BugOccurrence : occurrences
+    RunVerdict --> VerdictCoverage : coverage
+    RunVerdict --> ScriptResult : script-results
+```
+
+### The base model
+
+1. **Every model reads kebab-case keys.** [`QaModel`](model.py) generates each alias by replacing `_` with `-`, so
+   `spec_refs` is read and written as `spec-refs`, as the files of the specifications spell it (D38). Fields keep their
+   snake_case names in Python.
+2. **Unknown keys are refused, and models are frozen.** `extra="forbid"` and `frozen=True` apply to every model, and
+   `validate_default=True` checks the defaults too.
+3. **Shared helpers strip and check.** The static helpers `_text`, `_matching`, `_texts`, `_spec_ids`, `_path`, `_link`,
+   `_count` and `_member` strip a raw value and refuse it when it does not fit, so every validator refuses in the same way.
+4. **The known IDs come from the context.** `_unknown_ids` reads the validation context, under the key `known-ids`
+   (`KNOWN_IDS`). When the context lists the specification IDs that exist, a persona, a scenario or a bug citing another ID
+   is refused. When the context holds no such key, nothing is checked, so a model can be read without the specifications.
+   [T8.02](../../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md) (the personas read from the
+   specifications) and T8.03 (the scenarios of a release) pass this context.
+
+### Personas and scenarios
+
+1. **A persona is read.** [`QaPersona`](persona/persona.py) checks its slug, its spec-refs, its kind, its surfaces, its skill,
+   its language tag and its device, which is a [`PersonaDevice`](persona/device/device.py). `PersonaDevice` needs a viewport
+   or a terminal, each a pair of positive integers.
+2. **A scenario is read.** [`QaScenario`](scenario/scenario.py) checks its ID, its persona, its release, its spec-refs and its
+   rule-refs, the fixtures, the given, when and then lines, its oracle and its severity. Each `then` line must end with a
+   citation in brackets, which the scenario parses with its citation pattern, and each citation must be a known ID.
+3. **An ambiguity is attached.** A scenario may hold a [`ScenarioAmbiguity`](scenario/ambiguity/ambiguity.py): the question the
+   specifications leave open, the IDs that leave it open and the readings they allow.
+
+### Verdicts
+
+1. **The base is shared.** [`VerdictModel`](verdict/model.py) holds what both verdicts have: the run ID, the verdict of each
+   persona, the release status and the counts by finding kind and by rating.
+2. **The run verdict extends it.** [`RunVerdict`](verdict/verdict.py) adds the run key, the script results, the provisional
+   personas, the degraded flag, the coverage and the cost. Its checks tie the run key to the run ID, refuse a `pass` on a
+   degraded run, and refuse a provisional persona that the persona verdicts do not list. Its
+   [`VerdictCoverage`](verdict/coverage/coverage.py) keeps `covered` at most `delivered`, and each
+   [`ScriptResult`](verdict/result/result.py) keeps its failed `then` index in line with its status.
+3. **The release verdict extends it too.** [`ReleaseVerdict`](release/verdict/verdict.py) adds the link to the report, which is
+   a relative path or an HTTP or HTTPS address.
+4. **The status is checked against the findings.** `VerdictModel.check_status` compares `release-status` with the S1 bugs
+   and the not-usable personas, as the table above states. The rules that decide the status are not here: they are computed
+   by the script runner and the triage of T8.05.
+
+### Bugs
+
+1. **An occurrence is read.** [`BugOccurrence`](bug/occurrence/occurrence.py) holds the run, the build and the day. A date
+   is an ISO day `YYYY-MM-DD`, never a datetime.
+2. **A report is checked field by field.** [`BugReport`](bug/bug.py) checks the fingerprint, the kind, the severity, the impact,
+   the persona, the citations, the quotation, the steps, the script, the evidence, the occurrences, the replay and the state.
+   Before the fields, `validate_credentials` scans every string of the raw data for a token, a cookie or an authorisation
+   header, and names the key only.
+3. **The rules of each kind are checked across fields.** `validate_rules` requires a severity, a citation, a quotation and a
+   script from a bug, an impact from a usability issue, a fingerprint prefix that matches the kind (`bug`, `ux`, `amb` or
+   `td`), a replay command that contains the fingerprint, and known IDs for a bug.
+4. **The state is one of eight.** [`BugState`](bug/enums.py) holds the life cycle, from `new` to `duplicate`.
+
+### Releases
+
+1. **The event is read.** [`ReleaseEvent`](release/event/event.py) holds the release, the build, the relative path of the
+   manifest and an optional target address, which is refused when it holds user information.
+2. **The manifest is read.** [`ReleaseManifest`](release/manifest/manifest.py) holds the release, the build, the SHA-256 of the
+   specification export, the IDs it `delivers` and the `later` map of IDs to their release. `validate_overlap` refuses an ID
+   listed in both.
+
+### What the models leave to later tickets
+
+- **The fingerprint** is computed from the kind, the primary reference, the persona scope, the surface and the symptom class.
+  The models only check its form, and T8.06 computes it.
+- **The verdict** is computed by the script runner and the triage rules of T8.05 ([UC-F8-04](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)).
+  The models refuse an inconsistent verdict, and never decide one.
+- **The reading of the specifications**, the personas and the scenarios drawn from them, is in T8.02 and T8.03.
+
+## 🕸️ Code graph
+
+![graphify graph of model/module/qa](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
+out: each node is a module, a class, a function or a method, each colour a community of code that works together,
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are
+`SEInvalidBugReportException` (31 edges), `BugReport` (27), `SEInvalidQaScenarioException` (25), `QaModel` (24),
+`QaScenario` (24), `SEInvalidQaPersonaException` (17), `QaPersona` (17), `SEInvalidRunVerdictException` (12),
+`RunVerdict` (12) and `ScriptResult` (11).
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/qa
+```
+
+## 📁 Structure
+
+```text
+qa/
+├── __init__.py            # Package marker
+├── model.py               # QaModel, the base of every model, with its kebab-case keys and helpers
+├── enums.py               # Enums shared by several folders: severity, surface, finding kind, verdicts
+├── persona/               # QaPersona and PersonaDevice, with their enums and exceptions
+├── scenario/              # QaScenario and ScenarioAmbiguity, with their enums and exceptions
+├── verdict/               # VerdictModel, RunVerdict, VerdictCoverage and ScriptResult
+├── bug/                   # BugReport and BugOccurrence, with the state enum
+└── release/               # ReleaseEvent, ReleaseManifest and ReleaseVerdict
+```
+
+## ✅ Testing
+
+```bash
+uv run pytest tests/model/module/qa -n 2
+```
+
+The tests of each folder are in the mirrored folder of [`tests/model/module/qa/`](../../../../../tests/model/module/qa/), and
+the enums are checked by `test_enums.py`.
+
+## 📖 Related documentation
+
+- [E-F8-01](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md),
+  [E-F8-02](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md),
+  [E-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) and
+  [E-F8-04](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md): the data of the fleet.
+- [BR-F8-02](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md)
+  and [BR-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md): the business rules of the verdicts and of the citations.
+- [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md): the layer rule of the models.
+- [The repository layout](../../../../../docs/specs/03-technical/repository-layout.md): where the models sit.
+- [The roadmap of phase P8](../../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md): the phase that brings the fleet.
+
+<p align="center"><sub>Part of <a href="../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

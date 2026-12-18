@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QA scenario",
+  "description": "One test design tied to one rule of the specifications, for one persona and one release (E-F8-02).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "kind",
+    "persona",
+    "release",
+    "spec-refs",
+    "rule-refs",
+    "fixtures",
+    "surface",
+    "given",
+    "when",
+    "then",
+    "oracle",
+    "severity-if-failed",
+    "status"
+  ],
+  "properties": {
+    "id": {
+      "description": "The ID of the scenario, without any white space.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "title": {
+      "description": "A sentence that titles the scenario.",
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "description": "The kind of the scenario.",
+      "enum": [
+        "rule",
+        "journey",
+        "ux",
+        "upgrade"
+      ]
+    },
+    "persona": {
+      "description": "The slug of the persona that plays the scenario.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "release": {
+      "description": "The release that delivered the main item, without any white space.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "spec-refs": {
+      "description": "The IDs of the specification items the scenario rests on, at least one.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/spec-id"
+      }
+    },
+    "rule-refs": {
+      "description": "The rules the scenario checks, at least one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "fixtures": {
+      "description": "The fixtures the scenario starts from, at least one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "clock": {
+      "description": "The test clock of the run, an ISO 8601 date and time with an offset, or null.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?([Zz]|[+-]\\d{2}:?\\d{2})$"
+    },
+    "surface": {
+      "description": "The surface of the product the persona uses.",
+      "enum": [
+        "gui",
+        "api",
+        "cli"
+      ]
+    },
+    "given": {
+      "description": "The starting situation, one sentence each, at least one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "when": {
+      "description": "The actions of the persona, one sentence each, at least one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "then": {
+      "description": "The expected outcomes, each ending with its specification citation, at least one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/cited-sentence"
+      }
+    },
+    "oracle": {
+      "description": "How the outcome is judged: judge is for ux scenarios only.",
+      "enum": [
+        "exact",
+        "invariant",
+        "state",
+        "permission",
+        "document",
+        "judge"
+      ]
+    },
+    "severity-if-failed": {
+      "description": "The severity of the bug if the scenario fails.",
+      "enum": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ]
+    },
+    "ambiguity": {
+      "description": "The question the specifications leave open, or null.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/ambiguity"
+        }
+      ]
+    },
+    "script": {
+      "description": "The relative path, with forward slashes, of the script that plays the scenario, or null. An accepted scenario needs it.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(?![A-Za-z]:)(?!.*\\\\)(?!(?:.*/)?\\.{0,2}(?:/|$)).+$"
+    },
+    "status": {
+      "description": "The status of the scenario in its life.",
+      "enum": [
+        "draft",
+        "candidate",
+        "accepted",
+        "retired"
+      ]
+    }
+  },
+  "$defs": {
+    "spec-id": {
+      "type": "string",
+      "pattern": "^(?=.*[0-9])[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$",
+      "description": "The ID of one specification item, such as UC-A1-04."
+    },
+    "cited-sentence": {
+      "type": "string",
+      "pattern": "\\(\\s*(?=[A-Z0-9-]*[0-9])[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(\\s*,\\s*(?=[A-Z0-9-]*[0-9])[A-Z][A-Z0-9]*(-[A-Z0-9]+)*)*\\s*\\)\\.?$",
+      "description": "A sentence that ends with the IDs of its specification items in brackets."
+    },
+    "ambiguity": {
+      "type": "object",
+      "description": "A question the specifications leave open.",
+      "additionalProperties": false,
+      "required": [
+        "question",
+        "spec-refs",
+        "options"
+      ],
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the specifications leave open."
+        },
+        "spec-refs": {
+          "description": "The IDs of the specification items that leave it open, at least one.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/spec-id"
+          }
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The readings the specifications allow, at least one."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "not": {
+              "const": "ux"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "oracle": {
+            "not": {
+              "const": "judge"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "accepted"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "script"
+        ],
+        "properties": {
+          "script": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

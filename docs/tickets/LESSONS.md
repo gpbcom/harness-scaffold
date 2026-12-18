@@ -101,6 +101,9 @@ happened, so that each problem is closed once and never met twice
 | [L-99](#l-99) | 2026-12-17 | A problem a finished task reports in another file is lost | 🟢 Closed |
 | [L-100](#l-100) | 2026-12-17 | A test that takes a real adapter as its example of one not built yet breaks when it is built | 🔴 Open |
 | [L-101](#l-101) | 2026-12-17 | An agent that starts in a sub-folder of the main checkout is taken for a worker | 🟢 Closed |
+| [L-102](#l-102) | 2026-12-18 | The run gate reads a default value of the product's configuration as a missing repository path | 🟢 Closed |
+| [L-103](#l-103) | 2026-12-18 | A ticket in its own worktree home cannot get a fix-up | 🟢 Closed |
+| [L-104](#l-104) | 2026-12-18 | A pull request merged by hand leaves the other open pull requests behind develop | 🟡 Worked around |
 | [L-105](#l-105) | 2026-12-18 | A refreshed ticket branch whose pull request is open cannot be published | 🟢 Closed |
 | [L-107](#l-107) | 2026-12-18 | A wave task blocked by a second, different file stopped the run after its one retry | 🟢 Closed |
 | [L-108](#l-108) | 2026-12-18 | An adopted file was not the ticket's own, so the checks and finish left it out | 🟢 Closed |
@@ -1188,6 +1191,41 @@ happened, so that each problem is closed once and never met twice
   main checkout runs no check
 - **Test:** `tests/harness/check_touched/test_check_touched.py`
 - **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)
+
+### <a id="l-102"></a>L-102: The run gate reads a default value of the product's configuration as a missing repository path
+
+- **Status:** 🟢 Closed
+- **Seen:** T3.08, 2026-12-18
+- **What happened:** check_plan_paths.py stopped T3.08 at its gate: its plan cites docs/harness/retro-specs, the default
+  folder of SpecsRetroConfig, a folder of the project the product runs in.
+- **Cause:** PlanPathReferences reads every word that starts at a root folder as a path of this repository, even a value
+  assigned in code (folder: str = "...") or given as a default (Default coverage folder: ...).
+- **Fix:** PlanPathReferences skips a path cited as a default value (#361)
+- **Test:** `tests/harness/plan_paths/test_plan_path_readings.py`
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-103"></a>L-103: A ticket in its own worktree home cannot get a fix-up
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.07, 2026-12-18
+- **What happened:** ticket_tree.py fixup refused T5.07's Windows test fix: it runs only in the main checkout on
+  feature/tickets, while T5.07 lives in harness-scaffold-tickets/T5.07 on feature/T5.07, and a hand commit there is
+  refused by guard_git.py.
+- **Cause:** fixup was written before tickets got homes of their own, and checks only for the shared branch.
+- **Fix:** fixup runs in a ticket's own home on its own branch (#362)
+- **Test:** `tests/harness/ticket_tree/fixups/test_ticket_tree_fixup.py`
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
+
+### <a id="l-104"></a>L-104: A pull request merged by hand leaves the other open pull requests behind develop
+
+- **Status:** 🟡 Worked around
+- **Seen:** #360, 2026-12-18
+- **What happened:** After #360 was merged by hand, #358 and #359 stayed 2 commits behind develop, so their CI did not
+  run with the fix; ticket_tree.py follow-develop refuses a branch that already holds its ticket's commit.
+- **Cause:** No workflow or script updates the open pull requests after a merge (TKT-25 says GitHub does), and
+  follow-develop is written for an unpublished branch.
+- **Fix:** Worked around with the GitHub API's update-branch on #358.
+- **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25)
 
 ### <a id="l-105"></a>L-105: A refreshed ticket branch whose pull request is open cannot be published
 

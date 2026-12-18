@@ -109,6 +109,7 @@ happened, so that each problem is closed once and never met twice
 | [L-107](#l-107) | 2026-12-18 | A wave task blocked by a second, different file stopped the run after its one retry | 🟢 Closed |
 | [L-108](#l-108) | 2026-12-18 | An adopted file was not the ticket's own, so the checks and finish left it out | 🟢 Closed |
 | [L-109](#l-109) | 2026-12-18 | The milestone of watch wrote a run stopped while the Live runs section listed it live | 🟢 Closed |
+| [L-111](#l-111) | 2026-12-18 | The onto develop check told a file's owner to merge develop's version, and three rounds kept the same conflict | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1319,3 +1320,27 @@ happened, so that each problem is closed once and never met twice
   the same method
 - **Test:** `tests/harness/progress/report/sections/test_milestone_section.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-111"></a>L-111: The onto develop check told a file's owner to merge develop's version, and three rounds kept the same conflict
+
+- **Status:** 🟢 Closed
+- **Seen:** T6.05, the verify rounds of `/ticket-run` from 11:54 on 2026-12-18.
+- **What happened:** The ticket's change of `src/hscaffold/command/README.md` did not merge onto `origin/develop`. The
+  failure only said to merge develop's version of the file (`git show origin/develop:<file>`) into the change, then
+  verify again. The doc-writer that owned the README wrote it again but kept its own wording in the one paragraph
+  develop had also changed, so the 3-way merge still conflicted, three check rounds failed on the same file and the run
+  stopped. The rest of develop's changes merged cleanly with `git merge-file`.
+- **Cause:** `checks.py` named the file that did not merge, but neither the lines that conflict nor how the file merges:
+  the owner had to make the merge itself, and nothing told it that a conflicting hunk merges only once it equals
+  develop's text or the base text. The detail of a failure the checks record was also cut to 1500 characters, which
+  would have cut a quote of the hunks short.
+- **Fix:** On a file that does not merge, `checks.py` writes its 3-way merge (the merge base, the ticket's version and
+  develop's, as `git merge-file -p --diff3` does) to `tests-evidences/onto-develop/<path, its slashes turned into
+  dashes>.merge`. The failure's detail names that file, quotes each conflicting hunk, the ticket's side and develop's,
+  cut to a sane length, and says that the file merges once each hunk equals develop's text or the base text: keep
+  develop's wording there and add the ticket's lines outside. The detail is kept whole in the verdict, `ticket-run.js`
+  tells the fixer of an `onto develop` failure how the file merges, and a path its quoted lines name starts no other
+  fixer.
+- **Test:** `tests/harness/checks/pre_push/test_checks_onto_develop_merge.py`,
+  `tests/harness/workflows/offenders/test_onto_develop_fixes.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6), [TKT-19](../../.claude/rules/tickets.md#tkt-19)

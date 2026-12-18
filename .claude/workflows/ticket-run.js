@@ -775,7 +775,9 @@ function ownOnly(r) {
 // the path of a Python file without ".py"), becomes a failure of its own, with that task's path in file: every offender
 // reaches its owner in the same round. Only exact paths count, so that a test of another ticket the detail names (the
 // convention test itself) gets no fixer; and only for the verifier's failures, never a reviewer's change text, which
-// mentions other files in passing.
+// mentions other files in passing. TKT-6, TKT-19: nor for an "onto develop" failure, whose file is exact and whose
+// detail quotes the lines of the file that do not merge, which may name other files of the ticket in passing.
+const ONTO_DEVELOP = 'onto develop'
 function detailPathsOf(item) {
   return [...new Set((String(item.detail || '').match(/[\w.\/-]+\/[\w.\/-]+/g) || []).map(normalise))]
 }
@@ -793,6 +795,7 @@ function offendersOf(failures) {
   }
   for (const failure of failures) {
     push(failure)
+    if (failure.check === ONTO_DEVELOP) continue
     const named = pathsOf(failure)
     for (const path of detailPathsOf(failure).map(ownedPathOf).filter(Boolean)) {
       if (!named.includes(path)) push({ ...failure, file: path })
@@ -962,16 +965,28 @@ async function fixRound(items, label) {
 // K09's base classes, T1.42's K01 tests moved to a new modules/ sub-folder) no longer stops for a plan change.
 const FIX_NEW_FILES = 'A fix may also add new files, or move your own files, under the folders of your files (a new sub-folder included): ' +
   'integrate adds them to your task. Any other file goes to blocked_by (TKT-19).'
+// TKT-6, TKT-19 (T6.05, 2026-12-18): told only to merge develop's version of a README into its change, a doc-writer
+// wrote the file again with its own wording in the one paragraph develop had also changed, and three check rounds
+// failed on the same file. An "onto develop" failure now names the 3-way merge checks.py wrote and quotes each hunk
+// that conflicts; its detail reaches the fixer whole, in the JSON of its items, and the fixer is told how it merges.
+const ONTO_DEVELOP_FIX = 'An "onto develop" failure means origin/develop changed the same lines of the file. Its detail ' +
+  'names the 3-way merge checks.py wrote, with its conflict markers, and quotes each conflicting hunk, your side and ' +
+  "develop's. Make each of those hunks equal develop's side (or the base), word for word, and put your own lines outside " +
+  'them, never on a line right next to one; never rewrite the file from your own version.'
+function fixNotes(items) {
+  return [FIX_NEW_FILES, ...(items.some(i => i.check === ONTO_DEVELOP) ? [ONTO_DEVELOP_FIX] : [])].join('\n')
+}
 async function runFixers(groups, label) {
   return limited(groups, MAX_PARALLEL, g => {
     if (g.task.direct) {
       // The ticket's own documents are in the main checkout, uncommitted: no worktree and no hand-off.
-      return agent(inHome(`Fix only these problems in ${g.task.files.join(', ')}, and change no other file: ${JSON.stringify(g.items)}`), {
+      const onto = g.items.some(i => i.check === ONTO_DEVELOP) ? `\n${ONTO_DEVELOP_FIX}` : ''
+      return agent(inHome(`Fix only these problems in ${g.task.files.join(', ')}, and change no other file: ${JSON.stringify(g.items)}${onto}`), {
         agentType: g.task.agent, phase: label, label: `${g.task.id} ${g.task.agent} (fix)`,
       }).then(r => ({ task: g.task, result: r ? { status: 'done', blocked_by: [], assumptions: [], decisions: [] } : null, direct: true }))
     }
     // REQ-T06-11: a worktree fixer that ends without its result is retried once, as a worker is.
-    const fix = `Fix only these problems, within your files: ${JSON.stringify(g.items)}\n${FIX_NEW_FILES}`
+    const fix = `Fix only these problems, within your files: ${JSON.stringify(g.items)}\n${fixNotes(g.items)}`
     return askOnce(g.task, earlier => workerPrompt(g.task, [fix, earlier].filter(Boolean).join('\n')), {
       agentType: g.task.agent, isolation: 'worktree', schema: RESULT, phase: label, label: `${g.task.id} ${g.task.agent} (fix)`,
     }, `${g.task.id} ${g.task.agent} (fix retry)`).then(ran => ({ task: g.task, result: ran.result }))

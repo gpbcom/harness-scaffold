@@ -209,21 +209,28 @@ class TicketChecks:
         )
         return verdict
 
-    def record(self, name: str, out: str, problems: List[Tuple[str, str]]) -> bool:
+    def record(self, name: str, out: str, problems: List[Tuple[str, str]], whole: bool = False) -> bool:
         """Record a check made in this process, with its evidence: it passes when it found no problem.
 
         Args:
             name (str): The check.
             out (str): Its report, for the evidence.
             problems (List[Tuple[str, str]]): Each problem, with the file it goes to and its detail.
+            whole (bool): Whether each detail is kept whole, because its maker already cut it to a sane length,
+                rather than cut to ``DETAIL_MAX`` characters.
 
         Returns:
             bool: True when it passed.
+
+        Notes:
+            The ``onto develop`` check keeps its details whole: they quote the hunks that do not merge, and a detail
+            cut short sent its owner half the conflict.
         """
         self.save(name, f"# {name}", "checked by checks.py itself", out)
         start = len(self.failures)
         for path, text in problems:
-            self.failures.append({"check": name, "file": path, "detail": text[: self.DETAIL_MAX], "environment": False})
+            detail = text if whole else text[: self.DETAIL_MAX]
+            self.failures.append({"check": name, "file": path, "detail": detail, "environment": False})
         self.entries.append(
             CheckEntry(
                 name=name,

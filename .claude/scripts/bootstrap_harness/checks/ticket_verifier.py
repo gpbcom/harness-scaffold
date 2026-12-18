@@ -8,6 +8,7 @@ from typing import ClassVar, List, Optional
 # First-party imports
 from bootstrap_harness.checks.check_commands import CheckCommands
 from bootstrap_harness.checks.check_repository import CheckRepository
+from bootstrap_harness.checks.failures.merge_conflicts import MergeConflicts
 from bootstrap_harness.checks.kinds.code_check import CodeCheck
 from bootstrap_harness.checks.kinds.layout.folder_counts import FolderCounts
 from bootstrap_harness.checks.kinds.layout.structure_checks import StructureChecks
@@ -33,6 +34,7 @@ class TicketVerifier:
         repository (Path): The repository of the checks, whose ``docs/tickets/<ID>/`` holds the evidence.
         kinds (List[CodeCheck]): The kinds of code checks, in the order they run.
         verdict_file (VerdictFile): Writes the verdict file of the done check (REQ-T06-12).
+        conflicts (MergeConflicts): Writes the merge of each file that does not merge onto ``origin/develop``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -67,6 +69,7 @@ class TicketVerifier:
             StructureChecks(reads, FolderCounts()),
         ]
         self.verdict_file = VerdictFile(self.repository)
+        self.conflicts = MergeConflicts()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -126,7 +129,9 @@ class TicketVerifier:
         Notes:
             Without ``origin/develop`` the check is not applicable, with its reason: the verdict says that the code was
             checked on the old base, never in silence (TKT-24).
+            The merges an earlier run wrote for files that did not merge are removed: they no longer apply.
         """
+        self.conflicts.clear(checks.evidence)
         if onto is None:
             self.logger.debug("No base is given: the base is not recorded.")
             return
@@ -153,16 +158,18 @@ class TicketVerifier:
             JsonTypes.Object: The verdict, failed on each file that conflicts.
 
         Notes:
-            The code checks do not run on the old base instead: CI builds the merge with ``develop``, and refuses it.
+            - The code checks do not run on the old base instead: CI builds the merge with ``develop``, and refuses it.
+            - **Each file's detail hands its owner the merge** (TKT-19): its 3-way merge with conflict markers is
+              written to ``tests-evidences/onto-develop/``, and the detail names that file, quotes each conflicting
+              hunk, the ticket's side and develop's, and says how the file merges. The detail is kept whole.
         """
         checks = self.new_checks(ticket, self.repository, files)
-        detail = (
-            f"origin/develop {onto.develop[:12]} changed this file too, and the ticket's change does not merge with it. "  # noqa: E501
-            "CI builds the merge with develop and would refuse it. "
-            "Merge develop's version of the file (git show origin/develop:<file>) into the change, then verify again."
+        self.conflicts.clear(checks.evidence)
+        problems = [(name, self.conflicts.detail(self.repository, onto, name, checks.evidence)) for name in files]
+        report = f"The ticket's changes do not merge onto origin/develop {onto.develop[:12]}:\n" + "\n\n".join(
+            detail for _, detail in problems
         )
-        report = f"The ticket's changes do not merge onto origin/develop {onto.develop[:12]}:\n" + "\n".join(files)
-        checks.record(self.ONTO_DEVELOP, report, [(name, f"{name}: {detail}") for name in files])
+        checks.record(self.ONTO_DEVELOP, report, problems, whole=True)
         self.document_checks(checks, ticket)
         self.logger.info("%s: %d files conflict with origin/develop.", ticket, len(files))
         verdict = self.verdict_of(checks)

@@ -324,6 +324,16 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/checks/pre_push/test_checks_onto_develop_merge.py",
+    "what": "a file the ticket and develop both changed that does not merge writes its 3-way merge with conflict markers to tests-evidences/onto-develop/<path>.merge, and its failure's detail, kept whole, names it, quotes both sides of each conflicting hunk cut to a sane length and says the file merges once each hunk equals develop's text or the base; the change then merges once the hunk keeps develop's wording, the old merge is removed, and a file that merges cleanly gives no failure (L-111)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/offenders/test_onto_develop_fixes.py",
+    "what": "an onto develop failure reaches its file's owner whole, with how the file merges, and a path its quoted hunks name starts no other fixer (L-111)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/checks/failures/test_checks_offender_lists.py",
     "what": "the checks' pytest prints a convention test's whole list of offenders, and each offender gets its own failure opening on its own offence (L-45)"
    },

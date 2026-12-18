@@ -1202,6 +1202,21 @@
     "kind": "workflow",
     "path": ".claude/workflows/ticket-run.js",
     "what": "adoptUnowned holds a blocker whose adoption gave the plan a new check_plan.py problem, and planChangeOf stops the run naming the file, its task, the problem and the change to approve (L-119)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
+    "what": "adopt never takes a path that names no file or folder of the repository for a guard test, lists it under absent and gives it to no task with --present-only, and still refuses a convention test deleted in the home (L-124)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/blockers/test_adopted_blockers.py",
+    "what": "a task, a fixer or a finished task blocked by a path in no file of the repository has the failing test its problem names sent to the task that owns it, then is retried, with no stop for a guard test (L-124)"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "adoptUnowned runs adopt with --present-only for a blocker whose problem names a test another task owns, and routeBlocker sends that test to its owner in place of a path adopt found absent (L-124)"
    }
   ],
   "TKT-20": [

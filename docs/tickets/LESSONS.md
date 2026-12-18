@@ -123,6 +123,7 @@ happened, so that each problem is closed once and never met twice
 | [L-121](#l-121) | 2026-12-18 | A finish published a commit that no longer merged onto develop | 🟢 Closed |
 | [L-122](#l-122) | 2026-12-18 | The run gate refused the kinds of file a test task writes in tmp_path, in folders that exist | 🟢 Closed |
 | [L-123](#l-123) | 2026-12-18 | A finish run again committed the whole shared checkout and pushed it | 🟢 Closed |
+| [L-124](#l-124) | 2026-12-18 | A blocker path in no file of the repository is refused as a guard test | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1615,3 +1616,23 @@ happened, so that each problem is closed once and never met twice
   already published. A ticket in its own home still owns its whole worktree.
 - **Test:** `tests/harness/ticket_tree/finish_onto_develop/test_finish_own_files.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5), [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-124"></a>L-124: A blocker path in no file of the repository is refused as a guard test
+
+- **Status:** 🟢 Closed
+- **Seen:** T3.28, run wf_a546de89-872, 2026-12-18 23:03: K14 was blocked by
+  tests/extension/pack/generic/test_unchanged.py of K07 and named
+  tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt, a path the Python pack's skeleton writes into
+  a user's project, as its blocker
+- **What happened:** ticket_tree.py adopt refused that path with guard true, because it starts with tests/convention/,
+  and the run stopped with guard test(s) fail on the ticket's own files, never handed to a fixer, instead of sending the
+  failing test to K07
+- **Cause:** GuardTests took every path under tests/convention/ for a guard, a path that names no file of the repository
+  included, and the workflow never read the failing test the blocked task's problem named
+- **Fix:** GuardTests never takes a path in no file or folder of the repository (home or HEAD) for a guard;
+  ticket_tree.py adopt --present-only lists such a path under absent and gives it to no task; ticket-run.js runs adopt
+  so for a blocker whose problem names a test another task owns, and routeBlocker sends that test to its owner before
+  the retry
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`,
+  `tests/harness/workflows/blockers/test_adopted_blockers.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

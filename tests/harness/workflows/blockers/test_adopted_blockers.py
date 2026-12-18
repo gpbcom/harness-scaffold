@@ -13,6 +13,11 @@ A file given that leaves ``PLAN.md`` failing ``check_plan.py`` stops the run too
 other verifier or reviewer round (TKT-11, TKT-19): in T3.24 a review fixer was given ``freeze_setup.py`` with no pinned
 interface and no doc-writer for ``packaging/README.md``, the run ended awaiting the person's code review, and only the
 push run's gate would have refused the plan.
+
+A blocker that names no file or folder of the repository is never a guard test, and the failing test its problem names
+goes back to the task that owns it (TKT-19): in T3.28 K14 named a path the Python pack's skeleton writes into a user's
+project, under ``tests/convention/``, as its blocker, and the run stopped on it as a guard while K07's
+``test_unchanged.py`` was the failing test.
 """
 
 from __future__ import annotations
@@ -80,6 +85,27 @@ def guard_refused() -> Dict[str, Dict[str, JsonValue]]:
         "derived": [],
     }
     return gate_commands(**{"ticket_tree.py adopt": step([json.dumps(printed)])})
+
+
+NOT_IN_REPOSITORY = "tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt"
+NOT_IN_REPOSITORY_PROBLEM = (
+    f"FAILED tests/a.py::test_unchanged: the skeleton writes {NOT_IN_REPOSITORY} with an old header, which the test "
+    "expects unchanged."
+)
+
+
+def blocked_by_a_path_in_no_file() -> Dict[str, JsonValue]:
+    blocker = {"file": NOT_IN_REPOSITORY, "problem": NOT_IN_REPOSITORY_PROBLEM}
+    return {**DONE, "status": "blocked", "blocked_by": [blocker]}
+
+
+def adopt_finds_it_absent() -> Dict[str, Dict[str, JsonValue]]:
+    absent = {"adopted": [], "refused": [], "derived": [], "problems": [], "absent": [NOT_IN_REPOSITORY]}
+    reason = "a convention test, which no task of the plan owns: never given to K02"
+    guard = {"adopted": [], "refused": [{"file": NOT_IN_REPOSITORY, "owner": "", "reason": reason, "guard": True}]}
+    return gate_commands(
+        **{"--present-only": step([json.dumps(absent)]), "ticket_tree.py adopt": step([json.dumps(guard)])}
+    )
 
 
 def blocked_by_guard() -> Dict[str, JsonValue]:
@@ -200,3 +226,32 @@ class TestAdoptedBlockers:
         ran = simulate(tmp_path, RUN, guard_refused(), {"implementer": [reported, DONE]})
         assert [c["label"] for c in calls_of(ran, "implementer")] == ["K02 implementer"]
         assert str(ran["result"]["stopped"]).startswith("Wave 2: guard test(s) fail on the ticket's own files")
+
+    def test_a_path_in_no_file_of_the_repository_sends_the_failing_test_to_its_owner(self, tmp_path: Path) -> None:
+        answers = {"implementer": [blocked_by_a_path_in_no_file(), DONE]}
+        ran = simulate(tmp_path, RUN, adopt_finds_it_absent(), answers)
+        assert "stopped" not in ran["result"]
+        labels = [str(c["label"]) for c in ran["calls"] if isinstance(c, dict) and c.get("agentType") != "runner"]
+        fix = labels.index("K01 test-writer (fix)")
+        retry = [i for i, label in enumerate(labels) if label == "K02 implementer"]
+        assert len(retry) == 2
+        assert retry[0] < fix < retry[1]
+        assert NOT_IN_REPOSITORY_PROBLEM in str(calls_of(ran, "test-writer")[-1]["prompt"])
+        prompts = runner_prompts(ran)
+        assert f'--path "{NOT_IN_REPOSITORY}" --present-only' in prompts
+        assert f"{NOT_IN_REPOSITORY} blocks K02 but names no file of the repository" in prompts
+
+    def test_a_fixer_blocked_by_a_path_in_no_file_gets_the_test_fixed_and_is_retried(self, tmp_path: Path) -> None:
+        answers = {"implementer": [DONE, blocked_by_a_path_in_no_file(), DONE], "verifier": [FAILED, PASSED]}
+        ran = simulate(tmp_path, RUN, adopt_finds_it_absent(), answers)
+        fixes = [c for c in calls_of(ran, "implementer") if c["label"] == "K02 implementer (fix)"]
+        assert len(fixes) == 2
+        assert "K01 test-writer (fix)" in [c["label"] for c in calls_of(ran, "test-writer")]
+        assert "blockedBy" not in ran["result"]
+        assert "stopped" not in ran["result"]
+
+    def test_a_path_in_no_file_a_finished_task_reports_reaches_the_test_s_owner(self, tmp_path: Path) -> None:
+        reported = {**DONE, "blocked_by": [{"file": NOT_IN_REPOSITORY, "problem": NOT_IN_REPOSITORY_PROBLEM}]}
+        ran = simulate(tmp_path, RUN, adopt_finds_it_absent(), {"implementer": [reported, DONE]})
+        assert "stopped" not in ran["result"]
+        assert "K01 test-writer (fix)" in [c["label"] for c in calls_of(ran, "test-writer")]

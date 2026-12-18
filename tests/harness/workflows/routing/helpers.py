@@ -43,8 +43,10 @@ ROUTING_FUNCTIONS: List[str] = [
     "globCovers",
     "planFilesIn",
     "routeBlocker",
+    "isTestPath",
+    "ownedTestsIn",
 ]
-ROUTING_CONSTANTS: List[str] = ["ROOTS", "DOC_OWNERS"]
+ROUTING_CONSTANTS: List[str] = ["ROOTS", "DOC_OWNERS", "notInRepository"]
 
 
 def run_js(

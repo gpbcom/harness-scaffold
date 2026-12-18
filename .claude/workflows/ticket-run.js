@@ -572,28 +572,41 @@ function heldNote(label, u) {
 // packaging/, whose README no doc-writer owned: the run ended awaiting the person's code review with a plan the push
 // gate refuses. The missing interface and the README's owner are changes to the approved plan that only the person
 // approves (TKT-11), and no agent can write the interface without inventing it (TKT-8).
+// TKT-19 (T3.28, 2026-12-18): a blocker whose problem names a failing test that another task of the plan owns is adopted
+// with --present-only: a path that names no file or folder of the repository is then neither given nor a guard, but
+// listed under absent, and the failing test goes back to its owner as any other blocking file (routeBlocker). K14 named
+// tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt, a path the Python pack's skeleton writes into
+// a user's project, adopt refused it as a guard test, and the run stopped although K07's test_unchanged.py was failing.
 const given = new Set()
+const notInRepository = new Set()
 const planProblems = []
 async function adoptUnowned(stuck, label) {
   const kept = stuck.filter(u => given.has(`${u.task}\n${u.file}`))
-  const byTask = {}
-  for (const u of stuck.filter(x => !kept.includes(x))) (byTask[u.task] = byTask[u.task] || []).push(u)
-  const ids = Object.keys(byTask)
-  if (!ids.length) return kept
-  const steps = ids.map((id, i) => ({
+  const groups = {}
+  for (const u of stuck.filter(x => !kept.includes(x))) {
+    const checked = ownedTestsIn(u.problem, u.task).length > 0
+    const key = `${u.task}\n${checked}`
+    if (!groups[key]) groups[key] = { id: u.task, checked, items: [] }
+    groups[key].items.push(u)
+  }
+  const list = Object.values(groups)
+  if (!list.length) return kept
+  const steps = list.map((g, i) => ({
     name: `adopt${i}`,
-    command: `python3 .claude/scripts/tickets/ticket_tree.py adopt --ticket ${ID} --task ${JSON.stringify(id)} ` +
-      [...new Set(byTask[id].map(u => u.file))].map(f => `--path ${JSON.stringify(f)}`).join(' '),
+    command: `python3 .claude/scripts/tickets/ticket_tree.py adopt --ticket ${ID} --task ${JSON.stringify(g.id)} ` +
+      [...new Set(g.items.map(u => u.file))].map(f => `--path ${JSON.stringify(f)}`).join(' ') + (g.checked ? ' --present-only' : ''),
   }))
   const ran = await runSteps(HOME, steps, { phase: label, label: `adopt ${label}` })
-  ids.forEach((id, i) => {
+  list.forEach((g, i) => {
+    const id = g.id
     const step = ran && ran[`adopt${i}`]
     const verdict = step ? verdictOf(step, { exit: 0, quiet: false }) : null
     const printed = verdict && verdict.passed ? jsonOf(verdict.problems) : null
-    if (!printed || !Array.isArray(printed.adopted)) { kept.push(...byTask[id]); return }
+    if (!printed || !Array.isArray(printed.adopted)) { kept.push(...g.items); return }
     const refused = new Set((printed.refused || []).map(r => r.file))
     const guards = new Map((printed.refused || []).filter(r => r.guard).map(r => [r.file, String(r.reason || '')]))
     const derived = new Set(printed.derived || [])
+    const absent = new Set(printed.absent || [])
     const problems = (printed.problems || []).map(String)
     for (const p of problems) {
       planProblems.push(p)
@@ -603,7 +616,13 @@ async function adoptUnowned(stuck, label) {
       const t = tasks.find(x => x.id === a.task)
       if (t && !t.files.includes(a.file)) t.files.push(a.file)
     }
-    for (const u of byTask[id]) {
+    for (const u of g.items) {
+      if (absent.has(u.file)) {
+        notInRepository.add(u.file)
+        note(`${label}: ${u.file} blocks ${u.task} but names no file of the repository: the failing test ` +
+          `${ownedTestsIn(u.problem, u.task).join(', ')} goes back to its owner (TKT-19)`, 'ticket_tree.py', '📨')
+        continue
+      }
       if (guards.has(u.file)) { kept.push({ ...u, guard: true, reason: guards.get(u.file) }); continue }
       if (refused.has(u.file)) { kept.push(u); continue }
       if (problems.length && !derived.has(u.file)) { kept.push({ ...u, plan: problems }); continue }
@@ -838,19 +857,33 @@ function planFilesIn(text) {
 // REQ-T06-10 (criteria 1, 2, 3, 7, 9): one blocker, routed path by path. A path a file of the blocked task covers is its
 // own (nothing to send); otherwise it goes to each task of the plan that owns it, now when that task has run (wave <=
 // the last wave run) and kept for it when it has not; a path no task owns is unowned (today's adopt or plan change).
+// TKT-19 (T3.28): a path adopt found in no file or folder of the repository is no blocker of its own: the failing tests
+// the problem names, which other tasks of the plan own, are routed in its place.
 function routeBlocker(blocker, by, wave) {
   const named = pathsOf({ file: blocker.file }).filter(p => namesAFile(p) || tasks.some(t => t.files.includes(p)))
   const paths = named.length ? named : planFilesIn(blocker.problem)
   if (!paths.length) paths.push(normalise(blocker.file).replace(/^(\.\/)+/, '') || String(blocker.file))
   const routed = { sent: [], kept: [], own: [], unowned: [] }
   const problem = String(blocker.problem || '')
+  const ownersBut = path => ownersOf({ file: path }).filter(o => o.id !== by.id && Number.isInteger(o.wave))
+  const send = (path, owners) => owners.forEach(o => (o.wave <= wave ? routed.sent : routed.kept).push({ file: path, owner: o.id, problem }))
   for (const path of paths) {
     if ((by.files || []).some(x => globCovers(x, path))) { routed.own.push(path); continue }
-    const owners = ownersOf({ file: path }).filter(o => o.id !== by.id && Number.isInteger(o.wave))
-    if (!owners.length) { routed.unowned.push(path); continue }
-    for (const o of owners) (o.wave <= wave ? routed.sent : routed.kept).push({ file: path, owner: o.id, problem })
+    const owners = ownersBut(path)
+    if (owners.length) { send(path, owners); continue }
+    const tests = notInRepository.has(path) ? ownedTestsIn(problem, by.id) : []
+    if (!tests.length) { routed.unowned.push(path); continue }
+    tests.forEach(test => send(test, ownersBut(test)))
   }
   return routed
+}
+// TKT-19 (T3.28): the test files a blocked task's problem names that another task of the plan owns.
+function isTestPath(f) {
+  return agentFor(f) === 'test-writer' || /(^|\/)test_[^/]+$|_test\.\w+$|\.(test|spec)\.\w+$/.test(f)
+}
+function ownedTestsIn(problem, byId) {
+  return planFilesIn(problem).filter(p => p.includes('/') && isTestPath(p) &&
+    ownersOf({ file: p }).some(o => o.id !== byId && Number.isInteger(o.wave)))
 }
 // REQ-T06-10 (criterion 9): a fixer blocked only by its own files did its work: the file it names is its to change.
 function ownOnly(r) {
@@ -962,6 +995,13 @@ async function reportedItems(results, label) {
   for (const u of open) {
     if (guards.some(g => g.task === u.task && g.file === u.file)) continue
     const t = tasks.find(x => x.id === u.task)
+    if (notInRepository.has(u.file) && t) {
+      // TKT-19 (T3.28): a path in no file of the repository: the failing test its problem names goes to its owner.
+      const routed = routeBlocker({ file: u.file, problem: u.problem }, t, lastWave)
+      keepWaiting(routed.kept)
+      items.push(...routed.sent.map(s => ({ file: s.file, check, detail: `${s.problem} (reported by ${u.task})` })))
+      continue
+    }
     if (files.includes(u) && !refused.includes(u) && !t.files.includes(u.file)) continue // a derived file: integrate redraws it
     if (files.includes(u) && !refused.includes(u)) items.push({ file: u.file, check, detail: `${u.problem} (the file is yours now)`, sendTo: u.task })
     else unfixed(u.task, u.file, u.problem, label)
@@ -1033,9 +1073,11 @@ async function fixRound(items, label) {
   await integrate(handed, label)
   const stuck = stuckOf(handed)
   const held = holdUnowned(await adoptUnowned(stuck, label), label)
-  const adopters = groups.filter(g => stuck.some(u => u.task === g.task.id) && !held.has(g.task.id))
+  // TKT-19 (T3.28): a path in no file of the repository is given to no one: its failing test goes to its owner below.
+  const givenNow = stuck.filter(u => !notInRepository.has(u.file))
+  const adopters = groups.filter(g => givenNow.some(u => u.task === g.task.id) && !held.has(g.task.id))
   for (const g of adopters) {
-    stuck.filter(u => u.task === g.task.id && !g.task.files.includes(u.file)).forEach(u => g.task.files.push(u.file))
+    givenNow.filter(u => u.task === g.task.id && !g.task.files.includes(u.file)).forEach(u => g.task.files.push(u.file))
   }
   const blockers = blockersOf(results.filter(r => !held.has(r.task.id)))
   const reported = await reportedItems(results.filter(r => !r.direct), label)

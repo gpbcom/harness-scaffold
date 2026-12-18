@@ -67,6 +67,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   exempting a file from it, by changing it, or by hiding the names it looks for (building them at run time, renaming
   to dodge the scanner): every worker's brief and the coding agents' definitions say so, and a worker that cannot
   change its design reports the test in `blocked_by`.
+- **A path that names no file or folder of the repository is never a guard test** (L-124): neither in the ticket's
+  home nor in `HEAD`, it guards nothing, under `tests/convention/` too. When the blocked task's problem names a failing
+  test that another task of the plan owns, the workflow runs `adopt --present-only`, which lists such a path under
+  `absent` and gives it to no task, and the failing test goes to its owner as any other blocking file, before the
+  task's retry. A real file of `tests/convention/`, a deleted one included, and a real guard test stay refused.
 - **A blocking file that no task owns** (a configuration file, a backlog line of `pyproject.toml`) is fixed by the
   coordinator in the home once the person has approved that plan change, never by a worker, and tracked at once with `ticket_tree.py track --ticket <ID> --path
   <file>` (TKT-5), so that the verifier's clean tree and the ticket's one commit hold the fix.
@@ -123,7 +128,10 @@ a new `tests/telemetry/conftest.py`: the file already asked ended the wave with 
 neither problem reached its owner. The same day T3.24's checks failed on `tests/extension/pack/test_language_name.py`,
 which scans all of `src/hscaffold/` for a language name, on the ticket's new `enums.py`: the fixer K06, blocked by the
 test, was given it by `adopt` and exempted its own file from it, and K07 built the grammar module names at run time so
-that the scanner no longer saw them. Both hid the design problem the test had found.
+that the scanner no longer saw them. Both hid the design problem the test had found. The same day T3.28's K14 was
+blocked by K07's `test_unchanged.py` and named as its blocker
+`tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt`, a path the Python pack's skeleton writes into
+a user's project: `adopt` refused it as a guard test, and the run stopped while K07 never heard of its failing test.
 
 **Check:** `grep -n 'tkt-19' .claude/rules/tickets.md docs/harness/rules/tkt-19.md` finds the index entry and the
 heading; the wave of the workflow logs the blockers it sends before its retry, and so does `fixRound`;
@@ -173,3 +181,8 @@ test `adopt` refused lets a task or a fixer be retried, or another verifier roun
 the test, the ticket's file and the two fixes; `tests/harness/workflows/blockers/test_fixer_new_files.py` when a
 fixer's prompt does not say a guard test is never exempted, changed or dodged; and
 `tests/harness/wiring/test_agent_definitions.py` when a coding agent's definition does not say so.
+`tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py` also fails when `adopt` takes a path that names no
+file or folder of the repository for a guard test, gives one with `--present-only` or leaves it out of `absent`, or no
+longer refuses a convention test deleted in the home; and `tests/harness/workflows/blockers/test_adopted_blockers.py`
+when a task, a fixer or a finished task blocked by such a path does not have the failing test its problem names sent to
+the task that owns it before its retry, or when the run stops on it as a guard test (L-124).

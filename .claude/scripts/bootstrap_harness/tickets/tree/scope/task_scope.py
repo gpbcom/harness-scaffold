@@ -84,7 +84,7 @@ class TaskScope:
         self.reader = reader if reader else PlanReader()
         self.plans = plans
         self.mergeable = MergeableFiles()
-        self.guards = GuardTests()
+        self.guards = GuardTests(self.git)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################

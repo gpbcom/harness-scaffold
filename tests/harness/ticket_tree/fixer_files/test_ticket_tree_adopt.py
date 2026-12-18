@@ -4,6 +4,9 @@ In P0 five runs stopped for a plan change on such a file, T0.06 and T0.07 on the
 workflow now gives the file to the task in ``PLAN.md``, with an event, and retries it. A file another task owns, or
 another open ticket holds, is refused, and so is a guard test no task owns (TKT-19): in T3.24 the fixer K06 was given
 ``tests/extension/pack/test_language_name.py``, which scans the whole source tree, and exempted its own file from it.
+A path that names no file or folder of the repository is never a guard test, and with ``--present-only`` it is listed
+under ``absent`` instead of given (T3.28): K14 named a path the Python pack's skeleton writes into a user's project,
+under ``tests/convention/``, and the run stopped on it as a guard while K07's own test was failing.
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ GRAPH = ["backend/svc/.graphify/graph.svg"]
 LANGUAGE_GUARD = "tests/extension/pack/test_language_name.py"
 CONVENTION = "tests/convention/scanner/style/em_dash.py"
 ORDINARY = "tests/core/plain/test_plain.py"
+NOT_IN_REPOSITORY = "tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt"
 
 
 def readme_repo(tmp_path: Path) -> Path:
@@ -154,3 +158,27 @@ class TestTicketTreeAdopt:
         assert result["adopted"] == [{"task": "K02", "file": ORDINARY}]
         assert [name for name, _ in refused_guards(result)] == [LANGUAGE_GUARD]
         assert ORDINARY in plan_files(main, "K02")
+
+    def test_a_path_in_no_file_of_the_repository_is_never_a_guard_test(self, tmp_path: Path) -> None:
+        main = guard_repo(tmp_path)
+        result = adopt(main, "K02", NOT_IN_REPOSITORY)
+        assert refused_guards(result) == []
+        assert result["absent"] == []
+
+    def test_with_present_only_a_path_in_no_file_of_the_repository_is_absent_and_never_given(
+        self, tmp_path: Path
+    ) -> None:
+        main = guard_repo(tmp_path)
+        arguments = ["--path", NOT_IN_REPOSITORY, "--path", CONVENTION, "--present-only"]
+        result = run_json(main, "adopt", "--task", "K02", *arguments)
+        assert result["absent"] == [NOT_IN_REPOSITORY]
+        assert result["adopted"] == []
+        assert [name for name, _ in refused_guards(result)] == [CONVENTION]
+        assert NOT_IN_REPOSITORY not in plan_files(main, "K02")
+
+    def test_a_convention_test_deleted_in_the_home_is_still_a_guard(self, tmp_path: Path) -> None:
+        main = guard_repo(tmp_path)
+        (main / CONVENTION).unlink()
+        result = adopt(main, "K02", CONVENTION)
+        assert result["adopted"] == []
+        assert [name for name, _ in refused_guards(result)] == [CONVENTION]

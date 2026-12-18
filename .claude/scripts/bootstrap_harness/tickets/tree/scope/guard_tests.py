@@ -6,6 +6,9 @@ from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
 from typing import ClassVar, Optional, Pattern, Tuple
 
+# First-party imports
+from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
+
 
 class GuardTests:
     """The tests that guard code no task of a ticket owns: never given to a fixer, nor changed by one (TKT-19).
@@ -20,6 +23,7 @@ class GuardTests:
         FILE_ROOT (str): What a test that reads the repository's own files starts its paths from.
         CONVENTION_KIND (str): What a file of ``tests/convention/`` is, in a reason.
         SOURCE_KIND (str): What a test that walks the source tree is, in a reason.
+        git (TicketGit): Runs git, to find a path in ``HEAD``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -32,7 +36,12 @@ class GuardTests:
           the repository's whole source tree: a path from ``__file__`` to ``src/hscaffold`` itself, never only to a
           folder below it (a pack's own test), and a walk of a folder. A test that builds a project in a temporary
           folder names no path from ``__file__``.
-        - A file that does not exist yet is no guard, but in ``tests/convention/``.
+        - **A path that names no file or folder of the repository is no guard, in ``tests/convention/`` too** (T3.28,
+          2026-12-18): K14 named ``tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt``, a path the
+          Python pack's skeleton writes into a user's project, as its blocker, and the run stopped on it as a guard
+          test, while the failing test was the ticket's own ``test_unchanged.py`` of K07. A path is the repository's
+          when it is in the ticket's home or in ``HEAD``, a deleted one included.
+        - Any other path of ``tests/`` that is not a file of the home is no guard either: it walks nothing yet.
     """
 
     CONVENTIONS: ClassVar[str] = "tests/convention"
@@ -46,12 +55,14 @@ class GuardTests:
     CONVENTION_KIND: ClassVar[str] = "a convention test"
     SOURCE_KIND: ClassVar[str] = "a guard test that walks the whole source tree"
 
-    def __init__(self, logger: Optional[Logger] = None) -> None:
+    def __init__(self, git: Optional[TicketGit] = None, logger: Optional[Logger] = None) -> None:
         """Create the guards.
 
         Args:
+            git (Optional[TicketGit]): Runs git. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
+        self.git = git if git else TicketGit()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -69,6 +80,20 @@ class GuardTests:
             bool: True when ``name`` is ``folder`` or below it.
         """
         return name == folder or name.startswith(folder + "/")
+
+    def _in_repository(self, top: Path, name: str) -> bool:
+        """Tell whether a path names a file or a folder of the repository: in the ticket's home or in ``HEAD``.
+
+        Args:
+            top (Path): The ticket's home.
+            name (str): The path, relative to the repository.
+
+        Returns:
+            bool: True when the path is in the home, or in ``HEAD`` (a file the home deleted).
+        """
+        found = (top / name).exists() or not self.git.command(top, "cat-file", "-e", f"HEAD:{name}", check=False)[0]
+        self.logger.debug("%s is in the repository: %s.", name, found)
+        return found
 
     def _walks_the_source(self, path: Path) -> bool:
         """Tell whether a Python file walks the repository's source tree.
@@ -102,6 +127,9 @@ class GuardTests:
         """
         path = name.strip().removeprefix("./")
         if self._under(path, self.CONVENTIONS):
+            if not self._in_repository(top, path):
+                self.logger.info("%s names no file or folder of the repository: no guard (TKT-19).", path)
+                return ""
             self.logger.debug("%s is a convention test.", path)
             return self.CONVENTION_KIND
         if (

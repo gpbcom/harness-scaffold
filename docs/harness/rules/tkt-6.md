@@ -17,7 +17,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
    open, TKT-16), the clean tree is the shared branch's commit with the ticket's own changes merged onto it
    (`git merge-tree`, check `onto develop`), so that a rule merged on `develop` while the ticket runs fails the
    ticket's own checks before its push. A change that does not merge onto `origin/develop` fails `onto develop` on
-   each file that conflicts, and no code check runs on the old base instead. Without a remote, an `origin/develop` or
+   each file that conflicts, and no code check runs on the old base instead. **Its failure hands the file's owner the
+   merge**: `checks.py` writes the file's 3-way merge, with its conflict markers, to
+   `tests-evidences/onto-develop/<path, its slashes turned into dashes>.merge`, and the failure's detail, kept whole,
+   names that file, quotes each conflicting hunk (the ticket's side and develop's, cut to a sane length) and says that
+   the file merges once each of them equals develop's text or the base text (TKT-19). Without a remote, an `origin/develop` or
    a merge base, the checks run on the shared branch's commit and `onto develop` is not applicable, with its reason
    (TKT-24). **The ticket's own changes list the old path of every moved file** (`git diff --no-renames`, as the checks, the lock
    rebuild and the spec pull-request check read them): the clean tree never keeps a moved file at its old place (T1.37
@@ -159,6 +163,12 @@ checks queue for a heavy-work slot (`test_heavy_slots.py`) and that a timed-out 
 ticket is checked onto `origin/develop` (`test_checks_onto_develop.py`: a rule merged on `develop` after the shared
 branch left it fails the ticket, a change that does not merge fails on the conflicting file, a verdict is not reused
 once `develop` moves, and without a remote the verdict says the checks ran on the shared branch);
+`tests/harness/checks/pre_push/test_checks_onto_develop_merge.py` fails when a paragraph the ticket and `develop` both
+changed does not write its `.merge` evidence, when the detail does not name it or quote both sides of the hunk, cut to
+a sane length and kept whole past 1500 characters, when the change does not merge once the hunk keeps develop's
+wording, or when a file that merges cleanly fails, and `tests/harness/workflows/offenders/test_onto_develop_fixes.py`
+when that detail does not reach the file's owner whole, with how the file merges, or when a path its quoted lines name
+starts another fixer;
 `tests/harness/checks/failures/test_checks_offender_lists.py` fails when the checks' pytest cuts a list of offenders
 or a failure of five offenders does not go to each of them, and
 `tests/harness/workflows/offenders/test_offender_routing.py` when an offender named in a verify failure's detail, or a

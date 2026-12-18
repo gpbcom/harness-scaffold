@@ -68,8 +68,9 @@ class ChecksCommand(HarnessCommand):
         - The checks judge the ticket as CI will (TKT-6): once ``origin/develop``, fetched, holds commits the shared
           branch lacks (a rule merged while the tickets run), the clean tree is ``HEAD`` with the ticket's own changes
           merged onto it (``onto develop``). A change that does not merge fails on each file that conflicts, and no
-          code check runs on the old base. Without a remote, the checks run on ``HEAD`` and ``onto develop`` is not
-          applicable, with its reason (TKT-24).
+          code check runs on the old base: each failure names the file's 3-way merge, written to
+          ``tests-evidences/onto-develop/``, and quotes its conflicting hunks for the file's owner. Without a
+          remote, the checks run on ``HEAD`` and ``onto develop`` is not applicable, with its reason (TKT-24).
         - A verdict that passed is recorded with the key of what it checked; a later run with the same key reuses it
           instead of running the code checks again (``"reused"`` in the verdict, TKT-18), and the ticket's documents
           are always checked again. ``--no-reuse`` runs every check whatever was recorded.
@@ -123,7 +124,9 @@ group of its own, killed whole on a timeout or when checks.py is stopped, so tha
 The ticket is checked as CI will check it: ``origin/develop`` is fetched, and when it holds commits the shared branch
 lacks (a rule merged while the tickets run), the clean tree is ``HEAD`` with the ticket's own changes merged onto it
 (``git merge-tree``, check ``onto develop``). A change that does not merge fails ``onto develop`` on each file that
-conflicts, and no code check runs on the old base. Without a remote or an ``origin/develop``, the checks run on
+conflicts, and no code check runs on the old base: the failure names the file's 3-way merge, with its conflict
+markers, in ``tests-evidences/onto-develop/``, and quotes each conflicting hunk, the ticket's side and develop's.
+Without a remote or an ``origin/develop``, the checks run on
 ``HEAD`` and ``onto develop`` is not applicable, with its reason.
 
 A verdict that passed is recorded in ``<git common dir>/erp/<ID>/verified.json`` with the key of what it checked: the

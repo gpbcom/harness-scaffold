@@ -51,26 +51,6 @@ class MergeableFiles:
     # Internal Helpers Methods #
     ############################
 
-    def _conflicted(self, base: bytes, ours: bytes, theirs: bytes) -> Optional[bytes]:
-        """Return the merge of two versions, its conflicts written with the base version of their lines.
-
-        Args:
-            base (bytes): The version both started from.
-            ours (bytes): The ticket's version.
-            theirs (bytes): The version of ``develop``.
-
-        Returns:
-            Optional[bytes]: The merge, or ``None`` when git cannot merge the file, such as a binary one.
-        """
-        with tempfile.TemporaryDirectory(prefix="erp-merge-") as folder:
-            paths = [Path(folder) / name for name in ("ours", "base", "theirs")]
-            for path, content in zip(paths, (ours, base, theirs), strict=True):
-                path.write_bytes(content)
-            command = ["git", "merge-file", "-p", "--diff3", *map(str, paths)]
-            result = subprocess.run(command, capture_output=True, check=False)
-        self.logger.debug("git merge-file exited with %d.", result.returncode)
-        return result.stdout if 0 <= result.returncode < 128 else None
-
     def _keep_both(self, merged: bytes) -> Optional[bytes]:
         """Resolve the conflicts where both versions only added lines, by keeping the lines of both.
 
@@ -161,8 +141,34 @@ class MergeableFiles:
             return None
         if self.is_generated(name):
             return theirs
-        merged = self._conflicted(base or b"", ours, theirs)
-        return None if merged is None else self._keep_both(merged)
+        found = self.three_way(base or b"", ours, theirs)
+        return None if found is None else self._keep_both(found[1])
+
+    def three_way(
+        self, base: bytes, ours: bytes, theirs: bytes, labels: Tuple[str, str, str] = ("ours", "base", "theirs")
+    ) -> Optional[Tuple[int, bytes]]:
+        """Return the 3-way merge of two versions, as ``git merge-file -p --diff3`` writes it.
+
+        Args:
+            base (bytes): The version both started from.
+            ours (bytes): The ticket's version.
+            theirs (bytes): The version of ``develop``.
+            labels (Tuple[str, str, str]): The names its conflict markers give the ticket's version, the base and
+                ``develop``'s version.
+
+        Returns:
+            Optional[Tuple[int, bytes]]: The number of conflicts and the merge, each conflict written with the base
+            version of its lines, or ``None`` when git cannot merge the file, such as a binary one.
+        """
+        with tempfile.TemporaryDirectory(prefix="erp-merge-") as folder:
+            paths = [Path(folder) / name for name in ("ours", "base", "theirs")]
+            for path, content in zip(paths, (ours, base, theirs), strict=True):
+                path.write_bytes(content)
+            names = [option for label in labels for option in ("-L", label)]
+            command = ["git", "merge-file", "-p", "--diff3", *names, *map(str, paths)]
+            result = subprocess.run(command, capture_output=True, check=False)
+        self.logger.debug("git merge-file exited with %d.", result.returncode)
+        return (result.returncode, result.stdout) if 0 <= result.returncode < 128 else None
 
     def version(self, checkout: Path, tree: str, name: str) -> Optional[bytes]:
         """Return a file's content in a tree.

@@ -223,5 +223,5 @@ class TestDoneCheck:
 
         run_check(a_done_check(root))
 
-        assert worktrees(root) == [str(root)]
+        assert worktrees(root) == [root]
         assert state(root) == before

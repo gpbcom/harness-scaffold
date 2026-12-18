@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QA bug report",
+  "description": "One finding of a run, once classified, with a stable fingerprint (E-F8-04).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fingerprint",
+    "kind",
+    "persona",
+    "expected",
+    "actual",
+    "steps",
+    "scenario",
+    "rule-refs",
+    "evidence",
+    "occurrences",
+    "replay",
+    "state"
+  ],
+  "properties": {
+    "fingerprint": {
+      "description": "The fingerprint: bug, ux, amb or td, a dash and 16 lower-case hexadecimal digits.",
+      "type": "string",
+      "pattern": "^(bug|ux|amb|td)-[0-9a-f]{16}$"
+    },
+    "kind": {
+      "description": "The kind of finding, set by triage.",
+      "enum": [
+        "bug",
+        "usability-issue",
+        "ambiguity",
+        "test-defect",
+        "not-yet-delivered"
+      ]
+    },
+    "severity": {
+      "description": "The severity, needed for a bug, or null.",
+      "enum": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        null
+      ]
+    },
+    "impact": {
+      "description": "The impact on the persona, needed for a usability issue, or null.",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        null
+      ]
+    },
+    "persona": {
+      "description": "The slug of the persona that found it, or * for every persona.",
+      "type": "string",
+      "pattern": "^(\\*|[a-z][a-z0-9]*(-[a-z0-9]+)*)$"
+    },
+    "spec-refs": {
+      "description": "The IDs of the specification items the bug contradicts, at least one for a bug.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "minItems": 0,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/spec-id"
+      }
+    },
+    "quote": {
+      "description": "A line of the specification, at most 25 words, needed for a bug, or null.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "pattern": "^\\s*(\\S+\\s+){0,24}\\S+\\s*$"
+    },
+    "expected": {
+      "description": "What the specification says should happen, as a behaviour only.",
+      "type": "string",
+      "minLength": 1
+    },
+    "actual": {
+      "description": "What happened, as a behaviour only.",
+      "type": "string",
+      "minLength": 1
+    },
+    "steps": {
+      "description": "The steps that reproduce it on a restored environment, at least one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "script": {
+      "description": "The relative path, with forward slashes, of the script that reproduces it, needed for a bug, or null.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(?=.*/)(?![A-Za-z]:)(?!.*\\\\)(?!(?:.*/)?\\.{0,2}(?:/|$)).+$"
+    },
+    "scenario": {
+      "description": "The ID of the scenario the persona played, without any white space.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "rule-refs": {
+      "description": "The rules the scenario checks, at least one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "evidence": {
+      "description": "The links of the redacted evidence: traces, screenshots and response logs.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/link"
+      }
+    },
+    "intermittent": {
+      "description": "True when the outcome differed between attempts, or null for false.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "occurrences": {
+      "description": "The sightings of the bug, at least one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/occurrence"
+      }
+    },
+    "remote": {
+      "description": "The item the project-management adapter created, or null.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "replay": {
+      "description": "The command that replays the bug, which names the fingerprint.",
+      "type": "string",
+      "minLength": 1
+    },
+    "state": {
+      "description": "The state of the bug in its life cycle.",
+      "enum": [
+        "new",
+        "reported",
+        "passing-once",
+        "close-proposed",
+        "closed",
+        "reopened",
+        "wont-fix",
+        "duplicate"
+      ]
+    }
+  },
+  "$defs": {
+    "spec-id": {
+      "type": "string",
+      "pattern": "^(?=.*[0-9])[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$",
+      "description": "The ID of one specification item, such as UC-A1-04."
+    },
+    "link": {
+      "type": "string",
+      "description": "A relative path with forward slashes, or an HTTP or HTTPS address without user information.",
+      "pattern": "^(https?://[^\\s/@]+(/[^\\s]*)?|(?=.*/)(?![A-Za-z]:)(?!.*\\\\)(?!(?:.*/)?\\.{0,2}(?:/|$)).+)$"
+    },
+    "occurrence": {
+      "type": "object",
+      "description": "One sighting of a bug: its run, its build and its date.",
+      "additionalProperties": false,
+      "required": [
+        "run",
+        "build",
+        "date"
+      ],
+      "properties": {
+        "run": {
+          "type": "string",
+          "pattern": "^\\S+$",
+          "description": "The name of the run, without any white space."
+        },
+        "build": {
+          "type": "string",
+          "pattern": "^\\S+$",
+          "description": "The name of the build under test, without any white space."
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "The day of the run, as an ISO date."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "bug"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "severity",
+          "spec-refs",
+          "quote",
+          "script"
+        ],
+        "properties": {
+          "severity": {
+            "enum": [
+              "S1",
+              "S2",
+              "S3",
+              "S4"
+            ]
+          },
+          "spec-refs": {
+            "type": "array",
+            "minItems": 1
+          },
+          "quote": {
+            "type": "string"
+          },
+          "script": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "usability-issue"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "impact"
+        ],
+        "properties": {
+          "impact": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

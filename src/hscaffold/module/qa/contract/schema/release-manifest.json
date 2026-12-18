@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Manifest of a release",
+  "description": "The list of the specification IDs a build delivers, with the specification export it was built from and the items planned for later releases.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "release",
+    "build",
+    "spec-checksum",
+    "delivers"
+  ],
+  "properties": {
+    "release": {
+      "type": "string",
+      "pattern": "^\\S+$",
+      "description": "The name of the release, without white space."
+    },
+    "build": {
+      "type": "string",
+      "pattern": "^\\S+$",
+      "description": "The image digest or other identifier of the build, without white space."
+    },
+    "spec-checksum": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The SHA-256 of the specification export, 64 lower-case hexadecimal characters."
+    },
+    "delivers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(?=.*[0-9])[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$",
+        "description": "The ID of a specification item."
+      },
+      "description": "The specification IDs the build delivers, at least one, with no duplicate. That each exists is checked by the model when the known IDs are given."
+    },
+    "later": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "A specification ID to the later release that delivers it. An ID is never in delivers and later at once, checked by the model. Null reads as none.",
+      "propertyNames": {
+        "pattern": "^(?=.*[0-9])[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^\\S+$",
+        "description": "The later release, without white space."
+      }
+    }
+  }
+}

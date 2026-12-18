@@ -1,0 +1,37 @@
+{
+  "fingerprint": "bug-5c0d2f19a7e3b641",
+  "kind": "bug",
+  "severity": "S1",
+  "persona": "field-technician",
+  "spec-refs": [
+    "UC-A1-04"
+  ],
+  "quote": "A closed order refuses new lines",
+  "expected": "The new line is refused and the order is unchanged",
+  "actual": "The new line is added to the closed order",
+  "steps": [
+    "Restore the company-small environment",
+    "Sign in as the field technician",
+    "Open a closed work order",
+    "Add a line"
+  ],
+  "script": "qa/scripts/1.4/test_sc_0042.py",
+  "scenario": "SC-1.4-TECH-0042",
+  "rule-refs": [
+    "R-A1-07"
+  ],
+  "evidence": [
+    "qa/evidence/1.4/sc-1-4-tech-0042/response.txt"
+  ],
+  "intermittent": false,
+  "occurrences": [
+    {
+      "run": "run-2027-03-02",
+      "build": "build-1.4.0-rc1",
+      "date": "2027-03-02"
+    }
+  ],
+  "remote": "PROJ-132",
+  "replay": "hscaffold qa replay bug-5c0d2f19a7e3b641",
+  "state": "reported"
+}

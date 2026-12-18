@@ -1,0 +1,6 @@
+{
+  "release": "1.4",
+  "build": "sha256:bbbbbbbbbbbb4e1f",
+  "manifest": "manifests/1.4.json",
+  "target": "https://test.example.com"
+}

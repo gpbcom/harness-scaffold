@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verdict sent to the release pipeline",
+  "description": "The small verdict the fleet sends to the release pipeline: the run, the status of the release, the verdict of each persona, the findings counted and a link to the report. The agreement of the status with the findings (an S1 bug or a not-usable persona needs blocked, pass allows no persona with workarounds) is checked by the model, not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run-id",
+    "persona-verdicts",
+    "release-status",
+    "counts",
+    "report"
+  ],
+  "properties": {
+    "run-id": {
+      "type": "string",
+      "pattern": "^\\S+-[0-9a-f]{12}-a[1-9][0-9]*$",
+      "description": "The ID of the run, as <release>-<run-key>-a<attempt>."
+    },
+    "persona-verdicts": {
+      "type": "object",
+      "description": "The verdict of each persona, by persona ID in kebab-case.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "enum": [
+          "usable",
+          "usable-with-workarounds",
+          "not-usable",
+          "not-applicable"
+        ],
+        "description": "The verdict of one persona."
+      }
+    },
+    "release-status": {
+      "enum": [
+        "pass",
+        "pass-with-findings",
+        "blocked",
+        "aborted"
+      ],
+      "description": "The status of the release."
+    },
+    "counts": {
+      "type": "object",
+      "description": "The findings by kind, then by rating: S1 to S4 for bug, low, medium or high for usability-issue, unrated for the other kinds.",
+      "propertyNames": {
+        "enum": [
+          "bug",
+          "usability-issue",
+          "ambiguity",
+          "test-defect",
+          "not-yet-delivered"
+        ]
+      },
+      "properties": {
+        "bug": {
+          "$ref": "#/$defs/severity-counts",
+          "description": "The bugs by severity."
+        },
+        "usability-issue": {
+          "$ref": "#/$defs/impact-counts",
+          "description": "The usability issues by impact."
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/unrated-counts",
+        "description": "The findings of a kind with no rating."
+      }
+    },
+    "report": {
+      "type": "string",
+      "pattern": "^([^\\\\\\s/][^\\\\\\s]*/[^\\\\\\s]*|https?://[^\\s/@]+(/[^\\s]*)?)$",
+      "description": "The link to the report: a relative path with / or an http or https address without user information."
+    }
+  },
+  "$defs": {
+    "severity-counts": {
+      "type": "object",
+      "description": "The bugs counted by severity, S1 to S4.",
+      "propertyNames": {
+        "enum": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "The number of findings of this rating, at least 0."
+      }
+    },
+    "impact-counts": {
+      "type": "object",
+      "description": "The usability issues counted by impact, low, medium or high.",
+      "propertyNames": {
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "The number of findings of this rating, at least 0."
+      }
+    },
+    "unrated-counts": {
+      "type": "object",
+      "description": "The findings of a kind that has no rating, counted under unrated.",
+      "propertyNames": {
+        "enum": [
+          "unrated"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "The number of findings of this rating, at least 0."
+      }
+    }
+  }
+}

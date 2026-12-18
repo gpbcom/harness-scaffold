@@ -1,0 +1,33 @@
+{
+  "id": "SC-1.4-TECH-0042",
+  "title": "A closed order refuses new lines",
+  "kind": "rule",
+  "persona": "field-technician",
+  "release": "1.4",
+  "spec-refs": [
+    "UC-A1-04"
+  ],
+  "rule-refs": [
+    "R-A1-07"
+  ],
+  "fixtures": [
+    "company-small"
+  ],
+  "clock": "2027-03-02T09:30:00+01:00",
+  "surface": "gui",
+  "given": [
+    "The technician is signed in",
+    "The work order is closed"
+  ],
+  "when": [
+    "The technician adds a line to the closed work order"
+  ],
+  "then": [
+    "The new line is refused (UC-A1-04)"
+  ],
+  "oracle": "state",
+  "severity-if-failed": "S1",
+  "ambiguity": null,
+  "script": "qa/scripts/1.4/test_sc_0042.py",
+  "status": "candidate"
+}

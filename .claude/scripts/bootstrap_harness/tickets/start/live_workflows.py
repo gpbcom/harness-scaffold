@@ -48,7 +48,7 @@ class LiveWorkflows:
           the 👥 Live runs section of the report. The milestone once read only the 20 minutes of file changes, and the
           Live runs section also the deadline of a pending tool call: a verifier 20 minutes into one Bash call of
           ``checks.py`` was listed live and its ticket written ``⏹️ stopped`` in the same report, and a second run of
-          T5.28 was started on it (2026-12-18, TKT-9, L-108).
+          T5.28 was started on it (2026-12-18, TKT-9, L-109).
     """
 
     PLAN_WORKFLOW: ClassVar[str] = "ticket-plan"

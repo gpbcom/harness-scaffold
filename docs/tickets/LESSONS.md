@@ -103,7 +103,7 @@ happened, so that each problem is closed once and never met twice
 | [L-101](#l-101) | 2026-12-17 | An agent that starts in a sub-folder of the main checkout is taken for a worker | 🟢 Closed |
 | [L-105](#l-105) | 2026-12-18 | A refreshed ticket branch whose pull request is open cannot be published | 🟢 Closed |
 | [L-107](#l-107) | 2026-12-18 | A wave task blocked by a second, different file stopped the run after its one retry | 🟢 Closed |
-| [L-108](#l-108) | 2026-12-18 | The milestone of watch wrote a run stopped while the Live runs section listed it live | 🟢 Closed |
+| [L-109](#l-109) | 2026-12-18 | The milestone of watch wrote a run stopped while the Live runs section listed it live | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1224,7 +1224,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/workflows/retries/test_blocker_retries.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
 
-### <a id="l-108"></a>L-108: The milestone of watch wrote a run stopped while the Live runs section listed it live
+### <a id="l-109"></a>L-109: The milestone of watch wrote a run stopped while the Live runs section listed it live
 
 - **Status:** 🟢 Closed
 - **Seen:** T5.28 (2026-12-18)

@@ -1,0 +1,78 @@
+{
+ "ticket": "T8.01",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T8.01/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/qa/__init__.py src/hscaffold/model/module/qa/bug/__init__.py src/hscaffold/model/module/qa/bug/bug.py src/hscaffold/model/module/qa/bug/enums.py src/hscaffold/model/module/qa/bug/exception/__init__.py src/hscaffold/model/module/qa/bug/exception/bug_report_exceptions.py src/hscaffold/model/module/qa/bug/occurrence/__init__.py src/hscaffold/model/module/qa/bug/occurrence/exception/__init__.py src/hscaffold/model/module/qa/bug/occurrence/exception/bug_occurrence_exceptions.py src/hscaffold/model/module/qa/bug/occurrence/occurrence.py src/hscaffold/model/module/qa/enums.py src/hscaffold/model/module/qa/model.py src/hscaffold/model/module/qa/persona/__init__.py src/hscaffold/model/module/qa/persona/device/__init__.py src/hscaffold/model/module/qa/persona/device/device.py src/hscaffold/model/module/qa/persona/device/exception/__init__.py src/hscaffold/model/module/qa/persona/device/exception/persona_device_exceptions.py src/hscaffold/model/module/qa/persona/enums.py src/hscaffold/model/module/qa/persona/exception/__init__.py src/hscaffold/model/module/qa/persona/exception/qa_persona_exceptions.py src/hscaffold/model/module/qa/persona/persona.py src/hscaffold/model/module/qa/release/__init__.py src/hscaffold/model/module/qa/release/event/__init__.py src/hscaffold/model/module/qa/release/event/event.py src/hscaffold/model/module/qa/release/event/exception/__init__.py src/hscaffold/model/module/qa/release/event/exception/release_event_exceptions.py src/hscaffold/model/module/qa/release/manifest/__init__.py src/hscaffold/model/module/qa/release/manifest/exception/__init__.py src/hscaffold/model/module/qa/release/manifest/exception/release_manifest_exceptions.py src/hscaffold/model/module/qa/release/manifest/manifest.py src/hscaffold/model/module/qa/release/verdict/__init__.py src/hscaffold/model/module/qa/release/verdict/exception/__init__.py src/hscaffold/model/module/qa/release/verdict/exception/release_verdict_exceptions.py src/hscaffold/model/module/qa/release/verdict/verdict.py src/hscaffold/model/module/qa/scenario/__init__.py src/hscaffold/model/module/qa/scenario/ambiguity/__init__.py src/hscaffold/model/module/qa/scenario/ambiguity/ambiguity.py src/hscaffold/model/module/qa/scenario/ambiguity/exception/__init__.py src/hscaffold/model/module/qa/scenario/ambiguity/exception/scenario_ambiguity_exceptions.py src/hscaffold/model/module/qa/scenario/enums.py src/hscaffold/model/module/qa/scenario/exception/__init__.py src/hscaffold/model/module/qa/scenario/exception/qa_scenario_exceptions.py src/hscaffold/model/module/qa/scenario/scenario.py src/hscaffold/model/module/qa/verdict/__init__.py src/hscaffold/model/module/qa/verdict/coverage/__init__.py src/hscaffold/model/module/qa/verdict/coverage/coverage.py src/hscaffold/model/module/qa/verdict/coverage/exception/__init__.py src/hscaffold/model/module/qa/verdict/coverage/exception/verdict_coverage_exceptions.py src/hscaffold/model/module/qa/verdict/enums.py src/hscaffold/model/module/qa/verdict/exception/__init__.py src/hscaffold/model/module/qa/verdict/exception/run_verdict_exceptions.py src/hscaffold/model/module/qa/verdict/exception/verdict_exceptions.py src/hscaffold/model/module/qa/verdict/model.py src/hscaffold/model/module/qa/verdict/result/__init__.py src/hscaffold/model/module/qa/verdict/result/exception/__init__.py src/hscaffold/model/module/qa/verdict/result/exception/script_result_exceptions.py src/hscaffold/model/module/qa/verdict/result/result.py src/hscaffold/model/module/qa/verdict/verdict.py src/hscaffold/module/qa/contract/__init__.py src/hscaffold/module/qa/contract/contract.py src/hscaffold/module/qa/exception/__init__.py src/hscaffold/module/qa/exception/qa_errors.py tests/contract/qa/checker.py tests/contract/qa/test_checker.py tests/contract/qa/test_example.py tests/contract/qa/test_failures.py tests/contract/qa/test_schema.py tests/model/module/qa/bug/occurrence/test_occurrence.py tests/model/module/qa/bug/test_bug.py tests/model/module/qa/bug/test_credential.py tests/model/module/qa/bug/test_enums.py tests/model/module/qa/bug/test_rule.py tests/model/module/qa/persona/device/test_device.py tests/model/module/qa/persona/test_enums.py tests/model/module/qa/persona/test_persona.py tests/model/module/qa/release/event/test_event.py tests/model/module/qa/release/manifest/test_manifest.py tests/model/module/qa/release/verdict/test_verdict.py tests/model/module/qa/scenario/ambiguity/test_ambiguity.py tests/model/module/qa/scenario/test_citation.py tests/model/module/qa/scenario/test_enums.py tests/model/module/qa/scenario/test_scenario.py tests/model/module/qa/test_enums.py tests/model/module/qa/test_model.py tests/model/module/qa/verdict/coverage/test_coverage.py tests/model/module/qa/verdict/result/test_result.py tests/model/module/qa/verdict/test_enums.py tests/model/module/qa/verdict/test_model.py tests/model/module/qa/verdict/test_verdict.py tests/module/qa/contract/test_contract.py tests/module/qa/contract/test_read.py tests/module/qa/exception/test_qa_errors.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.01/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/module/qa/__init__.py src/hscaffold/model/module/qa/bug/__init__.py src/hscaffold/model/module/qa/bug/bug.py src/hscaffold/model/module/qa/bug/enums.py src/hscaffold/model/module/qa/bug/exception/__init__.py src/hscaffold/model/module/qa/bug/exception/bug_report_exceptions.py src/hscaffold/model/module/qa/bug/occurrence/__init__.py src/hscaffold/model/module/qa/bug/occurrence/exception/__init__.py src/hscaffold/model/module/qa/bug/occurrence/exception/bug_occurrence_exceptions.py src/hscaffold/model/module/qa/bug/occurrence/occurrence.py src/hscaffold/model/module/qa/enums.py src/hscaffold/model/module/qa/model.py src/hscaffold/model/module/qa/persona/__init__.py src/hscaffold/model/module/qa/persona/device/__init__.py src/hscaffold/model/module/qa/persona/device/device.py src/hscaffold/model/module/qa/persona/device/exception/__init__.py src/hscaffold/model/module/qa/persona/device/exception/persona_device_exceptions.py src/hscaffold/model/module/qa/persona/enums.py src/hscaffold/model/module/qa/persona/exception/__init__.py src/hscaffold/model/module/qa/persona/exception/qa_persona_exceptions.py src/hscaffold/model/module/qa/persona/persona.py src/hscaffold/model/module/qa/release/__init__.py src/hscaffold/model/module/qa/release/event/__init__.py src/hscaffold/model/module/qa/release/event/event.py src/hscaffold/model/module/qa/release/event/exception/__init__.py src/hscaffold/model/module/qa/release/event/exception/release_event_exceptions.py src/hscaffold/model/module/qa/release/manifest/__init__.py src/hscaffold/model/module/qa/release/manifest/exception/__init__.py src/hscaffold/model/module/qa/release/manifest/exception/release_manifest_exceptions.py src/hscaffold/model/module/qa/release/manifest/manifest.py src/hscaffold/model/module/qa/release/verdict/__init__.py src/hscaffold/model/module/qa/release/verdict/exception/__init__.py src/hscaffold/model/module/qa/release/verdict/exception/release_verdict_exceptions.py src/hscaffold/model/module/qa/release/verdict/verdict.py src/hscaffold/model/module/qa/scenario/__init__.py src/hscaffold/model/module/qa/scenario/ambiguity/__init__.py src/hscaffold/model/module/qa/scenario/ambiguity/ambiguity.py src/hscaffold/model/module/qa/scenario/ambiguity/exception/__init__.py src/hscaffold/model/module/qa/scenario/ambiguity/exception/scenario_ambiguity_exceptions.py src/hscaffold/model/module/qa/scenario/enums.py src/hscaffold/model/module/qa/scenario/exception/__init__.py src/hscaffold/model/module/qa/scenario/exception/qa_scenario_exceptions.py src/hscaffold/model/module/qa/scenario/scenario.py src/hscaffold/model/module/qa/verdict/__init__.py src/hscaffold/model/module/qa/verdict/coverage/__init__.py src/hscaffold/model/module/qa/verdict/coverage/coverage.py src/hscaffold/model/module/qa/verdict/coverage/exception/__init__.py src/hscaffold/model/module/qa/verdict/coverage/exception/verdict_coverage_exceptions.py src/hscaffold/model/module/qa/verdict/enums.py src/hscaffold/model/module/qa/verdict/exception/__init__.py src/hscaffold/model/module/qa/verdict/exception/run_verdict_exceptions.py src/hscaffold/model/module/qa/verdict/exception/verdict_exceptions.py src/hscaffold/model/module/qa/verdict/model.py src/hscaffold/model/module/qa/verdict/result/__init__.py src/hscaffold/model/module/qa/verdict/result/exception/__init__.py src/hscaffold/model/module/qa/verdict/result/exception/script_result_exceptions.py src/hscaffold/model/module/qa/verdict/result/result.py src/hscaffold/model/module/qa/verdict/verdict.py src/hscaffold/module/qa/contract/__init__.py src/hscaffold/module/qa/contract/contract.py src/hscaffold/module/qa/exception/__init__.py src/hscaffold/module/qa/exception/qa_errors.py tests/contract/qa/checker.py tests/contract/qa/test_checker.py tests/contract/qa/test_example.py tests/contract/qa/test_failures.py tests/contract/qa/test_schema.py tests/model/module/qa/bug/occurrence/test_occurrence.py tests/model/module/qa/bug/test_bug.py tests/model/module/qa/bug/test_credential.py tests/model/module/qa/bug/test_enums.py tests/model/module/qa/bug/test_rule.py tests/model/module/qa/persona/device/test_device.py tests/model/module/qa/persona/test_enums.py tests/model/module/qa/persona/test_persona.py tests/model/module/qa/release/event/test_event.py tests/model/module/qa/release/manifest/test_manifest.py tests/model/module/qa/release/verdict/test_verdict.py tests/model/module/qa/scenario/ambiguity/test_ambiguity.py tests/model/module/qa/scenario/test_citation.py tests/model/module/qa/scenario/test_enums.py tests/model/module/qa/scenario/test_scenario.py tests/model/module/qa/test_enums.py tests/model/module/qa/test_model.py tests/model/module/qa/verdict/coverage/test_coverage.py tests/model/module/qa/verdict/result/test_result.py tests/model/module/qa/verdict/test_enums.py tests/model/module/qa/verdict/test_model.py tests/model/module/qa/verdict/test_verdict.py tests/module/qa/contract/test_contract.py tests/module/qa/contract/test_read.py tests/module/qa/exception/test_qa_errors.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.01/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.01/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1674925-jvy3y_ji-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.01/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T8.01/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T8.01",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.01/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T8.01",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.01/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

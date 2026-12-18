@@ -1,0 +1,31 @@
+{
+  "id": "field-technician",
+  "spec-name": "Field technician",
+  "spec-refs": [
+    "U03",
+    "UC-A1-04"
+  ],
+  "kind": "direct",
+  "surfaces": [
+    "gui"
+  ],
+  "skill": "intermediate",
+  "language": "en-GB",
+  "device": {
+    "viewport": [
+      1366,
+      768
+    ]
+  },
+  "vocabulary": [
+    "work order"
+  ],
+  "never-does": [
+    "use the console"
+  ],
+  "habits": [
+    "keyboard first"
+  ],
+  "priority": "pilot",
+  "status": "approved"
+}

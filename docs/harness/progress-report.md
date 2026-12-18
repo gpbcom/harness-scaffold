@@ -72,7 +72,7 @@ or a table row, so that Markdown never runs two lines into one.
 | 🌿 Worktrees, background branches and pull requests | 🌳 worktrees besides the main checkout, 🔒 in use (locked), 💤 left over | `git worktree list --porcelain` |
 | | Each background worktree (not a workflow worker's under `<main>/.claude/worktrees/`, not a clean tree of `checks.py` in `.<repository>-erp-checks/`): branch, ✏️ uncommitted, 🧾 commits ahead of `develop`, 🕘 last edit, then its files (🆕 new, ✏️ changed, 🗑️ deleted, ⚔️ conflict) and its commits | `git status`, `git rev-list`, `git log` |
 | | ✏️ uncommitted files in the main checkout | `git status` |
-| | Every open pull request: 🔀 (🙋 needs the person, 📦 dependencies), labels, CI counts by state | `gh pr list --json`, `gh pr checks` (no `--json`: its tab output) |
+| | Every open pull request: 🔀 (🙋 needs the person, 📦 dependencies), labels, CI counts by state, and `⚠️ conflicts with <base>` with 🙋 when `mergeable` is CONFLICTING or `mergeStateStatus` DIRTY (UNKNOWN shows nothing) | `gh pr list --json` (`mergeable`, `mergeStateStatus` in the same call), `gh pr checks` (no `--json`: its tab output) |
 | 🖥️ Machine | 🧮 CPU % over half a second and its cores, 📈 load 1 / 5 / 15 | `/proc/stat`, `os.getloadavg` |
 | | 🧠 RAM used of total, available; 💾 swap | `/proc/meminfo` |
 | | 🤖 Claude processes · 🐳 containers | `/proc/*/cmdline`, `docker ps -q` |

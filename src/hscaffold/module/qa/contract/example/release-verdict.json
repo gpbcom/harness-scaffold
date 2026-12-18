@@ -1,0 +1,13 @@
+{
+  "run-id": "1.4-7c21e0a94b1f-a1",
+  "persona-verdicts": {
+    "field-technician": "not-usable"
+  },
+  "release-status": "blocked",
+  "counts": {
+    "bug": {
+      "S1": 1
+    }
+  },
+  "report": "https://test.example.com/reports/1.4-7c21e0a94b1f-a1/report.html"
+}

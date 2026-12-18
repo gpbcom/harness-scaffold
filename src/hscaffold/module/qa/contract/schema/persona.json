@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QA persona",
+  "description": "One persona of the QA fleet: a kind of user of the product under test, drawn from its specifications (E-F8-01).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "spec-name",
+    "spec-refs",
+    "kind",
+    "surfaces",
+    "skill",
+    "status"
+  ],
+  "properties": {
+    "id": {
+      "description": "The slug of the persona, lower-case kebab-case and stable forever.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "spec-name": {
+      "description": "The name the specifications use for the persona.",
+      "type": "string",
+      "minLength": 1
+    },
+    "spec-refs": {
+      "description": "The IDs of the specification items the persona uses, at least one and without duplicate.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/spec-id"
+      }
+    },
+    "kind": {
+      "description": "How directly the persona uses the product.",
+      "enum": [
+        "direct",
+        "indirect"
+      ]
+    },
+    "surfaces": {
+      "description": "The surfaces the persona uses, at least one and without duplicate.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "gui",
+          "api",
+          "cli"
+        ]
+      }
+    },
+    "skill": {
+      "description": "The skill of the persona, which sets its patience.",
+      "enum": [
+        "novice",
+        "intermediate",
+        "expert"
+      ]
+    },
+    "language": {
+      "description": "The language tag of the persona, or null for the project's.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "device": {
+      "description": "The viewport or the terminal size of the persona, or null.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/device"
+        }
+      ]
+    },
+    "vocabulary": {
+      "description": "The words the persona uses.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "never-does": {
+      "description": "The things the persona does not do.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "habits": {
+      "description": "How the persona works.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "priority": {
+      "description": "The order of the personas in the rollout, or null.",
+      "enum": [
+        "pilot",
+        "wave2",
+        "later",
+        null
+      ]
+    },
+    "status": {
+      "description": "The status of the persona: draft makes its verdicts provisional.",
+      "enum": [
+        "draft",
+        "approved",
+        "retired"
+      ]
+    }
+  },
+  "$defs": {
+    "spec-id": {
+      "type": "string",
+      "pattern": "^(?=.*[0-9])[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$",
+      "description": "The ID of one specification item, such as UC-A1-04."
+    },
+    "device": {
+      "type": "object",
+      "description": "The screen or the terminal a persona works on, at least one of the two sizes.",
+      "additionalProperties": false,
+      "properties": {
+        "viewport": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "The width and the height of the screen, in pixels, or null."
+        },
+        "terminal": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "The columns and the rows of the terminal, or null."
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "viewport"
+          ],
+          "properties": {
+            "viewport": {
+              "type": "array"
+            }
+          }
+        },
+        {
+          "required": [
+            "terminal"
+          ],
+          "properties": {
+            "terminal": {
+              "type": "array"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

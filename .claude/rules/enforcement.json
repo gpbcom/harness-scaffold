@@ -526,7 +526,7 @@
    {
     "kind": "test",
     "path": "tests/harness/progress/report/test_worktrees_section.py",
-    "what": "caches are no edit, the pull requests with their CI counts from gh pr checks, only the repository's own clean trees and task worktrees hidden"
+    "what": "caches are no edit, the pull requests with their CI counts from gh pr checks, a pull request that conflicts with develop says so and needs the person while UNKNOWN shows nothing (L-110), only the repository's own clean trees and task worktrees hidden"
    },
    {
     "kind": "test",

@@ -38,6 +38,8 @@
 > of `git/host/gitlab/`, which checks GitLab's merge requests.
 > The catalog suite, built by ticket `T5.16` (`ai/catalog/`), checks the headless command of each adapter for every tier
 > and level against the same stand-in.
+> The QA fleet contract suite, built by ticket `T8.01` (`qa/`), checks the JSON Schema files and the examples of the
+> fleet's contracts, and that each example loads into its model.
 
 ## 📑 Table of contents
 
@@ -92,6 +94,12 @@ never the other way round.
 | The assignees of the board items | [REQ-T04-07](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) |
 | The project-management tools of the first release | [D6](../../docs/specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md) |
 | A verified assignee before a ticket is planned or run | [D44](../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md) |
+| A QA persona: who the fleet plays, with its skill and its specification references | [E-F8-01](../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) |
+| A scenario: one test design tied to one rule of the specifications | [E-F8-02](../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) |
+| A verdict: what the fleet concludes from a run | [E-F8-03](../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) |
+| A bug report: a failed result, with the specification it contradicts | [E-F8-04](../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md) |
+| Every bug cites the specification item it contradicts | [BR-F8-03](../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md) |
+| The platforms the tests run on: Windows, macOS and Linux | [Platforms](../../docs/specs/05-non-functional/platforms.md) |
 
 ## 💼 Business logic
 
@@ -168,6 +176,14 @@ checked for every adapter or pack, the fakes included.
   (REQ-T05-07 applied to boards, I-T04-01).
 - **A pack that is registered is found by its name.** A pack declared in the `hscaffold.language_packs` group is listed
   and loaded, and a pack missing an operation is refused by the registry, naming that operation (REQ-T01-05, I-T01-03).
+- **Every example of the QA fleet validates against its schema and loads into its model.** Each contract of the fleet
+  (persona, scenario, verdict, bug report, release manifest and event) has an example that has no problem against its
+  schema, loads into its model, and writes back to the same JSON (E-F8-01 to E-F8-04).
+- **A file that breaks its schema fails.** An unknown key, a missing required key, an empty specification reference, a
+  `judge` oracle outside a `ux` scenario, a `then` line with no citation, or a degraded verdict that passes is refused,
+  and the checker names the place of the problem (BR-F8-03).
+- **A schema uses only the keywords the checker knows.** A keyword outside the checker's list is named as unsupported,
+  so that no schema relies on a rule that nothing checks.
 
 **A headless run is checked end to end.** Before the agents of a ticket start, each AI coding tool is run the way the
 harness runs it: the command line of Claude Code (`claude -p`), Codex (`codex exec`), Gemini CLI (`gemini -p`) and
@@ -594,6 +610,39 @@ for a test:
 | [`forgetful_pm_tool.py`](pm/fake/forgetful_pm_tool.py) (`ForgetfulPmToolAdapter`) | A broken adapter that the contract must fail on each check, naming the operation. |
 | [`incomplete_pm_tool.py`](pm/fake/incomplete_pm_tool.py) (`IncompletePmTool`) | A builder of project-management classes that miss one operation each, so the contract must name the missing one. |
 
+### The QA fleet contracts
+
+The `qa/` folder checks the JSON Schema files of the QA fleet and their examples. The schemas live in
+[`schema/`](../../src/hscaffold/module/qa/contract/schema/) and the examples in
+[`example/`](../../src/hscaffold/module/qa/contract/example/), one pair per contract of the fleet, and
+[`FleetContract`](../../src/hscaffold/module/qa/contract/contract.py) gives the schema, the example and the model of each.
+
+```mermaid
+flowchart LR
+    Schema[schema file] --> Checker[SchemaChecker]
+    Example[example file] --> Checker
+    Checker -->|problems| Schema_test[test_schema.py]
+    Checker -->|problems and load| Example_test[test_example.py]
+    Checker -->|broken copies| Failures[test_failures.py]
+```
+
+- [`checker.py`](qa/checker.py) (`SchemaChecker`) validates a value against a schema. It knows the keywords the fleet's
+  contracts use, such as `type`, `enum`, `pattern`, `properties`, `required`, `additionalProperties`, `items`, `anyOf`,
+  `if` and `then`, and a local `$ref` into `$defs`. Its `unsupported()` names any keyword outside that list, and its
+  `problems()` returns one line per problem, as `<JSON pointer>: <what is wrong>`, the root being the empty pointer.
+- [`test_schema.py`](qa/test_schema.py) (`TestSchema`) checks the shape of each schema: draft 2020-12, a title, a
+  description, an object that forbids additional properties, a description on every property, and a `required` list
+  that is exactly the required fields of the model.
+- [`test_example.py`](qa/test_example.py) (`TestExample`) checks that each example has no problem against its schema,
+  loads into its model, and is written back to the same JSON, with no backslash in a path and one final newline.
+- [`test_failures.py`](qa/test_failures.py) (`TestSchemaFailures`) checks that a broken copy of each example fails, naming
+  the place, and that the model refuses it, so the contract is not a schema that accepts everything.
+- [`test_checker.py`](qa/test_checker.py) (`TestSchemaChecker`) checks the checker itself, one case per supported keyword.
+
+No JSON Schema library is used. None is a dependency of the repository, and the fleet's contracts use a small set of
+keywords, so a checker of about two hundred lines of standard Python is enough, and it refuses any keyword it does not
+know rather than skipping it.
+
 ### Adding an adapter or a pack to the suite
 
 A new adapter or pack joins the suite with no change to the tests:
@@ -724,7 +773,7 @@ tests/contract/
 │       ├── incomplete_language_pack.py
 │       ├── no_comment_style_pack.py
 │       └── pack.py
-└── pm/
+├── pm/
     ├── conftest.py                      # Parametrises adapter_class over the fake and the adapters with no suite of their own
     ├── contract.py                      # PmAdapterContract: the checks, one check_* per rule
     ├── test_contract.py                 # TestPmAdapterContract: runs every check on every adapter
@@ -832,6 +881,12 @@ tests/contract/
             ├── handler.py               # RecordedApiHandler: answers each request in the recorded shape
             ├── server.py                # TrelloStandIn: the board, its lists, its cards and the forbidden moves
             └── test_server.py           # TestTrelloStandIn: the stand-in answers in the recorded shape
+└── qa/                                  # The QA fleet contracts: the schemas and the examples of the fleet
+    ├── checker.py                       # SchemaChecker: the JSON Schema keywords the fleet's contracts use
+    ├── test_checker.py                  # TestSchemaChecker: one case per supported keyword
+    ├── test_example.py                  # TestExample: each example validates and loads into its model
+    ├── test_failures.py                 # TestSchemaFailures: each broken copy fails, naming its place
+    └── test_schema.py                   # TestSchema: the shape of each schema
 ```
 
 ## 🚀 Usage
@@ -890,6 +945,10 @@ The Trello suite alone runs with `uv run pytest tests/contract/pm/trello -n 2`. 
 `127.0.0.1`, with the key and token of `TrelloStandIn`, so it needs no Trello account and runs on Windows, macOS and
 Linux.
 
+The QA fleet suite alone runs with `uv run pytest tests/contract/qa -n 2`. It makes no network call, and it reads only the
+schema and example files of the module, so it runs the same way on Windows, macOS and Linux
+([Platforms](../../docs/specs/05-non-functional/platforms.md)).
+
 ## 📖 Related documentation
 
 - [REQ-T04-11, Shortcut](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md)
@@ -935,5 +994,12 @@ Linux.
 - [Platforms](../../docs/specs/05-non-functional/platforms.md)
 - [The adapters of the AI coding tools](../../src/hscaffold/extension/adapter/ai/README.md)
 - [The adapters of the Git hosts](../../src/hscaffold/extension/adapter/git/README.md)
+- [E-F8-01, QA persona](../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)
+- [E-F8-02, scenario](../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md)
+- [E-F8-03, verdict](../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md)
+- [E-F8-04, bug report](../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md)
+- [BR-F8-03, every bug cites the specification it contradicts](../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)
+- [The QA fleet module](../../src/hscaffold/module/qa/README.md)
+- [The QA fleet contract schemas](../../src/hscaffold/module/qa/contract/schema/)
 
 <p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of SimpleERP's ticket harness · Apache-2.0</sub></p>

@@ -109,6 +109,7 @@ happened, so that each problem is closed once and never met twice
 | [L-107](#l-107) | 2026-12-18 | A wave task blocked by a second, different file stopped the run after its one retry | 🟢 Closed |
 | [L-108](#l-108) | 2026-12-18 | An adopted file was not the ticket's own, so the checks and finish left it out | 🟢 Closed |
 | [L-109](#l-109) | 2026-12-18 | The milestone of watch wrote a run stopped while the Live runs section listed it live | 🟢 Closed |
+| [L-110](#l-110) | 2026-12-18 | A pull request that conflicted with develop showed every check passed in the progress report | 🟢 Closed |
 | [L-111](#l-111) | 2026-12-18 | The onto develop check told a file's owner to merge develop's version, and three rounds kept the same conflict | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -1319,6 +1320,23 @@ happened, so that each problem is closed once and never met twice
   most one hour). LiveWorkflows reads the pending calls of its unreturned agents, and the Live runs section decides with
   the same method
 - **Test:** `tests/harness/progress/report/sections/test_milestone_section.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-110"></a>L-110: A pull request that conflicted with develop showed every check passed in the progress report
+
+- **Status:** 🟢 Closed
+- **Seen:** harness (2026-12-18)
+- **What happened:** Pull requests #365 and #367 stayed on the 🌿 line of the progress report, automerge labelled and
+  every check passed, for more than 30 minutes. GitHub reported both mergeStateStatus DIRTY and mergeable CONFLICTING
+  (each conflicted with develop in docs/tickets/LESSONS.md), and the automerge.yml run failed with Pull Request has
+  merge conflicts. Nothing in the report showed it, so nobody acted
+- **Cause:** WorktreesSection asked gh pr list only for the number, the title and the labels of each pull request, and
+  its line showed only the CI counts of gh pr checks: a conflict with the base branch, which automerge.yml cannot merge
+  past, was never asked for
+- **Fix:** The one gh pr list call also asks for baseRefName, mergeable and mergeStateStatus. A pull request whose
+  mergeable is CONFLICTING or whose mergeStateStatus is DIRTY ends its line with ⚠️ conflicts with <base> and takes the
+  🙋 icon, as it needs the person. UNKNOWN, which GitHub gives for a few seconds after a push, shows nothing
+- **Test:** `tests/harness/progress/report/test_worktrees_section.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
 
 ### <a id="l-111"></a>L-111: The onto develop check told a file's owner to merge develop's version, and three rounds kept the same conflict

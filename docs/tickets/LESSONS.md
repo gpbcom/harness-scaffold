@@ -126,7 +126,8 @@ happened, so that each problem is closed once and never met twice
 | [L-124](#l-124) | 2026-12-18 | A blocker path in no file of the repository is refused as a guard test | 🟢 Closed |
 | [L-125](#l-125) | 2026-12-19 | A background telemetry delivery also sent the event of the command that started it | 🟢 Closed |
 | [L-126](#l-126) | 2026-12-19 | A ticket whose only conflicts with develop were READMEs stopped at its gate | 🟢 Closed |
-| [L-127](#l-127) | 2026-12-19 | A refresh pushed a commit on the develop it fetched before its rebuild, not the one merged during it | 🟢 Closed |
+| [L-127](#l-127) | 2026-12-19 | A folder quoted as one candidate of a tuple in a plan's code was read as a stale path | 🟢 Closed |
+| [L-128](#l-128) | 2026-12-19 | A refresh pushed a commit on the develop it fetched before its rebuild, not the one merged during it | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1675,7 +1676,22 @@ happened, so that each problem is closed once and never met twice
   `tests/harness/workflows/readme/test_readme_conflicts_with_develop.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
 
-### <a id="l-127"></a>L-127: A refresh pushed a commit on the develop it fetched before its rebuild, not the one merged during it
+### <a id="l-127"></a>L-127: A folder quoted as one candidate of a tuple in a plan's code was read as a stale path
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.01, 2026-12-19: check_plan_paths.py at the gate of the approved plan
+- **What happened:** The gate refused K10 and K27 for docs/specifications in their brief and interface, a value of
+  SPECIFICATION_FOLDERS = ("docs/specs", "docs/specifications", "specs", "specifications"), the folders the engine looks
+  for in a project it scans, and the run could not start
+- **Cause:** PlanPathReferences read every word with a slash as a path of this repository; a quoted string was left out
+  only when assigned alone (= "..."), so a path quoted among other candidates of a collection in code was read as cited
+- **Fix:** PlanPathReferences marks a path listed when it is one of several quoted strings of a bracketed collection in
+  code, and StalePlanPaths does not read a listed path in the brief or interface of a product task; a path quoted alone,
+  cited outside quotes, quoted in a done_when or by a harness task is still read
+- **Test:** `tests/harness/plan_paths/test_stale_plan_paths.py`
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-128"></a>L-128: A refresh pushed a commit on the develop it fetched before its rebuild, not the one merged during it
 
 - **Status:** 🟢 Closed
 - **Seen:** T3.26, 2026-12-19 12:38 UTC: ticket_tree.py refresh --ticket T3.26 --push pushed 659a47cb on 33445427 to

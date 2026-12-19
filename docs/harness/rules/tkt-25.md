@@ -61,7 +61,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   commits on `origin/develop`, regenerating the generated files, and force-pushes it with a lease on the head the remote
   had at the last fetch, never `develop` or `master` (TKT-5). It fetches `develop` once it holds the finish lock and
   again after its rebuild, and rebuilds once more when `develop` moved meanwhile, as `finish` does
-  (`BranchRebuild.land`, L-127). A hand force-push stays refused by the guard. `finish` lands the ticket's commit on the
+  (`BranchRebuild.land`, L-128). A hand force-push stays refused by the guard. `finish` lands the ticket's commit on the
   `origin/develop` it fetches just before its push, and, run again on a published `feature/tickets` that conflicts,
   does the same replay and pushes it with a lease on the head the remote had before it fetched (L-121): the replay of a
   branch already pushed is what this rule allows for it, never a merge commit.

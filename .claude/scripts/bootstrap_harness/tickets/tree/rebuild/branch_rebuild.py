@@ -55,7 +55,7 @@ class BranchRebuild:
           the shared one or the ticket's own, published, with an open pull request, which is checked before anything
           changes. The rebuilt branch is then pushed with a lease on its published head (``TicketPublisher.republish``).
         - **``origin/develop`` is fetched once the finish lock is held** (``behind`` through
-          ``SharedBranch.shared_start``), and fetched again after each rebuild (``land``, L-121, L-127): a rebuild
+          ``SharedBranch.shared_start``), and fetched again after each rebuild (``land``, L-121, L-128): a rebuild
           draws locks and graphs for many minutes, and ``develop`` may move meanwhile. T3.26's refresh fetched
           ``33445427`` at 12:23, #403 merged at 12:26, and it pushed at 12:38 a commit on the old ``develop``, so its
           pull request #402 still conflicted.
@@ -458,7 +458,7 @@ class BranchRebuild:
 
         Notes:
             - ``behind`` fetches ``develop`` first, so the branch is judged against the remote as it is now, not as it
-              was when the lock was taken (L-121, L-127).
+              was when the lock was taken (L-121, L-128).
         """
         home = self.homes.checkout_of(top)
         if not self.git.has_remote(home):

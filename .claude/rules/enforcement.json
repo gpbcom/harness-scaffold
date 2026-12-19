@@ -109,7 +109,7 @@
    {
     "kind": "test",
     "path": "tests/harness/plan_paths/test_stale_plan_paths.py",
-    "what": "the T1.12 K25 and K26 plans are refused and the fixed one passes; a cited path no task creates, a wrong command path, an attributed path owned by a task are refused; an integrated task is not read; a path on origin/develop counts; T5.22 K04's sample paths pass, and T3.35 K05's paths written in tmp_path, while a test task's missing page of an existing folder (outside tmp_path, or a link's target), its done_when paths and a task owning code beside its tests are still refused"
+    "what": "the T1.12 K25 and K26 plans are refused and the fixed one passes; a cited path no task creates, a wrong command path, an attributed path owned by a task are refused; an integrated task is not read; a path on origin/develop counts; T5.22 K04's sample paths pass, T3.35 K05's paths written in tmp_path, and T7.01 K10's and K27's folder quoted beside other candidates in a tuple of their code, while a path quoted alone, in a done_when or by a harness task is still refused, and so are a test task's missing page of an existing folder (outside tmp_path, or a link's target), its done_when paths and a task owning code beside its tests"
    },
    {
     "kind": "test",
@@ -1421,7 +1421,7 @@
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/branch_rebuild/test_branch_rebuild.py",
-    "what": "a rebuild whose fetch of develop fails warns and replays onto the origin/develop already fetched (L-127)"
+    "what": "a rebuild whose fetch of develop fails warns and replays onto the origin/develop already fetched (L-128)"
    }
   ],
   "TKT-25": [
@@ -1523,7 +1523,7 @@
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/branch_rebuild/test_branch_rebuild.py",
-    "what": "refresh fetches develop again after its rebuild and rebuilds once more when develop moved during it, so the pushed commit lands on the current develop (L-127)"
+    "what": "refresh fetches develop again after its rebuild and rebuilds once more when develop moved during it, so the pushed commit lands on the current develop (L-128)"
    }
   ],
   "TKT-26": [

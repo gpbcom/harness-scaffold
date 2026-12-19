@@ -14,6 +14,8 @@ class PathReference(NamedTuple):
         folder_argument (bool): Whether a command names it as a folder (``--folder <path>``).
         linked (bool): Whether it is the target of a Markdown link (``[UC-F4-10](docs/specs/...)``): a page the text
             cites, never the data of a fixture.
+        listed (bool): Whether it is one of several quoted strings of a collection in code
+            (``("docs/specs", "docs/specifications")``): a candidate the product looks for in a project it reads.
     """
 
     path: str
@@ -21,3 +23,4 @@ class PathReference(NamedTuple):
     attributed_to: Optional[str]
     folder_argument: bool
     linked: bool = False
+    listed: bool = False

@@ -38,6 +38,10 @@ hooks (`.claude/hooks/guard_ownership.py` and `.claude/hooks/guard_git.py`) refu
   path its brief or interface cites in a folder that is not there and in which no task builds is their data, not a
   citation. One whose brief or interface says it writes its files in `tmp_path` reads every path it cites there as
   their data, whatever its folder, but a Markdown link's target (`[UC-F4-10](docs/specs/...)`), which cites a page.
+  A task of the product that quotes a path in its brief or interface as one of several strings of a bracketed
+  collection in its code (`("docs/specs", "docs/specifications", "specs")`) names a candidate the product looks for in
+  a project it reads, not a path of this repository: it is not read. A path quoted alone (`open("docs/x.md")`), cited
+  outside quotes, quoted in a done-when or by a task of the harness still is.
   A missing page of a folder that is there (cited by a test task that writes nothing in `tmp_path`, or as a link), an
   attributed path, a `--folder` and every path of a done-when are still refused, as is every path of a task that owns
   code.
@@ -52,7 +56,9 @@ stale. On 2026-12-03 the planners of T1.33 and T1.46 numbered their tasks `T01`.
 24 interfaces, whose workers would never have read the pinned text: both plans were fixed by hand. On 2026-12-18 the
 gate refused T5.22's approved plan for the sample paths its test task K04 feeds a path matcher
 (`docs/technical/data/data-model.md`), which nobody is meant to build, and the same day T3.35's for the kinds of file
-its test task K05 writes in `tmp_path` (`docs/guide.md`, `docs/specs/mockup.html`), in folders that exist.
+its test task K05 writes in `tmp_path` (`docs/guide.md`, `docs/specs/mockup.html`), in folders that exist. On 2026-12-19 it refused T7.01's for
+`docs/specifications`, one of the candidate folders the engine looks for in a scanned project, which K10 and K27 quote
+in a tuple of their interface (L-127).
 
 **Check:** `/ticket-run` reads the status first and stops when it is not approved. `python3 .claude/skills/ticket/scripts/check_plan.py <ID>`
 prints nothing (graph, waves, file ownership, tests first, and the pinned interfaces): `/ticket-plan` runs it after
@@ -67,6 +73,7 @@ only `K<nn>` ids and the prompt asks for interfaces written in full),
 both briefs) pass. `/ticket-run` runs `python3 .claude/skills/ticket/scripts/check_plan_paths.py <ID>` at the gate and
 stops before `prepare` when it prints anything: `tests/harness/plan_paths/` fails when the T1.12 K25 or K26 plan
 passes, a plan whose paths are all real is refused, T5.22's K04 is refused for its sample paths, T3.35's K05 is
-refused for the paths it writes in `tmp_path`, or a test task's missing page of an existing folder passes (one that
+refused for the paths it writes in `tmp_path`, T7.01's K10 or K27 is refused for a folder quoted beside other
+candidates in a tuple of its code, a path quoted alone, in a done-when or by a harness task passes, or a test task's missing page of an existing folder passes (one that
 writes nothing in `tmp_path`, or one that links the page), a task owning code or a done-when path passes, and `tests/harness/workflows/stale_paths/` when a stale path
 does not stop the run before any wave with the plan change to make.

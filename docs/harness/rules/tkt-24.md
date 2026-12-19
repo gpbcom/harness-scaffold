@@ -9,7 +9,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   `HEAD` (`roadmap_gantt.develop_ref()`); **a merge base or a diff against `develop` is taken from `origin/develop`
   when it exists, never from a stale local `develop`**, which the harness never updates (`checks.py` fetches it first,
   then `CheckRepository.changed_files` falls back to the local branch, then to `HEAD`); a fetch of `develop` that
-  fails logs a warning and the `origin/develop` already fetched is used (`SharedBranch.shared_start`, L-127);
+  fails logs a warning and the `origin/develop` already fetched is used (`SharedBranch.shared_start`, L-128);
 - the full history (CI's checkout is shallow): a date or a commit it cannot find falls back to `HEAD`;
 - GitHub (CI has no login, a dry run touches nothing): reading GitHub is optional and a missing answer means "nothing
   known", never a stop;

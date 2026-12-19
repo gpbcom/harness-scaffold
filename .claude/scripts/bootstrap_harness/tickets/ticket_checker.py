@@ -263,7 +263,7 @@ class TicketChecker:
                 elif self.screens.screen_id(logical) is None:
                     problems.append(
                         f"a screen link must target a screen page, "
-                        f"docs/specs/02-functional/fNN-*/screens/**/s-fNN-MM-*.md: {target!r}."
+                        f"docs/specs/02-functional/fNN-*/screens/**/s-f<n>-MM-*.md: {target!r}."
                     )
         return problems
 

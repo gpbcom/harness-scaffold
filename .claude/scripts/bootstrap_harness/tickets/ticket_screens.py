@@ -36,8 +36,8 @@ class TicketScreens:
     SECTION: ClassVar[str] = "Screens touched"
     GRAPH: ClassVar[Path] = Path("docs/specs/00-vision/roadmap/phases/gantt/ticket-graph.json")
     SCREEN_PAGE: ClassVar[re.Pattern[str]] = re.compile(
-        r"^docs/specs/(?:02-functional|03-technical|08-sectors)/((?:f|t|sc)\d{2})-[^/]+/screens/(?:[^/]+/)*"
-        r"s-\1-[a-z]?\d{2}-[^/]+\.md$"
+        r"^docs/specs/(?:02-functional|03-technical|08-sectors)/(f|t|sc)0*(\d+)-[^/]+/screens/(?:[^/]+/)*"
+        r"s-\1(?:0*)\2-[a-z]?\d{2}-[^/]+\.md$"
     )
     NO_SCREEN: ClassVar[re.Pattern[str]] = re.compile(r"^- ➖ No screen: \S.{9,}$", re.MULTILINE)
     FRONT_END: ClassVar[re.Pattern[str]] = re.compile(r"(?<![\w./-])frontend/")
@@ -145,7 +145,7 @@ class TicketScreens:
         return [
             (
                 "the ticket changes a front end: 'Screens touched' must link the page of every screen it builds "
-                "(docs/specs/02-functional/fNN-*/screens/**/s-fNN-MM-*.md, its S-F<n>-MM in the link text), or say "
+                "(docs/specs/02-functional/fNN-*/screens/**/s-f<n>-MM-*.md, its S-F<n>-MM in the link text), or say "
                 "'- ➖ No screen: <why>' (TKT-21)."
             )
         ]

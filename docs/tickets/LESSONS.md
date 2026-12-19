@@ -130,6 +130,7 @@ happened, so that each problem is closed once and never met twice
 | [L-128](#l-128) | 2026-12-19 | A refresh pushed a commit on the develop it fetched before its rebuild, not the one merged during it | 🟢 Closed |
 | [L-129](#l-129) | 2026-12-19 | Tickets that each add a section to conf/app.yaml waited for each other | 🟢 Closed |
 | [L-130](#l-130) | 2026-12-19 | Every integration redrew the graph of the whole package, which took 20 minutes | 🟢 Closed |
+| [L-131](#l-131) | 2026-12-19 | check_ticket.py refused every screen page of this repository | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1738,3 +1739,17 @@ happened, so that each problem is closed once and never met twice
   the files and writes importers.yaml again, and leaves the graphs to checks.py and finish.
 - **Test:** `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
+
+### <a id="l-131"></a>L-131: check_ticket.py refused every screen page of this repository
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.02
+- **What happened:** The plan of T7.02 stopped on its TICKET.md: its link to S-F2-02,
+  docs/specs/02-functional/f02-project-adoption/screens/s-f2-02-rule-review.md, was refused as no screen page, although
+  the page exists.
+- **Cause:** TicketScreens.SCREEN_PAGE, copied from SimpleERP, wanted the page's name to repeat its capability folder's
+  number with its leading zero (s-f02-02), while this repository names its screen pages s-f2-02.
+- **Fix:** The pattern takes the capability's number with or without its leading zeros, so s-f2-02 and s-f02-02 are both
+  screen pages of f02.
+- **Test:** `tests/harness/check_ticket/test_check_ticket_front_end.py`
+- **Rule:** [TKT-21](../../.claude/rules/tickets.md#tkt-21)

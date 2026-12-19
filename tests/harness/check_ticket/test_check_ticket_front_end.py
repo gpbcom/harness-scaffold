@@ -48,6 +48,15 @@ class TestCheckTicketFrontEnd:
         result = self.run_script(self.root_with_area(tmp_path, "frontend/backoffice", screens))
         assert result.stdout == "", result.stdout
 
+    def test_a_screen_page_named_without_the_capability_s_leading_zero_passes(self, tmp_path: Path) -> None:
+        """L-131: the screen pages of this repository are named ``s-f2-02-...`` in ``f02-.../screens/``."""
+        page = "docs/specs/02-functional/f02-project-adoption/screens/s-f2-02-rule-review.md"
+        (tmp_path / "root" / page).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "root" / page).write_text("# 🖥️ S-F2-02 Rule review\n\n## States\n", encoding="utf-8")
+        screens = f"- [🖥️ S-F2-02: Rule review]({link(page)})"
+        result = self.run_script(self.root_with_area(tmp_path, "frontend/backoffice", screens))
+        assert result.stdout == "", result.stdout
+
     def test_a_front_end_ticket_may_say_why_it_builds_no_screen(self, tmp_path: Path) -> None:
         screens = "- ➖ No screen: the shell holds no state of a use case yet."  # noqa: RUF001
         result = self.run_script(self.root_with_area(tmp_path, "frontend/backoffice", screens))

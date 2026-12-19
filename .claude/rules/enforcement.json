@@ -1285,7 +1285,7 @@
    {
     "kind": "test",
     "path": "tests/harness/check_ticket/test_check_ticket_front_end.py",
-    "what": "the screens check of TICKET.md"
+    "what": "the screens check of TICKET.md, which takes a screen page named with its capability with or without the leading zero"
    },
    {
     "kind": "test",

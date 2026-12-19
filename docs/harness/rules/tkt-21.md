@@ -7,8 +7,8 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 
 - A ticket that changes a front end (its area in `docs/specs/00-vision/roadmap/phases/gantt/ticket-graph.json`, or its
   Where, names `frontend/`) lists under **Screens touched** of `TICKET.md` every screen it builds, as links to the
-  screen pages `docs/specs/02-functional/fNN-<slug>/screens/<flow>/s-fNN-MM-<slug>.md`, the link text showing the
-  screen's ID (`S-F6-01`). When it really builds none, it says why, on its own line: `- ➖ No screen: <why>`.
+  screen pages `docs/specs/02-functional/fNN-<slug>/screens/<flow>/s-f<n>-MM-<slug>.md` (`s-f2-02-…` or
+  `s-f02-02-…`, the capability with or without its leading zero), the link text showing the screen's ID (`S-F6-01`). When it really builds none, it says why, on its own line: `- ➖ No screen: <why>`.
 - Every screen already has its HTML mock-ups, one per state, in `docs/specs/04-ux/mockups/src/fNN-<slug>/states/`:
   they are the picture the front end builds. Nothing is captured, and no mock-up is deleted.
 - Its plan holds a **Playwright test task** (agent `test-writer`) that tests those screens in `frontend/<app>/e2e/`,

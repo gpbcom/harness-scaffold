@@ -21,8 +21,8 @@
 > enums and their exceptions. T3.02 adds `RuleRendering`, the text of the rules for one AI coding tool, with its
 > exceptions. T3.03 adds the contract of a hook: `HookEvent`, what an AI coding tool sends to a hook, and
 > `HookDecision`, the verdict the hook returns, with the enums `HookName` and `HookVerdict`. T3.13 completes the hook
-> contract: `HookName` lists the six hooks of the catalogue (`format-edited`, `check-touched`, `guard-git`,
-> `guard-ownership`, `guard-role` and `sync-branches`), `HookMode` says whether a hook runs `local` or in the `ci`, and
+> contract: `HookName` lists the seven hooks of the catalogue (`format-edited`, `check-touched`, `guard-confirm`,
+> `guard-git`, `guard-ownership`, `guard-role` and `sync-branches`), `HookMode` says whether a hook runs `local` or in the `ci`, and
 > `HookKind` names the moment a hook runs at. `HookEvent` gains the `mode`, the shell `command` and the `tool_name` a
 > guard reads. The hooks that use them, and the status line, are in the rules module
 > ([`module/rule/`](../../../module/rule/README.md)). T3.23 adds the rule file
@@ -85,7 +85,7 @@ one folder per entity (D580) rule asks:
 | [`report/`](report/) | `RuleReport` | The report of the check: what was read, the gaps found, the questions asked and the rule files read |
 | [`budget/`](budget/) | `BudgetMeasure`, `BudgetFile` | The byte budget of what every session loads: the files measured, their sizes, their limits and the gaps found |
 | [`gap/`](gap/) | `GapChange` | A change that claims to close a harness gap: its fix, its tests and the rules it concerns |
-| [`hook/`](hook/) | `HookEvent`, `HookDecision` | The contract of a hook: the event a tool sends and the decision the hook returns |
+| [`hook/`](hook/) | `HookEvent`, `HookDecision` | The contract of a hook: the event a tool sends and the decision the hook returns, with the seven hooks of `HookName`, `guard-confirm` among them ([BR-F3-08](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [D49](../../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)) |
 | [`rendering/`](rendering/) | `RuleRendering` | The rules rendered for one AI coding tool: its file, the text of that file, the rules left out and its limit |
 
 [`enums.py`](enums.py) holds `EnforcerKind`, `FindingKind` and `RuleSeverity`, the enums of the folder, each sorted by
@@ -376,6 +376,7 @@ classDiagram
         <<enumeration>>
         CHECK_TOUCHED
         FORMAT_EDITED
+        GUARD_CONFIRM
         GUARD_GIT
         GUARD_OWNERSHIP
         GUARD_ROLE
@@ -570,7 +571,7 @@ The cross-field refusals are these:
 
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
 inheritance, and a dashed edge is a link the analysis infers. The most connected nodes are `Enforcer`, `RuleReport`,
-`BudgetMeasure`, `RuleEntry`, `RuleDefinition` and `HookEvent`. Redraw it with:
+`BudgetMeasure`, `RuleEntry`, `RuleDefinition`, `RuleFinding`, `RulePack` and `EnforcementRegistry`. Redraw it with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/rule

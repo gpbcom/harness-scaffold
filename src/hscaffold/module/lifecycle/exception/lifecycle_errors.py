@@ -38,6 +38,16 @@ class SELifecycleConfigRefused(SELifecycleError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
 
 
+class SELifecycleDogfoodingOff(SELifecycleError):
+    """Raised when the engine is asked to manage its own repository while ``dogfooding`` is off.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a refused own repository, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
 class SELifecycleManifestUnreadable(SELifecycleError):
     """Raised when the manifest of a scope cannot be read or parsed.
 

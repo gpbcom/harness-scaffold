@@ -23,6 +23,7 @@ from hscaffold.model.module.lifecycle.change.change import FileChange
 from hscaffold.model.module.lifecycle.change.enums import ChangeKind
 from hscaffold.model.module.lifecycle.preview.preview import ChangePreview
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.lifecycle.approval.repository.repository import OwnRepositoryGuard
 from hscaffold.module.lifecycle.backup.backup import BackupFolder
 from hscaffold.module.lifecycle.exception import SELifecyclePathOutsideScope, SELifecycleScopeMissing
 from hscaffold.module.lifecycle.flow import LifecycleFlow
@@ -44,6 +45,7 @@ class Uninstall(LifecycleFlow):
         assume_yes (bool): Whether the removal is confirmed without a question.
         purge_overrides (bool): Whether the overrides folder is removed too.
         console (TerminalConsole): The console everything is printed through.
+        guard (OwnRepositoryGuard): The guard that refuses the engine's own repository with dogfooding off.
         logger (Logger): The logger of the flow.
 
     Notes:
@@ -87,6 +89,7 @@ class Uninstall(LifecycleFlow):
         self.dry_run = dry_run
         self.assume_yes = assume_yes
         self.purge_overrides = purge_overrides
+        self.guard = OwnRepositoryGuard()
 
     ############################
     # Internal Helpers Methods #
@@ -331,11 +334,14 @@ class Uninstall(LifecycleFlow):
 
         Raises:
             SELifecycleScopeMissing: If no scope was given.
+            SELifecycleDogfoodingOff: If the project is the engine's own repository with dogfooding off.
         """
         if self.scope is None:
             cause = self._installed_scopes()
             self.logger.error("No scope was given to uninstall.")
             raise SELifecycleScopeMissing(cause, "Pass --scope project or --scope global.")
+        if self.scope == AiToolScope.PROJECT:
+            self.guard.check(self.roots.project)
         root = self.roots.of(self.scope)
         manifest = self._read_manifest(root)
         if manifest is None:

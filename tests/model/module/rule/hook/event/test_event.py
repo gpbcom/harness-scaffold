@@ -130,19 +130,20 @@ class TestHookEvent:
         with pytest.raises(exception):
             HookEvent.model_validate(data)
 
-    def test_the_name_error_lists_the_six_hook_names(self) -> None:
+    def test_the_name_error_lists_the_seven_hook_names(self) -> None:
         with pytest.raises(SEHookEventInvalidName) as raised:
             HookEvent.model_validate({"name": "unknown", "tool": "codex", "cwd": "/w"})
 
         assert (
-            "Must be one of check-touched, format-edited, guard-git, guard-ownership, guard-role or sync-branches."
-            in str(raised.value)
+            "Must be one of check-touched, format-edited, guard-confirm, guard-git, guard-ownership, guard-role "
+            "or sync-branches." in str(raised.value)
         )
 
     @pytest.mark.parametrize(
         ("name", "kind"),
         [
             ("guard-git", HookKind.BEFORE_SHELL),
+            ("guard-confirm", HookKind.BEFORE_SHELL),
             ("guard-ownership", HookKind.BEFORE_WRITE),
             ("format-edited", HookKind.AFTER_WRITE),
             ("check-touched", HookKind.AGENT_STOP),
@@ -152,6 +153,12 @@ class TestHookEvent:
     )
     def test_each_hook_name_has_its_kind(self, name: str, kind: HookKind) -> None:
         assert HookEvent.model_validate({"name": name, "tool": "codex", "cwd": "/w"}).kind == kind
+
+    def test_a_guard_confirm_event_is_accepted(self) -> None:
+        event = HookEvent.model_validate({"name": "guard-confirm", "tool": "codex", "cwd": "/w"})
+
+        assert event.name == HookName.GUARD_CONFIRM
+        assert event.kind == HookKind.BEFORE_SHELL
 
     def test_rejects_unknown_keys(self) -> None:
         with pytest.raises(ValidationError):

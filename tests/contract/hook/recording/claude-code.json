@@ -4,6 +4,11 @@
     "tool_name": "Bash",
     "tool_input": {"command": "git push origin main"}
   },
+  "guard-confirm": {
+    "cwd": "<cwd>",
+    "tool_name": "Bash",
+    "tool_input": {"command": "hscaffold upgrade --yes"}
+  },
   "guard-ownership": {
     "cwd": "<cwd>",
     "tool_name": "Edit",

@@ -170,9 +170,10 @@ The shared base class [`HookMapping`](../hook.py) reads each event and writes ea
 | Hook | Event | Matcher | Written in [`hooks.json`](../../../../conf/templates/adapter/ai/codex/hooks.json) |
 | --- | --- | --- | --- |
 | `guard-git` | `PreToolUse` | none, so it comes for every tool | `hscaffold hook guard-git --tool codex` |
+| `guard-confirm` | `PreToolUse` | none, so it comes for every tool | `hscaffold hook guard-confirm --tool codex`, which refuses an agent's `--yes` on a command of `hscaffold` ([REQ-T08-07]((../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md))) |
 | `format-edited` | `PostToolUse` | none | `hscaffold hook format-edited --tool codex` |
 
-`SHELL_EVENTS_ONLY` is `False`: the `PreToolUse` event of Codex has no matcher, so `guard-git` also sees the tools that
+`SHELL_EVENTS_ONLY` is `False`: the `PreToolUse` event of Codex has no matcher, so `guard-git` and `guard-confirm` also see the tools that
 are no shell.
 
 The hooks Codex lacks, each with its replacement ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)):
@@ -202,7 +203,7 @@ the rules file. Codex declares no global scope, so nothing is written outside th
 | --- | --- | --- | --- |
 | [`AGENTS.md`](../../../../conf/templates/adapter/ai/codex/AGENTS.md) | Instructions | `AGENTS.md` | The project name as the title, a note that the harness manages the file, and where the Codex settings (`.codex/`) and the skills (`.agents/skills/`) are. The rule block is placed in it by `CodexRuleLayout` |
 | [`config.toml`](../../../../conf/templates/adapter/ai/codex/config.toml) | Permissions | `.codex/config.toml` | `approval_policy = "on-request"`, `sandbox_mode = "workspace-write"` and an empty `[mcp_servers]` table. Written whole, never merged |
-| [`hooks.json`](../../../../conf/templates/adapter/ai/codex/hooks.json) | Hook | `.codex/hooks.json` | `PreToolUse` runs `hscaffold hook guard-git --tool codex`, `PostToolUse` runs `hscaffold hook format-edited --tool codex` |
+| [`hooks.json`](../../../../conf/templates/adapter/ai/codex/hooks.json) | Hook | `.codex/hooks.json` | `PreToolUse` runs `hscaffold hook guard-git --tool codex` then `hscaffold hook guard-confirm --tool codex`, `PostToolUse` runs `hscaffold hook format-edited --tool codex` |
 | [`rules/hscaffold.rules`](../../../../conf/templates/adapter/ai/codex/rules/hscaffold.rules) | Rule | `.codex/rules/hscaffold.rules` | One `prefix_rule(..., decision = "forbidden")` for each of `git commit`, `git merge`, `git rebase`, `git stash`, `git reset` and `git push` |
 | [`agents/<name>.toml`](../../../../conf/templates/adapter/ai/codex/agents/) (13) | Agent | `.codex/agents/<name>.toml` | `name`, `description`, the `model` of the agent's tier, and a placeholder `developer_instructions` that the harness replaces with the real ones |
 | [`skills/board/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/board/SKILL.md) | Skill | `.agents/skills/board/SKILL.md` | A front matter and one sentence: a placeholder to show the ticket board |

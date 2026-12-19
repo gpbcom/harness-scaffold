@@ -35,8 +35,8 @@ class HookMapping(ABC):
             event for.
         STATUS_LINE_LACK (ClassVar[Optional[Tuple[str, str]]]): The replacement and message when the tool has no
             status line.
-        SHELL_EVENTS_ONLY (ClassVar[bool]): ``False`` when the event of ``guard-git`` also comes for tools that are
-            no shell.
+        SHELL_EVENTS_ONLY (ClassVar[bool]): ``False`` when the event of ``guard-git`` and ``guard-confirm`` also
+            comes for tools that are no shell.
         logger (Logger): The logger of the mapping.
 
     Notes:
@@ -237,8 +237,8 @@ class HookMapping(ABC):
         command = self._command(tool_input)
         tool_name = self._text(data.get("tool_name"))
         paths = self._paths(tool_input, cwd, name == HookName.GUARD_OWNERSHIP)
-        if name == HookName.GUARD_GIT and command is None and self.SHELL_EVENTS_ONLY:
-            self.logger.error("The git guard event has no command, with the keys %s.", keys)
+        if name in (HookName.GUARD_GIT, HookName.GUARD_CONFIRM) and command is None and self.SHELL_EVENTS_ONLY:
+            self.logger.error("The shell guard event has no command, with the keys %s.", keys)
             raise self._unreadable("The event the tool sent has no command.")
         if name == HookName.GUARD_OWNERSHIP and not paths:
             self.logger.error("The ownership guard event has no path, with the keys %s.", keys)

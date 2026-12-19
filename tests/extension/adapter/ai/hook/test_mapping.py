@@ -56,6 +56,7 @@ class TestMapping:
     def test_a_wired_hook_gives_its_event_and_matcher(self) -> None:
         events = StandInHookMapping().hook_events()
         assert events[HookName.GUARD_GIT] == HookWiring(event="BeforeShell", matcher="shell")
+        assert events[HookName.GUARD_CONFIRM] == HookWiring(event="BeforeShell", matcher="shell")
         assert events[HookName.GUARD_ROLE] == HookWiring(event="BeforeAny", matcher=None)
 
     def test_a_lacking_hook_gives_a_lack_for_the_hooks_capability(self) -> None:
@@ -94,6 +95,7 @@ class TestMapping:
         ("name", "kind"),
         [
             (HookName.GUARD_GIT, HookKind.BEFORE_SHELL),
+            (HookName.GUARD_CONFIRM, HookKind.BEFORE_SHELL),
             (HookName.GUARD_OWNERSHIP, HookKind.BEFORE_WRITE),
             (HookName.FORMAT_EDITED, HookKind.AFTER_WRITE),
             (HookName.CHECK_TOUCHED, HookKind.AGENT_STOP),
@@ -178,6 +180,10 @@ class TestMapping:
     def test_a_git_guard_without_a_command_is_unreadable(self, tmp_path: Path) -> None:
         with pytest.raises(SEAdapterHookEventUnreadable):
             StandInHookMapping().read_event(HookName.GUARD_GIT, self._text(tmp_path, "Bash"))
+
+    def test_a_confirm_guard_without_a_command_is_unreadable(self, tmp_path: Path) -> None:
+        with pytest.raises(SEAdapterHookEventUnreadable):
+            StandInHookMapping().read_event(HookName.GUARD_CONFIRM, self._text(tmp_path, "Bash"))
 
     def test_an_ownership_guard_without_a_path_is_unreadable(self, tmp_path: Path) -> None:
         with pytest.raises(SEAdapterHookEventUnreadable):

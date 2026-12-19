@@ -43,6 +43,7 @@ class TestClaudeCodeAdapterLifecycle:
         commands = [hook["command"] for entry in data["hooks"]["PreToolUse"] for hook in entry["hooks"]]
         assert commands.count("./scripts/lint.sh") == 1
         assert commands.count("hscaffold hook guard-git") == 1
+        assert commands.count("hscaffold hook guard-confirm") == 1
 
     def test_a_removed_deny_entry_fails_the_key_check_and_names_the_key(
         self, project_root: Path, harness_settings: Dict[str, JsonValue]

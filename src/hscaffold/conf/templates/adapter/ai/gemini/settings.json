@@ -17,6 +17,10 @@
           {
             "type": "command",
             "command": "hscaffold hook guard-git --tool gemini"
+          },
+          {
+            "type": "command",
+            "command": "hscaffold hook guard-confirm --tool gemini"
           }
         ]
       },

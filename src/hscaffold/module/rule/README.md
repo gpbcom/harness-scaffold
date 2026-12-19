@@ -22,7 +22,8 @@
 > `RuleLayout` of each tool), which builds the texts and writes no file yet. T3.03 built the two hooks that format
 > edited files and check the touched parts (`hook/`), run by `hscaffold hook format-edited` and
 > `hscaffold hook check-touched`. T3.13 added the other four hooks of the catalogue (`guard-git`, `guard-ownership`,
-> `guard-role` and `sync-branches`) and the status line (`status/`, run by `hscaffold status-line`). T3.23 reads the rule files of the new format (`RulePageFile.read_definition`),
+> `guard-role` and `sync-branches`) and the status line (`status/`, run by `hscaffold status-line`). The seventh hook,
+> `guard-confirm`, refuses an agent's `--yes` on a command of `hscaffold`. T3.23 reads the rule files of the new format (`RulePageFile.read_definition`),
 > runs the provable enforcers of a rule on its examples (`enforcer/`: `RuleEnforcer`, with `EnforcerCommandRun` and its
 > factory), and makes `rule check` ask for the missing examples without changing its exit code.
 > `rule check` now runs its coroutine once with `asyncio.run`. T3.04 built the byte budget of what every session loads
@@ -468,7 +469,7 @@ flowchart LR
 
 ### The hooks
 
-The rules module holds six hooks of the catalogue `HookName`, run by `hscaffold hook <name>` and answered in the way
+The rules module holds seven hooks of the catalogue `HookName`, run by `hscaffold hook <name>` and answered in the way
 of each AI coding tool ([REQ-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md),
 [REQ-T13-02](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-02-one-hook-contract-for-every-ai-coding-tool.md)).
 [`HookFlow`](hook/flow.py) runs the one the tool names. The contract of each event and decision is [I-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md). Each hook is a `Hook` (`hook/hook.py`), and the tool-specific
@@ -487,12 +488,13 @@ flowchart TD
     write -->|refuse or report| back[messages on stderr, exit 2]
 ```
 
-The six hooks:
+The seven hooks:
 
 | Hook | Module switch | Fails closed | Module | What it does |
 | --- | --- | --- | --- | --- |
 | `format-edited` | `rules` | no | [`hook/format/format.py`](hook/format/format.py) | Formats the edited file with the first formatter of its pack whose pattern matches. Never refuses. |
 | `check-touched` | `rules` | no | [`hook/check/check.py`](hook/check/check.py) | Runs the light checks of the files the worker changed. A failure is sent back to the worker, up to `max-fix-rounds`, then allowed with a note. |
+| `guard-confirm` | `tickets` | yes | [`hook/guard/confirm/confirm.py`](hook/guard/confirm/confirm.py) | Refuses an agent's `--yes` (or `-y`, `--yes=`) on any command of `hscaffold`, so that a write is confirmed by the person ([D49](../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md), [BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [REQ-T08-07](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md)). |
 | `guard-git` | `board` | yes | [`hook/guard/git/git.py`](hook/guard/git/git.py) | Refuses a shell command that changes a long-lived branch ([BR-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)), an action a person reserves (REQ-T08-04), or the bypass setting. |
 | `guard-ownership` | `tickets` | yes | [`hook/guard/ownership/ownership.py`](hook/guard/ownership/ownership.py) | Refuses a write to a file another task of the same wave owns ([BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)). |
 | `guard-role` | `tickets` | yes | [`hook/guard/role/role.py`](hook/guard/role/role.py) | In CI, refuses a tool or command the agent's role does not list (REQ-T13-05). Locally it allows everything. |
@@ -501,7 +503,7 @@ The six hooks:
 The modules `rules`, `board` and `tickets` are the switches of `modules` in `harness.yaml`. A hook whose module is off
 runs nothing and exits `0`.
 
-**The guards.** The three guards (`GuardHook` in [`hook/guard/guard.py`](hook/guard/guard.py)) fail closed: an event
+**The guards.** The four guards (`GuardHook` in [`hook/guard/guard.py`](hook/guard/guard.py)), `guard-git`, `guard-ownership`, `guard-role` and `guard-confirm`, fail closed: an event
 they cannot read is refused, and so is a decision that runs past its 9 seconds. The other hooks allow in both cases,
 with a `WARNING` in the log and, for a timeout, nothing on the tool's side. A refusal of an unreadable event reads
 `The hook <name> could not be read, so it refuses (REQ-T13-02).`
@@ -516,7 +518,7 @@ the tool writes on standard input. It needs a `cwd` string, and reads the shell 
 `cwd`, as a POSIX path relative to it, except for `guard-ownership`, which keeps every path. A guard that finds no
 command, path or tool name it needs raises an unreadable event. The mapping of Claude Code wires `guard-git` on
 `PreToolUse` for `Bash`, `guard-ownership` on `PreToolUse` for the edit tools, `format-edited` on `PostToolUse`,
-`check-touched` on `SubagentStop` and `sync-branches` on `SessionStart`. `guard-role` is wired on `PreToolUse` for every
+`check-touched` on `SubagentStop`, `guard-confirm` on `PreToolUse` for `Bash` beside `guard-git`, and `sync-branches` on `SessionStart`. `guard-role` is wired on `PreToolUse` for every
 tool, in the settings of the agents in CI only. The other tools have their own mapping, with its own wiring.
 
 **Writing the answer.** [`HookMapping.write_decision`](../../extension/adapter/ai/hook.py) gives an allow exit code `0`
@@ -699,8 +701,8 @@ its title, statement, why, check, scope, severity, enforcers and two examples, t
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
 dashed edge a link graphify inferred rather than read. Its most connected nodes are `RuleEnforcer`, `RuleAddition`,
-`RuleIndexFile`, `RuleCheck`, `HookFlow`, `GuardGitHook`, `RulePageFile`, the error family `SERuleError`, `RuleBudget`,
-`CheckTouchedHook`, and `RuleBacklogFile` and `RulePackInstall`, the last two of the rule packs.
+`RuleIndexFile`, `RuleCheck`, `HookFlow`, `RulePageFile`, `RuleBacklogFile`, `RulePackInstall`, `RuleBacklog` and
+`RulePackFiles`, the last four of the rule packs.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/rule
@@ -728,10 +730,10 @@ rule/
 │   ├── command/          # The command enforcer: EnforcerCommandRun and its factory
 │   └── registry/         # The enforcement registry: its file and the enforce flow
 ├── exception/            # The SERuleError family, its errors and its exit codes, and the SEHook*Error family
-├── hook/                 # The six hooks of the AI coding tools (format, check, three guards, sync), and their flow
+├── hook/                 # The seven hooks of the AI coding tools (format, check, four guards, sync), and their flow
 │   ├── check/            # CheckTouchedHook: checks the touched parts before hand-back
 │   ├── format/           # FormatEditedHook: formats each edited file
-│   └── guard/            # GuardHook, and the guards git, ownership, role and the branch sync
+│   └── guard/            # GuardHook, and the guards git, ownership, role, confirm and the branch sync
 ├── status/               # StatusLine: the line of the branch, the running tickets and the board
 ├── index/                # RuleIndexFile: the index read and appended, and rule new
 │   └── page/             # RulePageFile: the page of each rule, and its rule file (<ID>.yaml)
@@ -806,6 +808,7 @@ exit code of the check.
 ```bash
 hscaffold hook format-edited     # after an edit: formats the edited file
 hscaffold hook check-touched     # before a worker hands back: checks its touched parts
+hscaffold hook guard-confirm     # before a shell command: refuses an agent's --yes on a command of hscaffold
 hscaffold hook guard-git         # before a shell command: refuses the git actions of the flow
 hscaffold hook guard-ownership   # before an edit: refuses a file another task of the wave owns
 hscaffold hook guard-role        # before a tool call: in CI, refuses what the agent's role does not list

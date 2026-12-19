@@ -3,6 +3,7 @@ from __future__ import annotations
 from hscaffold.module.lifecycle.exception.lifecycle_errors import (
     SELifecycleBackupFailed,
     SELifecycleConfigRefused,
+    SELifecycleDogfoodingOff,
     SELifecycleError,
     SELifecycleManifestUnreadable,
     SELifecyclePathOutsideScope,
@@ -12,6 +13,7 @@ from hscaffold.module.lifecycle.exception.lifecycle_errors import (
 __all__ = [
     "SELifecycleBackupFailed",
     "SELifecycleConfigRefused",
+    "SELifecycleDogfoodingOff",
     "SELifecycleError",
     "SELifecycleManifestUnreadable",
     "SELifecyclePathOutsideScope",

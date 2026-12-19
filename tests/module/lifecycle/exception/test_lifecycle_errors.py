@@ -13,6 +13,7 @@ from hscaffold.module.lifecycle import exception as lifecycle_exceptions
 from hscaffold.module.lifecycle.exception import (
     SELifecycleBackupFailed,
     SELifecycleConfigRefused,
+    SELifecycleDogfoodingOff,
     SELifecycleError,
     SELifecycleManifestUnreadable,
     SELifecyclePathOutsideScope,
@@ -22,6 +23,7 @@ from hscaffold.module.lifecycle.exception import (
 NAMES: List[str] = [
     "SELifecycleBackupFailed",
     "SELifecycleConfigRefused",
+    "SELifecycleDogfoodingOff",
     "SELifecycleError",
     "SELifecycleManifestUnreadable",
     "SELifecyclePathOutsideScope",
@@ -31,6 +33,7 @@ EXIT_CODES: List[Tuple[Type[SELifecycleError], ExitCode]] = [
     (SELifecycleError, ExitCode.FAILURE),
     (SELifecycleBackupFailed, ExitCode.FAILURE),
     (SELifecycleConfigRefused, ExitCode.USAGE),
+    (SELifecycleDogfoodingOff, ExitCode.FAILURE),
     (SELifecycleManifestUnreadable, ExitCode.FAILURE),
     (SELifecyclePathOutsideScope, ExitCode.FAILURE),
     (SELifecycleScopeMissing, ExitCode.USAGE),
@@ -42,7 +45,7 @@ class TestLifecycleErrors:
     def test_each_error_is_importable_from_the_package(self, name: str) -> None:
         assert hasattr(lifecycle_exceptions, name)
 
-    def test_the_package_exports_the_six_names_sorted(self) -> None:
+    def test_the_package_exports_the_seven_names_sorted(self) -> None:
         assert lifecycle_exceptions.__all__ == NAMES
         assert lifecycle_exceptions.__all__ == sorted(lifecycle_exceptions.__all__)
 

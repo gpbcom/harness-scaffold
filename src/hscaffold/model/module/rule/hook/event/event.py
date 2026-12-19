@@ -74,7 +74,8 @@ class HookEvent(BaseModel):
         if not isinstance(value, str) or value not in {item.value for item in HookName}:
             raise SEHookEventInvalidName(
                 f"Invalid name: {value!r}.",
-                "Must be one of check-touched, format-edited, guard-git, guard-ownership, guard-role or sync-branches.",
+                "Must be one of check-touched, format-edited, guard-confirm, guard-git, guard-ownership, "
+                "guard-role or sync-branches.",
             )
         return HookName(value)
 
@@ -219,7 +220,7 @@ class HookEvent(BaseModel):
             HookKind: The kind of the hook's name.
         """
         match self.name:
-            case HookName.GUARD_GIT:
+            case HookName.GUARD_GIT | HookName.GUARD_CONFIRM:
                 return HookKind.BEFORE_SHELL
             case HookName.GUARD_OWNERSHIP:
                 return HookKind.BEFORE_WRITE

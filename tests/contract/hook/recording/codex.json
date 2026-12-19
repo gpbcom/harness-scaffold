@@ -4,6 +4,11 @@
     "tool_name": "shell",
     "tool_input": {"command": "git push origin main"}
   },
+  "guard-confirm": {
+    "cwd": "<cwd>",
+    "tool_name": "shell",
+    "tool_input": {"command": "hscaffold upgrade --yes"}
+  },
   "format-edited": {
     "cwd": "<cwd>",
     "tool_name": "apply_patch",

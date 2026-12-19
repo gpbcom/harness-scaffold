@@ -153,6 +153,7 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
     SKILL_NAMES: ClassVar[Tuple[str, ...]] = ("board", "interview", "release", "rule-add")
     HOOK_EVENTS: ClassVar[Dict[str, str]] = {
         "guard-git": "PreToolUse",
+        "guard-confirm": "PreToolUse",
         "guard-ownership": "PreToolUse",
         "format-edited": "PostToolUse",
         "check-touched": "SubagentStop",
@@ -367,7 +368,15 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
                 problems.append(f"allow entry wider than the read-only list: {entry}")
         known = set(self.HOOK_EVENTS) | {self.GUARD_ROLE_HOOK}
         prefix = self.HOOK_COMMAND_PREFIX
-        for command in self._hook_commands(settings):
+        commands = self._hook_commands(settings)
+        wired = {
+            command[len(prefix) :].split()[0]
+            for command in commands
+            if command.startswith(prefix) and command[len(prefix) :].split()
+        }
+        if "guard-git" in wired and "guard-confirm" not in wired:
+            problems.append("hook guard-confirm is missing beside guard-git")
+        for command in commands:
             words = command[len(prefix) :].split()
             if command.startswith(prefix) and (not words or words[0] not in known):
                 problems.append(f"hook command not in the catalogue: {command}")

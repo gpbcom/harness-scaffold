@@ -32,6 +32,7 @@ class TestEnums:
                 {
                     "CHECK_TOUCHED": "check-touched",
                     "FORMAT_EDITED": "format-edited",
+                    "GUARD_CONFIRM": "guard-confirm",
                     "GUARD_GIT": "guard-git",
                     "GUARD_OWNERSHIP": "guard-ownership",
                     "GUARD_ROLE": "guard-role",
@@ -46,6 +47,12 @@ class TestEnums:
 
     def test_a_hook_name_is_built_from_its_value(self) -> None:
         assert HookName("check-touched") is HookName.CHECK_TOUCHED
+
+    def test_the_guard_confirm_name_is_built_from_its_value(self) -> None:
+        assert HookName("guard-confirm") is HookName.GUARD_CONFIRM
+
+    def test_the_hook_catalogue_has_seven_names(self) -> None:
+        assert len(HookName) == 7
 
     def test_a_hook_mode_is_built_from_its_value(self) -> None:
         assert HookMode("ci") is HookMode.CI

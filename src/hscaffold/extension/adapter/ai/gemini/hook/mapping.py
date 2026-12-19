@@ -20,11 +20,13 @@ class GeminiHookMapping(HookMapping):
 
     Notes:
         - Gemini CLI sends a JSON object with ``cwd``, ``tool_name`` and ``tool_input``, which the base reads.
+        - ``guard-confirm`` is wired at the event and matcher of ``guard-git``, so ``--yes`` is refused.
     """
 
     TOOL_ID: ClassVar[str] = "gemini"
     WIRINGS: ClassVar[Dict[HookName, Tuple[str, Optional[str]]]] = {
         HookName.GUARD_GIT: ("BeforeTool", "run_shell_command"),
+        HookName.GUARD_CONFIRM: ("BeforeTool", "run_shell_command"),
         HookName.GUARD_OWNERSHIP: ("BeforeTool", "write_file|replace"),
         HookName.FORMAT_EDITED: ("AfterTool", "write_file|replace"),
     }

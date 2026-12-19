@@ -20,12 +20,14 @@ class CodexHookMapping(HookMapping):
 
     Notes:
         - Its event is a JSON object with ``cwd``, ``tool_name``, ``tool_input`` and an optional ``agent_id``.
+        - ``guard-confirm`` is wired at the event of ``guard-git``, so a shell command with ``--yes`` is refused.
     """
 
     TOOL_ID: ClassVar[str] = "codex"
     SHELL_EVENTS_ONLY: ClassVar[bool] = False
     WIRINGS: ClassVar[Dict[HookName, Tuple[str, Optional[str]]]] = {
         HookName.GUARD_GIT: ("PreToolUse", None),
+        HookName.GUARD_CONFIRM: ("PreToolUse", None),
         HookName.FORMAT_EDITED: ("PostToolUse", None),
     }
     LACKS: ClassVar[Dict[HookName, Tuple[str, str]]] = {

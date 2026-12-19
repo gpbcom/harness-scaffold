@@ -18,7 +18,15 @@ from hscaffold.module.rule.hook.exception import SEHookUnknownError
 from hscaffold.module.rule.hook.flow import HookFlow
 from tests.module.rule.hook.stand_in_hook import StandInHook
 
-ALL_NAMES = ["check-touched", "format-edited", "guard-git", "guard-ownership", "guard-role", "sync-branches"]
+ALL_NAMES = [
+    "check-touched",
+    "format-edited",
+    "guard-confirm",
+    "guard-git",
+    "guard-ownership",
+    "guard-role",
+    "sync-branches",
+]
 
 
 class TestHookFlow:
@@ -80,8 +88,21 @@ class TestHookFlow:
         assert flow.answer(None, True, "claude", HookMode.LOCAL) == ExitCode.SUCCESS
         return out.getvalue().splitlines()
 
-    def test_the_default_hooks_are_the_six_of_the_catalogue(self) -> None:
+    def test_the_default_hooks_are_the_seven_of_the_catalogue(self) -> None:
         assert HookFlow().names() == ALL_NAMES
+
+    def test_guard_confirm_refuses_an_agent_yes_through_the_tool_mapping(self, tmp_path: Path) -> None:
+        raw = json.dumps(
+            {"cwd": str(tmp_path), "tool_name": "Bash", "tool_input": {"command": "hscaffold upgrade --yes"}}
+        )
+        err = io.StringIO()
+        flow = HookFlow(source=io.StringIO(raw), out=io.StringIO(), err=err)
+
+        code = flow.answer("guard-confirm", False, "claude-code", HookMode.LOCAL)
+
+        assert code == ExitCode.USAGE
+        assert "Refused:" in err.getvalue()
+        assert "BR-F3-08" in err.getvalue()
 
     def test_the_config_file_is_harness_yaml(self) -> None:
         assert HookFlow.CONFIG_FILE == "harness.yaml"
@@ -98,6 +119,7 @@ class TestHookFlow:
         assert modules["check-touched"] == "rules"
         assert modules["format-edited"] == "rules"
         assert modules["guard-git"] == "board"
+        assert modules["guard-confirm"] == "tickets"
         assert modules["guard-role"] == "tickets"
         assert set(modules.values()) <= {"rules", "tickets", "board"}
 
@@ -121,16 +143,16 @@ class TestHookFlow:
 
         lines = self.listing()
 
-        assert [line.split()[0] for line in lines[:6]] == ALL_NAMES
-        assert lines[6:] == [line for line in lines[6:] if line.startswith("status-line  codex: not available, ")]
-        assert len(lines) > 6
+        assert [line.split()[0] for line in lines[:7]] == ALL_NAMES
+        assert lines[7:] == [line for line in lines[7:] if line.startswith("status-line  codex: not available, ")]
+        assert len(lines) > 7
 
     def test_list_gives_no_tool_when_the_configuration_is_unusable(self, tmp_path: Path) -> None:
         (tmp_path / "harness.yaml").write_text("project: [unclosed", encoding="utf-8")
 
         lines = self.listing()
 
-        assert len(lines) == 6
+        assert len(lines) == 7
         assert all(len(line.split()) == 2 for line in lines)
 
     @pytest.mark.parametrize("name", ["nope", None])

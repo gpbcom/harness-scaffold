@@ -35,6 +35,8 @@ from hscaffold.model.module.lifecycle.change.change import FileChange
 from hscaffold.model.module.lifecycle.change.enums import ChangeKind
 from hscaffold.model.module.lifecycle.preview.preview import ChangePreview
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.lifecycle.approval.approval import WriteApproval
+from hscaffold.module.lifecycle.approval.repository.repository import OwnRepositoryGuard
 from hscaffold.module.lifecycle.backup.backup import BackupFolder
 from hscaffold.module.lifecycle.flow import LifecycleFlow
 from hscaffold.module.lifecycle.upgrade.diff.diff import UpgradeDiff
@@ -62,6 +64,8 @@ class Upgrade(LifecycleFlow):
         assume_yes (bool): Whether to write without asking, skipping every file edited by hand.
         lookup (AdapterLookup): The adapters of the configuration.
         console (TerminalConsole): The console everything is printed and asked through.
+        approval (WriteApproval): The approval of the write, ``--yes`` included.
+        guard (OwnRepositoryGuard): The guard that refuses the engine's own repository with dogfooding off.
         screen (UpgradePreview): The screen that prints the preview and the merges.
         resolver (ThreeWayMerge): The three-way merge of an override, its base and the engine's new render.
         logger (Logger): Logger instance.
@@ -114,6 +118,8 @@ class Upgrade(LifecycleFlow):
         self.engine_version = engine_version
         self.dry_run = dry_run
         self.assume_yes = assume_yes
+        self.approval = WriteApproval(self.console, assume_yes)
+        self.guard = OwnRepositoryGuard()
         self.lookup = lookup if lookup else AdapterLookup()
         self.screen = UpgradePreview(self.COMMAND, self.console)
         self.resolver = ThreeWayMerge()
@@ -443,10 +449,10 @@ class Upgrade(LifecycleFlow):
                 if ConfirmPrompt(self.console, question, self.YES_OPTION, default=False).ask() == ConfirmAnswer.YES:
                     replaced.append(change.path)
             merged = self._resolved(offered)
-            answer = ConfirmPrompt(self.console, self.WRITE_QUESTION, self.YES_OPTION, default=False).ask()
+            answer = self.approval.confirm(self.WRITE_QUESTION)
         else:
             merged, kept = self._team_side(offered)
-            answer = ConfirmAnswer.YES
+            answer = self.approval.confirm(self.WRITE_QUESTION)
         match answer:
             case ConfirmAnswer.UNATTENDED:
                 self.console.line(LineKind.WARNING, self.UNATTENDED)
@@ -540,7 +546,10 @@ class Upgrade(LifecycleFlow):
             SELifecycleManifestUnreadable: When a manifest cannot be read.
             SELifecycleBackupFailed: When a backup cannot be saved.
             SEGenerationFileUnwritable: When a file cannot be written or removed.
+            SELifecycleDogfoodingOff: When the project is the engine's own repository with dogfooding off.
         """
+        if self.scope != AiToolScope.GLOBAL:
+            self.guard.check(self.roots.project)
         config = self._load_config()
         scopes = self.lookup.scopes(config, self.scope)
         if not scopes:

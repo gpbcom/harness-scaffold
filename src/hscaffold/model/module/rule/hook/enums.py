@@ -45,6 +45,7 @@ class HookName(StrEnum):
     Attributes:
         CHECK_TOUCHED: Checks the files an agent touched, when it stops.
         FORMAT_EDITED: Formats each file an agent edited.
+        GUARD_CONFIRM: Guards an agent's --yes on a command of hscaffold.
         GUARD_GIT: Guards the git commands of a shell.
         GUARD_OWNERSHIP: Guards the files a task owns.
         GUARD_ROLE: Guards the tools a role may use.
@@ -53,6 +54,7 @@ class HookName(StrEnum):
 
     CHECK_TOUCHED = "check-touched"
     FORMAT_EDITED = "format-edited"
+    GUARD_CONFIRM = "guard-confirm"
     GUARD_GIT = "guard-git"
     GUARD_OWNERSHIP = "guard-ownership"
     GUARD_ROLE = "guard-role"

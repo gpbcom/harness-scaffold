@@ -147,6 +147,19 @@ class TestClaudeCodeAdapterFiles:
             commands = [hook["command"] for entry in settings["hooks"][event] for hook in entry["hooks"]]
             assert ClaudeCodeAdapter.HOOK_COMMAND_PREFIX + name in commands
 
+    def test_the_settings_call_guard_confirm_on_bash_before_a_shell_command(
+        self, harness_config: HarnessConfig
+    ) -> None:
+        adapter = ClaudeCodeAdapter()
+        settings = json.loads(TemplateRenderer(adapter.templates()).render("claude-code/settings", harness_config).text)
+        assert ClaudeCodeAdapter.HOOK_EVENTS["guard-confirm"] == "PreToolUse"
+        entries = [
+            entry
+            for entry in settings["hooks"]["PreToolUse"]
+            if {"type": "command", "command": "hscaffold hook guard-confirm", "timeout": 10} in entry["hooks"]
+        ]
+        assert [entry["matcher"] for entry in entries] == ["Bash"]
+
     def test_the_instructions_name_the_project(self, harness_config: HarnessConfig) -> None:
         adapter = ClaudeCodeAdapter()
         rendered = TemplateRenderer(adapter.templates()).render("claude-code/instructions", harness_config)

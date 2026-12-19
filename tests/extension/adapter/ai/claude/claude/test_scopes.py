@@ -36,6 +36,7 @@ class TestClaudeCodeAdapterScopes:
             (FileKind.COMMAND, "plan", AiToolScope.PROJECT, ".claude/commands/plan.md"),
             (FileKind.COMMAND, "plan", AiToolScope.GLOBAL, "commands/plan.md"),
             (FileKind.HOOK, "guard-git", AiToolScope.PROJECT, ".claude/settings.json"),
+            (FileKind.HOOK, "guard-confirm", AiToolScope.PROJECT, ".claude/settings.json"),
             (FileKind.PERMISSIONS, "ignored", AiToolScope.PROJECT, ".claude/settings.json"),
             (FileKind.RULE, "index", AiToolScope.PROJECT, ".claude/rules/index.md"),
         ],

@@ -25,11 +25,13 @@ class CursorHookMapping(HookMapping):
 
     Notes:
         - The event of Cursor holds its values, ``command`` and ``file_path``, at the top level.
+        - ``guard-confirm`` is wired at the event of ``guard-git``, so a shell command with ``--yes`` is refused.
     """
 
     TOOL_ID: ClassVar[str] = "cursor"
     WIRINGS: ClassVar[Dict[HookName, Tuple[str, Optional[str]]]] = {
         HookName.GUARD_GIT: ("beforeShellExecution", None),
+        HookName.GUARD_CONFIRM: ("beforeShellExecution", None),
         HookName.FORMAT_EDITED: ("afterFileEdit", None),
         HookName.CHECK_TOUCHED: ("stop", None),
     }

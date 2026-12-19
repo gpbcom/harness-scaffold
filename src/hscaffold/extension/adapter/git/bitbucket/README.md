@@ -20,8 +20,8 @@
 > [!NOTE]
 > **Status:** the adapter exists, built by ticket `T4.05` (this folder, with its contract suite in
 > [`tests/contract/git/host/bitbucket/`](../../../../../../tests/contract/git/host/bitbucket/)). It is checked against a
-> recorded Bitbucket API, not the live service. The pipeline file `bitbucket-pipelines.yml` comes with tickets `T4.07`
-> and `T4.17` of phase P4.
+> recorded Bitbucket API, not the live service. The pipeline file `bitbucket-pipelines.yml` is rendered by ticket
+> `T4.07`, and the pipelines of projects with images, an API or front ends come with ticket `T4.17` of phase P4.
 
 ## 📑 Table of contents
 
@@ -118,7 +118,6 @@ Each of these operations returns a degradation. The reason and the alternative a
 | `close_milestone` | Bitbucket has no milestones | The project-management tool keeps them |
 | `create_issue` | Bitbucket reads no issue form | The issue goes to the project-management tool |
 | `issue_form_files` | Bitbucket reads no issue form | The issue goes to the project-management tool |
-| `pipeline_files` | This adapter does not render `bitbucket-pipelines.yml` | The `bitbucket-pipelines.yml` of the project is kept as it is |
 | `start_workflow` | This adapter starts no pipeline | A person starts the pipeline in Bitbucket |
 | `follow_run` | This adapter starts no pipeline | A person follows the pipeline in Bitbucket |
 | `create_release` | Bitbucket has no releases | A person tags the release in Bitbucket |
@@ -154,16 +153,54 @@ The operations Bitbucket does, in the order of the interface:
 | `read_branch_protection` | Reads the restrictions of a branch | `GET {repo}/branch-restrictions?pattern=<branch>`, paged | `BranchProtection`: the highest `require_approvals_to_merge` value, force push refused when a `force` restriction exists, every other kind listed in the notes | A `Degradation` ("a person reads the restrictions in the repository settings") when the token may not read them |
 | `set_branch_protection` | Writes the restrictions of a branch | `GET {repo}/branch-restrictions?pattern=<branch>`, then `PUT .../<id>` when a restriction of that kind exists, else `POST`, with `branch_match_kind` `glob`. Kinds: `require_approvals_to_merge` when approvals are asked, `require_passing_builds_to_merge` (its value is the number of required checks) when checks are asked, and `force` when force push is refused | `None` | `SEGitHostReservedError` to an agent. A `Degradation` when signed commits are asked, after the other restrictions are written |
 | `approvals` | Lists the approvals of a pull request | `GET {repo}/pullrequests/{id}` | `List[Approval]` from the participants who approved | nothing special |
+| `pipeline_files` | Names the pipeline file the engine renders | none | `List[PipelineFile]` with `bitbucket-pipelines.yml` and its template `pipeline/ci.yml` | nothing special |
 
-The 12 operations of the table "Operations Bitbucket cannot do", above, make no call and always return a `Degradation`:
+The 11 operations of the table "Operations Bitbucket cannot do", above, make no call and always return a `Degradation`:
 `push_branch` (after the long-lived branch check, which still raises first), `ensure_label`, `label_pull_request`,
-`enable_automerge`, `milestones`, `close_milestone`, `create_issue`, `issue_form_files`, `pipeline_files`,
+`enable_automerge`, `milestones`, `close_milestone`, `create_issue`, `issue_form_files`,
 `start_workflow`, `follow_run` and `create_release`. `start_workflow` and `create_release` still refuse an agent first.
 
 `BitbucketApi` adds `repository_path` (the `{repo}` prefix with a suffix) and `pages` (the paged read).
 `BitbucketReader` has `me`, `look_up`, `access`, `branches`, `remove_branch`, `find_open_pull_request`,
 `open_pull_request`, `read_pull_request`, `pull_requests_in_state`, `approvals_of`, `merge_pull_request`,
 `checks_of_ref`, `checks_of_pull_request`, `read_protection` and `write_protection`, one for each call of the table.
+
+### The pipeline file
+
+`pipeline_files` names one managed file, `bitbucket-pipelines.yml` at the root of the repository. Its template is
+`pipeline/ci.yml` in [`conf/templates/adapter/git/bitbucket/`](../../../../conf/templates/adapter/git/bitbucket/), and the
+engine fills it through `PipelineRender` in
+[`module/setup/generation/pipeline/render.py`](../../../../module/setup/generation/pipeline/render.py). The adapter itself
+makes no call for it.
+
+```mermaid
+flowchart LR
+    pr[Pull request] --> jobs[Jobs of ci.yml]
+    push[Push to main or development] --> jobs
+    jobs --> job1[Job of the first pack folder]
+    job1 --> job2[Job of the next pack folder]
+    job2 --> jobN[Last job]
+```
+
+- **When it runs.** The `pull-requests` section runs the jobs for every pull request (`**`). The `branches` section runs
+  the same jobs for a push to the main branch and to the development branch, both read from `git` in `harness.yaml`.
+  The jobs are written once, under a YAML anchor, and reused by both sections.
+- **One step per language pack.** Each language pack with CI steps gives one job per folder it covers, named after the
+  pack (a second folder of the same pack gets `-2`, `-3`...). A job holds one Bitbucket `step` with its name, its
+  image and its script, and its steps run one after the other, in pack order, so that a failing step stops the job.
+- **The script.** A step runs its arguments, shell-quoted, in a subshell that first changes to the pack's folder, unless
+  the folder is the root.
+- **The image.** The job uses the image of the first tool of its steps that has one: `python:<version>` for `python`,
+  `node:<version>` for `node`. Without one it uses `buildpack-deps:bookworm`. Each tool of the job is installed before
+  its steps, with `pip` for `uv` and `poetry`, and with `npm` for `pnpm`, at the version the pack gives.
+- **Managed, not edited.** The file is a managed file of the engine, recorded with its hash
+  ([REQ-T03-06](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md),
+  [D15](../../../../../../docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md)). A hand edit is drift, and
+  `hscaffold doctor --drift-only` flags it. To change the pipeline, a person writes an override, as D15 sets out, and does
+  not edit the file.
+- **What is not in it yet.** The jobs run on every change, not only on the paths that changed. A pipeline that rebases
+  the open pull requests after a merge (`git.rebase-after-merge`) is not there, and it comes with ticket `T6.16`. The
+  pipelines of projects with images, an API or front ends come with ticket `T4.17`.
 
 ### Credentials, limits, paging and retries
 

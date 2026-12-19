@@ -18,8 +18,9 @@
 > [!NOTE]
 > **Status:** the interface [`host.py`](host.py) and the four adapters are built: [GitHub](github/README.md),
 > [GitLab](gitlab/README.md), [Bitbucket](bitbucket/README.md) and [plain Git](plain/README.md). Each is checked against a
-> recorded API, never the live service. The pipeline files of each host (T4.07) and the issue forms of GitLab and
-> Bitbucket are still to come: `pipeline_files` returns a degradation on all four.
+> recorded API, never the live service. The pipeline file of each host is named by `pipeline_files`, rendered by
+> `PipelineRender` from the template of the host, with no network call. The issue forms of GitLab and Bitbucket are still
+> to come.
 
 ## 📑 Table of contents
 
@@ -109,7 +110,7 @@ does instead. Calls of an agent and of a person differ only for the four reserve
 | `close_milestone` | none | `PATCH` it with `state: closed` | `PUT` it with `state_event: close` | a degradation: no milestones | off |
 | `create_issue` | `issue-forms` | `POST .../issues` | `POST .../issues` | a degradation | off |
 | `issue_form_files` | `issue-forms` | The two YAML forms of `conf/templates/adapter/git/github/form/`, to `.github/ISSUE_TEMPLATE/`, with no call | The Markdown templates `bug` and `feature` in `.gitlab/issue_templates/`, flagged as a degradation in the log | a degradation | off |
-| `pipeline_files` | `pipeline` | a degradation: no pipeline file | a degradation: the template is not shipped yet | a degradation | off |
+| `pipeline_files` | `pipeline` | `.github/workflows/ci.yml`, from `conf/templates/adapter/git/github/pipeline/ci.yml`, rendered by `PipelineRender` | `.gitlab-ci.yml`, from `conf/templates/adapter/git/gitlab/pipeline/ci.yml`, rendered by `PipelineRender` | `bitbucket-pipelines.yml`, from `conf/templates/adapter/git/bitbucket/pipeline/ci.yml`, rendered by `PipelineRender` | off |
 | `start_workflow` **R** | `workflows` | `POST .../dispatches`, then `GET .../runs` to find the run | `POST .../pipeline` with the ref and the variables | a degradation | off |
 | `follow_run` | `workflows` | `GET .../actions/runs/<id>` | `GET .../pipelines/<id>` | a degradation | off |
 | `create_release` **R** | none | `POST .../releases` | `POST .../releases` | a degradation: no releases | off |
@@ -121,8 +122,8 @@ The plain adapter adds three methods beyond the interface: `is_merged(branch, ba
 ref first, then the remote's), `base_branch()` (the development branch when the repository has it, else the main branch)
 and `merge_instructions(branch)`.
 
-The capabilities each adapter declares are: GitHub, every one but `pipeline`; GitLab, every one but `pipeline`; Bitbucket,
-`accounts`, `branch-protection`, `check-status` and `pull-requests`; plain Git, none.
+The capabilities each adapter declares are: GitHub and GitLab, every one; Bitbucket, `accounts`, `branch-protection`,
+`check-status`, `pipeline` and `pull-requests`; plain Git, none.
 
 ## 💼 Business logic
 

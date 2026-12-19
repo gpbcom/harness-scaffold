@@ -176,6 +176,29 @@ by the uninstall and by the doctor's drift check.
 | `removed` | `no longer generated`: the manifest lists a file the render no longer produces, and the disk copy is gone or untouched. An edited one is `drifted` instead | Deleted, and its entry leaves the manifest |
 | `unchanged` | The disk holds exactly the rendered bytes | Nothing |
 
+### How an upgrade treats the pipeline
+
+The CI pipeline of a project is a managed file of the project scope. It is not rendered by the adapters' templates
+alone: [`PipelineRender`](../setup/generation/pipeline/render.py) builds it from the Git host of `harness.yaml` and the
+CI steps of the chosen language packs. [`ScopeRender`](upgrade/render/render.py) adds the pipeline to the render only
+when the manifest already lists one, that is an entry whose kind is `ci` and whose tool is a Git host (`github`,
+`gitlab`, `bitbucket` or `plain`). Nothing else decides it, so the upgrade never adds a pipeline to a project generated
+without one (D47: it keeps today's behaviour when in doubt).
+
+The listed pipeline then follows the same classes of change as every other managed file of [the kinds of change](#the-kinds-of-change):
+
+- **Same host:** the pipeline is rendered again with the current templates. It is `changed` when the render differs
+  from the disk, and `unchanged` when it does not.
+- **Host changed:** the new host's pipeline is `added`, and the file of the old host is no longer generated, so it is
+  `removed` and its manifest entry leaves the manifest. An old file edited by hand is `drifted` instead: it stays on
+  disk until the person confirms its removal, and a copy of it is saved first in the backups folder.
+- **Plain Git:** the plain host gives no pipeline file, so a pipeline listed for another host is removed under the same
+  rule, and nothing is added in its place.
+
+A pipeline that is not listed is never rendered, so the upgrade leaves the folder as it is. A listed pipeline is a managed
+file like any other ([D15](../../../../docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md)): a hand edit to it is a drifted file, which the drift check reports
+([REQ-T07-04](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)), and the team's changes belong in an override instead.
+
 ### The uninstall flow
 
 [`Uninstall`](uninstall/uninstall.py) runs for one scope only, named with `--scope`, and does this:

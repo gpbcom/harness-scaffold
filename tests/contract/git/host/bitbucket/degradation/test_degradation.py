@@ -28,7 +28,6 @@ class TestBitbucketDegradation:
         ("close_milestone", lambda host, harness: host.close_milestone("v1")),
         ("create_issue", lambda host, harness: host.create_issue("t", "b", [])),
         ("issue_form_files", lambda host, harness: host.issue_form_files()),
-        ("pipeline_files", lambda host, harness: host.pipeline_files(harness)),
         ("start_workflow", lambda host, harness: host.start_workflow("ci", "feature", {})),
         ("follow_run", lambda host, harness: host.follow_run(WorkflowRun(id="1", workflow="ci"))),
         ("create_release", lambda host, harness: host.create_release("v1", "notes")),

@@ -1,0 +1,6 @@
+pipelines:
+  pull-requests:
+    "**": &checks
+{{ jobs }}
+  branches:
+    "{{{ main-branch }},{{ development-branch }}}": *checks

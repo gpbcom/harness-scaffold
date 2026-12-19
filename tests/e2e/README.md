@@ -98,6 +98,9 @@ Three more checks come from the same use case: two generations in two folders gi
 (`TestOutcomes.test_two_generations_in_two_folders_give_the_same_bytes`), and a Python project with Claude Code is generated
 in under five seconds (`TestOutcomes.test_a_python_project_with_claude_code_is_generated_in_under_five_seconds`).
 
+A GitHub project is the one whose CI pipeline is written: its `.github/workflows/ci.yml` is on the disk, and the output holds no skipped CI line for `github`
+(`TestOutcomes.test_a_github_project_ends_with_its_workflow_on_the_disk_and_no_skipped_ci_line`). The management tool without an adapter is still skipped.
+
 ### The interview
 
 The tests of `interview/` check the business rules of F11 on a real record, written to `docs/INTERVIEW.md` of a project.

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!-- graphify sources sha256:5fea1df70c32b992f83c407b555d67a58b74f3d6ee8a5f43d874761aee89a5ef nodes:215 -->
+<!-- graphify sources sha256:f14e31d059d57380ac7855190a67b9bad6d732aeba694cb504b9ad8e64850de8 nodes:215 -->
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1432.8pt" height="1000.8pt" viewBox="0 0 1432.8 1000.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -4938,7 +4938,7 @@ z
    </g>
    <g id="text_115">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="600.284789" y="379.570121" transform="rotate(-0 600.284789 379.570121)">Report that this adapter writes no pipeline file. Args: config (HarnessConfig):…</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="600.284789" y="379.570121" transform="rotate(-0 600.284789 379.570121)">Give the CI workflow of GitHub, with no network call. Args: config…</text>
     </g>
    </g>
    <g id="text_116">

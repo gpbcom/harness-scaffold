@@ -26,6 +26,55 @@ and the merges go through the REST API.
 
 It works with gitlab.com and with a self-managed instance: the same calls go to the address of the instance.
 
+## CI pipeline
+
+The adapter writes one managed file, `.gitlab-ci.yml`, at the root of the project, as
+[REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
+asks. Its template is `src/hscaffold/conf/templates/adapter/git/gitlab/pipeline/ci.yml`, and `pipeline_files` gives the
+file with no call to GitLab and never degrades. The engine fills the template with one job per language pack, through
+`PipelineRender`, and records the file and its hash in the manifest.
+
+```mermaid
+flowchart LR
+    Template[pipeline/ci.yml] --> Render[PipelineRender]
+    Packs[Language packs with CI steps] --> Render
+    Render --> File[.gitlab-ci.yml]
+    File --> Manifest[Manifest with hash]
+    Manifest --> Doctor[hscaffold doctor --drift-only]
+```
+
+**When it runs.** The file has one stage, `checks`, and its jobs run in two cases only:
+
+- on a merge request event, when GitLab's pipeline source is `merge_request_event`;
+- on a push to the main branch or to the development branch of `harness.yaml`.
+
+**The jobs.** Each language pack that gives CI steps has one job, whose id is the pack's id (`python`, `typescript`). When
+a pack has several folders, the second and later ones get the id followed by their position, such as `python-2`. A job
+runs the steps of its pack in order, each one in the folder of the pack, and sets up the tools it needs:
+
+| Pack | Image of the job | Tools set up by the job | Steps |
+| --- | --- | --- | --- |
+| `python`, with the `uv` toolchain | `python:<version>` | `uv`, installed with `pip` | `install`, `lint`, `typecheck` and `test` of the toolchain, such as `uv sync` and `uv run pytest` |
+| `python`, with the `poetry` toolchain | `python:<version>` | `poetry`, installed with `pip` | The same four steps, run with `poetry` |
+| `typescript` | `node:<version>` | `pnpm`, installed with `npm` | `install`, then the `lint`, `typecheck` and `test` checks, run with `pnpm` |
+
+The image is the one of the first tool of the job that has an image, and `buildpack-deps:bookworm` when none has one. The
+versions come from the pack, not from this page.
+
+**Managed, not edited.** The file is a managed file of [D15](../../specs/06-decisions/product/d15-managed-files-plus-overrides.md),
+rewritten by `upgrade`. A hand edit is drift: `hscaffold doctor --drift-only` flags it, as
+[REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md) asks.
+To change the pipeline, write an override in the configuration and the overrides folder, which is merged into the file
+on each render, and never edit `.gitlab-ci.yml` itself.
+
+**Not in it yet.** These are Proposed in the specifications and are not rendered:
+
+- the run only for what changed;
+- the rebase of open merge requests after a merge, `git.rebase-after-merge`;
+- the release job;
+- the safeguards of projects with images, an API or front ends, of [REQ-T03-08](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md);
+- the names of the secrets the pipeline reads, which are the GitLab variables of the project.
+
 ## Configuration
 
 | Key | Value | Use |
@@ -107,7 +156,6 @@ with its reason and the step a person takes instead.
 | `delete_branch` | GitLab refuses to delete the branch. The branch is already gone, and that is not a degradation. | Delete the branch on GitLab by hand. |
 | `enable_automerge` | GitLab refuses to merge the merge request when its pipeline succeeds. | Merge the merge request by hand once its pipeline succeeds. |
 | `issue_form_files` | Always: GitLab issue templates are Markdown and have no form fields. The Markdown templates in `.gitlab/issue_templates/` stand in, and the fields of the form are lost. | Keep the Markdown templates, and check the fields by hand. |
-| `pipeline_files` | Always: the GitLab pipeline template is not shipped yet. | Write `.gitlab-ci.yml` by hand. |
 | `read_branch_protection` | The token may not read the protection, or GitLab refuses the read. A branch that is not protected is no degradation. | Read the protection in the project's settings on GitLab. |
 | `set_branch_protection` | GitLab does not set the required checks, the required approvals or the signed commits of a protected branch. The force push rule is set, and the branch's other settings are kept. | Set them in the project's merge request approvals and push rules on GitLab. |
 

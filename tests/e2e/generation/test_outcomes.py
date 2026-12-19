@@ -80,14 +80,17 @@ class TestOutcomes:
         self.refused_generation(tmp_path)
         assert (tmp_path / "project" / "CLAUDE.md").read_bytes() == UNMANAGED
 
-    def test_a_host_and_a_management_tool_without_adapter_are_skipped_and_the_exit_code_is_zero(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_github_project_ends_with_its_workflow_on_the_disk_and_no_skipped_ci_line(self, tmp_path: Path) -> None:
+        console, stream = plain_console()
+        generated = generate(tmp_path, ["python"], git_host="github", console=console)
+        assert (generated.project / ".github" / "workflows" / "ci.yml").is_file()
+        assert not [line for line in stream.getvalue().splitlines() if "CI for github" in line and "skipped" in line]
+
+    def test_a_management_tool_without_adapter_is_skipped_and_the_exit_code_is_zero(self, tmp_path: Path) -> None:
         console, stream = plain_console()
         generate(tmp_path, ["python"], git_host="github", management_tool="jira", console=console)
         output = stream.getvalue()
-        lines = output.splitlines()
-        assert any("github" in line and "adapter not available yet" in line for line in lines)
+        assert not [line for line in output.splitlines() if "github" in line and "adapter not available yet" in line]
         assert any("jira" in line and "adapter not available yet" in line for line in output.splitlines())
 
     def test_without_a_harness_file_the_generation_raises_and_the_folder_is_unchanged(self, tmp_path: Path) -> None:

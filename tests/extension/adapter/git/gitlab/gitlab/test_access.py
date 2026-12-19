@@ -13,10 +13,10 @@ from tests.contract.git.host.gitlab.recorded.server import RecordedGitLab
 
 
 class TestGitLabAdapterAccess:
-    def test_the_adapter_has_every_capability_but_the_pipeline(self) -> None:
+    def test_the_adapter_has_every_capability_the_pipeline_included(self) -> None:
         assert GitLabAdapter.ID == "gitlab"
-        expected = frozenset(GitHostCapability) - {GitHostCapability.PIPELINE}
-        assert expected == GitLabAdapter.CAPABILITIES
+        assert frozenset(GitHostCapability) == GitLabAdapter.CAPABILITIES
+        assert GitHostCapability.PIPELINE in GitLabAdapter.CAPABILITIES
 
     def test_the_adapter_needs_the_api_scope(self) -> None:
         assert GitLabAdapter.NEEDED_SCOPES == ("api",)

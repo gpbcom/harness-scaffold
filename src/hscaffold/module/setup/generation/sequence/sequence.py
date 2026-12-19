@@ -20,6 +20,7 @@ from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
 from hscaffold.model.module.setup.state.state import SetupState
 from hscaffold.model.module.setup.step.step import SetupStep
 from hscaffold.module.setup.generation.pack.set import PackSet
+from hscaffold.module.setup.generation.pipeline.render import PipelineRender
 from hscaffold.module.setup.generation.sequence.exception import (
     SESetupSequenceConfigUnreadable,
     SESetupSequenceStepFailed,
@@ -246,7 +247,7 @@ class SetupSequence:
         rows.extend(self._skeleton_rows(config))
         rows.extend(self._module_rows(config))
         rows.extend(self._harness_row(config, entry) for entry in config.ai_tools)
-        rows.append(self._row(f"ci:{host}", f"CI for {host}", []))
+        rows.append(self._row(f"ci:{host}", f"CI for {host}", PipelineRender(self.lookup, self.packs).paths(config)))
         rows.append(self._row("verify", self.VERIFY_TITLE, []))
         steps: List[SetupStep] = []
         for order, row in enumerate(rows, start=1):

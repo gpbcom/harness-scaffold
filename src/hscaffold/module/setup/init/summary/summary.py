@@ -25,6 +25,7 @@ from hscaffold.model.module.setup.summary.enums import SummaryChoice, SummaryGro
 from hscaffold.model.module.setup.summary.file.group.group import SummaryFileGroup
 from hscaffold.model.module.setup.summary.summary import SetupSummary
 from hscaffold.module.setup.generation.pack.set import PackSet
+from hscaffold.module.setup.generation.pipeline.render import PipelineRender
 from hscaffold.module.setup.init.replay.exception import SESetupReplayClashError
 
 ReaderT = TypeVar("ReaderT", bound=AgentOutputReader)
@@ -307,6 +308,24 @@ class SummaryFlow(TerminalView[SetupSummary]):
             kind=SummaryGroupKind.AI_TOOL, source=tool.id.value, step=SummaryStep.AI_TOOLS, paths=paths
         )
 
+    def pipeline_groups(self, config: HarnessConfig) -> List[SummaryFileGroup]:
+        """Group the files of the CI pipeline of the Git host.
+
+        Args:
+            config (HarnessConfig): The answers.
+
+        Returns:
+            List[SummaryFileGroup]: One group, or none when the pipeline has no file.
+        """
+        paths = PipelineRender(self.lookup, self.packs).paths(config)
+        if not paths:
+            self.logger.debug("The pipeline of %s has no file.", config.git.host.value)
+            return []
+        self.logger.debug("The pipeline of %s lists %d files.", config.git.host.value, len(paths))
+        return [
+            SummaryFileGroup(kind=SummaryGroupKind.CI, source=config.git.host.value, step=SummaryStep.GIT, paths=paths)
+        ]
+
     def groups(self, config: HarnessConfig) -> List[SummaryFileGroup]:
         """Gather the groups of files the packs and the AI tool adapters will write, in the order of the answers.
 
@@ -314,7 +333,7 @@ class SummaryFlow(TerminalView[SetupSummary]):
             config (HarnessConfig): The configuration.
 
         Returns:
-            List[SummaryFileGroup]: The pack groups, then the AI tool groups, without the harness group.
+            List[SummaryFileGroup]: The pack groups, the AI tool groups, then the pipeline group, no harness group.
         """
         groups: List[SummaryFileGroup] = []
         for pack in self.packs.packs(config):
@@ -327,6 +346,7 @@ class SummaryFlow(TerminalView[SetupSummary]):
                 self.logger.warning("No adapter for the AI tool %s.", tool.id.value)
                 continue
             groups.append(self.ai_tool_group(adapters[0], tool, config))
+        groups.extend(self.pipeline_groups(config))
         self.logger.debug("Gathered %d groups.", len(groups))
         return groups
 
@@ -337,7 +357,7 @@ class SummaryFlow(TerminalView[SetupSummary]):
             config (HarnessConfig): The configuration.
 
         Returns:
-            List[SummaryFileGroup]: One group per pack, then one per AI tool.
+            List[SummaryFileGroup]: One group per pack, one per AI tool, then the pipeline group.
         """
         groups: List[SummaryFileGroup] = []
         for pack in self.packs.packs(config):
@@ -346,6 +366,7 @@ class SummaryFlow(TerminalView[SetupSummary]):
             tools = [tool for tool in config.ai_tools if tool.scope == scope]
             for adapter, tool in zip(self.lookup.ai_tools(config, scope, None), tools, strict=False):
                 groups.append(self.ai_tool_group(adapter, tool, config))
+        groups.extend(self.pipeline_groups(config))
         self.logger.debug("Listed %d file groups.", len(groups))
         return groups
 

@@ -77,6 +77,7 @@ class TestSummaryUnattended:
         assert [(group.kind, group.source) for group in groups] == [
             (SummaryGroupKind.SKELETON, "python"),
             (SummaryGroupKind.AI_TOOL, "claude-code"),
+            (SummaryGroupKind.CI, "github"),
         ]
 
     def test_a_chosen_toolchain_gives_the_paths_of_its_skeleton(self) -> None:

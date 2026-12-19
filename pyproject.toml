@@ -51,6 +51,7 @@ module-name = "hscaffold"
 
 [dependency-groups]
 dev = [
+    "jsonschema>=4.23",
     "mkdocs>=1.6",
     "mkdocs-material>=9.5,<9.7",
     "mypy>=1.18.0",
@@ -60,6 +61,7 @@ dev = [
     "pytest-xdist>=3.8.0",
     "pyyaml>=6.0",
     "ruff>=0.13.0",
+    "types-jsonschema>=4.23",
     "types-psutil>=5.9",
     "types-pyyaml>=6.0.12",
 ]

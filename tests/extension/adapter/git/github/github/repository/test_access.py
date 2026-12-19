@@ -66,7 +66,7 @@ class TestGitHubAccess:
         assert server.requests[0]["path"] == "/api/v3/user"
         assert token in str(server.requests[0]["authorization"])
 
-    def test_describe_gives_the_github_id_and_every_capability_but_the_pipeline(
+    def test_describe_gives_the_github_id_and_every_capability_pipeline_included(
         self,
         replay: Callable[[List[Dict[str, JsonValue]]], GitHubReplay],
         adapter: Callable[..., GitHubAdapter],
@@ -76,7 +76,8 @@ class TestGitHubAccess:
         description = adapter(server.site).describe()
 
         assert description.id == "github"
-        assert set(description.capabilities) == set(GitHostCapability) - {GitHostCapability.PIPELINE}
+        assert set(description.capabilities) == set(GitHostCapability)
+        assert GitHostCapability.PIPELINE in GitHubAdapter.CAPABILITIES
         assert server.requests == []
 
     def test_the_current_account_is_read_from_the_user(

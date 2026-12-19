@@ -44,7 +44,7 @@ that summary. They describe the screen's content and check it, and they never wr
 | [`summary/clash/`](summary/clash/) | `SummaryClash` | A file that two sources claim, with the sources and the steps that chose them |
 
 [`summary/enums.py`](summary/enums.py) holds the three enums the summary uses: `SummaryChoice`, the answer to the
-confirmation question, `SummaryGroupKind`, the kind of a source, and `SummaryStep`, the wizard step that chose a source.
+confirmation question, `SummaryGroupKind`, the kind of a source (`ci` for the CI pipeline of the Git host, added beside `ai-tool`, `harness`, `module` and `skeleton`), and `SummaryStep`, the wizard step that chose a source.
 
 The models deliver the following specifications:
 
@@ -121,6 +121,7 @@ classDiagram
     class SummaryGroupKind {
         <<enumeration>>
         AI_TOOL
+        CI
         HARNESS
         MODULE
         SKELETON

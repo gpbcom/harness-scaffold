@@ -340,7 +340,8 @@ The summary and the confirmation, built by T2.06 and called by `InitFlow.confirm
     remembers them so that anything but a yes removes them again.
 12. **Build the summary.** [`SummaryFlow.summarise()`](init/summary/summary.py) gathers the groups with `groups()`: the
     skeleton files of each language pack ([`pack_group()`](init/summary/summary.py)), then the files of each AI coding tool
-    ([`ai_tool_group()`](init/summary/summary.py)). It passes them to [`SummaryFlow.build()`](init/summary/summary.py), which
+    ([`ai_tool_group()`](init/summary/summary.py)), then the CI pipeline of the Git host as one `ci` group
+    ([`pipeline_groups()`](init/summary/summary.py), empty when the host gives no pipeline). It passes them to [`SummaryFlow.build()`](init/summary/summary.py), which
     writes one answer line per key of `harness.yaml`, adds `harness.yaml` as the last group, and finds the paths that
     two or more sources claim. It works in memory and writes nothing.
 13. **Show the summary.** [`SummaryFlow.display()`](init/summary/summary.py) prints S-F1-03 through the terminal kit: the
@@ -461,6 +462,11 @@ classDiagram
         +write(...) List
         +unmanaged(scope_root, files) List
         +pack_templates_folder(pack) Path
+        +render_pipeline(config, scope_root) List
+    }
+    class PipelineRender {
+        +render(config) Tuple
+        +paths(config) List
     }
     class ProgressTracker
     SetupGeneration --> SetupSequence : plans the steps, then plays them
@@ -472,6 +478,7 @@ classDiagram
     PerformedStep --> StepPerformer : awaits perform
     StepPerformer --> RepositoryInit : git-init, through its factory
     StepPerformer --> StepFiles : renders, writes and records the files
+    StepFiles --> PipelineRender : renders the CI pipeline of the host
     StepPerformer --> ProgressTracker : one bar per step
 ```
 
@@ -520,7 +527,8 @@ flowchart TD
    `SEStepWriterUnwritable`. A global-scope tool is written below the home folder, a project-scope tool below the project.
    The upgrade renders the same bytes at the same scope, through [`ScopeRender`](../lifecycle/upgrade/render/render.py),
    which places the rules in the same way, so a second generation changes nothing.
-7. **Skip the CI step.** `ci:<host>` is skipped with the reason `adapter not available yet`, until its Git-host adapter is built.
+7. **Write the CI step.** `ci:<host>` writes the pipeline of the Git host through [`StepFiles.render_pipeline()`](generation/step/file/file.py),
+   which asks [`PipelineRender`](generation/pipeline/render.py) for the files. `PipelineRender.render()` takes the host's pipeline template from the folder of its adapter, and fills one job per language pack that gives `ci_steps`, from the templates of the host: a host differs only by its templates, and the code has no branch on its name. The step is skipped with the reason `no pipeline for this Git host`, which `StepPerformer` returns, when the host or the packs give no pipeline file, such as `plain`.
 8. **Verify.** The `verify` step runs the checks of `hscaffold doctor` on both scopes, through
    [`SetupVerification`](check/verification/verification.py). It leaves out the doctor's Git host section, because the
    files hold no credential and the setup reads none. A problem raises `SESetupVerificationProblems`, so the step is
@@ -965,6 +973,7 @@ setup/
 ├── exception/                # SESetupError family
 ├── generation/               # SetupGeneration: generates the project once the summary is confirmed, up to S-F1-05
 │   ├── pack/                 # PackSet (set.py): the language packs a configuration lists, with toolchain and folders
+│   ├── pipeline/             # PipelineRender: one CI job per language pack, from the host's templates
 │   ├── repository/           # RepositoryInit: the AsyncRunnable that runs git init, never a commit
 │   │   └── factory/          # RepositoryInitFactory: builds one git init per project folder
 │   ├── sequence/             # SetupSequence: plans the steps, runs them in order and records each one

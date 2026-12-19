@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
+import inspect
+from pathlib import Path
 from typing import Callable, List
 
 # Third-party imports
@@ -8,11 +10,13 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.adapter.git.gitlab.gitlab import GitLabAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
-from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
+from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.adapter.git.enums import CheckState, GitCaller
 from hscaffold.model.extension.adapter.git.exception import SEGitHostReservedError
+from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 from tests.contract.git.host.gitlab.recorded.server import RecordedGitLab
 
@@ -115,7 +119,7 @@ class TestGitLabAdapterPipelines:
         assert (followed.id, followed.workflow, followed.state) == ("701", "release", CheckState.SUCCESS)
         assert paths(server) == [f"GET {project}/pipelines/701"]
 
-    def test_the_pipeline_files_are_a_degradation_to_write_the_ci_file_by_hand(
+    def test_the_pipeline_files_are_the_one_ci_file_of_gitlab(
         self,
         serve: Callable[[str], RecordedGitLab],
         adapter: Callable[..., GitLabAdapter],
@@ -125,11 +129,17 @@ class TestGitLabAdapterPipelines:
 
         done = adapter(server).pipeline_files(harness_config)
 
-        assert isinstance(done, Degradation)
-        assert done.operation == "pipeline_files"
-        assert done.reason
-        assert ".gitlab-ci.yml" in done.instead
+        assert done == [PipelineFile(path=".gitlab-ci.yml", template="pipeline/ci.yml")]
+        assert isinstance(done, list)
+        assert done[0].kind == ManagedFileKind.CI
+        assert GitLabAdapter.PIPELINE_PATH == ".gitlab-ci.yml"
+        assert GitLabAdapter.PIPELINE_TEMPLATE == "pipeline/ci.yml"
         assert server.received == []
+
+    def test_the_template_of_the_pipeline_exists_in_the_templates_of_the_adapter(self) -> None:
+        folder = AppConfigFile().templates_of(Path(inspect.getfile(GitLabAdapter)))
+
+        assert (folder / GitLabAdapter.PIPELINE_TEMPLATE).is_file()
 
     def test_a_pipeline_started_by_an_agent_is_refused_before_any_request(
         self,

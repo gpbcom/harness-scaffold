@@ -147,7 +147,7 @@ The commands of each toolchain:
 | typecheck | `uv run mypy` | `poetry run mypy` |
 | test | `uv run pytest` | `poetry run pytest` |
 
-The other operations (`recognise`, `checks`, `hook_commands`, `ci_steps`, `config_files`, `read_settings`
+The other operations (`recognise`, `checks`, `hook_commands`, `config_files`, `read_settings`
 and `agent_instructions`) answer nothing yet, and the phases that fill them are named in the status above.
 
 ## 🧩 The pack class
@@ -163,7 +163,8 @@ folder. It keeps no other state, writes nothing, runs nothing and prints nothing
 | `toolchain_skeleton(config, folders, toolchain)` | Per folder, in order: `pyproject.toml`, `src/<package>/__init__.py`, `tests/test_project.py`, then the files of the convention suite. A folder `.` writes at the project root, another folder is the prefix of every target | `SELanguagePackToolchainUnknownError`, `SELanguagePackTargetOutsideError` |
 | `commands(toolchain)` | The five commands in the order install, format, lint, typecheck, test, all run in the project root. Install, typecheck and test are heavy | `SELanguagePackToolchainUnknownError` |
 | `scan(path, source)` | The code items of one file, through `PythonCodeItemScanner.items_of`, described in [the code scanner](#the-code-scanner) | |
-| `checks(changed_paths)`, `hook_commands(path)`, `ci_steps(config)`, `config_files()`, `read_settings(file)`, `agent_instructions(kind)` | An empty list: they come with the later phases named in the status above. `read_settings` does not read the file. Nothing in `src/` calls `checks` or `hook_commands`: the hooks run from `pack.python.hook-set` of `app.yaml` | |
+| `ci_steps(config)` | The four CI steps of the selected toolchain, through `commands`: install, lint, typecheck and test, with the tool versions of the toolchain. See [the CI steps](#the-ci-steps) | `SELanguagePackToolchainUnknownError` |
+| `checks(changed_paths)`, `hook_commands(path)`, `config_files()`, `read_settings(file)`, `agent_instructions(kind)` | An empty list: they come with the later phases named in the status above. `read_settings` does not read the file. Nothing in `src/` calls `checks` or `hook_commands`: the hooks run from `pack.python.hook-set` of `app.yaml` | |
 | `rules()` | The forty rules of the `pack.python.rules` section of [`app.yaml`](../../../conf/app.yaml), through `PackRuleCatalog` | `SEPackRuleInvalidName`, `SEPackRuleInvalidStatement`, `SEPackRuleInvalidEnforcers` |
 | `package_name(config)` | The package folder: the project name in lower case, each run of characters outside `a-z0-9` as one underscore, `project` when nothing is left, `project_` before a name that starts with a digit, and a trailing `_` after a Python keyword | |
 | `template_path(template)` | The path of one template in `conf/templates/pack/python/`, without reading it | |
@@ -206,6 +207,33 @@ and raises nothing, so the rest of the project is still scanned.
 `tree_languages()` declares the one language of the pack: `python`, whose files end in `.py` and `.pyi`, and whose grammar is
 the function `language` of the module `tree_sitter_python`. A `structure` rule may query Python files with it. The list
 is a constant of the pack, `TREE_LANGUAGES`, and a new list is returned on each call.
+
+### The CI steps
+
+`ci_steps(config)` gives the CI steps of the selected toolchain, and the pipeline of the Git host is rendered from them
+by [`PipelineRender`](../../../module/setup/generation/pipeline/render.py). Each step is one command of
+`commands(toolchain)`, in this order, all run in the project root:
+
+| Step | `default` (uv) | `poetry` | Tool versions (`default`, `poetry`) |
+| --- | --- | --- | --- |
+| install | `uv sync` | `poetry install` | `python` 3.11 and `uv` 0.12, or `python` 3.11 and `poetry` 2 |
+| lint | `uv run ruff check` | `poetry run ruff check` | the same versions |
+| typecheck | `uv run mypy` | `poetry run mypy` | the same versions |
+| test | `uv run pytest` | `poetry run pytest` | the same versions |
+
+- **Format is not a CI step.** `ruff format` rewrites the files, so a CI step would change the code rather than check it,
+  and its result would be lost with the job. The formatting of an edited file is done at once by the hooks (UC-F7-04),
+  and `ruff check` is the lint step that fails a pipeline.
+- **One job per folder.** The pack's steps make one job, with the id `python` for the first folder of the pack, and
+  `python-2`, `python-3`... for the others. Each job names the pack as its name.
+- **The tools of a job come from its steps.** The tools are listed once each, in order of appearance, with the first
+  version given. `python` comes before `uv`, or `python` before `poetry`, so the image of a GitLab or Bitbucket job is
+  `python:3.11`. On GitHub the image is not used: the job runs on `ubuntu-latest` and sets the tools up with its
+  `tool/` parts (`actions/setup-python`, `astral-sh/setup-uv` or `pipx install poetry`).
+- **Tool versions are the pack's, not the host's.** A host renders a tool only through its own template, so a tool with
+  no part on a host (`python` has none on GitLab, which uses its image) is logged as a warning and left out.
+- **Adding a version** means changing `TOOL_VERSIONS` in [`python.py`](python.py), which is this pack's change, and no
+  change to the engine.
 
 ## 📏 Rules and convention suite
 

@@ -1,0 +1,292 @@
+from __future__ import annotations
+
+# Standard library imports
+import inspect
+import json
+import shlex
+from logging import Logger, getLogger
+from pathlib import Path, PurePosixPath
+from typing import ClassVar, Dict, List, Optional, Tuple
+
+# First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
+from hscaffold.core.file.text.text import TextFile
+from hscaffold.engine.managed.file.template.template import TemplateRenderer
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
+from hscaffold.extension.pack.pack import LanguagePack
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import ManagedFileKind
+from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
+from hscaffold.model.extension.pack.ci.step.step import CiStep
+from hscaffold.module.setup.generation.pack.set import PackSet
+
+
+class PipelineRender:
+    """Render the CI pipeline of the configured Git host from the CI steps of the language packs.
+
+    Attributes:
+        TOOL_FOLDER (str): The folder of the parts that set a tool up, below the pipeline template's folder.
+        IMAGE_FOLDER (str): The folder of the parts that name a job's image, below the same folder.
+        lookup (AdapterLookup): The adapters of the configuration.
+        packs (PackSet): The language packs of the configuration.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - A host differs only by its templates: the code has no branch on a host's name.
+        - **Nothing is written, and no content of a file is logged**, only paths and counts.
+        - ``TemplateRenderer.fill`` raises for a placeholder with no value.
+    """
+
+    TOOL_FOLDER: ClassVar[str] = "tool"
+    IMAGE_FOLDER: ClassVar[str] = "image"
+
+    def __init__(
+        self,
+        lookup: Optional[AdapterLookup] = None,
+        packs: Optional[PackSet] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the renderer.
+
+        Args:
+            lookup (Optional[AdapterLookup]): The adapters, a new lookup when ``None``.
+            packs (Optional[PackSet]): The language packs, a new set when ``None``.
+            logger (Optional[Logger]): Logger to use, a module logger when ``None``.
+        """
+        self.lookup = lookup if lookup else AdapterLookup()
+        self.packs = packs if packs else PackSet()
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _files(self, config: HarnessConfig) -> Tuple[List[PipelineFile], Path, str]:
+        """Give the pipeline files of the host and the templates folder of its adapter.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            Tuple[List[PipelineFile], Path, str]: The files, empty on a degradation, the adapter's templates folder
+            and its id.
+        """
+        adapter = self.lookup.git_host(config)
+        folder = AppConfigFile().templates_of(Path(inspect.getfile(type(adapter))))
+        files = adapter.pipeline_files(config)
+        if not isinstance(files, list):
+            self.logger.debug("The host %s gives no pipeline.", adapter.ID)
+            return [], folder, adapter.ID
+        return files, folder, adapter.ID
+
+    def _quoted(self, value: str) -> str:
+        """Write a value as a YAML double-quoted scalar.
+
+        Args:
+            value (str): The value.
+
+        Returns:
+            str: The value in double quotes, escaped as JSON.
+        """
+        return json.dumps(value, ensure_ascii=False)
+
+    def _fill(self, path: Path, values: Dict[str, str]) -> str:
+        """Fill one part and remove its trailing line feeds.
+
+        Args:
+            path (Path): The part.
+            values (Dict[str, str]): The value of each placeholder.
+
+        Returns:
+            str: The filled part, with no trailing line feed.
+        """
+        return TemplateRenderer().fill(path, values).rstrip("\n")
+
+    def _folder_of(self, folder: str, step: CiStep) -> str:
+        """Join the folder of a pack and the working folder of a step.
+
+        Args:
+            folder (str): The folder of the pack.
+            step (CiStep): The step.
+
+        Returns:
+            str: The POSIX path, ``.`` at the root.
+        """
+        return PurePosixPath(folder, step.working_folder).as_posix()
+
+    def _script(self, folder: str, step: CiStep) -> str:
+        """Build the shell script of a step.
+
+        Args:
+            folder (str): The folder the step runs in.
+            step (CiStep): The step.
+
+        Returns:
+            str: The command, run in a subshell of the folder when it is not ``.``.
+        """
+        command = shlex.join(step.arguments)
+        if folder == ".":
+            self.logger.debug("A step runs at the root.")
+            return command
+        return f"(cd {shlex.quote(folder)} && {command})"
+
+    def _tools(self, steps: List[CiStep]) -> Dict[str, str]:
+        """List the tools of the steps once each, in order of appearance.
+
+        Args:
+            steps (List[CiStep]): The steps of a job.
+
+        Returns:
+            Dict[str, str]: The version of each tool, the first one given.
+        """
+        tools: Dict[str, str] = {}
+        for step in steps:
+            for tool, version in step.tool_versions.items():
+                tools.setdefault(tool, version)
+        self.logger.debug("Found %d tools.", len(tools))
+        return tools
+
+    def _image(self, parts: Path, tools: Dict[str, str]) -> Tuple[str, Optional[str]]:
+        """Choose the image of a job.
+
+        Args:
+            parts (Path): The folder of the pipeline template's parts.
+            tools (Dict[str, str]): The version of each tool of the job.
+
+        Returns:
+            Tuple[str, Optional[str]]: The image text, and the tool that chose it, ``None`` for the default or none.
+        """
+        for tool, version in tools.items():
+            part = parts / self.IMAGE_FOLDER / f"{tool}.txt"
+            if part.is_file():
+                self.logger.debug("The tool %s gives the image.", tool)
+                return self._fill(part, {"version": version}), tool
+        default = parts / self.IMAGE_FOLDER / "default.txt"
+        if default.is_file():
+            return self._fill(default, {}), None
+        return "", None
+
+    def _setups(self, parts: Path, tools: Dict[str, str], chosen: Optional[str]) -> List[str]:
+        """Fill the parts that set the tools up.
+
+        Args:
+            parts (Path): The folder of the pipeline template's parts.
+            tools (Dict[str, str]): The version of each tool of the job.
+            chosen (Optional[str]): The tool whose image the job uses.
+
+        Returns:
+            List[str]: The filled parts, in order of the tools.
+        """
+        filled: List[str] = []
+        for tool, version in tools.items():
+            part = parts / self.TOOL_FOLDER / f"{tool}.yml"
+            if part.is_file():
+                filled.append(self._fill(part, {"version": version}))
+            elif tool != chosen:
+                self.logger.warning("The tool %s has no template for this host.", tool)
+        return filled
+
+    def _job(self, parts: Path, job_id: str, pack: LanguagePack, folder: str, steps: List[CiStep]) -> str:
+        """Fill one job.
+
+        Args:
+            parts (Path): The folder of the pipeline template's parts.
+            job_id (str): The id of the job.
+            pack (LanguagePack): The pack the job belongs to.
+            folder (str): The folder of the pack.
+            steps (List[CiStep]): The steps of the pack.
+
+        Returns:
+            str: The filled job.
+        """
+        tools = self._tools(steps)
+        image, chosen = self._image(parts, tools)
+        lines = self._setups(parts, tools, chosen)
+        for step in steps:
+            where = self._folder_of(folder, step)
+            command = shlex.join(step.arguments)
+            values = {
+                "name": self._quoted(step.name),
+                "folder": self._quoted(where),
+                "command": self._quoted(command),
+                "script": self._quoted(self._script(where, step)),
+            }
+            lines.append(self._fill(parts / "step.yml", values))
+        values = {
+            "id": job_id,
+            "name": self._quoted(pack.describe().name),
+            "image": self._quoted(image),
+            "steps": "\n".join(lines),
+        }
+        self.logger.debug("Filled the job %s of %d steps.", job_id, len(steps))
+        return self._fill(parts / "job.yml", values)
+
+    def _jobs(self, config: HarnessConfig, parts: Path) -> List[str]:
+        """Fill the jobs of every pack that gives CI steps.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            parts (Path): The folder of the pipeline template's parts.
+
+        Returns:
+            List[str]: The filled jobs, in pack order.
+        """
+        jobs: List[str] = []
+        for pack in self.packs.packs(config):
+            steps = pack.ci_steps(config)
+            if not steps:
+                continue
+            pack_id = pack.describe().id
+            for position, folder in enumerate(self.packs.folders(config, pack), start=1):
+                job_id = pack_id if position == 1 else f"{pack_id}-{position}"
+                jobs.append(self._job(parts, job_id, pack, folder, steps))
+        self.logger.info("Rendered %d jobs.", len(jobs))
+        return jobs
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def paths(self, config: HarnessConfig) -> List[str]:
+        """List the paths of the pipeline files.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            List[str]: The sorted paths, empty on a degradation or when no pack gives a CI step.
+        """
+        texts, _ = self.render(config)
+        self.logger.debug("Found %d pipeline paths.", len(texts))
+        return sorted(texts)
+
+    def render(self, config: HarnessConfig) -> Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]:
+        """Render the pipeline files, before any override.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]: The text of each path, and its host
+            id, template id and kind. Both are empty on a degradation or when no pack gives a CI step.
+        """
+        texts: Dict[str, str] = {}
+        origins: Dict[str, Tuple[str, str, ManagedFileKind]] = {}
+        files, folder, host = self._files(config)
+        if not files:
+            return texts, origins
+        for file in files:
+            parts = (folder / file.template).parent
+            jobs = self._jobs(config, parts)
+            if not jobs:
+                return {}, {}
+            values = {
+                "main-branch": config.git.main_branch,
+                "development-branch": config.git.development_branch,
+                "jobs": "\n".join(jobs),
+            }
+            text = self._fill(folder / file.template, values) + "\n"
+            texts[file.path] = TextFile().normalise(text)
+            origins[file.path] = (host, file.template, file.kind)
+            self.logger.debug("Rendered %s.", file.path)
+        return texts, origins

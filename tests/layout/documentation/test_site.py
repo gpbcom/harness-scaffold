@@ -30,6 +30,18 @@ class TestDocumentationSite:
         "manual/f10-ui-mock-ups-and-screenshots.md",
         "manual/f11-requirements-interview.md",
     ]
+    TECHNICAL_PAGES: ClassVar[List[str]] = [
+        "technical/architecture.md",
+        "technical/layout.md",
+        "technical/configuration.md",
+        "technical/coding-rules.md",
+        "technical/interfaces/language-pack.md",
+        "technical/interfaces/git-host.md",
+        "technical/interfaces/pm-tool.md",
+        "technical/interfaces/ai-tool.md",
+        "technical/guides/pack.md",
+        "technical/guides/adapter.md",
+    ]
     SECTIONS: ClassVar[List[str]] = ["Home", "User manual", "Technical documentation"]
 
     def _get(self, *keys: str) -> JsonValue:
@@ -93,7 +105,7 @@ class TestDocumentationSite:
             path.relative_to(self.ROOT / "docs").as_posix()
             for path in (self.ROOT / "docs" / "technical" / "adapters").glob("*.md")
         )
-        assert self._paths(nav[2]) == ["technical/index.md", *adapters]
+        assert self._paths(nav[2]) == ["technical/index.md", *self.TECHNICAL_PAGES, *adapters]
 
     def test_every_navigation_page_exists_and_starts_with_a_title(self) -> None:
         for path in self._paths(self._nav()):

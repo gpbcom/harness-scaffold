@@ -51,6 +51,18 @@ nav:
       - manual/f11-requirements-interview.md
   - Technical documentation:
       - technical/index.md
+      - technical/architecture.md
+      - technical/layout.md
+      - technical/configuration.md
+      - technical/coding-rules.md
+      - Interfaces:
+          - technical/interfaces/language-pack.md
+          - technical/interfaces/git-host.md
+          - technical/interfaces/pm-tool.md
+          - technical/interfaces/ai-tool.md
+      - Guides:
+          - technical/guides/pack.md
+          - technical/guides/adapter.md
       - Adapters:
           - technical/adapters/github-projects.md
           - technical/adapters/github.md

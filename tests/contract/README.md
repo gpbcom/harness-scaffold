@@ -40,6 +40,9 @@
 > and level against the same stand-in.
 > The QA fleet contract suite, built by ticket `T8.01` (`qa/`), checks the JSON Schema files and the examples of the
 > fleet's contracts, and that each example loads into its model.
+> The guide suite, built by ticket `T9.09` (`guide/`), follows the two guides that teach a person to write a language
+> pack or an adapter, builds their sample pack and sample adapter from the guides' own blocks, and runs the contract
+> suites on them.
 
 ## 📑 Table of contents
 
@@ -100,6 +103,7 @@ never the other way round.
 | A bug report: a failed result, with the specification it contradicts | [E-F8-04](../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md) |
 | Every bug cites the specification item it contradicts | [BR-F8-03](../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md) |
 | The platforms the tests run on: Windows, macOS and Linux | [Platforms](../../docs/specs/05-non-functional/platforms.md) |
+| Guides to write a language pack or an adapter | [REQ-T11-05](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md) |
 
 ## 💼 Business logic
 
@@ -709,6 +713,33 @@ it checks that the recording holds one event for each wired hook and no other.
 **Running one tool.** The tests are parametrised by the tool's `ID`, so `-k` selects one tool's cases, for example
 `uv run pytest tests/contract/hook -k codex -n 2`.
 
+### The guide suite
+
+[`guide/`](guide/) checks the two guides that teach a person to write a language pack or an adapter, under
+[`docs/technical/guides/`](../../docs/technical/guides/) ([REQ-T11-05](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md)).
+A guide is a Markdown page whose sample files are fenced blocks, each opened by a `<!-- file: <path> -->` marker. The
+suite follows each guide step by step, so the sample that a guide describes is the one that the tests run:
+
+1. **GuideScript** ([`script.py`](guide/script.py)) reads one page. It lists its second-level headings outside fenced
+   blocks, returns the text of one section, and collects each marked block by its path, refusing a path given twice.
+   It lists the non-empty lines of the bash blocks and the entry points of the page's `pyproject.toml`. `install` writes
+   the `src/` files of the page into a folder without their `src/` prefix, then installs the package with its entry
+   points declared.
+2. **The fixtures** ([`conftest.py`](guide/conftest.py)) give a throw-away `site` folder, removed from the import path
+   and from `sys.modules` after each test, and the harness configuration and the agent request that the adapter checks
+   need.
+3. **TestPackGuide** ([`test_pack.py`](guide/test_pack.py)) checks that the pack guide has its eight headings in order
+   and names the `hscaffold.language_packs` group and the contract command. It installs the sample pack
+   `hscaffold-sample-pack`, then checks that the registry lists `sample` and loads `SamplePack`. It runs every check of
+   `LanguagePackContract` on that pack, and runs the language pack contract suite on it in a child process, which must pass.
+4. **TestAdapterGuide** ([`test_adapter.py`](guide/test_adapter.py)) does the same for the adapter guide: its eight
+   headings in order, its kind table with the three kinds and their entry-point groups, the scopes and credentials
+   sections, and the single entry point `sample`. The registry loads `SampleToolAdapter`, which runs every check of
+   `AiAdapterContract`, and the AI tool contract suite runs on it in a child process.
+5. **TestGuideScript** ([`test_script.py`](guide/test_script.py)) tests the script on a small guide written in the test:
+   headings outside fences, sections, a missing section, the markers, a path given twice, the commands, the entry points,
+   a guide without a `pyproject.toml`, and that `install` writes only the sources and loads through the registry.
+
 ### Adding an adapter or a pack to the suite
 
 A new adapter or pack joins the suite with no change to the tests:
@@ -744,7 +775,7 @@ is an example: it runs in [`git/host/gitlab/`](git/host/gitlab/), against the re
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
 dashed edge a link graphify inferred rather than read. Its most connected nodes are `RecordedJiraApi` (107 edges),
-`RecordedGitHubApi` (85), `GitLabStandIn` (70), `TrelloStandIn` (63), `RecordedBitbucketServer` (61), `RepositoryBoard` (51)
+`RecordedGitHubApi` (85), `GitLabStandIn` (70), `TrelloStandIn` (63), `RecordedBitbucketServer` (62), `RepositoryBoard` (51)
 and `ShortcutStandIn` (50).
 
 ```bash
@@ -786,6 +817,12 @@ tests/contract/
 │   ├── test_upgrade.py                  # TestCommonLayerUpgrade: the upgrade, the byte limit and the five full adapters
 │   ├── output/test_output.py            # TestAgentsMdOutputReader: the output of the layer is always refused
 │   └── rule/test_layout.py              # TestAgentsMdRuleLayout: the layout of the instructions file and its limit
+├── guide/                               # The guide suite: the two guides, followed step by step
+│   ├── conftest.py                      # The throw-away site, the harness configuration and the agent request
+│   ├── script.py                        # GuideScript: reads a guide's headings, sections, files and entry points
+│   ├── test_adapter.py                  # TestAdapterGuide: the adapter guide, its sample and the AI tool contract
+│   ├── test_pack.py                     # TestPackGuide: the pack guide, its sample and the language pack contract
+│   └── test_script.py                   # TestGuideScript: the script, on a small guide of its own
 ├── hook/                                # The hook contract of I-T13-01, for every adapter with a hook mapping
 │   ├── conftest.py                      # Parametrises mapping over the adapters that have one, and the folder fixtures
 │   ├── contract.py                      # HookContract: the checks, one check_* per rule, and the recorded events
@@ -993,6 +1030,9 @@ uv run pytest tests/contract -n 2
 ```
 
 The catalog suite alone runs with `uv run pytest tests/contract/ai/catalog -n 2`, and it uses the same stand-in.
+
+The guide suite alone runs with `uv run pytest tests/contract/guide -n 2`. Its two guide tests start the contract
+suites in child processes, so they need the packages of the repository installed, as `uv sync` does.
 
 The headless suite alone runs with `uv run pytest tests/contract/ai/headless -n 2`. It starts real
 subprocesses, so it is the one part of the suite that depends on the operating system: the launcher is a `sh`

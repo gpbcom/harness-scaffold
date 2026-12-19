@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.09",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.09/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check tests/contract/guide/conftest.py tests/contract/guide/script.py tests/contract/guide/test_adapter.py tests/contract/guide/test_pack.py tests/contract/guide/test_script.py tests/layout/documentation/technical/page/page.py tests/layout/documentation/technical/page/test_page.py tests/layout/documentation/technical/signature/signature.py tests/layout/documentation/technical/signature/test_signature.py tests/layout/documentation/technical/test_architecture.py tests/layout/documentation/technical/test_interface.py tests/layout/documentation/technical/test_link.py tests/layout/documentation/test_site.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.09/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check tests/contract/guide/conftest.py tests/contract/guide/script.py tests/contract/guide/test_adapter.py tests/contract/guide/test_pack.py tests/contract/guide/test_script.py tests/layout/documentation/technical/page/page.py tests/layout/documentation/technical/page/test_page.py tests/layout/documentation/technical/signature/signature.py tests/layout/documentation/technical/signature/test_signature.py tests/layout/documentation/technical/test_architecture.py tests/layout/documentation/technical/test_interface.py tests/layout/documentation/technical/test_link.py tests/layout/documentation/test_site.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.09/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.09/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3568220-q7_u1gqg-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.09/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.09/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.09",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.09/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.09",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.09/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

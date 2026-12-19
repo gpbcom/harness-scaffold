@@ -12,6 +12,7 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.module.adoption.exception import SEAdoptionNothingFoundError
 from hscaffold.module.adoption.flow.flow import AdoptFlow
+from hscaffold.module.adoption.scan.step.step import ScanStep
 from hscaffold.module.adoption.step.registry.registry import AdoptStepRegistry
 from tests.module.adoption.flow.following_step import FollowingStep
 from tests.module.adoption.flow.stopping_step import StoppingStep
@@ -53,7 +54,7 @@ class TestAdoptFlow:
         later: bool = False,
         stopping: bool = False,
     ) -> ExitCode:
-        steps = AdoptStepRegistry()
+        steps = AdoptStepRegistry([ScanStep])
         if later:
             steps.register(FollowingStep)
         if stopping:

@@ -143,9 +143,9 @@ Today's run, in the order the code runs it:
    the folder. When either is there, it prints that the project is managed already and stops, with the line that names
    `hscaffold upgrade` and `hscaffold doctor`.
 2. **Steps in order.** `AdoptFlow` asks the `AdoptStepRegistry` ([`step/registry/registry.py`](step/registry/registry.py))
-   for the steps, in the order of the members of `AdoptStage`. Each one is built by `AdoptStepFactory`
+   for the steps, the one it finds in the folder of each stage, in the order of the members of `AdoptStage`. Each one is built by `AdoptStepFactory`
    ([`step/factory/factory.py`](step/factory/factory.py)) and run once, as an `AsyncRunnable`
-   ([`step/step.py`](step/step.py)). The only step today is `ScanStep` ([`scan/step/step.py`](scan/step/step.py)).
+   ([`step/step.py`](step/step.py)). The first is `ScanStep` ([`scan/step/step.py`](scan/step/step.py)).
 3. **Scan.** `ScanStep` runs `ProjectScan` ([`scan/scan.py`](scan/scan.py)) on the folder. It lists the files, asks each
    finder below, and gives one `ScanResult`. An empty result is an error (`SEAdoptionNothingFoundError`), which tells the
    person to run `hscaffold init`. Otherwise the result is kept in the state and shown by `ScanView`
@@ -198,10 +198,13 @@ A later ticket adds one step, and changes no other part of the flow:
 1. It writes one class that subclasses `AdoptStep` ([`step/step.py`](step/step.py)), declares its `STAGE` as one member of
    `AdoptStage` (in [`model/module/adoption/step/enums.py`](../../model/module/adoption/step/enums.py)), and writes its
    work in `perform()`.
-2. It adds that class to the `STEPS` tuple of `AdoptStepRegistry` ([`step/registry/registry.py`](step/registry/registry.py)).
+2. It writes that class in the folder of its stage, `<stage>/step/step.py` (`linter/step/step.py` for
+   `AdoptStage.LINTER`), where `AdoptStepRegistry` ([`step/registry/registry.py`](step/registry/registry.py)) finds
+   it. No other file changes, so tickets that add steps share none.
 
-The registry refuses a second step for one stage (`SEAdoptionDuplicateStepError`), and runs the steps in the order of
-`AdoptStage`, whatever the order of `STEPS`. The flow itself, the scan and the other steps do not change. A step that
+The registry leaves out a stage whose folder does not exist yet, refuses a module of a stage that holds no step of it
+(`SEAdoptionMissingStepError`) and a second step for one stage (`SEAdoptionDuplicateStepError`), and runs the steps in
+the order of `AdoptStage`. The flow itself, the scan and the other steps do not change. A step that
 must run after the question is one whose stage comes after `AdoptStage.SCAN`.
 
 ## 🕸️ Code graph
@@ -235,7 +238,7 @@ adoption/
 └── step/                 # The steps: AdoptStep, its registry and its factory
     ├── step.py           # AdoptStep: the base of the steps, one runnable per run
     ├── factory/          # AdoptStepFactory: builds a step
-    └── registry/         # AdoptStepRegistry: the steps, one per stage
+    └── registry/         # AdoptStepRegistry: finds the step of each stage in its folder
 ```
 
 ## 📖 Related documentation

@@ -28,6 +28,16 @@ class SEAdoptionDuplicateStepError(SEAdoptionError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SEAdoptionMissingStepError(SEAdoptionError):
+    """Raised when the module of a stage holds no step of that stage.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a missing step, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
 class SEAdoptionNothingFoundError(SEAdoptionError):
     """Raised when the scan finds nothing to adopt.
 

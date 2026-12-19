@@ -27,6 +27,7 @@ plain = "hscaffold.extension.adapter.git.plain.plain:PlainGitAdapter"
 [project.entry-points."hscaffold.language_packs"]
 python = "hscaffold.extension.pack.python.python:PythonPack"
 typescript = "hscaffold.extension.pack.typescript.typescript:TypeScriptPack"
+generic = "hscaffold.extension.pack.generic.generic:GenericPack"
 
 [project.entry-points."hscaffold.pm_tools"]
 none = "hscaffold.extension.adapter.pm.none.none:NoToolAdapter"

@@ -133,7 +133,8 @@ class LanguageStep(WizardStep):
                 "Install a language pack, then run the setup again.",
             )
         by_name: Dict[str, LanguagePack] = {}
-        for pack in packs:
+        ordered = [pack for takes in (False, True) for pack in packs if pack.TAKES_COMMANDS is takes]
+        for pack in ordered:
             description = pack.describe()
             by_name[description.name] = pack
             self.console.text(f"{description.name}   {', '.join(self._first_tools(pack))}")

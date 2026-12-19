@@ -24,11 +24,14 @@ from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnes
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.git.exception import SEGitHostError, SEGitHostUnauthorizedError
+from hscaffold.model.extension.pack.exception import SELanguagePackError
 from hscaffold.model.module.lifecycle.doctor.check.check import DoctorCheck
 from hscaffold.model.module.lifecycle.doctor.check.enums import CheckSection, CheckStatus
 from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.flow import LifecycleFlow
+from hscaffold.module.setup.generation.pack.exception import SEPackSetPackInvalid
+from hscaffold.module.setup.generation.pack.set import PackSet
 
 
 class Doctor(LifecycleFlow):
@@ -47,6 +50,7 @@ class Doctor(LifecycleFlow):
         scope (Optional[AiToolScope]): The only scope to examine, or ``None`` for both.
         drift_only (bool): Whether only the manifests and the drift are checked.
         lookup (AdapterLookup): The adapters of the configuration.
+        packs (PackSet): The language packs of the configuration.
         git_host (bool): Whether the Git host section is checked.
         console (TerminalConsole): The console the report is printed through.
         logger (Logger): Logger instance.
@@ -95,6 +99,7 @@ class Doctor(LifecycleFlow):
         lookup: Optional[AdapterLookup] = None,
         console: Optional[TerminalConsole] = None,
         git_host: bool = True,
+        packs: Optional[PackSet] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the doctor.
@@ -107,6 +112,7 @@ class Doctor(LifecycleFlow):
             lookup (Optional[AdapterLookup]): The adapters, a new lookup when ``None``.
             console (Optional[TerminalConsole]): The console to print through, a new one when ``None``.
             git_host (bool): Whether to check the Git host credential, ``False`` for the setup verification.
+            packs (Optional[PackSet]): The language packs, a new set when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, scope, console)
@@ -115,6 +121,7 @@ class Doctor(LifecycleFlow):
         self.drift_only = drift_only
         self.lookup = lookup if lookup else AdapterLookup()
         self.git_host = git_host
+        self.packs = packs if packs else PackSet()
 
     ############################
     # Internal Helpers Methods #
@@ -306,6 +313,37 @@ class Doctor(LifecycleFlow):
             )
         return checks
 
+    def _pack_checks(self, config: HarnessConfig) -> List[DoctorCheck]:
+        """Report the commands the language packs lack, without ever raising.
+
+        Args:
+            config (HarnessConfig): The configuration.
+
+        Returns:
+            List[DoctorCheck]: One warning per lack, or one failure for a pack that refuses its entry.
+        """
+        section = CheckSection.PROJECT_SCOPE
+        try:
+            lacks = self.packs.lacks(config)
+        except SELanguagePackError as error:
+            self.logger.warning("The language pack %s cannot be used: %s.", error.pack_id, type(error).__name__)
+            return [
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.FAIL,
+                    subject=error.pack_id,
+                    detail=error.cause,
+                    fix=error.action,
+                )
+            ]
+        except (SERegistryError, SEPackSetPackInvalid) as error:
+            self.logger.warning("The language packs cannot be loaded: %s.", type(error).__name__)
+            return []
+        return [
+            DoctorCheck(section=section, status=CheckStatus.WARN, subject=lack.pack, detail=lack.message)
+            for lack in lacks
+        ]
+
     def _show_section(self, diagnostic: Diagnostic, section: CheckSection) -> None:
         """Print one section, when it has something to show.
 
@@ -479,6 +517,8 @@ class Doctor(LifecycleFlow):
                 if config is not None:
                     checks.extend(await self._tool_checks(config, scope, manifest))
                 checks.extend(self._override_checks(scope, manifest))
+        if config is not None and not self.drift_only and AiToolScope.PROJECT in installed:
+            checks.extend(self._pack_checks(config))
         if self.git_host and not self.drift_only and config is not None:
             checks.extend(self._git_host_checks(config))
         for scope, manifest in installed.items():

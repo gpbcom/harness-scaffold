@@ -30,7 +30,7 @@ class AgentRequest(BaseModel):
         task_id (str): The identifier of the task the run is for.
         tier (AgentTier): The capability tier asked for.
         prompt (str): The instruction given to the agent.
-        tools (List[AgentTool]): The generic tools the agent may use.
+        tools (List[AgentTool]): The tools the agent may use, named the same for every AI coding tool.
         worktree (str): The folder the agent works in.
         timeout_s (int): The time the run may take, in seconds.
         reasoning (Optional[ReasoningLevel]): The level of reasoning asked for, or None for the tool's default.
@@ -48,7 +48,9 @@ class AgentRequest(BaseModel):
     task_id: str = Field(description="The identifier of the task the run is for.")
     tier: AgentTier = Field(description="The capability tier asked for.")
     prompt: str = Field(description="The instruction given to the agent.")
-    tools: List[AgentTool] = Field(default_factory=list, description="The generic tools the agent may use.")
+    tools: List[AgentTool] = Field(
+        default_factory=list, description="The tools the agent may use, named the same for every AI coding tool."
+    )
     worktree: str = Field(description="The folder the agent works in.")
     timeout_s: int = Field(description="The time the run may take, in seconds.")
     reasoning: Optional[ReasoningLevel] = Field(

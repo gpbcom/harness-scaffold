@@ -1,0 +1,87 @@
+{
+ "ticket": "T3.28",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.28/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/extension/pack/generic/__init__.py src/hscaffold/extension/pack/generic/generic.py src/hscaffold/extension/pack/generic/proposal/__init__.py src/hscaffold/extension/pack/generic/proposal/marker/__init__.py src/hscaffold/extension/pack/generic/proposal/marker/marker.py src/hscaffold/extension/pack/generic/proposal/proposal.py src/hscaffold/extension/pack/generic/proposal/script/__init__.py src/hscaffold/extension/pack/generic/proposal/script/script.py src/hscaffold/extension/pack/generic/proposal/source.py src/hscaffold/extension/pack/generic/proposal/step/__init__.py src/hscaffold/extension/pack/generic/proposal/step/step.py src/hscaffold/extension/pack/pack.py src/hscaffold/model/core/config/language/command/__init__.py src/hscaffold/model/core/config/language/command/config.py src/hscaffold/model/core/config/language/command/exception/__init__.py src/hscaffold/model/core/config/language/command/exception/language_command_config_exceptions.py src/hscaffold/model/core/config/language/config.py src/hscaffold/model/core/config/language/enums.py src/hscaffold/model/core/config/language/exception/__init__.py src/hscaffold/model/core/config/language/exception/language_config_exceptions.py src/hscaffold/model/extension/adapter/ai/run/request/request.py src/hscaffold/model/extension/pack/exception/__init__.py src/hscaffold/model/extension/pack/exception/language_pack_errors.py src/hscaffold/model/extension/pack/lack/__init__.py src/hscaffold/model/extension/pack/lack/exception/__init__.py src/hscaffold/model/extension/pack/lack/exception/pack_lack_exceptions.py src/hscaffold/model/extension/pack/lack/lack.py src/hscaffold/model/extension/pack/toolchain/proposal/__init__.py src/hscaffold/model/extension/pack/toolchain/proposal/exception/__init__.py src/hscaffold/model/extension/pack/toolchain/proposal/exception/command_proposal_exceptions.py src/hscaffold/model/extension/pack/toolchain/proposal/proposal.py src/hscaffold/module/lifecycle/doctor/doctor.py src/hscaffold/module/setup/generation/generation.py src/hscaffold/module/setup/generation/pack/set.py src/hscaffold/module/setup/wizard/step/language/language.py tests/contract/language/pack/conftest.py tests/contract/language/pack/fake/stand_in_project_pack.py tests/extension/pack/generic/proposal/marker/test_marker.py tests/extension/pack/generic/proposal/script/test_script.py tests/extension/pack/generic/proposal/step/test_step.py tests/extension/pack/generic/proposal/test_proposal.py tests/extension/pack/generic/rule/test_kind.py tests/extension/pack/generic/run/test_run.py tests/extension/pack/generic/test_commands.py tests/extension/pack/generic/test_description.py tests/extension/pack/generic/test_operations.py tests/extension/pack/generic/test_unchanged.py tests/extension/pack/test_optional_operation.py tests/model/core/config/language/command/test_config.py tests/model/core/config/language/test_commands.py tests/model/core/config/language/test_enums.py tests/model/extension/pack/exception/test_commands_refused.py tests/model/extension/pack/exception/test_language_pack_errors.py tests/model/extension/pack/lack/test_lack.py tests/model/extension/pack/toolchain/proposal/test_proposal.py tests/module/lifecycle/doctor/pack/test_lack.py tests/module/setup/generation/pack/test_configured.py tests/module/setup/generation/test_lack.py tests/module/setup/wizard/step/language/fake/declared_command_pack.py tests/module/setup/wizard/step/language/test_order.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.28/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/extension/pack/generic/__init__.py src/hscaffold/extension/pack/generic/generic.py src/hscaffold/extension/pack/generic/proposal/__init__.py src/hscaffold/extension/pack/generic/proposal/marker/__init__.py src/hscaffold/extension/pack/generic/proposal/marker/marker.py src/hscaffold/extension/pack/generic/proposal/proposal.py src/hscaffold/extension/pack/generic/proposal/script/__init__.py src/hscaffold/extension/pack/generic/proposal/script/script.py src/hscaffold/extension/pack/generic/proposal/source.py src/hscaffold/extension/pack/generic/proposal/step/__init__.py src/hscaffold/extension/pack/generic/proposal/step/step.py src/hscaffold/extension/pack/pack.py src/hscaffold/model/core/config/language/command/__init__.py src/hscaffold/model/core/config/language/command/config.py src/hscaffold/model/core/config/language/command/exception/__init__.py src/hscaffold/model/core/config/language/command/exception/language_command_config_exceptions.py src/hscaffold/model/core/config/language/config.py src/hscaffold/model/core/config/language/enums.py src/hscaffold/model/core/config/language/exception/__init__.py src/hscaffold/model/core/config/language/exception/language_config_exceptions.py src/hscaffold/model/extension/adapter/ai/run/request/request.py src/hscaffold/model/extension/pack/exception/__init__.py src/hscaffold/model/extension/pack/exception/language_pack_errors.py src/hscaffold/model/extension/pack/lack/__init__.py src/hscaffold/model/extension/pack/lack/exception/__init__.py src/hscaffold/model/extension/pack/lack/exception/pack_lack_exceptions.py src/hscaffold/model/extension/pack/lack/lack.py src/hscaffold/model/extension/pack/toolchain/proposal/__init__.py src/hscaffold/model/extension/pack/toolchain/proposal/exception/__init__.py src/hscaffold/model/extension/pack/toolchain/proposal/exception/command_proposal_exceptions.py src/hscaffold/model/extension/pack/toolchain/proposal/proposal.py src/hscaffold/module/lifecycle/doctor/doctor.py src/hscaffold/module/setup/generation/generation.py src/hscaffold/module/setup/generation/pack/set.py src/hscaffold/module/setup/wizard/step/language/language.py tests/contract/language/pack/conftest.py tests/contract/language/pack/fake/stand_in_project_pack.py tests/extension/pack/generic/proposal/marker/test_marker.py tests/extension/pack/generic/proposal/script/test_script.py tests/extension/pack/generic/proposal/step/test_step.py tests/extension/pack/generic/proposal/test_proposal.py tests/extension/pack/generic/rule/test_kind.py tests/extension/pack/generic/run/test_run.py tests/extension/pack/generic/test_commands.py tests/extension/pack/generic/test_description.py tests/extension/pack/generic/test_operations.py tests/extension/pack/generic/test_unchanged.py tests/extension/pack/test_optional_operation.py tests/model/core/config/language/command/test_config.py tests/model/core/config/language/test_commands.py tests/model/core/config/language/test_enums.py tests/model/extension/pack/exception/test_commands_refused.py tests/model/extension/pack/exception/test_language_pack_errors.py tests/model/extension/pack/lack/test_lack.py tests/model/extension/pack/toolchain/proposal/test_proposal.py tests/module/lifecycle/doctor/pack/test_lack.py tests/module/setup/generation/pack/test_configured.py tests/module/setup/generation/test_lack.py tests/module/setup/wizard/step/language/fake/declared_command_pack.py tests/module/setup/wizard/step/language/test_order.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.28/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.28/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.28/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.28/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.28/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.28",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.28/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.28",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.28/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

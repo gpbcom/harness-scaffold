@@ -204,6 +204,13 @@ The common layer, `agents-md`, is not searched for on the machine, since it has 
 replaces what the tool lacks, as [REQ-T05-07](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
 requires.
 
+The commands that a language pack lacks come from the same kind of check. Each lack of a pack's `commands` is a WARN
+line, under the project scope, and its message names what replaces the command, as
+[REQ-T02-06](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md)
+requires. A lack is a warning that keeps the exit code, so the installation can still be healthy. A pack that takes no
+`commands` at all, given some in `harness.yaml`, is a FAIL instead: its line names the pack and gives the fix to apply,
+and the exit code is `FAILURE` (1).
+
 The Git host section is the token-scope check of
 [REQ-T08-05](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md).
 `Doctor` reads the account and the scopes of the token through the adapter's `check_access()`, once, and compares them

@@ -558,6 +558,7 @@ In [`enums.py`](extension/pack/enums.py).
 | `SELanguagePackSettingsUnreadableError` | Raised when a configuration file of the pack cannot be parsed. | failure, `1` |
 | `SELanguagePackTargetOutsideError` | Raised when a skeleton target is outside the folders of the pack. | failure, `1` |
 | `SELanguagePackToolchainUnknownError` | Raised when a toolchain is not declared by the pack. | `ExitCode.USAGE` |
+| `SELanguagePackCommandsRefusedError` | Raised when the entry of a pack that takes no commands holds `commands`. | `ExitCode.USAGE` |
 
 #### `CiStep`
 
@@ -571,6 +572,35 @@ A neutral CI step, which a Git host adapter renders. In [`step.py`](extension/pa
 | `working_folder` | `str` | `'.'` | Must be a relative POSIX path inside the project. Stripped. `None` is accepted. |
 
 Exceptions, in [`ci_step_exceptions.py`](extension/pack/ci/step/exception/ci_step_exceptions.py): base `SEInvalidCiStepException`; one per invalid field: `SECiStepInvalidArguments` (`arguments`), `SECiStepInvalidName` (`name`), `SECiStepInvalidToolVersions` (`tool_versions`), `SECiStepInvalidWorkingFolder` (`working_folder`).
+
+#### `PackLack`
+
+What a pack lacks: the command it does not declare, what replaces it and the sentence for the person. In
+[`lack.py`](extension/pack/lack/lack.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `pack` | `str` | required | Must be a non-empty string. Stripped. |
+| `command` | `str` | required | Must be a non-empty string. Stripped. |
+| `replacement` | `str` | required | Must be a non-empty string. Stripped. |
+| `message` | `str` | required | Must be a non-empty string. Stripped. |
+
+Exceptions, in [`pack_lack_exceptions.py`](extension/pack/lack/exception/pack_lack_exceptions.py): one per invalid field, `SEPackLackInvalidPack` (`pack`), `SEPackLackInvalidCommand` (`command`), `SEPackLackInvalidReplacement` (`replacement`) and `SEPackLackInvalidMessage` (`message`).
+
+#### `CommandProposal`
+
+A command an existing project holds, proposed to the person with the file and the line where it was found. In
+[`proposal.py`](extension/pack/toolchain/proposal/proposal.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `name` | `LanguageCommand` | required | One of `install`, `format`, `lint`, `typecheck` or `test`. |
+| `command` | `str` | required | Must be a non-empty string. Stripped. |
+| `working_folder` | `str` | `'.'` | Must be a relative POSIX path inside the project. `None` gives `'.'`. |
+| `file` | `str` | required | Must be a relative POSIX path, never the root. |
+| `line` | `int` | required | Must be an integer of at least `LINE_MIN`, `1`. |
+
+Exceptions, in [`command_proposal_exceptions.py`](extension/pack/toolchain/proposal/exception/command_proposal_exceptions.py): one per invalid field, `SECommandProposalInvalidName` (`name`), `SECommandProposalInvalidCommand` (`command`), `SECommandProposalInvalidWorkingFolder` (`working_folder`), `SECommandProposalInvalidFile` (`file`) and `SECommandProposalInvalidLine` (`line`).
 
 #### `CodeItem`
 

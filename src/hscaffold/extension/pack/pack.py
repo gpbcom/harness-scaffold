@@ -13,11 +13,14 @@ from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.description.description import PackDescription
 from hscaffold.model.extension.pack.enums import CodeItemKind
+from hscaffold.model.extension.pack.exception import SELanguagePackCommandsRefusedError
+from hscaffold.model.extension.pack.lack.lack import PackLack
 from hscaffold.model.extension.pack.recognition.recognition import PackRecognition
 from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.settings.setting import PackSetting
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
 from hscaffold.model.extension.pack.toolchain.command.command import ToolchainCommand
+from hscaffold.model.extension.pack.toolchain.proposal.proposal import CommandProposal
 from hscaffold.model.extension.pack.tree.language.language import TreeLanguage
 from hscaffold.model.extension.registry.contract.contract import RegistryContract
 from hscaffold.model.extension.registry.enums import RegistryKind
@@ -29,6 +32,7 @@ class LanguagePack(ABC):
     Attributes:
         INTERFACE_VERSION (ClassVar[str]): The interface version the pack speaks.
         OPERATIONS (ClassVar[Tuple[str, ...]]): The operations every pack implements.
+        TAKES_COMMANDS (ClassVar[bool]): Whether the pack takes its commands from its ``languages`` entry.
         COMMAND_NAMES (ClassVar[Tuple[str, ...]]): The commands every toolchain holds at least.
         CONTRACT (ClassVar[RegistryContract]): The contract the registry checks a language pack against.
         logger (Logger): Logger of the pack.
@@ -56,6 +60,7 @@ class LanguagePack(ABC):
         "agent_instructions",
         "scan",
     )
+    TAKES_COMMANDS: ClassVar[bool] = False
     COMMAND_NAMES: ClassVar[Tuple[str, ...]] = ("install", "format", "lint", "typecheck", "test")
     CONTRACT: ClassVar[RegistryContract] = RegistryContract(
         kind=RegistryKind.LANGUAGE_PACK,
@@ -93,6 +98,58 @@ class LanguagePack(ABC):
         Notes:
             - This is the Proposed operation of I-T02-01. It is not abstract, and not in ``OPERATIONS``, so that
               a pack written before it still passes the registry's check.
+        """
+        return []
+
+    def configured(self, config: HarnessConfig) -> LanguagePack:
+        """Return the pack as its entry of the configuration sets it.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+
+        Returns:
+            LanguagePack: The pack itself.
+
+        Raises:
+            SELanguagePackCommandsRefusedError: When the entry of the pack holds ``commands`` and the pack takes none.
+
+        Notes:
+            - This is an optional operation of I-T02-01. It is not abstract, and not in ``OPERATIONS``.
+        """
+        pack_id = self.describe().id
+        for entry in config.languages:
+            if entry.id == pack_id and entry.commands and not self.TAKES_COMMANDS:
+                self.logger.error("The entry %s sets commands, which this pack does not take.", pack_id)
+                raise SELanguagePackCommandsRefusedError(
+                    pack_id,
+                    f"The languages entry {pack_id} sets commands, which its pack does not take.",
+                    "Remove commands from the entry, or use the pack that takes them.",
+                )
+        self.logger.debug("Kept the pack %s as its entry sets it.", pack_id)
+        return self
+
+    def lacks(self) -> List[PackLack]:
+        """List the commands the pack lacks, with what replaces each.
+
+        Returns:
+            List[PackLack]: The lacks, empty for a pack that lacks none.
+
+        Notes:
+            - This is an optional operation of I-T02-01. It is not abstract, and not in ``OPERATIONS``.
+        """
+        return []
+
+    def propose_commands(self, folder: Path) -> List[CommandProposal]:
+        """List the commands found in an existing project, writing nothing.
+
+        Args:
+            folder (Path): The folder of the project.
+
+        Returns:
+            List[CommandProposal]: The commands, each with the file and the line it was found at.
+
+        Notes:
+            - This is an optional operation of I-T02-01. It is not abstract, and not in ``OPERATIONS``.
         """
         return []
 

@@ -15,8 +15,8 @@
 </p>
 
 > [!NOTE]
-> **Status:** the `LanguagePack` interface is written, and the first-party packs `python` and `typescript` are
-> registered and declare their hook sets as data. Each pack also declares the tree languages its files can be queried in,
+> **Status:** the `LanguagePack` interface is written, and the first-party packs `python` and `typescript`, and the
+> generic pack `generic`, are registered and declare their hook sets as data. Each pack also declares the tree languages its files can be queried in,
 > through the optional operation `tree_languages()`, which the structural rules read. The hooks run from that data: the hook runtime reads each shipped
 > pack's `pack.<pack>.hook-set` section of `app.yaml` through `HookSetFile`, and calls no operation of the pack. The operations `hook_commands` and
 > `checks` are implemented by both packs (the Python ones return an empty list, the TypeScript ones return commands),
@@ -36,7 +36,8 @@
 
 ## 🔭 Overview
 
-This folder holds the first-party language packs, one sub-folder each: [`python/`](python/) and [`typescript/`](typescript/).
+This folder holds the first-party language packs, one sub-folder each: [`python/`](python/), [`typescript/`](typescript/) and
+[`generic/`](generic/).
 It also holds [`pack.py`](pack.py), the abstract `LanguagePack` class that every pack implements. The folder is not a
 container of code of its own: its code is the interface, and the packs are the sub-folders. It sits in the `pack/` layer
 of [the repository layout](../../../../docs/specs/03-technical/repository-layout.md). A pack imports the engine's interfaces
@@ -47,6 +48,7 @@ and never another pack or adapter.
 | The language pack interface every pack implements | [I-T02-01](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
 | The languages whose syntax trees a `structure` rule queries, declared by each pack | [I-T02-01](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [BR-F7-07](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md), [D45](../../../../docs/specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md) |
 | A language is added by a pack, never by changing the engine | [REQ-T02-01](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md) |
+| The generic pack, which runs the commands a project declares in any language | [REQ-T02-06](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md) |
 | The Python pack, with uv, ruff, mypy and pytest | [REQ-T02-02](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md) |
 | The formatter and layer checks of a language, as pack data | [UC-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
 | The hooks are one catalogue, run through `hscaffold hook` | [REQ-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md) |
@@ -74,8 +76,10 @@ flowchart LR
     sets --> registry["Registry of language packs"]
     registry --> python["python/ PythonPack"]
     registry --> typescript["typescript/ TypeScriptPack"]
+    registry --> generic["generic/ GenericPack"]
     python --> pyset["pack.python.hook-set of app.yaml"]
     typescript --> tsset["pack.typescript.hook-set of app.yaml"]
+    generic --> gset["languages entry generic of harness.yaml"]
     pyset --> run["Formatter on the edited file, then the checks of the touched layers"]
     tsset --> run
 ```
@@ -132,6 +136,16 @@ twelve names below) and `CONTRACT`, the [`RegistryContract`](../../model/extensi
 
 Every operation is abstract, so a pack that leaves one out cannot be built. The Python pack answers some with an empty
 list until the phase that fills them (see its [status](python/README.md)).
+
+Three optional operations and one flag sit beside them. None is abstract, and none is in `OPERATIONS`. Their defaults are those of the base class:
+
+- `TAKES_COMMANDS` is a class flag, `False` by default. A pack that takes no commands refuses an entry of `languages` that
+  holds `commands`: `configured(config)` raises `SELanguagePackCommandsRefusedError`, whose exit code is usage. The
+  generic pack sets it to `True`.
+- `configured(config)` returns the pack as its `languages` entry sets it. The base class returns the pack itself.
+- `lacks()` lists the commands the pack lacks, each as a `PackLack` with its replacement. The base class returns none.
+- `propose_commands(folder)` lists the commands an existing project holds, as `CommandProposal`s, each with its file
+  and line. The base class returns none. The generic pack writes nothing when it proposes them: `adopt` decides.
 
 `tree_languages()` is the one operation that is not abstract and not in `OPERATIONS`: it is the Proposed operation of
 I-T02-01, so a pack written before it still passes the registry's check, and the base class answers an empty list. The
@@ -231,6 +245,12 @@ pack/
     ├── README.md
     ├── __init__.py
     └── typescript.py      # TypeScriptPack
+├── generic/               # The generic pack, for a project in any language
+│   ├── .graphify/         # Its code graph and report
+│   ├── README.md
+│   ├── __init__.py
+│   ├── generic.py         # GenericPack
+│   └── proposal/          # The proposals for adopt: CommandProposer and its three sources
 
 ../conf/                   # Shipped with the engine, beside the extension
 ├── app.yaml               # pack.python and pack.typescript: the hook sets, the interview fragments and the rules
@@ -246,7 +266,7 @@ pack/
 - [UC-F7-04, format and check edited files through hooks](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md)
   and [BR-F7-03, a hook never fails on a missing tool](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md).
 - [REQ-T13-01, one catalogue of hooks, run through hscaffold](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md).
-- [The Python pack](python/README.md) and [the TypeScript pack](typescript/README.md).
+- [The Python pack](python/README.md), [the TypeScript pack](typescript/README.md) and [the generic pack](generic/README.md).
 - [The repository layout](../../../../docs/specs/03-technical/repository-layout.md): where the packs sit.
 
 <p align="center">

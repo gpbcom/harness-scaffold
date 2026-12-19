@@ -8,7 +8,10 @@ from pydantic import Field, JsonValue, SerializerFunctionWrapHandler, field_vali
 
 # First-party imports
 from hscaffold.model.core.config.harness_section import HarnessSection
+from hscaffold.model.core.config.language.command.config import LanguageCommandConfig
+from hscaffold.model.core.config.language.enums import LanguageCommand
 from hscaffold.model.core.config.language.exception import (
+    SELanguageConfigInvalidCommands,
     SELanguageConfigInvalidId,
     SELanguageConfigInvalidToolchain,
     SELanguageConfigUnknownToolchain,
@@ -22,6 +25,7 @@ class LanguageConfig(HarnessSection):
         SECTION (ClassVar[str]): The dotted path of the section, ``languages``.
         id (str): The id of the language pack.
         toolchain (Optional[str]): The toolchain of the pack, or ``None`` for the pack's default.
+        commands (Optional[Dict[LanguageCommand, LanguageCommandConfig]]): The commands the entry sets, or ``None``.
 
     Notes:
         - An entry without a toolchain is written back as the bare pack id.
@@ -31,6 +35,9 @@ class LanguageConfig(HarnessSection):
 
     id: str = Field(description="The id of the language pack.")
     toolchain: Optional[str] = Field(default=None, description="The toolchain of the pack, or none for its default.")
+    commands: Optional[Dict[LanguageCommand, LanguageCommandConfig]] = Field(
+        default=None, description="The commands the entry sets, by name."
+    )
 
     @field_validator("id", mode="before")
     def validate_id(cls, value: JsonValue) -> JsonValue:
@@ -74,19 +81,52 @@ class LanguageConfig(HarnessSection):
             "Give the name of a toolchain of the pack, or leave it out for the default.",
         )
 
+    @field_validator("commands", mode="before")
+    def validate_commands(cls, value: JsonValue) -> JsonValue:
+        """Check that the commands are a non-empty mapping of the five command names.
+
+        Args:
+            value (JsonValue): The raw commands.
+
+        Returns:
+            JsonValue: ``None``, or the mapping with its keys as ``LanguageCommand``.
+
+        Raises:
+            SELanguageConfigInvalidCommands: If the value is not a non-empty mapping, or a key is not a command name.
+        """
+        if value is None:
+            return None
+        names = ", ".join(member.value for member in LanguageCommand)
+        action = f"Give a mapping from one or more of {names} to a command."
+        if not isinstance(value, dict) or not value:
+            raise SELanguageConfigInvalidCommands("Invalid languages.commands: not a mapping of commands.", action)
+        known = {member.value for member in LanguageCommand}
+        if any(not isinstance(key, str) or key not in known for key in value):
+            raise SELanguageConfigInvalidCommands("Invalid languages.commands: an unknown command name.", action)
+        return {LanguageCommand(key): item for key, item in value.items()}
+
     @model_serializer(mode="wrap")
     def serialize_entry(self, handler: SerializerFunctionWrapHandler) -> Union[str, Dict[str, JsonValue]]:
-        """Write the entry as its bare id, or as a mapping when it has a toolchain.
+        """Write the entry as its bare id, or as a mapping when it has a toolchain or commands.
 
         Args:
             handler (Callable): The default serialiser, unused.
 
         Returns:
-            Union[str, Dict[str, JsonValue]]: The id, or ``{id, toolchain}``.
+            Union[str, Dict[str, JsonValue]]: The id, or ``{id, toolchain, commands}`` for what is set.
         """
-        if self.toolchain is None:
+        if self.toolchain is None and self.commands is None:
             return self.id
-        return {"id": self.id, "toolchain": self.toolchain}
+        written: Dict[str, JsonValue] = {"id": self.id}
+        if self.toolchain is not None:
+            written["toolchain"] = self.toolchain
+        if self.commands is not None:
+            written["commands"] = {
+                member.value: self.commands[member].model_dump(mode="json")
+                for member in LanguageCommand
+                if member in self.commands
+            }
+        return written
 
     ############################
     # Publicly Exposed Methods #

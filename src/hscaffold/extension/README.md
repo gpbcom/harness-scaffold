@@ -40,7 +40,7 @@ Nothing in it imports the engine, a module or the command line, so a pack or an 
 | Folder | Holds | Interface it defines | Specification |
 | --- | --- | --- | --- |
 | [`registry/`](registry/README.md) | `Registry`, which reads the entry points of the installed packages and checks each class against the contract of its kind, and `PackSource`, which installs data packs from a Git repository | [I-T01-03](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) | [REQ-T01-05](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [REQ-T01-07](../../../docs/specs/03-technical/t01-engine-core/README.md) |
-| [`pack/`](pack/README.md) | `LanguagePack`, the Python and TypeScript packs, and `PackRuleCatalog` that reads a pack's rules | [I-T02-01](../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) | [T2](../../../docs/specs/03-technical/t02-language-packs/README.md) |
+| [`pack/`](pack/README.md) | `LanguagePack`, the Python, TypeScript and generic packs, and `PackRuleCatalog` that reads a pack's rules | [I-T02-01](../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) | [T2](../../../docs/specs/03-technical/t02-language-packs/README.md) |
 | [`adapter/`](adapter/README.md) | The Git host, project-management and AI tool adapters, their shared HTTP client, and `AdapterLookup` | [I-T03-01](../../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [T5](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md) | [T3](../../../docs/specs/03-technical/t03-git-host-adapters/README.md), [T4](../../../docs/specs/03-technical/t04-project-management-adapters/README.md), [T5](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md) |
 | [`catalog/`](catalog/README.md) | `ProviderCatalogFile`, which reads the models, tiers and reasoning levels of one AI provider from its YAML file | none | [D43](../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md) |
 
@@ -48,7 +48,7 @@ Nothing in it imports the engine, a module or the command line, so a pack or an 
 
 | Kind (`RegistryKind`) | Entry-point group | Registered names | Interface |
 | --- | --- | --- | --- |
-| Language pack | `hscaffold.language_packs` | `python`, `typescript` | `LanguagePack` in [`pack/pack.py`](pack/pack.py) |
+| Language pack | `hscaffold.language_packs` | `python`, `typescript`, `generic` | `LanguagePack` in [`pack/pack.py`](pack/pack.py) |
 | Git host | `hscaffold.git_hosts` | `github`, `bitbucket`, `gitlab`, `plain` | `GitHostAdapter` in [`adapter/git/host.py`](adapter/git/host.py) |
 | Project-management tool | `hscaffold.pm_tools` | `none`, `jira`, `linear`, `shortcut`, `notion`, `github-projects`, `trello` | `ProjectToolAdapter` in [`adapter/pm/tool.py`](adapter/pm/tool.py) |
 | AI tool | `hscaffold.ai_tools` | `claude-code`, `codex`, `gemini`, `cursor`, `antigravity` | `AiToolAdapter` in [`adapter/ai/tool.py`](adapter/ai/tool.py) |
@@ -116,7 +116,7 @@ flowchart TD
     CONF["HarnessConfig, read from harness.yaml"] --> LOOK["adapter/lookup: AdapterLookup"]
     LOOK --> REG["registry/: Registry"]
     EP["Entry points of every installed package, first-party and third-party"] --> REG
-    REG --> PACK["pack/: python, typescript"]
+    REG --> PACK["pack/: python, typescript, generic"]
     REG --> GIT["adapter/git/"]
     REG --> PM["adapter/pm/"]
     REG --> AI["adapter/ai/"]
@@ -169,7 +169,7 @@ src/hscaffold/extension/
 │   ├── lookup/      # AdapterLookup: from harness.yaml to the adapters
 │   └── pm/          # ProjectToolAdapter, and the adapters of seven tools, GitLab still to come
 ├── catalog/         # ProviderCatalogFile, which reads the model-catalog section of app.yaml
-├── pack/            # LanguagePack, PackRuleCatalog, and the packs python and typescript
+├── pack/            # LanguagePack, PackRuleCatalog, and the packs python, typescript and generic
 └── registry/        # Registry of the entry points, and PackSource for the packs installed from a Git repository
 ```
 

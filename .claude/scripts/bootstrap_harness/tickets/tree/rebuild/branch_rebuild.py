@@ -25,6 +25,8 @@ class BranchRebuild:
 
     Attributes:
         FINISH_LOCK (str): The lock, in the state folder, that lets one finish or refresh run at a time.
+        LANDING_ATTEMPTS (int): How many times ``land`` rebuilds the branch on ``origin/develop`` when ``develop``
+            keeps moving while it is rebuilt.
         REBUILD_PREFIX (str): The prefix of the temporary worktree's folder, beside the main checkout.
         notes (List[str]): The notes for the person, shared with the command.
         git (TicketGit): Runs git.
@@ -52,10 +54,16 @@ class BranchRebuild:
         - ``refresh`` pushes nothing, unless it is given the ticket to push for (``refresh --push``): the branch must be
           the shared one or the ticket's own, published, with an open pull request, which is checked before anything
           changes. The rebuilt branch is then pushed with a lease on its published head (``TicketPublisher.republish``).
+        - **``origin/develop`` is fetched once the finish lock is held** (``behind`` through
+          ``SharedBranch.shared_start``), and fetched again after each rebuild (``land``, L-121, L-127): a rebuild
+          draws locks and graphs for many minutes, and ``develop`` may move meanwhile. T3.26's refresh fetched
+          ``33445427`` at 12:23, #403 merged at 12:26, and it pushed at 12:38 a commit on the old ``develop``, so its
+          pull request #402 still conflicted.
     """
 
     FINISH_LOCK: ClassVar[str] = "finish.lock"
     REBUILD_PREFIX: ClassVar[str] = "rebuild-"
+    LANDING_ATTEMPTS: ClassVar[int] = 3
 
     def __init__(
         self,
@@ -370,6 +378,10 @@ class BranchRebuild:
                 that is not generated nor merged by hand, when a file named merged is missing or holds a conflict
                 marker, when a merge commit is among the own commits, when a lock cannot be rebuilt, or when the
                 running tickets' work conflicts. Nothing is changed.
+
+        Notes:
+            - ``behind`` fetches ``develop`` first, so ``origin/develop`` is read as the remote has it now; a fetch that
+              fails leaves the one already fetched (TKT-24).
         """
         home = self.homes.checkout_of(top)
         shared = self.homes.SHARED_BRANCH
@@ -421,6 +433,62 @@ class BranchRebuild:
         self.logger.info("Rebuilt %d commits on %s, dropped %d.", len(rebuilt), onto, len(dropped))
         return result
 
+    def land(
+        self,
+        top: Path,
+        rerun: str,
+        resolved: Optional[List[str]] = None,
+        merged: Optional[List[str]] = None,
+    ) -> Optional[JsonTypes.Object]:
+        """Rebuild the branch on the current ``origin/develop`` as long as ``develop`` moved, before it is published.
+
+        Args:
+            top (Path): A checkout of the repository.
+            rerun (str): The command that publishes the branch, named in a refusal.
+            resolved (Optional[List[str]]): The files already merged by hand, as ``rebuild`` takes them.
+            merged (Optional[List[str]]): The files merged by hand that a replayed commit conflicts on.
+
+        Returns:
+            Optional[JsonTypes.Object]: The last rebuild's result, or ``None`` when the branch already holds
+            ``origin/develop`` or the repository has no remote.
+
+        Raises:
+            SETicketTreeError: When a commit of the branch conflicts with ``develop`` on a file that is not generated
+                nor merged by hand, or ``develop`` moved at each of the ``LANDING_ATTEMPTS``. Nothing is published.
+
+        Notes:
+            - ``behind`` fetches ``develop`` first, so the branch is judged against the remote as it is now, not as it
+              was when the lock was taken (L-121, L-127).
+        """
+        home = self.homes.checkout_of(top)
+        if not self.git.has_remote(home):
+            self.logger.debug("No remote: nothing to land on.")
+            return None
+        onto = f"{self.git.REMOTE}/{self.git.DEVELOP}"
+        landed: Optional[JsonTypes.Object] = None
+        for attempt in range(1, self.LANDING_ATTEMPTS + 1):
+            if not self.behind(home):
+                self.logger.debug("The branch holds %s: it lands on it.", onto)
+                return landed
+            self.logger.warning("%s moved during the rebuild: rebuilding on it, attempt %d.", onto, attempt)
+            try:
+                landed = self.rebuild(top, resolved, merged)
+            except SETicketTreeError as error:
+                self.logger.error("Refused the landing: %s moved and the branch does not land on it.", onto)
+                raise SETicketTreeError(
+                    f"{onto} moved during the rebuild, and the branch does not land on it: nothing was published. "  # noqa: E501
+                    f"{error} "
+                    f"Once they are merged, run {rerun} again: it publishes the commit."
+                ) from error
+            self.logger.info("Rebuilt the branch on %s.", landed.get("onto"))
+        if not self.behind(home):
+            return landed
+        self.logger.error("Refused the landing: %s kept moving during %d rebuilds.", onto, self.LANDING_ATTEMPTS)
+        raise SETicketTreeError(
+            f"{onto} moved again at each of {self.LANDING_ATTEMPTS} rebuilds: nothing was published. "  # noqa: E501
+            f"Run {rerun} again: it publishes the commit."
+        )
+
     def refresh(
         self,
         top: Path,
@@ -439,11 +507,13 @@ class BranchRebuild:
                 (``refresh --merged``).
 
         Returns:
-            JsonTypes.Object: The result of ``rebuild``, with ``push``, the result of ``TicketPublisher.republish``,
-            when a ticket is given, and its ``pull_request_error`` when the pull request step failed after the push.
+            JsonTypes.Object: The result of the last ``rebuild``, with ``develop_moved``, the ``origin/develop`` the
+            first rebuild was on, when ``develop`` moved during it; with ``push``, the result of
+            ``TicketPublisher.republish``, when a ticket is given, and its ``pull_request_error`` when the pull request
+            step failed after the push.
 
         Raises:
-            SETicketTreeError: When ``rebuild`` refuses, or, with a ticket, when ``_published`` or
+            SETicketTreeError: When ``rebuild`` or ``land`` refuses, or, with a ticket, when ``_published`` or
                 ``TicketPublisher.republish`` refuses. A refusal before the rebuild changes nothing.
         """
         home = self.homes.checkout_of(top)
@@ -453,6 +523,11 @@ class BranchRebuild:
             fcntl.flock(lock, fcntl.LOCK_EX)
             published = self._published(home, push_ticket) if push_ticket else ""
             result = self.rebuild(top, resolved, merged)
+            rerun = f"ticket_tree.py refresh --ticket {push_ticket} --push" if push_ticket else "ticket_tree.py refresh"
+            landed = self.land(top, rerun, resolved, merged)
+            if landed is not None:
+                landed["develop_moved"] = result.get("onto", "")
+                result = landed
             if not push_ticket:
                 return result
             pushed = self.publisher.republish(home, push_ticket, published)

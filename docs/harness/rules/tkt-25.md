@@ -59,7 +59,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 - **An open pull request GitHub cannot rebase is rebuilt and pushed by the harness** (L-105): when a ticket's branch
   conflicts with `develop`, even in a generated file only, `ticket_tree.py refresh --ticket <ID> --push` replays its
   commits on `origin/develop`, regenerating the generated files, and force-pushes it with a lease on the head the remote
-  had at the last fetch, never `develop` or `master` (TKT-5). A hand force-push stays refused by the guard. `finish` lands the ticket's commit on the
+  had at the last fetch, never `develop` or `master` (TKT-5). It fetches `develop` once it holds the finish lock and
+  again after its rebuild, and rebuilds once more when `develop` moved meanwhile, as `finish` does
+  (`BranchRebuild.land`, L-127). A hand force-push stays refused by the guard. `finish` lands the ticket's commit on the
   `origin/develop` it fetches just before its push, and, run again on a published `feature/tickets` that conflicts,
   does the same replay and pushes it with a lease on the head the remote had before it fetched (L-121): the replay of a
   branch already pushed is what this rule allows for it, never a merge commit.
@@ -90,7 +92,9 @@ is wired) and `tests/ci/workflows/branches/` (the GitHub rebase) pass; the tests
 kept while a ticket is open, GitHub branches, leftover folders) and of `tests/harness/gitflow/test_gitflow.py` (the
 PreToolUse hook `.claude/hooks/guard_git.py` refuses a rebase, a reset or a forced push of `develop` or `master`; the
 pre-push hook refuses deleting them) pass; `tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_push.py` (a rebuilt branch of an open pull request
-is pushed with a lease on its published head, and a remote branch that moved is never overwritten) and
+is pushed with a lease on its published head, and a remote branch that moved is never overwritten),
+`tests/harness/ticket_tree/branch_rebuild/test_branch_rebuild.py` (a rebuild lands on the `develop` pushed after the
+last fetch, and a refresh whose `develop` moved during its rebuild lands on the new head) and
 `tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_merged.py` (a replay that conflicts on a file not generated
 refuses and says how to merge it; with `--merged` the hand-merged file lands in the rebuilt commit, with no merge
 commit, and is pushed; a conflicting file not named or holding a conflict marker is refused with nothing changed) pass; `grep -n

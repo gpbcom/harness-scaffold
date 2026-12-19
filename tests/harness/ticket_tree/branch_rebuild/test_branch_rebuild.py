@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import logging
 import shutil
 import subprocess
 from pathlib import Path
@@ -28,6 +29,7 @@ from tests.harness.ticket_tree.branch_rebuild.helpers import (
     snapshot,
     with_other_ticket,
 )
+from tests.harness.ticket_tree.finish_onto_develop.moving_develop_locks import MovingDevelopLocks
 from tests.harness.ticket_tree.helpers import OTHER, SHARED_BRANCH, TICKET, environment, git, make_repo
 
 UV_ROOT = (
@@ -197,3 +199,42 @@ class TestBranchRebuild:
         assert merge[:7] in str(refusal.value)
         assert snapshot(main) == before
         assert rebuild_folders(main) == []
+
+    def test_a_rebuild_lands_on_the_develop_pushed_after_the_last_fetch(self, tmp_path: Path) -> None:
+        main = main_with_remote(tmp_path, {"shared.txt": "shared\n"})
+        commit_own(main, {OWN_FILE: "own\n"})
+        stale = git(main, "rev-parse", "origin/develop")
+        target = develop_moves(tmp_path, {"harness.txt": "fixed\n"})
+        assert git(main, "rev-parse", "origin/develop") == stale
+        result = BranchRebuild([]).rebuild(main)
+        assert result["onto"] == target
+        assert git(main, "rev-parse", "HEAD^") == target
+
+    def test_a_failed_fetch_rebuilds_onto_the_origin_develop_it_has(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        main = behind_main(tmp_path, {"harness.txt": "fixed\n"})
+        known = fetch(main)
+        git(main, "remote", "set-url", "origin", str(tmp_path / "unreachable.git"))
+        develop_moves(tmp_path, {"later.txt": "unseen\n"})
+        with caplog.at_level(logging.WARNING):
+            result = BranchRebuild([]).rebuild(main)
+        assert result["onto"] == known
+        assert git(main, "rev-parse", "HEAD^") == known
+        assert git(main, "log", "--format=%s", "origin/develop..HEAD") == OWN_SUBJECT
+        assert any("Could not fetch" in record.getMessage() for record in caplog.records)
+
+    def test_a_refresh_lands_on_the_develop_that_moved_during_its_rebuild(self, tmp_path: Path) -> None:
+        main = behind_main(tmp_path, {"harness.txt": "fixed\n"})
+        first = fetch(main)
+        notes: List[str] = []
+        moving = MovingDevelopLocks(notes, lambda: develop_moves(tmp_path, {"merged.txt": "merged meanwhile\n"}))
+        result = BranchRebuild(notes, locks=moving).refresh(main)
+        target = git(tmp_path / "remote.git", "rev-parse", "develop")
+        assert moving.moved == [target]
+        assert target != first
+        assert result["onto"] == target
+        assert result["develop_moved"] == first
+        assert git(main, "rev-parse", "HEAD^") == target
+        assert git(main, "log", "--format=%s", f"{target}..HEAD") == OWN_SUBJECT
+        assert (main / "merged.txt").read_text(encoding="utf-8") == "merged meanwhile\n"

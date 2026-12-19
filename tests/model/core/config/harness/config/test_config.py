@@ -20,6 +20,10 @@ from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigUnknownKey,
     SEInvalidHarnessConfigException,
 )
+from hscaffold.model.core.config.interface.config import InterfaceConfig
+from hscaffold.model.core.config.interface.device.exception import SEDeviceConfigNoSize
+from hscaffold.model.core.config.interface.exception import SEInterfaceConfigInvalidKind
+from hscaffold.model.core.config.interface.gui.config import GuiConfig
 from hscaffold.model.core.config.language.exception import SELanguageConfigUnknownToolchain
 from hscaffold.model.core.config.module.config import ModulesConfig
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
@@ -310,6 +314,7 @@ modules:
             "specs",
             "telemetry",
             "orchestrator",
+            "gui",
         ]
 
     def test_a_config_without_a_rules_key_has_no_rules(self) -> None:
@@ -433,3 +438,73 @@ modules:
         config = HarnessConfig.model_validate(self.minimal())
 
         assert "orchestrator" not in config.model_dump(mode="json", exclude_none=True)
+
+    def test_a_config_without_a_gui_key_has_no_gui(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert config.gui is None
+
+    def test_the_dump_of_a_config_without_gui_holds_no_gui_key(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert "gui" not in config.model_dump(mode="json", exclude_none=True)
+
+    def test_a_none_gui_section_stays_none(self) -> None:
+        data = self.minimal()
+        data["gui"] = None
+
+        assert HarnessConfig.model_validate(data).gui is None
+
+    def test_a_gui_of_one_web_interface_with_two_devices_becomes_a_gui_config(self) -> None:
+        data = self.minimal()
+        data["gui"] = {"interfaces": [{"name": "backoffice", "kind": "web", "devices": ["desktop", "mobile"]}]}
+
+        config = HarnessConfig.model_validate(data)
+
+        assert isinstance(config.gui, GuiConfig)
+        assert config.gui.is_declared is True
+        assert isinstance(config.gui.interfaces[0], InterfaceConfig)
+        assert config.gui.interfaces[0].name == "backoffice"
+        assert [device.name for device in config.gui.interfaces[0].devices] == ["desktop", "mobile"]
+
+    def test_an_unknown_interface_kind_is_refused_through_the_config(self) -> None:
+        data = self.minimal()
+        data["gui"] = {"interfaces": [{"name": "backoffice", "kind": "terminal"}]}
+
+        with pytest.raises(SEInterfaceConfigInvalidKind) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert not isinstance(caught.value, ValidationError)
+
+    def test_a_custom_device_with_no_size_is_refused_through_the_config(self) -> None:
+        data = self.minimal()
+        data["gui"] = {"interfaces": [{"name": "backoffice", "kind": "web", "devices": [{"name": "watch"}]}]}
+
+        with pytest.raises(SEDeviceConfigNoSize) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert "watch" in str(caught.value)
+
+    @pytest.mark.parametrize("key", ["capture", "adopt"])
+    def test_the_gui_capture_and_adopt_keys_are_unknown_for_now(self, key: str) -> None:
+        data = self.minimal()
+        data["gui"] = {key: {}}
+
+        with pytest.raises(SEHarnessConfigUnknownKey):
+            HarnessConfig.model_validate(data)
+
+    def test_a_gui_section_survives_a_round_trip(self) -> None:
+        data = self.minimal()
+        data["gui"] = {
+            "interfaces": [{"name": "backoffice", "kind": "web", "devices": ["desktop", "mobile"]}],
+            "default-language": "fr",
+            "mockups": {"folder": "docs/ux/mockups"},
+        }
+        config = HarnessConfig.model_validate(data)
+
+        dumped = yaml.safe_load(
+            yaml.safe_dump(config.model_dump(mode="json", exclude_none=True, by_alias=True), sort_keys=False)
+        )
+
+        assert dumped["gui"]["interfaces"][0]["name"] == "backoffice"
+        assert HarnessConfig.model_validate(dumped) == config

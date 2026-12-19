@@ -17,3 +17,7 @@ class SESpecPageRequestInvalidOwner(SEInvalidSpecPageRequestException):
 
 class SESpecPageRequestInvalidTitle(SEInvalidSpecPageRequestException):
     """Exception raised when an invalid ``title`` is provided."""
+
+
+class SESpecPageRequestInvalidVariant(SEInvalidSpecPageRequestException):
+    """Exception raised when an invalid ``variant`` is provided."""

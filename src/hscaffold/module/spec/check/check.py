@@ -26,6 +26,7 @@ from hscaffold.module.spec.clarification.clarification import SpecClarification
 from hscaffold.module.spec.exception import SESpecFolderMissing, SESpecPageUnreadable
 from hscaffold.module.spec.flow import SpecFlow
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
+from hscaffold.module.spec.screen.screen import SpecScreenTemplate
 from hscaffold.module.spec.tree.tree import SpecTree
 
 
@@ -40,6 +41,7 @@ class SpecCheck(SpecFlow):
         WIDTH_COLS_MIN (ClassVar[int]): The width under which a plain finding goes below its page.
         report_format (SpecReportFormat): The format of the report.
         checks (List[SemanticCheck]): The semantic checks, run after the structural ones.
+        screen (SpecScreenTemplate): The GUI screen templates, judged when an interface is declared.
         logger (Logger): Logger instance.
 
     Notes:
@@ -83,11 +85,38 @@ class SpecCheck(SpecFlow):
         super().__init__(roots, folder, console)
         self.report_format = report_format
         self.checks: List[SemanticCheck] = list(checks) if checks else []
+        self.screen = SpecScreenTemplate()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _alternatives(
+        self, tree: SpecTree, config: HarnessConfig, templates: Dict[str, List[str]]
+    ) -> Dict[str, List[List[str]]]:
+        """Read the other headings a screen page may follow when an interface is declared.
+
+        Args:
+            tree (SpecTree): The tree, whose kinds are listed.
+            config (HarnessConfig): The validated ``harness.yaml``.
+            templates (Dict[str, List[str]]): The headings of each kind code, changed in place for the screen kind.
+
+        Returns:
+            Dict[str, List[List[str]]]: The gui-list then the terminal headings of the screen kind, else none.
+        """
+        code = self.screen.KIND_CODE
+        kind = next((item for item in tree.kinds if item.code == code), None)
+        if kind is None or not self.screen.is_declared(config):
+            return {}
+        terminal = templates.get(code)
+        sections = [
+            self.screen.sections(self.screen.text(self.root, self.folder, item, config))
+            for item in self.screen.kinds(kind)
+        ]
+        templates[code] = sections[0]
+        self.logger.debug("The screen kind takes the GUI templates.")
+        return {code: [sections[1]] + ([terminal] if terminal else [])}
 
     def _templates(self, tree: SpecTree, config: HarnessConfig) -> Dict[str, List[str]]:
         """Read the sections of the template of each kind.
@@ -230,7 +259,9 @@ class SpecCheck(SpecFlow):
             List[SpecFinding]: The findings, sorted by page, line, check in report order and message.
         """
         found: List[SpecFinding] = []
-        found.extend(SpecSectionCheck(self._templates(tree, config)).check(tree))
+        templates = self._templates(tree, config)
+        alternatives = self._alternatives(tree, config, templates)
+        found.extend(SpecSectionCheck(templates, alternatives).check(tree))
         found.extend(SpecIdCheck().check(tree))
         found.extend(SpecLinkCheck().check(tree))
         found.extend(SpecNavigationCheck().check(tree))

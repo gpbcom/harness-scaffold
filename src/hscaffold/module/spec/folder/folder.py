@@ -31,6 +31,7 @@ from hscaffold.module.lifecycle.upgrade.preview.preview import UpgradePreview
 from hscaffold.module.spec.exception import SESpecFolderForeignFile
 from hscaffold.module.spec.flow import SpecFlow
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
+from hscaffold.module.spec.screen.screen import SpecScreenTemplate
 
 
 class SpecFolder(SpecFlow):
@@ -48,6 +49,7 @@ class SpecFolder(SpecFlow):
         engine_version (str): The version of the running engine.
         assume_yes (bool): Whether to write without asking.
         template (SpecPageTemplate): The templates to render, which check an overriding page template.
+        screen (SpecScreenTemplate): The GUI templates, rendered only when an interface is declared.
         logger (Logger): Logger instance.
 
     Notes:
@@ -91,6 +93,7 @@ class SpecFolder(SpecFlow):
         self.engine_version = engine_version
         self.assume_yes = assume_yes
         self.template = template if template else SpecPageTemplate()
+        self.screen = SpecScreenTemplate()
 
     ############################
     # Internal Helpers Methods #
@@ -228,8 +231,12 @@ class SpecFolder(SpecFlow):
             SESpecTemplateNoSection: When an overriding page template has no section.
             SESpecTemplateSectionRemoved: When an overriding page template lacks a required section.
         """
-        entries = self.template.entries()
-        renderer = TemplateRenderer(self.template.templates())
+        screens = self.screen.declared_entries(config)
+        entries = [*self.template.entries(), *screens]
+        templates = self.template.templates()
+        if screens:
+            templates = [*templates, *self.screen.templates()]
+        renderer = TemplateRenderer(templates)
         texts: Dict[str, str] = {}
         for entry in entries:
             path = f"{self.folder}/{entry.target}"
@@ -241,7 +248,8 @@ class SpecFolder(SpecFlow):
             path = f"{self.folder}/{entry.target}"
             source = f"{OverrideFolder.DEFAULT_FOLDER}/{path}"
             if path in report.applied and entry.kind == SpecTemplateKind.PAGE:
-                self.template.check_sections(entry, report.merged[path], source)
+                checker = self.screen if entry in screens else self.template
+                checker.check_sections(entry, report.merged[path], source)
             override = source if path in report.applied else None
             managed = ManagedFile(
                 path=path, tool=self.TOOL, kind=ManagedFileKind.SKELETON, template=entry.id, override=override
@@ -277,6 +285,7 @@ class SpecFolder(SpecFlow):
         diff = UpgradeDiff(self.root).compare(AiToolScope.PROJECT, files, report, restricted, self.engine_version)
         preview = self._mark_overrides(diff, report.applied)
         UpgradePreview(self.COMMAND, self.console).display(preview)
+        self.console.line(LineKind.INFORMATION, self.screen.report(config))
         if preview.is_up_to_date:
             self.logger.info("The specifications folder %s is up to date.", self.folder)
             return ExitCode.SUCCESS

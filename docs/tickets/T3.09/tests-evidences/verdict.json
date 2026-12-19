@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.09",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.09/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/spec/spec.py src/hscaffold/model/core/config/harness/config/config.py src/hscaffold/model/core/config/interface/__init__.py src/hscaffold/model/core/config/interface/config.py src/hscaffold/model/core/config/interface/device/__init__.py src/hscaffold/model/core/config/interface/device/config.py src/hscaffold/model/core/config/interface/device/exception/__init__.py src/hscaffold/model/core/config/interface/device/exception/device_config_exceptions.py src/hscaffold/model/core/config/interface/enums.py src/hscaffold/model/core/config/interface/exception/__init__.py src/hscaffold/model/core/config/interface/exception/interface_config_exceptions.py src/hscaffold/model/core/config/interface/gui/__init__.py src/hscaffold/model/core/config/interface/gui/config.py src/hscaffold/model/core/config/interface/gui/exception/__init__.py src/hscaffold/model/core/config/interface/gui/exception/gui_config_exceptions.py src/hscaffold/model/core/config/interface/picture/__init__.py src/hscaffold/model/core/config/interface/picture/config.py src/hscaffold/model/core/config/interface/picture/exception/__init__.py src/hscaffold/model/core/config/interface/picture/exception/picture_config_exceptions.py src/hscaffold/model/core/config/interface/picture/mockup/__init__.py src/hscaffold/model/core/config/interface/picture/mockup/config.py src/hscaffold/model/core/config/interface/picture/screenshot/__init__.py src/hscaffold/model/core/config/interface/picture/screenshot/config.py src/hscaffold/model/module/spec/page/enums.py src/hscaffold/model/module/spec/page/exception/__init__.py src/hscaffold/model/module/spec/page/exception/spec_page_request_exceptions.py src/hscaffold/model/module/spec/page/request.py src/hscaffold/module/spec/check/check.py src/hscaffold/module/spec/check/structure/page/section.py src/hscaffold/module/spec/exception/__init__.py src/hscaffold/module/spec/exception/spec_errors.py src/hscaffold/module/spec/folder/folder.py src/hscaffold/module/spec/page/creation.py src/hscaffold/module/spec/screen/__init__.py src/hscaffold/module/spec/screen/screen.py tests/command/spec/variant/test_variant.py tests/model/core/config/harness/config/test_config.py tests/model/core/config/interface/device/test_config.py tests/model/core/config/interface/gui/test_config.py tests/model/core/config/interface/picture/mockup/test_config.py tests/model/core/config/interface/picture/screenshot/test_config.py tests/model/core/config/interface/picture/test_config.py tests/model/core/config/interface/test_config.py tests/model/core/config/interface/test_enums.py tests/model/module/spec/page/test_enums.py tests/model/module/spec/page/test_request.py tests/module/spec/check/structure/page/test_section.py tests/module/spec/screen/test_check.py tests/module/spec/screen/test_creation.py tests/module/spec/screen/test_folder.py tests/module/spec/screen/test_screen.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.09/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/spec/spec.py src/hscaffold/model/core/config/harness/config/config.py src/hscaffold/model/core/config/interface/__init__.py src/hscaffold/model/core/config/interface/config.py src/hscaffold/model/core/config/interface/device/__init__.py src/hscaffold/model/core/config/interface/device/config.py src/hscaffold/model/core/config/interface/device/exception/__init__.py src/hscaffold/model/core/config/interface/device/exception/device_config_exceptions.py src/hscaffold/model/core/config/interface/enums.py src/hscaffold/model/core/config/interface/exception/__init__.py src/hscaffold/model/core/config/interface/exception/interface_config_exceptions.py src/hscaffold/model/core/config/interface/gui/__init__.py src/hscaffold/model/core/config/interface/gui/config.py src/hscaffold/model/core/config/interface/gui/exception/__init__.py src/hscaffold/model/core/config/interface/gui/exception/gui_config_exceptions.py src/hscaffold/model/core/config/interface/picture/__init__.py src/hscaffold/model/core/config/interface/picture/config.py src/hscaffold/model/core/config/interface/picture/exception/__init__.py src/hscaffold/model/core/config/interface/picture/exception/picture_config_exceptions.py src/hscaffold/model/core/config/interface/picture/mockup/__init__.py src/hscaffold/model/core/config/interface/picture/mockup/config.py src/hscaffold/model/core/config/interface/picture/screenshot/__init__.py src/hscaffold/model/core/config/interface/picture/screenshot/config.py src/hscaffold/model/module/spec/page/enums.py src/hscaffold/model/module/spec/page/exception/__init__.py src/hscaffold/model/module/spec/page/exception/spec_page_request_exceptions.py src/hscaffold/model/module/spec/page/request.py src/hscaffold/module/spec/check/check.py src/hscaffold/module/spec/check/structure/page/section.py src/hscaffold/module/spec/exception/__init__.py src/hscaffold/module/spec/exception/spec_errors.py src/hscaffold/module/spec/folder/folder.py src/hscaffold/module/spec/page/creation.py src/hscaffold/module/spec/screen/__init__.py src/hscaffold/module/spec/screen/screen.py tests/command/spec/variant/test_variant.py tests/model/core/config/harness/config/test_config.py tests/model/core/config/interface/device/test_config.py tests/model/core/config/interface/gui/test_config.py tests/model/core/config/interface/picture/mockup/test_config.py tests/model/core/config/interface/picture/screenshot/test_config.py tests/model/core/config/interface/picture/test_config.py tests/model/core/config/interface/test_config.py tests/model/core/config/interface/test_enums.py tests/model/module/spec/page/test_enums.py tests/model/module/spec/page/test_request.py tests/module/spec/check/structure/page/test_section.py tests/module/spec/screen/test_check.py tests/module/spec/screen/test_creation.py tests/module/spec/screen/test_folder.py tests/module/spec/screen/test_screen.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.09/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.09/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.09/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.09/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.09",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.09/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.09",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.09/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

@@ -118,6 +118,16 @@ class SESpecIdUnknown(SESpecError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
 
 
+class SESpecInterfaceMissing(SESpecError):
+    """Raised when a screen page is requested and no graphical interface is declared.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a missing interface, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
 class SESpecJournalMissing(SESpecError):
     """Raised when no readable journal of a retro-spec run remains.
 

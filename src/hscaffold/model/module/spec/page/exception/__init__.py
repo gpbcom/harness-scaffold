@@ -5,6 +5,7 @@ from hscaffold.model.module.spec.page.exception.spec_page_request_exceptions imp
     SESpecPageRequestInvalidKind,
     SESpecPageRequestInvalidOwner,
     SESpecPageRequestInvalidTitle,
+    SESpecPageRequestInvalidVariant,
 )
 
 __all__ = [
@@ -12,4 +13,5 @@ __all__ = [
     "SESpecPageRequestInvalidKind",
     "SESpecPageRequestInvalidOwner",
     "SESpecPageRequestInvalidTitle",
+    "SESpecPageRequestInvalidVariant",
 ]

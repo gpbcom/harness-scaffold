@@ -15,6 +15,7 @@ from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigInvalidTelemetry,
 )
 from hscaffold.model.core.config.harness_section import HarnessSection
+from hscaffold.model.core.config.interface.gui.config import GuiConfig
 from hscaffold.model.core.config.language.config import LanguageConfig
 from hscaffold.model.core.config.module.config import ModulesConfig
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
@@ -39,6 +40,7 @@ class HarnessConfig(HarnessSection):
         specs (Optional[SpecsConfig]): The specs section, absent unless the file writes it.
         telemetry (Optional[bool]): Whether telemetry is on, absent unless the file writes it.
         orchestrator (Optional[OrchestratorConfig]): The orchestrator section, absent unless the file writes it.
+        gui (Optional[GuiConfig]): The gui section, absent unless the file writes it.
     """
 
     SECTION: ClassVar[str] = ""
@@ -55,6 +57,7 @@ class HarnessConfig(HarnessSection):
     orchestrator: Optional[OrchestratorConfig] = Field(
         default=None, description="The orchestrator section, absent unless written."
     )
+    gui: Optional[GuiConfig] = Field(default=None, description="The gui section, absent unless written.")
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
@@ -126,6 +129,20 @@ class HarnessConfig(HarnessSection):
 
         Returns:
             Union[JsonValue, RulesConfig]: ``None`` for ``None``, else the value.
+        """
+        if value is None:
+            return None
+        return value
+
+    @field_validator("gui", mode="before")
+    def validate_gui(cls, value: JsonValue) -> Union[JsonValue, GuiConfig]:
+        """Leave the gui section to ``GuiConfig``, which raises its own exceptions.
+
+        Args:
+            value (JsonValue): The raw gui section.
+
+        Returns:
+            Union[JsonValue, GuiConfig]: ``None`` for ``None``, else the value.
         """
         if value is None:
             return None

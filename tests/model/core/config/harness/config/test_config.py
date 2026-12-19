@@ -22,6 +22,8 @@ from hscaffold.model.core.config.harness.config.exception import (
 )
 from hscaffold.model.core.config.language.exception import SELanguageConfigUnknownToolchain
 from hscaffold.model.core.config.module.config import ModulesConfig
+from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
+from hscaffold.model.core.config.orchestrator.exception import SEOrchestratorConfigInvalidCiRoles
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.core.config.rule.exception import SERulesConfigInvalidIdPrefix
 from hscaffold.model.core.config.spec.config import SpecsConfig
@@ -307,6 +309,7 @@ modules:
             "rules",
             "specs",
             "telemetry",
+            "orchestrator",
         ]
 
     def test_a_config_without_a_rules_key_has_no_rules(self) -> None:
@@ -395,3 +398,38 @@ modules:
 
         assert dumped["telemetry"] is True
         assert HarnessConfig.model_validate(dumped) == config
+
+    def test_a_config_without_an_orchestrator_key_has_no_orchestrator(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert config.orchestrator is None
+
+    def test_a_none_orchestrator_section_stays_none(self) -> None:
+        data = self.minimal()
+        data["orchestrator"] = None
+
+        assert HarnessConfig.model_validate(data).orchestrator is None
+
+    def test_an_orchestrator_mapping_becomes_an_orchestrator_config(self) -> None:
+        data = self.minimal()
+        data["orchestrator"] = {"max-agents": 4, "ci-roles": {"worker": ["Read", "Bash(git status)"]}}
+
+        config = HarnessConfig.model_validate(data)
+
+        assert isinstance(config.orchestrator, OrchestratorConfig)
+        assert config.orchestrator.max_agents == 4
+        assert config.orchestrator.ci_roles == {"worker": ["Read", "Bash(git status)"]}
+
+    def test_an_orchestrator_section_refusal_goes_through_unchanged(self) -> None:
+        data = self.minimal()
+        data["orchestrator"] = {"ci-roles": ["worker"]}
+
+        with pytest.raises(SEOrchestratorConfigInvalidCiRoles) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert not isinstance(caught.value, ValidationError)
+
+    def test_the_dump_of_a_config_without_an_orchestrator_holds_no_orchestrator_key(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert "orchestrator" not in config.model_dump(mode="json", exclude_none=True)

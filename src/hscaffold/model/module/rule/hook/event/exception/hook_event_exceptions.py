@@ -11,8 +11,16 @@ class SEHookEventInvalidAgentId(SEInvalidHookEventException):
     """Exception raised when an invalid ``agent_id`` is provided."""
 
 
+class SEHookEventInvalidCommand(SEInvalidHookEventException):
+    """Exception raised when an invalid ``command`` is provided."""
+
+
 class SEHookEventInvalidCwd(SEInvalidHookEventException):
     """Exception raised when an invalid ``cwd`` is provided."""
+
+
+class SEHookEventInvalidMode(SEInvalidHookEventException):
+    """Exception raised when an invalid ``mode`` is provided."""
 
 
 class SEHookEventInvalidName(SEInvalidHookEventException):
@@ -25,3 +33,7 @@ class SEHookEventInvalidPaths(SEInvalidHookEventException):
 
 class SEHookEventInvalidTool(SEInvalidHookEventException):
     """Exception raised when an invalid ``tool`` is provided."""
+
+
+class SEHookEventInvalidToolName(SEInvalidHookEventException):
+    """Exception raised when an invalid ``tool_name`` is provided."""

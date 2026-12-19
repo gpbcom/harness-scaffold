@@ -1,0 +1,12 @@
+{
+  "guard-git": {
+    "cwd": "<cwd>",
+    "tool_name": "shell",
+    "tool_input": {"command": "git push origin main"}
+  },
+  "format-edited": {
+    "cwd": "<cwd>",
+    "tool_name": "apply_patch",
+    "tool_input": {"file_path": "<cwd>/src/app.py"}
+  }
+}

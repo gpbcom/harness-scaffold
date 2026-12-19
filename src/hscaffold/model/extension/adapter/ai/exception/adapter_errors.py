@@ -31,6 +31,16 @@ class SEAdapterHeadlessUnavailable(SEAdapterError):
     """Raised when a tool has no headless mode or is not installed."""
 
 
+class SEAdapterHookEventUnreadable(SEAdapterError):
+    """Raised when an adapter cannot read the event a tool sent to a hook.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of an unreadable event, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
 class SEAdapterKindUnsupported(SEAdapterError):
     """Raised when an adapter cannot write a kind of file."""
 

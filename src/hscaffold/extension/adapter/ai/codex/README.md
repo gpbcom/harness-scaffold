@@ -160,6 +160,37 @@ The values of the levels are the catalogue's, as the owner confirms them.
 | Tool limits | Codex cannot limit the tools of one agent | The read-only or workspace-write sandbox, the checks at hand-back and the Git hooks |
 | Turn limit | The adapter passes no turn limit to `codex exec` | The engine's time limit, the `timeout_s` of the request, stands in for the turns |
 
+### Hook mapping
+
+[`CodexHookMapping`](hook/mapping.py) gives the Codex event of each hook that Codex can run, and the replacement of each
+hook it lacks ([I-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md),
+[REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
+The shared base class [`HookMapping`](../hook.py) reads each event and writes each answer.
+
+| Hook | Event | Matcher | Written in [`hooks.json`](../../../../conf/templates/adapter/ai/codex/hooks.json) |
+| --- | --- | --- | --- |
+| `guard-git` | `PreToolUse` | none, so it comes for every tool | `hscaffold hook guard-git --tool codex` |
+| `format-edited` | `PostToolUse` | none | `hscaffold hook format-edited --tool codex` |
+
+`SHELL_EVENTS_ONLY` is `False`: the `PreToolUse` event of Codex has no matcher, so `guard-git` also sees the tools that
+are no shell.
+
+The hooks Codex lacks, each with its replacement ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)):
+
+| Hook or line | Replacement | Lack |
+| --- | --- | --- |
+| `guard-ownership` | The integration refuses a patch outside the task's files (BR-F5-03) | No event before a file is written |
+| `guard-role` | The limits of the role are passed on the command line where Codex allows it | No event tells which role calls a tool |
+| `check-touched` | The orchestrator runs the checks at hand-back | No event when an agent stops |
+| `sync-branches` | The person prunes the branches by command | No event at the start of a session |
+| Status line | The person runs `hscaffold status-line` | Codex has no status line, so none is shown |
+
+- **Refusal.** The base class answers a refusal with exit code `2` (`REFUSAL_CODE`), and the messages of the decision go
+  to the standard error, one per line. An allowed call exits with `0` and writes nothing.
+- **Time limits.** `hooks.json` writes no time limit for any hook, so none is set by the harness.
+- **CI.** The adapter writes no CI settings file. Its agents in CI get no hook for the role, the replacement of
+  `guard-role` above being the only limit on the role.
+
 ### Every template, file by file
 
 The adapter lists 21 files at the project scope, the only scope. The template ids are `codex-<name>`, and the engine
@@ -171,7 +202,7 @@ the rules file. Codex declares no global scope, so nothing is written outside th
 | --- | --- | --- | --- |
 | [`AGENTS.md`](../../../../conf/templates/adapter/ai/codex/AGENTS.md) | Instructions | `AGENTS.md` | The project name as the title, a note that the harness manages the file, and where the Codex settings (`.codex/`) and the skills (`.agents/skills/`) are. The rule block is placed in it by `CodexRuleLayout` |
 | [`config.toml`](../../../../conf/templates/adapter/ai/codex/config.toml) | Permissions | `.codex/config.toml` | `approval_policy = "on-request"`, `sandbox_mode = "workspace-write"` and an empty `[mcp_servers]` table. Written whole, never merged |
-| [`hooks.json`](../../../../conf/templates/adapter/ai/codex/hooks.json) | Hook | `.codex/hooks.json` | `PreToolUse` runs `hscaffold hook guard`, `PostToolUse` runs `hscaffold hook format-edited` |
+| [`hooks.json`](../../../../conf/templates/adapter/ai/codex/hooks.json) | Hook | `.codex/hooks.json` | `PreToolUse` runs `hscaffold hook guard-git --tool codex`, `PostToolUse` runs `hscaffold hook format-edited --tool codex` |
 | [`rules/hscaffold.rules`](../../../../conf/templates/adapter/ai/codex/rules/hscaffold.rules) | Rule | `.codex/rules/hscaffold.rules` | One `prefix_rule(..., decision = "forbidden")` for each of `git commit`, `git merge`, `git rebase`, `git stash`, `git reset` and `git push` |
 | [`agents/<name>.toml`](../../../../conf/templates/adapter/ai/codex/agents/) (13) | Agent | `.codex/agents/<name>.toml` | `name`, `description`, the `model` of the agent's tier, and a placeholder `developer_instructions` that the harness replaces with the real ones |
 | [`skills/board/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/board/SKILL.md) | Skill | `.agents/skills/board/SKILL.md` | A front matter and one sentence: a placeholder to show the ticket board |

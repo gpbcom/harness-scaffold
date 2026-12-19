@@ -9,8 +9,10 @@ from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.extension.adapter.ai.claude.hook.mapping import ClaudeCodeHookMapping
 from hscaffold.extension.adapter.ai.claude.output.output import ClaudeCodeOutputReader
 from hscaffold.extension.adapter.ai.claude.rule.layout import ClaudeCodeRuleLayout
+from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -309,6 +311,14 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         """
         return ClaudeCodeRuleLayout()
 
+    def hook_mapping(self) -> Optional[HookMapping]:
+        """Give the mapping between Claude Code and the hooks.
+
+        Returns:
+            Optional[HookMapping]: A new ``ClaudeCodeHookMapping``.
+        """
+        return ClaudeCodeHookMapping()
+
     def templates(self) -> List[Template]:
         """List the templates of the adapter, sorted by id.
 
@@ -358,7 +368,8 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         known = set(self.HOOK_EVENTS) | {self.GUARD_ROLE_HOOK}
         prefix = self.HOOK_COMMAND_PREFIX
         for command in self._hook_commands(settings):
-            if command.startswith(prefix) and command[len(prefix) :] not in known:
+            words = command[len(prefix) :].split()
+            if command.startswith(prefix) and (not words or words[0] not in known):
                 problems.append(f"hook command not in the catalogue: {command}")
         self.logger.debug("Claude Code settings hold %d problems.", len(problems))
         return sorted(problems)

@@ -24,9 +24,9 @@ class TestCursorTemplatesRendering:
     HOOKS: ClassVar[Dict[str, JsonValue]] = {
         "version": 1,
         "hooks": {
-            "beforeShellExecution": [{"command": "hscaffold hook guard-git", "failClosed": True}],
-            "afterFileEdit": [{"command": "hscaffold hook format-edited"}],
-            "stop": [{"command": "hscaffold hook check-touched"}],
+            "beforeShellExecution": [{"command": "hscaffold hook guard-git --tool cursor", "failClosed": True}],
+            "afterFileEdit": [{"command": "hscaffold hook format-edited --tool cursor"}],
+            "stop": [{"command": "hscaffold hook check-touched --tool cursor"}],
         },
     }
 

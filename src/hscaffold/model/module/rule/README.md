@@ -20,7 +20,12 @@
 > registry that names them, the findings and the report of the check, and the change that closes a gap, with their
 > enums and their exceptions. T3.02 adds `RuleRendering`, the text of the rules for one AI coding tool, with its
 > exceptions. T3.03 adds the contract of a hook: `HookEvent`, what an AI coding tool sends to a hook, and
-> `HookDecision`, the verdict the hook returns, with the enums `HookName` and `HookVerdict`. T3.23 adds the rule file
+> `HookDecision`, the verdict the hook returns, with the enums `HookName` and `HookVerdict`. T3.13 completes the hook
+> contract: `HookName` lists the six hooks of the catalogue (`format-edited`, `check-touched`, `guard-git`,
+> `guard-ownership`, `guard-role` and `sync-branches`), `HookMode` says whether a hook runs `local` or in the `ci`, and
+> `HookKind` names the moment a hook runs at. `HookEvent` gains the `mode`, the shell `command` and the `tool_name` a
+> guard reads. The hooks that use them, and the status line, are in the rules module
+> ([`module/rule/`](../../../module/rule/README.md)). T3.23 adds the rule file
 > of the new format (`RuleDefinition`, with its `RuleScope`, `RuleExamples` and `RuleSeverity`), the enforcer kinds
 > `command` and `pattern` (`EnforcerCommand` and `EnforcerPattern`), the outcome of one enforcer on one file
 > (`EnforcerOutcome`), and the questions and rule files of `RuleReport`. The reader that loads the index and the pages,
@@ -84,7 +89,7 @@ one folder per entity (D580) rule asks:
 
 [`enums.py`](enums.py) holds `EnforcerKind`, `FindingKind` and `RuleSeverity`, the enums of the folder, each sorted by
 name and marked `@unique`. It is the only file of this folder about no entity. [`hook/enums.py`](hook/enums.py) holds
-`HookName` and `HookVerdict`, the two enums of the hook contract, and [`enforcer/pattern/enums.py`](enforcer/pattern/enums.py)
+`HookKind`, `HookMode`, `HookName` and `HookVerdict`, the four enums of the hook contract, and [`enforcer/pattern/enums.py`](enforcer/pattern/enums.py)
 holds `PatternPresence` and `PatternTarget`. [`enforcer/command/enums.py`](enforcer/command/enums.py) holds `OutputFormat`,
 the format in which a command reports its findings.
 
@@ -196,6 +201,8 @@ The fields, their values and their rules:
 | `HookEvent` | `tool`, `cwd` | Non-empty strings: the AI tool's id and the working folder it sent | none, required |
 | `HookEvent` | `paths` | The paths relative to `cwd`, as POSIX strings | empty list |
 | `HookEvent` | `agent_id` | The agent that sent the event, if any | `None` |
+| `HookEvent` | `mode` | A `HookMode`, `local` or `ci` | `local` |
+| `HookEvent` | `command`, `tool_name` | The shell command about to run, and the tool's name, if any | `None` |
 | `HookDecision` | `verdict` | One of `allow`, `refuse` and `report` | `allow` |
 | `HookDecision` | `messages` | The lines or blocks printed to the tool | empty list |
 | `RuleRendering` | `tool` | A non-empty adapter ID, stripped, such as `claude-code` | none, required |
@@ -351,11 +358,18 @@ classDiagram
         +cwd str
         +paths list
         +agent_id str
+        +mode HookMode
+        +command str
+        +tool_name str
     }
     class HookName {
         <<enumeration>>
         CHECK_TOUCHED
         FORMAT_EDITED
+        GUARD_GIT
+        GUARD_OWNERSHIP
+        GUARD_ROLE
+        SYNC_BRANCHES
     }
     class HookDecision {
         +verdict HookVerdict
@@ -526,8 +540,8 @@ The cross-field refusals are these:
 ![Code graph of model/rule](.graphify/graph.svg)
 
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
-inheritance, and a dashed edge is a link the analysis infers. The most connected nodes are `RuleReport`, `Enforcer` and
-`BudgetMeasure`. Redraw it with:
+inheritance, and a dashed edge is a link the analysis infers. The most connected nodes are `Enforcer`, `RuleReport`,
+`BudgetMeasure`, `RuleEntry`, `RuleDefinition` and `HookEvent`. Redraw it with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/rule
@@ -582,7 +596,7 @@ rule/
 │   ├── change.py       # Fix paths, test paths, rule ids and tests passing without the fix
 │   └── exception/      # The errors of a gap change
 ├── hook/               # The contract of a hook: its event and its decision
-│   ├── enums.py        # HookName and HookVerdict, the hooks and their verdicts
+│   ├── enums.py        # HookKind, HookMode, HookName and HookVerdict, the moments, modes, hooks and verdicts
 │   ├── decision/       # HookDecision, what a hook answers
 │   │   └── exception/  # The errors of a decision
 │   └── event/          # HookEvent, what a tool sends to a hook

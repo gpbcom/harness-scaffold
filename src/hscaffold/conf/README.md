@@ -48,6 +48,8 @@ and is the only place where the engine keeps its data. The rule is held by the d
 | --- | --- |
 | One place for the engine's data, with one file of logging | [D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md) |
 | The logging on stderr, so that stdout stays for scripts | [REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) |
+| One catalogue of hooks, each run through `hscaffold` | [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md) |
+| The settings of the agents in CI, with the `guard-role` hook and a deny list | [REQ-T13-05](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md) |
 | The layout of the templates and of their overrides | [I-T07-01](../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
 
 ## 💼 Business logic
@@ -126,6 +128,32 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 
 The templates of an owner are the files of its folder, rendered by the engine's managed files of
 [`engine/managed/`](../engine/managed/README.md), so that the change of a template is a change to one file of `conf/`.
+
+### The hooks of the AI tools
+
+The settings templates of an AI coding tool name the hooks it runs. Each calls the `hscaffold hook` command, which reads
+the event from the tool and answers it. The hooks of one kind are the same for every tool, so a rule is written once and
+run through `hscaffold` ([REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
+The options below are the ones the templates pass:
+
+| Hook | Does | Claude Code | Codex | Gemini CLI | Cursor |
+| --- | --- | --- | --- | --- | --- |
+| `guard-git` | Refuses the Git commands no agent runs (commit, merge, rebase, stash, reset, push) | `PreToolUse` on `Bash`, 10 s | `PreToolUse`, `--tool codex` | `BeforeTool` on `run_shell_command`, `--tool gemini` | `beforeShellExecution`, `--tool cursor`, `failClosed` |
+| `guard-ownership` | Refuses a write to a file that another task of the wave owns | `PreToolUse` on `Edit`, `Write`, `MultiEdit` and `NotebookEdit`, 10 s | not written | `BeforeTool` on `write_file` and `replace`, `--tool gemini` | not written |
+| `format-edited` | Formats each file the agent has just edited | `PostToolUse` on `Write` and `Edit`, no time limit written | `PostToolUse`, `--tool codex` | `AfterTool` on `write_file` and `replace`, `--tool gemini` | `afterFileEdit`, `--tool cursor` |
+| `check-touched` | Runs the checks of the parts an agent touched, before it hands back | `SubagentStop`, 300 s | not written | not written | `stop`, `--tool cursor` |
+| `sync-branches` | Prunes and rebases the local branches in the background when a session starts | `SessionStart`, 10 s | not written | not written | not written |
+| `guard-role --mode ci` | Refuses a CI agent any tool its role does not hold, from `orchestrator.ci-roles` | `PreToolUse` on every tool, 10 s, in the CI settings only | not written | not written | not written |
+
+The Claude Code settings also write the permissions that the hooks back up (the `hscaffold doctor` command is allowed,
+and the Git and push commands are denied), and the status line (`hscaffold status-line`). The CI settings write the
+deny list of the actions only a person takes: merging, marking a pull request ready, moving a card of the board, deleting
+a label, running a workflow or a release, and applying a cluster or infrastructure change
+([REQ-T13-05](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)).
+
+The time limits are those of the Claude Code templates: a hook that writes no `timeout` keeps Claude Code's own default.
+The Codex, Gemini CLI and Cursor templates write no time limit. A hook that finds its tool missing never fails the edit
+([BR-F7-03](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
 
 ## 🕸️ Code graph
 

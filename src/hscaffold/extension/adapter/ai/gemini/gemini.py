@@ -5,8 +5,10 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
 
 # First-party imports
+from hscaffold.extension.adapter.ai.gemini.hook.mapping import GeminiHookMapping
 from hscaffold.extension.adapter.ai.gemini.output.output import GeminiOutputReader
 from hscaffold.extension.adapter.ai.gemini.rule.layout import GeminiRuleLayout
+from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -215,3 +217,11 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
             Optional[RuleLayout]: A new ``GeminiRuleLayout``.
         """
         return GeminiRuleLayout()
+
+    def hook_mapping(self) -> Optional[HookMapping]:
+        """Give the mapping between Gemini CLI and the hooks.
+
+        Returns:
+            Optional[HookMapping]: A new ``GeminiHookMapping``.
+        """
+        return GeminiHookMapping()

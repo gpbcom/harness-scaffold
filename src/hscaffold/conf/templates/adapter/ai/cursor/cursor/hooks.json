@@ -3,18 +3,18 @@
   "hooks": {
     "beforeShellExecution": [
       {
-        "command": "hscaffold hook guard-git",
+        "command": "hscaffold hook guard-git --tool cursor",
         "failClosed": true
       }
     ],
     "afterFileEdit": [
       {
-        "command": "hscaffold hook format-edited"
+        "command": "hscaffold hook format-edited --tool cursor"
       }
     ],
     "stop": [
       {
-        "command": "hscaffold hook check-touched"
+        "command": "hscaffold hook check-touched --tool cursor"
       }
     ]
   }

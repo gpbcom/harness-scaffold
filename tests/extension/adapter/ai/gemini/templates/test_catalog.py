@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import tomllib
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 import pytest
 import yaml
@@ -110,7 +110,19 @@ class TestTemplateCatalog:
         walk(json.loads(self._render("gemini-settings"))["hooks"])
         assert commands
         assert all(command.startswith("hscaffold hook ") for command in commands)
-        assert "hscaffold hook guard" in commands
+        assert "hscaffold hook guard" not in commands
+
+    def test_the_three_hooks_are_wired_with_their_matchers_and_tool_option(self) -> None:
+        hooks = json.loads(self._render("gemini-settings"))["hooks"]
+
+        def pairs(event: str) -> List[Tuple[str, str]]:
+            return [(entry["matcher"], hook["command"]) for entry in hooks[event] for hook in entry["hooks"]]
+
+        assert pairs("BeforeTool") == [
+            ("run_shell_command", "hscaffold hook guard-git --tool gemini"),
+            ("write_file|replace", "hscaffold hook guard-ownership --tool gemini"),
+        ]
+        assert pairs("AfterTool") == [("write_file|replace", "hscaffold hook format-edited --tool gemini")]
 
     @pytest.mark.parametrize(
         ("template_id", "tier"),

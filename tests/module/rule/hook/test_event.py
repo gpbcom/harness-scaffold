@@ -6,7 +6,7 @@ from typing import Union
 
 import pytest
 
-from hscaffold.model.module.rule.hook.enums import HookName
+from hscaffold.model.module.rule.hook.enums import HookMode, HookName
 from hscaffold.module.rule.hook.exception import SEHookEventUnreadableError
 from hscaffold.module.rule.hook.flow import HookFlow
 
@@ -102,3 +102,38 @@ class TestEvent:
     def test_an_unreadable_event_is_refused(self, raw: str) -> None:
         with pytest.raises(SEHookEventUnreadableError):
             HookFlow().read_event(HookName.FORMAT_EDITED, raw, "claude-code")
+
+    @pytest.mark.parametrize(("tool", "expected"), [("claude", "claude-code"), ("claude-code", "claude-code")])
+    def test_the_event_names_the_tool_of_the_mapping(self, tmp_path: Path, tool: str, expected: str) -> None:
+        event = HookFlow().read_event(HookName.FORMAT_EDITED, self.raw(tmp_path, "a.py"), tool)
+
+        assert event.tool == expected
+
+    def test_an_unknown_tool_is_read_as_claude_code(self, tmp_path: Path) -> None:
+        event = HookFlow().read_event(HookName.FORMAT_EDITED, self.raw(tmp_path, "a.py"), "nope")
+
+        assert event.tool == "claude-code"
+
+    def test_the_mode_is_local_by_default_and_kept_when_given(self, tmp_path: Path) -> None:
+        raw = self.raw(tmp_path, "a.py")
+
+        assert HookFlow().read_event(HookName.FORMAT_EDITED, raw, "claude-code").mode == HookMode.LOCAL
+        assert HookFlow().read_event(HookName.FORMAT_EDITED, raw, "claude-code", HookMode.CI).mode == HookMode.CI
+
+    def test_a_shell_event_keeps_its_command(self, tmp_path: Path) -> None:
+        raw = json.dumps({"cwd": str(tmp_path), "tool_name": "Bash", "tool_input": {"command": "git status"}})
+
+        event = HookFlow().read_event(HookName.GUARD_GIT, raw, "claude-code")
+
+        assert event.command == "git status"
+        assert event.tool_name == "Bash"
+
+    def test_an_unreadable_event_keeps_the_cause_of_the_mapping(self, tmp_path: Path) -> None:
+        raw = json.dumps({"cwd": str(tmp_path), "tool_name": "Bash", "tool_input": {}})
+
+        with pytest.raises(SEHookEventUnreadableError) as raised:
+            HookFlow().read_event(HookName.GUARD_GIT, raw, "claude-code")
+
+        assert raised.value.cause
+        assert raised.value.action
+        assert raised.value.__cause__ is not None

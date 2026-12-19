@@ -12,6 +12,7 @@ from hscaffold.command.hscaffold import HscaffoldCommand
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.command.rule.hook import HookCommand
 
+ALL_NAMES = ["check-touched", "format-edited", "guard-git", "guard-ownership", "guard-role", "sync-branches"]
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
 
 
@@ -51,17 +52,18 @@ class TestHookCommand:
         assert result.exit_code == 0
         assert "hook" in result.stdout
 
-    def test_list_prints_both_hooks_and_exits_zero(self) -> None:
+    def test_list_prints_every_hook_and_exits_zero(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.chdir(tmp_path)
         result = self._invoke(["hook", "--list"])
         assert result.exit_code == 0
-        assert "format-edited" in result.output
-        assert "check-touched" in result.output
+        for name in ALL_NAMES:
+            assert name in result.output
 
     def test_an_unknown_hook_exits_two_and_names_the_known_hooks(self) -> None:
         result = self._invoke(["hook", "no-such-hook"])
         assert result.exit_code == 2
-        assert "format-edited" in result.output
-        assert "check-touched" in result.output
+        for name in ALL_NAMES:
+            assert name in result.output
 
     def test_format_edited_given_broken_json_fails_open(self) -> None:
         result = self._invoke(["hook", "format-edited"], stdin="{not json")
@@ -80,7 +82,60 @@ class TestHookCommand:
         result = self._invoke(["hook", "check-touched"], stdin=event)
         assert result.exit_code == 0
 
-    @pytest.mark.parametrize(("tool", "mode"), [("claude", "local"), ("claude", "ci"), ("codex", "local")])
+    @pytest.mark.parametrize(("tool", "mode"), [("claude", "local"), ("claude-code", "ci"), ("codex", "local")])
     def test_tool_and_mode_options_are_accepted(self, tool: str, mode: str) -> None:
         result = self._invoke(["hook", "format-edited", "--tool", tool, "--mode", mode], stdin="{not json")
         assert result.exit_code == 0
+
+    def _shell_event(self, folder: Path, command: str) -> str:
+        return json.dumps({"cwd": str(folder), "tool_name": "Bash", "tool_input": {"command": command}})
+
+    def test_guard_git_refuses_a_push_with_exit_two_and_the_rule(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        result = self._invoke(["hook", "guard-git"], stdin=self._shell_event(tmp_path, "git push origin main"))
+        assert result.exit_code == 2
+        assert "BR-F6-01" in result.output
+
+    def test_guard_git_allows_a_status(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        result = self._invoke(["hook", "guard-git"], stdin=self._shell_event(tmp_path, "git status"))
+        assert result.exit_code == 0
+
+    def test_guard_git_given_broken_json_fails_closed(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        result = self._invoke(["hook", "guard-git"], stdin="{not json")
+        assert result.exit_code == 2
+        assert "could not be read" in result.output
+
+    def test_guard_role_in_ci_mode_refuses_a_tool_with_no_role(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.delenv("HSCAFFOLD_AGENT_ROLE", raising=False)
+        result = self._invoke(["hook", "guard-role", "--mode", "ci"], stdin=self._shell_event(tmp_path, "ls"))
+        assert result.exit_code == 2
+        assert "REQ-T13-05" in result.output
+
+    def test_guard_role_in_local_mode_allows_the_same_event(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.delenv("HSCAFFOLD_AGENT_ROLE", raising=False)
+        result = self._invoke(["hook", "guard-role"], stdin=self._shell_event(tmp_path, "ls"))
+        assert result.exit_code == 0
+
+    @pytest.mark.parametrize("mode", ["staging", "", "CI2"])
+    def test_a_mode_other_than_local_or_ci_is_refused(self, mode: str) -> None:
+        result = self._invoke(["hook", "format-edited", "--mode", mode], stdin="{}")
+        assert result.exit_code == 2
+
+    def test_the_default_tool_is_claude_code(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.chdir(tmp_path)
+        default = self._invoke(["hook", "guard-git"], stdin=self._shell_event(tmp_path, "git push"))
+        explicit = self._invoke(
+            ["hook", "guard-git", "--tool", "claude-code"], stdin=self._shell_event(tmp_path, "git push")
+        )
+        assert default.exit_code == explicit.exit_code == 2
+        assert default.output == explicit.output

@@ -182,9 +182,13 @@ class TestCodexAdapterFiles:
         text = self._render("codex-hooks")
         data = json.loads(text)
         assert isinstance(data, dict)
-        assert "hooks" in data
-        assert "hscaffold hook guard" in text
-        assert "hscaffold hook format-edited" in text
+        assert data == {
+            "hooks": {
+                "PreToolUse": [{"command": "hscaffold hook guard-git --tool codex"}],
+                "PostToolUse": [{"command": "hscaffold hook format-edited --tool codex"}],
+            }
+        }
+        assert "hscaffold hook guard " not in text
 
     @pytest.mark.parametrize("verb", VERBS)
     def test_the_rules_forbid_each_git_verb(self, verb: str) -> None:

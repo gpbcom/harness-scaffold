@@ -664,6 +664,46 @@ No JSON Schema library is used. None is a dependency of the repository, and the 
 keywords, so a checker of about two hundred lines of standard Python is enough, and it refuses any keyword it does not
 know rather than skipping it.
 
+### The hook contract
+
+The hook folder (`hook/`) checks the hook contract of [I-T13-01](../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md),
+which [REQ-T13-02](../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-02-one-hook-contract-for-every-ai-coding-tool.md)
+asks of every AI coding tool: one hook contract, the same on every tool. [`contract.py`](hook/contract.py)
+(`HookContract`) holds one `check_*` method per rule, and the five test files of the folder call them:
+
+1. [`test_event.py`](hook/test_event.py) (`TestHookEvent`): a recorded event of each wired hook is read into the same
+   `HookEvent` whatever the tool, and an event the tool could not have sent is unreadable.
+2. [`test_answer.py`](hook/test_answer.py) (`TestHookAnswer`): a refusal gives the tool's blocking answer, with the
+   rule and the allowed way in its message, and an allowance exits 0 and writes nothing.
+3. [`flow/test_broken.py`](hook/flow/test_broken.py) (`TestBrokenEvent`): a guard refuses a broken event, and the
+   other hooks allow it with a warning.
+4. [`test_wiring.py`](hook/test_wiring.py) (`TestHookWiring`): each hook is wired to the event it names, or lacks it
+   with a replacement, and the shipped templates call each wired hook and no other.
+5. [`flow/test_secret.py`](hook/flow/test_secret.py) (`TestSecret`): a credential planted in the environment and in
+   each event is in no output and no log.
+
+**How the adapters are found.** `HookContract.discover()` asks the `Registry` for every `ai-tool` adapter, and keeps
+the mapping of each adapter whose `hook_mapping()` is not `None`, by the adapter's `ID`. The `conftest.py` of the folder
+parametrises every test over those mappings, so a new adapter with a mapping joins the five tests without any change to
+them. The first-party tools with a mapping are Claude Code, Codex, Gemini CLI and Cursor. Antigravity has no hook
+mapping today, so it is not judged by this folder: the contract covers what a tool declares, and a tool that declares
+nothing is left out rather than failed.
+
+**The recordings.** Each tool has one file in [`hook/recording/`](hook/recording), named after its `ID`
+(`claude-code.json`, `codex.json`, `cursor.json`, `gemini.json`). It holds one event per wired hook, in the tool's own
+shape, with the working folder written as `<cwd>`. The contract fills that placeholder with the test's own folder, and
+it checks that the recording holds one event for each wired hook and no other.
+
+**Adding a recording for a new adapter.** Once the adapter has a `hook_mapping()`:
+
+1. Write its recording as `hook/recording/<ID>.json`, with one event for each hook it wires, in the tool's own event
+   shape, and `<cwd>` where the working folder goes.
+2. Add its shipped template files to `HookContract.TEMPLATES`, under its `ID`, so that the template check finds them.
+3. Run the folder. The new mapping appears in the parametrised tests by its `ID`.
+
+**Running one tool.** The tests are parametrised by the tool's `ID`, so `-k` selects one tool's cases, for example
+`uv run pytest tests/contract/hook -k codex -n 2`.
+
 ### Adding an adapter or a pack to the suite
 
 A new adapter or pack joins the suite with no change to the tests:
@@ -699,7 +739,7 @@ is an example: it runs in [`git/host/gitlab/`](git/host/gitlab/), against the re
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
 dashed edge a link graphify inferred rather than read. Its most connected nodes are `RecordedJiraApi` (107 edges),
-`RecordedGitHubApi` (85), `GitLabStandIn` (68), `TrelloStandIn` (63), `RecordedBitbucketServer` (61), `RepositoryBoard` (51)
+`RecordedGitHubApi` (85), `GitLabStandIn` (70), `TrelloStandIn` (63), `RecordedBitbucketServer` (61), `RepositoryBoard` (51)
 and `ShortcutStandIn` (50).
 
 ```bash
@@ -741,6 +781,16 @@ tests/contract/
 │   ├── test_upgrade.py                  # TestCommonLayerUpgrade: the upgrade, the byte limit and the five full adapters
 │   ├── output/test_output.py            # TestAgentsMdOutputReader: the output of the layer is always refused
 │   └── rule/test_layout.py              # TestAgentsMdRuleLayout: the layout of the instructions file and its limit
+├── hook/                                # The hook contract of I-T13-01, for every adapter with a hook mapping
+│   ├── conftest.py                      # Parametrises mapping over the adapters that have one, and the folder fixtures
+│   ├── contract.py                      # HookContract: the checks, one check_* per rule, and the recorded events
+│   ├── test_answer.py                   # TestHookAnswer: the blocking answer of a refusal and the silent allowance
+│   ├── test_event.py                    # TestHookEvent: each recorded event is read the same way for every tool
+│   ├── test_wiring.py                   # TestHookWiring: the wiring of each hook and the shipped templates
+│   ├── flow/                            # The hook flow with a broken or a secret-bearing event
+│   │   ├── test_broken.py               # TestBrokenEvent: a guard refuses a broken event, the others warn
+│   │   └── test_secret.py               # TestSecret: a planted credential reaches no output and no log
+│   └── recording/                       # One recorded event per wired hook, for each tool
 ├── git/host/
 │   ├── conftest.py                      # Parametrises adapter_class over the fakes and the hosts with no suite of their own
 │   ├── contract.py                      # GitHostContract: the checks, one check_* per rule
@@ -973,6 +1023,11 @@ The Trello suite alone runs with `uv run pytest tests/contract/pm/trello -n 2`. 
 `127.0.0.1`, with the key and token of `TrelloStandIn`, so it needs no Trello account and runs on Windows, macOS and
 Linux.
 
+The hook suite alone runs with `uv run pytest tests/contract/hook -n 2`. It makes no network call: each tool's events
+come from its recording in [`hook/recording/`](hook/recording), and the hooks run in the test's own folder. The
+requirement asks for the same result on Windows, macOS and Linux ([Platforms](../../docs/specs/05-non-functional/platforms.md)),
+which the folder does not yet prove on each system. One tool's cases run with `-k`, as in [How it works](#the-hook-contract).
+
 The QA fleet suite alone runs with `uv run pytest tests/contract/qa -n 2`. It makes no network call, and it reads only the
 schema and example files of the module, so it runs the same way on Windows, macOS and Linux
 ([Platforms](../../docs/specs/05-non-functional/platforms.md)).
@@ -982,6 +1037,9 @@ schema and example files of the module, so it runs the same way on Windows, macO
 - [REQ-T04-11, Shortcut](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md)
 - [REQ-T04-04, GitLab issues and boards](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)
 - [REQ-T04-09, the Trello adapter](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md)
+- [REQ-T13-02, one hook contract for every AI coding tool](../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-02-one-hook-contract-for-every-ai-coding-tool.md)
+- [I-T13-01, hook contract](../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)
+- [Platforms](../../docs/specs/05-non-functional/platforms.md)
 - [REQ-T08-03, no credential in a configuration file or a log](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
 - [I-T04-01, the project-management adapter interface](../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 - [REQ-T04-01, one interface for every project-management tool](../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)

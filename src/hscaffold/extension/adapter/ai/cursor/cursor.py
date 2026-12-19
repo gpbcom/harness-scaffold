@@ -5,8 +5,10 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
 
 # First-party imports
+from hscaffold.extension.adapter.ai.cursor.hook.mapping import CursorHookMapping
 from hscaffold.extension.adapter.ai.cursor.output.output import CursorOutputReader
 from hscaffold.extension.adapter.ai.cursor.rule.layout import CursorRuleLayout
+from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -246,3 +248,11 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
             Optional[RuleLayout]: A new ``CursorRuleLayout``.
         """
         return CursorRuleLayout()
+
+    def hook_mapping(self) -> Optional[HookMapping]:
+        """Give the mapping between Cursor and the hooks.
+
+        Returns:
+            Optional[HookMapping]: A new ``CursorHookMapping``.
+        """
+        return CursorHookMapping()

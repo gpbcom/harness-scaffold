@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Type
+from typing import Dict, List, Optional, Type
 
 # Third-party imports
 import pytest
@@ -13,6 +13,7 @@ from hscaffold.model.core.config.harness.config.exception import SEHarnessConfig
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.core.config.orchestrator.exception import (
     SEInvalidOrchestratorConfigException,
+    SEOrchestratorConfigInvalidCiRoles,
     SEOrchestratorConfigInvalidMaxAgents,
     SEOrchestratorConfigInvalidMaxCpuPercent,
     SEOrchestratorConfigInvalidMaxMemoryPercent,
@@ -27,20 +28,34 @@ class TestOrchestratorConfig:
         assert config.max_cpu_percent == 85
         assert config.max_memory_percent == 80
         assert config.report_interval_s == 120
+        assert config.ci_roles is None
         assert OrchestratorConfig.SECTION == "orchestrator"
 
     def test_full_valid_construction(self) -> None:
         config = OrchestratorConfig.model_validate(
-            {"max-agents": 3, "max-cpu-percent": 50, "max-memory-percent": 60, "report-interval-s": 30}
+            {
+                "max-agents": 3,
+                "max-cpu-percent": 50,
+                "max-memory-percent": 60,
+                "report-interval-s": 30,
+                "ci-roles": {"worker": ["Read"]},
+            }
         )
         assert config.max_agents == 3
         assert config.max_cpu_percent == 50
         assert config.max_memory_percent == 60
         assert config.report_interval_s == 30
+        assert config.ci_roles == {"worker": ["Read"]}
 
     def test_none_becomes_the_default(self) -> None:
         config = OrchestratorConfig.model_validate(
-            {"max-agents": None, "max-cpu-percent": None, "max-memory-percent": None, "report-interval-s": None}
+            {
+                "max-agents": None,
+                "max-cpu-percent": None,
+                "max-memory-percent": None,
+                "report-interval-s": None,
+                "ci-roles": None,
+            }
         )
         assert config == OrchestratorConfig()
 
@@ -65,6 +80,26 @@ class TestOrchestratorConfig:
             ("report-interval-s", True, SEOrchestratorConfigInvalidReportInterval),
             ("report-interval-s", 1.5, SEOrchestratorConfigInvalidReportInterval),
             ("report-interval-s", "120", SEOrchestratorConfigInvalidReportInterval),
+            ("ci-roles", ["worker"], SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", "worker", SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"": ["Read"]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"  ": ["Read"]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"Worker": ["Read"]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"ci_worker": ["Read"]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"-worker": ["Read"]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"a--b": ["Read"]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"worker": []}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"worker": "Read"}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"worker": [""]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"worker": ["  "]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"worker": [5]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"worker": [None]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"worker": ["Bash(git status"]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"worker": ["Bash()"]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"worker": ["Bash(  )"]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"worker": ["(git status)"]}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", {"worker": ["Read Write"]}, SEOrchestratorConfigInvalidCiRoles),
         ],
     )
     def test_rejects_bad_values(self, key: str, value: JsonValue, error: Type[SEInvalidModelException]) -> None:
@@ -80,12 +115,48 @@ class TestOrchestratorConfig:
     def test_round_trip(self) -> None:
         config = OrchestratorConfig.model_validate({"max-agents": 2, "report-interval-s": 10})
         dumped = config.model_dump()
-        assert list(dumped) == ["max-agents", "max-cpu-percent", "max-memory-percent", "report-interval-s"]
+        assert list(dumped) == ["max-agents", "max-cpu-percent", "max-memory-percent", "report-interval-s", "ci-roles"]
         assert OrchestratorConfig.model_validate(dumped) == config
+
+    def test_a_missing_or_null_ci_roles_is_none(self) -> None:
+        assert OrchestratorConfig.model_validate({}).ci_roles is None
+        assert OrchestratorConfig.model_validate({"ci-roles": None}).ci_roles is None
+
+    def test_ci_roles_keep_their_order(self) -> None:
+        data: Dict[str, JsonValue] = {"ci-roles": {"reviewer": ["Read"], "author": ["Edit"], "a1-b2": ["Write"]}}
+
+        config = OrchestratorConfig.model_validate(data)
+
+        assert config.ci_roles is not None
+        assert list(config.ci_roles) == ["reviewer", "author", "a1-b2"]
+
+    @pytest.mark.parametrize(
+        "tools",
+        [["Read"], ["Bash(git status)"], ["Read", "Bash(git status)", "Edit"], ["  Read  ", " Bash(git diff) "]],
+    )
+    def test_a_tool_is_a_name_or_a_name_with_a_command_prefix(self, tools: List[str]) -> None:
+        config = OrchestratorConfig.model_validate({"ci-roles": {"worker": tools}})
+
+        assert config.ci_roles is not None
+        assert config.ci_roles["worker"] == [tool.strip() for tool in tools]
+
+    def test_ci_roles_survive_a_round_trip_through_the_alias(self) -> None:
+        config = OrchestratorConfig.model_validate({"ci-roles": {"worker": ["Read", "Bash(git status)"]}})
+
+        dumped = config.model_dump(by_alias=True, exclude_none=True)
+
+        assert dumped["ci-roles"] == {"worker": ["Read", "Bash(git status)"]}
+        assert OrchestratorConfig.model_validate(dumped) == config
+
+    def test_ci_roles_are_typed_as_an_optional_mapping(self) -> None:
+        annotation = OrchestratorConfig.model_fields["ci_roles"].annotation
+
+        assert annotation == Optional[Dict[str, List[str]]]
 
     @pytest.mark.parametrize(
         "error",
         [
+            SEOrchestratorConfigInvalidCiRoles,
             SEOrchestratorConfigInvalidMaxAgents,
             SEOrchestratorConfigInvalidMaxCpuPercent,
             SEOrchestratorConfigInvalidMaxMemoryPercent,

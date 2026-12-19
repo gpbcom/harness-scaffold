@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, FrozenSet, Generic, List, Optional, Tuple, Ty
 
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
+from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.output import AgentOutputReader
 from hscaffold.extension.adapter.ai.version.factory.factory import ToolVersionProbeFactory
@@ -558,6 +559,14 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
 
         Returns:
             Optional[RuleLayout]: The layout, ``None`` when the tool has no file the rules go in.
+        """
+        return None
+
+    def hook_mapping(self) -> Optional[HookMapping]:
+        """Give the mapping between the tool and the hooks.
+
+        Returns:
+            Optional[HookMapping]: The mapping, ``None`` when the adapter has no hooks.
         """
         return None
 

@@ -301,6 +301,35 @@ light tier on `haiku`. The catalogue also gives each reasoning level its effort 
 
 The effort values are the catalogue's, as the owner confirms them.
 
+### Hook mapping
+
+[`ClaudeCodeHookMapping`](hook/mapping.py) gives the Claude Code event and matcher of each hook of the contract
+([I-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md),
+[REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
+It sets its `WIRINGS` only. The shared base class [`HookMapping`](../hook.py) reads each event and writes each answer.
+
+| Hook | Event | Matcher | Time limit written | File that wires it |
+| --- | --- | --- | --- | --- |
+| `guard-git` | `PreToolUse` | `Bash` | 10 s | [`settings.json`](../../../../conf/templates/adapter/ai/claude/settings.json) |
+| `guard-ownership` | `PreToolUse` | `Edit\|Write\|MultiEdit\|NotebookEdit` | 10 s | `settings.json` |
+| `format-edited` | `PostToolUse` | `Write\|Edit` | none, so the default of Claude Code applies | `settings.json` |
+| `check-touched` | `SubagentStop` | none | 300 s | `settings.json` |
+| `sync-branches` | `SessionStart` | none | 10 s | `settings.json` |
+| `guard-role` | `PreToolUse` | `*`, every tool | 10 s | [`ci/settings.json`](../../../../conf/templates/adapter/ai/claude/ci/settings.json), CI only |
+
+- **Lacks.** Claude Code has every hook of the contract, so no hook has a replacement. It has a status line too, so
+  `STATUS_LINE_LACK` is empty ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+- **Refusal.** The base class answers a refusal with exit code `2` (`REFUSAL_CODE`), and the messages of the decision
+  go to the standard error, one per line. An allowed call exits with `0` and writes nothing. The engine's answer is
+  written in this way for every tool ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
+- **Time limits.** The `timeout` of each hook is in seconds, as the table shows. The shell limits of `env` are
+  `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS`, both 7200000 ms (two hours).
+- **CI.** The agents of CI read `.claude/ci/settings.json`, which holds only `guard-role` and the CI deny list. It has
+  no `env` block and no `statusLine`, so an agent in CI gets no status line
+  ([REQ-T13-05](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)).
+- **Status line.** Claude Code shows a status line: the `statusLine` of `.claude/settings.json` runs
+  `hscaffold status-line`, which the engine does not have yet (see the note above).
+
 ### Settings, permissions and hooks
 
 The file `.claude/settings.json` is the one the engine manages key by key (REQ-T13-03): the team's own keys stay, and

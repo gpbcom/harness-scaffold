@@ -17,6 +17,9 @@ class Hook(ABC):
 
     Attributes:
         NAME (ClassVar[HookName]): The name the hook answers to.
+        MODULE (ClassVar[str]): The key of ``ModulesConfig`` that switches the hook: rules, tickets or board.
+        FAILS_CLOSED (ClassVar[bool]): Whether an unreadable event or a timeout refuses, instead of allowing.
+        TIME_LIMIT_S (ClassVar[Optional[float]]): The time the engine gives the hook, in seconds, none by default.
         logger (Logger): The logger of the hook.
 
     Notes:
@@ -25,6 +28,9 @@ class Hook(ABC):
     """
 
     NAME: ClassVar[HookName]
+    MODULE: ClassVar[str] = "rules"
+    FAILS_CLOSED: ClassVar[bool] = False
+    TIME_LIMIT_S: ClassVar[Optional[float]] = None
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the hook.

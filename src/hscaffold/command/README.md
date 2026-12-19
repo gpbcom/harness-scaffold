@@ -31,7 +31,8 @@
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
 > [`credential/`](credential/credential.py). Its command name and its actions are Proposed, and may change before
 > the roadmap settles them. The sub-command `hook`, built by T3.03, runs one hook of the catalogue for an AI coding
-> tool, with the tool's event on the standard input, in [`rule/hook.py`](rule/hook.py). The sub-group `ticket`, built by
+> tool, with the tool's event on the standard input, in [`rule/hook.py`](rule/hook.py). The sub-command `status-line` prints
+> the status line of the branch, the running tickets and the board, in [`rule/status.py`](rule/status.py). The sub-group `ticket`, built by
 > T5.06, opens a ticket of the roadmap with `ticket open`, writes its plan with `ticket plan` and checks its approval
 > with `ticket run`, in [`ticket/`](ticket/ticket.py). The run of the approved plan, `ticket run`, is built by T5.07: it
 > runs the waves of the plan and leaves the files uncommitted. The sub-group `board`, built by T6.05, gives each branch
@@ -94,6 +95,7 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | Check the specifications: sections, IDs, links, navigation and flowcharts, with the line of each breach, and the exit code | [UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 | Specify existing code from the code: list its items, write the coverage pages, check them, create the pages, gate the code a change adds, and collect the findings of a run | [UC-F4-05](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [UC-F4-07](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
 | Run one hook of the catalogue for an AI coding tool, or list the hooks | [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md), [UC-F7-04](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
+| Print the status line: the branch, the running tickets and the board's counts, without the network | [REQ-T13-06](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-06-the-status-line.md) |
 | Give each branch its verdict, and print the verdicts of the local and remote branches | [UC-F6-05](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md) |
 | Delete the branches whose verdict allows it, after a backup bundle, never the main or the development branch | [UC-F6-05](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [BR-F6-04](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
 | Change the long-lived branches only through pull requests | [BR-F6-01](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md) |
@@ -182,6 +184,9 @@ flowchart LR
     app --> hook[HookCommand.hook]
     hook --> hookflow[HookFlow.answer in module/rule/hook/flow]
     hookflow --> hookdecision[Allow, refuse or report]
+    app --> status[StatusLineCommand.status_line]
+    status --> statusdraw[StatusLine.draw in module/rule/status/line]
+    statusdraw --> leave
     app --> spec[SpecCommand.register, spec group]
     spec --> specinit[SpecCommand.init]
     specinit --> specfolder[SpecFolder.init in module/spec/folder]
@@ -412,16 +417,19 @@ each command in the order `HscaffoldCommand.application()` registers it.
     empty token or one that cannot be sent in a request. An unknown name is refused by Typer's check of the enum, as a
     usage error. The class follows
     [REQ-T01-06](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md).
-14. **`hook`.** [`HookCommand.hook`](rule/hook.py) takes the optional argument `NAME` (a `HookName`: `check-touched` or
-    `format-edited`), `--list`, `--tool` (`claude` by default) and `--mode` (`local` by default, or `ci`), and calls
-    `HookFlow.answer` of [`module/rule/hook/flow.py`](../module/rule/hook/flow.py), whose code it hands to `_leave`.
-    The AI coding tool sends its event on the standard input, and the hook reads it there. `--list` prints each hook
-    with its module and exits `0`. An event the flow cannot read, or a project whose settings give the hook nothing to
-    do, exits `0`. The messages of a refusal or a report go to the standard error. The exit codes are `0` to allow the
-    action and `2` to send failures back to the agent, which the tool shows
-    ([I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)).
-    A name outside the catalogue is refused by Typer, and a missing name without `--list` raises `SEHookUnknownError`,
-    which exits `2` too.
+14. **`hook`.** [`HookCommand.hook`](rule/hook.py) takes the optional argument `NAME`, a `HookName` with six hooks:
+    `check-touched`, `format-edited`, `guard-git`, `guard-ownership`, `guard-role` and `sync-branches`. It also takes
+    `--list`, `--tool` (`claude-code` by default, and `claude` is an alias of it) and `--mode` (`local` by default, or
+    `ci`). It calls `HookFlow.answer` of [`module/rule/hook/flow.py`](../module/rule/hook/flow.py), whose code it hands
+    to `_leave`. The AI coding tool sends its event on the standard input, and the hook reads it there. `--list` writes
+    one line per hook, with its module and, for each tool of the `harness.yaml` of the folder, the event the tool sends
+    for that hook, or `not available`. A tool without a status line gets one more line saying so, and the command exits
+    `0`. The exit codes are `0` to allow the action and `2` to refuse or report, the messages going to the standard
+    error. A guard refuses what it cannot read, and the other hooks allow it. A project whose settings switch the
+    module of a hook off gets `0`. A name outside the catalogue is refused by Typer, and a missing name without `--list`
+    raises `SEHookUnknownError`, which exits `2` too
+    ([I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md),
+    [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
 15. **`spec`.** [`SpecCommand`](spec/spec.py) registers a Typer group named `spec`, with three sub-commands, each given
     one method of the class, and ends each with `_leave()`:
     - `init`, with `--folder` (`docs/specs` when omitted) and `--yes`, calls `SpecFolder.init()` in
@@ -514,6 +522,18 @@ each command in the order `HscaffoldCommand.application()` registers it.
     - `1`: a failed backup, a deletion or a rebase that failed, or `--force`;
     - `2`: a `harness.yaml` that cannot be used, or the board module switched off.
 
+### The status line
+
+`status-line` is the command [`StatusLineCommand`](rule/status.py) calls `StatusLine.draw` of
+[`module/rule/status/line.py`](../module/rule/status/line.py) with the current folder. It writes one line of three
+segments, joined by two spaces: the branch (`branch <name>`, `detached` when HEAD has no branch, `none` when Git cannot
+tell the repository), the tickets (`running <ids>` for each ticket whose journal has a task running or handed off, else
+`running none`) and the board (`board <state> <count>` for each non-zero count, `board empty` when all are zero, or
+`board unknown` when no count is known). Rich output puts an icon before each segment, and plain output does not.
+The line reads only Git and the files of the Git common folder, never the network, and it does not read the standard
+input. It always exits `0`: each failure is logged as a warning and shows as a word on the line
+([REQ-T13-06](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-06-the-status-line.md)).
+
 ### The telemetry group
 
 `hscaffold telemetry on` and `hscaffold telemetry off` turn the opt-in telemetry of the project on or off
@@ -545,6 +565,7 @@ The exit codes of `telemetry on` and `telemetry off`, from the errors of the con
 | `InterviewCommand` | [`setup/interview.py`](setup/interview.py) | `LifecycleCommand` | `interview(ctx, tool, report, resume, review, topic)` |
 | `RuleCommand` | [`rule/rule.py`](rule/rule.py) | `LifecycleCommand` | `register(app)`, `new(...)`, `enforce(...)`, `check(ctx, only)`, `budget(ctx)`, `add(ctx, draft, yes)` |
 | `HookCommand` | [`rule/hook.py`](rule/hook.py) | `LifecycleCommand` | `hook(ctx, name, show_list, tool, mode)` |
+| `StatusLineCommand` | [`rule/status.py`](rule/status.py) | `LifecycleCommand` | `status_line(ctx)` |
 | `CredentialsCommand` | [`credential/credential.py`](credential/credential.py) | None | `register(app)`, `set_credential(name)`, `show_credential(name)`, `remove_credential(name)` |
 | `SpecCommand` | [`spec/spec.py`](spec/spec.py) | `LifecycleCommand` | `register(app)`, `init(...)`, `new(...)`, `check(ctx, folder)` |
 | `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
@@ -560,8 +581,8 @@ can read them, and takes its logger as its last constructor argument.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (20 edges), the base of
-the lifecycle commands, `HscaffoldCommand` (18), which registers the application, `RetroCommand` (13), the retro group,
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (21 edges), the base of
+the lifecycle commands, `HscaffoldCommand` (19), which registers the application, `RetroCommand` (13), the retro group,
 `RuleCommand` (12), the rule group, `SpecCommand` (11), the specification group, `TicketCommand` (10), the ticket group,
 and `CredentialsCommand` (8), the credentials group.
 
@@ -593,7 +614,8 @@ src/hscaffold/command/
 ├── rule/              # The rule group and the hook command
 │   ├── __init__.py    # Makes the folder a package
 │   ├── hook.py        # HookCommand: the hook command, with NAME, --list, --tool and --mode, calling HookFlow
-│   └── rule.py        # RuleCommand: the rule group, with new, enforce, check, budget and add
+│   ├── rule.py        # RuleCommand: the rule group, with new, enforce, check, budget and add
+│   └── status.py      # StatusLineCommand: the status-line command, calling StatusLine for the branch, the tickets and the board
 ├── setup/             # The init and interview commands
 │   ├── __init__.py    # Makes the folder a package
 │   ├── init.py        # InitCommand: the init command, with the optional FOLDER argument and --config
@@ -656,15 +678,18 @@ uv run hscaffold board prune --dry-run
 uv run hscaffold board prune --rebase-live
 HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 uv run hscaffold hook --list
-uv run hscaffold hook format-edited --tool claude --mode local
-uv run hscaffold hook check-touched --tool claude --mode ci
+uv run hscaffold hook format-edited --tool claude-code --mode local
+uv run hscaffold hook check-touched --tool claude-code --mode ci
+uv run hscaffold status-line
 ```
 
-`hook <name>` runs one hook of the catalogue. The name is `format-edited` or `check-touched`, and an unknown name is refused.
+`hook <name>` runs one hook of the catalogue, and the name is one of its six hooks: `check-touched`, `format-edited`,
+`guard-git`, `guard-ownership`, `guard-role` or `sync-branches`. An unknown name is refused.
 The AI coding tool sends its event on the standard input, and the hook reads it there, so the command needs no file
-argument. `--tool` names the tool that sends the event (`claude` by default), and `--mode` is `local` (the default) or
-`ci`. `--list` prints each hook with its module and exits. The exit codes are `0` to allow the action, and `2` to send
-failures back to the agent, which the tool shows, or for an unknown hook. A message is written on the standard error.
+argument. `--tool` names the tool that sends the event (`claude-code` by default), and `--mode` is `local` (the default) or
+`ci`. `--list` prints each hook with its module, and each tool of the `harness.yaml` with the event it sends, then
+exits. The exit codes are `0` to allow the action, and `2` to refuse or report, or for an unknown hook. A message is
+written on the standard error. `status-line` prints the status line of the folder and always exits `0`.
 The command holds no logic: `HookCommand` reads its options and calls `HookFlow.answer` of
 [`module/rule/hook/flow.py`](../module/rule/hook/flow.py), which runs the hook, and the exit code is the one of that flow
 ([I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)).

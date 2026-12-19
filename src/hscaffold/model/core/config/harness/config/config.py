@@ -17,6 +17,7 @@ from hscaffold.model.core.config.harness.config.exception import (
 from hscaffold.model.core.config.harness_section import HarnessSection
 from hscaffold.model.core.config.language.config import LanguageConfig
 from hscaffold.model.core.config.module.config import ModulesConfig
+from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
 from hscaffold.model.core.config.project.config import ProjectConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
@@ -37,6 +38,7 @@ class HarnessConfig(HarnessSection):
         rules (Optional[RulesConfig]): The rules section, absent unless the file writes it.
         specs (Optional[SpecsConfig]): The specs section, absent unless the file writes it.
         telemetry (Optional[bool]): Whether telemetry is on, absent unless the file writes it.
+        orchestrator (Optional[OrchestratorConfig]): The orchestrator section, absent unless the file writes it.
     """
 
     SECTION: ClassVar[str] = ""
@@ -50,6 +52,9 @@ class HarnessConfig(HarnessSection):
     rules: Optional[RulesConfig] = Field(default=None, description="The rules section, absent unless written.")
     specs: Optional[SpecsConfig] = Field(default=None, description="The specs section, absent unless written.")
     telemetry: Optional[bool] = Field(default=None, description="Whether telemetry is on, absent unless written.")
+    orchestrator: Optional[OrchestratorConfig] = Field(
+        default=None, description="The orchestrator section, absent unless written."
+    )
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
@@ -158,6 +163,20 @@ class HarnessConfig(HarnessSection):
         if isinstance(value, bool):
             return value
         raise SEHarnessConfigInvalidTelemetry(f"Invalid telemetry: {value!r}.", "Must be true or false.")
+
+    @field_validator("orchestrator", mode="before")
+    def validate_orchestrator(cls, value: JsonValue) -> Union[JsonValue, OrchestratorConfig]:
+        """Leave the orchestrator section to ``OrchestratorConfig``, which raises its own exceptions.
+
+        Args:
+            value (JsonValue): The raw orchestrator section.
+
+        Returns:
+            Union[JsonValue, OrchestratorConfig]: ``None`` for ``None``, else the value.
+        """
+        if value is None:
+            return None
+        return value
 
     @model_validator(mode="after")
     def validate_ai_tool_ids(self) -> HarnessConfig:  # noqa: N804

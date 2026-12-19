@@ -10,6 +10,7 @@ from hscaffold.model.extension.adapter.ai import exception as adapter_exceptions
 from hscaffold.model.extension.adapter.ai.exception import (
     SEAdapterError,
     SEAdapterHeadlessUnavailable,
+    SEAdapterHookEventUnreadable,
     SEAdapterKindUnsupported,
     SEAdapterOutputUnreadable,
     SEAdapterScopeUnsupported,
@@ -18,6 +19,7 @@ from hscaffold.model.extension.adapter.ai.exception import (
 
 SUBCLASSES = [
     SEAdapterHeadlessUnavailable,
+    SEAdapterHookEventUnreadable,
     SEAdapterKindUnsupported,
     SEAdapterOutputUnreadable,
     SEAdapterScopeUnsupported,
@@ -49,6 +51,7 @@ class TestAdapterErrors:
         [
             (SEAdapterError, ExitCode.FAILURE),
             (SEAdapterHeadlessUnavailable, ExitCode.FAILURE),
+            (SEAdapterHookEventUnreadable, ExitCode.USAGE),
             (SEAdapterKindUnsupported, ExitCode.FAILURE),
             (SEAdapterOutputUnreadable, ExitCode.FAILURE),
             (SEAdapterScopeUnsupported, ExitCode.USAGE),
@@ -58,11 +61,12 @@ class TestAdapterErrors:
     def test_the_exit_code_of_each_error(self, error_class: Type[SEAdapterError], exit_code: ExitCode) -> None:
         assert error_class("claude-code", "Cause.", "Action.").exit_code is exit_code
 
-    def test_the_package_exports_the_six_classes_in_a_sorted_all(self) -> None:
+    def test_the_package_exports_the_seven_classes_in_a_sorted_all(self) -> None:
         assert list(adapter_exceptions.__all__) == sorted(adapter_exceptions.__all__)
         assert set(adapter_exceptions.__all__) == {
             "SEAdapterError",
             "SEAdapterHeadlessUnavailable",
+            "SEAdapterHookEventUnreadable",
             "SEAdapterKindUnsupported",
             "SEAdapterOutputUnreadable",
             "SEAdapterScopeUnsupported",

@@ -5,16 +5,58 @@ from enum import StrEnum, unique
 
 
 @unique
+class HookKind(StrEnum):
+    """Kind of moment a hook runs at.
+
+    Attributes:
+        AFTER_WRITE: After a file is written.
+        AGENT_STOP: When an agent stops.
+        BEFORE_SHELL: Before a shell command runs.
+        BEFORE_TOOL: Before any tool runs.
+        BEFORE_WRITE: Before a file is written.
+        SESSION_START: When a session starts.
+    """
+
+    AFTER_WRITE = "after-write"
+    AGENT_STOP = "agent-stop"
+    BEFORE_SHELL = "before-shell"
+    BEFORE_TOOL = "before-tool"
+    BEFORE_WRITE = "before-write"
+    SESSION_START = "session-start"
+
+
+@unique
+class HookMode(StrEnum):
+    """Mode a hook runs in.
+
+    Attributes:
+        CI: Runs in the continuous integration.
+        LOCAL: Runs on a person's machine.
+    """
+
+    CI = "ci"
+    LOCAL = "local"
+
+
+@unique
 class HookName(StrEnum):
     """Name of a hook of the contract.
 
     Attributes:
         CHECK_TOUCHED: Checks the files an agent touched, when it stops.
         FORMAT_EDITED: Formats each file an agent edited.
+        GUARD_GIT: Guards the git commands of a shell.
+        GUARD_OWNERSHIP: Guards the files a task owns.
+        GUARD_ROLE: Guards the tools a role may use.
+        SYNC_BRANCHES: Syncs the branches when a session starts.
     """
 
     CHECK_TOUCHED = "check-touched"
     FORMAT_EDITED = "format-edited"
+    GUARD_GIT = "guard-git"
+    GUARD_OWNERSHIP = "guard-ownership"
+    GUARD_ROLE = "guard-role"
+    SYNC_BRANCHES = "sync-branches"
 
 
 @unique

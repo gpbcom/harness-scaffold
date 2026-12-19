@@ -1,0 +1,13 @@
+{
+  "guard-git": {
+    "command": "git push origin main",
+    "cwd": "<cwd>"
+  },
+  "format-edited": {
+    "file_path": "<cwd>/src/app.py",
+    "workspace_roots": ["<cwd>"]
+  },
+  "check-touched": {
+    "cwd": "<cwd>"
+  }
+}

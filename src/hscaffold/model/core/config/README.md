@@ -17,8 +17,9 @@
 > [!NOTE]
 > **Status:** T0.06 writes the models of every section of `harness.yaml`, with their enums and their exceptions. T2.06
 > adds the `languages` entry, a bare pack id or `{id, toolchain}`, and its toolchain checks. T5.05 adds the
-> `orchestrator` section, whose limits the runs of tickets will read. `HarnessConfig` does not read that section yet:
-> T5.07 makes it. T3.03 adds the `hooks` keys of `rules` (`format`, `check` and `max-fix-rounds`), with their model
+> `orchestrator` section, and `HarnessConfig` reads it as an optional field. No run reads its limits from `harness.yaml`
+> yet: the progress report and its runs keep the defaults. The key `orchestrator.ci-roles` (Proposed) is read by the
+> `guard-role` hook, which refuses a CI agent a tool its role does not hold. T3.03 adds the `hooks` keys of `rules` (`format`, `check` and `max-fix-rounds`), with their model
 > [`RuleHooksConfig`](rule/hook/config.py). T3.04 adds the `budget` keys of `rules` (`session-bytes`, `index-bytes` and
 > `reason`), with their model [`RuleBudgetConfig`](rule/budget/config.py). T3.08 documents the `specs` section, with its owners of the code folders ([`SpecsConfig`](spec/config.py)) and its
 > `retro` settings, folder and gate ([`SpecsRetroConfig`](spec/retro/config.py)). The loader that reads the file and the commands that write it come with the
@@ -54,7 +55,7 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`language/`](language/) | `LanguageConfig`, one per language pack | `languages` (each entry) |
 | [`ai/tool/`](ai/tool/) | `AiToolConfig`, one per AI tool | `ai-tools` |
 | [`module/`](module/) | `ModulesConfig` | `modules` |
-| [`orchestrator/`](orchestrator/) | `OrchestratorConfig` | `orchestrator`, optional (Proposed) |
+| [`orchestrator/`](orchestrator/) | `OrchestratorConfig` | `orchestrator`, optional (Proposed), with `ci-roles` |
 | [`rule/`](rule/) | `RulesConfig` | `rules`, optional |
 | [`rule/hook/`](rule/hook/) | `RuleHooksConfig` | `rules.hooks`, optional |
 | [`rule/budget/`](rule/budget/) | `RuleBudgetConfig` | `rules.budget`, optional (Proposed) |
@@ -73,6 +74,7 @@ The models deliver the following specifications:
 | The AI tools a file may name, the Antigravity CLI included (Proposed) | [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md) |
 | A language's toolchain chosen per pack, in the wizard | [D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) |
 | The limits on agents, CPU and memory, and the progress report every two minutes (Proposed) | [REQ-T06-08](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md), [REQ-T06-06](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) |
+| The tools of each agent role in CI, read by `guard-role` (Proposed) | [REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md) |
 | The machine is never saturated (Proposed) | [BR-F5-09](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
 | The owners of the code folders, and the retro-spec folder and gate | [UC-F4-05](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [UC-F4-07](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
 | The layer rule of the models | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
@@ -121,6 +123,10 @@ The models deliver the following specifications:
   [REQ-T06-08](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)).
   The defaults are 8 agents, 85 percent of CPU, 80 percent of memory and a report every 120 seconds, all Proposed
   ([REQ-T06-06](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md)).
+- **An agent in CI acts only as its role.** The optional `ci-roles` key of `orchestrator` lists, for each agent role, the
+  tools it may call, so that the `guard-role` hook refuses any other call and names the role and the tool
+  ([REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)).
+  With no `ci-roles` the hook refuses every call, so a project that does not write the key runs no CI agent.
 - **An unknown key is refused,** so that a typing mistake never passes unnoticed, and a missing required key is refused
   too ([REQ-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 
@@ -160,6 +166,7 @@ The fields, their values and their defaults:
 | `orchestrator` | `max-cpu-percent` | An integer from 1 to 100, the CPU load above which no agent starts (Proposed key) | `85` |
 | `orchestrator` | `max-memory-percent` | An integer from 1 to 100, the memory use above which no agent starts (Proposed key) | `80` |
 | `orchestrator` | `report-interval-s` | An integer of at least 1, the seconds between two progress reports (Proposed key) | `120` |
+| `orchestrator` | `ci-roles` | A non-empty mapping of each kebab-case role (`[a-z0-9]+(-[a-z0-9]+)*`) to a non-empty list of tools. A tool is a name starting with a letter, such as `Read`, or a name followed by a command prefix in brackets, such as `Bash(git status)` (Proposed key, [REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)). Each tool is stripped | none, absent: the `guard-role` hook then refuses every call |
 | `rules.hooks` | `format` | A boolean, whether a hook formats each edited file | `true` |
 | `rules.hooks` | `check` | A boolean, whether a hook checks the touched parts before hand-back | `true` |
 | `rules.hooks` | `max-fix-rounds` | An integer from 0 to 10, the most rounds a worker is sent back to fix a failed check (Proposed key) | `2` |
@@ -218,6 +225,7 @@ classDiagram
         +project_management ProjectManagementConfig
         +ai_tools list
         +modules ModulesConfig
+        +orchestrator OrchestratorConfig
         +rules RulesConfig
     }
     class OrchestratorConfig {
@@ -225,6 +233,8 @@ classDiagram
         +max_cpu_percent int
         +max_memory_percent int
         +report_interval_s int
+        +ci_roles dict
+        +validate_ci_roles(value) dict
     }
     class LanguageConfig {
         +id str
@@ -264,12 +274,12 @@ classDiagram
     HarnessConfig *-- ProjectManagementConfig
     HarnessConfig *-- AiToolConfig
     HarnessConfig *-- ModulesConfig
+    HarnessConfig *-- OrchestratorConfig
     HarnessConfig *-- RulesConfig
     RulesConfig *-- RuleHooksConfig
     HarnessSection <|-- RuleHooksConfig
     RulesConfig *-- RuleBudgetConfig
     HarnessSection <|-- RuleBudgetConfig
-    HarnessConfig ..> OrchestratorConfig : not read yet, T5.07
 ```
 
 The mechanism, in the order it runs:
@@ -301,10 +311,16 @@ The mechanism, in the order it runs:
    `SELanguageConfigUnknownToolchain`, which names the pack's toolchains. A pack that is not in the mapping is not
    checked here. `HarnessConfig.without_default_toolchains` returns a copy in which a toolchain that is its pack's first
    is dropped, so the default is written as the bare id ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
-6. **The orchestrator section is validated alone.** `OrchestratorConfig` follows the same steps, but no field of
-   `HarnessConfig` holds it yet, so `harness.yaml` never reads it: T5.07 adds that field. Each limit is an integer, a
-   boolean is refused, and `None` takes the default. Its exceptions derive from `SEInvalidOrchestratorConfigException`
-   ([`orchestrator/exception/`](orchestrator/exception/)).
+6. **The orchestrator section is read when it is written.** `HarnessConfig.orchestrator` is an optional field, absent
+   unless the file writes the section, and its validator hands the raw section to `OrchestratorConfig`, which follows the
+   same steps. Each limit is an integer, a boolean is refused, and `None` takes the default. `ci_roles` is checked
+   role by role: a role must be kebab-case, its tools a non-empty list, and each tool must match the tool pattern
+   (`SEOrchestratorConfigInvalidCiRoles` names the faulty role or tool). Its exceptions derive from
+   `SEInvalidOrchestratorConfigException` ([`orchestrator/exception/`](orchestrator/exception/)).
+   **No run reads the limits from `harness.yaml` yet.** The progress report builds `OrchestratorConfig()` with the defaults
+   when it has no config ([`progress.py`](../../../engine/orchestrator/run/progress/progress.py)). Only the `guard-role` hook
+   reads `ci-roles`, by loading the file itself, and it refuses every call when the file is unusable or holds no
+   `ci-roles` ([`role.py`](../../../module/rule/hook/guard/role/role.py)).
 7. **The hooks section is checked alone.** `RuleHooksConfig` follows the same steps. `format` and `check` are booleans,
    and `fix_rounds` is an integer from `FIX_ROUNDS_MIN` to `FIX_ROUNDS_MAX`, read under the key `max-fix-rounds`, with
    the default 2. `RulesConfig.validate_hooks` accepts it as a mapping or as a model
@@ -356,6 +372,7 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEInvalidModulesConfigException` | [`modules_config_exceptions.py`](module/exception/modules_config_exceptions.py) | Base of the section: base class of every exception raised while validating `modules`. |
 | `SEModulesConfigInvalidFlag` | [`modules_config_exceptions.py`](module/exception/modules_config_exceptions.py) | Raised when a flag of `modules` is neither true nor false. |
 | `SEInvalidOrchestratorConfigException` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Base of the section: base class of every exception raised while validating the orchestrator section of harness.yaml. |
+| `SEOrchestratorConfigInvalidCiRoles` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.ci-roles` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidMaxAgents` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.max-agents` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidMaxCpuPercent` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.max-cpu-percent` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidMaxMemoryPercent` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.max-memory-percent` of harness.yaml is invalid. |
@@ -425,7 +442,7 @@ config/
 │   ├── config.py       # The five flags and their defaults
 │   └── exception/      # The errors of the modules section
 ├── orchestrator/       # OrchestratorConfig, the orchestrator section (Proposed)
-│   ├── config.py       # The agent, CPU, memory and report limits
+│   ├── config.py       # The agent, CPU, memory and report limits, and the CI roles
 │   └── exception/      # The errors of the orchestrator section
 ├── pm/                 # ProjectManagementConfig, the project management section
 │   ├── config.py       # Tool, site and project

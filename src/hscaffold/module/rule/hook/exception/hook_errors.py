@@ -38,6 +38,16 @@ class SEHookSetUnreadableError(SEHookError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SEHookTimeoutError(SEHookError):
+    """Raised when a hook runs past the time limit the engine gives it.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
 class SEHookUnknownError(SEHookError):
     """Raised when the name of a hook is not in the catalogue.
 

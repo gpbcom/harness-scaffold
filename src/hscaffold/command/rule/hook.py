@@ -9,7 +9,7 @@ import typer
 
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
-from hscaffold.model.module.rule.hook.enums import HookName
+from hscaffold.model.module.rule.hook.enums import HookMode, HookName
 from hscaffold.module.rule.hook.flow import HookFlow
 
 
@@ -59,8 +59,8 @@ class HookCommand(LifecycleCommand):
         ctx: typer.Context,
         name: Annotated[Optional[HookName], typer.Argument(help=HookCommand.NAME_HELP)] = None,
         show_list: Annotated[bool, typer.Option("--list", help=HookCommand.LIST_HELP)] = False,
-        tool: Annotated[str, typer.Option("--tool", help=HookCommand.TOOL_HELP)] = "claude",
-        mode: Annotated[str, typer.Option("--mode", help=HookCommand.MODE_HELP)] = "local",
+        tool: Annotated[str, typer.Option("--tool", help=HookCommand.TOOL_HELP)] = "claude-code",
+        mode: Annotated[HookMode, typer.Option("--mode", help=HookCommand.MODE_HELP)] = HookMode.LOCAL,
     ) -> None:
         """Run a hook of the catalogue.
 
@@ -69,7 +69,7 @@ class HookCommand(LifecycleCommand):
             name (Optional[HookName]): Name of the hook, a string enum that Click checks against the catalogue.
             show_list (bool): Whether to list the hooks.
             tool (str): AI coding tool that sends the event.
-            mode (str): Mode of the hook.
+            mode (HookMode): Mode of the hook, local or ci.
         """
         self.logger.debug("Hook %s, tool %s, mode %s, list %s.", name, tool, mode, show_list)
         self._leave(ctx, HookFlow().answer(name, show_list, tool, mode))

@@ -19,16 +19,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hscaffold hook guard-git"
+            "command": "hscaffold hook guard-git",
+            "timeout": 10
           }
         ]
       },
       {
-        "matcher": "Write|Edit",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "hscaffold hook guard-ownership"
+            "command": "hscaffold hook guard-ownership",
+            "timeout": 10
           }
         ]
       }
@@ -49,7 +51,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hscaffold hook check-touched"
+            "command": "hscaffold hook check-touched",
+            "timeout": 300
           }
         ]
       }
@@ -59,7 +62,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hscaffold hook sync-branches"
+            "command": "hscaffold hook sync-branches",
+            "timeout": 10
           }
         ]
       }

@@ -5,8 +5,10 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 
 # First-party imports
+from hscaffold.extension.adapter.ai.codex.hook.mapping import CodexHookMapping
 from hscaffold.extension.adapter.ai.codex.output.output import CodexOutputReader
 from hscaffold.extension.adapter.ai.codex.rule.layout import CodexRuleLayout
+from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -268,6 +270,14 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             Optional[RuleLayout]: A new ``CodexRuleLayout``.
         """
         return CodexRuleLayout()
+
+    def hook_mapping(self) -> Optional[HookMapping]:
+        """Give the mapping between Codex and the hooks.
+
+        Returns:
+            Optional[HookMapping]: A new ``CodexHookMapping``.
+        """
+        return CodexHookMapping()
 
     def templates(self) -> List[Template]:
         """List the templates of the adapter, in the order of its files.

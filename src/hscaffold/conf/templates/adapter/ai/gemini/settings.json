@@ -12,11 +12,20 @@
   "hooks": {
     "BeforeTool": [
       {
-        "matcher": "run_shell_command|write_file|replace",
+        "matcher": "run_shell_command",
         "hooks": [
           {
             "type": "command",
-            "command": "hscaffold hook guard"
+            "command": "hscaffold hook guard-git --tool gemini"
+          }
+        ]
+      },
+      {
+        "matcher": "write_file|replace",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hscaffold hook guard-ownership --tool gemini"
           }
         ]
       }
@@ -27,7 +36,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hscaffold hook format-edited"
+            "command": "hscaffold hook format-edited --tool gemini"
           }
         ]
       }

@@ -55,7 +55,7 @@ class TestClaudeCodeAdapterSurfaces:
             for entry in pre_tool_use
             if isinstance(entry, dict)
             and entry["matcher"] == "Bash"
-            and {"type": "command", "command": "hscaffold hook guard-git"} in entry["hooks"]  # type: ignore[operator]
+            and {"type": "command", "command": "hscaffold hook guard-git", "timeout": 10} in entry["hooks"]  # type: ignore[operator]
         ]
         assert len(guards) == 1
 

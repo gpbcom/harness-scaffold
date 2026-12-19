@@ -10,6 +10,7 @@ from hscaffold.module.rule.hook.exception import (
     SEHookError,
     SEHookEventUnreadableError,
     SEHookSetUnreadableError,
+    SEHookTimeoutError,
     SEHookUnknownError,
 )
 
@@ -17,14 +18,15 @@ from hscaffold.module.rule.hook.exception import (
 class TestHookErrors:
     @pytest.mark.parametrize(
         "error_class",
-        [SEHookEventUnreadableError, SEHookSetUnreadableError, SEHookUnknownError],
+        [SEHookEventUnreadableError, SEHookSetUnreadableError, SEHookTimeoutError, SEHookUnknownError],
     )
     def test_every_hook_error_is_a_hook_error(self, error_class: type) -> None:
         assert issubclass(error_class, SEHookError)
         assert issubclass(error_class, SEError)
 
-    def test_an_unknown_hook_exits_with_the_usage_code(self) -> None:
-        assert SEHookUnknownError.EXIT_CODE == ExitCode.USAGE
+    @pytest.mark.parametrize("error_class", [SEHookTimeoutError, SEHookUnknownError])
+    def test_an_unknown_or_late_hook_exits_with_the_usage_code(self, error_class: Type[SEHookError]) -> None:
+        assert error_class.EXIT_CODE == ExitCode.USAGE
 
     @pytest.mark.parametrize(
         "error_class",
@@ -33,8 +35,9 @@ class TestHookErrors:
     def test_the_other_hook_errors_exit_with_the_failure_code(self, error_class: Type[SEHookError]) -> None:
         assert error_class.EXIT_CODE == ExitCode.FAILURE
 
-    def test_an_error_keeps_its_cause_and_its_action(self) -> None:
-        error = SEHookUnknownError("The hook 'x' is unknown.", "Use a known hook.")
+    @pytest.mark.parametrize("error_class", [SEHookUnknownError, SEHookTimeoutError])
+    def test_an_error_keeps_its_cause_and_its_action(self, error_class: Type[SEHookError]) -> None:
+        error = error_class("The hook 'x' went wrong.", "Fix the hook.")
 
-        assert error.cause == "The hook 'x' is unknown."
-        assert error.action == "Use a known hook."
+        assert error.cause == "The hook 'x' went wrong."
+        assert error.action == "Fix the hook."

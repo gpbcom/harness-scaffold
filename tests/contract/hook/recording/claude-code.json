@@ -1,0 +1,31 @@
+{
+  "guard-git": {
+    "cwd": "<cwd>",
+    "tool_name": "Bash",
+    "tool_input": {"command": "git push origin main"}
+  },
+  "guard-ownership": {
+    "cwd": "<cwd>",
+    "tool_name": "Edit",
+    "tool_input": {"file_path": "<cwd>/src/app.py"},
+    "agent_id": "K10"
+  },
+  "format-edited": {
+    "cwd": "<cwd>",
+    "tool_name": "Write",
+    "tool_input": {"file_path": "<cwd>/src/app.py"}
+  },
+  "check-touched": {
+    "cwd": "<cwd>",
+    "agent_id": "K10"
+  },
+  "sync-branches": {
+    "cwd": "<cwd>"
+  },
+  "guard-role": {
+    "cwd": "<cwd>",
+    "tool_name": "Bash",
+    "tool_input": {"command": "git push origin main"},
+    "agent_id": "K10"
+  }
+}

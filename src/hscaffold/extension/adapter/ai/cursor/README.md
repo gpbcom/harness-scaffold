@@ -23,9 +23,6 @@
 > is open, and so is [Q14](../../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md), on the
 > change of Cursor in 2026.
 
-> [!WARNING]
-> **Hooks that do not exist yet.** The engine's hook catalogue (`HookName`) holds only `check-touched` and `format-edited`. `.cursor/hooks.json` and `.grok/hooks/hscaffold.json` call `hscaffold hook guard-git` before every shell command, with `failClosed` set, and `guard-git` does not exist: the call exits with code `2` and the hook is set to refuse the command when its guard fails. `format-edited` and `check-touched` work. `hscaffold hook <name>` with any other name exits with code `2` (checked: `hscaffold hook guard-git` prints that the name is not one of `check-touched` and `format-edited`). Criterion 1 of REQ-T05-05 asks for `hooks.json` with the guards refusing on failure: the file does so, and with `guard-git` missing it refuses every shell command. The missing hooks are built by T3.13 ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [roadmap](../../../../../../docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)).
-
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
@@ -76,11 +73,10 @@ and the requirement that [Cursor is configured](../../../../../../docs/specs/03-
   The adapter flags the rules, the hooks and the permissions and MCP files `repository_only`. The instructions, agents, skills and commands carry no flag, but Cursor declares no global scope, so none of them could be written outside the project anyway.
 - **A lack is reported, never dropped silently** ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
   Cursor lacks three things, listed below, and each one has a stated replacement.
-- **The guard hook refuses on failure.** In both hook files the `guard-git` hook, run before a shell command, sets
-  `failClosed`, so when the guard cannot run, the command is refused rather than allowed. The formatter and the
-  check at stop do not set it. The forbidden actions are `git commit`, `git merge`, `git rebase`, `git stash`,
-  `git reset` and `git push`: the same six as the other adapters (the list is `FORBIDDEN_ACTIONS`, which nothing enforces yet).
-  The `guard-git` hook they call does not exist yet (see the warning above).
+- **The guard hook refuses on failure.** The `guard-git` hook, run before a shell command, is marked `failClosed`,
+  so when the guard cannot run, the command is refused rather than allowed. The formatter and the check at stop
+  do not set it. The forbidden actions are `git commit`, `git merge`, `git rebase`, `git stash`, `git reset` and
+  `git push`: the same six as the other adapters (the list is `FORBIDDEN_ACTIONS`, which nothing enforces yet).
 - **What the engine owns here.** At project scope the engine owns the `.cursor/` and `.grok/` folders
   (`tool_folders()`), and it has no folder exception and no key-managed file. The editor's rule is
   `.cursor/rules/hscaffold.mdc`, from the template `cursor-rule-hscaffold`, and the command line's is
@@ -146,6 +142,41 @@ The adapter runs in four steps, each one a method of [`cursor.py`](cursor.py):
 The output of the run is read by [`CursorOutputReader`](output/output.py). It reads the standard output as
 plain text, and never logs or quotes the standard output or the error output, as they may hold secrets. When the text
 is one JSON object, it becomes the structured result; otherwise there is none.
+
+### The hooks
+
+The hook contract ([I-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)) gives every tool the same catalogue of hooks ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
+The mapping of this adapter, [`hook/mapping.py`](hook/mapping.py), wires the three hooks that Cursor has an event for,
+and reports each other hook as a lack ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+
+Cursor has two hooks files, written from two templates with the same three hooks:
+
+| File | Template | Used by |
+| --- | --- | --- |
+| `.cursor/hooks.json` | [`cursor/hooks.json`](../../../../conf/templates/adapter/ai/cursor/cursor/hooks.json) (`cursor-hooks`) | The Cursor editor |
+| `.grok/hooks/hscaffold.json` | [`grok/hooks/hscaffold.json`](../../../../conf/templates/adapter/ai/cursor/grok/hooks/hscaffold.json) (`grok-hooks`) | The `grok` command line |
+
+| Hook | Cursor event | Matcher | Command | Fails closed |
+| --- | --- | --- | --- | --- |
+| `guard-git` | `beforeShellExecution` | none | `hscaffold hook guard-git --tool cursor` | Yes (`failClosed`) |
+| `format-edited` | `afterFileEdit` | none | `hscaffold hook format-edited --tool cursor` | No |
+| `check-touched` | `stop` | none | `hscaffold hook check-touched --tool cursor` | No |
+
+Cursor has no matcher for these events, so each one runs for every shell command, file edit or stop. The three hooks
+that Cursor has no event for are lacks, each with its replacement:
+
+| Hook | Why it is a lack | What replaces it |
+| --- | --- | --- |
+| `guard-ownership` | Cursor has no event that guards the files a task owns. | The integration refuses a patch outside the task's files ([BR-F5-03](../../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)). |
+| `guard-role` | Cursor has no event that guards the tools a role may use. | The role's limits are passed on the command line where the tool allows it. |
+| `sync-branches` | Cursor has no event that runs when a session starts. | The person prunes the branches by command. |
+
+The event carries its values at the top level, so the mapping reads `command` and `file_path` directly. The working
+folder is `cwd`, or else the first string of `workspace_roots`. When a hook refuses, the mapping answers with exit code
+`2` and writes the messages of the decision on the standard error ([I-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)). Cursor's `guard-git` hook is
+marked `failClosed`, so a shell command is refused when the guard cannot run.
+
+Cursor does not show the status line: it has no status line, so the person runs `hscaffold status-line` instead.
 
 ### Every template, file by file
 

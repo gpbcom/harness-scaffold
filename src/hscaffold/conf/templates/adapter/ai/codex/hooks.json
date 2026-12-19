@@ -1,1 +1,1 @@
-{"hooks": {"PreToolUse": [{"command": "hscaffold hook guard"}], "PostToolUse": [{"command": "hscaffold hook format-edited"}]}}
+{"hooks": {"PreToolUse": [{"command": "hscaffold hook guard-git --tool codex"}], "PostToolUse": [{"command": "hscaffold hook format-edited --tool codex"}]}}

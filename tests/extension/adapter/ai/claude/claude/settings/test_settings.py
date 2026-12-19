@@ -56,6 +56,49 @@ class TestClaudeCodeAdapterSettings:
                     commands.append(hook["command"])
             assert f"hscaffold hook {name}" in commands
 
+    def _entries_of(self, settings: Dict[str, JsonValue], name: str) -> List[Dict[str, JsonValue]]:
+        hooks = settings["hooks"]
+        assert isinstance(hooks, dict)
+        entries = hooks[ClaudeCodeAdapter.HOOK_EVENTS[name]]
+        assert isinstance(entries, list)
+        found: List[Dict[str, JsonValue]] = []
+        for entry in entries:
+            assert isinstance(entry, dict)
+            inner = entry["hooks"]
+            assert isinstance(inner, list)
+            if any(isinstance(hook, dict) and hook["command"] == f"hscaffold hook {name}" for hook in inner):
+                found.append(entry)
+        return found
+
+    @pytest.mark.parametrize(
+        ("name", "timeout_s"),
+        [
+            ("guard-git", 10),
+            ("guard-ownership", 10),
+            ("sync-branches", 10),
+            ("check-touched", 300),
+        ],
+    )
+    def test_each_local_hook_keeps_its_command_and_has_its_timeout(
+        self, harness_settings: Dict[str, JsonValue], name: str, timeout_s: int
+    ) -> None:
+        entries = self._entries_of(harness_settings, name)
+
+        assert len(entries) == 1
+        assert {"type": "command", "command": f"hscaffold hook {name}", "timeout": timeout_s} in entries[0]["hooks"]  # type: ignore[operator]
+
+    def test_the_format_edited_hook_has_no_timeout(self, harness_settings: Dict[str, JsonValue]) -> None:
+        entries = self._entries_of(harness_settings, "format-edited")
+
+        assert len(entries) == 1
+        assert entries[0]["matcher"] == "Write|Edit"
+        assert entries[0]["hooks"] == [{"type": "command", "command": "hscaffold hook format-edited"}]
+
+    def test_the_ownership_guard_matches_the_four_editing_tools(self, harness_settings: Dict[str, JsonValue]) -> None:
+        entries = self._entries_of(harness_settings, "guard-ownership")
+
+        assert entries[0]["matcher"] == "Edit|Write|MultiEdit|NotebookEdit"
+
     def test_the_environment_holds_the_three_keys(self, harness_settings: Dict[str, JsonValue]) -> None:
         assert harness_settings["env"] == {
             "BASH_DEFAULT_TIMEOUT_MS": "7200000",
@@ -72,7 +115,10 @@ class TestClaudeCodeAdapterSettings:
         settings = json.loads(renderer.render("claude-code/ci-settings", project_config).text)
 
         assert settings["hooks"]["PreToolUse"] == [
-            {"matcher": "*", "hooks": [{"type": "command", "command": "hscaffold hook guard-role"}]}
+            {
+                "matcher": "*",
+                "hooks": [{"type": "command", "command": "hscaffold hook guard-role --mode ci", "timeout": 10}],
+            }
         ]
 
     def test_the_ci_settings_deny_exactly_the_twelve_reserved_actions(
@@ -163,6 +209,28 @@ class TestClaudeCodeAdapterSettings:
         ]
 
         assert adapter.settings_problems(settings) == expected
+
+    def test_a_known_hook_followed_by_options_is_no_problem(
+        self, adapter: ClaudeCodeAdapter, harness_settings: Dict[str, JsonValue]
+    ) -> None:
+        settings = json.loads(json.dumps(harness_settings))
+        settings["hooks"]["PreToolUse"].append(
+            {"matcher": "*", "hooks": [{"type": "command", "command": "hscaffold hook guard-role --mode ci"}]}
+        )
+
+        assert adapter.settings_problems(settings) == []
+
+    def test_an_unknown_hook_followed_by_options_is_still_a_problem(
+        self, adapter: ClaudeCodeAdapter, harness_settings: Dict[str, JsonValue]
+    ) -> None:
+        settings = json.loads(json.dumps(harness_settings))
+        settings["hooks"]["PreToolUse"].append(
+            {"matcher": "*", "hooks": [{"type": "command", "command": "hscaffold hook unknown --tool codex"}]}
+        )
+
+        assert adapter.settings_problems(settings) == [
+            "hook command not in the catalogue: hscaffold hook unknown --tool codex"
+        ]
 
     def test_the_problems_are_sorted(self, adapter: ClaudeCodeAdapter) -> None:
         settings: Dict[str, JsonValue] = {

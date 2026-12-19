@@ -21,7 +21,8 @@
 > runs it yet. T3.02 built the rendering of the rules for each AI coding tool (`RuleRender`, with the
 > `RuleLayout` of each tool), which builds the texts and writes no file yet. T3.03 built the two hooks that format
 > edited files and check the touched parts (`hook/`), run by `hscaffold hook format-edited` and
-> `hscaffold hook check-touched`. T3.23 reads the rule files of the new format (`RulePageFile.read_definition`),
+> `hscaffold hook check-touched`. T3.13 added the other four hooks of the catalogue (`guard-git`, `guard-ownership`,
+> `guard-role` and `sync-branches`) and the status line (`status/`, run by `hscaffold status-line`). T3.23 reads the rule files of the new format (`RulePageFile.read_definition`),
 > runs the provable enforcers of a rule on its examples (`enforcer/`: `RuleEnforcer`, with `EnforcerCommandRun` and its
 > factory), and makes `rule check` ask for the missing examples without changing its exit code.
 > `rule check` now runs its coroutine once with `asyncio.run`. T3.04 built the byte budget of what every session loads
@@ -361,71 +362,122 @@ flowchart LR
 
 ### The hooks
 
-The two hooks run after an AI coding tool edits a file or stops an agent. Each is a `Hook` of the catalogue of
-`HookName` (`format-edited` and `check-touched`), and [`HookFlow`](hook/flow.py) runs the one the tool names. The
-tool-specific wiring, which writes `hscaffold hook <name>` into the tool's settings, is the adapter's and is not here.
+The rules module holds six hooks of the catalogue `HookName`, run by `hscaffold hook <name>` and answered in the way
+of each AI coding tool ([REQ-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md),
+[REQ-T13-02](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-02-one-hook-contract-for-every-ai-coding-tool.md)).
+[`HookFlow`](hook/flow.py) runs the one the tool names. The contract of each event and decision is [I-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md). Each hook is a `Hook` (`hook/hook.py`), and the tool-specific
+reading and writing belong to its mapping in the adapter, not here.
 
 ```mermaid
 flowchart TD
-    tool[AI coding tool] -->|"hscaffold hook format-edited"| flow[HookFlow]
-    tool -->|"hscaffold hook check-touched"| flow
-    flow --> event[the JSON event of the tool]
-    flow --> config[(harness.yaml: rules.hooks)]
-    flow --> formatter[FormatEditedHook]
-    flow --> checker[CheckTouchedHook]
-    formatter --> sets[(pack.PACK.hook-set of app.yaml, or hook/hook-set.yaml)]
-    checker --> sets
-    formatter --> fmt[formatter command, file only]
-    checker --> change[git status of the worktree]
-    checker --> rounds[(fix round counter in the git dir)]
-    checker --> light[light checks, heavy ones left to the verifier]
-    formatter --> verdict{verdict}
-    light --> verdict
-    verdict -->|allow| ok[exit 0]
-    verdict -->|refuse or report| back[messages on stderr, exit 2]
+    tool[AI coding tool] -->|"hscaffold hook <name> --tool --mode"| flow[HookFlow]
+    flow --> mapping[HookMapping of the tool]
+    mapping -->|read_event| event[HookEvent]
+    flow --> config[(harness.yaml: modules, rules.hooks)]
+    flow --> decide{Hook.decide, under TIME_LIMIT_S}
+    event --> decide
+    decide -->|HookDecision| write[HookMapping.write_decision]
+    write -->|allow| ok[exit 0, nothing on stdout]
+    write -->|refuse or report| back[messages on stderr, exit 2]
 ```
 
-1. **The event.** [`HookFlow.read_event`](hook/flow.py) reads the JSON the tool writes on standard input. It needs
-   a `cwd` string, and it keeps the edited file (`tool_input.file_path`, or `notebook_path`) only when that file lies
-   inside `cwd`, as a POSIX path relative to it. An unreadable event is a warning, and the hook does nothing.
-2. **The settings.** [`HookFlow`](hook/flow.py) reads `harness.yaml` in `cwd`. An unusable file gives the defaults and a
-   warning, and `modules.rules` set to `false` ends the run with success.
-3. **The hook sets.** [`HookSetFile.installed`](hook/set/set.py) reads, for each language pack of the registry, its hook
-   set: the section `pack.<pack>.hook-set` of [`conf/app.yaml`](../../conf/app.yaml) for a pack shipped with the engine,
-   or the `hook/hook-set.yaml` beside the module of a pack that is not shipped. The set gives the pack ID, its
-   `formatters` and its `checks`. A pack without one has no set. `of_pack` and `load` refuse a set that is there but
-   unreadable, not YAML, not a mapping or invalid, with
-   [`SEHookSetUnreadableError`](hook/exception/hook_errors.py), but `installed` catches that error, logs a `WARNING` and
-   skips the pack, so one bad set never stops the other packs.
-4. **The base.** [`Hook`](hook/hook.py) is the abstract base of both hooks. Its `decide(event, settings)` returns a
-   `HookDecision`, a verdict and its messages, and knows nothing of the tool.
-5. **The format hook.** [`FormatEditedHook`](hook/format/format.py) finds the first formatter whose pattern matches the
-   edited file. When one of its `needs` is missing, it reports that and does not run. It runs the formatter on that file
-   alone, with a time limit of `TIMEOUT_S` (120 seconds). A missing tool, a timeout or a failure never refuses: the message names the
-   tool and the file, a failed or timed out formatter writes the file back as it was, and the verdict is always allow
-   ([BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
-6. **The check hook.** [`CheckTouchedHook`](hook/check/check.py) asks Git for the
-   linked worktree of `cwd` and the files it changed (`git status`, without the deleted ones). A main checkout, or a
-   folder outside Git, allows. For each check of each set whose pattern matches a changed file, it runs the check with
-   `{files}` replaced by the matched paths. A check whose needs are missing or whose cost is heavy is a note, not a run:
-   heavy checks are left to the verifier, as hooks have no heavy-work slot.
-7. **The fix rounds.** When a light check fails, the hook sends the failure back to the worker with the tail of its output
-   and `FIX_MESSAGE`, and counts the round in `ROUND_FILE_NAME`, a decimal file in the worker's git dir.
-   After `max-fix-rounds` rounds the hook allows with a note that the verifier will report the failures. No failure resets
-   the counter.
-8. **The answer.** [`HookFlow`](hook/flow.py) prints the messages of the decision on stderr. An `allow` verdict ends with
-   exit code `0` (`ExitCode.SUCCESS`). Any other verdict ends with exit code `2` (`ExitCode.USAGE`), which the tool reads
-   as the messages to act on. A refusal of the catalogue, such as an unknown hook name, raises
-   [`SEHookUnknownError`](hook/exception/hook_errors.py) with exit code `2`.
+The six hooks:
+
+| Hook | Module switch | Fails closed | Module | What it does |
+| --- | --- | --- | --- | --- |
+| `format-edited` | `rules` | no | [`hook/format/format.py`](hook/format/format.py) | Formats the edited file with the first formatter of its pack whose pattern matches. Never refuses. |
+| `check-touched` | `rules` | no | [`hook/check/check.py`](hook/check/check.py) | Runs the light checks of the files the worker changed. A failure is sent back to the worker, up to `max-fix-rounds`, then allowed with a note. |
+| `guard-git` | `board` | yes | [`hook/guard/git/git.py`](hook/guard/git/git.py) | Refuses a shell command that changes a long-lived branch ([BR-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)), an action a person reserves (REQ-T08-04), or the bypass setting. |
+| `guard-ownership` | `tickets` | yes | [`hook/guard/ownership/ownership.py`](hook/guard/ownership/ownership.py) | Refuses a write to a file another task of the same wave owns ([BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)). |
+| `guard-role` | `tickets` | yes | [`hook/guard/role/role.py`](hook/guard/role/role.py) | In CI, refuses a tool or command the agent's role does not list (REQ-T13-05). Locally it allows everything. |
+| `sync-branches` | `board` | no | [`hook/guard/branch/branch.py`](hook/guard/branch/branch.py) | Starts the branch synchronisation in the background when a session starts. Always allows. |
+
+The modules `rules`, `board` and `tickets` are the switches of `modules` in `harness.yaml`. A hook whose module is off
+runs nothing and exits `0`.
+
+**The guards.** The three guards (`GuardHook` in [`hook/guard/guard.py`](hook/guard/guard.py)) fail closed: an event
+they cannot read is refused, and so is a decision that runs past its 9 seconds. The other hooks allow in both cases,
+with a `WARNING` in the log and, for a timeout, nothing on the tool's side. A refusal of an unreadable event reads
+`The hook <name> could not be read, so it refuses (REQ-T13-02).`
+
+**The messages of a refusal.** A guard builds its refusal with three lines, which the tool shows: what was refused,
+`Rule: <rule>` naming the rule and its ID, and `Allowed: <the allowed way>`. For example, `guard-git` names the rule `BR-F6-01` and the way `Work on a feature branch and open a pull request.`. The
+text of a command is never logged or repeated, only the verb refused.
+
+**Reading the event.** Each tool's mapping ([`HookMapping`](../../extension/adapter/ai/hook.py)) reads the JSON
+the tool writes on standard input. It needs a `cwd` string, and reads the shell command, the tool name and the
+`agent_id` when present. It keeps the edited file (`tool_input.file_path` or `notebook_path`) only when it lies inside
+`cwd`, as a POSIX path relative to it, except for `guard-ownership`, which keeps every path. A guard that finds no
+command, path or tool name it needs raises an unreadable event. The mapping of Claude Code wires `guard-git` on
+`PreToolUse` for `Bash`, `guard-ownership` on `PreToolUse` for the edit tools, `format-edited` on `PostToolUse`,
+`check-touched` on `SubagentStop` and `sync-branches` on `SessionStart`. `guard-role` is wired on `PreToolUse` for every
+tool, in the settings of the agents in CI only. The other tools have their own mapping, with its own wiring.
+
+**Writing the answer.** [`HookMapping.write_decision`](../../extension/adapter/ai/hook.py) gives an allow exit code `0`
+with nothing on standard output. A refusal or a report gives exit code `2` with the messages on standard error, which
+the tool reads as the messages to act on. [`HookFlow`](hook/flow.py) prints the messages of an allow on standard error
+too, when the mapping wrote none.
+
+**The role setting.** `guard-role` reads the role of the agent in the environment variable `HSCAFFOLD_AGENT_ROLE`.
+The mode is `local` by default, given by `--mode`, and `ci` for an agent of the continuous integration. In `ci`, a call
+is refused when the variable is unset or names no role of `orchestrator.ci-roles` in `harness.yaml`, when that file is
+unusable or holds no `ci-roles`, when the tool name is missing, or when a command cannot be read. A role's list of tools
+or command prefixes allows the call, and a command of the actions reserved to a person (such as `gh pr merge`,
+`terraform apply` or `helm upgrade`) is refused under REQ-T08-04 whatever the role.
+
+**Guard-ownership until the wave plan exists.** Until a ticket has its plan, and while its wave plan is missing, the guard
+allows with the message `No ownership is checked: the wave plan does not exist yet.`. A working folder in no worker
+worktree, or a task that is not in the plan, is allowed with a message too. A plan that cannot be read is refused.
+
+**Sync-branches until the branch verdicts exist.** The hook has no command by default, so it allows with the message
+`The branches were not synchronised: the branch verdicts do not exist yet.`. The command that prunes and rebases the
+branches is built by P6. When a command is set but cannot start, the hook allows with `The branches could not be
+synchronised.`.
 
 **Errors.** Every hook error is in the `SEHook*Error` family of [`hook_errors.py`](hook/exception/hook_errors.py), under
 `SEHookError`, which is `ExitCode.FAILURE`:
 
 | Error | Raised when | Exit code |
 | --- | --- | --- |
-| `SEHookEventUnreadableError` | The event is not a JSON object, or has no `cwd` | `1` (the flow logs and allows, so the tool sees `0`) |
-| `SEHookSetUnreadableError` | `HookSetFile.load` or `of_pack` meets a hook set that cannot be read, is not YAML, is not a mapping or is invalid. `installed` catches it and skips the pack | `1` |
+| `SEHookEventUnreadableError` | The event is not a JSON object, or lacks what the hook needs. A guard refuses, another hook allows | `2` for a guard, `0` otherwise |
+| `SEHookSetUnreadableError` | A hook set of a pack cannot be read, is not YAML, is not a mapping or is invalid. `installed` catches it and skips the pack | `1` |
+| `SEHookTimeoutError` | A hook runs past its `TIME_LIMIT_S`. A guard refuses, another hook allows | `2` for a guard, `0` otherwise |
 | `SEHookUnknownError` | The hook name is missing or not in the catalogue | `2` |
+
+#### The format and check hooks
+
+[`FormatEditedHook`](hook/format/format.py) finds the first formatter whose pattern matches the edited file. When one of
+its `needs` is missing, it reports that and does not run. It runs the formatter on that file alone. A missing tool, a
+timeout or a failure never refuses: the message names the tool and the file, a failed or timed out formatter writes the
+file back as it was, and the verdict is always allow
+([BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
+
+[`CheckTouchedHook`](hook/check/check.py) asks Git for the linked worktree of `cwd` and the files it changed (`git status`,
+without the deleted ones). A main checkout, or a folder outside Git, allows. For each check of each set whose pattern
+matches a changed file, it runs the check with `{files}` replaced by the matched paths. A check whose needs are missing
+or whose cost is heavy is a note, not a run: heavy checks are left to the verifier. When a light check fails, the hook
+sends the failure back with the tail of its output and counts the round in a decimal file in the worker's git dir. After
+`max-fix-rounds` rounds it allows with a note that the verifier will report the failures.
+
+The hook sets come from [`HookSetFile.installed`](hook/set/set.py): for each language pack of the registry, the section
+`pack.<pack>.hook-set` of [`conf/app.yaml`](../../conf/app.yaml) for a pack shipped with the engine, or the
+`hook/hook-set.yaml` beside the module of a pack that is not shipped. A pack without one has no set.
+
+### The status line
+
+`hscaffold status-line` ([`StatusLineCommand`](../../command/rule/status.py)) calls
+[`StatusLine.draw`](status/line.py), which writes one line for the folder it runs in
+([REQ-T13-06](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-06-the-status-line.md)).
+It has three parts, joined by two spaces:
+
+| Part | Read from | Shows |
+| --- | --- | --- |
+| Branch | `git symbolic-ref --short HEAD` in the folder | `branch <name>`, `branch detached` or `branch none` when Git fails |
+| Tickets | The journals of the Git common folder, read by `JournalRecorder` | `running <IDs>` for each ticket with a task running or handed off, else `running none` |
+| Board | The board's local count cache of the Git common folder, read by [`BoardCountFile`](status/board/board.py) | `board <state> <count>` for each non-zero state, `board empty`, or `board unknown` when the cache is absent |
+
+A rich terminal adds an icon before each part. The line reads only local state, never the network, and it never fails:
+each failure is a `WARNING` and a word on the line. It exits with `0`.
 
 ### The command enforcer run
 
@@ -568,9 +620,9 @@ its title, statement, why, check, scope, severity, enforcers and two examples, t
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `RuleEnforcer`, `RuleIndexFile`,
-`RuleCheck`, the error family `SERuleError` and `RulePageFile`, with `CheckTouchedHook` among the most connected of the
-hooks.
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `RuleEnforcer`, `RuleAddition`,
+`RuleIndexFile`, `RuleCheck`, `HookFlow`, `GuardGitHook`, `RulePageFile`, the error family `SERuleError`, `RuleBudget`
+and `CheckTouchedHook`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/rule
@@ -598,7 +650,11 @@ rule/
 │   ├── command/          # The command enforcer: EnforcerCommandRun and its factory
 │   └── registry/         # The enforcement registry: its file and the enforce flow
 ├── exception/            # The SERuleError family, its errors and its exit codes, and the SEHook*Error family
-├── hook/                 # The hooks of the AI coding tools: format-edited and check-touched, and their flow
+├── hook/                 # The six hooks of the AI coding tools (format, check, three guards, sync), and their flow
+│   ├── check/            # CheckTouchedHook: checks the touched parts before hand-back
+│   ├── format/           # FormatEditedHook: formats each edited file
+│   └── guard/            # GuardHook, and the guards git, ownership, role and the branch sync
+├── status/               # StatusLine: the line of the branch, the running tickets and the board
 ├── index/                # RuleIndexFile: the index read and appended, and rule new
 │   └── page/             # RulePageFile: the page of each rule, and its rule file (<ID>.yaml)
 ├── render/               # RuleRender: the rules of the project and its packs, rendered for each AI coding tool
@@ -661,12 +717,17 @@ exit code of the check.
 **Hooks.** An AI coding tool calls the hooks through the `hscaffold` command, with the event on standard input:
 
 ```bash
-hscaffold hook format-edited   # after an edit: formats the edited file
-hscaffold hook check-touched   # before a worker hands back: checks its touched parts
+hscaffold hook format-edited     # after an edit: formats the edited file
+hscaffold hook check-touched     # before a worker hands back: checks its touched parts
+hscaffold hook guard-git         # before a shell command: refuses the git actions of the flow
+hscaffold hook guard-ownership   # before an edit: refuses a file another task of the wave owns
+hscaffold hook guard-role        # before a tool call: in CI, refuses what the agent's role does not list
+hscaffold hook sync-branches     # when a session starts: synchronises the branches
+hscaffold hook --list            # the hooks, with the event each tool wires them to
+hscaffold status-line            # the status line of the folder
 ```
 
-Claude Code runs them from its settings (`PostToolUse` for `format-edited`, `SubagentStop` for `check-touched`), the
-adapter writing the commands. The command `hscaffold hook <name>` (`command/rule/hook.py`) calls `HookFlow.answer`,
+Claude Code runs them from its settings (see the wiring above), the adapter writing the commands. The command `hscaffold hook <name>` (`command/rule/hook.py`) calls `HookFlow.answer`,
 which runs the hook named by `<name>` and returns its exit code. A hook writes its messages to stderr, and its exit code tells the tool whether to go on:
 `0` lets it go on, and `2` sends the messages back to the tool. The hooks never fail on a missing tool
 ([BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).

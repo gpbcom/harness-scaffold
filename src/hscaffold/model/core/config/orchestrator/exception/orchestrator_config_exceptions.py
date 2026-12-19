@@ -8,6 +8,10 @@ class SEInvalidOrchestratorConfigException(SEInvalidHarnessConfigException):
     """Base class of every exception raised while validating the orchestrator section of harness.yaml."""
 
 
+class SEOrchestratorConfigInvalidCiRoles(SEInvalidOrchestratorConfigException):
+    """Raised when the ``orchestrator.ci-roles`` of harness.yaml is invalid."""
+
+
 class SEOrchestratorConfigInvalidMaxAgents(SEInvalidOrchestratorConfigException):
     """Raised when the ``orchestrator.max-agents`` of harness.yaml is invalid."""
 

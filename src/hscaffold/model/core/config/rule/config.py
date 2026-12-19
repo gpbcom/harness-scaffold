@@ -2,24 +2,37 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, Union
+from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import Field, JsonValue, field_validator
+from pydantic import (
+    Field,
+    JsonValue,
+    SerializerFunctionWrapHandler,
+    ValidationError,
+    field_validator,
+    model_serializer,
+)
 
 # First-party imports
+from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.core.config.harness_section import HarnessSection
 from hscaffold.model.core.config.rule.budget.config import RuleBudgetConfig
 from hscaffold.model.core.config.rule.exception import (
     SERulesConfigInvalidBudget,
+    SERulesConfigInvalidDir,
     SERulesConfigInvalidHooks,
     SERulesConfigInvalidIdPrefix,
     SERulesConfigInvalidIndexPath,
+    SERulesConfigInvalidPacks,
     SERulesConfigInvalidPagesDir,
     SERulesConfigInvalidRegistryPath,
+    SERulesConfigInvalidStartSeverity,
     SERulesConfigInvalidStatementLinesMax,
 )
 from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
+from hscaffold.model.module.rule.enums import RuleSeverity
+from hscaffold.model.module.rule.pack.pack import RulePack
 
 
 class RulesConfig(HarnessSection):
@@ -30,6 +43,7 @@ class RulesConfig(HarnessSection):
         ID_PREFIX_PATTERN (ClassVar[str]): The pattern of a rule id prefix.
         UNSAFE_PATH (ClassVar[re.Pattern[str]]): Matches an absolute path, a drive letter, a backslash or a ``..``
             segment.
+        DIR_DEFAULT (ClassVar[str]): The folder of the rules when ``dir`` is not set.
         STATEMENT_LINES_MAX_MIN (ClassVar[int]): The least value of ``statement_lines_max``.
         STATEMENT_LINES_MAX_MAX (ClassVar[int]): The greatest value of ``statement_lines_max``.
         index_path (str): The index of the rules, relative to the repository.
@@ -39,11 +53,16 @@ class RulesConfig(HarnessSection):
         statement_lines_max (int): The most lines of a rule's statement in the index.
         hooks (RuleHooksConfig): What the hooks do after an edit, under the key ``hooks``.
         budget (RuleBudgetConfig): How many bytes the rules may load, under the key ``budget``.
+        packs (Optional[List[RulePack]]): The rule packs the project uses, under the key ``packs``, or ``None``.
+        dir (Optional[str]): The folder of the rules, under the key ``dir``, or ``None``.
+        start_severity (Optional[RuleSeverity]): The severity a new rule starts with, under the key
+            ``start-severity``, or ``None``.
     """
 
     SECTION: ClassVar[str] = "rules"
     ID_PREFIX_PATTERN: ClassVar[str] = r"^[A-Z][A-Z0-9]*$"
     UNSAFE_PATH: ClassVar[re.Pattern[str]] = re.compile(r"^/|^[A-Za-z]:|\\|(^|/)\.\.(/|$)")
+    DIR_DEFAULT: ClassVar[str] = ".harness/rules"
     STATEMENT_LINES_MAX_MIN: ClassVar[int] = 1
     STATEMENT_LINES_MAX_MAX: ClassVar[int] = 20
 
@@ -54,6 +73,10 @@ class RulesConfig(HarnessSection):
     statement_lines_max: int = Field(default=3, description="The most lines of a statement in the index.")
     hooks: RuleHooksConfig = Field(default_factory=RuleHooksConfig, description="What the hooks do after an edit.")
     budget: RuleBudgetConfig = Field(default_factory=RuleBudgetConfig, description="How many bytes the rules may load.")
+
+    packs: Optional[List[RulePack]] = Field(default=None, description="The rule packs the project uses.")
+    dir: Optional[str] = Field(default=None, description="The folder of the rules.")
+    start_severity: Optional[RuleSeverity] = Field(default=None, description="The severity a new rule starts with.")
 
     @field_validator("index_path", mode="before")
     def validate_index_path(cls, value: JsonValue) -> JsonValue:
@@ -212,3 +235,142 @@ class RulesConfig(HarnessSection):
             f"Invalid budget: {value!r}.",
             "Give a mapping with the keys session-bytes, index-bytes and reason.",
         )
+
+    @field_validator("packs", mode="before")
+    def validate_packs(cls, value: Union[JsonValue, List[RulePack]]) -> Union[JsonValue, List[RulePack]]:
+        """Check that the packs are valid and have distinct names, ``None`` staying ``None``.
+
+        Args:
+            value (Union[JsonValue, List[RulePack]]): The raw packs.
+
+        Returns:
+            Union[JsonValue, List[RulePack]]: ``None``, or the list of packs.
+
+        Raises:
+            SERulesConfigInvalidPacks: If the value is not a list, a pack is invalid or two packs share a name.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, list):
+            raise SERulesConfigInvalidPacks(
+                f"Invalid packs: {value!r}.",
+                "Give a list of packs, each with a name, a version and a source.",
+            )
+        packs: List[RulePack] = []
+        for item in value:
+            try:
+                packs.append(item if isinstance(item, RulePack) else RulePack.model_validate(item))
+            except (SEInvalidModelException, ValidationError) as error:
+                raise SERulesConfigInvalidPacks(
+                    f"Invalid pack: {item!r}.",
+                    "Give a name, a version and a source, with rules and off entries that hold a rule and a reason.",
+                ) from error
+        names = [pack.name for pack in packs]
+        if len(set(names)) != len(names):
+            raise SERulesConfigInvalidPacks(f"Invalid packs: {names!r}.", "Give each pack once, under its own name.")
+        return packs
+
+    @field_validator("dir", mode="before")
+    def validate_dir(cls, value: JsonValue) -> JsonValue:
+        """Check that the folder is a safe relative path, ``None`` staying ``None``.
+
+        Args:
+            value (JsonValue): The raw folder.
+
+        Returns:
+            JsonValue: ``None``, or the stripped path.
+
+        Raises:
+            SERulesConfigInvalidDir: If the value is not a safe relative path.
+        """
+        if value is None:
+            return None
+        if isinstance(value, str) and cls.UNSAFE_PATH.search(value.strip()) is None and value.strip():
+            return value.strip()
+        raise SERulesConfigInvalidDir(
+            f"Invalid dir: {value!r}.",
+            "Give a relative path inside the repository, without '..' or backslashes.",
+        )
+
+    @field_validator("start_severity", mode="before")
+    def validate_start_severity(cls, value: Union[JsonValue, RuleSeverity]) -> Union[JsonValue, RuleSeverity]:
+        """Check that the starting severity is ``warning`` or ``error``, ``None`` staying ``None``.
+
+        Args:
+            value (Union[JsonValue, RuleSeverity]): The raw severity.
+
+        Returns:
+            Union[JsonValue, RuleSeverity]: ``None``, or the severity.
+
+        Raises:
+            SERulesConfigInvalidStartSeverity: If the value is neither ``warning`` nor ``error``.
+        """
+        if value is None:
+            return None
+        if isinstance(value, str) and value in {severity.value for severity in RuleSeverity}:
+            return RuleSeverity(value)
+        raise SERulesConfigInvalidStartSeverity(
+            f"Invalid start-severity: {value!r}.",
+            "Give warning or error.",
+        )
+
+    @model_serializer(mode="wrap")
+    def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]:
+        """Dump the section, leaving out each optional key while it is ``None``.
+
+        Args:
+            handler (Callable): The default serialiser.
+
+        Returns:
+            Dict[str, JsonValue]: The dump, without the unset ``packs``, ``dir`` and ``start-severity`` keys.
+        """
+        data = handler(self)
+        unset = [name for name in ("packs", "dir", "start_severity") if getattr(self, name) is None]
+        return {key: item for key, item in data.items() if key.replace("-", "_") not in unset}
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    @property
+    def rules_dir(self) -> str:
+        """Return the folder of the rules.
+
+        Returns:
+            str: ``dir``, or ``DIR_DEFAULT``.
+        """
+        return self.dir if self.dir is not None else self.DIR_DEFAULT
+
+    @property
+    def starting_severity(self) -> RuleSeverity:
+        """Return the severity a new rule starts with.
+
+        Returns:
+            RuleSeverity: ``start_severity``, or ``RuleSeverity.WARNING``.
+        """
+        return self.start_severity if self.start_severity is not None else RuleSeverity.WARNING
+
+    def pack(self, name: str) -> Optional[RulePack]:
+        """Find a pack by its name.
+
+        Args:
+            name (str): The pack's name.
+
+        Returns:
+            Optional[RulePack]: The pack, or ``None`` when there is none of that name.
+        """
+        return next((pack for pack in self.packs or [] if pack.name == name), None)
+
+    def off_rules(self, language: str) -> List[str]:
+        """List the rules turned off in the language pack of a name.
+
+        Args:
+            language (str): The language, which is the pack's name.
+
+        Returns:
+            List[str]: The rules turned off, or an empty list when there is no such language pack.
+        """
+        pack = self.pack(language)
+        if pack is None or not pack.is_language:
+            return []
+        return [item.rule for item in pack.off]

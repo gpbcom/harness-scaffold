@@ -129,3 +129,15 @@ class EnforcementRegistry(BaseModel):
         if rule_id in rules:
             rules[rule_id] = [item for item in rules[rule_id] if item.path != wanted]
         return EnforcementRegistry(rules=rules)
+
+    def without_rule(self, rule_id: str) -> EnforcementRegistry:
+        """Return a copy without one rule.
+
+        Args:
+            rule_id (str): The rule's id.
+
+        Returns:
+            EnforcementRegistry: A copy without the key ``rule_id``, an equal copy when it is absent.
+        """
+        rules = {key: list(items) for key, items in self.rules.items() if key != rule_id}
+        return EnforcementRegistry(rules=rules)

@@ -237,6 +237,32 @@ class RuleIndexFile(RulesFlow):
         self.logger.debug("Parsed %d entries of %s.", len(entries), source)
         return entries
 
+    def without(self, text: str, rule_id: str, source: str) -> str:
+        """Remove one entry from the text of an index.
+
+        Args:
+            text (str): The text of the index.
+            rule_id (str): The ID of the rule to remove.
+            source (str): The index, named in a refusal.
+
+        Returns:
+            str: The text without the entry and its continuation lines, the text itself when the entry is absent.
+
+        Raises:
+            SERuleIndexMalformedError: If the index is malformed.
+        """
+        entry = next((item for item in self.parse_entries(text, source) if item.id == rule_id), None)
+        if entry is None or entry.line is None:
+            self.logger.debug("The index %s holds no entry %s.", source, rule_id)
+            return text
+        rows = text.split("\n")
+        first = entry.line - 1
+        last = first + 1
+        while last < len(rows) and rows[last].startswith(self.CONTINUATION) and rows[last].strip():
+            last += 1
+        self.logger.info("Removed the entry %s of %s, %d lines.", rule_id, source, last - first)
+        return "\n".join(rows[:first] + rows[last:])
+
     def entries(self, path: Path) -> List[RuleEntry]:
         """Read the entries of the index file.
 

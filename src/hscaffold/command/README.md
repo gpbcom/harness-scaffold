@@ -24,7 +24,9 @@
 > saved `harness.yaml` with no question. The sub-group `rule`, built by T3.01, writes and checks the rules of a
 > project: `rule new`, `rule enforce`, `rule check`, `rule budget` and `rule add`, in [`rule/`](rule/rule.py). `rule check` also
 > checks the byte budget of what every session loads, and `rule budget` prints that measure. `rule add` saves a drafted
-> rule once it proves itself on its examples and the person approves it. The sub-group `spec`, built by T3.05,
+> rule once it proves itself on its examples and the person approves it. The sub-group `rule pack`, built by T3.26, adds,
+> turns off, updates and removes the rule packs of a project, in [`rule/pack.py`](rule/pack.py); its command names are
+> Proposed, and may change before the roadmap settles them. The sub-group `spec`, built by T3.05,
 > creates the specifications folder from its templates with `spec init`, a page with its next free ID with `spec new`, and
 > checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). The sub-command `spec impact`,
 > built by T3.35, lists what cites one or several IDs, in [`spec/impact.py`](spec/impact.py): its name and its options are
@@ -88,6 +90,7 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | Name the enforcers of a rule, and report it | [UC-F7-02](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md), [BR-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md) |
 | Check that every rule has its page, its index entry and an enforcer | [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md), [UC-F7-05](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md) |
 | Keep what every session loads under its byte budget, and measure it with `rule budget` | [UC-F7-07](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md), [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md) |
+| Add, turn a rule off, update or remove the rule packs of a project, after a preview | [UC-F7-09](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md), [BR-F7-06](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md), [BR-F7-08](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md) |
 | Diagnose an installation, drift included | [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 | Set up a new project, from the welcome screen to the generated project | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
@@ -118,6 +121,11 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
   writes only after the person agrees, unless `--yes` is given or `--dry-run` writes nothing at all
   ([BR-F3-07](../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md),
   [UC-F3-01](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md)).
+- **A rule pack changes only with the person's approval.** `rule pack add` and `rule pack update` fetch the pack, show
+  its rules and the bytes they add, and write nothing until the person answers yes or passes `--yes`. A pack rule that
+  does not prove itself on its examples stops the install, and a rule is turned off only with its reason
+  ([UC-F7-09](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md),
+  [BR-F7-06](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)).
 - **Scripts can rely on the output.** Standard output and the exit codes are the contract, so a CI step or a hook can
   parse them ([I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)).
   Standard output is the same at every log level: `HSCAFFOLD_LOG_LEVEL` only changes what goes to stderr
@@ -178,6 +186,9 @@ flowchart LR
     rule --> ruleenforce[RuleEnforcement.enforce in module/rule/enforcer/registry]
     rule --> rulecheck[RuleCheck.check in module/rule/check]
     rule --> rulebudget[RuleBudget.report in module/rule/budget]
+    rule --> pack[RulePackCommand.add, off, update, remove]
+    pack --> packinstall[RulePackInstall.add or update in module/rule/pack/install]
+    pack --> packremoval[RulePackRemoval.off or remove in module/rule/pack/removal]
     app --> credentials[CredentialsCommand.register, credentials group]
     credentials --> credset[set_credential]
     credentials --> credshow[show_credential]
@@ -253,6 +264,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
    - `InitCommand`, as `init`, in [`setup/init.py`](setup/init.py);
    - `InterviewCommand`, as `interview`, in [`setup/interview.py`](setup/interview.py);
    - `RuleCommand`, as the group `rule`, in [`rule/rule.py`](rule/rule.py);
+   - `RulePackCommand`, as the group `pack` under `rule`, in [`rule/pack.py`](rule/pack.py);
    - `CredentialsCommand`, as the group `credentials`, in [`credential/credential.py`](credential/credential.py);
    - `HookCommand`, as `hook`, in [`rule/hook.py`](rule/hook.py);
    - `SpecCommand`, as the group `spec`, in [`spec/spec.py`](spec/spec.py);
@@ -578,6 +590,7 @@ The exit codes of `telemetry on` and `telemetry off`, from the errors of the con
 | `InitCommand` | [`setup/init.py`](setup/init.py) | `LifecycleCommand` | `init(ctx, folder, config)` |
 | `InterviewCommand` | [`setup/interview.py`](setup/interview.py) | `LifecycleCommand` | `interview(ctx, tool, report, resume, review, topic)` |
 | `RuleCommand` | [`rule/rule.py`](rule/rule.py) | `LifecycleCommand` | `register(app)`, `new(...)`, `enforce(...)`, `check(ctx, only)`, `budget(ctx)`, `add(ctx, draft, yes)` |
+| `RulePackCommand` | [`rule/pack.py`](rule/pack.py) | `LifecycleCommand` | `register(app)`, `add(ctx, source, version, yes)`, `off(ctx, rule, reason)`, `update(ctx, name, version, yes)`, `remove(ctx, name, yes)` |
 | `HookCommand` | [`rule/hook.py`](rule/hook.py) | `LifecycleCommand` | `hook(ctx, name, show_list, tool, mode)` |
 | `StatusLineCommand` | [`rule/status.py`](rule/status.py) | `LifecycleCommand` | `status_line(ctx)` |
 | `CredentialsCommand` | [`credential/credential.py`](credential/credential.py) | None | `register(app)`, `set_credential(name)`, `show_credential(name)`, `remove_credential(name)` |
@@ -598,9 +611,9 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (21 edges), the base of
 the lifecycle commands, `HscaffoldCommand` (19), which registers the application, `RetroCommand` (13), the retro group,
-`RuleCommand` (12), the rule group, `SpecCommand` (12), the specification group, `TicketCommand` (10), the ticket group,
-`BranchesCommand` (9), the branches command, and `BoardCommand` (8) and `CredentialsCommand` (8), the board and
-credentials groups.
+`RuleCommand` (13), the rule group, `RulePackCommand` (11), the rule pack group, `SpecCommand` (12), the specification
+group, `TicketCommand` (10), the ticket group, `BranchesCommand` (9), the branches command, and `BoardCommand` (8) and
+`CredentialsCommand` (8), the board and credentials groups.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/command
@@ -627,9 +640,10 @@ src/hscaffold/command/
 │   ├── lifecycle.py   # LifecycleCommand: the base of every command class, with its roots, its exit and its registration
 │   ├── uninstall.py   # UninstallCommand: the uninstall command, with --scope, --dry-run, --yes and --purge-overrides
 │   └── upgrade.py     # UpgradeCommand: the upgrade command, with --scope, --dry-run and --yes
-├── rule/              # The rule group and the hook command
+├── rule/              # The rule group, its rule pack group and the hook command
 │   ├── __init__.py    # Makes the folder a package
 │   ├── hook.py        # HookCommand: the hook command, with NAME, --list, --tool and --mode, calling HookFlow
+│   ├── pack.py        # RulePackCommand: the rule pack group, with add, off, update and remove
 │   ├── rule.py        # RuleCommand: the rule group, with new, enforce, check, budget and add
 │   └── status.py      # StatusLineCommand: the status-line command, calling StatusLine for the branch, the tickets and the board
 ├── setup/             # The init and interview commands
@@ -671,6 +685,11 @@ uv run hscaffold interview --topic FT-09
 uv run hscaffold rule budget
 uv run hscaffold rule add rule-draft.yaml
 uv run hscaffold rule add rule-draft.yaml --yes
+uv run hscaffold rule pack add ./team-rules
+uv run hscaffold rule pack add ./team-rules --version 1.2.0 --yes
+uv run hscaffold rule pack off PY-3 --reason "generated code"
+uv run hscaffold rule pack update team-rules --version 1.3.0
+uv run hscaffold rule pack remove team-rules --yes
 uv run hscaffold spec init
 uv run hscaffold spec init --folder docs/specs --yes
 uv run hscaffold spec new br --owner F4 --title "Retry a failed write"
@@ -724,6 +743,20 @@ success it prints the saved ID and the command that gives the rule to the tools,
 when the rule does not prove itself, the person declines, there is no terminal to ask, a saved rule has a finding, or
 an agent passes `--yes`, and with `2` when the draft cannot be read (the usage code). A rule that cannot be saved whole
 leaves every file as it was.
+
+`rule pack` groups four commands that choose the rule packs of a project ([UC-F7-09](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md)).
+`RulePackCommand` holds no logic and calls the modules of [`module/rule/pack/`](../module/rule/pack/install/install.py):
+
+| Command | Asks | Writes | Exit code |
+| --- | --- | --- | --- |
+| `add SOURCE [--version V] [--yes]` | The approval of the preview, unless `--yes`. For an unsigned pack, the person types its name first | The pin in `harness.yaml` and the lock, the pack's rules as warnings with their backlogs, and their pages and index entries. Nothing is written before the approval | `0` when the pack is added or the person declines; `1` when nothing is written for want of an answer, and for a rule that does not prove itself, or a rule ID already taken; `2` when a pack of that name exists, or the source holds a pack of another name |
+| `off RULE [--reason R]` | The reason, typed when `--reason` is not given or is blank | The rule's page, entry and enforcer are removed together, and the reason is recorded in the pack's data. A rule already off is left as it is | `0` when the rule is off or was already off; `1` when no reason is given; `2` when no pack of the project has the rule |
+| `update NAME [--version V] [--yes]` | The approval of the preview, unless `--yes` | The new version, pinned in `harness.yaml` and the lock, with its rules written as warnings. Nothing changes when the pack is already at that version | `0` when the pack is updated, is already at the version, or the person declines; `1` when nothing is written for want of an answer; `2` when no pack of that name came from a Git source |
+| `remove NAME [--yes]` | The approval, unless `--yes`. The rules that leave are listed first | Its rules, pages, enforcers, entry and stored copy leave together. A failure gives every file back | `0` when the pack is removed or the person declines; `1` when nobody can answer; `2` when no pack of that name was added, or it is a language's |
+
+`--yes` is for a person only. The enforcers of an unsigned pack never run before the person has typed the pack's name,
+with `--yes` or not. The errors the modules raise are turned into their exit code by `ErrorReport`, and no command
+changes the severity of a rule of the project.
 
 `spec init` creates the specifications folder, `docs/specs` when `--folder` is omitted, and asks before it writes unless
 `--yes` is given or no terminal is attached. Its exit codes are `0` when the folder is created or nothing is to do, `1` for a failed or refused

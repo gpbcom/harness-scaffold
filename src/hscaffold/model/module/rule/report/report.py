@@ -12,8 +12,10 @@ from hscaffold.model.module.rule.budget.measure.measure import BudgetMeasure
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
 from hscaffold.model.module.rule.entry.entry import RuleEntry
 from hscaffold.model.module.rule.finding.finding import RuleFinding
+from hscaffold.model.module.rule.pack.backlog.backlog import RuleBacklog
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.module.rule.report.exception import (
+    SERuleReportInvalidBacklogs,
     SERuleReportInvalidBudget,
     SERuleReportInvalidDefinitions,
     SERuleReportInvalidEntries,
@@ -39,6 +41,7 @@ class RuleReport(BaseModel):
         questions (List[RuleFinding]): The clarification questions, which never fail the check.
         definitions (List[RuleDefinition]): The rule files read.
         budget (Optional[BudgetMeasure]): The byte budget measure, ``None`` when it was not measured.
+        backlogs (List[RuleBacklog]): The backlog of each rule that has one, after the check.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -59,6 +62,9 @@ class RuleReport(BaseModel):
     definitions: List[RuleDefinition] = Field(default_factory=list, description="The rule files read.")
     budget: Optional[BudgetMeasure] = Field(
         default=None, description="The byte budget measure, None when it was not measured."
+    )
+    backlogs: List[RuleBacklog] = Field(
+        default_factory=list, description="The backlog of each rule that has one, after the check."
     )
 
     ############################
@@ -269,6 +275,31 @@ class RuleReport(BaseModel):
         except (SEInvalidModelException, ValidationError) as error:
             raise SERuleReportInvalidBudget(f"Invalid budget: {value!r}.", "Must be a budget measure.") from error
 
+    @field_validator("backlogs", mode="before")
+    def validate_backlogs(cls, value: JsonValue) -> List[RuleBacklog]:
+        """Check that ``backlogs`` is a list of rule backlogs, ``None`` giving an empty list.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            List[RuleBacklog]: The backlogs.
+
+        Raises:
+            SERuleReportInvalidBacklogs: If the value is no list or an item is no backlog.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise SERuleReportInvalidBacklogs(f"Invalid backlogs: {value!r}.", "Must be a list of rule backlogs.")
+        backlogs: List[RuleBacklog] = []
+        for item in value:
+            try:
+                backlogs.append(RuleBacklog.model_validate(item))
+            except (SEInvalidModelException, ValidationError) as error:
+                raise SERuleReportInvalidBacklogs(f"Invalid backlog: {item!r}.", "Must be a rule backlog.") from error
+        return backlogs
+
     @property
     def passed(self) -> bool:
         """Tell whether the check found no gap.
@@ -312,4 +343,18 @@ class RuleReport(BaseModel):
         for definition in self.definitions:
             if definition.id == rule_id:
                 return definition
+        return None
+
+    def backlog_of(self, rule_id: str) -> Optional[RuleBacklog]:
+        """Return the backlog of one rule.
+
+        Args:
+            rule_id (str): The rule's id.
+
+        Returns:
+            Optional[RuleBacklog]: The backlog whose rule is ``rule_id``, ``None`` when there is none.
+        """
+        for backlog in self.backlogs:
+            if backlog.rule == rule_id:
+                return backlog
         return None

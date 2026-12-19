@@ -27,7 +27,8 @@
 > factory), and makes `rule check` ask for the missing examples without changing its exit code.
 > `rule check` now runs its coroutine once with `asyncio.run`. T3.04 built the byte budget of what every session loads
 > (`budget/`: `RuleBudget`, run by `hscaffold rule budget` and by the last step of `rule check`). T3.25 built the rule added from a draft (`draft/`, run by
-> `hscaffold rule add`). What comes next: the structural rules (T3.24) and the rule packs (T3.26).
+> `hscaffold rule add`). T3.26 built the rule packs (`pack/`), run by `hscaffold rule pack add`, `update`, `off` and
+> `remove`.
 
 ## 📑 Table of contents
 
@@ -71,6 +72,7 @@ command group.
 | A hook never fails on a missing tool | [BR-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md) |
 | One catalogue of hooks, run through `hscaffold hook` | [REQ-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md) |
 | One hook contract for every AI coding tool | [REQ-T13-02](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-02-one-hook-contract-for-every-ai-coding-tool.md), [I-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md) |
+| Choose the rule packs of a project: add, update, turn a rule off, remove | [UC-F7-09](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md) |
 | The rules of a language come from its language pack | [BR-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md) |
 | The rule index, the pages and the enforcement registry, in the roadmap | [E3.1](../../../../docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md), tickets T3.01 and T3.02 |
 
@@ -244,6 +246,110 @@ flowchart LR
     places the block in an existing file, replacing the
     span between its markers or appending it, so that placing the same block twice gives the same text. A file that does
     not exist is framed by the layout's `_frame`: the Cursor layout puts its front matter (`alwaysApply: true`) before the block, and the other three give the block alone.
+
+### The rule packs
+
+A rule pack is a set of rules that a team shares across its projects: a Git repository with a manifest, an index, the
+pages and rule files of its rules, and the examples and enforcer files they name. [`RulePackInstall`](pack/install/install.py)
+adds and updates one, [`RulePackRemoval`](pack/removal/removal.py) turns one rule off or removes a whole pack, and
+[`RulePackCheck`](pack/check/check.py) judges the packs a project holds when `rule check` runs. The rule files of a
+pack are read by [`RulePackContent`](pack/content/content.py), its files are copied by [`RulePackFiles`](pack/file/file.py),
+the backlogs of its new rules are read by [`RuleBacklogFile`](pack/backlog/backlog.py), and the rules of a language
+pack are found by [`LanguageRuleFiles`](pack/language/language.py).
+
+**The layout of a pack.** The pack's repository holds these parts, and each one goes to a fixed place in the project:
+
+| Part of the pack | Holds | Where it goes in the project |
+| --- | --- | --- |
+| `hscaffold-pack.yaml` | The manifest: the name of the pack and the engine range it needs | Not copied. Its name is recorded in `rules.packs` |
+| `index.md` | The rules of the pack, one entry each, as the index of the project | Its entries are appended to the index at `rules.index-path` |
+| `pages/<ID>.md` | The page of a rule: its statement, its why and its check | Copied to `rules.pages-dir`, under the same name |
+| `pages/<ID>.yaml` | The rule file: its scope, severity, examples and enforcers | Copied to `rules.pages-dir`, beside its page |
+| Every other file, such as the examples and the enforcer scripts or queries | The files the rules name | Copied to `<rules.dir>/packs/<name>/`, and the paths of the rules are moved below that folder |
+
+The rules of a pack are written with their enforcers in the registry at `rules.registry-path`, and the pack is pinned in
+the lock file (`hscaffold.lock`) with its version, hash, signature and engine range. The stored copy of the pack is kept
+by the source store, and it is the copy that `rule check` compares with the pin.
+
+**Adding a pack.** `hscaffold rule pack add <source>` runs these steps in order, and nothing is written before step 8:
+
+1. **Fetch.** [`PackSource.preview`](../../extension/registry/source/source.py) fetches the newest version that fits the
+   engine, or the version asked, into a temporary checkout of the project.
+2. **Trust.** An unsigned pack must have its name typed by the person, and `--yes` does not type it. Without the typed
+   name the pack is not added.
+3. **Read.** The rule files of the pack are read, and a rule that is already in the project, under the same ID, refuses
+   the whole pack.
+4. **Prove.** Each rule is proved on its own examples, so a rule that does not fail on its broken example, or that is
+   flagged on its clean one, refuses the pack ([BR-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)).
+5. **Backlogs.** A rule whose scope the project's code covers is a `warning` with a backlog: the files of the project
+   that already break it ([BR-F7-08](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)).
+   A rule with no file of the project in its scope is an `error`, since nothing breaks it yet.
+6. **Preview.** The rules are listed with their enforcer kinds, their severity and the size of their backlog, with the
+   bytes the index grows by. Nothing has been written.
+7. **Approval.** The person is asked to write the rules. `--yes` answers the question, and without a terminal the change
+   is refused.
+8. **Write and pin.** The files are copied, the index and the registry are updated, `rules.packs` records the pack, and
+   the source pins it in the lock. A failure at any step gives every file back.
+
+```mermaid
+flowchart TD
+    fetch["1. Fetch the pack into a checkout"] --> trust["2. Trust: signed, or its name typed"]
+    trust --> read["3. Read the rules, refuse an ID the project holds"]
+    read --> prove["4. Prove each rule on its examples"]
+    prove --> backlog["5. Backlogs: the files that already break a rule"]
+    backlog --> preview["6. Preview: severity, backlog and bytes"]
+    preview --> approve{"7. Approved?"}
+    approve -->|no| nothing["Nothing written"]
+    approve -->|yes| write["8. Write the files, the index, the registry and rules.packs"]
+    write --> pin["8. Pin the stored copy in the lock"]
+```
+
+**Updating a pack.** `hscaffold rule pack update <name>` fetches the newest version from the source recorded for the
+pack, and runs the same steps. It changes nothing when the project is already at that version. A rule the project already
+holds keeps the severity in its rule file, so a team's `error` is not reset by an update. A rule the new version no longer
+has leaves the project with its files and its backlog. A rule the team turned off stays off.
+
+**Turning a rule off.** `hscaffold rule pack off <rule> --reason "<text>"` takes one rule out of a pack. It asks for the
+reason when none is given, and refuses without one, so nothing changes. For a rule of a Git pack, its page, its rule
+file, its enforcer files and its index entry leave together, and `rules.packs` records the rule as off with its reason.
+For a rule of a language pack, its enforcer files leave and the reason is recorded in the language's entry. A rule that
+is already off is left as it is.
+
+**Removing a pack.** `hscaffold rule pack remove <name>` lists the rules that leave, then asks once, unless `--yes` is
+given. A declined removal changes nothing. An approved one removes the pack's folder, its rules' pages, rule files and
+index entries, its entry in `rules.packs`, and its stored copy. A language pack cannot be removed this way.
+
+**Backlogs at each check.** A backlog is the file `<rules.dir>/backlogs/<ID>.yaml`, which lists the files that break its
+rule when it was added. It only shrinks. At each `rule check`, [`RuleBacklogFile.review`](pack/backlog/backlog.py) lists the
+files of the project, judges the rule's provable enforcers on the files in its scope, and rewrites the backlog to keep only
+the files that still break it. A file that was fixed leaves the backlog and cannot come back without being a new break.
+
+- **A new break gives `rule-broken`.** A file outside the backlog that breaks the rule is a finding, and it fails the
+  check.
+- **An `error` rule with files left gives `backlog-open`.** Its remaining backlog files are listed as failing, so the
+  team sees what is still to fix.
+- **A `warning` rule with files left is not a failure.** `rule check` shows its line, `Backlog RULE-n: 14 files left
+  warning`, and the check passes.
+
+**Turning a backlog rule into an error.** A team that has fixed its backlog, or is ready to see it fail, writes
+`severity: error` in the rule file of the rule, `<rules.pages-dir>/<ID>.yaml`. It is then checked with the same rule as
+every other `error`. A project may do so with files still in the backlog: they are listed as failing, as
+[BR-F7-08](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)
+allows. The severity of a rule the project already has is never changed by a pack update.
+
+**What `rule check` reports about the packs.** The pack check runs on the packs the project names in `rules.packs`, and
+only when every rule is checked, never with `--only`. Each pack is judged on its own, so one broken pack never hides
+another:
+
+| Finding | Shown as | Meaning |
+| --- | --- | --- |
+| `pack-invalid` | `Pack <name>: <reason>  FAIL` | The pin of a Git pack does not match its version, its signature, its stored copy, its hash or the engine range, or the lock cannot be read |
+| `rule-off-present` | On the rule's line | A rule the pack turned off still has its page, its entry, its rule file or its enforcer file in the project |
+
+A project that names no pack gets no pack line. A project that chose nothing keeps every language rule: the rules of each
+chosen language pack are rendered and checked as before, and nothing is asked
+([BR-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)).
+The use case is [UC-F7-09](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md).
 
 ### The structural rules
 
@@ -586,34 +692,6 @@ its title, statement, why, check, scope, severity, enforcers and two examples, t
    finding, or the check cannot run, `undo` removes the created files, restores the replaced ones and removes the folders
    it made, so the project is as it was before the command.
 
-### Adding a rule from a draft
-
-[`RuleAddition`](draft/addition.py) is the flow of `hscaffold rule add <draft>`. It reads a YAML draft of a rule, with
-its title, statement, why, check, scope, severity, enforcers and two examples, then runs these steps in order:
-
-1. **Refuse.** An agent that passes `--yes` is refused with `SERuleDraftAgentConfirmationError`, before anything is
-   read. The configuration is read, then the draft by [`RuleDraftFile`](draft/file.py), which refuses a file that is
-   not UTF-8 YAML, not a mapping or not a valid draft. The statement may not exceed `statement-lines-max` lines, every
-   path an enforcer names must exist in the project, and the new ID, the next free one, must have no page, no rule
-   file and no examples folder yet.
-2. **Prove.** [`RuleDraftStage`](draft/stage/stage.py) builds a temporary folder that shows the project through
-   symbolic links, with the two examples written in it, so the project is untouched. `RuleEnforcer.prove` runs the
-   enforcers on the examples as in step 9 above. A rule that only readings enforce is refused. Any finding is printed,
-   and nothing is saved.
-3. **Backlog.** [`RuleBacklog`](draft/backlog/backlog.py) lists the regular files that the globs of the scope cover, leaving
-   out the harness's own files and the pages. It judges them with the same enforcers, at most eight at once. The files
-   that already break the rule are written to the `backlog` of the rule file. When the scope covers a file, the rule is
-   saved as a `warning`, whatever its severity.
-4. **Preview.** The files to write, with their severity and their backlog, are printed. Nothing is written yet.
-5. **Ask.** The person is asked to save the rule, or passes `--yes`. Without a terminal, and for an agent that did not pass
-   `--yes`, nothing is written and the command prints the `--yes` line to run. A refusal leaves every file as it was.
-6. **Save.** [`RuleDraftWrite`](draft/write/write.py) writes each file in order and keeps the bytes it replaces. The
-   examples go to `<pages_dir>/examples/<ID>/broken/` and `<pages_dir>/examples/<ID>/clean/`, beside the page, the rule
-   file (`<ID>.yaml`), the index entry and the registry.
-7. **Check and roll back.** The saved rule is checked with `RuleCheck.inspect` and proved in the project. When it has a
-   finding, or the check cannot run, `undo` removes the created files, restores the replaced ones and removes the folders
-   it made, so the project is as it was before the command.
-
 ## 🕸️ Code graph
 
 ![graphify graph of rules](.graphify/graph.svg)
@@ -621,8 +699,8 @@ its title, statement, why, check, scope, severity, enforcers and two examples, t
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
 dashed edge a link graphify inferred rather than read. Its most connected nodes are `RuleEnforcer`, `RuleAddition`,
-`RuleIndexFile`, `RuleCheck`, `HookFlow`, `GuardGitHook`, `RulePageFile`, the error family `SERuleError`, `RuleBudget`
-and `CheckTouchedHook`.
+`RuleIndexFile`, `RuleCheck`, `HookFlow`, `GuardGitHook`, `RulePageFile`, the error family `SERuleError`, `RuleBudget`,
+`CheckTouchedHook`, and `RuleBacklogFile` and `RulePackInstall`, the last two of the rule packs.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/rule
@@ -657,6 +735,15 @@ rule/
 ├── status/               # StatusLine: the line of the branch, the running tickets and the board
 ├── index/                # RuleIndexFile: the index read and appended, and rule new
 │   └── page/             # RulePageFile: the page of each rule, and its rule file (<ID>.yaml)
+├── pack/                 # RulePackInstall, RulePackRemoval, RulePackCheck: the rule packs, added, updated, turned off and checked
+│   ├── backlog/          # RuleBacklogFile: the backlog of a rule, read and shrunk at each check
+│   ├── check/            # RulePackCheck: the pins of the packs and the rules turned off that came back
+│   ├── content/          # RulePackContent: the rules of a pack, relocated and proved on their examples
+│   ├── exception/        # The SERulePack errors of the packs
+│   ├── file/             # RulePackFiles: the files a pack writes, removes and gives back
+│   ├── install/          # RulePackInstall: rule pack add and update
+│   ├── language/         # LanguageRuleFiles: the enforcer files of a language pack's rule
+│   └── removal/          # RulePackRemoval: rule pack off and remove
 ├── render/               # RuleRender: the rules of the project and its packs, rendered for each AI coding tool
 └── structure/            # The structural rules: StructureEnforcer, and the syntax-tree engine behind it
     ├── language/         # PackTreeLanguages: the tree languages the installed packs declare

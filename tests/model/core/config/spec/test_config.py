@@ -12,8 +12,10 @@ from pydantic import JsonValue
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.core.config.harness.config.exception import SEHarnessConfigUnknownKey
 from hscaffold.model.core.config.spec.config import SpecsConfig
+from hscaffold.model.core.config.spec.enums import SpecChangeFormat
 from hscaffold.model.core.config.spec.exception import (
     SEInvalidSpecsConfigException,
+    SESpecsConfigInvalidChangeFormat,
     SESpecsConfigInvalidOwners,
     SESpecsConfigInvalidRetro,
 )
@@ -28,6 +30,7 @@ owners:
 retro:
   folder: docs/retro
   gate: false
+change-format: delta
 """
 
     def test_defaults(self) -> None:
@@ -35,6 +38,7 @@ retro:
 
         assert config.owners == {}
         assert config.retro == SpecsRetroConfig()
+        assert config.change_format is SpecChangeFormat.IN_PLACE
         assert SpecsConfig.SECTION == "specs"
 
     def test_full_valid_construction(self) -> None:
@@ -42,8 +46,9 @@ retro:
 
         assert config.owners == {"src/billing": "F3", "src/hscaffold/core": "T07"}
         assert config.retro == SpecsRetroConfig.model_validate({"folder": "docs/retro", "gate": False})
+        assert config.change_format is SpecChangeFormat.DELTA
 
-    @pytest.mark.parametrize("key", ["owners", "retro"])
+    @pytest.mark.parametrize("key", ["owners", "retro", "change-format"])
     def test_none_becomes_the_default(self, key: str) -> None:
         assert SpecsConfig.model_validate({key: None}) == SpecsConfig()
 
@@ -66,6 +71,14 @@ retro:
             ("owners", {"src": 3}, SESpecsConfigInvalidOwners),
             ("owners", {"src": ""}, SESpecsConfigInvalidOwners),
             ("owners", {"src": None}, SESpecsConfigInvalidOwners),
+            ("change-format", "patch", SESpecsConfigInvalidChangeFormat),
+            ("change-format", "", SESpecsConfigInvalidChangeFormat),
+            ("change-format", "   ", SESpecsConfigInvalidChangeFormat),
+            ("change-format", "Delta", SESpecsConfigInvalidChangeFormat),
+            ("change-format", "in_place", SESpecsConfigInvalidChangeFormat),
+            ("change-format", 5, SESpecsConfigInvalidChangeFormat),
+            ("change-format", True, SESpecsConfigInvalidChangeFormat),
+            ("change-format", ["delta"], SESpecsConfigInvalidChangeFormat),
             ("retro", "docs/retro", SESpecsConfigInvalidRetro),
             ("retro", ["docs/retro"], SESpecsConfigInvalidRetro),
             ("retro", 5, SESpecsConfigInvalidRetro),
@@ -78,7 +91,7 @@ retro:
         with pytest.raises(error_type):
             SpecsConfig.model_validate({key: value})
 
-    @pytest.mark.parametrize("key", ["owner", "colour", "Retro"])
+    @pytest.mark.parametrize("key", ["owner", "colour", "Retro", "change_format"])
     def test_rejects_unknown_keys(self, key: str) -> None:
         with pytest.raises(SEHarnessConfigUnknownKey) as caught:
             SpecsConfig.model_validate({key: "x"})
@@ -90,7 +103,8 @@ retro:
 
         dumped = yaml.safe_load(yaml.safe_dump(config.model_dump(mode="json", by_alias=True), sort_keys=False))
 
-        assert set(dumped) == {"owners", "retro"}
+        assert set(dumped) == {"owners", "retro", "change-format"}
+        assert dumped["change-format"] == "delta"
         assert SpecsConfig.model_validate(dumped) == config
         assert SpecsConfig.model_validate(config) == config
 
@@ -117,3 +131,14 @@ retro:
     def test_a_refused_value_is_an_invalid_model_exception(self) -> None:
         with pytest.raises(SEInvalidModelException):
             SpecsConfig.model_validate({"owners": "x"})
+
+    @pytest.mark.parametrize(
+        ("text", "expected"), [("delta", SpecChangeFormat.DELTA), ("  in-place ", SpecChangeFormat.IN_PLACE)]
+    )
+    def test_a_change_format_is_stripped_and_read_by_its_value(self, text: str, expected: SpecChangeFormat) -> None:
+        assert SpecsConfig.model_validate({"change-format": text}).change_format is expected
+
+    def test_a_change_format_member_is_kept(self) -> None:
+        config = SpecsConfig.model_validate({"change-format": SpecChangeFormat.DELTA})
+
+        assert config.change_format is SpecChangeFormat.DELTA

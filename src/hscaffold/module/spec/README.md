@@ -19,8 +19,8 @@
 > [!NOTE]
 > **Status:** the creation of the folder (`T3.05`), the creation of a page with its next free ID (`T3.06`) and the
 > checks of the five structural rules (`T3.07`) exist and are covered by their tests. The folder is reached through
-> `hscaffold spec init`, a page through `hscaffold spec new` and the checks through `hscaffold spec check`, all wired in
-> the command layer. The clarification flow that turns the findings of the semantic checks into questions
+> `hscaffold spec init`, a page through `hscaffold spec new`, the checks through `hscaffold spec check` and the change
+> proposals through the four sub-commands of `hscaffold spec change`, all wired in the command layer. The clarification flow that turns the findings of the semantic checks into questions
 > ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md))
 > exists with its base class `SemanticCheck` and its tests, but no semantic check is built yet: `spec check` asks
 > nothing until the checks of `T3.33` to `T3.36` come, in the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
@@ -58,6 +58,11 @@ A project with a graphical interface also gets two templates for its screens, th
 [`SpecScreenTemplate`](screen/screen.py) offers only when an interface is declared
 ([UC-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md), [UC-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md)). Without a declared interface the folder holds no screen template, and a
 screen page is refused.
+
+The module also holds the change flows of the delta format, the opt-in way to propose a change to the living pages as
+one proposal file that is checked, previewed, merged and archived. They are described in [the change flows](#the-change-flows),
+and nothing changes in the pages without the `specs.change-format: delta` switch. Without it, the in-place editing of
+the pages stays the default ([BR-F4-11](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)).
 
 The module also holds the retro-spec side, which specifies code written before its specification. Three folders do the
 work, each a flow of its own on the same base: [`inventory/`](inventory/inventory.py) lists the routes, jobs, events,
@@ -100,6 +105,9 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
 | Gate the code a change adds: every added item is specified | [UC-F4-06](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [BR-F4-05](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md) |
 | Collect the findings of a retro-spec run into one dated page | [UC-F4-07](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
 | List what a change touches: the pages, plan tasks and files that cite some IDs | [UC-F4-10](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md) |
+| Propose a change as a delta, opt-in, with the digests of the living pages | [UC-F4-11](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md), [E-F4-05](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md) |
+| In-place editing stays the default, the delta format is opt-in | [BR-F4-11](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md) |
+| Nothing is written without the person's approval | [BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md) |
 | Nothing is invented: a fact no page states is marked as proposed | [BR-F4-04](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md) |
 
 ## 💼 Business logic
@@ -173,6 +181,20 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
 - **An ID nobody allocated is refused.** `spec impact` stops with `SESpecIdUnknown` (exit code `2`) before it walks the
   project, and names the three closest allocated IDs, or says that no ID is allocated
   ([BR-F4-01](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)).
+- **Nothing changes without the delta switch.** The change flows read and write nothing unless `specs.change-format` is
+  `delta` in `harness.yaml`. The default stays in-place editing, and a refused run writes nothing
+  ([BR-F4-11](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md),
+  [UC-F4-11](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md)).
+- **A proposal is a file the person writes, and the tools only check it.** The proposal of a ticket is
+  `docs/harness/changes/<ticket>.md`, and its archive is `docs/harness/changes/archive/<ticket>.md`. `new` writes its
+  base table, and nothing else is written by `check`.
+- **A merge writes all or nothing, and only with the person's approval.** The files are written together under the ID
+  lock, after the confirmation, or none of them is changed. A confirmation that nobody gives refuses the merge
+  ([BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)).
+- **A living page that changed since the proposal stops the merge.** The digest of a modified or removed page must
+  match its base row, or nothing is written.
+- **A contradiction is a question, never a failure.** The check of a proposal prints the contradictions with their
+  options, and no contradiction changes the exit code ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 - **The module must be on.** `spec init`, `spec new` and `spec check` refuse to run while `modules.specs` is `false` in `harness.yaml`.
 
 ## ⚙️ How it works
@@ -562,6 +584,123 @@ gets a warning.
 the list and the list is incomplete. The exit code stays `0`. The warnings are sorted, printed before the list and
 logged at `WARNING`.
 
+### The change flows
+
+The change flows are opt-in. Their switch is `specs.change-format: delta` in `harness.yaml`, and with the switch off
+[`SpecChangeFlow`](change/flow.py) refuses with `SESpecChangeFormatOff` before it reads anything more
+([UC-F4-11](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md)).
+Each flow is a class of its own on that base. The command layer of `command/spec/` wires them as the four sub-commands
+of `hscaffold spec change`, `new`, `check`, `merge` and `archive`, described in [the command layer](../../command/README.md).
+
+A proposal is a Markdown file of the open changes, `docs/harness/changes/<ticket>.md`, that lists three tables and one
+base table. Its archive is `docs/harness/changes/archive/<ticket>.md`
+([E-F4-05](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md)). Its text, written by [`SpecChangeProposalFile`](change/proposal/file.py), has a title, the ticket and the state, then the
+tables of the added, modified and removed items, then the base table. Each added or modified item has a heading with its
+ID and one fence of language `markdown` holding the whole page. This example modifies one page:
+
+```markdown
+# Change proposal T2.13
+
+- ticket: T2.13
+- state: open
+
+## Added
+
+| ID | Text |
+| --- | --- |
+
+## Modified
+
+| ID | Text |
+| --- | --- |
+| UC-F4-03 | Check the specifications |
+
+## Removed
+
+| ID | Text |
+| --- | --- |
+
+## Base
+
+<details>
+<summary>The digest of each page when this proposal was written</summary>
+
+| ID | Digest |
+| --- | --- |
+| UC-F4-03 | sha256:<64 hex digits of the body> |
+
+</details>
+
+### UC-F4-03
+
+```markdown
+# 📋 UC-F4-03 Check the specifications
+
+The whole page, from its heading to its last section.
+```
+```
+
+The three tables say what changes. Each added or modified item has its block below the tables, a heading with its ID
+and one fence holding the whole page. The base table holds the digest of each living page when the proposal was
+written, so that a later change to that page is noticed. The state is `open`, then `merged`, then `archived`.
+
+The four flows are:
+
+1. **`new`**, [`SpecChangeCreation`](change/creation/creation.py), writes the proposal of a roadmap ticket, with a base
+   row for every living page that has an ID. It refuses when a proposal or its archive exists already.
+2. **`check`**, [`SpecChangeCheck`](change/check/check.py), judges the proposal as if it were merged. It prints each
+   problem as a `FAIL` line, runs the structural checks on the merged view and prints the contradictions as `WARN`
+   lines. It writes no file.
+3. **`merge`**, [`SpecChangeMerge`](change/merge/merge.py), runs the judge, then the stale check, the preview, the
+   confirmation, the write, `spec check` and the archive, in that order.
+4. **`archive`**, [`SpecChangeArchive`](change/archive/archive.py), moves a merged proposal to the archive folder with
+   the state `archived`. A proposal that is not merged is refused, and an archive that holds another text is never
+   overwritten.
+
+The merge of a proposal, the flow that writes, goes in these steps. [`SpecChangePlan`](change/plan/plan.py) computes
+every text first, and [`SpecChangePreview`](change/merge/preview/preview.py) prints one line per file before anything
+is written:
+
+```mermaid
+flowchart TD
+    judge[1 judge: problems and findings, nothing written] --> problems{Problems or findings?}
+    problems -- yes --> stop[FAIL, nothing written]
+    problems -- no --> stale{2 living pages changed since their base row?}
+    stale -- yes --> refused[FAIL with the digest, nothing written]
+    stale -- no --> preview[3 preview: one line per file]
+    preview --> dry{Dry run?}
+    dry -- yes --> shown[Nothing written]
+    dry -- no --> confirm{4 Confirmed by the person?}
+    confirm -- no --> declined[Nothing written]
+    confirm -- yes --> write[5 write: every file under the ID lock, or none]
+    write --> check[6 spec check of the living folder]
+    check -- findings --> kept[Proposal stays merged, not archived]
+    check -- clean --> archive[7 archive: state archived]
+```
+
+Contradictions are judged in step 1 and printed by `check`, but they never stop a merge, and they never change the
+exit code. The confirmation is skipped with `--yes`, and on a run without a terminal the merge writes nothing.
+
+**What each kind of item does to the pages.** The effects are computed by [`SpecChangePlan`](change/plan/plan.py) and
+written all together:
+
+- **Added:** the page is created in its owner folder, with its breadcrumb, its body from the block, and a footer. The
+  page before it in the same kind gets a footer link to the new page. The folder's README lists the new row in its
+  Contents, and the ID is appended to the folder's `ids.md` record, so that it is never given again. An added ID is
+  refused when its kind, its owner folder or its number is wrong, or when the ID is already given.
+- **Modified:** the body of the page is replaced by the block of the proposal, and its footer and its Contents row are
+  kept. When the title changes too, the Contents row and the footer labels of the neighbouring pages are renamed.
+- **Removed:** the page keeps its file and gets the status line `🚫 withdrawn`, and its row in the Contents is marked
+  `🚫`. Its ID stays in `ids.md`, so it is never reused.
+- **Footers and Contents:** a footer is built from the links of the page, and a Contents table is the list of the rows
+  of a folder's README. Both are changed only by the rows of the items the proposal names.
+
+**When a living page changed.** A modified or removed page whose digest is no longer its base row stops the merge, and
+nothing is written. Its ID and its digest are printed. On a terminal the person may ask to see both versions, the
+living body and the proposal's text. To go on, take the living change into the proposal, that is into the block of the
+modified item, or into the reason of the removed one, then set the base row of that ID to the digest printed, and run
+the merge again.
+
 ### The classes and their public methods
 
 | Class | Method | What it does |
@@ -753,7 +892,7 @@ to prompt, and nothing is written by the gate.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (66 edges), the parsed page, `SpecTree` (63), the index of the pages, `SpecInventory` (29), the scan of the code, `SESpecError` (27), `SpecCheck` (25), the flow of `spec check`, `SpecClarification` (24), the clarification flow, `SpecCoverage` (22), the flow of the coverage check, `SpecPageTemplate` (22), the template of a page, `SpecCoverageFile` (21), the coverage file, and `SpecPageCreation` (21), the flow of `spec new`.
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (85 edges), the parsed page, `SpecTree` (65), the index of the pages, `SESpecError` (28), `SpecInventory` (28), the scan of the code, `SpecChangePlan` (26), the plan of a change merge, `SpecPageTemplate` (24), the template of a page, `SpecCheck` (23), the flow of `spec check`, `SpecClarification` (23), the clarification flow, `SpecCoverage` (20), the flow of the coverage check, and `SpecPageCreation` (20), the flow of `spec new`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/spec
@@ -766,6 +905,22 @@ spec/
 ├── README.md                  # This page
 ├── __init__.py
 ├── flow.py                    # SpecFlow: the base of the flows, the folder normalisation and the module switch
+├── change/                    # The change flows of the delta format, one folder per flow
+│   ├── __init__.py
+│   ├── flow.py                # SpecChangeFlow: the opt-in, the ticket and the files of a proposal
+│   ├── proposal/file.py       # SpecChangeProposalFile: the text of a proposal, read, written and edited for its state
+│   ├── creation/creation.py   # SpecChangeCreation: spec change new, with the base digests of the living pages
+│   ├── check/check.py         # SpecChangeCheck: judges a proposal as if merged, and writes nothing
+│   ├── plan/plan.py           # SpecChangePlan: the problems, the stale pages and the texts a merge would write
+│   ├── page/page.py           # SpecChangePage: the body, the digest and the withdrawn status of a page
+│   ├── readme/readme.py       # SpecChangeReadme: the Contents rows of a folder README
+│   ├── tree/tree.py           # SpecChangeTree: the living pages, with the texts a change computes
+│   ├── contradiction/search.py # SpecChangeContradictionSearch: the questions on the IDs two pages share
+│   ├── merge/
+│   │   ├── merge.py           # SpecChangeMerge: the flow behind spec change merge, all or none
+│   │   └── preview/preview.py # SpecChangePreview: one line per file a merge would write
+│   ├── archive/archive.py     # SpecChangeArchive: moves a merged proposal to its archive
+│   └── exception/             # The SESpecChangeError family
 ├── check/
 │   ├── __init__.py
 │   ├── check.py               # SpecCheck: the flow behind spec check, the five checks and the plain and rich report
@@ -958,6 +1113,9 @@ its page is fixed, and a new page adds none, because a new page passes the check
 uv run --package hscaffold pytest tests/module/spec -n 2
 ```
 
+The change flows are covered by `tests/module/spec/change/`: the proposal file, the creation, the check, the plan, the
+merge with its preview, the archive and the contradiction search, each in its own folder.
+
 The clarification flow is covered by `tests/module/spec/clarification/`: the raise of the questions, the asking and the
 applied edits (`clarification/`), the edit of a page (`edit/`), the record (`record/`), the report (`report/`) and the
 errors (`exception/`). The semantic check base is covered by `tests/module/spec/check/semantic/`. The impact flow is covered by
@@ -983,6 +1141,11 @@ errors (`exception/`). The semantic check base is covered by `tests/module/spec/
   its screen [S-F4-02](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-02-clarification-questions.md),
   its data [E-F4-06](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md) and the
   decision [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md).
+- [UC-F4-11, propose a change as a delta](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md),
+  with its data [E-F4-05](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md) and its rule
+  [BR-F4-11](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md).
+- [BR-F3-08, nothing is written without the person's approval](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md),
+  which the merge follows.
 - [Roadmap](../../../../docs/specs/00-vision/roadmap/README.md): the tickets `T3.05`, `T3.06` and `T3.07` that build this module.
 - [UC-F4-05, specify existing code from the code](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md),
   with its flow [FL-F4-02](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md).

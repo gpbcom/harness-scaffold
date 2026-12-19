@@ -31,6 +31,7 @@ from hscaffold.model.core.config.orchestrator.exception import SEOrchestratorCon
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.core.config.rule.exception import SERulesConfigInvalidIdPrefix
 from hscaffold.model.core.config.spec.config import SpecsConfig
+from hscaffold.model.core.config.spec.enums import SpecChangeFormat
 
 
 class TestHarnessConfig:
@@ -363,6 +364,26 @@ modules:
 
         assert isinstance(config.specs, SpecsConfig)
         assert config.specs.owners == {"src/billing": "F3"}
+
+    def test_a_none_specs_section_stays_none(self) -> None:
+        data = self.minimal()
+        data["specs"] = None
+
+        assert HarnessConfig.model_validate(data).specs is None
+
+    def test_the_dump_of_a_config_without_specs_holds_no_specs_key(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert "specs" not in config.model_dump(mode="json", exclude_none=True)
+
+    def test_a_specs_change_format_is_read_through_the_config(self) -> None:
+        data = self.minimal()
+        data["specs"] = {"change-format": "delta"}
+
+        config = HarnessConfig.model_validate(data)
+
+        assert config.specs is not None
+        assert config.specs.change_format is SpecChangeFormat.DELTA
 
     def test_a_config_without_a_telemetry_key_has_no_telemetry(self) -> None:
         config = HarnessConfig.model_validate(self.minimal())

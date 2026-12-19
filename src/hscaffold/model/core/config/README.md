@@ -41,6 +41,8 @@
 
 ## 🔭 Overview
 
+T3.37 documents the `change-format` key of `specs`, which chooses how a change to the specifications is proposed: `in-place`, the default, or `delta` ([`SpecChangeFormat`](spec/enums.py)).
+
 T3.09 documents the `gui` section, with its `interfaces` and their `devices`, its `states` and its `default-language`, and the folders of its mock-ups and screenshots ([`GuiConfig`](interface/gui/config.py)). The loader that reads the file and the commands that write it come with the tickets that use them.
 
 `harness.yaml` is the one file in which a project declares how the harness works on it: its name, its repository, its
@@ -61,6 +63,7 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`rule/`](rule/) | `RulesConfig` | `rules`, optional |
 | [`rule/hook/`](rule/hook/) | `RuleHooksConfig` | `rules.hooks`, optional |
 | [`rule/budget/`](rule/budget/) | `RuleBudgetConfig` | `rules.budget`, optional (Proposed) |
+| [`spec/`](spec/) | `SpecsConfig`, with `SpecsRetroConfig` and `SpecChangeFormat` | `specs` |
 | [`interface/`](interface/) | `InterfaceConfig`, one per graphical interface, and `InterfaceKind` | `gui.interfaces` (each entry) |
 | [`interface/device/`](interface/device/) | `DeviceConfig`, one per device a screen is drawn on | `gui.interfaces.devices` (each entry) |
 | [`interface/gui/`](interface/gui/) | `GuiConfig`, the whole gui section, optional | `gui` |
@@ -82,6 +85,7 @@ The models deliver the following specifications:
 | The limits on agents, CPU and memory, and the progress report every two minutes (Proposed) | [REQ-T06-08](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md), [REQ-T06-06](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) |
 | The tools of each agent role in CI, read by `guard-role` (Proposed) | [REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md) |
 | The machine is never saturated (Proposed) | [BR-F5-09](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
+| How a change to a specification is proposed, in place or as a delta (Proposed) | [BR-F4-11](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md), [UC-F4-11](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md) |
 | The owners of the code folders, and the retro-spec folder and gate | [UC-F4-05](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [UC-F4-07](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
 | The graphical interfaces a project declares, with their devices, themes and owner | [E-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md), [UC-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md) |
 | The states a screen is specified in | [UC-F10-02](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md) |
@@ -216,6 +220,7 @@ The fields, their values and their defaults:
 | `specs` | `owners` | A mapping of code folders, relative to the project root, with `/` separators and no trailing `/`, each folder once and none absolute, with a drive letter or a `..` segment, to an owner: `F` and a number not starting with zero, such as `F3`, or `T` and two digits, such as `T07` | empty mapping |
 | `specs.retro` | `folder` | A relative path inside the repository, with no `..`, no backslash, no drive letter and no trailing `/` | `docs/harness/retro-specs` |
 | `specs.retro` | `gate` | A boolean, whether the code a change adds must be specified | `true` |
+| `specs` | `change-format` | `in-place` or `delta`, how a change to a specification is proposed (Proposed key, [BR-F4-11](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)) | `in-place` |
 | root | `gui` | An optional `gui` section, absent unless the file writes it | none, absent |
 | `gui` | `interfaces` | A list, possibly absent or empty, of interfaces, each name once. An absent or empty list means no interface | `[]` |
 | `gui.interfaces` item | `name` | Required, letters, digits and hyphens, such as `backoffice`, and unique in the list | none, required |
@@ -261,6 +266,7 @@ specs:
   retro:
     folder: docs/harness/retro-specs
     gate: true
+  change-format: in-place
 ```
 
 A branch name is refused when it is empty, holds `..`, a space or one of `~^:?*[\`, starts with `-` or `/`, or ends with
@@ -273,6 +279,12 @@ A branch name is refused when it is empty, holds `..`, a space or one of `~^:?*[
   of the project are written, and `specs.retro.gate` says whether the code a change adds must be specified
   ([UC-F4-06](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md),
   [UC-F4-07](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md)).
+- **A project chooses how a change to its specifications is proposed.** The optional `change-format` key of `specs`
+  is `in-place` or `delta`, and `in-place` by default. With `in-place`, a person edits the specification pages
+  directly, as today. With `delta`, a change is written apart from the pages, as ADDED, MODIFIED and REMOVED items,
+  as [UC-F4-11](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md) describes. Any other value is refused with `SESpecsConfigInvalidChangeFormat`, which asks for
+  `in-place` or `delta`. The key is Proposed ([BR-F4-11](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)). A file that does not write the `specs` section
+  leaves it absent, and nothing is written back for it.
 
 ## ⚙️ How it works
 
@@ -351,6 +363,15 @@ classDiagram
         +working_folder str
         +arguments list
     }
+    class SpecsConfig {
+        +owners dict
+        +retro SpecsRetroConfig
+        +change_format SpecChangeFormat
+    }
+    class SpecsRetroConfig {
+        +folder str
+        +gate bool
+    }
     class ProjectConfig
     class GitConfig
     class ProjectManagementConfig
@@ -391,6 +412,10 @@ classDiagram
     RulesConfig *-- RuleBudgetConfig
     HarnessSection <|-- RuleBudgetConfig
     HarnessSection <|-- GuiConfig
+    HarnessSection <|-- SpecsConfig
+    HarnessSection <|-- SpecsRetroConfig
+    HarnessConfig o-- SpecsConfig : specs, optional
+    SpecsConfig *-- SpecsRetroConfig
     HarnessSection <|-- InterfaceConfig
     HarnessSection <|-- DeviceConfig
     HarnessSection <|-- PictureConfig
@@ -487,6 +512,10 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEGitConfigInvalidAutomergeLabel` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.automerge-label` of harness.yaml is invalid. |
 | `SEGitConfigInvalidDevelopmentBranch` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.development-branch` of harness.yaml is invalid. |
 | `SEGitConfigInvalidHost` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.host` of harness.yaml is invalid. |
+| `SEInvalidSpecsConfigException` | [`specs_config_exceptions.py`](spec/exception/specs_config_exceptions.py) | Base of the section: base class of every exception raised while validating the specs section of harness.yaml. |
+| `SESpecsConfigInvalidChangeFormat` | [`specs_config_exceptions.py`](spec/exception/specs_config_exceptions.py) | Raised when `specs.change-format` is neither `in-place` nor `delta`. |
+| `SESpecsConfigInvalidOwners` | [`specs_config_exceptions.py`](spec/exception/specs_config_exceptions.py) | Raised when `specs.owners` is not a mapping of code folders to feature or technical owners. |
+| `SESpecsConfigInvalidRetro` | [`specs_config_exceptions.py`](spec/exception/specs_config_exceptions.py) | Raised when `specs.retro` is not a mapping. |
 | `SEGitConfigInvalidMainBranch` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.main-branch` of harness.yaml is invalid. |
 | `SEGitConfigInvalidRepository` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.repository` of harness.yaml is invalid. |
 | `SEGitConfigInvalidSite` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.site` of harness.yaml is invalid. |
@@ -571,7 +600,7 @@ The two rules across the list of the root are also `SEHarnessConfigInvalidAiTool
 
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
 inheritance, and a dashed edge is a link the analysis infers. The most connected nodes are
-`SEInvalidHarnessConfigException`, `HarnessSection` and `HarnessConfig`. Redraw it with:
+`SEInvalidHarnessConfigException`, `HarnessSection`, `RulesConfig` and `HarnessConfig`. Redraw it with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/core/config
@@ -644,6 +673,7 @@ config/
 │       └── exception/  # The errors of the hooks section
 └── spec/               # SpecsConfig, the specs section: the owners of the code folders
     ├── config.py       # The owners map, its checks and its folder normalising
+    ├── enums.py        # SpecChangeFormat, in-place or delta
     ├── exception/      # The errors of the specs section
     └── retro/          # SpecsRetroConfig, the retro-spec settings under specs
         ├── config.py   # The folder and the gate

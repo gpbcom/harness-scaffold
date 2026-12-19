@@ -32,6 +32,9 @@
 > `--variant list`, which makes a list view of a screen, and `spec init` also installs the GUI templates when a graphical interface is declared. The sub-command `spec impact`,
 > built by T3.35, lists what cites one or several IDs, in [`spec/impact.py`](spec/impact.py): its name and its options are
 > Proposed in [UC-F4-10](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md).
+> The sub-group `spec change`, built by T3.37, proposes a change to the specifications as a delta, and checks, merges and
+> archives it with `new`, `check`, `merge` and `archive`, in [`spec/change.py`](spec/change.py). It works only when
+> `specs.change-format` is `delta` ([UC-F4-11](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md), [BR-F4-11](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)).
 > The sub-group `spec retro`, built by T3.08, runs the six commands that specify existing
 > code from the code, in [`spec/retro.py`](spec/retro.py). The sub-group
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
@@ -103,6 +106,7 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | Create the specifications folder from its templates, and refuse a folder that holds foreign files | [UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md) |
 | Check the specifications: sections, IDs, links, navigation and flowcharts, with the line of each breach, and the exit code | [UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 | Specify existing code from the code: list its items, write the coverage pages, check them, create the pages, gate the code a change adds, and collect the findings of a run | [UC-F4-05](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [UC-F4-07](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
+| Propose a change to the specifications as a delta, and check, merge and archive it, only when `specs.change-format` is `delta`; in place editing stays the default | [UC-F4-11](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md), [BR-F4-11](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md) |
 | List every page, ticket, task, test and file that cites one or several IDs, as text or JSON, without changing a file | [UC-F4-10](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md), [BR-F4-02](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md) |
 | Run one hook of the catalogue for an AI coding tool, or list the hooks | [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md), [UC-F7-04](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
 | Print the status line: the branch, the running tickets and the board's counts, without the network | [REQ-T13-06](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-06-the-status-line.md) |
@@ -221,6 +225,10 @@ flowchart LR
     speccheck --> specchk[SpecCheck.check in module/spec/check]
     spec --> specimpact[SpecImpactCommand.impact]
     specimpact --> specimpactmod[SpecImpact.impact in module/spec/impact]
+    spec --> specchange[SpecChangeCommand.register, change group]
+    specchange --> changecmds[new, check, merge and archive]
+    changecmds --> changemods[SpecChangeCreation, SpecChangeCheck, SpecChangeMerge and SpecChangeArchive in module/spec/change]
+    changecmds --> leave
     spec --> retro[RetroCommand.register, retro group]
     retro --> retrocmds[inventory, skeleton, new, check, gate and findings, each calling module/spec]
     retrocmds --> leave
@@ -458,8 +466,9 @@ each command in the order `HscaffoldCommand.application()` registers it.
     raises `SEHookUnknownError`, which exits `2` too
     ([I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md),
     [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
-15. **`spec`.** [`SpecCommand`](spec/spec.py) registers a Typer group named `spec`, with four sub-commands, each given
-    one method of the class, and ends each with `_leave()`:
+15. **`spec`.** [`SpecCommand`](spec/spec.py) registers a Typer group named `spec`, with the sub-commands `init`, `new`
+    and `check`, each given one method of the class and ending with `_leave()`, and the sub-command `impact` and the
+    groups `retro` and `change`, each registered by its own class:
     - `init`, with `--folder` (`docs/specs` when omitted) and `--yes`, calls `SpecFolder.init()` in
       [`module/spec/folder/`](../module/spec/folder/folder.py) with the roots, the version, the folder and the flag, and
       creates the specifications folder from the templates. It asks before it writes unless `--yes` is given or no
@@ -493,6 +502,29 @@ each command in the order `HscaffoldCommand.application()` registers it.
       record of IDs that cannot be read) and `2` (an ID that is not allocated, no usable `harness.yaml`, a folder that is
       missing or invalid, a page that is not UTF-8, or a usage error). The name and the options are Proposed in
       [UC-F4-10](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md);
+    - `change`, registered by `SpecChangeCommand.register()` in [`spec/change.py`](spec/change.py), is a group of four
+      sub-commands, each one method of the class, which calls one module of
+      [`module/spec/change/`](../module/spec/change) and ends with `_leave()`. The group works only when
+      `specs.change-format` is `delta`: with the key absent, no command changes, and a page is edited in place
+      ([BR-F4-11](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)):
+      - `new`, with the argument `<ticket>` and the option `--folder`, creates the change folder of a ticket with its
+        proposal, through `SpecChangeCreation` in [`module/spec/change/creation/`](../module/spec/change/creation/creation.py).
+        Its exit codes are `0` (done, or nothing to do), `1` (the format is not `delta`, or a failed write) and `2` (a
+        missing argument, a malformed ticket or no usable `harness.yaml`);
+      - `check`, with the argument `<ticket>` and the option `--folder`, checks the proposal against the living pages,
+        through `SpecChangeCheck` in [`module/spec/change/check/`](../module/spec/change/check/check.py). Its exit codes
+        are `0` (no finding), `1` (the format is not `delta`, a problem or a finding) and `2` (a missing argument, a
+        malformed ticket, a missing proposal or no usable `harness.yaml`);
+      - `merge`, with the argument `<ticket>` and the options `--folder`, `--yes` and `--dry-run`, merges the proposal into
+        the living pages, through `SpecChangeMerge` in [`module/spec/change/merge/`](../module/spec/change/merge/merge.py).
+        It asks before it writes unless `--yes` is given, and `--dry-run` shows what would be written and writes nothing.
+        Its exit codes are `0` (done, nothing to do, after a dry run, or the merge declined), `1` (the format is not
+        `delta`, a problem, a changed living page, nobody to confirm, or a failed write) and `2` (a missing argument, a
+        malformed ticket, a missing proposal or no usable `harness.yaml`);
+      - `archive`, with the argument `<ticket>`, archives the merged proposal, through `SpecChangeArchive` in
+        [`module/spec/change/archive/`](../module/spec/change/archive/archive.py). Its exit codes are `0` (done, or
+        nothing to do), `1` (the format is not `delta`, or a failed write) and `2` (a missing argument, a malformed
+        ticket, a missing proposal or no usable `harness.yaml`);
     - `retro`, registered by `RetroCommand.register()` in [`spec/retro.py`](spec/retro.py), is a group of six
       sub-commands, each one method of the class, which calls the retro-specification modules of
       [`module/spec/`](../module/spec/README.md) and ends with `_leave()`:
@@ -620,11 +652,11 @@ can read them, and takes its logger as its last constructor argument.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (21 edges), the base of
-the lifecycle commands, `HscaffoldCommand` (19), which registers the application, `RetroCommand` (13), the retro group,
-`RuleCommand` (13), the rule group, `RulePackCommand` (11), the rule pack group, `SpecCommand` (12), the specification
-group, `TicketCommand` (10), the ticket group, `BranchesCommand` (9), the branches command, and `BoardCommand` (8) and
-`CredentialsCommand` (8), the board and credentials groups.
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (24 edges), the base of
+the lifecycle commands, `HscaffoldCommand` (19), which registers the application, `RuleCommand` (13), the rule group,
+`RetroCommand` (13), the retro group, `SpecCommand` (13), the specification group, `RulePackCommand` (11), the rule pack
+group, `SpecChangeCommand` (11), the change group, `TicketCommand` (10), the ticket group, `BranchesCommand` (9), the
+branches command, and `BoardCommand` (8), the board group.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/command
@@ -666,6 +698,7 @@ src/hscaffold/command/
 │   └── interview.py   # InterviewCommand: the interview command, with --tool, --report, --resume, --review and --topic
 ├── spec/              # The spec group
 │   ├── __init__.py    # Makes the folder a package
+│   ├── change.py      # SpecChangeCommand: the change group, with new, check, merge and archive, calling the change modules
 │   ├── impact.py      # SpecImpactCommand: the impact sub-command, with --format and --folder, calling SpecImpact
 │   ├── retro.py       # RetroCommand: the retro group, with inventory, skeleton, new, check, gate and findings
 │   └── spec.py        # SpecCommand: the spec group, with init, new and check, calling the specifications modules
@@ -716,6 +749,10 @@ uv run hscaffold spec check --format json
 uv run hscaffold spec impact BR-F4-08
 uv run hscaffold spec impact BR-F4-08 UC-F4-10
 uv run hscaffold spec impact BR-F4-08 --format json
+uv run hscaffold spec change new T3.37
+uv run hscaffold spec change check T3.37
+uv run hscaffold spec change merge T3.37 --dry-run
+uv run hscaffold spec change archive T3.37
 uv run hscaffold spec retro inventory --json
 uv run hscaffold spec retro skeleton --owner F4
 uv run hscaffold spec retro new uc --owner F4 --title "Retry a failed write" --facts facts.json
@@ -816,6 +853,16 @@ and `spec impact BR-F4-08 UC-F4-10` prints the union of both. `--format json` pr
 [UC-F4-10](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md). Its exit
 codes are `0`, `1` and `2`, as step 15 of [How it works](#️-how-it-works) lists them.
 
+`spec change` proposes a change to the specifications as a delta, in the change folder of a ticket, and works only when
+`specs.change-format` is `delta`. With that key absent, no `spec change` command changes anything, and a page is edited in
+place ([BR-F4-11](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)). Each sub-command takes the argument `<ticket>`, such as `T3.37`, and `new`, `check` and `merge`
+take `--folder <path>`, `docs/specs` when omitted. `new` creates the change folder with its proposal, `check` checks the
+proposal against the living pages, `merge` merges it into them, and `archive` archives the merged proposal. `merge` asks
+before it writes unless `--yes` is given, and `--dry-run` shows what it would write and writes nothing. The exit codes are
+`0` when the command is done, has nothing to do, or is a dry run or a declined merge; `1` for a format that is not `delta`,
+a finding, a changed living page, nobody to confirm or a failed write; and `2` for a missing argument, a malformed ticket,
+a missing proposal or no usable `harness.yaml`. The use case is [UC-F4-11](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md).
+
 `spec retro` specifies code that already exists, from the code itself. Its six sub-commands print to stdout and use the same
 exit codes as the rest of the command line: `0` on success, `1` for a finding or a failed write, and `2` for a usage error
 or a check that cannot run. `inventory` lists the items of the source files, and `--json` prints them as JSON. `skeleton`
@@ -905,6 +952,9 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
   [D16, the names Harness-Scaffold and hscaffold](../../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md).
 - [UC-F4-10, list what a change touches](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md),
   the use case that `hscaffold spec impact` delivers, with [module/spec/impact](../module/spec/impact/impact.py), the module it calls.
+- [UC-F4-11, propose a change as a delta](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md), the use case that `hscaffold spec change` delivers, with
+  [BR-F4-11, in-place editing stays the default](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md), [module/spec](../module/spec/README.md), and the change modules
+  that `spec change` calls, in [module/spec/change](../module/spec/change).
 - [UC-F4-03, check the specifications](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
   with its report [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md),
   and [module/spec/check](../module/spec/check/check.py), the checks that `spec check` calls.

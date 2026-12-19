@@ -79,11 +79,20 @@ class TestSpecCommand:
         assert "init" in result.output
         assert SpecCommand.INIT_HELP.split(".")[0] in " ".join(result.output.split())
 
-    def test_the_spec_group_holds_one_sub_group_retro_with_its_six_commands_in_order(self) -> None:
+    def test_the_spec_group_holds_the_retro_and_change_sub_groups(self) -> None:
         group = self._group()
         assert group.typer_instance is not None
         subgroups = group.typer_instance.registered_groups
-        assert [subgroup.name for subgroup in subgroups] == ["retro"]
+        assert [subgroup.name for subgroup in subgroups] == ["retro", "change"]
+        change = subgroups[1].typer_instance
+        assert change is not None
+        assert [command.name for command in change.registered_commands] == ["new", "check", "merge", "archive"]
+
+    def test_the_spec_retro_group_holds_its_six_commands_in_order(self) -> None:
+        group = self._group()
+        assert group.typer_instance is not None
+        subgroups = group.typer_instance.registered_groups
+        assert subgroups[0].name == "retro"
         retro = subgroups[0].typer_instance
         assert retro is not None
         assert [command.name for command in retro.registered_commands] == [

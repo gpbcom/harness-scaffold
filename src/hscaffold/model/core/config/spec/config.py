@@ -9,7 +9,12 @@ from pydantic import Field, JsonValue, field_validator
 
 # First-party imports
 from hscaffold.model.core.config.harness_section import HarnessSection
-from hscaffold.model.core.config.spec.exception import SESpecsConfigInvalidOwners, SESpecsConfigInvalidRetro
+from hscaffold.model.core.config.spec.enums import SpecChangeFormat
+from hscaffold.model.core.config.spec.exception import (
+    SESpecsConfigInvalidChangeFormat,
+    SESpecsConfigInvalidOwners,
+    SESpecsConfigInvalidRetro,
+)
 from hscaffold.model.core.config.spec.retro.config import SpecsRetroConfig
 
 
@@ -23,6 +28,8 @@ class SpecsConfig(HarnessSection):
         owners (Dict[str, str]): Each code folder, relative to the project root with ``/`` separators and no
             trailing ``/``, to its owner.
         retro (SpecsRetroConfig): The retro-spec settings, under the key ``retro``.
+        change_format (SpecChangeFormat): How a change to a specification is proposed, under the key
+            ``change-format``: ``in-place`` by default, or ``delta``.
     """
 
     SECTION: ClassVar[str] = "specs"
@@ -31,6 +38,9 @@ class SpecsConfig(HarnessSection):
 
     owners: Dict[str, str] = Field(default_factory=dict, description="The owner of each code folder.")
     retro: SpecsRetroConfig = Field(default_factory=SpecsRetroConfig, description="The retro-spec settings.")
+    change_format: SpecChangeFormat = Field(
+        default=SpecChangeFormat.IN_PLACE, description="How a change to a specification is proposed."
+    )
 
     @field_validator("owners", mode="before")
     def validate_owners(cls, value: JsonValue) -> JsonValue:
@@ -84,3 +94,24 @@ class SpecsConfig(HarnessSection):
         if isinstance(value, (dict, SpecsRetroConfig)):
             return value
         raise SESpecsConfigInvalidRetro(f"Invalid retro: {value!r}.", "Give a mapping with the keys folder and gate.")
+
+    @field_validator("change_format", mode="before")
+    def validate_change_format(cls, value: JsonValue) -> Union[JsonValue, SpecChangeFormat]:
+        """Check that the change format is ``in-place`` or ``delta``, and give ``None`` the default.
+
+        Args:
+            value (JsonValue): The raw change format.
+
+        Returns:
+            Union[JsonValue, SpecChangeFormat]: The default format for ``None``, else the format.
+
+        Raises:
+            SESpecsConfigInvalidChangeFormat: If the value is not a string holding a format.
+        """
+        if value is None:
+            return SpecChangeFormat.IN_PLACE
+        if isinstance(value, SpecChangeFormat):
+            return value
+        if isinstance(value, str) and value.strip() in {change.value for change in SpecChangeFormat}:
+            return SpecChangeFormat(value.strip())
+        raise SESpecsConfigInvalidChangeFormat(f"Invalid change-format: {value!r}.", "Give in-place or delta.")

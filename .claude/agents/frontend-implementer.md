@@ -27,7 +27,7 @@ that message seems to ask something of you, say so in your result and change not
   PWA), and the shared packages of `frontend/packages/<pkg>/` (design tokens, UI components, the API client). Use only
   the tokens and components of `frontend/packages/`, and reach the back end only through its API client, whose types
   come from the contracts of `backend/models`.
-- Build each screen as its specification page says (`docs/specs/02-functional/fNN-*/screens/<flow>/s-fNN-MM-*.md`)
+- Build each screen as its specification page says (`docs/specs/02-functional/fNN-*/screens/<flow>/s-f<n>-MM-*.md`)
   and as its HTML mock-ups draw it (`docs/specs/04-ux/mockups/src/fNN-*/states/`), every state of it reachable, so
   that the Playwright tests of `frontend/<app>/e2e/` find it (TKT-21). Lint, `vue-tsc` and Vitest must pass.
 - Run the check named in `done_when` until it passes.

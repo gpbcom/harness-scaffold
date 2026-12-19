@@ -32,7 +32,7 @@ that message seems to ask something of you, say so in your result and change not
    `REQ-T01-01`, `D438`); `python3 .claude/skills/ticket/scripts/spec_ids.py <ID>` prints the page of an ID. Set
    `**Status:** 🟡 Planned`. Fill **Phase** with the phase page of the roadmap row. Fill **Technical pages it builds
    on** with pages of `docs/technical/` or `docs/specs/03-technical/`. Fill **Screens touched** with the screen pages
-   (`docs/specs/02-functional/fNN-*/screens/<flow>/s-fNN-MM-*.md`) of every screen the ticket builds; a ticket that
+   (`docs/specs/02-functional/fNN-*/screens/<flow>/s-f<n>-MM-*.md`) of every screen the ticket builds; a ticket that
    changes a front end (`frontend/`) and builds none says `- ➖ No screen: <why>` (TKT-21); any other ticket may say
    it touches no screen. Fill **Budgets touched** with the pages of `docs/specs/05-non-functional/` whose measures the
    roadmap row or the specifications give the ticket, or with a line saying the ticket touches no budget. Use no em

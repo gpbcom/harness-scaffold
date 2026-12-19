@@ -29,6 +29,12 @@ class PlanPathReferences:
         DEFAULT_VALUE (re.Pattern[str]): What ends the text just before a path that is a value: an assignment in
             code (``= "``, ``= '``, or the same with an escaped quote) or a default (``Default coverage folder: ``).
         ASIDE_AFTER (re.Pattern[str]): A word after a path that says it was moved away (``X moved to Y``).
+        QUOTES (str): The quotes that open and close a string in code.
+        LISTED_BEFORE (re.Pattern[str]): What precedes a quoted string that a collection in code holds: its opening
+            bracket, then the quoted strings before it, each followed by a comma.
+        LISTED_AFTER (re.Pattern[str]): What follows a quoted string that a collection in code holds: the quoted
+            strings after it, each after a comma, then its closing bracket.
+        LISTED_WINDOW (int): How many characters on each side of a quoted string its collection may span.
         MADE_UP (re.Pattern[str]): A folder or file name that marks a made-up path (``x``, ``a.py``, ``newlib``,
             ``T9.99``).
         WINDOW (int): How many characters on each side of a path its clause may span.
@@ -52,6 +58,10 @@ class PlanPathReferences:
           (``T1.04's reusable workflow with that prompt, backend/...``) speaks of something else.
         - A path that is the target of a Markdown link (``[UC-F4-10](docs/specs/...)``) is marked ``linked``: the
           plan cites it as a page, so it is never read as the data of a test's fixtures.
+        - A path that is one of several quoted strings of a collection in code
+          (``SPECIFICATION_FOLDERS = ("docs/specs", "docs/specifications", "specs")``) is marked ``listed``: the
+          collection names candidates the product looks for in a project it reads, not paths of this repository. A
+          quoted string alone (``open("docs/x.md")``, ``("docs/x.md")``) is not.
     """
 
     FIELDS: ClassVar[Tuple[str, ...]] = ("brief", "interface", "done_when")
@@ -73,6 +83,10 @@ class PlanPathReferences:
         r"(?:=\s*\\?[\"']|\bdefaults?\b[\w ]{0,40}:\s*)$", re.IGNORECASE
     )
     ASIDE_AFTER: ClassVar[re.Pattern[str]] = re.compile(r"\b(?:moved|renamed|became|becomes)\b", re.IGNORECASE)
+    QUOTES: ClassVar[str] = "\"'"
+    LISTED_BEFORE: ClassVar[re.Pattern[str]] = re.compile(r"[(\[{]\s*((?:([\"'])[^\"'\n]*\2\s*,\s*)*)$")
+    LISTED_AFTER: ClassVar[re.Pattern[str]] = re.compile(r"^((?:\s*,\s*([\"'])[^\"'\n]*\2)*)\s*,?\s*[)\]}]")
+    LISTED_WINDOW: ClassVar[int] = 400
     MADE_UP: ClassVar[re.Pattern[str]] = re.compile(
         r"^(?:[abxyz]|foo|bar|baz|sub|new\w*|[abxyz]\.\w+|test_[abxyz]\.\w+)$|9\.99|f99", re.IGNORECASE
     )
@@ -175,6 +189,27 @@ class PlanPathReferences:
         gap = before[found[-1].end() :]
         return found[-1].group(0) if len(gap) <= self.ATTRIBUTION_GAP and "," not in gap else None
 
+    def _listed(self, text: str, start: int, end: int) -> bool:
+        """Tell whether a path is one of several quoted strings of a collection in code (``("docs/a", "docs/b")``).
+
+        Args:
+            text (str): The text.
+            start (int): Where the path starts, just after its opening quote when it has one.
+            end (int): Where the path ends, just before its closing quote when it has one.
+
+        Returns:
+            bool: ``True`` when the same quote closes it, a bracket opens and closes the quoted strings around it,
+            separated by commas, and at least one other quoted string sits beside it.
+
+        Notes:
+            - Runs for every event: its outcome is logged by ``references``.
+        """
+        if start == 0 or text[start - 1] not in self.QUOTES or text[end : end + 1] != text[start - 1]:
+            return False
+        before = self.LISTED_BEFORE.search(text[max(0, start - 1 - self.LISTED_WINDOW) : start - 1])
+        after = self.LISTED_AFTER.match(text[end + 1 : end + 1 + self.LISTED_WINDOW])
+        return bool(before and after and (before.group(1) or after.group(1)))
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -204,7 +239,9 @@ class PlanPathReferences:
                         continue
                     folder = bool(self.FOLDER_OPTION.search(text[max(0, match.start() - 16) : match.start()]))
                     linked = text[max(0, match.start() - len(self.LINK_OPENING)) : match.start()] == self.LINK_OPENING
-                    reference = PathReference(path, field, self._attributed_to(before, ticket), folder, linked)
+                    listed = self._listed(text, match.start(), match.end())
+                    attributed = self._attributed_to(before, ticket)
+                    reference = PathReference(path, field, attributed, folder, linked, listed)
                     if reference not in found:
                         found.append(reference)
         self.logger.debug("Task %s cites %d paths of the repository.", task.get("id", "?"), len(found))

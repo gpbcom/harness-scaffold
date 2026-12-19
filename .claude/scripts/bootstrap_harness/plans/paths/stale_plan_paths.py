@@ -73,6 +73,12 @@ class StalePlanPaths:
           adapter, ``path=".claude/rules/index.md"``): when no file of a task is in ``HARNESS_AREAS``, a path it
           cites in ``GENERATED_AREAS`` in its ``brief`` or its ``interface`` is not read. Its ``done_when`` still is,
           since a command runs in this repository (T1.06, 2026-12-06).
+        - **A task of the product reads the quoted candidates of a collection in its code as data** (the folders the
+          engine looks for in a project it scans, ``("docs/specs", "docs/specifications", "specs")``): when no file
+          of a task is in ``HARNESS_AREAS``, a path its ``brief`` or its ``interface`` quotes as one of several strings
+          of a bracketed collection is not read (T7.01 K10 and K27, 2026-12-19). A path quoted alone
+          (``open("docs/x.md")``), cited outside quotes, quoted in a ``done_when`` or quoted by a task of the harness
+          is still read.
         - **A test task of the product reads made-up paths as the data of its fixtures** (a path matcher fed
           ``docs/technical/data/data-model.md``): when every file of a task sits in a ``TESTS_FOLDER`` and none in
           ``HARNESS_AREAS``, a path it cites in its ``brief`` or its ``interface`` is not refused when its parent folder
@@ -251,6 +257,21 @@ class StalePlanPaths:
             self.logger.debug("%s is a file the product writes: not read.", reference.path)
         return generated
 
+    def _candidate(self, reference: PathReference, product: bool) -> bool:
+        """Tell whether a product task quotes a path as one candidate of a collection in its code.
+
+        Args:
+            reference (PathReference): The cited path.
+            product (bool): Whether no file of the task is in the harness.
+
+        Returns:
+            bool: ``True`` when the path is ``listed`` and cited in a field of ``DESCRIBING_FIELDS``.
+        """
+        candidate = product and reference.listed and reference.field in self.DESCRIBING_FIELDS
+        if candidate:
+            self.logger.debug("%s is one quoted candidate of a collection in code: not read.", reference.path)
+        return candidate
+
     def _in_tests(self, entry: str) -> bool:
         """Tell whether a path a task owns is a test file: one of its folders is ``TESTS_FOLDER``.
 
@@ -421,7 +442,9 @@ class StalePlanPaths:
             test_task = product and all(self._in_tests(entry) for entry in owned)
             in_tmp_path = test_task and self._writes_in_tmp_path(task)
             for reference in self.references.references(task, ticket, roots):
-                if (harness and not self._in_harness(reference.path)) or self._generated(reference, product):
+                if harness and not self._in_harness(reference.path):
+                    continue
+                if self._generated(reference, product) or self._candidate(reference, product):
                     continue
                 problem = self._reference_problem(reference, entries, paths, own_folder, test_task, in_tmp_path)
                 if problem and (reference.path, reference.field) not in seen:

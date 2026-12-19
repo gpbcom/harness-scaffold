@@ -23,6 +23,9 @@
 > ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md))
 > exists with its base class `SemanticCheck` and its tests, but no semantic check is built yet: `spec check` asks
 > nothing until the checks of `T3.33` to `T3.36` come, in the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
+> The impact flow, `spec impact` (`T3.35`), lists what cites some IDs: the pages, the plan tasks and the other files.
+> It only reads. Its flow and its readers are built and tested; the command class of `spec impact` is task `K15` of the
+> same ticket, which wires it in the command layer.
 
 ## 📑 Table of contents
 
@@ -39,12 +42,13 @@
 
 ## 🔭 Overview
 
-`spec/` is the module behind `hscaffold spec init`, `hscaffold spec new` and `hscaffold spec check`. It creates the specifications folder of a project, `docs/specs/` by
+`spec/` is the module behind `hscaffold spec init`, `hscaffold spec new`, `hscaffold spec check` and `hscaffold spec impact`. It creates the specifications folder of a project, `docs/specs/` by
 default, in the layout of SimpleERP's specifications: a root README, one README per section (vision, users, functional,
 technical, decisions, questions) and a `_templates/` folder holding the page templates that the person copies to write a
 new page. The folder is a **flow**, not a store: it renders the shipped templates, shows what it would write, and writes
 only the files that differ from the disk and the manifest. `spec new` creates one page, or the pages of a batch file, each with the next free ID of its kind and owner, and writes it with the index row of its folder and the record of the IDs given.
-`spec check` reads every page of the folder and reports each breach of its five structural checks, with its page and its line. It writes no file of its own: the clarification flow of the semantic checks may write an approved edit to a page and a record of its answers, beside the report ([the clarification flow](#the-clarification-flow)).
+`spec check` reads every page of the folder and reports each breach of its five structural checks, with its page and its line. It writes no file of its own: the clarification flow of the semantic checks may write an approved edit to a page and a record of its answers, beside the report ([the clarification flow](#the-clarification-flow)). `spec impact` lists what cites one or more
+IDs, in the pages, the plan tasks and the other files of the project, and writes nothing: it is [the impact flow](#the-impact-flow).
 
 The module also holds the retro-spec side, which specifies code written before its specification. Three folders do the
 work, each a flow of its own on the same base: [`inventory/`](inventory/inventory.py) lists the routes, jobs, events,
@@ -83,6 +87,7 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
 | Specify existing code from the code, one owner at a time | [UC-F4-05](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [FL-F4-02](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md) |
 | Gate the code a change adds: every added item is specified | [UC-F4-06](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [BR-F4-05](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md) |
 | Collect the findings of a retro-spec run into one dated page | [UC-F4-07](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
+| List what a change touches: the pages, plan tasks and files that cite some IDs | [UC-F4-10](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md) |
 | Nothing is invented: a fact no page states is marked as proposed | [BR-F4-04](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md) |
 
 ## 💼 Business logic
@@ -143,6 +148,14 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
 - **The findings of a run are kept, not lost.** The reports of the run's agents become one dated page, per owner and per
   kind, and a line repeated by two reports is written once
   ([UC-F4-07](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md)).
+- **The impact command only reads.** `spec impact` writes no file, starts no process and asks nothing, so a person can
+  list what a change touches before making it ([UC-F4-10](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md)).
+- **A withdrawn ID stays allocated.** The IDs of the pages and of every `ids.md` record count, so an ID whose page was
+  removed is still known, and `spec impact` lists what still cites it
+  ([BR-F4-02](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)).
+- **An ID nobody allocated is refused.** `spec impact` stops with `SESpecIdUnknown` (exit code `2`) before it walks the
+  project, and names the three closest allocated IDs, or says that no ID is allocated
+  ([BR-F4-01](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)).
 - **The module must be on.** `spec init`, `spec new` and `spec check` refuse to run while `modules.specs` is `false` in `harness.yaml`.
 
 ## ⚙️ How it works
@@ -444,6 +457,62 @@ indent of two, and nothing else:
 
 `--format text` is the default. The format accepts only `text` and `json`, and any other value is a usage error (exit `2`).
 
+### The impact flow
+
+`spec impact` runs the flow of [`SpecImpact`](impact/impact.py). It answers one question, what cites these IDs, for a
+person about to change a page or an ID. It is the reading part of
+[UC-F4-10](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md): it
+writes no file, starts no process and asks nothing.
+
+```mermaid
+flowchart TD
+    cmd[spec impact command] --> impact[SpecImpact.impact]
+    impact --> read[read: SpecTree of every page]
+    read --> alloc[allocated: the pages and the ids.md records]
+    alloc --> resolve{every ID allocated?}
+    resolve -- no --> unknown[SESpecIdUnknown, exit 2]
+    resolve -- yes --> pages[PageCitations.of_tree]
+    pages --> project[ProjectCitations.of_project]
+    project --> plan[PlanCitations.of_plan, for each PLAN.md]
+    project --> files[ticket, test and other files]
+    plan --> sort[sort by kind, path, line and task]
+    files --> sort
+    sort --> print[write_report: text or JSON]
+```
+
+The steps, in the order they run:
+
+1. **Read the pages.** `read` reads every page of the specifications folder once, through [`SpecTree`](tree/tree.py).
+2. **Allocate the IDs.** `allocated` gives the IDs that the pages hold and those of every `ids.md` record below the
+   folder, so a withdrawn ID stays allocated.
+3. **Resolve the IDs.** `resolve` strips and upper-cases each ID asked, keeps each once in the order given, and refuses
+   an ID that is not allocated, before the project is walked.
+4. **Cite the pages.** [`PageCitations`](impact/page/page.py) searches each page for the asked IDs, through
+   [`IdSearch`](impact/search/search.py), and gives one citation per line that holds one. **None of these is a citation:**
+   the ID a page holds, its breadcrumb line, its footer (the last line after a `---` rule), the Contents table of a README,
+   the code fences, the inline code and the HTML comments. Every allocated ID is written in its own page, in the Contents
+   of its folder and in its breadcrumb, so counting them would make "nothing cites" impossible to print.
+5. **Cite the plan tasks.** [`PlanCitations`](impact/plan/plan.py) reads the json block of each `PLAN.md` and gives one
+   citation per task that cites an ID, with the ID of the task in `task`. A plan whose tasks cannot be read gives a
+   warning, and its lines are read as those of an ordinary ticket file.
+6. **Cite the other files.** [`ProjectCitations`](impact/project/project.py) walks the project root once and lists each
+   text line that holds an asked ID. Its kind comes from its path: below the tickets folder (`docs/tickets/`) it is a
+   **ticket**; below a folder named `tests`, `test`, `__tests__` or `e2e`, or named `test_*`, `*_test.*` or `*.spec.*`, it
+   is a **test**; any other file is a **file**. The specification pages are not read here, step 4 reads them.
+7. **Sort.** The citations are sorted by kind (page, ticket, task, test, file), then by path, line and task.
+8. **Print.** `write_report` prints the warnings, then one line per citation. With `--format json`, only the array of
+   citations goes to stdout, and the warnings stay in the log.
+
+**What is never read:** the folders `.git`, `.hg`, `.svn`, `.venv`, `venv`, `node_modules`, `__pycache__`,
+`.mypy_cache`, `.pytest_cache`, `.ruff_cache`, `.tox`, `.nox`, `dist` and `build`; the backups of `.hscaffold/backups`; a
+checkout nested below the root, which is a folder holding `.git`; the symbolic links; and the binary files, which hold a
+null byte in their first 8 KB. A text file that is not UTF-8 is skipped without a word, except a ticket's page, which
+gets a warning.
+
+**What a warning means:** a warning names a file or a folder that could not be read, so its citations are missing from
+the list and the list is incomplete. The exit code stays `0`. The warnings are sorted, printed before the list and
+logged at `WARNING`.
+
 ### The classes and their public methods
 
 | Class | Method | What it does |
@@ -476,6 +545,11 @@ indent of two, and nothing else:
 | | `linked(text, path, next_link)` | Adds the next link as the last part of the footer of the previous page |
 | | `listed_ids(text, readme)` | Lists the second cell of each row of the Contents table |
 | | `listed(...)` | Adds the row of a new page after the last row of the table |
+| `SpecImpact` | `impact(spec_ids, output_format)` | Is `spec impact`: reads the pages, resolves the IDs, lists the citations and prints them. `read()`, `allocated(tree)`, `resolve(spec_ids, allocated)`, `citations(tree, spec_ids)` and `write_report(...)` are its steps |
+| `IdSearch` | `in_text(text)` | Finds the lines of a text that hold an asked ID, with the IDs of each line; `grouped(found)` gives one entry per line |
+| `PageCitations` | `of_tree(tree)` | Lists the citations of the pages, the navigation lines left out |
+| `PlanCitations` | `of_plan(relative, text)` | Lists one citation per task of a `PLAN.md` that cites an ID, or `None` when the tasks cannot be read |
+| `ProjectCitations` | `of_project()`, `kind_of(relative)` | Walks the project once and lists the citations of the other files; `kind_of` gives the ticket, test or file kind of a path |
 | `SpecTree` | `paths()` | Lists the `.md` files below the folder, sorted, but those in `_templates`, in a dot folder and `ids.md` |
 | | `add(path)` | Reads and parses a page once, and gives the document already added when the path is known |
 | | `pages()`, `readmes()` | Split the documents into pages and folder READMEs |
@@ -507,6 +581,7 @@ Every error is in [`spec_errors.py`](exception/spec_errors.py), under `SESpecErr
 | `SESpecOwnerFolderMissing` | The folder of the owner, or its kind folder, does not exist | `2` |
 | `SESpecPageRequestInvalid` | A request has no kind or title, a batch is given with them, or the model refuses it | `2` |
 | `SESpecPageUnreadable` | A page to check is not UTF-8 | `2` |
+| `SESpecIdUnknown` | An ID given to `spec impact` is not allocated, with the closest IDs | `2` |
 | `SESpecModuleOff` | `modules.specs` is false | `1` |
 | `SESpecFolderForeignFile` | A file that is not a specification is in the folder | `1` |
 | `SESpecPageUnwritable` | The file of a new page already exists | `1` |
@@ -624,7 +699,7 @@ to prompt, and nothing is written by the gate.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (61 edges), the parsed page, `SpecTree` (55), the index of the pages, `SpecInventory` (29), the scan of the code, `SESpecError` (25), `SpecClarification` (24), the clarification flow, `SpecCheck` (22), the flow of `spec check`, `SpecCoverage` (22), the flow of the coverage check, `SpecCoverageFile` (21), the coverage file, and `SpecPageTemplate` (21), the template of a page.
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (66 edges), the parsed page, `SpecTree` (62), the index of the pages, `SpecInventory` (29), the scan of the code, `SESpecError` (26), `SpecClarification` (24), the clarification flow, `SpecCheck` (23), the flow of `spec check`, `SpecCoverage` (22), the flow of the coverage check, `SpecCoverageFile` (21), the coverage file, `SpecPageTemplate` (21), the template of a page, and `SpecPageCreation` (20), the flow of `spec new`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/spec
@@ -695,6 +770,21 @@ spec/
 │   └── base/
 │       ├── __init__.py
 │       └── base.py            # SpecGateBase: the Git base, its changed files and their text there
+├── impact/
+│   ├── __init__.py
+│   ├── impact.py              # SpecImpact: the flow behind spec impact, the IDs asked, the citations sorted and printed
+│   ├── page/
+│   │   ├── __init__.py
+│   │   └── page.py            # PageCitations: the citations of the pages, the navigation lines left out
+│   ├── plan/
+│   │   ├── __init__.py
+│   │   └── plan.py            # PlanCitations: the citations of the tasks of a PLAN.md
+│   ├── project/
+│   │   ├── __init__.py
+│   │   └── project.py         # ProjectCitations: the walk of the project, the tickets, the tests and the other files
+│   └── search/
+│       ├── __init__.py
+│       └── search.py          # IdSearch: the search of the asked IDs in a text, with the line of each
 ├── inventory/
 │   ├── __init__.py
 │   ├── inventory.py           # SpecInventory: the routes, jobs, events, states and screens of the code
@@ -732,6 +822,7 @@ The command `spec init` runs the flow in the project root, and writes the folder
 hscaffold spec init [--folder <path>] [--yes]
 hscaffold spec new <kind> --owner <owner> --title "<title>" [--batch <file.json>] [--folder <path>]
 hscaffold spec check [--folder <path>]
+hscaffold spec impact <ID>... [--format text|json] [--folder <path>]
 ```
 
 `spec new` creates one page of the kind `<kind>` under the owner `<owner>` (`F<n>` or `T<nn>`, none for `d` and `q`), or
@@ -757,6 +848,23 @@ and prints the breaches of the five checks of [the check flow](#the-check-flow),
 [the clarification flow](#the-clarification-flow). `--format json` prints one object and asks nothing. A clean folder prints nothing in plain mode. Its exit
 codes are `0` with no breach, `1` with one breach or more, or a module that is off, and `2` when the check cannot run: no
 usable `harness.yaml`, a folder that is missing or invalid, or a page that cannot be read as UTF-8.
+
+`spec impact <ID>...` lists what cites the IDs given, in the pages, the plan tasks and the other files of the project, and
+prints one line per citation: the path, the line, the kind and the IDs, with ` in <task>` for a plan task. `--format text`
+(the default) prints the lines, and `--format json` prints one array of the citations, each with its `kind`, `path`, `line`,
+`ids` and `task`. `--folder` names the specifications folder, `docs/specs` when omitted. An example of the lines, with
+their format (the IDs and the paths are illustrative):
+
+```text
+docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md  line 58  page  BR-F4-02
+docs/tickets/T3.35/PLAN.md  line 41  task  UC-F4-10 in K17
+tests/module/spec/impact/test_impact.py  line 12  test  UC-F4-10
+```
+
+A terminal narrower than 80 columns gets the path on its own line. The exit codes are `0` on success, whether or not
+anything cites the IDs and whatever the warnings; `1` for a module that is off or an unreadable `ids.md` record; and `2`
+for an ID that is not allocated (`SESpecIdUnknown`), a missing or invalid `harness.yaml`, an invalid or missing folder
+or a page that is not UTF-8.
 
 ## 🧩 Overriding a template
 
@@ -790,7 +898,8 @@ uv run --package hscaffold pytest tests/module/spec -n 2
 
 The clarification flow is covered by `tests/module/spec/clarification/`: the raise of the questions, the asking and the
 applied edits (`clarification/`), the edit of a page (`edit/`), the record (`record/`), the report (`report/`) and the
-errors (`exception/`). The semantic check base is covered by `tests/module/spec/check/semantic/`.
+errors (`exception/`). The semantic check base is covered by `tests/module/spec/check/semantic/`. The impact flow is covered by
+`tests/module/spec/impact/` and its command by `tests/command/spec/impact/`.
 
 ## 📖 Related documentation
 

@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.35",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.35/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/spec/impact.py src/hscaffold/command/spec/spec.py src/hscaffold/model/module/spec/impact/__init__.py src/hscaffold/model/module/spec/impact/citation/__init__.py src/hscaffold/model/module/spec/impact/citation/citation.py src/hscaffold/model/module/spec/impact/citation/exception/__init__.py src/hscaffold/model/module/spec/impact/citation/exception/spec_citation_exceptions.py src/hscaffold/model/module/spec/impact/enums.py src/hscaffold/module/spec/exception/__init__.py src/hscaffold/module/spec/exception/spec_errors.py src/hscaffold/module/spec/impact/__init__.py src/hscaffold/module/spec/impact/impact.py src/hscaffold/module/spec/impact/page/__init__.py src/hscaffold/module/spec/impact/page/page.py src/hscaffold/module/spec/impact/plan/__init__.py src/hscaffold/module/spec/impact/plan/plan.py src/hscaffold/module/spec/impact/project/__init__.py src/hscaffold/module/spec/impact/project/project.py src/hscaffold/module/spec/impact/search/__init__.py src/hscaffold/module/spec/impact/search/search.py tests/command/spec/impact/test_command.py tests/command/spec/test_spec.py tests/model/module/spec/impact/citation/test_citation.py tests/model/module/spec/impact/test_enums.py tests/module/spec/impact/helpers.py tests/module/spec/impact/page/test_page.py tests/module/spec/impact/plan/test_plan.py tests/module/spec/impact/project/test_project.py tests/module/spec/impact/project/test_skip.py tests/module/spec/impact/project/test_warning.py tests/module/spec/impact/search/test_search.py tests/module/spec/impact/test_impact.py tests/module/spec/impact/test_report.py tests/module/spec/impact/test_repository.py tests/module/spec/impact/test_speed.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.35/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/spec/impact.py src/hscaffold/command/spec/spec.py src/hscaffold/model/module/spec/impact/__init__.py src/hscaffold/model/module/spec/impact/citation/__init__.py src/hscaffold/model/module/spec/impact/citation/citation.py src/hscaffold/model/module/spec/impact/citation/exception/__init__.py src/hscaffold/model/module/spec/impact/citation/exception/spec_citation_exceptions.py src/hscaffold/model/module/spec/impact/enums.py src/hscaffold/module/spec/exception/__init__.py src/hscaffold/module/spec/exception/spec_errors.py src/hscaffold/module/spec/impact/__init__.py src/hscaffold/module/spec/impact/impact.py src/hscaffold/module/spec/impact/page/__init__.py src/hscaffold/module/spec/impact/page/page.py src/hscaffold/module/spec/impact/plan/__init__.py src/hscaffold/module/spec/impact/plan/plan.py src/hscaffold/module/spec/impact/project/__init__.py src/hscaffold/module/spec/impact/project/project.py src/hscaffold/module/spec/impact/search/__init__.py src/hscaffold/module/spec/impact/search/search.py tests/command/spec/impact/test_command.py tests/command/spec/test_spec.py tests/model/module/spec/impact/citation/test_citation.py tests/model/module/spec/impact/test_enums.py tests/module/spec/impact/helpers.py tests/module/spec/impact/page/test_page.py tests/module/spec/impact/plan/test_plan.py tests/module/spec/impact/project/test_project.py tests/module/spec/impact/project/test_skip.py tests/module/spec/impact/project/test_warning.py tests/module/spec/impact/search/test_search.py tests/module/spec/impact/test_impact.py tests/module/spec/impact/test_report.py tests/module/spec/impact/test_repository.py tests/module/spec/impact/test_speed.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.35/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.35/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.35/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.35/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.35",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.35/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.35",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.35/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

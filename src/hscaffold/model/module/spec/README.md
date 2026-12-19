@@ -24,7 +24,7 @@
 > [`clarification/`](clarification/): `ClarificationFinding`, `ClarificationOption`, `ClarificationEdit` and
 > `ClarificationQuestion`, with the enums `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, each with its
 > exceptions, and the enum `SpecReportFormat` of the report, under [`check/`](check/). The reading of `templates.yaml` and of `kinds.yaml`, the writing of the pages and the checks themselves are in
-> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
+> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. T3.35 writes the model of a citation, `SpecCitation`, under [`impact/`](impact/), with the enums `SpecCitationKind` and `SpecImpactFormat` in [`impact/enums.py`](impact/enums.py), and its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -54,11 +54,12 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`coverage/`](coverage/) | `SpecCoverageRow`, `SpecCoverageFinding` | One row of the coverage file, that maps an item of the code to the page that covers it, and one problem found in that file, with its state |
 | [`retro/`](retro/) | `RetroNote`, `RetroReport` | One line a retro-spec agent reports, and the report of one agent about one owner, with its role |
 | [`drawing/`](drawing/) | `DrawnFact` | One fact drawn from the code for a section of a page, with the ID of the page or decision that states it |
+| [`impact/`](impact/) | `SpecCitation` | One line of one file that cites an asked specification ID, with the kind of the file and, for a task, its ID |
 
 The enum of the template folder, `SpecTemplateKind`, is in [`template/enums.py`](template/enums.py), the enum of the kind
 folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), the enums of the check folder, `SpecCheckName` and `SpecReportFormat`, are in
 [`check/enums.py`](check/enums.py), the enums of the clarification folder, `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, are in
-[`clarification/enums.py`](clarification/enums.py), and the exceptions of each folder are in its `exception/` folder. The enum of the coverage folder, `SpecCoverageState`, is in [`coverage/enums.py`](coverage/enums.py), and the enum of the retro folder, `RetroRole`, is in [`retro/report/enums.py`](retro/report/enums.py). The models deliver
+[`clarification/enums.py`](clarification/enums.py), and the exceptions of each folder are in its `exception/` folder. The enum of the coverage folder, `SpecCoverageState`, is in [`coverage/enums.py`](coverage/enums.py), and the enum of the retro folder, `RetroRole`, is in [`retro/report/enums.py`](retro/report/enums.py). The enums of the impact folder, `SpecCitationKind` and `SpecImpactFormat`, are in [`impact/enums.py`](impact/enums.py). The models deliver
 the following specifications:
 
 | Delivers | Specification |
@@ -79,6 +80,7 @@ the following specifications:
 | Ask rather than change: a semantic check produces a clarification question, with its options and the recommended one first | [E-F4-06](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md) |
 | The semantic checks ask, and never change the behaviour of the check | [BR-F4-08](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) |
 | The report of the check: one line per breach, and the exit code | [S-F4-01](../../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
+| List what a change touches: every page, ticket, task, test and file that cites one ID | [UC-F4-10](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md) |
 
 ## 💼 Business logic
 
@@ -104,6 +106,10 @@ the following specifications:
   the line it is about. The page is a relative path with forward slashes that stays inside the specifications folder, and
   the message is one non-empty line, so that a report prints each breach on one line.
 
+- **One citation is one line of one file.** A citation names the kind of the file (a page, a task, a test, a ticket or any
+  other file), its path with forward slashes, the line that cites the IDs and the asked IDs cited on that line. A task
+  citation also names its task, and no other kind does, so that `hscaffold spec impact` can say which task of a plan
+  cites an ID ([UC-F4-10](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md)).
 - **Every item of the code has one owner.** An inventory item names its kind (a route, a job, an event, a state, a screen,
   a class, a function or a gap), its name, its file and its line, the pack that found it, and the feature or the ticket
   that owns it, or `unowned`. An owner is `F<n>` or `T<nn>`, so that an item nobody owns is visible
@@ -294,6 +300,11 @@ Every model forbids extra keys, is frozen, and validates its defaults.
 | | `line` | An integer from 1 | none, required |
 | | `check` | `sections`, `ids`, `links`, `navigation` or `flowcharts` (`SpecCheckName`) | none, required |
 | | `message` | A non-empty string on one line, stripped | none, required |
+| `SpecCitation` | `kind` | `file`, `page`, `task`, `test` or `ticket` (`SpecCitationKind`) | none, required |
+| | `path` | A relative path below the project root, with forward slashes | none, required |
+| | `line` | An integer from 1, not a boolean | none, required |
+| | `ids` | A non-empty list of non-empty strings, stripped, in the order given | none, required |
+| | `task` | A non-empty string, stripped; required for a task and refused otherwise | `None` |
 | `SpecInventoryItem` | `kind` | A `CodeItemKind`: `class`, `event`, `function`, `gap`, `job`, `route`, `screen` or `state` | none, required |
 | | `name` | A non-empty string, stripped | none, required |
 | | `file` | A relative path below the repository, with forward slashes | none, required |
@@ -358,6 +369,7 @@ the cross-field check of the folder and the owner.
 | `SpecId` | [`SEInvalidSpecIdException`](id/exception/spec_id_exceptions.py) and `SESpecIdInvalidDigits`, `SESpecIdInvalidNumber`, `SESpecIdInvalidOwner`, `SESpecIdInvalidPrefix` |
 | `SpecPageRequest` | [`SEInvalidSpecPageRequestException`](page/exception/spec_page_request_exceptions.py) and `SESpecPageRequestInvalidKind`, `SESpecPageRequestInvalidOwner`, `SESpecPageRequestInvalidTitle` |
 | `SpecFinding` | [`SEInvalidSpecFindingException`](check/finding/exception/spec_finding_exceptions.py) and `SESpecFindingInvalidCheck`, `SESpecFindingInvalidLine`, `SESpecFindingInvalidMessage`, `SESpecFindingInvalidPage` |
+| `SpecCitation` | [`SEInvalidSpecCitationException`](impact/citation/exception/spec_citation_exceptions.py) and `SESpecCitationInvalidIds`, `SESpecCitationInvalidKind`, `SESpecCitationInvalidLine`, `SESpecCitationInvalidPath`, `SESpecCitationInvalidTask` |
 | `SpecInventoryItem` | [`SEInvalidSpecInventoryItemException`](inventory/item/exception/spec_inventory_item_exceptions.py) and `SESpecInventoryItemInvalidCitations`, `SESpecInventoryItemInvalidFile`, `SESpecInventoryItemInvalidKind`, `SESpecInventoryItemInvalidLine`, `SESpecInventoryItemInvalidName`, `SESpecInventoryItemInvalidOwner`, `SESpecInventoryItemInvalidPack` |
 | `SpecCoverageRow` | [`SEInvalidSpecCoverageRowException`](coverage/row/exception/spec_coverage_row_exceptions.py) and `SESpecCoverageRowInvalidCoveredBy`, `SESpecCoverageRowInvalidEvidenceLine`, `SESpecCoverageRowInvalidFile`, `SESpecCoverageRowInvalidItem`, `SESpecCoverageRowInvalidKind`, `SESpecCoverageRowInvalidRowLine` |
 | `SpecCoverageFinding` | [`SEInvalidSpecCoverageFindingException`](coverage/finding/exception/spec_coverage_finding_exceptions.py) and `SESpecCoverageFindingInvalidFile`, `SESpecCoverageFindingInvalidItem`, `SESpecCoverageFindingInvalidKind`, `SESpecCoverageFindingInvalidLine`, `SESpecCoverageFindingInvalidReason`, `SESpecCoverageFindingInvalidState` |
@@ -368,6 +380,39 @@ the cross-field check of the folder and the owner.
 | `ClarificationOption` | [`SEInvalidClarificationOptionException`](clarification/option/exception/clarification_option_exceptions.py) and `SEClarificationOptionFreeWithEdit`, `SEClarificationOptionInvalidEdit`, `SEClarificationOptionInvalidFree`, `SEClarificationOptionInvalidLabel`, `SEClarificationOptionInvalidReason` |
 | `ClarificationFinding` | [`SEInvalidClarificationFindingException`](clarification/finding/exception/clarification_finding_exceptions.py) and `SEClarificationFindingInvalidCheck`, `SEClarificationFindingInvalidFinding`, `SEClarificationFindingInvalidLine`, `SEClarificationFindingInvalidOptions`, `SEClarificationFindingInvalidPage`, `SEClarificationFindingInvalidRecommended` |
 | `ClarificationQuestion` | [`SEInvalidClarificationQuestionException`](clarification/question/exception/clarification_question_exceptions.py) and `SEClarificationQuestionAnswerIncomplete`, `SEClarificationQuestionInvalidAnswer`, `SEClarificationQuestionInvalidAnsweredAt`, `SEClarificationQuestionInvalidApplied`, `SEClarificationQuestionInvalidId`, `SEClarificationQuestionInvalidMode`, `SEClarificationQuestionInvalidTextDigest` |
+
+### The citation
+
+```mermaid
+flowchart LR
+    cite[Line of a file that cites IDs] --> citation[SpecCitation]
+    citation --> kind{kind is file, page, task, test or ticket?}
+    citation --> path{path is relative with forward slashes?}
+    citation --> line{line is an integer of at least 1?}
+    citation --> ids{ids is a non-empty list of IDs?}
+    citation --> task{task is set only for a task?}
+    kind -- no --> err[SE exception naming the field]
+    path -- no --> err
+    line -- no --> err
+    ids -- no --> err
+    task -- no --> err
+    kind -- yes --> ok[Frozen SpecCitation]
+    path -- yes --> ok
+    line -- yes --> ok
+    ids -- yes --> ok
+    task -- yes --> ok
+```
+
+1. **The citation is read.** [`SpecCitation`](impact/citation/citation.py) takes `kind`, `path`, `line`, `ids` and an
+   optional `task`, and it is frozen and forbids extra keys. Its `kind` is a [`SpecCitationKind`](impact/enums.py) or its
+   value, and any other value raises `SESpecCitationInvalidKind`.
+2. **The path is checked.** `path` is stripped and refused when it is empty, absolute, holds a backslash, a drive letter or
+   an empty, `.` or `..` segment, with `SESpecCitationInvalidPath`. It is a path relative to the project root.
+3. **The line and the IDs are checked.** `line` is an integer of at least `LINE_MIN`, which is `1`, and a boolean is refused
+   with `SESpecCitationInvalidLine`. `ids` is a non-empty list in the order given, and each item is stripped and must not be
+   empty, with `SESpecCitationInvalidIds`.
+4. **The task is checked.** `task` is absent or a non-empty string. Across the fields, `validate_task_kind` requires `task`
+   when the kind is `task`, and refuses it for any other kind, with `SESpecCitationInvalidTask`.
 
 ### The inventory and the coverage
 
@@ -513,6 +558,13 @@ spec/
 │   ├── __init__.py                          # The package of the ID model
 │   ├── id.py                                # SpecId: one ID of a page, with its text and its slug
 │   └── exception/                           # The base and one exception per field
+├── impact/
+│   ├── __init__.py                          # The package of the impact models
+│   ├── enums.py                             # SpecCitationKind: file, page, task, test or ticket; SpecImpactFormat: json or text
+│   └── citation/
+│       ├── __init__.py                      # The package of the citation model
+│       ├── citation.py                      # SpecCitation: one line of one file that cites asked IDs
+│       └── exception/                       # The base and one exception per field
 ├── inventory/
 │   ├── __init__.py                          # The package of the inventory models
 │   └── item/

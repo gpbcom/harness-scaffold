@@ -4,6 +4,7 @@ import typer
 from typer.testing import CliRunner
 
 from hscaffold.command.hscaffold import HscaffoldCommand
+from hscaffold.command.spec.impact import SpecImpactCommand
 from hscaffold.command.spec.spec import SpecCommand
 
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
@@ -42,6 +43,20 @@ class TestSpecCommand:
         commands = {command.name: command for command in group.typer_instance.registered_commands}
         assert "check" in commands
         assert commands["check"].help == SpecCommand.CHECK_HELP
+
+    def test_the_spec_group_holds_the_impact_command_with_its_help(self) -> None:
+        group = self._group()
+        assert group.typer_instance is not None
+        commands = {command.name: command for command in group.typer_instance.registered_commands}
+        assert "impact" in commands
+        assert commands["impact"].help == SpecImpactCommand.HELP
+
+    def test_spec_help_lists_impact(self) -> None:
+        app = HscaffoldCommand().application()
+        result = CliRunner().invoke(app, ["spec", "--help"], env=ENVIRONMENT)
+        assert result.exit_code == 0
+        assert "impact" in result.output
+        assert SpecImpactCommand.HELP.split(",")[0] in " ".join(result.output.split())
 
     def test_spec_help_lists_check(self) -> None:
         app = HscaffoldCommand().application()
@@ -84,4 +99,9 @@ class TestSpecCommand:
         group = self._group()
         assert group.typer_instance is not None
         assert SpecCommand.NAME == "spec"
-        assert [command.name for command in group.typer_instance.registered_commands] == ["init", "new", "check"]
+        assert [command.name for command in group.typer_instance.registered_commands] == [
+            "init",
+            "new",
+            "check",
+            "impact",
+        ]

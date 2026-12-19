@@ -108,6 +108,16 @@ class SESpecIdRecordUnreadable(SESpecError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SESpecIdUnknown(SESpecError):
+    """Raised when an ID given to a command is not allocated.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of an unknown ID, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
 class SESpecJournalMissing(SESpecError):
     """Raised when no readable journal of a retro-spec run remains.
 

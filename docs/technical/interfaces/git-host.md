@@ -1,0 +1,250 @@
+# Git host interface
+
+The Git host interface is the contract of a Git host adapter: the part of the engine that does what a Git host does for
+the project, such as pushing a branch, opening a pull request or reading the checks of a commit. It is the interface
+`GitHostAdapter` of
+[`host.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/extension/adapter/git/host.py),
+specified as [I-T03-01](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md).
+The adapters that implement it are documented beside it: the [GitHub adapter](../adapters/github.md) and the
+[GitLab adapter](../adapters/gitlab.md).
+
+```mermaid
+flowchart LR
+    Engine[Engine] -->|calls the operations| Adapter[GitHostAdapter]
+    Adapter -->|check_caller and check_branch| Guard{Guards}
+    Guard -->|refused| Error[SE errors]
+    Guard -->|allowed| Host[Git host service]
+    Adapter -->|missing capability| Degradation[Degradation]
+```
+
+## Operations
+
+Each operation of `OPERATIONS` is a public method of the class, and the operations of `RESERVED_OPERATIONS` are
+described below. A host that cannot do an operation returns a `Degradation` for it, and never raises for that.
+
+| Operation | What it does |
+| --- | --- |
+| `describe` | Describes the adapter, with its id, its interface version and its capabilities. |
+| `check_access` | Checks the access the credentials give. |
+| `current_account` | Gives the account the credentials belong to. |
+| `find_account` | Finds an account by its handle. |
+| `push_branch` | Pushes one branch, through Git. |
+| `list_branches` | Lists the branches of the repository. |
+| `delete_branch` | Deletes one branch. |
+| `find_pull_request` | Finds the pull request of a branch. |
+| `open_pull_request` | Opens a pull request, or gives the first one of the branch. |
+| `get_pull_request` | Reads one pull request. |
+| `list_pull_requests` | Lists the pull requests in one state. |
+| `ensure_label` | Creates a label when it is missing. |
+| `label_pull_request` | Puts a label on a pull request. |
+| `enable_automerge` | Turns automerge on for a pull request. |
+| `merge_pull_request` | Merges one pull request. Reserved to a person. |
+| `check_status` | Reads the checks of a reference. |
+| `read_branch_protection` | Reads the protection of a branch. |
+| `set_branch_protection` | Sets the protection of one branch. Reserved to a person. |
+| `approvals` | Lists the approvals of a pull request. |
+| `milestones` | Lists the open milestones. |
+| `close_milestone` | Closes a milestone. |
+| `create_issue` | Creates an issue. |
+| `issue_form_files` | Gives the issue form files the host reads. |
+| `pipeline_files` | Gives the pipeline files the host runs. |
+| `start_workflow` | Starts one workflow. Reserved to a person. |
+| `follow_run` | Reads the current state of a workflow run. |
+| `create_release` | Creates one release. Reserved to a person. |
+
+The public methods `describe`, `reserved_operations`, `agent_operations` and `long_lived_branches` describe the adapter
+itself, and `check_caller`, `check_branch` and `degrade` are its guards and its degradation, as the signatures below show.
+
+## Reserved operations
+
+`RESERVED_OPERATIONS` lists the four operations only a person may call: `merge_pull_request`,
+`set_branch_protection`, `start_workflow` and `create_release`. `check_caller` refuses each of them to an agent (the
+caller `GitCaller.AGENT`) with `SEGitHostReservedError`, and logs the refusal at `ERROR`. The other operations are the
+ones `agent_operations()` gives.
+
+## Long-lived branches
+
+`LONG_LIVED_OPERATIONS` lists `push_branch` and `delete_branch`. `check_branch` refuses any caller those operations on
+the main branch or the development branch of the configuration (`long_lived_branches()`), with `SEGitHostReservedError`.
+A pull request is the way a change reaches a long-lived branch.
+
+## Degradations
+
+A host declares its capabilities in `CAPABILITIES`, and each capability stands for a group of operations in
+`CAPABILITY_OPERATIONS`:
+
+| Capability | Operations |
+| --- | --- |
+| `accounts` | `current_account`, `find_account`, `approvals` |
+| `automerge` | `enable_automerge` |
+| `branch-protection` | `read_branch_protection`, `set_branch_protection` |
+| `check-status` | `check_status` |
+| `issue-forms` | `issue_form_files`, `create_issue` |
+| `labels` | `ensure_label`, `label_pull_request` |
+| `pipeline` | `pipeline_files` |
+| `pull-requests` | `find_pull_request`, `open_pull_request`, `get_pull_request`, `list_pull_requests` |
+| `workflows` | `start_workflow`, `follow_run` |
+
+When a host does not have a capability, each of its operations returns a `Degradation` through `degrade()`, which
+names the operation, the reason, what is done instead, and whether the feature is off. The degradation is logged at
+`WARNING`, so that a missing capability is reported and never silently dropped, as
+[REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
+states for the tools, and as the host degradations apply here.
+
+## Signatures
+
+The block is the class and each compared method of
+[`host.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/extension/adapter/git/host.py), with its
+decorators and docstrings left out and each body `...`.
+
+```python
+class GitHostAdapter(ABC):
+    def __init__(self, config: GitConfig, caller: GitCaller=GitCaller.AGENT, logger: Optional[Logger]=None) -> None:
+        ...
+    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+        ...
+    def _delete_branch(self, name: str) -> Optional[Degradation]:
+        ...
+    def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        ...
+    def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+        ...
+    def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+        ...
+    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+        ...
+    def describe(self) -> GitHostDescription:
+        ...
+    def reserved_operations(self) -> List[str]:
+        ...
+    def agent_operations(self) -> List[str]:
+        ...
+    def long_lived_branches(self) -> List[str]:
+        ...
+    def check_caller(self, operation: str) -> None:
+        ...
+    def check_branch(self, operation: str, branch: str) -> None:
+        ...
+    def degrade(self, operation: str, reason: str, instead: str, off: bool=False) -> Degradation:
+        ...
+    def push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+        ...
+    def delete_branch(self, name: str) -> Optional[Degradation]:
+        ...
+    def merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        ...
+    def set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+        ...
+    def start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+        ...
+    def create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+        ...
+    def check_access(self) -> Union[GitAccess, Degradation]:
+        ...
+    def current_account(self) -> Union[GitAccount, Degradation]:
+        ...
+    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+        ...
+    def list_branches(self) -> Union[List[GitBranch], Degradation]:
+        ...
+    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+        ...
+    def open_pull_request(self, branch: str, base: str, title: str, body: str, draft: bool=False) -> Union[PullRequest, Degradation]:
+        ...
+    def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        ...
+    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+        ...
+    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+        ...
+    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+        ...
+    def enable_automerge(self, number: int) -> Optional[Degradation]:
+        ...
+    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+        ...
+    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+        ...
+    def approvals(self, number: int) -> Union[List[Approval], Degradation]:
+        ...
+    def milestones(self) -> Union[List[str], Degradation]:
+        ...
+    def close_milestone(self, name: str) -> Optional[Degradation]:
+        ...
+    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+        ...
+    def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
+        ...
+    def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
+        ...
+    def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
+        ...
+```
+
+## Models
+
+The operations take and return these Pydantic models, each in the module named beside it.
+
+| Model | Module |
+| --- | --- |
+| `GitHostDescription` | `hscaffold.model.extension.adapter.git.description.description` |
+| `GitAccess` | `hscaffold.model.extension.adapter.git.access.access` |
+| `GitAccount` | `hscaffold.model.extension.adapter.git.account.account` |
+| `GitBranch` | `hscaffold.model.extension.adapter.git.branch.branch` |
+| `Degradation` | `hscaffold.model.extension.adapter.git.degradation.degradation` |
+| `PullRequest` | `hscaffold.model.extension.adapter.git.pull.request.request` |
+| `Approval` | `hscaffold.model.extension.adapter.git.approval.approval` |
+| `BranchProtection` | `hscaffold.model.extension.adapter.git.protection.protection` |
+| `CheckRun` | `hscaffold.model.extension.adapter.git.run.check.run` |
+| `WorkflowRun` | `hscaffold.model.extension.adapter.git.run.workflow.run` |
+| `GitIssue` | `hscaffold.model.extension.adapter.git.issue.issue` |
+| `PipelineFile` | `hscaffold.model.extension.adapter.git.pipeline.file.file` |
+
+## Errors
+
+The operations raise these `SE` errors. The refusals of the guards are `SEGitHostReservedError`, and the failures of a
+host call are `SEGitHostUnreachableError` and `SEGitHostRefusedError`, all under the base `SEGitHostError`. A failed Git
+invocation is `SEGitError`.
+
+| Error | Module |
+| --- | --- |
+| `SEGitHostError` | `hscaffold.model.extension.adapter.git.exception.git_host_errors` |
+| `SEGitHostReservedError` | `hscaffold.model.extension.adapter.git.exception.git_host_errors` |
+| `SEGitHostRefusedError` | `hscaffold.model.extension.adapter.git.exception.git_host_errors` |
+| `SEGitHostUnreachableError` | `hscaffold.model.extension.adapter.git.exception.git_host_errors` |
+| `SEGitError` | `hscaffold.core.git.exception.git_errors` |
+
+## Registration
+
+An adapter is found through the entry-point group `hscaffold.git_hosts` (`RegistryKind.GIT_HOST.group`), with no change
+to the engine, as [REQ-T01-05](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
+states. The package declares its adapter in its own `pyproject.toml`:
+
+```toml
+[project.entry-points."hscaffold.git_hosts"]
+my-host = "my_package.host:MyGitHostAdapter"
+```
+
+## Contract tests
+
+The contract tests of the interface are in
+[`tests/contract/git/host/`](https://github.com/gpbcom/harness-scaffold/tree/develop/tests/contract/git/host/). They check
+each adapter against the contract, the failures it raises and its registration under the group:
+
+- [`test_contract.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/tests/contract/git/host/test_contract.py)
+  checks the operations, the capabilities and the degradations of every adapter;
+- [`test_failures.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/tests/contract/git/host/test_failures.py)
+  checks the `SE` errors of the table above, and the refusals of the reserved operations and long-lived branches;
+- [`test_registration.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/tests/contract/git/host/test_registration.py)
+  checks that an adapter declared in the group is listed and loaded.
+
+Run them from the repository root, one folder at a time:
+
+```bash
+uv run pytest tests/contract/git/host -n 2
+```
+
+## Related pages
+
+- [Language pack interface](language-pack.md), the other interface of the engine's extensions.
+- [GitHub adapter](../adapters/github.md) and [GitLab adapter](../adapters/gitlab.md), the Git host adapters documented so far.

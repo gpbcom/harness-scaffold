@@ -1,0 +1,189 @@
+# AI coding tool interface
+
+The interface every AI coding tool adapter implements, the `AiToolAdapter` class (I-T05-01). It writes the harness
+files of one tool, in the project or in the person's global folder, runs its agents headless and reads their output.
+The specification is [I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
+the class is [`src/hscaffold/extension/adapter/ai/tool.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/extension/adapter/ai/tool.py).
+
+## Operations
+
+The public operations an adapter provides or overrides. The two abstract private hooks, `_target_path` and
+`_headless_command`, are each adapter's own and are listed under [Signatures](#signatures).
+
+| Operation | What it does |
+| --- | --- |
+| `describe` | Returns the description of the adapter: its id, its capabilities and its scopes. |
+| `scopes` | Lists the scopes the adapter declares, project and global. |
+| `scope` | Returns the declaration of one scope. |
+| `target_path` | Returns the path a kind of file takes in one scope, inside that scope's root. |
+| `files` | Lists the files the harness writes for one scope, from the configuration. |
+| `tool_folders` | Lists the folders the tool reads in one scope. |
+| `folder_exceptions` | Lists the folders of one scope that the harness leaves alone. |
+| `key_managed_paths` | Lists the paths of one scope whose keys the harness manages. |
+| `instruction_files` | Lists the instruction and agent files the tool already holds in a folder, read-only. |
+| `rule_layout` | Returns how the tool lays out its rules, or nothing when it has none. |
+| `hook_mapping` | Returns how the tool's hook events map to the harness's, or nothing when it has no hooks. |
+| `catalog` | Returns the model catalogue of the tool's provider, or nothing when it has none. |
+| `setting_for_reasoning` | Returns the setting of one reasoning level, or nothing when the tool has none. |
+| `lacks` | Lists the capabilities the tool lacks, each with what replaces it. |
+| `lacks_for` | Lists the lacks that apply to one agent request. |
+| `ci_lacks` | Lists the lacks that apply when the harness runs in the CI. |
+| `capability_gaps` | Lists the capabilities the interface names that the adapter neither implements nor lists as lacking. |
+| `model_for_tier` | Returns the model the tool runs an agent tier on. |
+| `headless_command` | Builds the command that runs one agent request without a person. |
+| `read_output` | Reads the output of a headless run into an agent output. |
+| `forbidden_actions` | Lists the actions the tool must never take. |
+| `check_available` | Checks, without raising, that the tool's executable is installed and answers its version. |
+
+## Signatures
+
+The class and its compared methods, as the source states them, with bodies left out.
+
+```python
+class AiToolAdapter(ABC, Generic[OutputReaderT]):
+
+    def __init__(self, executable: Optional[str]=None, logger: Optional[Logger]=None) -> None:
+        ...
+
+    def _target_path(self, kind: FileKind, name: str, scope: ScopeSpec) -> str:
+        ...
+
+    def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
+        ...
+
+    def describe(self) -> AdapterDescription:
+        ...
+
+    def scopes(self) -> List[ScopeSpec]:
+        ...
+
+    def scope(self, name: AiToolScope) -> ScopeSpec:
+        ...
+
+    def target_path(self, kind: FileKind, name: str, scope: AiToolScope) -> str:
+        ...
+
+    def files(self, config: HarnessConfig, scope: AiToolScope) -> List[FileSpec]:
+        ...
+
+    def tool_folders(self, scope: AiToolScope) -> List[str]:
+        ...
+
+    def folder_exceptions(self, scope: AiToolScope) -> List[str]:
+        ...
+
+    def key_managed_paths(self, scope: AiToolScope) -> List[str]:
+        ...
+
+    def instruction_files(self, root: Path) -> List[Path]:
+        ...
+
+    def rule_layout(self) -> Optional[RuleLayout]:
+        ...
+
+    def hook_mapping(self) -> Optional[HookMapping]:
+        ...
+
+    def catalog(self) -> Optional[ProviderCatalog]:
+        ...
+
+    def setting_for_reasoning(self, level: ReasoningLevel) -> Optional[ReasoningSetting]:
+        ...
+
+    def lacks(self) -> List[Lack]:
+        ...
+
+    def lacks_for(self, request: AgentRequest) -> List[Lack]:
+        ...
+
+    def ci_lacks(self) -> List[Lack]:
+        ...
+
+    def capability_gaps(self) -> List[AdapterCapability]:
+        ...
+
+    def model_for_tier(self, tier: AgentTier) -> str:
+        ...
+
+    def headless_command(self, request: AgentRequest) -> HeadlessCommand:
+        ...
+
+    def read_output(self, stdout: str, stderr: str, exit_code: int) -> AgentOutput:
+        ...
+
+    def forbidden_actions(self) -> List[str]:
+        ...
+
+    async def check_available(self) -> ToolAvailability:
+        ...
+```
+
+## Scopes
+
+An adapter declares two scopes, the project and the global one ([REQ-T05-06](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)).
+
+- **The project scope** is the repository, with the root `PROJECT_ROOT`. Its kinds are `PROJECT_KINDS`.
+- **The global scope** is the person's home folder, with the root `GLOBAL_ROOT`. A tool without a global scope has
+  `GLOBAL_ROOT = None`, and asking for that scope raises `SEAdapterScopeUnsupported`, which writes nothing. No
+  repository-only kind is allowed at the global scope.
+
+## Lacks
+
+What a tool lacks is degraded and reported, never silently dropped
+([REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+The class declares each lack in `LACKS` as a capability, what replaces it and a message, and `CI_LACKS` for the lacks
+of the CI. `lacks()` returns them, and the report of `hscaffold doctor` prints each one with its replacement. A
+capability that the adapter neither implements nor lists as a lack fails the contract suite.
+
+## Models
+
+The models the operations take and return. Each is a Pydantic model of the engine's models layer.
+
+| Model | Module |
+| --- | --- |
+| `AdapterDescription` | `hscaffold.model.extension.adapter.ai.description.description` |
+| `AgentOutput` | `hscaffold.model.extension.adapter.ai.run.output.output` |
+| `AgentRequest` | `hscaffold.model.extension.adapter.ai.run.request.request` |
+| `FileSpec` | `hscaffold.model.extension.adapter.ai.file.spec.spec` |
+| `HeadlessCommand` | `hscaffold.model.extension.adapter.ai.headless.command.command` |
+| `Lack` | `hscaffold.model.extension.adapter.ai.lack.lack` |
+| `ScopeSpec` | `hscaffold.model.extension.adapter.ai.scope.spec.spec` |
+| `ToolAvailability` | `hscaffold.model.extension.adapter.ai.availability.availability` |
+
+## Errors
+
+Every error is an `SEAdapterError`, which names the adapter, the cause and the action, and is logged just before it is
+raised.
+
+| Error | Module |
+| --- | --- |
+| `SEAdapterError` | `hscaffold.model.extension.adapter.ai.exception.adapter_errors` |
+| `SEAdapterHeadlessUnavailable` | `hscaffold.model.extension.adapter.ai.exception.adapter_errors` |
+| `SEAdapterHookEventUnreadable` | `hscaffold.model.extension.adapter.ai.exception.adapter_errors` |
+| `SEAdapterKindUnsupported` | `hscaffold.model.extension.adapter.ai.exception.adapter_errors` |
+| `SEAdapterOutputUnreadable` | `hscaffold.model.extension.adapter.ai.exception.adapter_errors` |
+| `SEAdapterScopeUnsupported` | `hscaffold.model.extension.adapter.ai.exception.adapter_errors` |
+| `SEAdapterTierUnknown` | `hscaffold.model.extension.adapter.ai.exception.adapter_errors` |
+
+## Registration
+
+An adapter is found through the entry-point group `hscaffold.ai_tools` (`RegistryKind.AI_TOOL.group`), as every
+registered extension is ([REQ-T01-05](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
+A third-party adapter declares itself in its `pyproject.toml`:
+
+```toml
+[project.entry-points."hscaffold.ai_tools"]
+my-tool = "hscaffold_my_tool.tool:MyToolAdapter"
+```
+
+## Contract tests
+
+The contract suite in [`tests/contract/ai/`](https://github.com/gpbcom/harness-scaffold/tree/develop/tests/contract/ai/) runs on every registered adapter. Its
+[`test_contract.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/tests/contract/ai/test_contract.py) checks that the scopes and kinds are declared, that
+`target_path` stays inside the scope's root, that no repository-only kind is allowed at global scope, that every
+capability is implemented or listed in `lacks()`, that `headless_command` is built for each tier and reasoning level, that
+`read_output` parses the stand-in output and refuses a malformed one, and that a missing executable gives
+`check_available()` false without a crash. [`test_failures.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/tests/contract/ai/test_failures.py) checks the
+adapters that must fail.
+
+Run it with `uv run pytest tests/contract/ai -n 2`.

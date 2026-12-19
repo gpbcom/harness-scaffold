@@ -1,0 +1,142 @@
+# Configuration
+
+The configuration of a project is one file, `harness.yaml`. The engine validates it against the `HarnessConfig` model
+and refuses a file that breaks one of its rules, with a message that says what to change. This page gives a complete example, then what each top-level key holds, its default and the model that reads
+it. The specification is [REQ-T11-04](../specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md),
+criterion 1.
+
+## Example
+
+The block below is a complete `harness.yaml` of a Python project hosted on GitHub. It loads with `yaml.safe_load` and
+validates with `HarnessConfig.model_validate`.
+
+```yaml
+project:
+  name: harness-scaffold
+  description: The generic engine of the ticket harness.
+languages:
+  - python
+git:
+  host: github
+  main-branch: main
+  development-branch: develop
+  repository: gpbcom/harness-scaffold
+  automerge-label: automerge
+project-management:
+  tool: github-projects
+  project: Harness-Scaffold roadmap
+ai-tools:
+  - id: claude-code
+    scope: project
+modules:
+  tickets: true
+  specs: true
+  board: true
+  rules: true
+  qa: false
+telemetry: false
+```
+
+## Top-level keys
+
+The model is `HarnessConfig` in
+[`hscaffold.model.core.config.harness.config.config`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/harness/config/config.py).
+Its keys are the sections below. Five are required, and the others are absent or take a default when the file does not
+write them. Each section model is a `HarnessSection`, so its own docstring lists its attributes.
+
+### `project`
+
+Holds the project's name and an optional one-line description. It is required. The model is `ProjectConfig`, in
+[`project/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/project/config.py).
+`name` is required, and `description` defaults to none.
+
+### `languages`
+
+Lists the language packs the project uses, as bare ids such as `python`, or as mappings with an `id`. It is required,
+but may be an empty list. Each id may appear once. The model is `LanguageConfig`, in
+[`language/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/language/config.py),
+whose optional `toolchain` and `commands` default to none. Its commands are the `install`, `format`, `lint`,
+`typecheck` and `test` of `LanguageCommand`.
+
+### `git`
+
+Holds the repository host and its branches. It is required, and its `host` is required too. The model is `GitConfig`, in
+[`git/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/git/config.py).
+Its values are:
+
+- `host`: one of `github`, `gitlab`, `bitbucket` or `plain`, from `GitHost`. It is required.
+- `main-branch`: the branch that holds the releases. The default is `main`.
+- `development-branch`: the branch that integrates the work. The default is `develop`. It must differ from the main
+  branch.
+- `site`, `repository` and `automerge-label`: the address of a self-hosted instance, the repository on the host and the
+  label that asks the host to merge a pull request once its checks pass. Each defaults to none.
+
+### `project-management`
+
+Names the project management tool. It is required, and its `tool` is required too. The model is
+`ProjectManagementConfig`, in
+[`pm/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/pm/config.py).
+`tool` is one of the values of `ProjectManagementTool`, from `github-projects` to `none`. `site` and `project`, the
+address of the tool and the name of the project in it, default to none.
+
+### `ai-tools`
+
+Lists the AI coding tools the engine sets up, each as a mapping with an `id` and a `scope`. It is required, but may be
+an empty list, and each id may appear once. The model is `AiToolConfig`, in
+[`ai/tool/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/ai/tool/config.py).
+`id` is one of the values of `AiToolId`, and `scope` is `project` or `global`, from `AiToolScope`. Both are required.
+
+### `modules`
+
+Switches the modules of the engine on or off. It defaults to every module on except the QA module. The model is
+`ModulesConfig`, in
+[`module/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/module/config.py).
+Its keys are:
+
+- `tickets`, `specs`, `board` and `rules`: each defaults to `true`.
+- `qa`: defaults to `false`.
+
+### `rules`
+
+Holds the settings of the rules module: where the index, the pages and the enforcement registry are, the prefix of a
+rule id, the most lines of a statement in the index, what the hooks do, and the budget of bytes the rules may load. It
+is absent unless the file writes it, and then the model is `RulesConfig`, in
+[`rule/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/rule/config.py).
+Its defaults are `.harness/rules/index.md` for the index, `.harness/rules/pages` for the pages,
+`.harness/rules/enforcement.json` for the registry, `RULE` for the id prefix and 3 for the statement lines.
+
+### `specs`
+
+Holds the owner of each code folder and the settings of the retro-specification. It is absent unless the file writes it.
+The model is `SpecsConfig`, in
+[`spec/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/spec/config.py).
+`owners` defaults to an empty mapping, and `retro` to the defaults of its own model.
+
+### `telemetry`
+
+Says whether telemetry is on. It is absent unless the file writes it, and then it must be `true` or `false`. The check is
+in `HarnessConfig` itself, which refuses any other value.
+
+### `orchestrator`
+
+Sets the limits of the orchestrator: the most agents that run at once, the CPU and memory use, in percent, above which no
+agent starts, and the seconds between two progress reports. It is absent unless the file writes it. The model is
+`OrchestratorConfig`, in
+[`orchestrator/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/orchestrator/config.py).
+Its defaults are 8 agents, 85 percent of CPU, 80 percent of memory and 120 seconds.
+
+### `gui`
+
+Holds the graphical interfaces of the project, the states of a screen, the default language of the mock-ups and the
+folders of the mock-ups and the screenshots. It is absent unless the file writes it. The model is `GuiConfig`, in
+[`interface/gui/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/interface/gui/config.py),
+and each interface is an `InterfaceConfig`, in
+[`interface/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/interface/config.py).
+The default language is `en`.
+
+## Notes
+
+- Every section model subclasses `HarnessSection`, so a value is checked when the file is read, not when the engine
+  uses it.
+- The model checks the file, not the environment: it does not check that a language pack is installed. That check is
+  made by `HarnessConfig.check_toolchains`, against the toolchains the packs declare.

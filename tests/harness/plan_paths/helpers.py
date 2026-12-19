@@ -101,6 +101,13 @@ K26_FIXED: Dict[str, JsonValue] = {
         "`python3 .claude/scripts/docs/readmes.py check --folder backend` print nothing."
     ),
 }
+T7_01_PLACES = (
+    "Module hscaffold.module.adoption.scan.place.place\n"
+    "  class PlaceFinder\n"
+    '    SPECIFICATION_FOLDERS: ClassVar[Tuple[str, ...]] = ("docs/specs", "docs/specifications", "specs", '
+    '"specifications")\n'
+    '    HOOK_PLACES: ClassVar[Tuple[str, ...]] = (\n        ".githooks",\n        "docs/hooks",\n    )\n'
+)
 K01: Dict[str, JsonValue] = {
     "id": "K01",
     "title": "Tests",

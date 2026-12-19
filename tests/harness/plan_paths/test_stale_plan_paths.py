@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import List
+
+import pytest
 
 from tests.harness.plan_paths.helpers import (
     APP_BUILDER,
@@ -17,6 +20,7 @@ from tests.harness.plan_paths.helpers import (
     K25_STALE,
     K26_FIXED,
     K26_STALE,
+    T7_01_PLACES,
     TICKET,
     a_task,
     git,
@@ -197,3 +201,48 @@ class TestStalePlanPaths:
         files = ["tests/module/spec/impact/project/test_project.py"]
         write_plan(make_tree(tmp_path), [a_task("K05", brief, files=files, done_when=done_when)])
         assert "K05: its done_when cites docs/guide.md" in run_check(tmp_path).stdout
+
+    @pytest.mark.parametrize(
+        "files",
+        [
+            [
+                "src/hscaffold/module/adoption/scan/place/__init__.py",
+                "src/hscaffold/module/adoption/scan/place/place.py",
+            ],
+            ["tests/module/adoption/scan/place/test_place.py"],
+        ],
+    )
+    def test_t7_01_a_folder_quoted_beside_other_candidates_in_code_is_data(
+        self, tmp_path: Path, files: List[str]
+    ) -> None:
+        task = a_task("K27", f"Write PlaceFinder:\n{T7_01_PLACES}", files=files)
+        task["interface"] = T7_01_PLACES
+        write_plan(make_tree(tmp_path), [task])
+        result = run_check(tmp_path)
+        assert (result.returncode, result.stdout) == (0, "")
+
+    @pytest.mark.parametrize(
+        ("brief", "files", "done_when"),
+        [
+            (
+                f"{T7_01_PLACES}\nRead docs/specifications/index.md first.",
+                ["src/hscaffold/module/place.py"],
+                "It works.",
+            ),
+            ('It reads `open("docs/specifications/index.md")`.', ["src/hscaffold/module/place.py"], "It works."),
+            ('`PAGES = ("docs/specifications/index.md")` is one page.', ["src/hscaffold/module/place.py"], "It works."),
+            ("Write it.", ["src/hscaffold/module/place.py"], f"`cat docs/specifications/index.md` and {T7_01_PLACES}"),
+            (
+                'AREAS = (".claude/rules", ".claude/specifications/index.md") are read.',
+                [".claude/scripts/rules/rule_index.py"],
+                "It works.",
+            ),
+        ],
+    )
+    def test_a_missing_path_quoted_alone_in_a_done_when_or_by_a_harness_task_is_still_refused(
+        self, tmp_path: Path, brief: str, files: List[str], done_when: str
+    ) -> None:
+        write_plan(make_tree(tmp_path), [a_task("K27", brief, files=files, done_when=done_when)])
+        result = run_check(tmp_path)
+        assert result.returncode == 1
+        assert "specifications/index.md, which does not exist" in result.stdout

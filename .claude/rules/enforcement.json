@@ -915,7 +915,7 @@
    {
     "kind": "test",
     "path": "tests/harness/layout/test_mergeable_files.py",
-    "what": "which files merge by themselves, and that a line both sides changed is left to a person"
+    "what": "which files merge by themselves, the sections two tickets add to src/hscaffold/conf/app.yaml kept whole, and that a line both sides changed, a top-level key written twice or a merge that is no YAML is left to a person"
    },
    {
     "kind": "test",

@@ -128,6 +128,7 @@ happened, so that each problem is closed once and never met twice
 | [L-126](#l-126) | 2026-12-19 | A ticket whose only conflicts with develop were READMEs stopped at its gate | 🟢 Closed |
 | [L-127](#l-127) | 2026-12-19 | A folder quoted as one candidate of a tuple in a plan's code was read as a stale path | 🟢 Closed |
 | [L-128](#l-128) | 2026-12-19 | A refresh pushed a commit on the develop it fetched before its rebuild, not the one merged during it | 🟢 Closed |
+| [L-129](#l-129) | 2026-12-19 | Tickets that each add a section to conf/app.yaml waited for each other | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1707,3 +1708,17 @@ happened, so that each problem is closed once and never met twice
   already fetched
 - **Test:** `tests/harness/ticket_tree/branch_rebuild/test_branch_rebuild.py`
 - **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25), [TKT-24](../../.claude/rules/tickets.md#tkt-24)
+
+### <a id="l-129"></a>L-129: Tickets that each add a section to conf/app.yaml waited for each other
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.11, T5.30 and T3.36, on 2026-12-19
+- **What happened:** Every catalogue of the engine is a section of src/hscaffold/conf/app.yaml (D38), so most tickets
+  add one. The start rule held app.yaml as an ordinary file: T5.11, T5.30 and T3.36 each waited for T3.33 although each
+  only added a section of its own.
+- **Cause:** MergeableFiles listed pyproject.toml, mkdocs.yml and README.md as lists each ticket adds lines to, but not
+  app.yaml, and its line-by-line merge would have dropped the lines two new sections share, such as enabled: true.
+- **Fix:** MergeableFiles.SECTIONS makes src/hscaffold/conf/app.yaml mergeable: each side's added lines are kept whole,
+  develop's first, and the merge must read as YAML with each top-level key once, or it stays a conflict for a person.
+- **Test:** `tests/harness/layout/test_mergeable_files.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

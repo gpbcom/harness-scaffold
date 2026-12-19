@@ -11,8 +11,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 - **A ticket that shares only mergeable files with a ticket not merged yet works in its own worktree**,
   `<repository>-tickets/<ID>/` beside the main checkout, on `feature/<ID>`, with its own commit and its own pull
   request, and does not wait. The mergeable files (`MergeableFiles`) are `pyproject.toml`, `mkdocs.yml` and every
-  `README.md`, where each ticket adds its own lines, and the files written again from others: `uv.lock` and the graphs
-  (`.graphify/`). `ticket_tree.py prepare` decides (`OwnHome`), one ticket at a time: it creates the worktree from
+  `README.md`, where each ticket adds its own lines, `src/hscaffold/conf/app.yaml`, where each ticket adds its own
+  sections, kept whole, the merge still reading as YAML with each top-level key once, and the files written again from
+  others: `uv.lock` and the graphs (`.graphify/`). `ticket_tree.py prepare` decides (`OwnHome`), one ticket at a time: it creates the worktree from
   `origin/develop`, moves `docs/tickets/<ID>/` there and leaves a link to it in the main checkout until `finish`, so
   the person still opens and approves `PLAN.md` there. `prepare`, the checks and `finish` merge such a file with
   `develop`: lines both sides only added are all kept, those of `develop` first, a generated file takes `develop`'s
@@ -184,7 +185,7 @@ offered nor waited past), `tests/harness/tickets/file_lock/test_tickets_file_loc
 `tests/harness/tickets/file_lock/test_tickets_file_lock_mergeable.py` (a ticket that shares only mergeable files starts,
 any other shared file or a prerequisite not merged still holds it),
 `tests/harness/ticket_tree/own_home/test_ticket_tree_own_home.py` (the second ticket's own worktree, the link to its
-folder, and its commit holding the lines of both), `tests/harness/layout/test_mergeable_files.py` (what merges, and what
-is left to a person), `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py` (`integrate`, `finish` and
+folder, and its commit holding the lines of both), `tests/harness/layout/test_mergeable_files.py` (what merges, the
+sections of `app.yaml` kept whole, and what is left to a person), `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py` (`integrate`, `finish` and
 `follow-develop` on a derived file), `tests/harness/layout/` (both layouts, the importers' areas, the container
 folders) and `tests/ci/models/test_model_importers.py` (`importers.yaml` matches the imports).

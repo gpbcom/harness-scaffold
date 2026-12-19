@@ -7,6 +7,9 @@ from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
 from typing import ClassVar, Iterable, List, Optional, Tuple
 
+# Third-party imports
+import yaml
+
 # First-party imports
 from bootstrap_harness.docs.readme_sources import ReadmeSources
 
@@ -16,6 +19,7 @@ class MergeableFiles:
 
     Attributes:
         LISTS (Tuple[str, ...]): The names of the files each ticket adds its own lines to.
+        SECTIONS (Tuple[str, ...]): The configuration files each ticket adds its own top-level sections to.
         LOCKS (Tuple[str, ...]): The lock files, rebuilt from their manifest.
         OURS (bytes): The start of the line that opens a conflict.
         BASE (bytes): The start of the line that opens the base version in a conflict.
@@ -27,12 +31,17 @@ class MergeableFiles:
         - A **list** (``pyproject.toml``, ``mkdocs.yml``, a ``README.md``) merges when, wherever the two versions
           conflict, both only added lines: the lines of both are kept, those of ``develop`` first. A conflict on a
           line one of them changed or removed stays a conflict, for a person.
+        - A file of **sections** (``src/hscaffold/conf/app.yaml``, one section per catalogue) merges the same way, but
+          keeps each side's added lines whole, never dropping a line the other side also wrote: two sections often
+          share lines such as ``enabled: true``. The merge must still read as YAML with each top-level key once, or it
+          stays a conflict, for a person.
         - A **generated** file (``uv.lock``, the files of a ``.graphify/`` folder) takes ``develop``'s version, and is
           generated again afterwards.
         - Any other file two tickets share keeps the second one waiting (the file lock).
     """
 
     LISTS: ClassVar[Tuple[str, ...]] = ("pyproject.toml", "mkdocs.yml", "README.md")
+    SECTIONS: ClassVar[Tuple[str, ...]] = ("src/hscaffold/conf/app.yaml",)
     LOCKS: ClassVar[Tuple[str, ...]] = ("uv.lock",)
     OURS: ClassVar[bytes] = b"<<<<<<< "
     BASE: ClassVar[bytes] = b"||||||| "
@@ -51,11 +60,13 @@ class MergeableFiles:
     # Internal Helpers Methods #
     ############################
 
-    def _keep_both(self, merged: bytes) -> Optional[bytes]:
+    def _keep_both(self, merged: bytes, whole: bool = False) -> Optional[bytes]:
         """Resolve the conflicts where both versions only added lines, by keeping the lines of both.
 
         Args:
             merged (bytes): The merge, its conflicts written with their base version.
+            whole (bool): Keep the ticket's added lines as one block, unless it is the same as ``develop``'s, rather
+                than leaving out each line ``develop`` also added.
 
         Returns:
             Optional[bytes]: The resolved content, or ``None`` when a conflict changes or removes a line of the base.
@@ -76,11 +87,38 @@ class MergeableFiles:
                     return None
                 target = theirs
             elif target is theirs and line.startswith(self.END):
-                kept += theirs + [added for added in ours if added not in theirs]
+                if whole:
+                    kept += theirs + ([] if ours == theirs else ours)
+                else:
+                    kept += theirs + [added for added in ours if added not in theirs]
                 target = kept
             else:
                 target.append(line)
         return b"".join(kept)
+
+    def _reads_as_sections(self, content: bytes) -> bool:
+        """Tell whether a merged file of sections reads as YAML with each top-level key once.
+
+        Args:
+            content (bytes): The merged file.
+
+        Returns:
+            bool: True when it loads as a mapping and no top-level key is written twice.
+        """
+        keys = [
+            line.split(b":", 1)[0]
+            for line in content.splitlines()
+            if line[:1].strip() and not line.startswith(b"#") and b":" in line
+        ]
+        if len(keys) != len(set(keys)):
+            self.logger.warning("A merged file of sections writes a top-level key twice: the conflict stays.")
+            return False
+        try:
+            loaded = yaml.safe_load(content)
+        except yaml.YAMLError as error:
+            self.logger.warning("A merged file of sections does not read as YAML (%s).", type(error).__name__)
+            return False
+        return loaded is None or isinstance(loaded, dict)
 
     ############################
     # Publicly Exposed Methods #
@@ -105,9 +143,10 @@ class MergeableFiles:
             name (str): The file, relative to the repository.
 
         Returns:
-            bool: True for a generated file, or a list each ticket adds its lines to.
+            bool: True for a generated file, a list each ticket adds its lines to, or a file of sections.
         """
-        return self.is_generated(name) or PurePosixPath(name).name in self.LISTS
+        path = PurePosixPath(name)
+        return self.is_generated(name) or path.name in self.LISTS or str(path) in self.SECTIONS
 
     def locking(self, names: Iterable[str]) -> List[str]:
         """Return the files that still keep a ticket waiting.
@@ -142,7 +181,13 @@ class MergeableFiles:
         if self.is_generated(name):
             return theirs
         found = self.three_way(base or b"", ours, theirs)
-        return None if found is None else self._keep_both(found[1])
+        if found is None:
+            return None
+        if str(PurePosixPath(name)) not in self.SECTIONS:
+            return self._keep_both(found[1])
+        merged = self._keep_both(found[1], whole=True)
+        self.logger.debug("%s is merged as a file of sections.", name)
+        return merged if merged is not None and self._reads_as_sections(merged) else None
 
     def three_way(
         self, base: bytes, ours: bytes, theirs: bytes, labels: Tuple[str, str, str] = ("ours", "base", "theirs")

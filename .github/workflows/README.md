@@ -16,8 +16,9 @@
 </p>
 
 > [!NOTE]
-> **Status:** three workflows exist: `ci.yml` (T0.03, with `freeze` from T0.10, `typescript-pack` from T2.03 and
-> `keyring` from T4.01), `gitflow.yml` and `automerge.yml` (TKT-15). `automerge.yml` already handles a `release/` or
+> **Status:** four workflows exist: `ci.yml` (T0.03, with `freeze` from T0.10, `typescript-pack` from T2.03 and
+> `keyring` from T4.01), `gitflow.yml` and `automerge.yml` (TKT-15), and `package-binaries.yml` (T9.01), which builds
+> the frozen binaries on each system and uploads their archives. Attaching the archives to a release is T9.07. `automerge.yml` already handles a `release/` or
 > `hotfix/` pull request to `master` (TKT-26), but the `release.yml` that opens it is not in this folder, and the
 > release pipeline of the install channels is **Proposed** for P9.
 
@@ -34,7 +35,7 @@
 
 ## 🔭 Overview
 
-This folder holds the three GitHub Actions workflows of the repository. Maintainers read it, and every pull request runs
+This folder holds the four GitHub Actions workflows of the repository. Maintainers read it, and every pull request runs
 through it. It sits in `.github/` beside `scripts/` (`bootstrap_ci/`, and `releases/close_done.py` that `automerge.yml`
 calls), in the [repository layout](../../docs/specs/03-technical/repository-layout.md). Its tests are `tests/ci/workflows/`, which run
 the `scope` and `rules` scripts under bash, and `tests/packaging/freeze/` and `tests/core/credential/real/keyring/`,
@@ -45,6 +46,7 @@ which the jobs run for real.
 | [`ci.yml`](ci.yml) | `CI` | `pull_request`, `push` to `develop` and `master`, `schedule` (`17 3 * * *`, UTC), `workflow_dispatch` | `scope`, `checks`, `harness`, `freeze`, `typescript-pack`, `keyring` |
 | [`gitflow.yml`](gitflow.yml) | `gitflow` | `pull_request` of type `opened`, `edited`, `reopened`, `synchronize` | `rules` |
 | [`automerge.yml`](automerge.yml) | `automerge` | `workflow_run` of `CI` or `gitflow`, type `completed` | `merge` |
+| [`package-binaries.yml`](package-binaries.yml) | `Package binaries` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `binary` |
 
 | Delivers | Specification |
 | --- | --- |
@@ -76,6 +78,9 @@ which the jobs run for real.
   `hotfix/`, `master` and `dependabot/`, a wrong base, and a ticket pull request whose title lacks its ID (TKT-15).
 - **A person merges a change to the workflows.** GitHub never lets `GITHUB_TOKEN` change `.github/workflows/`, so
   `automerge.yml` labels such a pull request `needs-person` instead of merging it (TKT-15).
+- **Every change to the engine's packaging is built for the three systems.** `package-binaries.yml` runs its `binary`
+  job on Linux, Windows and macOS whenever the packaging, the engine's code or its lock changes, so a broken freeze
+  shows before a release ([REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)).
 - **Only a release or a hotfix reaches `master`**, merged with the `RELEASE_TOKEN` secret (TKT-26).
 
 ## ⚙️ How it works
@@ -90,6 +95,8 @@ flowchart TD
     scope -->|code| keyring[keyring]
     scope -->|harness| harness[harness]
     freeze --> artefact[(hscaffold-os-arch, 7 days)]
+    pbpr[Pull request or push touching the engine, or by hand] --> binary[package-binaries.yml binary]
+    binary --> archive[(hscaffold-os-arch, 7 days)]
     checks --> done{workflow_run completed, success}
     harness --> done
     rules --> done
@@ -179,7 +186,29 @@ Runs on `ubuntu-slim`, 5 minutes. The branch, base and title come through `env`,
 A head `feature/T<n>.<nn>` needs a title starting `<ID>:` or `<ID> `. A head `feature/tickets` needs a title matching
 `^(T[0-9]+\.[0-9]{2}: |Tickets T[0-9]+\.[0-9]{2})`.
 
-### 8. `automerge.yml`, job `merge`
+### 8. `package-binaries.yml`, job `binary`
+
+Runs on `ubuntu-latest`, `windows-latest` and `macos-latest` (`fail-fast: false`, 30 minutes), Python 3.11, with
+`astral-sh/setup-uv@v6` and its cache. Its triggers are a `pull_request`, a `push` to `develop` or `master`, and a
+`workflow_dispatch`, and each of the first two runs only when a change touches `packaging/**`, `src/**`,
+`tests/packaging/**`, `pyproject.toml`, `uv.lock` or the workflow itself. Its steps, in order, any of which fails the job:
+
+1. `uv sync --locked --group freeze --no-editable` (install).
+2. `uv run --no-sync python packaging/freeze/freeze_setup.py` (freeze, id `freeze`).
+3. `uv run --no-sync python packaging/freeze/bundled_licences.py` (licences).
+4. `uv run --no-sync python packaging/freeze/build_archive.py` (archive, id `archive`).
+5. `uv run --no-sync pytest tests/packaging/freeze` with `HSCAFFOLD_FROZEN_BUILD=build/freeze` and
+   `HSCAFFOLD_FROZEN_ARCHIVE=build/archive`, which tests the build and the archive.
+6. `actions/upload-artifact@v4` of `build/archive` as `hscaffold-<runner.os>-<runner.arch>`, when the archive step
+   succeeded, with `if-no-files-found: error` and `retention-days: 7`.
+
+It differs from the `freeze` job of `ci.yml`, which stays: `freeze` runs over the systems of the scope (Linux only on a
+pull request, all three on a full run), uploads `build/freeze` only for a release, a hotfix, a push to `master` or a run
+by hand, and tests the build alone. `binary` always runs on all three systems, adds the licences, packs the archive
+with `build_archive.py`, tests the archive too, and uploads `build/archive` on every run. It signs and releases nothing: attaching the archives to a release is
+T9.07.
+
+### 9. `automerge.yml`, job `merge`
 
 Runs when the finished workflow's conclusion is `success`, on `ubuntu-slim`, 10 minutes. Job permissions: `contents`,
 `pull-requests` and `issues` write, `checks` and `statuses` read. Secrets: `GITHUB_TOKEN` (as `GH_TOKEN`) and
@@ -227,7 +256,8 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 ├── README.md        # This page
 ├── ci.yml           # scope, checks, harness, freeze, typescript-pack and keyring jobs
 ├── automerge.yml    # Merges a labelled pull request once its checks pass, and a release into master
-└── gitflow.yml      # Checks the branch, base and title of a pull request
+├── gitflow.yml      # Checks the branch, base and title of a pull request
+└── package-binaries.yml # Freezes, licenses, archives and tests the engine on three systems, then uploads the archive
 ```
 
 ## 🚀 Usage

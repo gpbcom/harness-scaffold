@@ -233,11 +233,17 @@ class SharedBranch:
 
         Returns:
             str: ``origin/develop``, fetched, when there is a remote, else ``develop``.
+
+        Notes:
+            - **A fetch that fails is no failure** (TKT-24): it logs a warning, and the ``origin/develop`` already
+              fetched is used.
         """
         self.logger.debug("Shared start: main %s.", main)
         if self.git.has_remote(main):
-            self.git.command(main, "fetch", "--quiet", self.git.REMOTE, self.git.DEVELOP, check=False)
             remote_develop = f"{self.git.REMOTE}/{self.git.DEVELOP}"
+            self.logger.debug("Fetching %s before reading it.", remote_develop)
+            if self.git.command(main, "fetch", "--quiet", self.git.REMOTE, self.git.DEVELOP, check=False)[0] != 0:
+                self.logger.warning("Could not fetch %s: using the one already fetched.", remote_develop)
             if self.git.command(main, "rev-parse", "--verify", "--quiet", remote_develop, check=False)[0] == 0:
                 return remote_develop
         return self.git.DEVELOP

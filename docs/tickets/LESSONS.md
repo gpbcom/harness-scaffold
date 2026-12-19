@@ -127,6 +127,7 @@ happened, so that each problem is closed once and never met twice
 | [L-125](#l-125) | 2026-12-19 | A background telemetry delivery also sent the event of the command that started it | 🟢 Closed |
 | [L-126](#l-126) | 2026-12-19 | A ticket whose only conflicts with develop were READMEs stopped at its gate | 🟢 Closed |
 | [L-127](#l-127) | 2026-12-19 | A folder quoted as one candidate of a tuple in a plan's code was read as a stale path | 🟢 Closed |
+| [L-128](#l-128) | 2026-12-19 | A refresh pushed a commit on the develop it fetched before its rebuild, not the one merged during it | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1689,3 +1690,20 @@ happened, so that each problem is closed once and never met twice
   cited outside quotes, quoted in a done_when or by a harness task is still read
 - **Test:** `tests/harness/plan_paths/test_stale_plan_paths.py`
 - **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-128"></a>L-128: A refresh pushed a commit on the develop it fetched before its rebuild, not the one merged during it
+
+- **Status:** 🟢 Closed
+- **Seen:** T3.26, 2026-12-19 12:38 UTC: ticket_tree.py refresh --ticket T3.26 --push pushed 659a47cb on 33445427 to
+  #402, whose develop was a44e365d since 12:26
+- **What happened:** The refresh waited for the finish lock behind T3.35's and T4.07's finishes, took it at 12:23,
+  fetched develop (33445427) and rebuilt the commit, drawing graphs for 15 minutes. #403 merged at 12:26. The refresh
+  pushed its commit on the old develop, so #402 still conflicted and the refresh had to run again
+- **Cause:** refresh judged origin/develop once, when it took the lock (BranchRebuild.behind fetches it), and pushed
+  whatever it had rebuilt; unlike finish (L-121), it never fetched again after its slow rebuild. A failed fetch of
+  develop was also silent
+- **Fix:** BranchRebuild.land, shared with finish, fetches develop after each rebuild and rebuilds again when it moved,
+  at most three times, before refresh pushes; a fetch of develop that fails logs a warning and keeps the origin/develop
+  already fetched
+- **Test:** `tests/harness/ticket_tree/branch_rebuild/test_branch_rebuild.py`
+- **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25), [TKT-24](../../.claude/rules/tickets.md#tkt-24)

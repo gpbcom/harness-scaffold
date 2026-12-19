@@ -1417,6 +1417,11 @@
     "kind": "test",
     "path": "tests/harness/board/test_develop_ref.py",
     "what": "a stale local develop gives way to origin/develop"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/branch_rebuild/test_branch_rebuild.py",
+    "what": "a rebuild whose fetch of develop fails warns and replays onto the origin/develop already fetched (L-128)"
    }
   ],
   "TKT-25": [
@@ -1514,6 +1519,11 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/finish_onto_develop/test_finish_republish.py",
     "what": "finish run again replays a published feature/tickets that conflicts with develop and pushes it with a lease on its published head, never over a commit pushed since (L-121)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/branch_rebuild/test_branch_rebuild.py",
+    "what": "refresh fetches develop again after its rebuild and rebuilds once more when develop moved during it, so the pushed commit lands on the current develop (L-128)"
    }
   ],
   "TKT-26": [

@@ -34,8 +34,6 @@ class TicketFinisher:
         FIXUP_BODY (str): The body of a fix-up commit.
         FINISH_LOCK (str): The lock, in the state folder, that lets one finish run at a time.
         BLOB_MODE (str): The mode a rebuilt or derived file is committed with when the index holds no mode for it.
-        LANDING_ATTEMPTS (int): How many times the branch is rebuilt on ``origin/develop`` before it is published, when
-            ``develop`` keeps moving while the finish runs.
         notes (List[str]): The notes for the person, in the order they arise: the command prints them on stderr.
         git (TicketGit): Runs git.
         trees (GitTrees): Writes the trees.
@@ -66,12 +64,12 @@ class TicketFinisher:
           ``rebuilt``. A ticket already on ``origin/develop`` finishes as before (D47).
         - **Finish never publishes a commit that does not land on the current ``origin/develop``** (L-121): just before
           the push, it fetches ``develop`` again and, when ``develop`` moved while the locks and graphs were rebuilt,
-          rebuilds the branch on it once more (``develop_moved``), at most ``LANDING_ATTEMPTS`` times. A generated
-          file that conflicts (a lock file, a graph of a ``.graphify/`` folder, the importers map) takes the new
-          base's version and is drawn again from the merged code; a conflict on any other file stops the finish with
-          the files named, and nothing is published. T5.22's finish drew its graphs for 21 minutes after its first
-          check, while #388 and #389 merged: its pull request #390 conflicted on three graphs, and GitHub cannot
-          merge a conflict.
+          rebuilds the branch on it once more (``develop_moved``), at most ``BranchRebuild.LANDING_ATTEMPTS`` times
+          (``BranchRebuild.land``, which ``refresh`` shares). A generated file that conflicts (a lock file, a graph of
+          a ``.graphify/`` folder, the importers map) takes the new base's version and is drawn again from the merged
+          code; a conflict on any other file stops the finish with the files named, and nothing is published. T5.22's
+          finish drew its graphs for 21 minutes after its first check, while #388 and #389 merged: its pull request
+          #390 conflicted on three graphs, and GitHub cannot merge a conflict.
         - **A branch whose published commits the rebuild rewrote is pushed with a lease on the head the remote had
           before the finish fetched** (``TicketPublisher.republish``), never with a bare ``--force-with-lease`` after a
           fetch, which would overwrite a commit pushed since. So running ``finish`` again repairs a published branch
@@ -90,7 +88,6 @@ class TicketFinisher:
     FINISH_LOCK: ClassVar[str] = "finish.lock"
     FIXUP_BODY: ClassVar[str] = "A fix of the ticket's open pull request, committed by ticket_tree.py fixup (TKT-15)."
     BLOB_MODE: ClassVar[str] = "100644"
-    LANDING_ATTEMPTS: ClassVar[int] = 3
 
     def __init__(
         self,
@@ -310,53 +307,6 @@ class TicketFinisher:
         self.logger.debug("Published head %s: held %s, merged %s.", published, holds, merged)
         return not holds and not merged
 
-    def _land_on_develop(self, home: Path, ticket: str) -> Optional[JsonTypes.Object]:
-        """Rebuild the branch on the current ``origin/develop`` when ``develop`` moved while the finish ran.
-
-        Args:
-            home (Path): The ticket's home.
-            ticket (str): The ticket ID.
-
-        Returns:
-            Optional[JsonTypes.Object]: The last rebuild's result, or ``None`` when the branch already holds
-            ``origin/develop`` or the repository has no remote.
-
-        Raises:
-            SETicketTreeError: When a commit of the branch conflicts with ``develop`` on a file that is not generated,
-                or ``develop`` moved at each of the ``LANDING_ATTEMPTS``. Nothing is published.
-
-        Notes:
-            - ``BranchRebuild.behind`` fetches ``develop`` first, so the branch is judged against the remote as it is
-              now, not as it was when the finish started.
-        """
-        if not self.git.has_remote(home):
-            self.logger.debug("No remote: nothing to land on.")
-            return None
-        onto = f"{self.git.REMOTE}/{self.git.DEVELOP}"
-        landed: Optional[JsonTypes.Object] = None
-        for attempt in range(1, self.LANDING_ATTEMPTS + 1):
-            if not self.rebuild.behind(home):
-                self.logger.debug("The branch holds %s: it lands on it.", onto)
-                return landed
-            self.logger.warning("%s moved while %s finished: rebuilding on it, attempt %d.", onto, ticket, attempt)
-            try:
-                landed = self.rebuild.rebuild(home)
-            except SETicketTreeError as error:
-                self.logger.error("Refused finish: %s moved and the branch does not land on it.", onto)
-                raise SETicketTreeError(
-                    f"{onto} moved while {ticket} finished, and the branch does not land on it: nothing was published. "  # noqa: E501
-                    f"{error} "
-                    f"Once they are merged, run ticket_tree.py finish --ticket {ticket} again: it publishes the commit."
-                ) from error
-            self.logger.info("Rebuilt the branch of %s on %s.", ticket, landed.get("onto"))
-        if not self.rebuild.behind(home):
-            return landed
-        self.logger.error("Refused finish: %s kept moving during %d rebuilds.", onto, self.LANDING_ATTEMPTS)
-        raise SETicketTreeError(
-            f"{onto} moved again at each of {self.LANDING_ATTEMPTS} rebuilds: nothing was published. "  # noqa: E501
-            f"Run ticket_tree.py finish --ticket {ticket} again: it publishes the commit."
-        )
-
     def _publish(
         self, home: Path, ticket: str, open_pull_request: bool, published: str, own: List[str]
     ) -> JsonTypes.Object:
@@ -374,10 +324,10 @@ class TicketFinisher:
             ``old`` and ``new`` when it replaced a published head.
 
         Raises:
-            SETicketTreeError: When ``_land_on_develop`` refuses, a commit to push changes a file outside the ticket's
+            SETicketTreeError: When ``BranchRebuild.land`` refuses, a commit to push changes a file outside the ticket's
                 scope (``PushScope``), or the push fails. Nothing is pushed before the scope is checked.
         """
-        landed = self._land_on_develop(home, ticket)
+        landed = self.rebuild.land(home, f"ticket_tree.py finish --ticket {ticket}")
         self.scope.refuse_outside(home, ticket, own, published)
         if self._rewritten(home, published):
             pushed = self.publisher.republish(home, ticket, published, open_pull_request)

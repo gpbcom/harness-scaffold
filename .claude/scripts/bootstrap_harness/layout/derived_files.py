@@ -321,8 +321,9 @@ class DerivedFiles:
             - The changed Python files are formatted first, since their bytes make the digest of the graphs.
             - Then ``importers.yaml`` is written again when a Python file changed, and the stale graph of every
               README folder above a changed file is redrawn.
-            - ``integrate`` passes ``graphs=False``: a graph drawn there is made stale again by the next wave of any
-              running ticket, and ``checks.py`` and ``finish`` redraw it in their clean trees (TKT-29, L-130).
+            - ``integrate`` and ``follow-develop`` pass ``graphs=False``: a graph drawn there is made stale again by
+              the next wave of any running ticket, and ``checks.py`` and ``finish`` redraw it in their clean trees
+              (TKT-29, L-130).
         """
         names = list(changed)
         written, notes = self.formatter.format_files(tree, names)

@@ -1731,9 +1731,10 @@ happened, so that each problem is closed once and never met twice
 - **What happened:** Five integrations ran at once, each redrawing the graph of src/hscaffold (18,433 nodes, a 26 MB
   SVG) for about 20 minutes at one full CPU, and T5.11's and T3.30's neared their 30-minute limit. The next wave of any
   running ticket made the graph stale again.
-- **Cause:** ticket_tree.py integrate refreshed every stale graph above the changed files once a wave was in, although
-  checks.py and finish redraw them in their clean trees.
-- **Fix:** DerivedFiles.refresh takes graphs=False, which integrate passes: it formats the files and writes
-  importers.yaml again, and leaves the graphs to checks.py and finish.
+- **Cause:** ticket_tree.py integrate refreshed every stale graph above the changed files once a wave was in, and
+  prepare's follow-develop did the same for an own home, holding the gates of T7.01 and T9.01, although checks.py and
+  finish redraw them in their clean trees.
+- **Fix:** DerivedFiles.refresh takes graphs=False, which integrate and follow-develop (and so prepare) pass: it formats
+  the files and writes importers.yaml again, and leaves the graphs to checks.py and finish.
 - **Test:** `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)

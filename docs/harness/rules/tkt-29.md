@@ -28,8 +28,8 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   it in its clean tree, and `finish` commits it redrawn from the ticket's own files. A ticket still updates a
   container's README text when its prose changes. **The same refresh redraws the stale graph of every README folder
   above the ticket's changes**, a leaf's too, and the git pre-commit hook does it for a commit made by hand (TKT-13),
-  so a stale graph never costs a review round. **`ticket_tree.py integrate` redraws no graph** (L-130): it formats
-  the files and writes `importers.yaml` again, since a graph drawn at a wave is made stale by the next wave of any
+  so a stale graph never costs a review round. **`ticket_tree.py integrate`, `prepare` and `follow-develop` redraw no
+  graph** (L-130): they format the files and write `importers.yaml` again, since a graph drawn at a wave is made stale by the next wave of any
   running ticket, and a large package's graph takes minutes to draw.
 - **The task that owns a project's README owns its graph too**, in the plan (`check_plan.py`) and at run time:
   `ticket_tree.py adopt`, which gives a blocked task a README no task owns, gives it the `.graphify/graph.svg` of the

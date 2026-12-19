@@ -118,6 +118,7 @@ class TestTicketTreeDerived:
         assert f"{TICKET}" in git(main, "log", "-1", "--format=%s", SHARED_BRANCH)
 
     def test_follow_develop_takes_develop_s_map_then_writes_it_again_never_a_conflict(self, tmp_path: Path) -> None:
+        """L-130: it redraws no graph either, since ``finish`` redraws them from the ticket's own files."""
         main = two_tickets(tmp_path)
         run_json(main, "integrate", "--task", "K01")
         git(tmp_path, "init", "-q", "--bare", "-b", "develop", str(tmp_path / "remote.git"))
@@ -129,9 +130,13 @@ class TestTicketTreeDerived:
         git(other, "add", "-A")
         git(other, "commit", "-q", "-m", "a harness fix on develop")
         git(other, "push", "-q", "origin", "develop")
-        result = run_json(main, "follow-develop")
-        assert result["moved"] is True
-        assert result["derived"] == [IMPORTERS]
+        write(main, {"backend/shared/mine/README.md": "# Mine\n"})
+        result = run(main, "follow-develop", env={**environment(), "PATH": with_fake_uvx(tmp_path)})
+        assert result.returncode == 0, result.stderr
+        moved = json.loads(result.stdout)
+        assert moved["moved"] is True
+        assert moved["derived"] == [IMPORTERS]
+        assert not (main / "backend/shared/mine/.graphify").exists()
         written = (main / IMPORTERS).read_text(encoding="utf-8")
         assert MINE in written
         assert THEIRS in written

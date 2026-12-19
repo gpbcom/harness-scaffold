@@ -23,7 +23,7 @@ class ScanStep(AdoptStep):
         logger (Logger): Logger instance.
 
     Notes:
-        - The scan knows nothing of the registry of steps: only ``AdoptStepRegistry`` imports this class.
+        - The scan knows nothing of the registry of steps: ``AdoptStepRegistry`` finds this class in its module.
     """
 
     STAGE: ClassVar[AdoptStage] = AdoptStage.SCAN

@@ -41,6 +41,9 @@ class GitHubAdapter(GitHostAdapter):
 
     Attributes:
         ID (ClassVar[str]): The ``git.host`` value of the adapter.
+        DISPLAY_NAME (ClassVar[str]): The name of the host as a person reads it.
+        REMOTE_HOSTS (ClassVar[Tuple[str, ...]]): The host names of the remotes the adapter claims.
+        CI_PATHS (ClassVar[Tuple[str, ...]]): The glob patterns of the CI files, relative to the project root.
         CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Every capability of the interface.
         PIPELINE_PATH (ClassVar[str]): The path of the CI workflow in a repository.
         PIPELINE_TEMPLATE (ClassVar[str]): The template of the CI workflow, below the adapter's templates.
@@ -64,6 +67,9 @@ class GitHubAdapter(GitHostAdapter):
     """
 
     ID: ClassVar[str] = "github"
+    DISPLAY_NAME: ClassVar[str] = "GitHub"
+    REMOTE_HOSTS: ClassVar[Tuple[str, ...]] = ("github.com",)
+    CI_PATHS: ClassVar[Tuple[str, ...]] = (".github/workflows/*.yml", ".github/workflows/*.yaml")
     CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(
         {
             GitHostCapability.ACCOUNTS,

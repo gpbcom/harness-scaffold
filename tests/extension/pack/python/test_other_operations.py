@@ -31,10 +31,12 @@ class TestPythonPackOtherOperations:
         assert pack.recognise(tmp_path) == pack.recognise(tmp_path)
         assert list(tmp_path.iterdir()) == []
 
-    def test_recognise_finds_nothing_in_a_folder_with_a_pyproject_and_changes_nothing(self, tmp_path: Path) -> None:
+    def test_recognise_finds_the_root_in_a_folder_with_a_pyproject_and_changes_nothing(self, tmp_path: Path) -> None:
         (tmp_path / "pyproject.toml").write_text("[project]\nname = 'demo'\n", encoding="utf-8")
         before = sorted(path.name for path in tmp_path.iterdir())
-        assert PythonPack().recognise(tmp_path) is None
+        recognition = PythonPack().recognise(tmp_path)
+        assert recognition is not None
+        assert recognition.folders == ["."]
         assert sorted(path.name for path in tmp_path.iterdir()) == before
         assert (tmp_path / "pyproject.toml").read_text(encoding="utf-8") == "[project]\nname = 'demo'\n"
 

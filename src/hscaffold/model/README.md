@@ -58,7 +58,7 @@ The top folder of a model is its layer, and the next folder its domain.
 | `extension/catalog/` | The model catalogue of one AI provider | [`extension/catalog/`](extension/catalog/README.md) |
 | `extension/pack/` | The data a language pack exchanges with the engine | [here](#language-packs) |
 | `extension/registry/` | The registry of packs and adapters, and the packs installed from Git | [here](#registry-of-packs-and-adapters) |
-| `module/board/`, `module/lifecycle/`, `module/rule/`, `module/setup/`, `module/spec/`, `module/ticket/` | The data of the modules | [board](module/board/README.md), [lifecycle](module/lifecycle/README.md), [rule](module/rule/README.md), [setup](module/setup/README.md), [spec](module/spec/README.md), [ticket](module/ticket/README.md) |
+| `module/adoption/`, `module/board/`, `module/lifecycle/`, `module/rule/`, `module/setup/`, `module/spec/`, `module/ticket/` | The data of the modules | [adoption](module/adoption/README.md), [board](module/board/README.md), [lifecycle](module/lifecycle/README.md), [rule](module/rule/README.md), [setup](module/setup/README.md), [spec](module/spec/README.md), [ticket](module/ticket/README.md) |
 
 | Delivers | Specification |
 | --- | --- |

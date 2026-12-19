@@ -50,6 +50,11 @@ and the agents that open, label, merge and read merge requests on their behalf. 
 the Git hosts ([D5](../../../../../../docs/specs/06-decisions/product/d5-git-hosts-of-the-first-release.md)), next to GitHub
 and Bitbucket.
 
+**Remotes and CI file:** the adapter claims the remotes of its host, `gitlab.com`, and the sub-domains of it, when
+`hscaffold adopt` looks for the Git host of an existing project ([UC-F2-01](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)).
+It names its CI file, `.gitlab-ci.yml`, which `adopt` asks for through the registry of the adapters. A self-managed
+GitLab site on another domain is not claimed by this adapter, so such a project is not matched to GitLab by its remote.
+
 It delivers [REQ-T03-03](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md),
 which implements [I-T03-01](../../../../../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md),
 and the token rules of [D19](../../../../../../docs/specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md).

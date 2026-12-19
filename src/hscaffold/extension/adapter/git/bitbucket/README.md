@@ -54,6 +54,12 @@ The adapter delivers:
 | What a host lacks is degraded and reported, never silently dropped | [REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) |
 | The least-privilege scopes of the token, documented per adapter | [REQ-T08-05](../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md) |
 
+The adapter claims the remotes of its host, `bitbucket.org` and its sub-domains, through `claims_remote` of
+[`host.py`](../host.py). When a project is scanned, `hscaffold adopt` asks the registry which adapter claims its
+remote, and the adapter names its CI file, `bitbucket-pipelines.yml` at the root of the project, through `ci_files`
+([I-T03-01](../../../../../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md),
+[UC-F2-01, scan an existing project](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)).
+
 ## 💼 Business logic
 
 - **The same workflow on Bitbucket.** A team that keeps its code on Bitbucket Cloud gets the harness's branches, pull

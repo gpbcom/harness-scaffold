@@ -18,7 +18,8 @@
 > **Status:** five of the eight modules are built: [`setup/`](setup/README.md), [`lifecycle/`](lifecycle/README.md),
 > [`rule/`](rule/README.md), [`spec/`](spec/README.md) and [`ticket/`](ticket/README.md), the last one up to the check of
 > a plan's approval, and [`board/`](board/README.md) gives the branch verdicts and prunes them. [`adoption/`](adoption/README.md)
-> (P7) and [`qa/`](qa/README.md) (P8) hold their package file only, and their READMEs say what is to come.
+> holds the scan (T7.01), with the rest to come in P7, and only [`qa/`](qa/README.md) (P8) holds its package file only,
+> its README saying what is to come.
 
 ## 📑 Table of contents
 
@@ -40,7 +41,7 @@ A module may import every layer below it and none above it, so no module imports
 | Module | Feature | Commands that call it | Status | Specification |
 | --- | --- | --- | --- | --- |
 | [`setup/`](setup/README.md) | The setup wizard, its checks, the generation of a new project, the replay of a saved `harness.yaml` and the requirements interview | `init`, `interview` | Built | [F1](../../../docs/specs/02-functional/f01-project-setup/README.md), [F11](../../../docs/specs/02-functional/f11-requirements-interview/README.md) |
-| [`adoption/`](adoption/README.md) | Installing the harness on a project that already has code | `adopt` | To come, P7 | [F2](../../../docs/specs/02-functional/f02-project-adoption/README.md) |
+| [`adoption/`](adoption/README.md) | Installing the harness on a project that already has code | `adopt` | Scan built (T7.01), the rest to come, P7 | [F2](../../../docs/specs/02-functional/f02-project-adoption/README.md) |
 | [`lifecycle/`](lifecycle/README.md) | Upgrade, diagnose and uninstall the managed files of a scope | `upgrade`, `doctor`, `uninstall` | Built | [F3](../../../docs/specs/02-functional/f03-harness-lifecycle/README.md) |
 | [`spec/`](spec/README.md) | The specifications folder: create it, add a page with its next free ID, check it | `spec init`, `spec new`, `spec check` | Built | [F4](../../../docs/specs/02-functional/f04-specifications/README.md) |
 | [`ticket/`](ticket/README.md) | Open a ticket from the roadmap, plan it as a task graph, check its approval | `ticket open`, `ticket plan`, `ticket run` | Built up to the approval gate | [F5](../../../docs/specs/02-functional/f05-tickets/README.md) |
@@ -52,7 +53,7 @@ The sub-command `credentials` has no module: it calls [`core/credential/`](../co
 `harness.yaml` has a `modules` section with five switches: `tickets`, `specs`, `board` and `rules`, on by default, and `qa`,
 off by default. The flows of `spec/`, `rule/` and `ticket/` read their switch and raise `SESpecModuleOff`,
 `SERuleModuleOffError` or `SETicketModuleOff` when it is false. `setup/` and `lifecycle/` have none, and neither has
-`adoption/`, which has no code yet.
+`adoption/`.
 
 ### How the modules share code
 
@@ -161,7 +162,7 @@ src/hscaffold/module/
 ├── .graphify/        # The code graph of this folder, drawn by readmes.py
 ├── README.md         # This page
 ├── __init__.py       # Makes the package importable
-├── adoption/         # To come, P7: scan, extract, review and install on a project that has code (F2)
+├── adoption/         # Scan built (T7.01), the rest to come, P7: extract, review and install on a project that has code (F2)
 ├── board/            # Built: branch verdicts and prune (T6.05); the board, publication and release to come, P6 (F6)
 ├── lifecycle/        # Built: Upgrade, Doctor and Uninstall on the base LifecycleFlow, with BackupFolder
 ├── qa/               # To come, P8: the QA persona fleet (F8)

@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+# Standard library imports
+from pathlib import Path
+from typing import List, Optional
+
+# Third-party imports
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+
+# First-party imports
+from hscaffold.model.module.adoption.rule.rule import ExtractedRule
+from hscaffold.model.module.adoption.scan.result.result import ScanResult
+from hscaffold.model.module.adoption.state.exception import (
+    SEAdoptStateInvalidRoot,
+    SEAdoptStateInvalidRules,
+    SEAdoptStateInvalidScan,
+)
+
+
+class AdoptState(BaseModel):
+    """What the steps of ``adopt`` share while they run.
+
+    Attributes:
+        root (Path): The absolute folder of the project being adopted.
+        scan (Optional[ScanResult]): The result of the scan step, ``None`` before it ran.
+        rules (List[ExtractedRule]): The rules extracted so far.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        validate_default=True,
+        validate_assignment=True,
+        alias_generator=lambda name: name.replace("_", "-"),
+        validate_by_alias=True,
+        validate_by_name=True,
+        serialize_by_alias=True,
+    )
+
+    root: Path = Field(description="The absolute folder of the project being adopted.")
+    scan: Optional[ScanResult] = Field(default=None, description="The result of the scan step.")
+    rules: List[ExtractedRule] = Field(default=[], description="The rules extracted so far.")
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    @field_validator("root", mode="before")
+    def validate_root(cls, value: JsonValue) -> Path:
+        """Check that ``root`` is an absolute path.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Path: The absolute folder.
+
+        Raises:
+            SEAdoptStateInvalidRoot: If the value is not an absolute path.
+        """
+        path = Path(value.strip()) if isinstance(value, str) and value.strip() else value
+        if not isinstance(path, Path) or not path.is_absolute():
+            raise SEAdoptStateInvalidRoot(f"Invalid root: {value!r}.", "Must be an absolute path.")
+        return path
+
+    @field_validator("scan", mode="before")
+    def validate_scan(cls, value: JsonValue) -> JsonValue:
+        """Keep ``None`` and check that any other ``scan`` is a scan result.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            JsonValue: The scan, which the model then validates.
+
+        Raises:
+            SEAdoptStateInvalidScan: If the value is not a scan result.
+        """
+        if value is not None and not isinstance(value, (ScanResult, dict)):
+            raise SEAdoptStateInvalidScan("Invalid scan.", "Must be a scan result or None.")
+        return value
+
+    @field_validator("rules", mode="before")
+    def validate_rules(cls, value: JsonValue) -> JsonValue:
+        """Check that ``rules`` is a list of rules, and turn ``None`` into an empty list.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            JsonValue: The list, whose items the model then validates.
+
+        Raises:
+            SEAdoptStateInvalidRules: If the value is not a list of rules.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, (list, tuple)) or not all(isinstance(item, (ExtractedRule, dict)) for item in value):
+            raise SEAdoptStateInvalidRules("Invalid rules.", "Must be a list of extracted rules.")
+        return list(value)

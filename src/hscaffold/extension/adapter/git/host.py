@@ -49,6 +49,10 @@ class GitHostAdapter(ABC):
         CAPABILITY_OPERATIONS (ClassVar[Dict[GitHostCapability, Tuple[str, ...]]]): The operations each capability
             stands for.
         CONTRACT (ClassVar[RegistryContract]): The contract the registry checks a Git host adapter against.
+        DISPLAY_NAME (ClassVar[str]): The name of the host as a person reads it, empty by default.
+        REMOTE_HOSTS (ClassVar[Tuple[str, ...]]): The host names of the remotes the adapter claims, none by default.
+        CI_PATHS (ClassVar[Tuple[str, ...]]): The glob patterns of the CI files, relative to the project root, none by
+            default.
         GIT_REMOTE (ClassVar[str]): The remote a branch is pushed to through Git.
         GIT_EXECUTABLE (ClassVar[str]): The Git executable of a push through Git.
         GIT_TIMEOUT_S (ClassVar[int]): The time one Git invocation of a push may take, in seconds.
@@ -122,6 +126,9 @@ class GitHostAdapter(ABC):
         interface_versions=["1"],
         operations=list(OPERATIONS),
     )
+    DISPLAY_NAME: ClassVar[str] = ""
+    REMOTE_HOSTS: ClassVar[Tuple[str, ...]] = ()
+    CI_PATHS: ClassVar[Tuple[str, ...]] = ()
     GIT_REMOTE: ClassVar[str] = "origin"
     GIT_EXECUTABLE: ClassVar[str] = "git"
     GIT_TIMEOUT_S: ClassVar[int] = 120
@@ -307,6 +314,33 @@ class GitHostAdapter(ABC):
             interface_version=self.INTERFACE_VERSION,
             capabilities=sorted(self.CAPABILITIES, key=lambda capability: capability.value),
         )
+
+    def claims_remote(self, host: str) -> bool:
+        """Tell whether the adapter claims a remote.
+
+        Args:
+            host (str): The host name of the remote, never its address.
+
+        Returns:
+            bool: ``True`` when the host, lower-cased and stripped, is one of ``REMOTE_HOSTS`` or a sub-domain of one.
+        """
+        name = host.strip().lower()
+        claimed = any(name == known or name.endswith("." + known) for known in self.REMOTE_HOSTS)
+        self.logger.debug("Host %s claimed by %s: %s.", name, self.ID, claimed)
+        return claimed
+
+    def ci_files(self, root: Path) -> List[Path]:
+        """List the CI files the adapter knows in a project.
+
+        Args:
+            root (Path): The root of the project.
+
+        Returns:
+            List[Path]: The existing files matching ``CI_PATHS``, joined to the root, sorted, without duplicates.
+        """
+        found = {path for pattern in self.CI_PATHS for path in root.glob(pattern) if path.is_file()}
+        self.logger.debug("Found %d CI files under %s.", len(found), root)
+        return sorted(found)
 
     def reserved_operations(self) -> List[str]:
         """Give the operations only a person may call.

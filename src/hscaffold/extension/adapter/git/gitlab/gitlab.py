@@ -43,6 +43,9 @@ class GitLabAdapter(GitHostAdapter):
 
     Attributes:
         ID (ClassVar[str]): The ``git.host`` value of the adapter.
+        DISPLAY_NAME (ClassVar[str]): The name of the host as a person reads it.
+        REMOTE_HOSTS (ClassVar[Tuple[str, ...]]): The host names of the remotes the adapter claims.
+        CI_PATHS (ClassVar[Tuple[str, ...]]): The glob patterns of the CI files, relative to the project root.
         CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Every capability.
         NEEDED_SCOPES (ClassVar[Tuple[str, ...]]): The scopes the token needs.
         ISSUE_TEMPLATES (ClassVar[Tuple[str, ...]]): The issue templates the adapter ships.
@@ -62,6 +65,9 @@ class GitLabAdapter(GitHostAdapter):
     """
 
     ID: ClassVar[str] = "gitlab"
+    DISPLAY_NAME: ClassVar[str] = "GitLab"
+    REMOTE_HOSTS: ClassVar[Tuple[str, ...]] = ("gitlab.com",)
+    CI_PATHS: ClassVar[Tuple[str, ...]] = (".gitlab-ci.yml",)
     CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(GitHostCapability)
     NEEDED_SCOPES: ClassVar[Tuple[str, ...]] = ("api",)
     ISSUE_TEMPLATES: ClassVar[Tuple[str, ...]] = ("bug", "feature")

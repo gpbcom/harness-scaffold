@@ -12,6 +12,7 @@ from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.pack.catalog import PackRuleCatalog
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.pack.python.code.item.scanner import PythonCodeItemScanner
+from hscaffold.extension.pack.python.recognition.recogniser import PythonRecogniser
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
@@ -178,15 +179,15 @@ class PythonPack(LanguagePack):
         return list(self.TREE_LANGUAGES)
 
     def recognise(self, folder: Path) -> Optional[PackRecognition]:
-        """Recognise Python in a folder, which comes with the adoption of existing projects.
+        """Recognise Python projects in a folder, writing nothing.
 
         Args:
             folder (Path): The folder to look in.
 
         Returns:
-            Optional[PackRecognition]: Always ``None`` here.
+            Optional[PackRecognition]: The owned folders and package manager, or ``None``.
         """
-        return None
+        return PythonRecogniser().recognise(folder)
 
     def skeleton(self, config: HarnessConfig, folders: Sequence[str]) -> List[SkeletonFile]:
         """List the files of the project skeleton of the default toolchain, without writing any.

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
 import tarfile
 import zipfile
 from pathlib import Path
@@ -61,7 +62,7 @@ class TestBuildArchive:
 
     def test_a_tar_holds_the_build_below_one_top_folder_with_its_modes(self, tmp_path: Path) -> None:
         root = self._project(tmp_path, self.FILES)
-        builder = self._module().BuildArchive(root=root, version="1.2.3")
+        builder = self._module().BuildArchive(root=root, version="1.2.3", system="linux", machine="x86_64")
 
         path = builder.write()
 
@@ -74,7 +75,8 @@ class TestBuildArchive:
                 extracted = archive.extractfile(members[f"{top}/{name}"])
                 assert extracted is not None
                 assert extracted.read() == content
-            assert members[f"{top}/hscaffold"].mode & 0o111
+            if sys.platform != "win32":
+                assert members[f"{top}/hscaffold"].mode & 0o111
 
     def test_a_zip_holds_the_build_below_one_top_folder(self, tmp_path: Path) -> None:
         root = self._project(tmp_path, self.FILES)

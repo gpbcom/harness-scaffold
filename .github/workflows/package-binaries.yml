@@ -1,0 +1,59 @@
+name: "Package binaries"
+
+on:
+  pull_request:
+    paths: &paths
+      - "packaging/**"
+      - "src/**"
+      - "tests/packaging/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/package-binaries.yml"
+  push:
+    branches: ["develop", "master"]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Freezes the engine on Linux, Windows and macOS, adds the licences, packs the archive,
+  # tests the build and the archive, and uploads the archive. It signs and releases nothing.
+  binary:
+    name: "Binary · ${{ matrix.os }}"
+    runs-on: "${{ matrix.os }}"
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ["ubuntu-latest", "windows-latest", "macos-latest"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: "Install"
+        run: "uv sync --locked --group freeze --no-editable"
+      - name: "Freeze"
+        id: "freeze"
+        run: "uv run --no-sync python packaging/freeze/freeze_setup.py"
+      - name: "Licences"
+        run: "uv run --no-sync python packaging/freeze/bundled_licences.py"
+      - name: "Archive"
+        id: "archive"
+        run: "uv run --no-sync python packaging/freeze/build_archive.py"
+      - name: "Binary"
+        env:
+          HSCAFFOLD_FROZEN_BUILD: "build/freeze"
+          HSCAFFOLD_FROZEN_ARCHIVE: "build/archive"
+        run: "uv run --no-sync pytest tests/packaging/freeze"
+      - name: "Upload"
+        uses: "actions/upload-artifact@v4"
+        if: "always() && steps.archive.outcome == 'success'"
+        with:
+          name: "hscaffold-${{ runner.os }}-${{ runner.arch }}"
+          path: "build/archive"
+          if-no-files-found: "error"
+          retention-days: 7

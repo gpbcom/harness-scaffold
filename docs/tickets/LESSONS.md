@@ -125,6 +125,7 @@ happened, so that each problem is closed once and never met twice
 | [L-123](#l-123) | 2026-12-18 | A finish run again committed the whole shared checkout and pushed it | 🟢 Closed |
 | [L-124](#l-124) | 2026-12-18 | A blocker path in no file of the repository is refused as a guard test | 🟢 Closed |
 | [L-125](#l-125) | 2026-12-19 | A background telemetry delivery also sent the event of the command that started it | 🟢 Closed |
+| [L-126](#l-126) | 2026-12-19 | A ticket whose only conflicts with develop were READMEs stopped at its gate | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1652,3 +1653,23 @@ happened, so that each problem is closed once and never met twice
   is decided
 - **Test:** `tests/module/telemetry/telemetry/test_guard.py`, `tests/module/telemetry/delivery/test_delivery.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-126"></a>L-126: A ticket whose only conflicts with develop were READMEs stopped at its gate
+
+- **Status:** 🟢 Closed
+- **Seen:** T3.35 and T3.26, 2026-12-19: after T3.13's merge, ticket-run stopped with The main checkout could not take
+  the ticket on feature/tickets (TKT-16), prepare having refused follow-develop on src/hscaffold/command/README.md, and
+  for T3.26 also src/hscaffold/model/module/rule/README.md and src/hscaffold/module/rule/README.md
+- **What happened:** prepare could not move the tickets' own worktrees to origin/develop: the three-way merge and
+  MergeableFiles left the sentence of the graph's most connected nodes and lines both added beside one both changed (a
+  Structure entry, a table row, a list line) in conflict, so the person merged each README by hand, ran follow-develop
+  --resolved and started each ticket again
+- **Cause:** move_to refused on any conflict, whatever the file, and the workflow had no step to merge a README, where
+  each ticket and develop add their own lines and a merge needs only both sides kept
+- **Fix:** prepare and follow-develop take --mark-readmes: when the only files left in conflict are READMEs both sides
+  kept, nothing moves, each gets its three-way merge with conflict markers (ticket, base, develop) and the command exits
+  3 listing them under readmes; ticket-run.js prepares so at its gate and, on exit 3, has the integrator keep both sides
+  of each, then runs follow-develop --resolved, prepare and the board move again; any other conflict still stops the run
+- **Test:** `tests/harness/ticket_tree/readme/test_follow_develop_readmes.py`,
+  `tests/harness/workflows/readme/test_readme_conflicts_with_develop.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

@@ -1155,6 +1155,8 @@ phase('Gate')
 // gate's verdicts in OUTLINE_PARTS slices (plan.py outline --part I/N), each in its own runner call, joined by task id.
 // TKT-7: status and prepare run --brief. The gate reads their integrated tasks, home and tree, never the ticket's own
 // files, which a ticket of about 90 files printed twice, some 40 KB that overflowed the runner (gap 5 of T1.17).
+// L-126: prepare runs --mark-readmes, so that an own worktree whose only conflicts with develop are READMEs exits 3 with
+// their merge written, conflict markers included, instead of refusing; any other conflict exits 1, as before.
 const PLAN_FILE = `docs/tickets/${ID}/PLAN.md`
 const REVIEW_STATE = `docs/tickets/${ID}/tests-evidences/review-findings.json`
 const GATE_STEPS = [
@@ -1166,7 +1168,7 @@ const GATE_STEPS = [
   { name: 'plan', command: `python3 .claude/skills/ticket/scripts/check_plan.py ${ID}` },
   { name: 'start', command: `python3 .claude/scripts/tickets/tickets.py check --ticket ${ID}${FORCE ? ' --force' : ''}` },
   { name: 'paths', command: `python3 .claude/skills/ticket/scripts/check_plan_paths.py ${ID}`, when: ['plan'] },
-  { name: 'prepare', command: `python3 .claude/scripts/tickets/ticket_tree.py prepare --ticket ${ID} --brief`, when: ['status', 'integrated', 'plan', 'claim', 'start', ...(FORCE ? [] : ['paths'])] },
+  { name: 'prepare', command: `python3 .claude/scripts/tickets/ticket_tree.py prepare --ticket ${ID} --brief --mark-readmes`, when: ['status', 'integrated', 'plan', 'claim', 'start', ...(FORCE ? [] : ['paths'])] },
   { name: 'board', command: `python3 .claude/scripts/github/board.py move --ticket ${ID} --status running`, when: ['prepare'] },
   { name: 'settings', command: 'cat .claude/harness.json' },
 ]
@@ -1248,14 +1250,65 @@ if (pushOnly) {
   note('Push approved after the code review', '👤 person', '🟢')
 }
 const waveCount = Math.max(...tasks.map(t => t.wave))
+// L-126: a ticket whose own worktree conflicts with develop only on READMEs no longer stops at its gate. On 2026-12-19,
+// T3.13's merge stopped T3.35 and T3.26 there: prepare refused to move their worktrees for the sentence of the graph's
+// most connected nodes and for lines both added beside one both changed, in READMEs only, and the person merged them by
+// hand. prepare --mark-readmes then exits README_CONFLICT with each such README written with its merge and conflict
+// markers: the integrator keeps both sides, follow-develop --resolved moves the worktree, and prepare and the board move
+// run again. Any other conflict exits 1 and stops the run, as before; the graphs and READMEs are checked later as usual.
+const README_CONFLICT = 3
+let prepareStep = gate.prepare
+let boardStep = gate.board
+if (prepareStep.exit_code === README_CONFLICT) {
+  const marked = jsonOf(prepareStep.output) || {}
+  const readmes = Array.isArray(marked.readmes) ? marked.readmes.map(String).filter(Boolean) : []
+  const where = String(marked.home || '')
+  if (!readmes.length || !where) {
+    return { ticket: ID, stopped: `The main checkout could not take the ticket on feature/tickets (TKT-16)`, problems: prepareStep.output.length ? prepareStep.output : ['prepare did not report'] }
+  }
+  log(`develop moved: ${readmes.length} README(s) of ${where} conflict with it, the integrator merges them (L-126): ${readmes.join(', ')}`)
+  let merged = null
+  try {
+    merged = await agent(
+      `Ticket ${ID}: develop moved, and the only files of ${where} that conflict with it are these READMEs: ${readmes.join(', ')}. ` +
+      `Work in ${where} (cd ${where}). ticket_tree.py wrote into each its three-way merge, every conflict between the lines ` +
+      `"<<<<<<< ticket", "||||||| base", "=======" and ">>>>>>> develop" (L-126). Resolve every conflict of these files, and change no other file, ` +
+      `by keeping both sides' content: every line either side added stays once, develop's first; where both changed the same line, write one line ` +
+      `that holds both changes. Keep every table row, list line and 📁 Structure entry of both, with the tree's ├── and └── fixed; the sentence ` +
+      `naming the graph's most connected nodes keeps develop's nodes and adds those only the ticket names, as the graph is drawn again later. ` +
+      `Leave no conflict marker, and run no git command and no ticket_tree.py command: the workflow moves the worktree afterwards with ` +
+      `follow-develop --resolved. Return the files you merged in conflicts_resolved, each one you could not merge in blocked with why, ` +
+      `integrated [] and tree "".`,
+      { agentType: 'integrator', schema: MERGE, phase: 'Gate', label: `integrator readmes ${ID}` },
+    )
+  } catch (error) {
+    log(`The integrator of the READMEs ended without a result: ${String((error && error.message) || error)}`)
+  }
+  if (!merged || !Array.isArray(merged.blocked) || merged.blocked.length) {
+    return { ticket: ID, stopped: 'The READMEs that conflict with develop could not be merged (L-126, TKT-16)',
+      problems: merged && Array.isArray(merged.blocked) && merged.blocked.length ? merged.blocked : ['the integrator did not report'],
+      next: `Merge the conflict markers of ${readmes.join(', ')} in ${where} by hand, keeping both sides, then run ` +
+        `python3 .claude/scripts/tickets/ticket_tree.py follow-develop --ticket ${ID} ${readmes.map(f => `--resolved ${f}`).join(' ')} and /ticket-run ${ID} again.` }
+  }
+  note(`develop moved: ${readmes.join(', ')} merged with it, both sides kept (L-126)`, 'integrator', '✅')
+  const resolvedArgs = readmes.map(f => `--resolved ${shellQuote(f)}`).join(' ')
+  const again = await runSteps('', [
+    { name: 'follow', command: `python3 .claude/scripts/tickets/ticket_tree.py follow-develop --ticket ${ID} ${resolvedArgs}` },
+    { name: 'prepare_again', command: `python3 .claude/scripts/tickets/ticket_tree.py prepare --ticket ${ID} --brief --mark-readmes`, when: ['follow'] },
+    { name: 'board_again', command: `python3 .claude/scripts/github/board.py move --ticket ${ID} --status running`, when: ['prepare_again'] },
+  ], { phase: 'Gate', label: `follow develop ${ID}` })
+  if (!again) return { ticket: ID, stopped: `The runner of follow-develop ${silenceText(RUNNER_SILENCES[`follow develop ${ID}`])}: run /ticket-run ${ID} again.` }
+  prepareStep = again.follow.exit_code === 0 ? again.prepare_again : again.follow
+  boardStep = again.board_again
+}
 // ticket_tree.py prepare puts the main checkout on feature/tickets, the branch every running ticket shares (from
 // origin/develop when no other ticket runs), and records the ticket's own files (TKT-16). A board that cannot be
 // reached (gh missing or offline) never stops the run.
-const prepared = gate.prepare.exit_code === 0 ? jsonOf(gate.prepare.output) : null
+const prepared = prepareStep.exit_code === 0 ? jsonOf(prepareStep.output) : null
 if (!prepared || !prepared.home) {
-  return { ticket: ID, stopped: `The main checkout could not take the ticket on feature/tickets (TKT-16)`, problems: gate.prepare.output.length ? gate.prepare.output : ['prepare did not report'] }
+  return { ticket: ID, stopped: `The main checkout could not take the ticket on feature/tickets (TKT-16)`, problems: prepareStep.output.length ? prepareStep.output : ['prepare did not report'] }
 }
-if (gate.board.exit_code !== 0) log(`board.py move did not move the card (exit ${gate.board.exit_code}): the run goes on`)
+if (boardStep.exit_code !== 0) log(`board.py move did not move the card (exit ${boardStep.exit_code}): the run goes on`)
 HOME = String(prepared.home)
 BRANCH = String(prepared.branch || BRANCH)
 log(`Ticket ${ID} works in ${HOME} on ${BRANCH}`)

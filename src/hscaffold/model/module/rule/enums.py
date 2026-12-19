@@ -64,6 +64,7 @@ class FindingKind(StrEnum):
     """Kind of gap that the check of the rules reports.
 
     Attributes:
+        BACKLOG_OPEN: A file is left in the backlog of a rule that is an error.
         BROKEN_EXAMPLE_PASSES: A broken example of a rule passes its enforcer.
         BUDGET_FILE_MISSING: A file that the byte budget counts does not exist.
         BUDGET_FILE_UNREADABLE: A file that the byte budget counts cannot be read.
@@ -75,13 +76,16 @@ class FindingKind(StrEnum):
         ENTRY_UNKNOWN: An enforcement entry names a rule that the index does not hold.
         EXAMPLES_MISSING: A rule has no broken and clean examples.
         FIX_MISSING: A gap was closed without its fix recorded.
+        PACK_INVALID: A chosen rule pack has a pin, a stored copy or an engine range that is not valid.
         PAGE_MISSING: A rule has no page.
         PAGE_PART_MISSING: A rule's page lacks its Rule, Why or Check part.
         PAGE_UNLISTED: A page matches no entry of the index.
         PATH_NOT_FOUND: An enforcer's path does not exist.
         READING_ONLY: A rule is enforced by an agent's reading only.
+        RULE_BROKEN: A file outside the backlog breaks the rule.
         RULE_FILE_INVALID: A rule file cannot be read as a rule.
         RULE_MISSING: A rule has no entry in the enforcement file.
+        RULE_OFF_PRESENT: A rule turned off still has its page, entry or enforcer.
         STATEMENT_TOO_LONG: An entry's statement runs past its limit.
         TEST_MISSING: A rule has no test among its enforcers.
         TEST_NOT_PROVING: A test enforcer does not prove the rule.
@@ -89,6 +93,7 @@ class FindingKind(StrEnum):
         UNENFORCED: A rule has no enforcer.
     """
 
+    BACKLOG_OPEN = "backlog-open"
     BROKEN_EXAMPLE_PASSES = "broken-example-passes"
     BUDGET_FILE_MISSING = "budget-file-missing"
     BUDGET_FILE_UNREADABLE = "budget-file-unreadable"
@@ -100,13 +105,16 @@ class FindingKind(StrEnum):
     ENTRY_UNKNOWN = "entry-unknown"
     EXAMPLES_MISSING = "examples-missing"
     FIX_MISSING = "fix-missing"
+    PACK_INVALID = "pack-invalid"
     PAGE_MISSING = "page-missing"
     PAGE_PART_MISSING = "page-part-missing"
     PAGE_UNLISTED = "page-unlisted"
     PATH_NOT_FOUND = "path-not-found"
     READING_ONLY = "reading-only"
+    RULE_BROKEN = "rule-broken"
     RULE_FILE_INVALID = "rule-file-invalid"
     RULE_MISSING = "rule-missing"
+    RULE_OFF_PRESENT = "rule-off-present"
     STATEMENT_TOO_LONG = "statement-too-long"
     TEST_MISSING = "test-missing"
     TEST_NOT_PROVING = "test-not-proving"

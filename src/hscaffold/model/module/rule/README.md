@@ -79,6 +79,7 @@ one folder per entity (D580) rule asks:
 | [`enforcer/command/`](enforcer/command/) | `EnforcerCommand` | The tool a `command` enforcer runs on each file, and the format of its findings |
 | [`enforcer/pattern/`](enforcer/pattern/) | `EnforcerPattern` | The regular expression a `pattern` enforcer looks for, and whether it must or must not appear |
 | [`enforcer/outcome/`](enforcer/outcome/) | `EnforcerOutcome` | What one enforcer gave on one file: whether it failed, and the files it named |
+| [`pack/`](pack/) | `RulePack`, `RuleOff`, `RuleBacklog`, `RulePackRule` | The rule pack of `harness.yaml`, the rules it turns off, the backlog of a rule and one rule read from a pack |
 | [`registry/`](registry/) | `EnforcementRegistry` | The enforcers of each rule, keyed by rule id |
 | [`finding/`](finding/) | `RuleFinding` | One gap that the check of the rules reports |
 | [`report/`](report/) | `RuleReport` | The report of the check: what was read, the gaps found, the questions asked and the rule files read |
@@ -128,6 +129,15 @@ The models deliver the following specifications:
 - **A new rule on existing code is marked as a warning.** `RuleSeverity` gives `error` by default and `warning` for a
   rule whose backlog is not yet done. The model only records the severity: `RuleReport.passed` counts every finding
   ([BR-F7-08](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)).
+- **A backlog only shrinks.** A `RuleBacklog` is the list of the files that already break a rule, and it can only lose
+  files. `RuleBacklog.shrunk` keeps the files that still break the rule and drops the others, so a fixed file leaves it,
+  and `RuleBacklog.new_breaks` lists every breaking file that is not in it. Such a file is a `rule-broken` finding, so a
+  new break is never absorbed by the backlog: the team pays down the old files at its pace without growing the debt
+  ([BR-F7-08](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)).
+- **A rule pack says which rules are on and which are off, and why.** A `RulePack` lists the ids of the rules it turns
+  on in `rules`, and each rule it turns off in `off`, with a reason written for it. A rule cannot be on and off at once,
+  and a turned-off rule keeps its reason until it is turned on again
+  ([E-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-04-rule-pack.md)).
 - **A rule's page explains it.** A page holds the three parts a reader needs: the **Rule**, the **Why** (the past failure
   or the choice behind it) and the **Check** (the tests and commands that prove it). A page missing one of them is a gap.
 - **An ID is never reused.** A retired rule keeps its page and its ID, so a reference to it stays true
@@ -187,7 +197,7 @@ The fields, their values and their rules:
 | `BudgetMeasure` | `index_path` | A non-empty path of the index among the files, stripped | `""` (validated, so required in practice) |
 | `BudgetMeasure` | `limits` | A `RuleBudgetConfig`, `None` giving the default limits | the default limits |
 | `BudgetMeasure` | `findings` | A list of `RuleFinding`, `None` giving an empty list | empty list |
-| `RuleFinding` | `kind` | One of the twenty-three finding kinds of `FindingKind` | none, required |
+| `RuleFinding` | `kind` | One of the twenty-seven finding kinds of `FindingKind` | none, required |
 | `RuleFinding` | `rule_id`, `subject`, `file` | Non-empty strings, paths with forward slashes | `None` |
 | `RuleFinding` | `line` | An integer from 1 | `None` |
 | `RuleReport` | `entries`, `findings`, `questions`, `definitions` | Lists | empty lists |
@@ -455,9 +465,13 @@ The mechanism, in the order it runs:
    the one passed in does not change ([`registry/registry.py`](registry/registry.py)).
 8. **The report collects what the check found.** `RuleReport` holds the entries, the page count, the registry, the
    statement limit and the findings, in the order they were found. `passed` tells whether there is no finding, and
-   `findings_of` returns those of one rule ([`report/report.py`](report/report.py)).
-9. **A finding names its kind.** `FindingKind` lists the twenty-three gaps the check reports, such as `page-missing`,
-   `unenforced`, `reading-only`, `broken-example-passes`, `examples-missing` or the five `budget-*` kinds. `examples-missing` is the one question:
+   `findings_of` returns those of one rule. It also holds `backlogs`, the `RuleBacklog` of each rule that has one after
+   the check, and `backlog_of(rule_id)` returns the one of a rule, or `None` ([`report/report.py`](report/report.py)).
+   `EnforcementRegistry.without_rule` returns a copy without the enforcers of one rule, and the one passed in does not
+   change ([`registry/registry.py`](registry/registry.py)).
+9. **A finding names its kind.** `FindingKind` lists the twenty-seven gaps the check reports, such as `page-missing`,
+   `unenforced`, `reading-only`, `broken-example-passes`, `examples-missing`, the five `budget-*` kinds or the four pack
+   and backlog kinds `backlog-open`, `pack-invalid`, `rule-broken` and `rule-off-present`. `examples-missing` is the one question:
    `is_question` is true for it alone, and a question is kept apart from the findings in `RuleReport.questions`, so it
    never fails the check. Its `words` property gives the kind as words for a report
    ([`finding/finding.py`](finding/finding.py)).
@@ -488,6 +502,21 @@ The mechanism, in the order it runs:
     limit is read in kebab-case or snake_case, as `harness.yaml` names it. `RuleReport.budget` holds the measure, and
     `RuleReport.passed` is false when the measure has a finding ([`budget/measure/measure.py`](budget/measure/measure.py),
     [`budget/file/file.py`](budget/file/file.py)).
+16. **A rule pack is read from `harness.yaml`.** `RulePack` takes a kebab-case `name`, a `version`, a `source` on one line
+    (a Git address, a path or `registry`, which marks a language pack), an optional `signature`, the ids of the rules on
+    in `rules` and the `off` list. Each entry of `off` is a `RuleOff`: a rule id, or the kebab-case name of a language
+    pack's rule, with a non-blank `reason`. A rule that is both on and off is refused, and so is a rule listed twice.
+    `RulePack.reason_of` returns the reason a rule is off, and `to_data` writes the mapping back in the order of
+    `harness.yaml`, with `signature` left out when it is `None`. A `RulePackRule` reads one rule of a pack: its
+    `RuleEntry`, its page kept as given, and its `RuleDefinition`, whose id must equal the entry's
+    ([`pack/pack.py`](pack/pack.py), [`pack/off/off.py`](pack/off/off.py), [`pack/rule/rule.py`](pack/rule/rule.py)).
+17. **A backlog is the files a rule tolerates.** `RuleBacklog` holds the rule's id and its project-relative files, with
+    forward slashes, sorted and unique, and refuses a path that is absolute, leaves the project or holds a `..`. The
+    check only ever removes files from it: `shrunk` returns a copy that keeps the files still in the list of breaking
+    files, and `new_breaks` returns the breaking files that are not in it, sorted. `RuleScope.covers` tells whether one of
+    the globs of `paths` matches a project-relative path, the whole path and case-sensitively, with `**` standing for any
+    number of segments. It does not read `languages`
+    ([`pack/backlog/backlog.py`](pack/backlog/backlog.py), [`scope/scope.py`](scope/scope.py)).
 
 ### The draft of a rule
 
@@ -601,6 +630,18 @@ rule/
 │   │   └── exception/  # The errors of a decision
 │   └── event/          # HookEvent, what a tool sends to a hook
 │       └── exception/  # The errors of an event
+├── pack/               # RulePack, the rule pack of harness.yaml, and what it holds
+│   ├── pack.py         # Name, version, source, signature, rules on and rules off
+│   ├── backlog/        # RuleBacklog, the files that already break a rule
+│   │   ├── backlog.py  # Rule id and files, with shrunk and new_breaks
+│   │   └── exception/  # The errors of a backlog
+│   ├── exception/      # The errors of a pack
+│   ├── off/            # RuleOff, one rule a pack turns off, with its reason
+│   │   ├── off.py      # Rule id and reason
+│   │   └── exception/  # The errors of a rule off
+│   └── rule/           # RulePackRule, one rule read from a pack
+│       ├── rule.py     # Entry, page and definition
+│       └── exception/  # The errors of a pack rule
 ├── page/               # RulePage, the page of one rule
 │   ├── page.py         # Id, title and the Rule, Why and Check parts
 │   └── exception/      # The errors of a rule page

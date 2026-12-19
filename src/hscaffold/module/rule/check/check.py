@@ -13,7 +13,7 @@ from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
 from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.entry.entry import RuleEntry
-from hscaffold.model.module.rule.enums import FindingKind
+from hscaffold.model.module.rule.enums import FindingKind, RuleSeverity
 from hscaffold.model.module.rule.finding.finding import RuleFinding
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.module.rule.report.report import RuleReport
@@ -24,6 +24,8 @@ from hscaffold.module.rule.exception import SERuleDefinitionUnreadableError, SER
 from hscaffold.module.rule.flow import RulesFlow
 from hscaffold.module.rule.index.index import RuleIndexFile
 from hscaffold.module.rule.index.page.page import RulePageFile
+from hscaffold.module.rule.pack.backlog.backlog import RuleBacklogFile
+from hscaffold.module.rule.pack.check.check import RulePackCheck
 
 
 class RuleCheck(RulesFlow):
@@ -41,6 +43,10 @@ class RuleCheck(RulesFlow):
         QUESTIONS (ClassVar[str]): The end of the last line for several questions.
         INDEX_KINDS (ClassVar[Tuple[FindingKind, ...]]): The kinds of finding listed under the index.
         PROOF_KINDS (ClassVar[Tuple[FindingKind, ...]]): The kinds of finding that name a file under the table.
+        PACK_KINDS (ClassVar[Tuple[FindingKind, ...]]): The kinds of finding of the backlogs and the packs, which a
+            verdict names once.
+        BACKLOG_LEFT (ClassVar[str]): The line of a backlog of a rule that is a warning.
+        BACKLOG_LEFT_ONE (ClassVar[str]): The same line for one file.
         HEADERS (ClassVar[Tuple[str, str, str]]): The column headers of the table.
         root (Path): The project root.
         console (TerminalConsole): The console the report is printed through.
@@ -50,11 +56,15 @@ class RuleCheck(RulesFlow):
         text (TextFile): The reader of the files.
         enforcer (RuleEnforcer): The proof of each rule on its examples.
         budget (RuleBudget): The measure of the bytes every session loads.
+        backlogs (RuleBacklogFile): The review of the backlogs of the rules.
+        packs (RulePackCheck): The check of the rule packs.
         logger (Logger): The logger of the class.
 
     Notes:
         - A rule of today's format with no rule file gets a question, never a finding.
-        - **It writes no file** and questions never change the exit code, so a second run changes nothing.
+        - **The only file it writes is a backlog, to shrink it** (BR-F7-08), and questions never change the exit code,
+          so a second run changes nothing. A project with no backlog and no pack gets its report and no file.
+        - The pack findings are added only when every rule is checked, never for ``--only``.
         - ``inspect`` reads files only, and ``check`` then runs the provable enforcers on the examples.
         - Each file is read once per run, so that 200 rules stay fast.
         - Every verdict is a word, so that colour is never the only signal.
@@ -85,6 +95,14 @@ class RuleCheck(RulesFlow):
         FindingKind.CLEAN_EXAMPLE_FLAGGED,
         FindingKind.ENFORCER_UNRUNNABLE,
     )
+    PACK_KINDS: ClassVar[Tuple[FindingKind, ...]] = (
+        FindingKind.BACKLOG_OPEN,
+        FindingKind.RULE_BROKEN,
+        FindingKind.RULE_OFF_PRESENT,
+        FindingKind.PACK_INVALID,
+    )
+    BACKLOG_LEFT: ClassVar[str] = "Backlog  {rule}: {count} files left  warning"
+    BACKLOG_LEFT_ONE: ClassVar[str] = "Backlog  {rule}: 1 file left  warning"
     HEADERS: ClassVar[Tuple[str, str, str]] = ("RULE", "ENFORCERS", "VERDICT")
 
     def __init__(
@@ -97,6 +115,8 @@ class RuleCheck(RulesFlow):
         text: Optional[TextFile] = None,
         enforcer: Optional[RuleEnforcer] = None,
         budget: Optional[RuleBudget] = None,
+        backlogs: Optional[RuleBacklogFile] = None,
+        packs: Optional[RulePackCheck] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the check.
@@ -110,6 +130,8 @@ class RuleCheck(RulesFlow):
             text (Optional[TextFile]): The file reader, a new one when ``None``.
             enforcer (Optional[RuleEnforcer]): The proof to use, a new one when ``None``.
             budget (Optional[RuleBudget]): The budget measure, a new one when ``None``.
+            backlogs (Optional[RuleBacklogFile]): The review of the backlogs, a new one when ``None``.
+            packs (Optional[RulePackCheck]): The check of the packs, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
@@ -119,6 +141,8 @@ class RuleCheck(RulesFlow):
         self.registry = registry if registry else EnforcementRegistryFile(self.text)
         self.enforcer = enforcer if enforcer else RuleEnforcer()
         self.budget = budget if budget else RuleBudget(root, self.console, text=self.text)
+        self.backlogs = backlogs if backlogs else RuleBacklogFile(root, enforcer=self.enforcer, text=self.text)
+        self.packs = packs if packs else RulePackCheck(root)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -312,7 +336,13 @@ class RuleCheck(RulesFlow):
         """
         if entry.retired:
             return "retired"
-        words = [finding.kind.words for finding in report.findings_of(entry.id) if finding.kind not in self.INDEX_KINDS]
+        words: List[str] = []
+        for finding in report.findings_of(entry.id):
+            if finding.kind in self.INDEX_KINDS:
+                continue
+            if finding.kind in self.PACK_KINDS and finding.kind.words in words:
+                continue
+            words.append(finding.kind.words)
         self.logger.debug("The rule %s has %d failing findings.", entry.id, len(words))
         if words:
             return f"FAIL {', '.join(words)}"
@@ -354,6 +384,45 @@ class RuleCheck(RulesFlow):
                 return f"Index  {rule_id}: page {subject} is not in the index  FAIL"
             case _:
                 return f"Index  {rule_id}: registry entry for a rule not in the index  FAIL"
+
+    def _backlog_lines(self, report: RuleReport) -> List[str]:
+        """Write the lines of the backlogs and of the packs.
+
+        Args:
+            report (RuleReport): The report.
+
+        Returns:
+            List[str]: The backlogs left on a warning, then the open backlogs, the breaks, the rules turned off that
+                came back and the packs that are not valid.
+        """
+        lines: List[str] = []
+        for backlog in report.backlogs:
+            definition = report.definition_of(backlog.rule)
+            if not backlog.files or definition is None or definition.severity is not RuleSeverity.WARNING:
+                continue
+            if len(backlog.files) == 1:
+                lines.append(self.BACKLOG_LEFT_ONE.format(rule=backlog.rule))
+            else:
+                lines.append(self.BACKLOG_LEFT.format(rule=backlog.rule, count=len(backlog.files)))
+        lines.extend(
+            f"Backlog  {finding.rule_id}: {finding.subject}  FAIL"
+            for finding in report.findings
+            if finding.kind is FindingKind.BACKLOG_OPEN
+        )
+        for kind, label in (
+            (FindingKind.RULE_BROKEN, "Break"),
+            (FindingKind.RULE_OFF_PRESENT, "Off"),
+        ):
+            lines.extend(
+                f"{label}  {finding.rule_id}: {finding.subject}  FAIL"
+                for finding in report.findings
+                if finding.kind is kind
+            )
+        lines.extend(
+            f"Pack  {finding.subject}  FAIL" for finding in report.findings if finding.kind is FindingKind.PACK_INVALID
+        )
+        self.logger.debug("Wrote %d backlog and pack lines.", len(lines))
+        return lines
 
     ############################
     # Publicly Exposed Methods #
@@ -449,6 +518,8 @@ class RuleCheck(RulesFlow):
         for finding in report.findings:
             if finding.kind in self.PROOF_KINDS:
                 self.console.text(f"Proof  {finding.rule_id}: {finding.kind.words}: {finding.subject}  FAIL")
+        for line in self._backlog_lines(report):
+            self.console.text(line)
         count = len(report.questions)
         ending = "" if not count else self.QUESTION if count == 1 else self.QUESTIONS.format(count=count)
         measured = report.budget
@@ -478,6 +549,10 @@ class RuleCheck(RulesFlow):
         settings = self.settings(config)
         report = self.inspect(settings, only)
         report = await self.enforcer.prove(self.root, settings, report)
+        report = await self.backlogs.review(config, report)
+        if only is None:
+            found = self.packs.findings(config, report)
+            report = report.model_copy(update={"findings": [*report.findings, *found]})
         if only is None:
             report = report.model_copy(update={"budget": self.budget.measure(config, settings)})
         self.show(report, config.project.name)

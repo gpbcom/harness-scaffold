@@ -3,18 +3,17 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, NoReturn, Optional, Tuple
+from typing import ClassVar, List, NoReturn, Optional, Tuple
 
 # Third-party imports
 import yaml
-from pydantic import JsonValue, ValidationError
+from pydantic import ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.core.file.text.exception import SETextFileUnreadable
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
-from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.page.page import RulePage
 from hscaffold.module.rule.exception import SERuleDefinitionUnreadableError, SERulePageExistsError
 
@@ -30,7 +29,8 @@ class RulePageFile:
         logger (Logger): The logger of the class.
 
     Notes:
-        - A rule file is read by ``read_definition`` and rendered by ``render_definition``, which writes no file.
+        - A rule file is read by ``read_definition`` and rendered by ``render_definition``, which writes no file:
+          the text is written by the caller, so that a rule file can be created and removed.
         - **No rule text is logged**, only paths and IDs.
     """
 
@@ -78,26 +78,6 @@ class RulePageFile:
         """
         self.logger.error("The rule file %s is unusable.", path)
         raise SERuleDefinitionUnreadableError(cause, "Fix the rule file.") from error
-
-    def _enforcer_data(self, enforcer: Enforcer) -> Dict[str, JsonValue]:
-        """Build the mapping of one enforcer of a rule file.
-
-        Args:
-            enforcer (Enforcer): The enforcer.
-
-        Returns:
-            Dict[str, JsonValue]: Its kind, path unless ``None``, what, then its command and pattern when present.
-        """
-        self.logger.debug("Building the mapping of a %s enforcer.", enforcer.kind.value)
-        data: Dict[str, JsonValue] = {"kind": enforcer.kind.value}
-        if enforcer.path is not None:
-            data["path"] = enforcer.path
-        data["what"] = enforcer.what
-        if enforcer.command is not None:
-            data["command"] = enforcer.command.model_dump(mode="json", exclude_none=True)
-        if enforcer.pattern is not None:
-            data["pattern"] = enforcer.pattern.model_dump(mode="json")
-        return data
 
     ############################
     # Publicly Exposed Methods #
@@ -152,17 +132,11 @@ class RulePageFile:
         Returns:
             str: The YAML of the rule file, ending with one line end, its keys in the order of the rule file.
         """
-        data: Dict[str, JsonValue] = {
-            "id": definition.id,
-            "scope": {"paths": list(definition.scope.paths), "languages": list(definition.scope.languages)},
-            "severity": definition.severity.value,
-        }
-        if definition.backlog:
-            data["backlog"] = list(definition.backlog)
-        data["examples"] = {"broken": definition.examples.broken, "clean": definition.examples.clean}
-        data["enforcers"] = [self._enforcer_data(item) for item in definition.enforcers]
+        data = definition.model_dump(mode="json", by_alias=True, exclude_none=True)
+        if not definition.backlog:
+            data.pop("backlog", None)
         self.logger.debug("Rendering the rule file of %s.", definition.id)
-        return yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=1000000)
+        return yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
 
     def missing_parts(self, text: str) -> List[str]:
         """Find the parts a page lacks.

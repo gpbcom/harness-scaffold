@@ -49,6 +49,8 @@ class RuleScope(BaseModel):
         if not patterns:
             return not parts
         if patterns[0] == "**":
+            if len(patterns) == 1:
+                return bool(parts)
             return any(self._match(patterns[1:], parts[index:]) for index in range(len(parts) + 1))
         if not parts or not fnmatchcase(parts[0], patterns[0]):
             return False
@@ -120,11 +122,11 @@ class RuleScope(BaseModel):
             languages.append(text)
         return languages
 
-    def covers(self, relative: str) -> bool:
+    def covers(self, path: str) -> bool:
         """Tell whether one glob of ``paths`` matches a project-relative path.
 
         Args:
-            relative (str): The path from the project root, backslashes read as slashes.
+            path (str): The path from the project root, backslashes read as slashes.
 
         Returns:
             bool: ``True`` when a glob matches the whole path, case-sensitively.
@@ -132,5 +134,5 @@ class RuleScope(BaseModel):
         Notes:
             - ``languages`` is not read.
         """
-        parts = relative.replace("\\", "/").split("/")
+        parts = path.replace("\\", "/").split("/")
         return any(self._match(glob.split("/"), parts) for glob in self.paths)

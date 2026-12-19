@@ -123,7 +123,11 @@ class RuleRender:
         result: List[Tuple[str, str]] = []
         for pack in self.packs.packs(config):
             pack_id = pack.describe().id
+            off = config.rules.off_rules(pack_id) if config.rules else []
             for rule in pack.rules():
+                if rule.name in off:
+                    self.logger.debug("The rule %s of %s is turned off.", rule.name, pack_id)
+                    continue
                 key = f"{pack_id}:{rule.name}"
                 result.append((key, f"- **{key}** {rule.statement}"))
             self.logger.debug("Read the rules of the pack %s.", pack_id)

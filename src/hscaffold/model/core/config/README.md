@@ -22,7 +22,7 @@
 > `guard-role` hook, which refuses a CI agent a tool its role does not hold. T3.03 adds the `hooks` keys of `rules` (`format`, `check` and `max-fix-rounds`), with their model
 > [`RuleHooksConfig`](rule/hook/config.py). T3.04 adds the `budget` keys of `rules` (`session-bytes`, `index-bytes` and
 > `reason`), with their model [`RuleBudgetConfig`](rule/budget/config.py). T3.08 documents the `specs` section, with its owners of the code folders ([`SpecsConfig`](spec/config.py)) and its
-> `retro` settings, folder and gate ([`SpecsRetroConfig`](spec/retro/config.py)). The loader that reads the file and the commands that write it come with the
+> `retro` settings, folder and gate ([`SpecsRetroConfig`](spec/retro/config.py)). T3.26 documents the optional keys `packs`, `dir` and `start-severity` of `rules`, in [`RulesConfig`](rule/config.py). The loader that reads the file and the commands that write it come with the
 > tickets that use them. The configuration is
 > specified by [E-F1-01](../../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
 > and [I-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
@@ -111,6 +111,14 @@ The models deliver the following specifications:
   of their pages and the enforcement registry, and the prefix of a rule id. Its defaults are the paths of a project that
   does not write the section. Every key is Proposed until [UC-F7-01](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md)
   is built, and a path that leaves the repository is refused, so a rule file never sits outside the project.
+- **A project chooses its rule packs and the rules it turns off.** The optional `packs` key of `rules` lists the packs
+  the project uses, each with its name, version and source, the ids of the rules that are on and the `off` entries, each
+  a rule id with the reason it is off ([E-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-04-rule-pack.md)).
+  A pack name is given once. The optional `dir` key sets the folder where a pack's files and the backlogs are kept, and
+  `.harness/rules` by default. The optional `start-severity` key sets the severity a new rule starts with, `warning` by
+  default, so that a rule added to existing code does not fail it at once
+  ([D47](../../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+  A harness.yaml without these three keys is read and written as before: each stays absent until the file writes it.
 - **A project chooses what the hooks do after an edit.** The optional `hooks` key of `rules` switches on the formatting
   of each edited file (`format`) and the check of the touched parts before hand-back (`check`), and sets how many rounds
   a worker is sent back to fix a failed check (`max-fix-rounds`). A hook that finds its tool missing never fails the
@@ -176,6 +184,9 @@ The fields, their values and their defaults:
 | `rules.hooks` | `check` | A boolean, whether a hook checks the touched parts before hand-back | `true` |
 | `rules.hooks` | `max-fix-rounds` | An integer from 0 to 10, the most rounds a worker is sent back to fix a failed check (Proposed key) | `2` |
 | `rules` | `statement-lines-max` | A whole number from 1 to 20, the most lines of a rule's statement in the index (default 3, Proposed key) | `3` |
+| `rules` | `packs` | A list of packs, each with a unique `name`, a `version`, a `source`, an optional `signature`, the `rules` that are on and `off` entries of `rule` and `reason` (Proposed key, [E-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-04-rule-pack.md)) | none, absent |
+| `rules` | `dir` | A relative path inside the repository, as `index-path` (Proposed key) | `.harness/rules` |
+| `rules` | `start-severity` | `warning` or `error`, the severity a new rule starts with (Proposed key, [D47](../../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)) | `warning` |
 | `rules.budget` | `session-bytes` | A whole number of at least 1, the most bytes every session loads of the rules (Proposed key, [BR-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md); the default is an assumption for the owner to confirm) | `48500` |
 | `rules.budget` | `index-bytes` | A whole number of at least 1, the most bytes of the rules index (Proposed key, as `session-bytes`; the default is an assumption for the owner to confirm) | `12000` |
 | `rules.budget` | `reason` | A non-blank text that says why a limit was raised, stripped (Proposed key, [UC-F7-07](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)) | none, absent |
@@ -410,6 +421,9 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SERulesConfigInvalidIndexPath` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.index-path` is not a relative path inside the repository. |
 | `SERulesConfigInvalidPagesDir` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.pages-dir` is not a relative path inside the repository. |
 | `SERulesConfigInvalidRegistryPath` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.registry-path` is not a relative path inside the repository. |
+| `SERulesConfigInvalidDir` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.dir` is not a relative path inside the repository. |
+| `SERulesConfigInvalidPacks` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.packs` is not a list of valid packs with distinct names. |
+| `SERulesConfigInvalidStartSeverity` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.start-severity` is neither `warning` nor `error`. |
 | `SERulesConfigInvalidStatementLinesMax` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.statement-lines-max` is not an integer within its bounds. |
 | `SEInvalidRuleHooksConfigException` | [`rule_hooks_config_exceptions.py`](rule/hook/exception/rule_hooks_config_exceptions.py) | Base of the section: base class of every exception raised while validating `rules.hooks`. |
 | `SERuleHooksConfigInvalidCheck` | [`rule_hooks_config_exceptions.py`](rule/hook/exception/rule_hooks_config_exceptions.py) | Raised when `rules.hooks.check` is not a boolean. |

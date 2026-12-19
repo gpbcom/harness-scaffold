@@ -11,6 +11,7 @@ import typer
 
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
+from hscaffold.command.rule.pack import RulePackCommand
 from hscaffold.module.rule.budget.budget import RuleBudget
 from hscaffold.module.rule.check.check import RuleCheck
 from hscaffold.module.rule.draft.addition import RuleAddition
@@ -101,6 +102,7 @@ class RuleCommand(LifecycleCommand):
         group.command(name="check", help=self.CHECK_HELP)(self.check)
         group.command(name="budget", help=self.BUDGET_HELP)(self.budget)
         group.command(name="add", help=self.ADD_HELP)(self.add)
+        RulePackCommand().register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)
 

@@ -313,7 +313,7 @@ flowchart TD
    questions or keeps the interview answer, then writes its done line.
    - [`ProjectStep`](wizard/step/project/project.py): the project name, proposed as the folder name, then a one-line
      description. Each is asked again until `ProjectConfig` accepts it.
-   - [`LanguageStep`](wizard/step/language/language.py): lists the installed packs, then asks which languages the project
+   - [`LanguageStep`](wizard/step/language/language.py): lists the installed packs, those that take their commands from their entry after the others, then asks which languages the project
      uses (the first one by default). With none chosen it asks whether to go on without a skeleton. For a pack with several
      toolchains its `choose_toolchain()` asks which one and holds the first as the default. It warns about each tool of the
      chosen toolchain that is not on the `PATH`. No pack installed raises `SESetupNoPackError`.
@@ -530,7 +530,7 @@ flowchart TD
    `with problems`), a table of the files (`harness.yaml`, `.hscaffold/` and the key files of each AI tool), the skipped steps, the
    problems with their fixes, and the numbered next steps: `cd` to the folder, the install-and-test command of each pack, the
    first commit, the credentials and `hscaffold doctor`. A project-management tool other than `none` is listed as skipped,
-   because its adapter is not built yet. The exit code is `SUCCESS`, or `FAILURE` with problems. The progress screen, S-F1-04, is drawn by
+   because its adapter is not built yet. Each command a pack lacks, because its `languages` entry does not declare it, is listed as skipped with what replaces it. The exit code is `SUCCESS`, or `FAILURE` with problems. The progress screen, S-F1-04, is drawn by
    [`ProgressTracker`](../../core/terminal/progress/progress.py): a bar per step with its title and file count, or one plain line
    at its start and one at its end with no terminal or with `NO_COLOR`.
 
@@ -892,6 +892,7 @@ The flows above name the main methods. These are the others, with what each one 
 | `StepRun.close()` | Releases nothing: what the step wrote stays, and its outcome is in `reason` | Nothing |
 | `PackSet.entries(config)` | Lists each language of the configuration with its toolchain, `None` for a bare id | `List[Tuple[str, Optional[str]]]` |
 | `PackSet.comment_styles(config)` | Merges the comment style of each file type of every listed pack | `Dict[str, CommentStyle]`, by extension. Raises `SEPackSetPackInvalid` |
+| `PackSet.lacks(config)` | Lists the commands each listed pack lacks, because its `languages` entry does not declare them, and logs each one | `List[PackLack]`, in pack order |
 | `SetupSequence.config_hash()` | Hashes the project's `harness.yaml` through `TextFile.digest_of`, the value the resume compares | `str`, `sha256:<hex>`. Raises `SESetupSequenceConfigUnreadable` on an `OSError` |
 | `SetupStateFile.location(project_root)` | Gives the place of `setup.json` below the project root | `Path` |
 | `SetupStateFile.parse(path)` | Reads, parses and validates one `setup.json` | `SetupState`. Raises the unreadable, unparsable and invalid state file errors |
@@ -942,7 +943,7 @@ out: each node is a module, a class, a function or a method, each colour a commu
 dashed edge a link graphify inferred rather than read. Its most connected nodes are `InterviewRecordFile`,
 `SummaryFlow`, `PackSet`, `InitFlow` and `SetupWizard`: `InterviewRecordFile` reads and writes the record that every
 interview mode works on, `SummaryFlow` builds the summary and asks for its confirmation, `PackSet` holds the language
-packs a configuration lists, with their toolchains and folders, `InitFlow` runs the interactive `hscaffold init`, and
+packs a configuration lists, with their toolchains and folders, and gives each pack its `languages` entry, `InitFlow` runs the interactive `hscaffold init`, and
 `SetupWizard` asks its steps.
 
 ```bash

@@ -248,6 +248,8 @@ class SetupGeneration:
         skipped = list(performer.skipped)
         if config.project_management.tool != ProjectManagementTool.NONE:
             skipped.append((config.project_management.tool.value, StepPerformer.ADAPTER_UNAVAILABLE))
+        for lack in self.packs.lacks(config):
+            skipped.append((f"{lack.pack} {lack.command}", f"no command is declared, {lack.replacement}"))
         code = self.show_done(
             project=config.project.name,
             written=performer.written,

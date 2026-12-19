@@ -9,6 +9,7 @@ from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import CommentStyle
+from hscaffold.model.extension.pack.lack.lack import PackLack
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.module.setup.generation.pack.exception import SEPackSetPackInvalid, SEPackSetPackUnknown
 
@@ -61,10 +62,11 @@ class PackSet:
             config (HarnessConfig): The configuration.
 
         Returns:
-            List[LanguagePack]: The packs, in order.
+            List[LanguagePack]: The packs, in order, each one configured by its entry.
 
         Raises:
             SEPackSetPackInvalid: When a registered class is no language pack.
+            SELanguagePackCommandsRefusedError: When an entry gives commands to a pack that takes none.
         """
         packs: List[LanguagePack] = []
         for pack_id, _ in self.entries(config):
@@ -75,9 +77,26 @@ class PackSet:
                     f"The class registered for language pack {pack_id!r} is no language pack.",
                     f"Fix or reinstall the package that provides {pack_id!r}.",
                 )
-            packs.append(implementation())
+            packs.append(implementation().configured(config))
         self.logger.info("Built %d language packs.", len(packs))
         return packs
+
+    def lacks(self, config: HarnessConfig) -> List[PackLack]:
+        """List what each pack of a configuration lacks.
+
+        Args:
+            config (HarnessConfig): The configuration.
+
+        Returns:
+            List[PackLack]: The lacks of each pack, in order.
+        """
+        found: List[PackLack] = []
+        for pack in self.packs(config):
+            for lack in pack.lacks():
+                self.logger.warning("%s", lack.message)
+                found.append(lack)
+        self.logger.debug("Found %d lacks.", len(found))
+        return found
 
     def pack(self, config: HarnessConfig, pack_id: str) -> LanguagePack:
         """Find the pack of a language the configuration lists.

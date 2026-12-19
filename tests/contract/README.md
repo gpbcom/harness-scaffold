@@ -311,6 +311,10 @@ flowchart LR
    [`language/pack/conftest.py`](language/pack/conftest.py) builds a `Registry` with `LanguagePack.CONTRACT` and runs
    every test that takes `pack_class` once for `FakeLanguagePack`, then once for each pack the registry lists under the
    `hscaffold.language_packs` group. One `LanguagePackContract` run therefore covers the fake and every registered pack.
+   The generic pack takes its five commands from the project's `harness.yaml`, and it has only those the project
+   declares, so the suite builds it from [`stand_in_project_pack.py`](language/pack/fake/stand_in_project_pack.py)
+   (`StandInProjectPack`), a generic pack of a stand-in project whose five commands are each `stand-in <name>`. The
+   generic pack is then checked under the id `GenericPack` ([REQ-T02-06](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md)).
 7. **Each language pack check is one method.** [`contract.py`](language/pack/contract.py)
    (`LanguagePackContract`) has a `check_*` method per rule, and
    [`test_contract.py`](language/pack/test_contract.py) calls each of them on the pack class.
@@ -624,6 +628,7 @@ for a test:
 | [`project_only_ai_tool.py`](ai/fake/project_only_ai_tool.py) (`ProjectOnlyAiToolAdapter`) | An adapter whose tool has only the project scope. The suite checks that it refuses the global scope without writing. |
 | [`pack.py`](language/pack/fake/pack.py) (`FakeLanguagePack`) | The reference language pack. It is correct, and it is checked against the contract before any real pack. |
 | [`incomplete_language_pack.py`](language/pack/fake/incomplete_language_pack.py) (`IncompleteLanguagePack`) | A builder of packs that miss one operation each, so the contract must name the missing operation. |
+| [`stand_in_project_pack.py`](language/pack/fake/stand_in_project_pack.py) (`StandInProjectPack`) | The generic pack of a stand-in project, with its five commands declared as `stand-in <name>`. The suite checks the generic pack through it. |
 | [`host.py`](git/host/fake/host.py) (`FakeGitHost`) | The reference Git host. It is complete and in memory, with no network, and it has every capability. Every host is checked against it too. |
 | [`limited_git_host.py`](git/host/fake/limited_git_host.py) (`LimitedGitHost`) | A host that lacks five capabilities (automerge, accounts, workflows, issue forms and branch protection) and degrades each of their operations, so the degradation rule is checked. |
 | [`incomplete_git_host.py`](git/host/fake/incomplete_git_host.py) (`IncompleteGitHost`) | A builder of Git host classes that miss one operation or hook each, so the contract must name the missing one. |
@@ -850,7 +855,8 @@ tests/contract/
 │   └── fake/                            # The reference pack and the builder of incomplete packs
 │       ├── incomplete_language_pack.py
 │       ├── no_comment_style_pack.py
-│       └── pack.py
+│       ├── pack.py
+│       └── stand_in_project_pack.py
 ├── pm/
     ├── conftest.py                      # Parametrises adapter_class over the fake and the adapters with no suite of their own
     ├── contract.py                      # PmAdapterContract: the checks, one check_* per rule

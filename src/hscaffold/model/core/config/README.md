@@ -52,7 +52,7 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`project/`](project/) | `ProjectConfig` | `project` |
 | [`git/`](git/) | `GitConfig` | `git` |
 | [`pm/`](pm/) | `ProjectManagementConfig` | `project-management` |
-| [`language/`](language/) | `LanguageConfig`, one per language pack | `languages` (each entry) |
+| [`language/`](language/) | `LanguageConfig`, one per language pack, and `LanguageCommandConfig`, one per command it sets | `languages` (each entry) |
 | [`ai/tool/`](ai/tool/) | `AiToolConfig`, one per AI tool | `ai-tools` |
 | [`module/`](module/) | `ModulesConfig` | `modules` |
 | [`orchestrator/`](orchestrator/) | `OrchestratorConfig` | `orchestrator`, optional (Proposed), with `ci-roles` |
@@ -100,6 +100,11 @@ The models deliver the following specifications:
 - **A language can pin its toolchain.** An entry is either a bare pack id, or `{id, toolchain}` when the person chose a
   toolchain other than the pack's default in the wizard ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
   A toolchain the pack does not declare is refused, and the error names the toolchains the pack does declare.
+- **A generic language sets its own commands.** An entry may hold an optional `commands` key, a mapping from any of
+  `install`, `format`, `lint`, `typecheck` and `test` to a command line and an optional working folder
+  ([REQ-T02-06](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md)).
+  The key is optional: an entry without it is written as before, as a bare id or as `{id, toolchain}`, and a file without
+  it behaves as today ([I-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
   Each entry is written back as it was read: a default toolchain is written as the bare id, so the file stays short
   ([E-F1-01](../../../../../docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
 - **A project's rules are found where it says.** The optional `rules` section names the index of the rules, the folder
@@ -239,9 +244,15 @@ classDiagram
     class LanguageConfig {
         +id str
         +toolchain str
+        +commands dict
         +check_toolchain(toolchains) None
         +without_default_toolchain(toolchains) LanguageConfig
         +serialize_entry() str
+    }
+    class LanguageCommandConfig {
+        +command str
+        +working_folder str
+        +arguments list
     }
     class ProjectConfig
     class GitConfig
@@ -268,6 +279,8 @@ classDiagram
     HarnessSection <|-- ModulesConfig
     HarnessSection <|-- RulesConfig
     HarnessSection <|-- LanguageConfig
+    HarnessSection <|-- LanguageCommandConfig
+    LanguageConfig o-- LanguageCommandConfig : commands, optional
     HarnessConfig *-- ProjectConfig
     HarnessConfig *-- LanguageConfig
     HarnessConfig *-- GitConfig
@@ -305,7 +318,10 @@ The mechanism, in the order it runs:
    and `LanguageConfig` validates `id` and `toolchain` with their own exceptions
    (`SELanguageConfigInvalidId`, `SELanguageConfigInvalidToolchain`). Its `serialize_entry` writes an entry without a
    toolchain as the bare id, and one with a toolchain as `{id, toolchain}`, so a file read and written again keeps its
-   form ([`language/config.py`](language/config.py)).
+   form ([`language/config.py`](language/config.py)). The optional `commands` key is checked the same way: its names
+   must be the five `LanguageCommand` values, and each `LanguageCommandConfig` refuses a command with a line break, an
+   unclosed quote or a shell operator, and a working folder that is not a relative POSIX folder
+   ([`language/command/config.py`](language/command/config.py)). A refusal never quotes the command.
 5. **The toolchains are checked against the packs.** `HarnessConfig.check_toolchains` takes the toolchains each pack
    declares, by pack id, and each `LanguageConfig.check_toolchain` refuses a toolchain its pack does not declare with
    `SELanguageConfigUnknownToolchain`, which names the pack's toolchains. A pack that is not in the mapping is not
@@ -366,6 +382,10 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEHarnessConfigMissingKey` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when a required key of harness.yaml is absent. |
 | `SEHarnessConfigUnknownKey` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when harness.yaml holds a key the schema does not know. |
 | `SEInvalidLanguageConfigException` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Base of the section: base class of every exception raised while validating an entry of `languages`. |
+| `SELanguageCommandConfigInvalidCommand` | [`language_command_config_exceptions.py`](language/command/exception/language_command_config_exceptions.py) | Raised when `languages.commands.command` is invalid. |
+| `SELanguageCommandConfigInvalidWorkingFolder` | [`language_command_config_exceptions.py`](language/command/exception/language_command_config_exceptions.py) | Raised when `languages.commands.working-folder` is invalid. |
+| `SEInvalidLanguageCommandConfigException` | [`language_command_config_exceptions.py`](language/command/exception/language_command_config_exceptions.py) | Base of the command section: base class of every exception raised while validating a command of `languages`. |
+| `SELanguageConfigInvalidCommands` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Raised when `languages.commands` is not a mapping of known command names. |
 | `SELanguageConfigInvalidId` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Raised when `languages.id` is invalid. |
 | `SELanguageConfigInvalidToolchain` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Raised when `languages.toolchain` is invalid. |
 | `SELanguageConfigUnknownToolchain` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Raised when `languages.toolchain` is not one of the toolchains its pack declares. |
@@ -436,7 +456,11 @@ config/
 │       ├── config.py   # The root model and its list and rule checks
 │       └── exception/  # The errors of the root, grouped by family
 ├── language/           # LanguageConfig, one entry of the languages list
-│   ├── config.py       # Pack id and toolchain, their checks and their written form
+│   ├── config.py       # Pack id, toolchain and commands, their checks and their written form
+│   ├── enums.py        # LanguageCommand, the five commands a generic language sets
+│   ├── command/        # LanguageCommandConfig, one command of a language entry
+│   │   ├── config.py   # Command line and working folder, with their checks
+│   │   └── exception/  # The errors of a language command
 │   └── exception/      # The errors of a language entry
 ├── module/             # ModulesConfig, the modules switched on or off
 │   ├── config.py       # The five flags and their defaults

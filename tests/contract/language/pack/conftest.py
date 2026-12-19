@@ -16,6 +16,7 @@ from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.registry.enums import RegistryKind
 from tests.contract.language.pack.fake.pack import FakeLanguagePack
+from tests.contract.language.pack.fake.stand_in_project_pack import StandInProjectPack
 from tests.extension.registry.throw_away_package import ThrowAwayPackage
 
 
@@ -27,7 +28,9 @@ def pytest_generate_tests(metafunc: Metafunc) -> None:
     classes.extend(
         registry.get(RegistryKind.LANGUAGE_PACK, name) for name in registry.names(RegistryKind.LANGUAGE_PACK)
     )
-    metafunc.parametrize("pack_class", classes, ids=[pack.__name__ for pack in classes])
+    classes = [StandInProjectPack if pack.TAKES_COMMANDS else pack for pack in classes]
+    ids = ["GenericPack" if pack is StandInProjectPack else pack.__name__ for pack in classes]
+    metafunc.parametrize("pack_class", classes, ids=ids)
 
 
 @pytest.fixture

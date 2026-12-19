@@ -62,8 +62,9 @@ class TestLanguagePackErrors:
         assert error.exit_code == ExitCode.USAGE
         assert error.exit_code == 2
 
-    def test_the_package_re_exports_the_four_classes_in_a_sorted_all(self) -> None:
+    def test_the_package_re_exports_the_five_classes_in_a_sorted_all(self) -> None:
         names: List[str] = [
+            "SELanguagePackCommandsRefusedError",
             "SELanguagePackError",
             "SELanguagePackSettingsUnreadableError",
             "SELanguagePackTargetOutsideError",

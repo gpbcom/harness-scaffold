@@ -27,6 +27,16 @@ class SELanguagePackError(SEError):
         super().__init__(cause, action)
 
 
+class SELanguagePackCommandsRefusedError(SELanguagePackError):
+    """Raised when the entry of a pack that takes no commands holds ``commands``.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of refused commands, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
 class SELanguagePackSettingsUnreadableError(SELanguagePackError):
     """Raised when a configuration file of the pack cannot be parsed."""
 

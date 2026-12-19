@@ -17,7 +17,8 @@
 
 > [!NOTE]
 > **Status:** T1.10 writes the models `FileChange` with its enum `ChangeKind`, `ChangePreview`, `DoctorCheck` with the
-> enums `CheckSection` and `CheckStatus`, `Diagnostic`, and `ScopeRoots`, with their exceptions. The upgrade, the uninstall
+> enums `CheckSection` and `CheckStatus`, `Diagnostic`, and `ScopeRoots`, with their exceptions. T3.30 adds the change
+> set of a rule or a pack, `RequiredChange` and `RequiredChangeSet`, with `ChangeCaller` and their exceptions. The upgrade, the uninstall
 > and the doctor that use these models are in [`module/lifecycle/`](../../../module/lifecycle/README.md).
 
 ## 📑 Table of contents
@@ -43,7 +44,9 @@ rule asks:
 | [`preview/`](preview/) | `ChangePreview` | The list of changes of one scope, shown before anything is written |
 | [`doctor/check/`](doctor/check/) | `DoctorCheck`, `CheckSection`, `CheckStatus` | One line of the doctor report, with its section, its status and its fix |
 | [`doctor/diagnostic/`](doctor/diagnostic/) | `Diagnostic` | The facts of one doctor run, with its exit code |
-| [`root/`](root/) | `ScopeRoots` | The folder of the project scope and the folder of the global scope |
+| [`root/`](root/) | `ScopeRoots` |
+| [`approval/change/`](approval/change/) | `RequiredChange`, `ChangeCaller` | One file a rule or a pack calls for, with its content, its summary and its caller |
+| [`approval/change/set/`](approval/change/set/) | `RequiredChangeSet` | The files a rule or a pack calls for, previewed and approved as one change set | The folder of the project scope and the folder of the global scope |
 
 The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](change/enums.py), `CheckSection` and
 `CheckStatus` in [`doctor/check/enums.py`](doctor/check/enums.py). The models deliver the following specifications:
@@ -53,6 +56,8 @@ The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](c
 | The preview of an upgrade of the engine and of the managed files, before anything is written | [UC-F3-01](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [S-F3-01](../../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md) |
 | The doctor report of an installation, with its lines and its exit code | [UC-F3-05](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md), [S-F3-02](../../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md) |
 | The list of files an uninstall removes from a scope | [UC-F3-06](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
+
+| The change set a rule or a pack calls for, previewed before anything is written | [REQ-T07-08](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md), [REQ-T07-06](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md), [D49](../../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md) |
 
 ## 💼 Business logic
 
@@ -65,6 +70,10 @@ The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](c
   `git-host`, `global-scope` or `project-scope`), with a status of `ok`, `info`, `warn` or `fail`, and a `fix` when one exists.
   A `Diagnostic` turns the report into an exit code: a usage error is `USAGE`, a failed check is `FAILURE`, and anything
   else, a warning included, is `SUCCESS`.
+- **A change set is one previewed list.** A rule or a pack that needs files in the project gives them as one
+  `RequiredChangeSet`: at least one `RequiredChange`, no path listed twice, and every file under a harness folder
+  (`.claude/`, `.github/`, `.githooks/`, `.husky/` or `.git/hooks/`). Each change names the rule or the pack that calls
+  for it, so the preview says why it is there ([REQ-T07-08](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)).
 - **Two scopes, two roots.** `ScopeRoots` keeps the project folder, where `harness.yaml` is, apart from the user's
   folder, the root of the global scope, so that a change to one never touches the other.
 
@@ -198,6 +207,31 @@ The folder imports only `hscaffold.model` and `hscaffold.core.exception`, as the
 | `Diagnostic` | `usage_error`, `usage_fix` | `Optional[str]` | `None` | Stripped, non-empty when given |
 | `ScopeRoots` | `project`, `home` | `Path` | required | A path or a non-empty string |
 
+### The change set
+
+A `RequiredChange` holds one managed file, its path relative to the project root, its full `content`, a `summary`, the
+`caller` id and its `caller_kind`, a `ChangeCaller` of `pack` or `rule`. A `RequiredChangeSet` is the list of them, in
+the order given, and its `paths` property is the sorted list of their paths.
+
+```mermaid
+classDiagram
+    class RequiredChangeSet {
+        +List changes
+        +paths() List
+    }
+    class RequiredChange {
+        +ManagedFile file
+        +str content
+        +str summary
+        +str caller
+        +ChangeCaller caller_kind
+    }
+    RequiredChangeSet "1" o-- "1..*" RequiredChange
+```
+
+The validators refuse an empty set, a path listed twice (`SERequiredChangeSetDuplicatePath`) and a file outside the harness
+folders (`SERequiredChangeOutsideHarness`).
+
 ### The exceptions
 
 Each model has a base that derives from `SEInvalidModelException` and one subclass per refused field or rule.
@@ -254,6 +288,28 @@ Each model has a base that derives from `SEInvalidModelException` and one subcla
 | `SEScopeRootsInvalidHome` | An invalid ``home`` is provided. |
 | `SEScopeRootsInvalidProject` | An invalid ``project`` is provided. |
 
+### The change set exceptions
+
+[`approval/change/exception/required_change_exceptions.py`](approval/change/exception/required_change_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidRequiredChangeException` | An invalid RequiredChange is provided. |
+| `SERequiredChangeInvalidCaller` | An invalid ``caller`` is provided. |
+| `SERequiredChangeInvalidCallerKind` | An invalid ``caller_kind`` is provided. |
+| `SERequiredChangeInvalidContent` | An invalid ``content`` is provided. |
+| `SERequiredChangeInvalidFile` | An invalid ``file`` is provided. |
+| `SERequiredChangeInvalidSummary` | An invalid ``summary`` is provided. |
+| `SERequiredChangeOutsideHarness` | A ``file`` is outside the harness folders. |
+
+[`approval/change/set/exception/required_change_set_exceptions.py`](approval/change/set/exception/required_change_set_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidRequiredChangeSetException` | An invalid RequiredChangeSet is provided. |
+| `SERequiredChangeSetDuplicatePath` | Two changes of a set share one ``path``. |
+| `SERequiredChangeSetInvalidChanges` | An invalid ``changes`` is provided. |
+
 ## 🕸️ Code graph
 
 ![Code graph of model/lifecycle](.graphify/graph.svg)
@@ -272,6 +328,14 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/modul
 ```text
 lifecycle/
 ├── __init__.py            # Package marker, no code
+├── approval/
+│   └── change/            # RequiredChange and RequiredChangeSet, the files a rule or a pack calls for
+│       ├── change.py      # RequiredChange: one file, its content, its summary and its caller
+│       ├── enums.py       # ChangeCaller: pack or rule
+│       ├── exception/     # SEInvalidRequiredChangeException and its field errors
+│       └── set/           # RequiredChangeSet: the changes, with no path listed twice
+│           ├── set.py     # The changes and their sorted paths, with their validators
+│           └── exception/ # SEInvalidRequiredChangeSetException and its errors
 ├── change/                # FileChange, one managed file an upgrade or an uninstall touches
 │   ├── change.py          # Path, kind and reason, with their validators
 │   ├── enums.py           # ChangeKind: added, changed, drifted, orphan, removed, unchanged

@@ -213,7 +213,7 @@ at the path below. A file marked **repository only** is never written at global 
 | --- | --- | --- | --- | --- |
 | [`instructions.md`](../../../../conf/templates/adapter/ai/claude/instructions.md) | Instructions | `CLAUDE.md`, repository only | Not written | The project name as the title, and one sentence: the files of the harness are managed by `hscaffold`, so change them through the overrides folder |
 | [`rules/index.md`](../../../../conf/templates/adapter/ai/claude/rules/index.md) | Rule | `.claude/rules/index.md`, repository only | Not written | The title `Rules` and one sentence saying the rules are rendered by `hscaffold` from the rule index and the language packs. The rule block is placed in it by `ClaudeCodeRuleLayout` |
-| [`settings.json`](../../../../conf/templates/adapter/ai/claude/settings.json) | Permissions (also the hooks) | `.claude/settings.json`, repository only, merged key by key | Not written | The allow and deny lists, the five hooks, the environment and the status line, described under [Settings, permissions and hooks](#settings-permissions-and-hooks) |
+| [`settings.json`](../../../../conf/templates/adapter/ai/claude/settings.json) | Permissions (also the hooks) | `.claude/settings.json`, repository only, merged key by key | Not written | The allow and deny lists, the six hooks, the environment and the status line, described under [Settings, permissions and hooks](#settings-permissions-and-hooks) |
 | [`ci/settings.json`](../../../../conf/templates/adapter/ai/claude/ci/settings.json) | CI | `.claude/ci/settings.json`, repository only | Not written | The `guard-role` hook on every tool and the CI deny list |
 | [`mcp.json`](../../../../conf/templates/adapter/ai/claude/mcp.json) | Permissions | `.mcp.json`, repository only, merged key by key | Not written | `{"mcpServers": {}}`: no MCP server yet |
 | [`agents/<name>.md`](../../../../conf/templates/adapter/ai/claude/agents/) (13) | Agent | `.claude/agents/<name>.md` | `agents/<name>.md` | A front matter with `name`, `description` and `model` (the tier's model, see below), then one sentence: the instructions of the agent come with P5 |
@@ -239,6 +239,7 @@ Hooks, and the Claude Code event each one fires on:
 | Hook | Event | Command |
 | --- | --- | --- |
 | `guard-git` | `PreToolUse` | `hscaffold hook guard-git` |
+| `guard-confirm` | `PreToolUse` | `hscaffold hook guard-confirm` |
 | `guard-ownership` | `PreToolUse` | `hscaffold hook guard-ownership` |
 | `format-edited` | `PostToolUse` | `hscaffold hook format-edited` |
 | `check-touched` | `SubagentStop` | `hscaffold hook check-touched` |
@@ -311,6 +312,7 @@ It sets its `WIRINGS` only. The shared base class [`HookMapping`](../hook.py) re
 | Hook | Event | Matcher | Time limit written | File that wires it |
 | --- | --- | --- | --- | --- |
 | `guard-git` | `PreToolUse` | `Bash` | 10 s | [`settings.json`](../../../../conf/templates/adapter/ai/claude/settings.json) |
+| `guard-confirm` | `PreToolUse` | `Bash` | 10 s | `settings.json`, beside `guard-git`, not in CI |
 | `guard-ownership` | `PreToolUse` | `Edit\|Write\|MultiEdit\|NotebookEdit` | 10 s | `settings.json` |
 | `format-edited` | `PostToolUse` | `Write\|Edit` | none, so the default of Claude Code applies | `settings.json` |
 | `check-touched` | `SubagentStop` | none | 300 s | `settings.json` |
@@ -340,8 +342,10 @@ parts:
   entry wider than that list is refused, as `settings_problems` reports.
 - **`permissions.deny`**, the git commands an agent never runs: `git commit`, `git merge`, `git rebase`, `git stash`,
   `git reset` and `git push`.
-- **`hooks`**, the five hooks of `HOOK_EVENTS`, each on the Claude Code event shown in the table above, with its
-  matcher: `guard-git` and `guard-ownership` before a tool runs, `format-edited` after an edit, `check-touched` when a
+- **`hooks`**, the six hooks of `HOOK_EVENTS`, each on the Claude Code event shown in the table above, with its
+  matcher: `guard-git` and `guard-confirm` before a shell command runs (`guard-confirm` refuses an agent's `--yes` on a
+  command of `hscaffold`, [REQ-T08-07](../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md), as [D49](../../../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md) requires),
+  `guard-ownership` before a tool runs, `format-edited` after an edit, `check-touched` when a
   subagent stops, and `sync-branches` at the start of a session.
 - **`env`**, the shell time limits, `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS`, both set to two hours
   (7200000 ms), and `HSCAFFOLD_WORKTREE_BASE`, set to `.claude/worktrees`, where the worktrees of the harness are made.

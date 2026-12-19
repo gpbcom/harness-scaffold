@@ -12,7 +12,15 @@ from hscaffold.command.hscaffold import HscaffoldCommand
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.command.rule.hook import HookCommand
 
-ALL_NAMES = ["check-touched", "format-edited", "guard-git", "guard-ownership", "guard-role", "sync-branches"]
+ALL_NAMES = [
+    "check-touched",
+    "format-edited",
+    "guard-confirm",
+    "guard-git",
+    "guard-ownership",
+    "guard-role",
+    "sync-branches",
+]
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
 
 

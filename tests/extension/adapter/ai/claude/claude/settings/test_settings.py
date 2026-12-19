@@ -40,7 +40,7 @@ class TestClaudeCodeAdapterSettings:
     ) -> None:
         assert self._permissions(harness_settings)["deny"] == self.DENY
 
-    def test_the_five_hooks_sit_under_their_event(self, harness_settings: Dict[str, JsonValue]) -> None:
+    def test_every_catalogue_hook_sits_under_their_event(self, harness_settings: Dict[str, JsonValue]) -> None:
         hooks = harness_settings["hooks"]
         assert isinstance(hooks, dict)
         for name, event in ClaudeCodeAdapter.HOOK_EVENTS.items():
@@ -74,6 +74,7 @@ class TestClaudeCodeAdapterSettings:
         ("name", "timeout_s"),
         [
             ("guard-git", 10),
+            ("guard-confirm", 10),
             ("guard-ownership", 10),
             ("sync-branches", 10),
             ("check-touched", 300),
@@ -120,6 +121,37 @@ class TestClaudeCodeAdapterSettings:
                 "hooks": [{"type": "command", "command": "hscaffold hook guard-role --mode ci", "timeout": 10}],
             }
         ]
+
+    def test_the_local_settings_call_guard_confirm_after_guard_git_on_bash(
+        self, harness_settings: Dict[str, JsonValue]
+    ) -> None:
+        assert ClaudeCodeAdapter.HOOK_EVENTS["guard-confirm"] == "PreToolUse"
+        entries = self._entries_of(harness_settings, "guard-confirm")
+
+        assert len(entries) == 1
+        assert entries[0]["matcher"] == "Bash"
+        assert entries[0]["hooks"][-2:] == [  # type: ignore[index]
+            {"type": "command", "command": "hscaffold hook guard-git", "timeout": 10},
+            {"type": "command", "command": "hscaffold hook guard-confirm", "timeout": 10},
+        ]
+
+    def test_the_ci_settings_stay_without_guard_confirm(
+        self, renderer: TemplateRenderer, project_config: HarnessConfig
+    ) -> None:
+        text = renderer.render("claude-code/ci-settings", project_config).text
+
+        assert "guard-confirm" not in text
+
+    def test_settings_without_guard_confirm_are_flagged(
+        self, adapter: ClaudeCodeAdapter, harness_settings: Dict[str, JsonValue]
+    ) -> None:
+        settings = json.loads(json.dumps(harness_settings))
+        for entry in settings["hooks"]["PreToolUse"]:
+            entry["hooks"] = [hook for hook in entry["hooks"] if hook["command"] != "hscaffold hook guard-confirm"]
+
+        problems = adapter.settings_problems(settings)
+
+        assert any("guard-confirm" in problem for problem in problems)
 
     def test_the_ci_settings_deny_exactly_the_twelve_reserved_actions(
         self, renderer: TemplateRenderer, project_config: HarnessConfig

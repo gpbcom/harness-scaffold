@@ -20,12 +20,14 @@ class ClaudeCodeHookMapping(HookMapping):
         - Claude Code lacks no hook and has a status line, so ``LACKS`` and ``STATUS_LINE_LACK`` stay empty.
         - Its event is a JSON object with ``cwd``, ``tool_name``, ``tool_input`` and an optional ``agent_id``, which
           the base class reads.
+        - ``guard-confirm`` is wired beside ``guard-git``, on ``Bash``.
         - ``guard-role`` is wired in the settings of the agents in CI only.
     """
 
     TOOL_ID: ClassVar[str] = "claude-code"
     WIRINGS: ClassVar[Dict[HookName, Tuple[str, Optional[str]]]] = {
         HookName.GUARD_GIT: ("PreToolUse", "Bash"),
+        HookName.GUARD_CONFIRM: ("PreToolUse", "Bash"),
         HookName.GUARD_OWNERSHIP: ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit"),
         HookName.FORMAT_EDITED: ("PostToolUse", "Write|Edit"),
         HookName.CHECK_TOUCHED: ("SubagentStop", None),

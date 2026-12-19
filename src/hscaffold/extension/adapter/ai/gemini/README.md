@@ -22,7 +22,7 @@
 > real work with P5 ([roadmap](../../../../../../docs/specs/00-vision/roadmap/README.md)).
 
 > [!WARNING]
-> **Hooks.** Gemini CLI wires three of the six hooks of the catalogue, `guard-git`, `guard-ownership` and `format-edited`. The other three are lacks, listed under [The hooks](#the-hooks).
+> **Hooks.** Gemini CLI wires four of the seven hooks of the catalogue, `guard-git`, `guard-confirm`, `guard-ownership` and `format-edited`. The other three are lacks, listed under [The hooks](#the-hooks).
 
 ## 📑 Table of contents
 
@@ -61,7 +61,7 @@ CLI as its constants describe it, and the open question is the reason to check t
   ([REQ-T05-04](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md),
   [REQ-T13-09](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
   Today the templates hold two placeholder agents (`planner` and `implementer`), three skills (`hscaffold`, `interview` and `rule-add`) and two commands
-  (`ticket-plan` and `ticket-run`), and three hooks in `settings.json` (`guard-git` and `guard-ownership` before a tool, `format-edited` after one). The rules come with
+  (`ticket-plan` and `ticket-run`), and four hooks in `settings.json` (`guard-git` and `guard-confirm` before a shell command, `guard-ownership` before a write, `format-edited` after one). The rules come with
   P3, and the agents' real work with P5.
 - **The requirements interview is a skill at both scopes.** The adapter installs the `interview` skill at project
   scope, in `.gemini/skills/interview/SKILL.md`, and at global scope, in `~/.gemini/skills/interview/SKILL.md`
@@ -142,7 +142,7 @@ The rules go into `GEMINI.md`. [`rule/layout.py`](rule/layout.py) names that pat
 | Global | `~/.gemini` | `GEMINI.md`, `agents/*.md`, `skills/<name>/SKILL.md` and `commands/*.toml`, without the settings |
 
 The settings of the project scope hold three things: the `tools.exclude` list, which removes the Git actions of
-`FORBIDDEN_ACTIONS` from the shell, the `hooks` (`BeforeTool` hooks with `hscaffold hook guard-git` on `run_shell_command` and
+`FORBIDDEN_ACTIONS` from the shell, the `hooks` (`BeforeTool` hooks with `hscaffold hook guard-git` and `hscaffold hook guard-confirm` on `run_shell_command` and
 `hscaffold hook guard-ownership` on `write_file|replace`, and an `AfterTool` formatter with
 `hscaffold hook format-edited` on `write_file|replace`), and the `mcpServers` table, empty for now. The global scope has no
 settings, because the hooks belong to the repository ([BR-F3-05](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
@@ -157,6 +157,7 @@ reports each other hook as a lack ([REQ-T05-07](../../../../../../docs/specs/03-
 | Hook | Gemini CLI event | Matcher | Command written to `settings.json` |
 | --- | --- | --- | --- |
 | `guard-git` | `BeforeTool` | `run_shell_command` | `hscaffold hook guard-git --tool gemini` |
+| `guard-confirm` | `BeforeTool` | `run_shell_command` | `hscaffold hook guard-confirm --tool gemini`, which refuses an agent's `--yes` on a command of `hscaffold` ([REQ-T08-07]((../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md))) |
 | `guard-ownership` | `BeforeTool` | `write_file\|replace` | `hscaffold hook guard-ownership --tool gemini` |
 | `format-edited` | `AfterTool` | `write_file\|replace` | `hscaffold hook format-edited --tool gemini` |
 
@@ -184,7 +185,7 @@ project's name). At the global scope the root is `~/.gemini` and the `.gemini/` 
 | Template (in `conf/templates/adapter/ai/gemini/`) | Kind | Project scope | Global scope | What it holds |
 | --- | --- | --- | --- | --- |
 | [`GEMINI.md`](../../../../conf/templates/adapter/ai/gemini/GEMINI.md) | Instructions | `GEMINI.md` | `~/.gemini/GEMINI.md` | Generic instructions for every Gemini CLI session: read a file before changing it, keep changes small, never commit, merge, rebase, stash, reset or push, and call `hscaffold` for what the harness manages. The rule block is placed in it by `GeminiRuleLayout` |
-| [`settings.json`](../../../../conf/templates/adapter/ai/gemini/settings.json) | Permissions (also the hooks) | `.gemini/settings.json`, repository only, merged key by key | Not written | `tools.exclude`: the six Git commands as `run_shell_command(git ...)`; a `BeforeTool` hook on `run_shell_command` running `hscaffold hook guard-git`, and one on `write_file\|replace` running `hscaffold hook guard-ownership`; an `AfterTool` hook on `write_file\|replace` running `hscaffold hook format-edited`; and an empty `mcpServers` |
+| [`settings.json`](../../../../conf/templates/adapter/ai/gemini/settings.json) | Permissions (also the hooks) | `.gemini/settings.json`, repository only, merged key by key | Not written | `tools.exclude`: the six Git commands as `run_shell_command(git ...)`; a `BeforeTool` hook on `run_shell_command` running `hscaffold hook guard-git` and another running `hscaffold hook guard-confirm`, and one on `write_file\|replace` running `hscaffold hook guard-ownership`; an `AfterTool` hook on `write_file\|replace` running `hscaffold hook format-edited`; and an empty `mcpServers` |
 | [`agents/planner.md`](../../../../conf/templates/adapter/ai/gemini/agents/planner.md) | Agent | `.gemini/agents/planner.md` | `~/.gemini/agents/planner.md` | Front matter: model `gemini-2.5-pro`, read and search tools only. Body: a placeholder, its instructions come with a later phase |
 | [`agents/implementer.md`](../../../../conf/templates/adapter/ai/gemini/agents/implementer.md) | Agent | `.gemini/agents/implementer.md` | `~/.gemini/agents/implementer.md` | Front matter: model `gemini-2.5-flash`, every tool including `replace`, `write_file` and `run_shell_command`. The same placeholder body |
 | [`skills/hscaffold/SKILL.md`](../../../../conf/templates/adapter/ai/gemini/skills/hscaffold/SKILL.md) | Skill | `.gemini/skills/hscaffold/SKILL.md` | `~/.gemini/skills/hscaffold/SKILL.md` | Run `hscaffold --help`, call the command the work needs, and report its output as it is |

@@ -24,7 +24,10 @@ class TestCursorTemplatesRendering:
     HOOKS: ClassVar[Dict[str, JsonValue]] = {
         "version": 1,
         "hooks": {
-            "beforeShellExecution": [{"command": "hscaffold hook guard-git --tool cursor", "failClosed": True}],
+            "beforeShellExecution": [
+                {"command": "hscaffold hook guard-git --tool cursor", "failClosed": True},
+                {"command": "hscaffold hook guard-confirm --tool cursor", "failClosed": True},
+            ],
             "afterFileEdit": [{"command": "hscaffold hook format-edited --tool cursor"}],
             "stop": [{"command": "hscaffold hook check-touched --tool cursor"}],
         },
@@ -130,6 +133,15 @@ class TestCursorTemplatesRendering:
                 assert hook["command"].startswith("hscaffold hook ")
                 if hook["command"].startswith("hscaffold hook guard-"):
                     assert hook["failClosed"] is True
+
+    @pytest.mark.parametrize("template_id", ["cursor-hooks", "grok-hooks"])
+    def test_the_hooks_call_guard_confirm_before_a_shell_execution_and_fail_closed(
+        self, template_id: str, harness_config: HarnessConfig
+    ) -> None:
+        data = json.loads(self._render(template_id, harness_config))
+        assert {"command": "hscaffold hook guard-confirm --tool cursor", "failClosed": True} in data["hooks"][
+            "beforeShellExecution"
+        ]
 
     def test_the_mcp_file_declares_no_server(self, harness_config: HarnessConfig) -> None:
         assert json.loads(self._render("cursor-mcp", harness_config)) == {"mcpServers": {}}

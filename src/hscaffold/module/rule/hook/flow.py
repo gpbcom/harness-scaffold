@@ -28,6 +28,7 @@ from hscaffold.module.rule.hook.exception import (
 )
 from hscaffold.module.rule.hook.format.format import FormatEditedHook
 from hscaffold.module.rule.hook.guard.branch.branch import SyncBranchesHook
+from hscaffold.module.rule.hook.guard.confirm.confirm import GuardConfirmHook
 from hscaffold.module.rule.hook.guard.git.git import GuardGitHook
 from hscaffold.module.rule.hook.guard.ownership.ownership import GuardOwnershipHook
 from hscaffold.module.rule.hook.guard.role.role import GuardRoleHook
@@ -71,7 +72,7 @@ class HookFlow:
         """Create the flow.
 
         Args:
-            hooks (Optional[List[Hook]]): The hooks, the six of the catalogue when ``None``.
+            hooks (Optional[List[Hook]]): The hooks, the seven of the catalogue when ``None``.
             source (Optional[TextIO]): The input stream, standard input when ``None``.
             out (Optional[TextIO]): The output stream, standard output when ``None``.
             err (Optional[TextIO]): The error stream, standard error when ``None``.
@@ -84,6 +85,7 @@ class HookFlow:
             else [
                 FormatEditedHook(),
                 CheckTouchedHook(),
+                GuardConfirmHook(),
                 GuardGitHook(),
                 GuardOwnershipHook(),
                 GuardRoleHook(),

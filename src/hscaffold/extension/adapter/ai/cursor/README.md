@@ -146,10 +146,10 @@ is one JSON object, it becomes the structured result; otherwise there is none.
 ### The hooks
 
 The hook contract ([I-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)) gives every tool the same catalogue of hooks ([REQ-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
-The mapping of this adapter, [`hook/mapping.py`](hook/mapping.py), wires the three hooks that Cursor has an event for,
+The mapping of this adapter, [`hook/mapping.py`](hook/mapping.py), wires the four hooks that Cursor has an event for,
 and reports each other hook as a lack ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 
-Cursor has two hooks files, written from two templates with the same three hooks:
+Cursor has two hooks files, written from two templates with the same four hooks:
 
 | File | Template | Used by |
 | --- | --- | --- |
@@ -159,6 +159,7 @@ Cursor has two hooks files, written from two templates with the same three hooks
 | Hook | Cursor event | Matcher | Command | Fails closed |
 | --- | --- | --- | --- | --- |
 | `guard-git` | `beforeShellExecution` | none | `hscaffold hook guard-git --tool cursor` | Yes (`failClosed`) |
+| `guard-confirm` | `beforeShellExecution` | none | `hscaffold hook guard-confirm --tool cursor` | Yes (`failClosed`), refuses an agent's `--yes` on a command of `hscaffold` ([REQ-T08-07]((../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md))) |
 | `format-edited` | `afterFileEdit` | none | `hscaffold hook format-edited --tool cursor` | No |
 | `check-touched` | `stop` | none | `hscaffold hook check-touched --tool cursor` | No |
 
@@ -199,8 +200,8 @@ has no global scope, so each file is written at the project scope only. "Reposit
 | [`grok/skills/rule-add/SKILL.md`](../../../../conf/templates/adapter/ai/cursor/grok/skills/rule-add/SKILL.md) | `grok-skill-rule-add` | Skill | `.grok/skills/rule-add/SKILL.md` | No | The same text, for `grok` |
 | [`cursor/commands/ticket-plan.md`](../../../../conf/templates/adapter/ai/cursor/cursor/commands/ticket-plan.md) | `cursor-command-ticket-plan` | Command | `.cursor/commands/ticket-plan.md` | No | Read the ticket and the specifications it links, write its plan as a graph of tasks, and stop for the person's approval |
 | [`cursor/commands/ticket-run.md`](../../../../conf/templates/adapter/ai/cursor/cursor/commands/ticket-run.md) | `cursor-command-ticket-run` | Command | `.cursor/commands/ticket-run.md` | No | Run the approved plan wave by wave, each task changing only its own files, and stop for the person's code review without committing or pushing |
-| [`cursor/hooks.json`](../../../../conf/templates/adapter/ai/cursor/cursor/hooks.json) | `cursor-hooks` | Hook | `.cursor/hooks.json` | Yes | `beforeShellExecution` runs `hscaffold hook guard-git` and fails closed, `afterFileEdit` runs `format-edited`, `stop` runs `check-touched` |
-| [`grok/hooks/hscaffold.json`](../../../../conf/templates/adapter/ai/cursor/grok/hooks/hscaffold.json) | `grok-hooks` | Hook | `.grok/hooks/hscaffold.json` | Yes | The same three hooks as the editor's file |
+| [`cursor/hooks.json`](../../../../conf/templates/adapter/ai/cursor/cursor/hooks.json) | `cursor-hooks` | Hook | `.cursor/hooks.json` | Yes | `beforeShellExecution` runs `hscaffold hook guard-git` and `hscaffold hook guard-confirm`, both failing closed, `afterFileEdit` runs `format-edited`, `stop` runs `check-touched` |
+| [`grok/hooks/hscaffold.json`](../../../../conf/templates/adapter/ai/cursor/grok/hooks/hscaffold.json) | `grok-hooks` | Hook | `.grok/hooks/hscaffold.json` | Yes | The same four hooks as the editor's file |
 | [`cursor/mcp.json`](../../../../conf/templates/adapter/ai/cursor/cursor/mcp.json) | `cursor-mcp` | Permissions | `.cursor/mcp.json` | Yes | `{"mcpServers": {}}`: no MCP server yet |
 | [`grok/config.toml`](../../../../conf/templates/adapter/ai/cursor/grok/config.toml) | `grok-config` | Permissions | `.grok/config.toml` | Yes | A `[permission]` table denying the six Git commands, and an empty `[mcp_servers]` table |
 

@@ -5,6 +5,10 @@
       {
         "command": "hscaffold hook guard-git --tool cursor",
         "failClosed": true
+      },
+      {
+        "command": "hscaffold hook guard-confirm --tool cursor",
+        "failClosed": true
       }
     ],
     "afterFileEdit": [

@@ -112,7 +112,7 @@ class TestTemplateCatalog:
         assert all(command.startswith("hscaffold hook ") for command in commands)
         assert "hscaffold hook guard" not in commands
 
-    def test_the_three_hooks_are_wired_with_their_matchers_and_tool_option(self) -> None:
+    def test_the_hooks_are_wired_with_their_matchers_and_tool_option(self) -> None:
         hooks = json.loads(self._render("gemini-settings"))["hooks"]
 
         def pairs(event: str) -> List[Tuple[str, str]]:
@@ -120,9 +120,16 @@ class TestTemplateCatalog:
 
         assert pairs("BeforeTool") == [
             ("run_shell_command", "hscaffold hook guard-git --tool gemini"),
+            ("run_shell_command", "hscaffold hook guard-confirm --tool gemini"),
             ("write_file|replace", "hscaffold hook guard-ownership --tool gemini"),
         ]
         assert pairs("AfterTool") == [("write_file|replace", "hscaffold hook format-edited --tool gemini")]
+
+    def test_the_settings_call_guard_confirm_on_the_shell_tool_before_it_runs(self) -> None:
+        hooks = json.loads(self._render("gemini-settings"))["hooks"]
+        shell = [entry for entry in hooks["BeforeTool"] if entry["matcher"] == "run_shell_command"]
+        commands = [hook["command"] for entry in shell for hook in entry["hooks"]]
+        assert "hscaffold hook guard-confirm --tool gemini" in commands
 
     @pytest.mark.parametrize(
         ("template_id", "tier"),

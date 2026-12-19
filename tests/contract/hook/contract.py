@@ -43,7 +43,12 @@ class HookContract:
     """
 
     PLACEHOLDER: ClassVar[str] = "<cwd>"
-    GUARDS: ClassVar[List[HookName]] = [HookName.GUARD_GIT, HookName.GUARD_OWNERSHIP, HookName.GUARD_ROLE]
+    GUARDS: ClassVar[List[HookName]] = [
+        HookName.GUARD_GIT,
+        HookName.GUARD_CONFIRM,
+        HookName.GUARD_OWNERSHIP,
+        HookName.GUARD_ROLE,
+    ]
     SECRET: ClassVar[str] = "sk-contract-planted-credential-4f9a1c"
     TEMPLATES: ClassVar[Dict[str, List[str]]] = {
         "claude-code": ["claude/settings.json", "claude/ci/settings.json"],
@@ -58,6 +63,7 @@ class HookContract:
     }
     EXPECTED: ClassVar[Dict[HookName, Tuple[Optional[str], List[str]]]] = {
         HookName.GUARD_GIT: ("git push origin main", []),
+        HookName.GUARD_CONFIRM: ("hscaffold upgrade --yes", []),
         HookName.GUARD_OWNERSHIP: (None, ["src/app.py"]),
         HookName.FORMAT_EDITED: (None, ["src/app.py"]),
         HookName.CHECK_TOUCHED: (None, []),

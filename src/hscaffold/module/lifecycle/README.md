@@ -18,7 +18,7 @@
 
 > [!NOTE]
 > **Status:** the flows of the lifecycle exist and are covered by their tests, built by the ticket that fills this
-> folder (`T1.10`), with the three-way merge at upgrade built by `T3.29`. The commands that call them are wired in the
+> folder (`T1.10`), with the three-way merge at upgrade built by `T3.29`, and the approval package by `T3.30`. The commands that call them are wired in the
 > command layer. What comes next: the rest of the engine's roadmap, in the
 > [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
 
@@ -52,6 +52,10 @@ manifest of a scope (refused with an `SELifecycleManifestUnreadable`), and namin
 its own public method, `upgrade()`, `uninstall()` or `doctor()`, which its command calls. `Upgrade` and `Uninstall` print
 their changes through `UpgradePreview`, a `TerminalView` of the terminal kit, and `Doctor` prints its own report.
 
+The **approval** package, [`approval/`](approval/), is what stands between a write and the disk. Every write of the
+lifecycle goes through it, so that nothing is written without the person's approval ([D49](../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)). Its models, the
+`RequiredChange` and the `RequiredChangeSet` of a rule or a pack, are in [`model/module/lifecycle/approval/`](../../model/module/lifecycle/approval/).
+
 | Delivers | Specification |
 | --- | --- |
 | Upgrade the engine and its managed files, after a preview | [UC-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) |
@@ -59,6 +63,9 @@ their changes through `UpgradePreview`, a `TerminalView` of the terminal kit, an
 | Diagnose an installation, and write nothing | [UC-F3-05](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 | Show every change before it is written | [REQ-T07-06](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md) |
+| Write nothing without the person's approval | [BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [D49](../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md) |
+| Refuse the engine's own repository unless dogfooding is on | [BR-F3-09](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md) |
+| Preview and write, as one change set, the files a rule or a pack calls for | [REQ-T07-08](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md), [REQ-T07-06](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md) |
 | Running a command again changes nothing the second time | [REQ-T01-03](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
 
 ## 💼 Business logic
@@ -67,6 +74,9 @@ their changes through `UpgradePreview`, a `TerminalView` of the terminal kit, an
   (or waits for `--yes`). The preview is the screen of [S-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md)
   and follows [BR-F3-07](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md).
   Nothing is written without the person's approval either ([BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)).
+- **The engine never manages its own repository by accident.** `upgrade` and `uninstall` refuse the engine's own
+  repository while `dogfooding` is off ([BR-F3-09](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md)). The flag is read from the raw `harness.yaml`, and it stays
+  off until P5 replaces the bootstrap harness.
 - **A hand-edited file is never overwritten silently.** A managed file whose content no longer matches the manifest is
   reported as drifted. It is replaced only when the person confirms that file, and a copy of it is saved first in the
   backups folder. This is [BR-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md).
@@ -115,7 +125,9 @@ flowchart TD
 The upgrade flow, in the order it runs:
 
 1. **Read the configuration.** [`Upgrade`](upgrade/upgrade.py) loads `harness.yaml` through `HarnessConfigFile`, with
-   `LifecycleFlow._load_config`. A missing or invalid file stops the flow with an `SELifecycleConfigRefused`.
+   `LifecycleFlow._load_config`. A missing or invalid file stops the flow with an `SELifecycleConfigRefused`. For the
+   project scope, the flow first refuses the engine's own repository (`OwnRepositoryGuard.check`, see
+   [the approval package](#the-approval-package)).
 2. **Render the scope.** [`ScopeRender`](upgrade/render/render.py) renders every managed file of the scope from its
    templates, and merges the overrides of `.hscaffold/overrides/` on top with `render`. The header that opts a file in
    is read in the comment style that the chosen language packs declare for its type. `render_raw` renders the same
@@ -203,7 +215,8 @@ file like any other ([D15](../../../../docs/specs/06-decisions/product/d15-manag
 
 [`Uninstall`](uninstall/uninstall.py) runs for one scope only, named with `--scope`, and does this:
 
-1. Read the manifest of the scope (`LifecycleFlow._read_manifest`), and refuse a path that resolves outside the scope
+1. For the project scope, refuse the engine's own repository first (`OwnRepositoryGuard.check`, [BR-F3-09](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md)). Then read the manifest of the scope (`LifecycleFlow._read_manifest`), and refuse a path that resolves
+   outside the scope
    root (`_check_inside`).
 2. Build the preview. Drifted files are listed apart from the untouched ones.
 3. Ask about each drifted file (a file the drift check cannot read counts as drifted), then once about the untouched
@@ -252,6 +265,43 @@ adapter awaits its `check_available()`, which reads the tool's version through a
 `doctor()` then prints that diagnostic as the report, in `Doctor.display(diagnostic)`, section by section, with
 the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
 
+### The approval package
+
+The approval package has three classes, one per concern, and each sits in its own folder of [`approval/`](approval/):
+
+```mermaid
+flowchart TD
+    apply[ChangeSetApproval.apply] --> guard{OwnRepositoryGuard.check}
+    guard -- own repository, dogfooding off --> refuse[Refused with SELifecycleDogfoodingOff]
+    guard -- may be managed --> preview[Preview of the change set]
+    preview --> idle{Dry run or up to date?}
+    idle -- yes --> shown[Nothing written]
+    idle -- no --> ask{WriteApproval.confirm}
+    ask -- approved, or assume yes --> write[Generation writes the pending files]
+    ask -- declined --> declined[Nothing written, exit 0]
+    ask -- no terminal --> unattended[Nothing written, exit 1]
+```
+
+| Class | Public methods | What it does |
+| --- | --- | --- |
+| [`WriteApproval`](approval/approval.py) | `confirm(question)`, `settle(answer, command)` | Asks the question once, unless `--yes` was given, and turns an answer that does not approve the write into the exit code of the command: `FAILURE` with no terminal, `SUCCESS` when declined |
+| [`OwnRepositoryGuard`](approval/repository/repository.py) | `is_own(root)`, `dogfooding_on(root)`, `check(root)` | Refuses the engine's own repository while `dogfooding` is not `true` ([BR-F3-09](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md)) |
+| [`ChangeSetApproval`](approval/change/change.py) | `preview(changes)`, `apply(changes)` | Previews one change set of a rule or a pack, asks once, and writes the pending files through `Generation` |
+
+- **`WriteApproval` never writes by itself.** With `--yes` the write goes ahead without a question. With no terminal and
+  no `--yes`, nothing is written: the line names the command and the `--yes` option, and the exit code is `1`. A
+  declined question writes nothing and exits with `0` ([BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [D49](../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)).
+- **`OwnRepositoryGuard` recognises the engine's own repository.** The folder is the engine's own when its
+  `pyproject.toml` names the project `harness-scaffold`, and when Git gives an `origin` remote, its address ends with the
+  same name. With no origin, the name alone decides. Only the boolean `true` of `dogfooding` in `harness.yaml` lets the
+  engine manage the folder. The origin address and the file contents are never logged. `Upgrade` checks the guard for
+  the project scope, and `Uninstall` for `--scope project`: the global scope is never refused.
+- **`ChangeSetApproval` writes one previewed change set.** A rule or a pack that calls for files in the project gives
+  them as one `RequiredChangeSet` ([REQ-T07-08](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)). `preview` only reads: each file is `added`, `changed` or
+  `unchanged`, and the caller is named on its line, as [REQ-T07-06](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md) requires. `apply` runs the guard first,
+  shows the preview, and writes only the pending files once the person confirms. A dry run, or a set that is already up
+  to date, writes nothing.
+
 ### The classes
 
 | Class | Public methods | What it does |
@@ -277,6 +327,7 @@ Every error of this module is an `SELifecycleError`, and its `EXIT_CODE` is the 
 | `SELifecycleError` | The base class of every lifecycle error | `FAILURE` (1) |
 | `SELifecycleBackupFailed` | A backup copy cannot be read or written | `FAILURE` (1) |
 | `SELifecycleConfigRefused` | `harness.yaml` is missing, unreadable, unparsable or invalid | `USAGE` (2) |
+| `SELifecycleDogfoodingOff` | The engine's own repository is managed while `dogfooding` is off | `FAILURE` (1) |
 | `SELifecycleManifestUnreadable` | The manifest of a scope cannot be read or parsed | `FAILURE` (1) |
 | `SELifecyclePathOutsideScope` | A manifest entry resolves outside the scope root | `FAILURE` (1) |
 | `SELifecycleScopeMissing` | An uninstall is asked for without `--scope` | `USAGE` (2) |
@@ -306,6 +357,12 @@ lifecycle/
 ├── .graphify/               # The code graph and its report
 ├── README.md                # This page
 ├── flow.py                  # LifecycleFlow: the base of the three flows, with what they share
+├── approval/
+│   ├── approval.py          # WriteApproval: asks once, --yes writes without a question
+│   ├── change/
+│   │   └── change.py        # ChangeSetApproval: previews and writes one change set of a rule or a pack
+│   └── repository/
+│       └── repository.py    # OwnRepositoryGuard: refuses the engine's own repository unless dogfooding
 ├── backup/
 │   └── backup.py            # BackupFolder: copies before a replace
 ├── doctor/

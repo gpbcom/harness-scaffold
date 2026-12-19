@@ -13,8 +13,8 @@ class StandInHookMapping(HookMapping):
 
     Attributes:
         TOOL_ID (ClassVar[str]): ``stand-in``.
-        WIRINGS (ClassVar[Dict[HookName, Tuple[str, Optional[str]]]]): ``guard-git``, ``guard-ownership``,
-            ``format-edited`` and ``guard-role`` wired.
+        WIRINGS (ClassVar[Dict[HookName, Tuple[str, Optional[str]]]]): ``guard-git``, ``guard-confirm``,
+            ``guard-ownership``, ``format-edited`` and ``guard-role`` wired.
         LACKS (ClassVar[Dict[HookName, Tuple[str, str]]]): ``check-touched`` and ``sync-branches`` lacking.
         STATUS_LINE_LACK (ClassVar[Optional[Tuple[str, str]]]): The status line lacking.
     """
@@ -22,6 +22,7 @@ class StandInHookMapping(HookMapping):
     TOOL_ID: ClassVar[str] = "stand-in"
     WIRINGS: ClassVar[Dict[HookName, Tuple[str, Optional[str]]]] = {
         HookName.FORMAT_EDITED: ("AfterEdit", "write|edit"),
+        HookName.GUARD_CONFIRM: ("BeforeShell", "shell"),
         HookName.GUARD_GIT: ("BeforeShell", "shell"),
         HookName.GUARD_OWNERSHIP: ("BeforeEdit", "write|edit"),
         HookName.GUARD_ROLE: ("BeforeAny", None),

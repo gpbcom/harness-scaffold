@@ -21,6 +21,11 @@
             "type": "command",
             "command": "hscaffold hook guard-git",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "hscaffold hook guard-confirm",
+            "timeout": 10
           }
         ]
       },

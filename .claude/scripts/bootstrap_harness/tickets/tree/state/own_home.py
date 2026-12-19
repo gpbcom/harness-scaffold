@@ -114,12 +114,14 @@ class OwnHome:
         self.logger.debug("%s shares files with %d tickets.", ticket, len(sharers))
         return bool(sharers)
 
-    def prepare(self, top: Path, ticket: str) -> JsonTypes.Object:
+    def prepare(self, top: Path, ticket: str, mark_readmes: bool = False) -> JsonTypes.Object:
         """Prepare a ticket in the main checkout, or in its own worktree when it shares a file with another ticket.
 
         Args:
             top (Path): The checkout the command runs in.
             ticket (str): The ticket ID.
+            mark_readmes (bool): Whether an own worktree whose only conflicts with ``develop`` are READMEs gets their
+                merge with conflict markers, instead of a refusal (L-126).
 
         Returns:
             JsonTypes.Object: The result of ``SharedBranch.prepare``.
@@ -132,4 +134,4 @@ class OwnHome:
             if not self.homes.is_worker(top) and self.wanted(main, ticket):
                 self._open(main, ticket)
             self.logger.debug("Preparing %s from %s.", ticket, top)
-            return self.shared.prepare(top, ticket)
+            return self.shared.prepare(top, ticket, mark_readmes)

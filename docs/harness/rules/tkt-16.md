@@ -99,8 +99,14 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   never touched: a ticket's new file in such a folder stays, a moved file a ticket changed conflicts, and a file a
   ticket moved is never brought back. **A file already merged with `develop` by hand is named `--resolved <file>`**
   (repeatable): when it conflicts, it keeps its working copy instead of stopping the move, unless it still holds a
-  conflict marker, and the output lists it (`kept`). While the branch cannot move, `checks.py` still checks each
-  ticket's own changes merged onto `origin/develop`, as CI will (TKT-6).
+  conflict marker, and the output lists it (`kept`). **When the only files left in conflict are READMEs, a run
+  goes on by itself** (L-126): `prepare` and `follow-develop` with `--mark-readmes` (the gate of `/ticket-run`
+  prepares so) move nothing, write into each such README its three-way merge with conflict markers (`ticket`, `base`,
+  `develop`), list them under `readmes` and exit 3; the workflow has the `integrator` keep both sides of each, then
+  runs `follow-develop --resolved <file>...`, `prepare` and the board move again, and the graphs and READMEs are
+  checked later as usual (TKT-29). A README one side deleted, or any other file in conflict, still changes nothing and
+  stops the run. While the branch cannot move, `checks.py` still checks each ticket's own changes merged onto
+  `origin/develop`, as CI will (TKT-6).
 - **A done ticket is never open** (TKT-23): merged on `develop` or its issue closed, it is left out of the open
   tickets, whatever worktree on `feature/<ID>` or state in `.git/erp/<ID>/` it left behind. It shows in no list, holds
   no area and no file in `check`, `next`, `adopt`, `integrate`, the worker's hook and the checks, and nothing is asked
@@ -142,7 +148,11 @@ by #359, yet its clean worktree on `feature/T5.07` was still there: `tickets.py 
 `next` took the waiting tickets greedily in roadmap order: T3.09, whose plan shared files with seven of them, came
 first and held them all back, so it offered T3.09 and T7.01 where T3.13, T3.32 and T5.22 could all have run (L-115).
 And the report of 16:53 offered T3.32 and held T9.14 back for T6.08 while it listed both runs, started seconds
-before, under 👥 Live runs: its milestone was read before their gate agents named them in their journals.
+before, under 👥 Live runs: its milestone was read before their gate agents named them in their journals. On
+2026-12-19 T3.13's merge stopped T3.35 and T3.26 at their gate, `prepare` refusing to move their own worktrees: the
+only conflicts were in READMEs, on the sentence of the graph's most connected nodes and on lines both added beside one
+both changed, and the person merged them by hand before running each ticket again (L-126). Every merge into `develop`
+could stop every waiting ticket that touched a README.
 
 **Check:** the tests of `tests/harness/tickets/` and `tests/harness/ticket_tree/` pass, among them
 `tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py` (a manifest holds its lock file),
@@ -158,7 +168,11 @@ number, a run under a holder takes no second slot, the slots are in git's common
 `tests/harness/check_touched/runs/test_check_touched_worktree.py` (the hook's checks hold a slot),
 `tests/harness/ticket_tree/test_ticket_tree_follow_develop.py` (nothing `develop` deleted or
 moved stays behind, a ticket's own files untouched, a file named resolved keeps its working copy unless it holds a
-conflict marker),
+conflict marker), `tests/harness/ticket_tree/readme/test_follow_develop_readmes.py` (READMEs that are the only
+conflicts are written with their markers and nothing moves, then follow once named resolved, in the main checkout and
+in an own worktree through `prepare`; any other conflict, or no `--mark-readmes`, changes nothing),
+`tests/harness/workflows/readme/test_readme_conflicts_with_develop.py` (the gate prepares with `--mark-readmes`, the
+integrator merges the READMEs and the run goes on, any other conflict still stops it),
 `tests/harness/tickets/start_rule/test_tickets_next_agrees_with_check.py` (`next`, `watch` and `check` agree on every
 ticket of a fixture graph and of the real ticket graph), `tests/harness/tickets/choice/test_tickets_next_largest_set.py`
 (`next` and `watch` offer the largest set of tickets that change nothing in common, never one that overlaps a run

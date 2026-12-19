@@ -36,6 +36,14 @@ is needed. You get the wave when it stopped, with what it printed:
   `feature/tickets` (from `origin/develop` when no other ticket runs) and records the ticket's own files, starting with
   `docs/tickets/<ID>/`; run again, it keeps the ticket's state. Return the `home` it prints. If it refuses, stop and
   report why: the person decides.
+- **READMEs that conflict with `develop`** (only when asked, L-126): when `develop` moved and the only files of the
+  ticket's own worktree that conflict with it are `README.md` files, `ticket_tree.py prepare --mark-readmes` wrote into
+  each its three-way merge, every conflict between `<<<<<<< ticket`, `||||||| base`, `=======` and `>>>>>>> develop`.
+  Edit only those files: keep both sides' content, `develop`'s lines first, each line either side added kept once, and
+  where both changed one line, one line holding both changes (every table row, list line and 📁 Structure entry kept,
+  the tree's `├──` and `└──` fixed; the sentence of the graph's most connected nodes keeps `develop`'s nodes and adds
+  those only the ticket names). Leave no conflict marker and run no git or `ticket_tree.py` command: the workflow then
+  runs `follow-develop --resolved <file>...`. A conflict that needs a choice between the two sides goes in `blocked`.
 - **Finish** (only when asked): `ticket_tree.py finish --ticket <ID>` commits **only the ticket's own files** on
   `feature/tickets` (the other running tickets stay uncommitted), pushes the branch, opens or updates its pull request
   to `develop` (one `Closes #<issue>` per ticket, label `automerge`: GitHub merges it once CI passes), and removes the

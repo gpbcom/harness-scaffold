@@ -37,6 +37,8 @@ class TicketTreeCommand(HarnessCommand):
     Attributes:
         USAGE (str): The description ``--help`` prints.
         COMMANDS (Tuple[str, ...]): The sub-commands, in the order of the usage.
+        README_CONFLICT (int): The exit code of ``prepare`` and ``follow-develop`` when they wrote READMEs with their
+            conflict markers instead of moving (``--mark-readmes``, L-126).
         notes (List[str]): The notes for the person, in the order they arise, printed on stderr at the end.
         git (TicketGit): Runs git.
         trees (GitTrees): Writes the trees and patches.
@@ -62,6 +64,8 @@ class TicketTreeCommand(HarnessCommand):
         ``follow-develop`` and ``refresh`` (``--push`` to republish a rebuilt branch whose pull request is open),
         each with ``--ticket <ID>``. Each prints JSON (or the diff or
         table asked for) on stdout, and a failure on stderr with exit code 1; a ticket ID of the wrong shape exits 2.
+        ``prepare`` and ``follow-develop`` with ``--mark-readmes`` exit 3 when the only files that conflict with
+        ``develop`` are READMEs, written with their conflict markers and listed under ``readmes``.
         The work is done by the classes of ``bootstrap_harness.tickets.tree``.
 
         - The notes the classes report (a worktree that could not be removed, a pull request step that failed after
@@ -79,7 +83,7 @@ class TicketTreeCommand(HarnessCommand):
     ] = """Carry the uncommitted work of a ticket between worktrees, and commit it once, when the ticket is done (TKT-5, TKT-16).
 
 Usage (any command but start and handoff may run from the main checkout or from the ticket's worktree):
-    python3 .claude/scripts/tickets/ticket_tree.py prepare   --ticket T0.07 [--brief]
+    python3 .claude/scripts/tickets/ticket_tree.py prepare   --ticket T0.07 [--brief] [--mark-readmes]
     python3 .claude/scripts/tickets/ticket_tree.py home      --ticket T0.07
     python3 .claude/scripts/tickets/ticket_tree.py status    --ticket T0.07 [--brief]
     python3 .claude/scripts/tickets/ticket_tree.py start     --ticket T0.07                 (worker worktree, first step)
@@ -91,7 +95,7 @@ Usage (any command but start and handoff may run from the main checkout or from 
     python3 .claude/scripts/tickets/ticket_tree.py diff      --ticket T0.07 [--from TREE] [--name-only]
     python3 .claude/scripts/tickets/ticket_tree.py changes   --ticket T0.07 [--write | --check]
     python3 .claude/scripts/tickets/ticket_tree.py docs      --ticket T0.07                 (prints nothing when all is well)
-    python3 .claude/scripts/tickets/ticket_tree.py follow-develop --ticket T0.07 [--resolved <file> ...]
+    python3 .claude/scripts/tickets/ticket_tree.py follow-develop --ticket T0.07 [--resolved <file> ...] [--mark-readmes]
     python3 .claude/scripts/tickets/ticket_tree.py refresh   --ticket T0.07 [--resolved <file> ...] [--merged <file> ...] [--push]
     python3 .claude/scripts/tickets/ticket_tree.py finish    --ticket T0.07 [--no-pull-request]
     python3 .claude/scripts/tickets/ticket_tree.py fixup     --ticket T0.07 --subject <what it fixes> --path <file> [--path ...]
@@ -158,7 +162,11 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   the running tickets. Their uncommitted work stays: a file only ``develop`` changed is updated, a file both changed
   gets a three-way merge, and nothing changes at all when one of them conflicts (TKT-5, TKT-16). A file already
   merged with ``develop`` by hand is named with ``--resolved <file>`` (repeatable): it keeps its working copy instead
-  of conflicting, unless it still holds a conflict marker.
+  of conflicting, unless it still holds a conflict marker. With ``--mark-readmes`` (also on ``prepare``, which moves an
+  own worktree), when the only files that still conflict are READMEs, nothing moves: each gets its three-way merge
+  with conflict markers (``ticket``, ``base``, ``develop``) in its working copy, they are listed under ``readmes``,
+  and the command exits 3. Once their markers are resolved, ``--resolved`` names them. A conflict in any other file
+  changes nothing and exits 1, as without it (L-126).
 - ``refresh`` moves the shared branch to ``origin/develop`` even when it holds commits of its own (a finished ticket
   awaiting its merge): those commits are replayed on ``origin/develop``, with their message and author, in a temporary
   worktree, a generated file that conflicts is regenerated, and any other conflict changes nothing. A file a replayed
@@ -193,7 +201,8 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   and pushes it to the same pull request. It refuses a ticket with no commit that ``develop`` lacks, a branch with no
   open pull request, a file another open ticket holds, and paths with no change, and then commits nothing.
 
-Each command prints JSON (or the diff or table asked for) on stdout, and a failure on stderr with exit code 1.
+Each command prints JSON (or the diff or table asked for) on stdout, and a failure on stderr with exit code 1;
+``prepare`` and ``follow-develop`` exit 3 when ``--mark-readmes`` wrote READMEs with their conflict markers.
 """  # noqa: E501
     COMMANDS: ClassVar[Tuple[str, ...]] = (
         "prepare",
@@ -213,6 +222,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
         "fixup",
         "adopt",
     )
+    README_CONFLICT: ClassVar[int] = 3
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the command and the classes that do its work.
@@ -270,6 +280,8 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 command.add_argument("--resolved", action="store_true")
             if name in ("follow-develop", "refresh"):
                 command.add_argument("--resolved", action="append", default=[])
+            if name in ("follow-develop", "prepare"):
+                command.add_argument("--mark-readmes", action="store_true")
             if name == "refresh":
                 command.add_argument("--push", action="store_true")
                 command.add_argument("--merged", action="append", default=[])
@@ -356,9 +368,10 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
         ticket = str(args.ticket)
         match args.command:
             case "prepare":
-                return self._shown(self.own_home.prepare(top, ticket), args.brief), 0
+                return self._shown(self.own_home.prepare(top, ticket, args.mark_readmes), args.brief), 0
             case "follow-develop":
-                return self.shared.follow_develop(self.homes.home_of(top, ticket), args.resolved), 0
+                home = self.homes.home_of(top, ticket)
+                return self.shared.follow_develop(home, args.resolved, args.mark_readmes), 0
             case "refresh":
                 push = ticket if args.push else None
                 home = self.homes.home_of(top, ticket)
@@ -392,6 +405,30 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
             case _:
                 return self.finisher.finish(top, ticket, not args.no_pull_request), 0
 
+    def _readme_conflict(self, command: str, ticket: str, output: Union[str, JsonTypes.Object]) -> bool:
+        """Tell whether ``prepare`` or ``follow-develop`` wrote READMEs with their conflict markers, and say so.
+
+        Args:
+            command (str): The sub-command that ran.
+            ticket (str): The ticket ID.
+            output (Union[str, JsonTypes.Object]): What it returned.
+
+        Returns:
+            bool: ``True`` when it listed READMEs to merge, whose names and next step it printed on stderr.
+        """
+        readmes = output.get(SharedBranch.READMES_KEY) if isinstance(output, dict) else None
+        if command not in ("prepare", "follow-develop") or not isinstance(readmes, list) or not readmes:
+            return False
+        names = " ".join(str(name) for name in readmes)
+        resolved = " ".join(f"--resolved {name}" for name in readmes)
+        self.logger.info("%s stopped on %d READMEs to merge.", command, len(readmes))
+        print(
+            f"❌ develop and the ticket both changed these READMEs, written with their conflict markers: {names}. "  # noqa: E501
+            f"Keep both sides in each, then run ticket_tree.py follow-develop --ticket {ticket} {resolved}.",
+            file=sys.stderr,
+        )
+        return True
+
     def _print_notes(self) -> None:
         """Print the notes the classes reported, in the order they arose, and forget them."""
         self.logger.debug("Print notes.")
@@ -410,7 +447,8 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
             argv (List[str]): ``<command> --ticket <ID> [options]``.
 
         Returns:
-            int: 0 when done, 1 on a failure or a conflict, 2 on a ticket ID of the wrong shape.
+            int: 0 when done, 1 on a failure or a conflict, 2 on a ticket ID of the wrong shape, 3 when
+            ``--mark-readmes`` wrote READMEs with their conflict markers.
         """
         args = self._parser().parse_args(argv)
         if not self.states.TICKET_PATTERN.match(args.ticket):
@@ -425,6 +463,8 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
             print(f"❌ {error}", file=sys.stderr)
             return 1
         self._print_notes()
+        if self._readme_conflict(args.command, args.ticket, output):
+            code = self.README_CONFLICT
         if (
             args.command in ("finish", "fixup", "refresh")
             and isinstance(output, dict)

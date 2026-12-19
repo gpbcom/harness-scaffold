@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
 # First-party imports
@@ -29,6 +29,10 @@ class SharedBranch:
         mergeable (MergeableFiles): Merges the files two tickets may both change.
         logger (Logger): Logger instance.
         CONFLICT_MARKERS (Tuple[bytes, ...]): The lines git writes in a file it could not merge.
+        README (str): The name of a folder's README, the only file whose conflict an agent may merge.
+        READMES_KEY (str): The key of the READMEs written with conflict markers, in the output.
+        MARK_LABELS (Tuple[str, str, str]): The names the conflict markers of a README give the ticket's version, the
+            base and ``develop``'s version.
 
     Notes:
         - ``prepare`` puts the main checkout on the shared branch, from ``origin/develop`` when no other ticket runs,
@@ -49,9 +53,19 @@ class SharedBranch:
         - **A file named ``resolved`` keeps its working copy** when it conflicts: the person or a fixer already
           merged ``develop``'s version into it, so the old base no longer tells the change apart. It is refused while
           it still holds a conflict marker, and a resolved file that does not conflict is merged as any other.
+        - **Only READMEs left in conflict are written with their markers when asked** (``mark_readmes``, L-126): each
+          ticket adds its own lines to a README, and ``develop`` adds others beside them, so the three-way merge and
+          ``MergeableFiles`` leave the lines both sides changed, such as the sentence of the graph's most connected
+          nodes, or the entries both added next to one line both changed. Nothing moves: each such README gets the
+          merge with its conflict markers in its working copy, for the integrator to keep both sides, and the move is
+          run again with it named ``resolved``. A conflict in any other file, or a README one side deleted, changes
+          nothing, as before.
     """
 
     CONFLICT_MARKERS: ClassVar[Tuple[bytes, ...]] = (b"<<<<<<< ", b"\n=======\n", b">>>>>>> ")
+    README: ClassVar[str] = "README.md"
+    READMES_KEY: ClassVar[str] = "readmes"
+    MARK_LABELS: ClassVar[Tuple[str, str, str]] = ("ticket", "base", "develop")
 
     def __init__(
         self,
@@ -84,6 +98,17 @@ class SharedBranch:
     # Internal Helpers Methods #
     ############################
 
+    def _holds_markers(self, content: Optional[bytes]) -> bool:
+        """Tell whether a file holds a conflict marker.
+
+        Args:
+            content (Optional[bytes]): The file's content, or ``None`` when there is no file.
+
+        Returns:
+            bool: ``True`` when the content holds a line git writes in a file it could not merge.
+        """
+        return content is not None and any(marker in content for marker in self.CONFLICT_MARKERS)
+
     def _kept(self, name: str, ours: Optional[bytes], resolved: Set[str]) -> bool:
         """Tell whether a conflicting file keeps its working copy, because it was named resolved.
 
@@ -100,7 +125,7 @@ class SharedBranch:
         """
         if name not in resolved:
             return False
-        if ours is not None and any(marker in ours for marker in self.CONFLICT_MARKERS):
+        if self._holds_markers(ours):
             self.logger.error("Refused follow-develop: %s still holds conflict markers.", name)
             raise SETicketTreeError(
                 f"{name} is named resolved but still holds conflict markers. "  # noqa: E501
@@ -108,6 +133,43 @@ class SharedBranch:
             )
         self.logger.debug("Kept the working copy of %s, named resolved.", name)
         return True
+
+    def _marked_readmes(
+        self, home: Path, versions: Dict[str, Tuple[Optional[bytes], Optional[bytes], Optional[bytes]]]
+    ) -> List[str]:
+        """Write into each conflicting README its three-way merge with conflict markers, when only READMEs conflict.
+
+        Args:
+            home (Path): The checkout.
+            versions (Dict[str, Tuple[Optional[bytes], Optional[bytes], Optional[bytes]]]): Each conflicting file,
+                with its base version, its working copy and the target's version, ``None`` where there is no file.
+
+        Returns:
+            List[str]: The conflicting READMEs, sorted, or an empty list when another file conflicts, and then
+            nothing is written.
+
+        Notes:
+            - A README that one side deleted is a conflict of another kind, which stops the move as any other file.
+            - A README that already holds conflict markers, written by an earlier run and not resolved yet, is left as
+              it is, never merged twice.
+        """
+        written: Dict[str, bytes] = {}
+        for name, (base, ours, theirs) in versions.items():
+            if PurePosixPath(name).name != self.README or ours is None or theirs is None:
+                self.logger.debug("%s conflicts and is no README both sides kept: the move stops.", name)
+                return []
+            if self._holds_markers(ours):
+                self.logger.debug("%s already holds conflict markers: left as it is.", name)
+                continue
+            found = self.mergeable.three_way(base or b"", ours, theirs, self.MARK_LABELS)
+            if found is None:
+                self.logger.warning("git merge-file could not merge %s: the move stops.", name)
+                return []
+            written[name] = found[1]
+        for name, content in written.items():
+            (home / name).write_bytes(content)
+        self.logger.info("Wrote %d READMEs with their conflict markers, for the integrator.", len(written))
+        return sorted(versions)
 
     def _follows(self, home: Path) -> bool:
         """Tell whether a ticket's own worktree can move to ``develop``: it holds no commit ``develop`` lacks.
@@ -180,16 +242,19 @@ class SharedBranch:
                 return remote_develop
         return self.git.DEVELOP
 
-    def prepare(self, top: Path, ticket: str) -> JsonTypes.Object:
+    def prepare(self, top: Path, ticket: str, mark_readmes: bool = False) -> JsonTypes.Object:
         """Put the main checkout on the shared branch and record where the ticket starts (TKT-16).
 
         Args:
             top (Path): The checkout the command runs in.
             ticket (str): The ticket ID.
+            mark_readmes (bool): Whether an own worktree whose only conflicts with ``develop`` are READMEs gets their
+                merge with conflict markers, instead of a refusal (L-126).
 
         Returns:
             JsonTypes.Object: The branch, the home, the base commit, the tree, the integrated tasks and the ticket's
-            own files.
+            own files; or, when READMEs were written with their conflict markers, the branch, the home and those
+            READMEs (``readmes``), the ticket's state left as it was.
 
         Raises:
             SETicketTreeError: When it runs in a worker worktree, when ``develop`` has changes, or when the main
@@ -225,7 +290,15 @@ class SharedBranch:
                     f"started from {develop}. Switch it to {develop} or {shared}, then run again."
                 )
         elif self._follows(home):
-            self.move_to(home, self.git.command(home, "rev-parse", self.shared_start(home))[1])
+            target = self.git.command(home, "rev-parse", self.shared_start(home))[1]
+            moved = self.move_to(home, target, mark_readmes=mark_readmes)
+            if moved.get(self.READMES_KEY):
+                self.logger.warning("%s waits for its READMEs to be merged with %s.", ticket, target)
+                return {
+                    "branch": self.git.current_branch(home),
+                    "home": str(home),
+                    self.READMES_KEY: moved[self.READMES_KEY],
+                }
         state = self.states.load_state(home, ticket)
         if not state.get("base"):
             state["base"] = self.git.head(home)
@@ -246,19 +319,25 @@ class SharedBranch:
             "paths": list(self.states.ticket_paths(state, ticket)),
         }
 
-    def follow_develop(self, top: Path, resolved: Optional[List[str]] = None) -> JsonTypes.Object:
+    def follow_develop(
+        self, top: Path, resolved: Optional[List[str]] = None, mark_readmes: bool = False
+    ) -> JsonTypes.Object:
         """Move the shared branch to ``origin/develop``, keeping every running ticket's uncommitted work (TKT-16).
 
         Args:
             top (Path): A checkout of the repository.
             resolved (Optional[List[str]]): The files, relative to the checkout, already merged with ``develop`` by
                 hand, whose working copy is kept when they conflict.
+            mark_readmes (bool): Whether READMEs that are the only conflicts get their merge with conflict markers,
+                instead of a refusal (L-126).
 
         Returns:
             JsonTypes.Object: Whether the branch moved, its head, and, once moved, the files written (``updated``),
             the files ``develop`` deleted or moved away that were removed from the checkout (``removed``), the stale
             bytecode and empty folders removed after them (``cleaned``), the derived files written again
             (``derived``), the files named resolved whose working copy was kept (``kept``), and the open tickets.
+            When READMEs were written with their conflict markers, the branch did not move and they are listed
+            under ``readmes``.
 
         Raises:
             SETicketTreeError: When the main checkout is not on the shared branch, when the branch holds commits
@@ -282,7 +361,7 @@ class SharedBranch:
             raise SETicketTreeError(
                 f"{shared} holds commits {develop} does not have yet: let their pull request merge, then run again."
             )
-        return self.move_to(home, target, resolved)
+        return self.move_to(home, target, resolved, mark_readmes)
 
     def record_states(self, home: Path, target: str) -> List[str]:
         """Record a new start for every ticket that lives in a checkout, once its branch moved to ``target``.
@@ -310,7 +389,9 @@ class SharedBranch:
         self.logger.info("Recorded %d tickets of %s from %s.", len(tickets), home, target)
         return tickets
 
-    def move_to(self, home: Path, target: str, resolved: Optional[List[str]] = None) -> JsonTypes.Object:
+    def move_to(
+        self, home: Path, target: str, resolved: Optional[List[str]] = None, mark_readmes: bool = False
+    ) -> JsonTypes.Object:
         """Move the main checkout to a commit, keeping every running ticket's uncommitted work (TKT-16).
 
         Args:
@@ -318,12 +399,15 @@ class SharedBranch:
             target (str): The commit sha to move to.
             resolved (Optional[List[str]]): The files, relative to the checkout, already merged by hand, whose
                 working copy is kept when they conflict.
+            mark_readmes (bool): Whether READMEs that are the only conflicts get their merge with conflict markers,
+                instead of a refusal (L-126).
 
         Returns:
             JsonTypes.Object: Whether the branch moved, its head, and, once moved, the files written (``updated``),
             the files removed (``removed``), the stale bytecode and empty folders removed after them (``cleaned``),
             the derived files written again (``derived``), the files named resolved whose working copy was kept
-            (``kept``), and the open tickets.
+            (``kept``), and the open tickets. When READMEs were written with their conflict markers, the branch did
+            not move and they are listed under ``readmes``.
 
         Raises:
             SETicketTreeError: When the target and the running tickets changed a file in ways that conflict, or when
@@ -341,7 +425,7 @@ class SharedBranch:
         upstream = self.trees.changed_names(home, current, target)
         local = set(self.trees.changed_names(home, current, self.trees.snapshot(home)))
         merged: Dict[str, Optional[bytes]] = {}
-        conflicts: List[str] = []
+        conflicts: Dict[str, Tuple[Optional[bytes], Optional[bytes], Optional[bytes]]] = {}
         kept: List[str] = []
         named = set(resolved or [])
         containers = self.derived.container_folders(home)
@@ -368,10 +452,14 @@ class SharedBranch:
             elif self._kept(name, ours, named):
                 kept.append(name)
             else:
-                conflicts.append(name)
+                conflicts[name] = (base, ours, theirs)
         ignored = sorted(named - set(kept))
         if ignored:
             self.logger.info("Named resolved but not in conflict, merged as usual: %s", " ".join(ignored))
+        readmes = self._marked_readmes(home, conflicts) if conflicts and mark_readmes else []
+        if readmes:
+            self.logger.warning("%s stays at %s: %d READMEs to merge.", shared, current, len(readmes))
+            return {"moved": False, "head": current, self.READMES_KEY: list(readmes)}
         if conflicts:
             self.logger.error("Refused follow-develop: %d files conflict.", len(conflicts))
             raise SETicketTreeError(

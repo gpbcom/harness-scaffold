@@ -1,0 +1,87 @@
+{
+ "ticket": "T4.07",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.07/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/extension/adapter/git/bitbucket/bitbucket.py src/hscaffold/extension/adapter/git/github/github.py src/hscaffold/extension/adapter/git/gitlab/gitlab.py src/hscaffold/extension/pack/python/python.py src/hscaffold/model/module/setup/summary/enums.py src/hscaffold/module/lifecycle/upgrade/render/render.py src/hscaffold/module/setup/generation/pipeline/__init__.py src/hscaffold/module/setup/generation/pipeline/render.py src/hscaffold/module/setup/generation/sequence/sequence.py src/hscaffold/module/setup/generation/step/file/file.py src/hscaffold/module/setup/generation/step/performer/performer.py src/hscaffold/module/setup/init/summary/summary.py tests/contract/git/host/bitbucket/degradation/test_degradation.py tests/contract/git/host/bitbucket/test_contract.py tests/e2e/generation/test_outcomes.py tests/extension/adapter/git/github/github/repository/test_access.py tests/extension/adapter/git/github/github/repository/test_tracking.py tests/extension/adapter/git/gitlab/gitlab/test_access.py tests/extension/adapter/git/gitlab/gitlab/test_issue.py tests/extension/adapter/git/gitlab/gitlab/test_pipeline.py tests/extension/adapter/git/pipeline/host_schema.py tests/extension/adapter/git/pipeline/test_manifest.py tests/extension/adapter/git/pipeline/test_syntax.py tests/extension/pack/python/test_other_operations.py tests/model/module/setup/summary/test_enums.py tests/module/lifecycle/upgrade/render/test_pipeline.py tests/module/setup/generation/pipeline/step_pack.py tests/module/setup/generation/pipeline/test_render.py tests/module/setup/generation/sequence/test_steps.py tests/module/setup/generation/step/file/test_pipeline.py tests/module/setup/generation/step/performer/test_performer.py tests/module/setup/generation/test_generation.py tests/module/setup/init/summary/summary/test_groups.py tests/module/setup/init/summary/summary/test_unattended.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.07/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/extension/adapter/git/bitbucket/bitbucket.py src/hscaffold/extension/adapter/git/github/github.py src/hscaffold/extension/adapter/git/gitlab/gitlab.py src/hscaffold/extension/pack/python/python.py src/hscaffold/model/module/setup/summary/enums.py src/hscaffold/module/lifecycle/upgrade/render/render.py src/hscaffold/module/setup/generation/pipeline/__init__.py src/hscaffold/module/setup/generation/pipeline/render.py src/hscaffold/module/setup/generation/sequence/sequence.py src/hscaffold/module/setup/generation/step/file/file.py src/hscaffold/module/setup/generation/step/performer/performer.py src/hscaffold/module/setup/init/summary/summary.py tests/contract/git/host/bitbucket/degradation/test_degradation.py tests/contract/git/host/bitbucket/test_contract.py tests/e2e/generation/test_outcomes.py tests/extension/adapter/git/github/github/repository/test_access.py tests/extension/adapter/git/github/github/repository/test_tracking.py tests/extension/adapter/git/gitlab/gitlab/test_access.py tests/extension/adapter/git/gitlab/gitlab/test_issue.py tests/extension/adapter/git/gitlab/gitlab/test_pipeline.py tests/extension/adapter/git/pipeline/host_schema.py tests/extension/adapter/git/pipeline/test_manifest.py tests/extension/adapter/git/pipeline/test_syntax.py tests/extension/pack/python/test_other_operations.py tests/model/module/setup/summary/test_enums.py tests/module/lifecycle/upgrade/render/test_pipeline.py tests/module/setup/generation/pipeline/step_pack.py tests/module/setup/generation/pipeline/test_render.py tests/module/setup/generation/sequence/test_steps.py tests/module/setup/generation/step/file/test_pipeline.py tests/module/setup/generation/step/performer/test_performer.py tests/module/setup/generation/test_generation.py tests/module/setup/init/summary/summary/test_groups.py tests/module/setup/init/summary/summary/test_unattended.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.07/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.07/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.07/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.07/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.07/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T4.07",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.07/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T4.07",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.07/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

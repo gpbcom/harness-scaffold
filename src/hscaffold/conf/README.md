@@ -155,6 +155,25 @@ The time limits are those of the Claude Code templates: a hook that writes no `t
 The Codex, Gemini CLI and Cursor templates write no time limit. A hook that finds its tool missing never fails the edit
 ([BR-F7-03](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
 
+### The pipeline templates of a Git host
+The CI pipeline of a Git host is rendered from `templates/adapter/git/<host>/pipeline/`, by
+[`PipelineRender`](../module/setup/generation/pipeline/render.py). Each host has the same parts, and the engine never
+branches on a host's name: a host differs only by its files.
+| Part | Filled once per | Placeholders | Holds |
+| --- | --- | --- | --- |
+| `ci.yml` | The pipeline file of the host, named by the adapter's `pipeline_files` (for example `pipeline/ci.yml`) | `main-branch`, `development-branch`, `jobs` | The triggers and the list of the jobs |
+| `job.yml` | Each job, one per folder of each language pack that gives CI steps | `id`, `name`, `image` (GitLab and Bitbucket only), `steps` | One job: its runner, and its steps |
+| `step.yml` | Each CI step of a job | `name`, `script` (the command, run in a subshell of its folder when it is not the root) | One step, in the host's syntax |
+| `tool/<tool>.yml` | Each tool a job's steps declare, once per job | `version` | The lines that set the tool up, such as `astral-sh/setup-uv` on GitHub or `pip install "uv==…"` on GitLab |
+| `image/<tool>.txt` | The first tool of a job that has one | `version` | The image of the job, such as `python:3.11` |
+| `image/default.txt` | A job whose tools have no image part | none | The image used when no tool chooses one |
+The engine fills the parts in this order: a job takes the tools its steps declare, in order of appearance, and the
+first tool with an image part gives the image. A tool with no part for the host is logged as a warning, and its
+set-up is left out, unless it gave the image. A placeholder with no value makes the render fail rather than write an
+empty value.
+**To add a tool to a host,** write one template file, `tool/<tool>.yml` (and `image/<tool>.txt` when the tool chooses
+the image), with the `version` placeholder where the version goes. No change to the engine is needed. The tool's
+version is declared by the language pack, in its `TOOL_VERSIONS`, which is the pack's change and not the engine's.
 ## 🕸️ Code graph
 
 ![graphify graph of conf](.graphify/graph.svg)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from pathlib import Path
-from typing import List
+from typing import Dict, List, Union
 
 # Third-party imports
 import pytest
@@ -50,10 +50,83 @@ class TestPythonPackOtherOperations:
         assert pack.hook_commands(path) == []
         assert pack.hook_commands(path) == pack.hook_commands(path)
 
-    def test_ci_steps_give_nothing(self) -> None:
+    def _config_with(self, languages: List[Union[str, Dict[str, str]]]) -> HarnessConfig:
+        return HarnessConfig.model_validate(
+            {
+                "project": {"name": "demo"},
+                "languages": languages,
+                "git": {"host": "github"},
+                "project-management": {"tool": "none"},
+                "ai-tools": [{"id": "claude-code", "scope": "project"}],
+            }
+        )
+
+    @pytest.mark.parametrize(
+        ("languages", "toolchain"),
+        [
+            (["python"], "default"),
+            ([{"id": "python", "toolchain": "poetry"}], "poetry"),
+            ([{"id": "python", "toolchain": "default"}], "default"),
+            (["typescript"], "default"),
+        ],
+    )
+    def test_ci_steps_are_install_lint_typecheck_test_in_order(
+        self, languages: List[Union[str, Dict[str, str]]], toolchain: str
+    ) -> None:
+        steps = PythonPack().ci_steps(self._config_with(languages))
+        assert [step.name for step in steps] == ["install", "lint", "typecheck", "test"]
+
+    @pytest.mark.parametrize(
+        ("languages", "toolchain"),
+        [
+            (["python"], "default"),
+            ([{"id": "python", "toolchain": "poetry"}], "poetry"),
+            (["typescript"], "default"),
+        ],
+    )
+    def test_ci_steps_take_the_arguments_of_the_command_of_the_same_name(
+        self, languages: List[Union[str, Dict[str, str]]], toolchain: str
+    ) -> None:
+        steps = PythonPack().ci_steps(self._config_with(languages))
+        assert steps
+        assert [step.arguments for step in steps] == [
+            list(PythonPack.TOOLCHAINS[toolchain][step.name]) for step in steps
+        ]
+
+    @pytest.mark.parametrize(
+        ("languages", "toolchain"),
+        [
+            (["python"], "default"),
+            ([{"id": "python", "toolchain": "poetry"}], "poetry"),
+            (["typescript"], "default"),
+        ],
+    )
+    def test_ci_steps_carry_the_tool_versions_of_their_toolchain(
+        self, languages: List[Union[str, Dict[str, str]]], toolchain: str
+    ) -> None:
+        steps = PythonPack().ci_steps(self._config_with(languages))
+        assert steps
+        assert all(step.tool_versions == PythonPack.TOOL_VERSIONS[toolchain] for step in steps)
+
+    def test_the_tool_versions_are_those_of_the_interface(self) -> None:
+        assert PythonPack.TOOL_VERSIONS == {
+            "default": {"python": "3.11", "uv": "0.12"},
+            "poetry": {"python": "3.11", "poetry": "2"},
+        }
+
+    def test_ci_steps_run_in_the_root_folder(self) -> None:
+        steps = PythonPack().ci_steps(self._config())
+        assert steps
+        assert {step.working_folder for step in steps} == {"."}
+
+    def test_ci_steps_have_no_format_step(self) -> None:
+        steps = PythonPack().ci_steps(self._config())
+        assert "format" not in [step.name for step in steps]
+
+    def test_ci_steps_are_the_same_each_time(self) -> None:
         pack = PythonPack()
         config = self._config()
-        assert pack.ci_steps(config) == []
+        assert pack.ci_steps(config)
         assert pack.ci_steps(config) == pack.ci_steps(config)
 
     def test_config_files_give_nothing(self) -> None:

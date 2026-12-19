@@ -95,8 +95,9 @@ class TestSetupGeneration:
         assert f"Setup finished: {NAME}" in text
         for step in SetupSequence(roots.project).steps(config):
             assert len([line for line in lines if step.title in line]) >= 2, step.id
-        assert "adapter not available yet" in text
         assert "module not available yet" in text
+        assert not [line for line in lines if "CI for github" in line and "skipped" in line.lower()]
+        assert (roots.project / ".github" / "workflows" / "ci.yml").is_file()
 
     def test_a_project_management_tool_without_an_adapter_is_listed_on_the_done_screen(
         self, roots: ScopeRoots, output: io.StringIO

@@ -1,0 +1,5 @@
+      - step:
+          name: {{ name }}
+          image: {{ image }}
+          script:
+{{ steps }}

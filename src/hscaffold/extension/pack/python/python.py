@@ -41,6 +41,8 @@ class PythonPack(LanguagePack):
         COMMENT_STYLES (ClassVar[Dict[str, CommentStyle]]): The comment style of the files the pack writes.
         DEFAULT_TOOLCHAIN (ClassVar[str]): The toolchain ``skeleton`` uses.
         TOOLCHAINS (ClassVar[Dict[str, Dict[str, Tuple[str, ...]]]]): The command lines of each toolchain.
+        TOOL_VERSIONS (ClassVar[Dict[str, Dict[str, str]]]): The tool versions of each toolchain's CI steps.
+        CI_COMMAND_NAMES (ClassVar[Tuple[str, ...]]): The commands that become CI steps, in order.
         HEAVY_COMMANDS (ClassVar[Tuple[str, ...]]): The commands that are heavy work.
         PYPROJECT_TEMPLATES (ClassVar[Dict[str, str]]): The ``pyproject.toml`` template of each toolchain.
         PACKAGE_TEMPLATE (ClassVar[str]): The template of the package's ``__init__.py``.
@@ -55,8 +57,10 @@ class PythonPack(LanguagePack):
     Notes:
         - The rules come from ``pack.python.rules`` of ``app.yaml``, and the convention suite is written into every
           project folder of the skeleton.
-        - Adoption, checks, hooks, CI steps, settings and instructions come in later tickets: their
-          operations return nothing here.
+        - The CI steps are the install, lint, typecheck and test commands of the selected toolchain, with no format
+          step, since it rewrites files.
+        - Adoption, checks, hooks, settings and instructions come in later tickets: their operations return nothing
+          here.
     """
 
     ID: ClassVar[str] = "python"
@@ -80,6 +84,11 @@ class PythonPack(LanguagePack):
             "test": ("poetry", "run", "pytest"),
         },
     }
+    TOOL_VERSIONS: ClassVar[Dict[str, Dict[str, str]]] = {
+        "default": {"python": "3.11", "uv": "0.12"},
+        "poetry": {"python": "3.11", "poetry": "2"},
+    }
+    CI_COMMAND_NAMES: ClassVar[Tuple[str, ...]] = ("install", "lint", "typecheck", "test")
     HEAVY_COMMANDS: ClassVar[Tuple[str, ...]] = ("install", "typecheck", "test")
     PYPROJECT_TEMPLATES: ClassVar[Dict[str, str]] = {
         "default": "pyproject-default.toml.tpl",
@@ -107,6 +116,22 @@ class PythonPack(LanguagePack):
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _selected_toolchain(self, config: HarnessConfig) -> str:
+        """Find the toolchain the ``python`` entry of the languages selects.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+
+        Returns:
+            str: The selected toolchain, the default one when none is selected.
+        """
+        for language in config.languages:
+            if language.id == self.ID and language.toolchain:
+                self.logger.debug("The %s entry selects the %s toolchain.", self.ID, language.toolchain)
+                return language.toolchain
+        self.logger.debug("No toolchain selected for the %s pack, using the default.", self.ID)
+        return self.DEFAULT_TOOLCHAIN
 
     def _unknown_toolchain(self, toolchain: str) -> SELanguagePackToolchainUnknownError:
         """Build the error of an undeclared toolchain.
@@ -277,9 +302,24 @@ class PythonPack(LanguagePack):
             config (HarnessConfig): The configuration of the harness.
 
         Returns:
-            List[CiStep]: Always empty here.
+            List[CiStep]: The install, lint, typecheck and test steps of the selected toolchain, in this order.
+
+        Raises:
+            SELanguagePackToolchainUnknownError: When the selected toolchain is not declared.
         """
-        return []
+        toolchain = self._selected_toolchain(config)
+        steps = [
+            CiStep(
+                name=command.name,
+                arguments=command.arguments,
+                tool_versions=self.TOOL_VERSIONS[toolchain],
+                working_folder=RelativePath.ROOT,
+            )
+            for command in self.commands(toolchain)
+            if command.name in self.CI_COMMAND_NAMES
+        ]
+        self.logger.debug("Listed %d CI steps for the %s toolchain.", len(steps), toolchain)
+        return steps
 
     def config_files(self) -> List[str]:
         """List the name patterns of the tools' configuration files.

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
+import inspect
+from pathlib import Path
 from typing import Callable, ClassVar, Dict, List
 
 # Third-party imports
@@ -11,8 +13,8 @@ from pydantic import JsonValue
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.adapter.git.github.github import GitHubAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.adapter.git.approval.approval import Approval
-from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.git.enums import CheckState, GitCaller
 from hscaffold.model.extension.adapter.git.exception import SEGitHostNotFoundError
 from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
@@ -135,7 +137,7 @@ class TestGitHubTracking:
         assert all((templates / file.template).is_file() for file in files)
         assert server.requests == []
 
-    def test_the_pipeline_is_a_degradation_with_no_request(
+    def test_the_pipeline_is_the_one_ci_file_with_no_request(
         self,
         replay: Callable[[List[Dict[str, JsonValue]]], GitHubReplay],
         adapter: Callable[..., GitHubAdapter],
@@ -145,8 +147,13 @@ class TestGitHubTracking:
 
         found = adapter(server.site).pipeline_files(harness_config)
 
-        assert isinstance(found, Degradation)
-        assert found.operation == "pipeline_files"
+        assert isinstance(found, list)
+        assert found == [PipelineFile(path=".github/workflows/ci.yml", template="pipeline/ci.yml")]
+        assert found[0].kind == ManagedFileKind.CI
+        assert GitHubAdapter.PIPELINE_PATH == ".github/workflows/ci.yml"
+        assert GitHubAdapter.PIPELINE_TEMPLATE == "pipeline/ci.yml"
+        templates = AppConfigFile().templates_of(Path(inspect.getfile(GitHubAdapter)))
+        assert (templates / found[0].template).is_file()
         assert server.requests == []
 
     def test_a_person_starts_a_workflow_and_gets_its_run(

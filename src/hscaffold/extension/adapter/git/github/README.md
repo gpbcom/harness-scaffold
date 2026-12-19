@@ -13,8 +13,8 @@
   <b>The GitHub adapter</b> is the first <b>Git host adapter</b> of Harness-Scaffold. It implements the Git host
   interface on the GitHub API, public GitHub or an Enterprise Server, with the **token** of the credential store. It
   opens **pull requests** with their **automerge** label, reads the **check status** of each commit, sets **branch
-  protection**, starts **workflows** and ships the **issue forms** of the harness. The **reserved operations** stay
-  with a person.
+  protection**, starts **workflows**, ships the **issue forms** of the harness and generates the **CI workflow** of a
+  project. The **reserved operations** stay with a person.
 </p>
 
 > [!NOTE]
@@ -28,6 +28,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🛠️ The CI pipeline](#️-the-ci-pipeline)
 - [🧾 Operations](#-operations)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
@@ -182,7 +183,7 @@ missing `git.repository` raises `SEGitHostNotFoundError` before any call.
 | `close_milestone` | Closes a milestone by its title | `GET {repo}/milestones?state=open`, then `PATCH {repo}/milestones/{number}` with `state` `closed` | `None` | `SEGitHostNotFoundError` when no open milestone has the title |
 | `create_issue` | Creates an issue | `POST {repo}/issues` with `title`, `body`, `labels` | `GitIssue` (number and address) | nothing special |
 | `issue_form_files` | Lists the two issue forms to copy | none | `PipelineFile` for `.github/ISSUE_TEMPLATE/bug-report.yml` and `feature-request.yml`, from [`conf/templates/adapter/git/github/form/`](../../../../conf/templates/adapter/git/github/form) | nothing |
-| `pipeline_files` | Would list the workflow files | none | a `Degradation`: the adapter writes no pipeline file, and the project's workflows are kept as they are | always degrades |
+| `pipeline_files` | Lists the CI workflow file | none | `PipelineFile` for `.github/workflows/ci.yml`, rendered from [`conf/templates/adapter/git/github/pipeline/`](../../../../conf/templates/adapter/git/github/pipeline) by `PipelineRender` | nothing |
 | `start_workflow` | Dispatches a workflow, then finds its run | `POST {repo}/actions/workflows/{name}/dispatches`, then `GET .../runs?branch=<ref>&event=workflow_dispatch&per_page=1` | `WorkflowRun` | `SEGitHostReservedError` to an agent; a `Degradation` when no run is listed yet |
 | `follow_run` | Reads a run again | `GET {repo}/actions/runs/{id}` | `WorkflowRun` | nothing special |
 | `create_release` | Creates a release named after its tag | `POST {repo}/releases` with `tag_name`, `name`, `body` | `None` | `SEGitHostReservedError` to an agent |
@@ -209,6 +210,62 @@ commit status is `success` or `pending` or else `failure`.
 | Paging | `per_page=100`, following the `Link: rel="next"` header until none is left. A next link outside the API address raises `SEGitHostRefusedError`, and so does a body that is not a list |
 | Rate limit | A `429`, or a `403` with `x-ratelimit-remaining: 0` or a `Retry-After`, is retried at most 3 times. The wait is `Retry-After` when sent, else the time to `x-ratelimit-reset`, else 1 second, and never more than 60 seconds. Still limited after 3 retries: `SEGitHostRateLimitedError` |
 | Errors | `401` is `SEGitHostUnauthorizedError`, `404` is `SEGitHostNotFoundError`, `5xx` and a network failure are `SEGitHostUnreachableError` (not retried), any other status is `SEGitHostRefusedError` with GitHub's `message`. A GraphQL answer with `errors` is refused with the first message |
+
+## 🛠️ The CI pipeline
+
+The adapter generates one managed file, `.github/workflows/ci.yml`, from its templates, so that GitHub runs the checks of
+every language pack of the project. It is the host's half of the merge rule: the checks of a pull request run here, and
+the automerge label asks GitHub to merge it once they pass ([REQ-T03-06](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)).
+
+When `init` or `upgrade` runs, the file is written with its hash in the manifest. A hand edit of it is drift, which
+`hscaffold doctor --drift-only` reports, and a team that needs another step adds an override, which `upgrade` merges in
+and keeps ([D15](../../../../../../docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md),
+[UC-F3-02](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md)).
+
+```mermaid
+flowchart LR
+    Config["harness.yaml: git.main-branch, git.development-branch, packs"] --> Render["PipelineRender"]
+    Packs["Language packs: ci_steps"] --> Render
+    Templates["conf/templates/adapter/git/github/pipeline/"] --> Render
+    Render --> File[".github/workflows/ci.yml"]
+    File --> Manifest["Manifest: path and hash"]
+    Edit["Hand edit"] -. "drift, reported by doctor" .-> File
+    Override["Override"] --> File
+```
+
+**When it runs.** The workflow is named `CI` and starts on two events:
+
+- `pull_request`, for every pull request, whatever its base;
+- `push` to the main branch and to the development branch, the two long-lived branches of `git.main-branch` and
+  `git.development-branch` (`main` and `develop` by default).
+
+The workflow token is read-only (`permissions: contents: read`), and the file holds no secret: a step needs none.
+
+**One job per language pack.** Each pack that gives CI steps becomes one job, named after the pack, in the order of the
+packs. When a pack has several folders, the second and later jobs take the pack's id with a `-2`, `-3`... suffix. Every
+job starts with `ubuntu-latest` and checks the repository out with `actions/checkout@v4`. Then its steps follow, in
+the order the pack gives them: for the Python pack, `install`, `lint`, `typecheck` and `test`; for the TypeScript pack,
+the same commands of its toolchain. A step runs in its folder, in a subshell, when the pack is not at the root.
+
+**How each tool is set up.** A job's tools are the versions its steps name, each set up once, before its steps:
+
+| Tool | Set up by | Version source |
+| --- | --- | --- |
+| Python | `actions/setup-python@v5` | the pack's `python` version |
+| uv | `astral-sh/setup-uv@v6` | the pack's `uv` version, as `<version>.x` |
+| Poetry | `pipx install "poetry==<version>.*"` | the pack's `poetry` version |
+| Node.js | `actions/setup-node@v4` | the pack's `node` version |
+| pnpm | `pnpm/action-setup@v4` | the pack's `pnpm` version |
+
+A tool with no template for this host is reported in the log and skipped. The job always runs on `ubuntu-latest`: this
+host has no image template, so no tool chooses another image.
+
+**What is not in it yet.**
+
+- The rebase of the open pull requests after a merge (`git.rebase-after-merge`, [REQ-T03-06](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md), ticket T6.16).
+- A job that runs only for what changed (REQ-T03-06, criterion 3, proposed).
+- The automerge and the release jobs: the pipeline runs the checks, and the merge is left to the label and to the person.
+- The syntax check of the rendered file against GitHub's schema, which the pipeline tests will run (REQ-T03-06, criterion 4).
 
 ## 🕸️ Code graph
 

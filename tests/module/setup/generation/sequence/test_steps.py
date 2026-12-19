@@ -33,7 +33,7 @@ DEFAULT_IDS = [
 
 
 class TestSequenceSteps:
-    def _config(self, modules: Optional[Dict[str, bool]] = None) -> HarnessConfig:
+    def _config(self, modules: Optional[Dict[str, bool]] = None, host: str = "github") -> HarnessConfig:
         modules_json: Dict[str, JsonValue] = {"qa": False}
         for name, value in (modules or {}).items():
             modules_json[name] = value
@@ -41,7 +41,7 @@ class TestSequenceSteps:
             {
                 "project": {"name": "acme-api"},
                 "languages": ["python"],
-                "git": {"host": "github", "main-branch": "main", "development-branch": "develop"},
+                "git": {"host": host, "main-branch": "main", "development-branch": "develop"},
                 "project-management": {"tool": "none"},
                 "ai-tools": [{"id": "claude-code", "scope": "project"}],
                 "modules": modules_json,
@@ -87,9 +87,30 @@ class TestSequenceSteps:
         assert expected
         assert step.files == expected
 
-    @pytest.mark.parametrize("index", [0, 2, 3, 4, 5, 7, 8])
+    @pytest.mark.parametrize("index", [0, 2, 3, 4, 5, 8])
     def test_the_other_steps_write_no_file(self, index: int) -> None:
         assert SetupSequence(Path.cwd()).steps(self._config())[index].files == []
+
+    def test_the_ci_step_lists_the_workflow_of_the_host(self) -> None:
+        step = SetupSequence(Path.cwd()).steps(self._config())[7]
+        assert step.id == "ci:github"
+        assert step.files == [".github/workflows/ci.yml"]
+
+    @pytest.mark.parametrize(
+        ("host", "files"),
+        [
+            ("github", [".github/workflows/ci.yml"]),
+            ("gitlab", [".gitlab-ci.yml"]),
+            ("bitbucket", ["bitbucket-pipelines.yml"]),
+            ("plain", []),
+        ],
+    )
+    def test_the_ci_step_lists_the_pipeline_file_of_each_host(self, host: str, files: List[str]) -> None:
+        config = self._config(host=host)
+        step = next(item for item in SetupSequence(Path.cwd()).steps(config) if item.id.startswith("ci:"))
+        assert step.id == f"ci:{host}"
+        assert step.title == f"CI for {host}"
+        assert step.files == files
 
     def test_the_qa_module_adds_a_step_after_the_rules_step(self) -> None:
         ids = self._ids(SetupSequence(Path.cwd()).steps(self._config({"qa": True})))

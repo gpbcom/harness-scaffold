@@ -43,11 +43,13 @@ class GitLabAdapter(GitHostAdapter):
 
     Attributes:
         ID (ClassVar[str]): The ``git.host`` value of the adapter.
-        CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Every capability but ``PIPELINE``.
+        CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Every capability.
         NEEDED_SCOPES (ClassVar[Tuple[str, ...]]): The scopes the token needs.
         ISSUE_TEMPLATES (ClassVar[Tuple[str, ...]]): The issue templates the adapter ships.
         DEGRADED_OPERATIONS (ClassVar[Tuple[str, ...]]): The operations that may return a degradation.
         ISSUE_FOLDER (ClassVar[str]): The folder of the issue templates in a project.
+        PIPELINE_PATH (ClassVar[str]): The path of the pipeline file in a project.
+        PIPELINE_TEMPLATE (ClassVar[str]): The template of the pipeline file, below the adapter's templates.
         api (GitLabApi): The HTTP client of the GitLab REST API.
         reader (GitLabReader): The reader of GitLab's answers.
         git (GitProcess): The Git runner of a push.
@@ -60,9 +62,7 @@ class GitLabAdapter(GitHostAdapter):
     """
 
     ID: ClassVar[str] = "gitlab"
-    CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(
-        capability for capability in GitHostCapability if capability is not GitHostCapability.PIPELINE
-    )
+    CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(GitHostCapability)
     NEEDED_SCOPES: ClassVar[Tuple[str, ...]] = ("api",)
     ISSUE_TEMPLATES: ClassVar[Tuple[str, ...]] = ("bug", "feature")
     DEGRADED_OPERATIONS: ClassVar[Tuple[str, ...]] = (
@@ -70,11 +70,12 @@ class GitLabAdapter(GitHostAdapter):
         "delete_branch",
         "enable_automerge",
         "issue_form_files",
-        "pipeline_files",
         "read_branch_protection",
         "set_branch_protection",
     )
     ISSUE_FOLDER: ClassVar[str] = ".gitlab/issue_templates/"
+    PIPELINE_PATH: ClassVar[str] = ".gitlab-ci.yml"
+    PIPELINE_TEMPLATE: ClassVar[str] = "pipeline/ci.yml"
 
     def __init__(self, config: GitConfig, caller: GitCaller = GitCaller.AGENT, logger: Optional[Logger] = None) -> None:
         """Create the adapter.
@@ -344,18 +345,13 @@ class GitLabAdapter(GitHostAdapter):
         """List the degradations GitLab always has.
 
         Returns:
-            List[Degradation]: The issue forms, the pipeline files and the branch protection checks.
+            List[Degradation]: The issue forms and the branch protection checks.
         """
         return [
             self.degrade(
                 "issue_form_files",
                 "GitLab issue templates are Markdown and have no form fields.",
                 "The Markdown templates in .gitlab/issue_templates/ stand in.",
-            ),
-            self.degrade(
-                "pipeline_files",
-                "The GitLab pipeline template is not shipped yet.",
-                "Write .gitlab-ci.yml by hand.",
             ),
             self.degrade(
                 "read_branch_protection",
@@ -709,15 +705,15 @@ class GitLabAdapter(GitHostAdapter):
         ]
 
     def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
-        """Report that GitLab ships no pipeline template yet.
+        """List the pipeline file of GitLab, ``.gitlab-ci.yml``.
 
         Args:
             config (HarnessConfig): The harness configuration.
 
         Returns:
-            Union[List[PipelineFile], Degradation]: The degradation.
+            Union[List[PipelineFile], Degradation]: The one pipeline file.
         """
-        return self.degradations()[1]
+        return [PipelineFile(path=self.PIPELINE_PATH, template=self.PIPELINE_TEMPLATE)]
 
     def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
         """Read the current state of a pipeline.

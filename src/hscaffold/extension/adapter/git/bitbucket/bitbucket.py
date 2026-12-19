@@ -30,8 +30,10 @@ class BitbucketAdapter(GitHostAdapter):
 
     Attributes:
         ID (ClassVar[str]): The ``git.host`` value of the adapter.
-        CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Accounts, branch protection, check status and pull
-            requests.
+        CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Accounts, branch protection, check status, the
+            pipeline file and pull requests.
+        PIPELINE_PATH (ClassVar[str]): The path of the pipeline file in the repository.
+        PIPELINE_TEMPLATE (ClassVar[str]): The template the pipeline file is rendered from.
         REASONS (ClassVar[Dict[str, str]]): Why Bitbucket cannot do each degraded operation.
         INSTEAD (ClassVar[Dict[str, str]]): What is done instead of each degraded operation.
         api (BitbucketApi): The HTTP client of the Bitbucket Cloud REST API.
@@ -44,11 +46,14 @@ class BitbucketAdapter(GitHostAdapter):
     """
 
     ID: ClassVar[str] = "bitbucket"
+    PIPELINE_PATH: ClassVar[str] = "bitbucket-pipelines.yml"
+    PIPELINE_TEMPLATE: ClassVar[str] = "pipeline/ci.yml"
     CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(
         {
             GitHostCapability.ACCOUNTS,
             GitHostCapability.BRANCH_PROTECTION,
             GitHostCapability.CHECK_STATUS,
+            GitHostCapability.PIPELINE,
             GitHostCapability.PULL_REQUESTS,
         }
     )
@@ -61,7 +66,6 @@ class BitbucketAdapter(GitHostAdapter):
         "close_milestone": "Bitbucket has no milestones.",
         "create_issue": "Bitbucket reads no issue form.",
         "issue_form_files": "Bitbucket reads no issue form.",
-        "pipeline_files": "This adapter does not render bitbucket-pipelines.yml.",
         "start_workflow": "This adapter starts no pipeline.",
         "follow_run": "This adapter starts no pipeline.",
         "create_release": "Bitbucket has no releases.",
@@ -77,7 +81,6 @@ class BitbucketAdapter(GitHostAdapter):
         "close_milestone": "The project-management tool keeps them.",
         "create_issue": "The issue goes to the project-management tool.",
         "issue_form_files": "The issue goes to the project-management tool.",
-        "pipeline_files": "The bitbucket-pipelines.yml of the project is kept as it is.",
         "start_workflow": "A person starts the pipeline in Bitbucket.",
         "follow_run": "A person follows the pipeline in Bitbucket.",
         "create_release": "A person tags the release in Bitbucket.",
@@ -401,15 +404,15 @@ class BitbucketAdapter(GitHostAdapter):
         return self._degraded("issue_form_files")
 
     def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
-        """Report that this adapter renders no pipeline file.
+        """Name the Bitbucket pipeline file the engine renders.
 
         Args:
             config (HarnessConfig): The harness configuration.
 
         Returns:
-            Union[List[PipelineFile], Degradation]: The degradation.
+            Union[List[PipelineFile], Degradation]: The one pipeline file.
         """
-        return self._degraded("pipeline_files")
+        return [PipelineFile(path=self.PIPELINE_PATH, template=self.PIPELINE_TEMPLATE)]
 
     def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
         """Report that this adapter starts no pipeline.

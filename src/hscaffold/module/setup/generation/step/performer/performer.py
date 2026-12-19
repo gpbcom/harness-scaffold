@@ -27,7 +27,8 @@ class StepPerformer:
 
     Attributes:
         MODULE_UNAVAILABLE (str): The reason a module step is skipped.
-        ADAPTER_UNAVAILABLE (str): The reason a Git-host step is skipped.
+        ADAPTER_UNAVAILABLE (str): The reason a project-management tool whose adapter is not built is skipped.
+        NO_PIPELINE (str): The reason the CI step is skipped when the host or the packs give no pipeline file.
         config (HarnessConfig): The validated ``harness.yaml`` the project is generated from.
         roots (ScopeRoots): The project and home folders.
         engine_version (str): The version of the engine that generates the files.
@@ -51,6 +52,7 @@ class StepPerformer:
 
     MODULE_UNAVAILABLE: ClassVar[str] = "module not available yet"
     ADAPTER_UNAVAILABLE: ClassVar[str] = "adapter not available yet"
+    NO_PIPELINE: ClassVar[str] = "no pipeline for this Git host"
 
     def __init__(
         self,
@@ -128,6 +130,23 @@ class StepPerformer:
         files = self.files.render_harness(self.config, adapter, scope, root)
         self.files.write(root, scope, files, self._on_file)
 
+    def _pipeline(self, project_root: Path) -> Optional[str]:
+        """Write the CI pipeline of the Git host.
+
+        Args:
+            project_root (Path): The project folder.
+
+        Returns:
+            Optional[str]: ``NO_PIPELINE`` when there is no file to write, or ``None``.
+        """
+        files = self.files.render_pipeline(self.config, project_root)
+        if not files:
+            self.logger.debug("The host gives no pipeline file.")
+            return self.NO_PIPELINE
+        self.logger.debug("Writing %d pipeline files.", len(files))
+        self.files.write(project_root, AiToolScope.PROJECT, files, self._on_file)
+        return None
+
     async def _dispatch(self, step: SetupStep, project_root: Path) -> Optional[str]:
         """Do the work of a step by its kind.
 
@@ -153,7 +172,7 @@ class StepPerformer:
             case SetupStepKind.HARNESS:
                 self._harness(name, project_root)
             case SetupStepKind.CI:
-                reason = self.ADAPTER_UNAVAILABLE
+                reason = self._pipeline(project_root)
             case SetupStepKind.VERIFY:
                 await self._verify()
         return reason

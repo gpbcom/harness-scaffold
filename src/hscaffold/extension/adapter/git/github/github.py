@@ -41,7 +41,9 @@ class GitHubAdapter(GitHostAdapter):
 
     Attributes:
         ID (ClassVar[str]): The ``git.host`` value of the adapter.
-        CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Every capability but the pipeline.
+        CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Every capability of the interface.
+        PIPELINE_PATH (ClassVar[str]): The path of the CI workflow in a repository.
+        PIPELINE_TEMPLATE (ClassVar[str]): The template of the CI workflow, below the adapter's templates.
         NEEDED_SCOPES (ClassVar[Tuple[str, ...]]): The token scopes the engine needs.
         AUTOMERGE_LABEL (ClassVar[str]): The default label that asks for an automatic merge.
         PERSON_LABEL (ClassVar[str]): The label of a pull request that a person must merge.
@@ -70,6 +72,7 @@ class GitHubAdapter(GitHostAdapter):
             GitHostCapability.CHECK_STATUS,
             GitHostCapability.ISSUE_FORMS,
             GitHostCapability.LABELS,
+            GitHostCapability.PIPELINE,
             GitHostCapability.PULL_REQUESTS,
             GitHostCapability.WORKFLOWS,
         }
@@ -80,6 +83,8 @@ class GitHubAdapter(GitHostAdapter):
     LABEL_COLOUR: ClassVar[str] = "0e8a16"
     PERSON_LABEL_COLOUR: ClassVar[str] = "d93f0b"
     CI_FOLDER: ClassVar[str] = ".github/workflows/"
+    PIPELINE_PATH: ClassVar[str] = ".github/workflows/ci.yml"
+    PIPELINE_TEMPLATE: ClassVar[str] = "pipeline/ci.yml"
     ISSUE_FORMS: ClassVar[Tuple[str, ...]] = ("bug-report", "feature-request")
     ISSUE_FOLDER: ClassVar[str] = ".github/ISSUE_TEMPLATE/"
     MERGE_MUTATION: ClassVar[str] = (
@@ -735,19 +740,16 @@ class GitHubAdapter(GitHostAdapter):
         ]
 
     def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
-        """Report that this adapter writes no pipeline file.
+        """Give the CI workflow of GitHub, with no network call.
 
         Args:
             config (HarnessConfig): The harness configuration.
 
         Returns:
-            Union[List[PipelineFile], Degradation]: The degradation.
+            Union[List[PipelineFile], Degradation]: The one workflow file.
         """
-        return self.degrade(
-            "pipeline_files",
-            "The GitHub adapter writes no pipeline file.",
-            "The workflows of the project are kept as they are.",
-        )
+        self.logger.debug("Giving the CI workflow %s.", self.PIPELINE_PATH)
+        return [PipelineFile(path=self.PIPELINE_PATH, template=self.PIPELINE_TEMPLATE)]
 
     def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
         """Read the current state of a workflow run.

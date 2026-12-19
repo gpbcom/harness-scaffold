@@ -36,13 +36,12 @@ class TestStepPerformer:
         folder.mkdir()
         return folder
 
-    @pytest.fixture
-    def performer(self, tmp_path: Path, output: io.StringIO) -> StepPerformer:
+    def performer_for(self, tmp_path: Path, output: io.StringIO, host: str) -> StepPerformer:
         config = HarnessConfig.model_validate(
             {
                 "project": {"name": "demo"},
                 "languages": ["python"],
-                "git": {"host": "github"},
+                "git": {"host": host},
                 "project-management": {"tool": "none"},
                 "ai-tools": [{"id": "claude-code", "scope": "project"}],
             }
@@ -51,6 +50,14 @@ class TestStepPerformer:
         console = TerminalConsole(probe=ModeProbe(environment={"NO_COLOR": "1"}, stdout=output))
         tracker = ProgressTracker(console, total_steps=6)
         return StepPerformer(config, roots, ENGINE_VERSION, tracker)
+
+    @pytest.fixture
+    def performer(self, tmp_path: Path, output: io.StringIO) -> StepPerformer:
+        return self.performer_for(tmp_path, output, "github")
+
+    @pytest.fixture
+    def plain_performer(self, tmp_path: Path, output: io.StringIO) -> StepPerformer:
+        return self.performer_for(tmp_path, output, "plain")
 
     def listed(self, project: Path) -> List[str]:
         manifest = json.loads((project / ".hscaffold" / "manifest.json").read_text(encoding="utf-8"))
@@ -81,20 +88,54 @@ class TestStepPerformer:
         assert "CLAUDE.md" in self.listed(project)
         assert performer.written >= 1
 
-    @pytest.mark.parametrize(
-        ("step_id", "reason"),
-        [
-            ("module:tickets", "module not available yet"),
-            ("ci:github", "adapter not available yet"),
-        ],
-    )
-    def test_a_step_not_built_yet_is_skipped_with_its_reason(
-        self, performer: StepPerformer, project: Path, step_id: str, reason: str
-    ) -> None:
-        step = a_step(step_id, "Not built yet", 4)
+    def test_a_step_not_built_yet_is_skipped_with_its_reason(self, performer: StepPerformer, project: Path) -> None:
+        step = a_step("module:tickets", "Not built yet", 4)
 
-        assert asyncio.run(performer.perform(step, project)) == reason
-        assert performer.skipped == [("Not built yet", reason)]
+        assert asyncio.run(performer.perform(step, project)) == "module not available yet"
+        assert performer.skipped == [("Not built yet", "module not available yet")]
+
+    def test_the_ci_step_of_a_github_project_is_done_and_writes_the_workflow(
+        self, performer: StepPerformer, project: Path
+    ) -> None:
+        reason = asyncio.run(performer.perform(a_step("ci:github", "CI for github", 4), project))
+
+        assert reason is None
+        assert (project / ".github" / "workflows" / "ci.yml").is_file()
+        assert performer.written == 1
+        assert performer.skipped == []
+
+    def test_the_ci_file_is_listed_in_the_manifest_with_the_tool_github_and_the_kind_ci(
+        self, performer: StepPerformer, project: Path
+    ) -> None:
+        asyncio.run(performer.perform(a_step("ci:github", "CI for github", 4), project))
+
+        manifest = json.loads((project / ".hscaffold" / "manifest.json").read_text(encoding="utf-8"))
+        entries = {entry["path"]: entry for entry in manifest["files"]}
+        assert entries[".github/workflows/ci.yml"]["tool"] == "github"
+        assert entries[".github/workflows/ci.yml"]["kind"] == "ci"
+
+    def test_the_ci_step_of_a_plain_project_writes_no_file_and_is_skipped_with_its_reason(
+        self, plain_performer: StepPerformer, project: Path
+    ) -> None:
+        step = a_step("ci:plain", "CI for plain", 4)
+
+        reason = asyncio.run(plain_performer.perform(step, project))
+
+        assert reason == StepPerformer.NO_PIPELINE
+        assert reason == "no pipeline for this Git host"
+        assert plain_performer.skipped == [("CI for plain", StepPerformer.NO_PIPELINE)]
+        assert plain_performer.written == 0
+        assert not (project / ".github").exists()
+
+    def test_an_unmanaged_workflow_is_refused_and_left_unchanged(self, performer: StepPerformer, project: Path) -> None:
+        workflow = project / ".github" / "workflows" / "ci.yml"
+        workflow.parent.mkdir(parents=True)
+        workflow.write_bytes(b"mine: true\n")
+
+        with pytest.raises(SEStepWriterUnmanagedFile):
+            asyncio.run(performer.perform(a_step("ci:github", "CI for github", 4), project))
+
+        assert workflow.read_bytes() == b"mine: true\n"
 
     def test_the_verify_step_after_the_others_sets_the_diagnostic(
         self, performer: StepPerformer, project: Path
@@ -109,7 +150,8 @@ class TestStepPerformer:
 
         assert reason is None
         assert performer.diagnostic is not None
-        assert len(performer.skipped) == 2
+        assert len(performer.skipped) == 1
+        assert (project / ".github" / "workflows" / "ci.yml").is_file()
 
     def test_an_unmanaged_claude_md_is_refused_and_left_unchanged(
         self, performer: StepPerformer, project: Path

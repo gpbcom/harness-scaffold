@@ -29,6 +29,7 @@ from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
 from hscaffold.module.rule.render.render import RuleRender
 from hscaffold.module.setup.generation.pack.set import PackSet
+from hscaffold.module.setup.generation.pipeline.render import PipelineRender
 from hscaffold.module.setup.generation.step.file.exception import SEStepWriterUnmanagedFile, SEStepWriterUnwritable
 
 
@@ -273,6 +274,23 @@ class StepFiles:
             texts[rendering.path] = rendering.text
             origins.setdefault(rendering.path, (adapter.ID, RuleRender.TEMPLATE_ID, ManagedFileKind.RULE))
             self.logger.debug("Placed the rules in %s for %s.", rendering.path, adapter.ID)
+        return self._merge(config, texts, origins, scope_root)
+
+    def render_pipeline(self, config: HarnessConfig, scope_root: Path) -> List[Tuple[ManagedFile, bytes]]:
+        """Render the CI pipeline of the Git host and merge the overrides.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            scope_root (Path): The root folder of the scope, whose overrides folder is merged.
+
+        Returns:
+            List[Tuple[ManagedFile, bytes]]: Each managed file with its final content, sorted by path, empty when
+            there is no pipeline.
+        """
+        texts, origins = PipelineRender(self.lookup, self.packs).render(config)
+        if not texts:
+            self.logger.debug("There is no pipeline to render.")
+            return []
         return self._merge(config, texts, origins, scope_root)
 
     def unmanaged(self, scope_root: Path, files: Sequence[Tuple[ManagedFile, bytes]]) -> List[str]:

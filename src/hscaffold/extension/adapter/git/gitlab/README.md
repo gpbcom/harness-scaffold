@@ -30,6 +30,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🧩 The CI pipeline](#-the-ci-pipeline)
 - [🧾 Operations](#-operations)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
@@ -104,7 +105,7 @@ sequenceDiagram
 The adapter, in the order an operation runs:
 
 1. **The interface.** [`GitLabAdapter`](gitlab.py) subclasses `GitHostAdapter` of [`adapter/git/`](../host.py). It has
-   one method per operation of the interface, and a `CAPABILITIES` set that is every capability but `PIPELINE`.
+   one method per operation of the interface, and a `CAPABILITIES` set that is every capability, `PIPELINE` included.
 2. **The client.** [`GitLabApi`](client/client.py) makes every call through the [HTTP client](../../http/client.py) the adapters share. It builds the address from
    `git.site` (`https://gitlab.com` by default) and `/api/v4`, percent-encodes the project path, and reads the token from
    the credential store at the first call. A paginated read goes through `get_all`, a page of `PAGE_SIZE_ITEMS` at a time.
@@ -117,15 +118,36 @@ The adapter, in the order an operation runs:
    sets `merge_when_pipeline_succeeds`. `check_status` reads the jobs of the latest pipeline of a ref. `read_branch_protection`
    and `set_branch_protection` read and write the protected branch.
 5. **The degradations.** The tables of "Operations" below say which operation returns a `Degradation` and when.
-   `pipeline_files` always does and makes no call. `check_access`, `delete_branch`, `enable_automerge`,
-   `read_branch_protection` and `set_branch_protection` do when GitLab refuses or lacks something, and carry GitLab's
-   own reason. The class constant `DEGRADED_OPERATIONS` names seven operations (those five, `issue_form_files` and
-   `pipeline_files`) for the documentation test of `tests/contract/git/host/gitlab/`; no branch of the code reads it, and
-   `issue_form_files` returns its two templates and does not degrade.
+   `issue_form_files` always degrades, and returns its Markdown templates as well. `check_access`, `delete_branch`,
+   `enable_automerge`, `read_branch_protection` and `set_branch_protection` degrade when GitLab refuses or lacks
+   something, and carry GitLab's own reason. `pipeline_files` never degrades: it gives the pipeline file, as
+   described in [The CI pipeline](#-the-ci-pipeline). The class constant `DEGRADED_OPERATIONS` names the six operations
+   that may degrade, for the documentation test of `tests/contract/git/host/gitlab/`; no branch of the code reads it.
 6. **Errors.** A refused call raises an error of the Git host family
    (`SEGitHostRefusedError`, `SEGitHostUnauthorizedError`, `SEGitHostNotFoundError`), naming the operation and the
    action to take. The token is never in an error. The adapter logs the failure at `ERROR` before it raises the error, and logs the
    name of the error, never its value.
+
+## 🧩 The CI pipeline
+
+The adapter owns one managed file, `.gitlab-ci.yml`, written at the root of the project as
+[REQ-T03-06](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
+asks. The template is [`pipeline/ci.yml`](../../../../conf/templates/adapter/git/gitlab/pipeline/ci.yml), and
+`pipeline_files` gives it without a call. `PipelineRender` fills the template with one job per language pack that
+gives CI steps, and the engine records the file and its hash in the manifest.
+
+- **When it runs:** on a merge request event, and on a push to the main branch or to the development branch of the
+  project. Every job sits in the single stage `checks`.
+- **The jobs:** one per pack, with the pack's id as its name (`python`, `typescript`), and a suffix for each further
+  folder of the pack. A job's image is `python` or `node` at the version of the pack's tool, or
+  `buildpack-deps:bookworm` when no tool has an image. The job sets up `uv`, `poetry` or `pnpm` with `pip` or `npm`,
+  then runs the steps of the pack in order.
+- **Managed:** a hand edit of `.gitlab-ci.yml` is drift, flagged by `hscaffold doctor --drift-only`. The change is an
+  override in the configuration and the overrides folder, merged in at each render
+  ([D15](../../../../../../docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md)).
+- **Not in it yet:** the run only for what changed, the rebase of open merge requests after a merge, the release job,
+  and the safeguards of projects with images, an API or front ends. The page
+  [GitLab adapter](../../../../../../docs/technical/adapters/gitlab.md#ci-pipeline) lists them.
 
 ## 🧾 Operations
 
@@ -137,7 +159,7 @@ wrappers of `host.py` that check the caller or the branch before the private met
 
 | Operation | What it does | Real call | Returns | Raises or degrades |
 | --- | --- | --- | --- | --- |
-| `describe` | Names the adapter and its capabilities (every capability but `PIPELINE`) | none | `GitHostDescription` | nothing |
+| `describe` | Names the adapter and its capabilities (every capability, `PIPELINE` included) | none | `GitHostDescription` | nothing |
 | `check_access` | Reads the account and the scopes of the token | `GET /user`, then `GET /personal_access_tokens/self` | `GitAccess`, needed scope `api` | A `Degradation` ("give the token the scope api") when GitLab gives no scopes (`404`); `SEGitHostUnauthorizedError` on a `401` |
 | `current_account` | Reads the account behind the token | `GET /user` | `GitAccount` (`username`, `name`, `bot` makes it `automation`) | as above |
 | `find_account` | Looks a username up | `GET /users?username=<handle>` | `GitAccount`, or `None` when the list is empty | nothing special |
@@ -160,14 +182,14 @@ wrappers of `host.py` that check the caller or the branch before the private met
 | `close_milestone` | Closes a milestone by its title | `GET {project}/milestones?title=<name>`, then `PUT {project}/milestones/{id}` with `state_event` `close` | `None` | `SEGitHostNotFoundError` when no milestone has the title |
 | `create_issue` | Creates an issue | `POST {project}/issues` with `title`, `description`, `labels` joined by commas | `GitIssue` from `iid` and `web_url` | nothing special |
 | `issue_form_files` | Lists the issue templates to copy | none | `PipelineFile` for `.gitlab/issue_templates/bug.md` and `feature.md`, from [`conf/templates/adapter/git/gitlab/issue/`](../../../../conf/templates/adapter/git/gitlab/issue) | nothing |
-| `pipeline_files` | Would list the CI file | none | a `Degradation`: the pipeline template is not shipped yet, write `.gitlab-ci.yml` by hand | always degrades |
+| `pipeline_files` | Gives the CI file | none | `PipelineFile` for `.gitlab-ci.yml`, from [`conf/templates/adapter/git/gitlab/pipeline/`](../../../../conf/templates/adapter/git/gitlab/pipeline/ci.yml), filled by `PipelineRender` | nothing |
 | `start_workflow` | Starts a pipeline | `POST {project}/pipeline` with `ref` and the inputs as `variables`, sorted by key | `WorkflowRun` | `SEGitHostReservedError` to an agent |
 | `follow_run` | Reads a pipeline again | `GET {project}/pipelines/{id}` | `WorkflowRun` | nothing special |
 | `create_release` | Creates a release | `POST {project}/releases` with `tag_name` and `description` | `None` | `SEGitHostReservedError` to an agent |
 
 Two things differ from the GitHub adapter. `push_branch` runs `git push` and `git rev-parse` in the folder the process was started in (`Path.cwd()`), with the remote `origin`: the adapter takes no folder argument and does not use the shared `_push_with_git`. And `GitLabAdapter` takes no credential store: its `GitLabApi` is built with the default `CredentialStore`.
 
-The adapter's own public method `degradations` lists the three standing ones (`issue_form_files`, `pipeline_files` and
+The adapter's own public method `degradations` lists the two standing ones (`issue_form_files` and
 `read_branch_protection`). `GitLabApi` adds `project_path`, the verbs `get`, `post`, `put`, `patch` and `delete`, and
 `get_all`, the paged read. `GitLabReader` has `to_account`, `to_check_state`, `to_checks`, `to_run`, `to_state`,
 `state_query`, `to_pull_request` (a `locked` merge request reads as closed, and a merge request is a draft when `draft`

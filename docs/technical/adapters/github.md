@@ -21,7 +21,7 @@ and `<site>/api/graphql` for GraphQL. The trailing slash of the site is ignored.
 
 ## Capabilities
 
-The adapter declares every capability of the interface but `pipeline`, whose files come with the CI pipeline ticket.
+The adapter declares every capability of the interface, `pipeline` included: its one file is the CI workflow below.
 
 | Capability | Operations |
 | --- | --- |
@@ -31,11 +31,27 @@ The adapter declares every capability of the interface but `pipeline`, whose fil
 | `check-status` | `check_status` |
 | `issue-forms` | `issue_form_files`, `create_issue` |
 | `labels` | `ensure_label`, `label_pull_request` |
+| `pipeline` | `pipeline_files`, which gives `.github/workflows/ci.yml` |
 | `pull-requests` | `find_pull_request`, `open_pull_request`, `get_pull_request`, `list_pull_requests` |
 | `workflows` | `start_workflow`, `follow_run` |
 
 Branch pushes and branch deletions go through Git and the REST references API. Milestones and releases are also
 implemented, and the reserved operations are described in [Operations reserved to a person](#operations-reserved-to-a-person).
+
+## CI pipeline
+
+The adapter generates `.github/workflows/ci.yml` as a managed file, from `conf/templates/adapter/git/github/pipeline/`.
+The workflow is named `CI` and starts on every pull request and on each push to `git.main-branch` and
+`git.development-branch`. Each language pack that gives CI steps is one job, running on `ubuntu-latest`, which sets its
+tools up (`actions/setup-python`, `astral-sh/setup-uv`, `pipx` for Poetry, `actions/setup-node` and `pnpm/action-setup`)
+and then runs its steps. The workflow token is read-only, and the file holds no secret.
+
+The file is managed: a hand edit is drift that `hscaffold doctor --drift-only` reports, and a team that needs another
+step adds an override, which `upgrade` merges in ([D15](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md),
+[REQ-T03-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)).
+
+Not in the pipeline yet: the rebase of open pull requests after a merge (`git.rebase-after-merge`, ticket T6.16), a job
+that runs only for what changed, the automerge and release jobs, and the check of the file against GitHub's schema.
 
 ## Credential
 

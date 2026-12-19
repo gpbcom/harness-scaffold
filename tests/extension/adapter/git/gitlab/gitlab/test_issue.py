@@ -72,18 +72,18 @@ class TestGitLabAdapterIssues:
 
         listed = adapter(server).degradations()
 
-        assert [item.operation for item in listed] == ["issue_form_files", "pipeline_files", "read_branch_protection"]
+        assert [item.operation for item in listed] == ["issue_form_files", "read_branch_protection"]
         assert all(isinstance(item, Degradation) and item.reason and item.instead for item in listed)
         assert ".gitlab/issue_templates/" in listed[0].instead
-        assert ".gitlab-ci.yml" in listed[1].instead
+        assert "pipeline_files" not in [item.operation for item in listed]
 
     def test_the_degraded_operations_are_the_ones_that_may_return_a_degradation(self) -> None:
+        assert "pipeline_files" not in GitLabAdapter.DEGRADED_OPERATIONS
         assert GitLabAdapter.DEGRADED_OPERATIONS == (
             "check_access",
             "delete_branch",
             "enable_automerge",
             "issue_form_files",
-            "pipeline_files",
             "read_branch_protection",
             "set_branch_protection",
         )

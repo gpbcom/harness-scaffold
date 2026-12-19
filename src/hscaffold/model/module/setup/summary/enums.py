@@ -25,12 +25,14 @@ class SummaryGroupKind(StrEnum):
 
     Attributes:
         AI_TOOL (str): An AI tool adapter.
+        CI (str): The CI pipeline of the Git host.
         HARNESS (str): The harness itself.
         MODULE (str): A module pack.
         SKELETON (str): A language skeleton.
     """
 
     AI_TOOL = "ai-tool"
+    CI = "ci"
     HARNESS = "harness"
     MODULE = "module"
     SKELETON = "skeleton"

@@ -11,11 +11,13 @@ import yaml
 
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
+from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.git.enums import GitHost
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.core.file.template.template import Template
@@ -23,6 +25,7 @@ from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.override.report import OverrideReport
 from hscaffold.module.rule.render.render import RuleRender
 from hscaffold.module.setup.generation.pack.set import PackSet
+from hscaffold.module.setup.generation.pipeline.render import PipelineRender
 
 
 class ScopeRender:
@@ -43,6 +46,10 @@ class ScopeRender:
         - A template is found where the adapter keeps it: its own ``templates()`` when it has one, the
           catalogue of its section of ``app.yaml``, a ``templates.yaml`` of its folder, or a file of its folder
           named by the template id.
+        - A pipeline is rendered with the files of the project scope only when the manifest already lists one: an
+          entry of kind ``ci`` whose tool is a Git host. Without it, an upgrade of a project generated before the
+          pipeline existed adds none (D47), and with it, the upgrade refreshes the pipeline instead of removing it.
+        - The manifest is read with ``ManifestFile``, whose errors go through.
         - **No content of a file is logged.**
     """
 
@@ -110,6 +117,40 @@ class ScopeRender:
         self.logger.debug("Found %d templates for %s.", len(existing), spec_template)
         return existing
 
+    def _has_pipeline(self) -> bool:
+        """Tell whether the manifest of the scope lists a generated pipeline.
+
+        Returns:
+            bool: ``True`` for the project scope when an entry has a Git host as tool and the kind ``ci``.
+        """
+        if self.scope != AiToolScope.PROJECT:
+            return False
+        manifest = ManifestFile().read(self.scope_root)
+        if manifest is None:
+            self.logger.debug("The scope has no manifest, so no pipeline is refreshed.")
+            return False
+        hosts = {host.value for host in GitHost}
+        listed = any(entry.tool in hosts and entry.kind == ManagedFileKind.CI for entry in manifest.files)
+        self.logger.debug("The manifest lists a pipeline: %s.", listed)
+        return listed
+
+    def _pipeline(
+        self, config: HarnessConfig, texts: Dict[str, str], origins: Dict[str, Tuple[str, str, ManagedFileKind]]
+    ) -> None:
+        """Add the pipeline files to the texts and origins when the manifest lists a pipeline.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            texts (Dict[str, str]): The text of each path, completed.
+            origins (Dict[str, Tuple[str, str, ManagedFileKind]]): The origin of each path, completed.
+        """
+        if not self._has_pipeline():
+            return
+        pipeline_texts, pipeline_origins = PipelineRender(self.lookup, self.packs).render(config)
+        texts.update(pipeline_texts)
+        origins.update(pipeline_origins)
+        self.logger.debug("Refreshed %d pipeline files.", len(pipeline_texts))
+
     def _raw(
         self, config: HarnessConfig, chosen: Optional[AiToolScope]
     ) -> Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]:
@@ -141,6 +182,7 @@ class ScopeRender:
                 texts[rendering.path] = rendering.text
                 origins.setdefault(rendering.path, (adapter.ID, RuleRender.TEMPLATE_ID, ManagedFileKind.RULE))
                 self.logger.debug("Placed the rules in %s for %s.", rendering.path, adapter.ID)
+        self._pipeline(config, texts, origins)
         return texts, origins
 
     ############################

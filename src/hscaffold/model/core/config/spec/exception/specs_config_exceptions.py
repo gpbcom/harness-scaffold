@@ -8,6 +8,10 @@ class SEInvalidSpecsConfigException(SEInvalidHarnessConfigException):
     """Base class of every exception raised while validating ``specs``."""
 
 
+class SESpecsConfigInvalidChangeFormat(SEInvalidSpecsConfigException):
+    """Raised when ``specs.change-format`` is neither ``in-place`` nor ``delta``."""
+
+
 class SESpecsConfigInvalidOwners(SEInvalidSpecsConfigException):
     """Raised when ``specs.owners`` is not a mapping of code folders to feature or technical owners."""
 

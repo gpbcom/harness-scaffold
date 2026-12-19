@@ -25,7 +25,7 @@
 > [`clarification/`](clarification/): `ClarificationFinding`, `ClarificationOption`, `ClarificationEdit` and
 > `ClarificationQuestion`, with the enums `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, each with its
 > exceptions, and the enum `SpecReportFormat` of the report, under [`check/`](check/). The reading of `templates.yaml` and of `kinds.yaml`, the writing of the pages and the checks themselves are in
-> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. T3.35 writes the model of a citation, `SpecCitation`, under [`impact/`](impact/), with the enums `SpecCitationKind` and `SpecImpactFormat` in [`impact/enums.py`](impact/enums.py), and its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
+> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. T3.35 writes the model of a citation, `SpecCitation`, under [`impact/`](impact/), with the enums `SpecCitationKind` and `SpecImpactFormat` in [`impact/enums.py`](impact/enums.py), and its exceptions. T3.37 writes the models of a change proposal, under [`change/`](change/): `SpecChangeProposal`, the items it adds, modifies or removes as `SpecChangeItem`, the contradictions a semantic check finds between two pages, `SpecChangeContradiction`, and the enum `SpecChangeState`, in [`change/enums.py`](change/enums.py), each with its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -56,11 +56,12 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`retro/`](retro/) | `RetroNote`, `RetroReport` | One line a retro-spec agent reports, and the report of one agent about one owner, with its role |
 | [`drawing/`](drawing/) | `DrawnFact` | One fact drawn from the code for a section of a page, with the ID of the page or decision that states it |
 | [`impact/`](impact/) | `SpecCitation` | One line of one file that cites an asked specification ID, with the kind of the file and, for a task, its ID |
+| [`change/`](change/) | `SpecChangeProposal`, `SpecChangeItem`, `SpecChangeContradiction` | One change of the specifications as items added, modified and removed, the item of a page with its whole new text, and one contradiction between two statements, with the options that settle it |
 
 The enum of the template folder, `SpecTemplateKind`, is in [`template/enums.py`](template/enums.py), the enum of the kind
 folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), the enums of the check folder, `SpecCheckName` and `SpecReportFormat`, are in
 [`check/enums.py`](check/enums.py), the enums of the clarification folder, `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, are in
-[`clarification/enums.py`](clarification/enums.py), and the exceptions of each folder are in its `exception/` folder. The enum of the coverage folder, `SpecCoverageState`, is in [`coverage/enums.py`](coverage/enums.py), and the enum of the retro folder, `RetroRole`, is in [`retro/report/enums.py`](retro/report/enums.py). The enums of the impact folder, `SpecCitationKind` and `SpecImpactFormat`, are in [`impact/enums.py`](impact/enums.py). The models deliver
+[`clarification/enums.py`](clarification/enums.py), and the exceptions of each folder are in its `exception/` folder. The enum of the coverage folder, `SpecCoverageState`, is in [`coverage/enums.py`](coverage/enums.py), and the enum of the retro folder, `RetroRole`, is in [`retro/report/enums.py`](retro/report/enums.py). The enum of the change folder, `SpecChangeState`, is in [`change/enums.py`](change/enums.py). The enums of the impact folder, `SpecCitationKind` and `SpecImpactFormat`, are in [`impact/enums.py`](impact/enums.py). The models deliver
 the following specifications:
 
 | Delivers | Specification |
@@ -78,6 +79,7 @@ the following specifications:
 | Gate the code a change adds: every item it adds is specified, with its file and line | [UC-F4-06](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md) |
 | Collect the findings of a retro-spec run: the probable bugs, the unsourced facts, the questions and what remains | [UC-F4-07](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
 | The coverage row of one item of the code, and its state | [E-F4-03](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md) |
+| A change of the specifications, as items added, modified and removed, merged when its ticket is done | [E-F4-05](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md) |
 | Ask rather than change: a semantic check produces a clarification question, with its options and the recommended one first | [E-F4-06](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md) |
 | The semantic checks ask, and never change the behaviour of the check | [BR-F4-08](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) |
 | The report of the check: one line per breach, and the exit code | [S-F4-01](../../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
@@ -138,6 +140,18 @@ the following specifications:
 - **A drawn fact names the section it belongs to.** A fact drawn from the code is one line for one section of a page, and
   may name the ID that states it, so that a reviewer can check it against its source
   ([UC-F4-05](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)).
+
+- **A change names what it adds, modifies and removes.** A proposal names its roadmap ticket, such as `T3.37`, and lists the
+  pages it adds, the pages it modifies and the IDs it withdraws. It must change something, and no ID may be listed twice, so
+  that each page is changed once ([E-F4-05](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md)).
+- **An item is one whole page.** An item names an ID and holds the whole new text of its page. The first line of that text
+  is the heading of the same ID, `# <icon> <id> <title>`, so that the page written from the change is filed under its own ID.
+- **A proposal is open until it is merged or archived.** Its state is `open`, `merged` or `archived`. Its merge date is set
+  when it is merged or archived and unset while it is open, so that the state and the date never disagree
+  ([E-F4-05](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md)).
+- **A contradiction asks, and never decides.** A contradiction names two statements, each by its page and its line, with
+  the finding on one line and at least two options, the recommended one first. The finding stays a question for the person,
+  and the check never settles it ([BR-F4-08](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 
 ## ⚙️ How it works
 
@@ -277,6 +291,47 @@ flowchart LR
 6. **When two questions are the same.** The `key` of a question is its check, its page, its finding and the digest of its
    text, with the line left out, so that a question whose line moved is still the same question.
 
+### The change proposal
+
+```mermaid
+flowchart LR
+    item[SpecChangeItem] --> id{id is an ID and text starts with its heading?}
+    id -- no --> err[SE exception naming the field]
+    id -- yes --> ok[Frozen SpecChangeItem]
+    proposal[SpecChangeProposal] --> ticket{ticket is T and a number?}
+    ticket -- no --> err
+    ticket -- yes --> any{at least one added, modified or removed item?}
+    any -- no --> err
+    any -- yes --> once{each ID listed once?}
+    once -- no --> err
+    once -- yes --> dated{merged_at set exactly when not open?}
+    dated -- no --> err
+    dated -- yes --> ok2[Frozen SpecChangeProposal]
+    contradiction[SpecChangeContradiction] --> opts{at least two options?}
+    opts -- no --> err
+    opts -- yes --> ok3[Frozen SpecChangeContradiction]
+```
+
+1. **The item is read.** [`SpecChangeItem`](change/item/item.py) takes an `id` and the whole `text` of its page. The ID
+   matches `ID_PATTERN`, such as `BR-F4-12` or `D47`, with `SESpecChangeItemInvalidId` when it does not. The text must be
+   non-empty, with `SESpecChangeItemInvalidText`, and its first line must read `# <icon> <id> <title>` for that same ID,
+   with `SESpecChangeItemNoHeading`. The `heading` and the `title` are read from the text.
+2. **The proposal is read.** [`SpecChangeProposal`](change/proposal/proposal.py) takes the `ticket`, the lists `added`,
+   `modified` and `removed`, the `state`, the `merged_at` date and the `base`. The ticket matches `TICKET_PATTERN`, a
+   roadmap ticket such as `T3.37`, with `SESpecChangeProposalInvalidTicket`. Each list defaults to empty, and a list of
+   items holds [`SpecChangeItem`](change/item/item.py) values. The `state` defaults to `open`, and is one of
+   [`SpecChangeState`](change/enums.py): `open`, `merged` or `archived`. The `base` maps each ID to the digest of the page
+   the change was written against, and neither a key nor a digest may be empty.
+3. **The proposal is checked across its fields.** `validate_change` refuses a proposal with no item in its three lists,
+   with `SESpecChangeProposalNoItem`, and one that lists an ID twice, with `SESpecChangeProposalDuplicateId`, which names
+   the duplicates. It also refuses a `merged_at` that is unset when the state is `merged` or `archived`, or set while it
+   is `open`, with `SESpecChangeProposalInvalidMergedAt`.
+4. **The contradiction is read.** [`SpecChangeContradiction`](change/contradiction/contradiction.py) takes the `page` and
+   the `line` of the first statement, the `other_page` and the `other_line` of the other one, the `finding` and the
+   `options`. Each line is an integer from `LINE_MIN`, which is `1`, and `OTHER_LINE_MIN`, also `1`. The `finding` is one
+   line, with no carriage return or line feed, and the `options` hold at least `OPTIONS_MIN`, which is `2`, non-empty
+   strings, the first one recommended. Each refusal raises its own `SESpecChangeContradiction...` exception.
+
 ### The fields
 
 Every model forbids extra keys, is frozen, and validates its defaults.
@@ -361,6 +416,21 @@ Every model forbids extra keys, is frozen, and validates its defaults.
 | | `answer` | Absent, a number from 1, `keep` or `skip` (`ClarificationAnswer`) | `None` |
 | | `answered_at` | Absent, or timezone-aware and stored in UTC | `None` |
 | | `applied` | A boolean, `None` becoming `False` | `False` |
+| `SpecChangeProposal` | `ticket` | A roadmap ticket ID such as `T3.37` | none, required |
+| | `added` | A list of `SpecChangeItem`, the new pages | empty list |
+| | `modified` | A list of `SpecChangeItem`, the existing pages with their new text | empty list |
+| | `removed` | A list of IDs, the withdrawn pages | empty list |
+| | `state` | `open`, `merged` or `archived` (`SpecChangeState`) | `open` |
+| | `merged_at` | A date, set when merged or archived and unset while open | `None` |
+| | `base` | A mapping from each ID to the non-empty digest of its page | empty mapping |
+| `SpecChangeItem` | `id` | An ID such as `BR-F4-12` or `D47` | none, required |
+| | `text` | A non-empty string whose first line is `# <icon> <id> <title>` | none, required |
+| `SpecChangeContradiction` | `page` | A non-empty string, stripped | none, required |
+| | `line` | An integer from 1, not a boolean | none, required |
+| | `other_page` | A non-empty string, stripped | none, required |
+| | `other_line` | An integer from 1, not a boolean | none, required |
+| | `finding` | A non-empty string on one line, stripped | none, required |
+| | `options` | At least 2 non-empty strings, the first one recommended | none, required |
 
 `SpecId` has two read-only properties: `text`, such as `BR-F4-07`, or `D25` with no owner, and `slug`, its lower case.
 
@@ -507,9 +577,10 @@ flowchart LR
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
 dashed edge a link graphify inferred rather than read. Its most connected nodes are `ClarificationQuestion` (15 edges),
-`SpecKind` (15), `ClarificationFinding` (11), `ClarificationOption` (11), `SEInvalidSpecKindException` (11),
-`SpecTemplate` (11), `ClarificationEdit` (10), `SEInvalidClarificationQuestionException` (10), `SpecId` (10) and
-`SEInvalidSpecInventoryItemException` (10), the models of the clarification questions, the kinds and the templates.
+`SpecKind` (15), `SpecChangeProposal` (13), `SEInvalidSpecChangeProposalException` (12), `ClarificationFinding` (11),
+`ClarificationOption` (11), `SEInvalidSpecKindException` (11), `SpecTemplate` (11), `ClarificationEdit` (10) and
+`SEInvalidClarificationQuestionException` (10), the models of the clarification questions, the kinds, the templates and the
+change proposals.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/spec
@@ -527,6 +598,21 @@ spec/
 │       ├── __init__.py                      # The package of the finding model
 │       ├── finding.py                       # SpecFinding: one breach, with its page, its line, its check and its message
 │       └── exception/                       # Re-exports the exceptions, sorted, and the base and one per field
+├── change/
+│   ├── __init__.py                          # The package of the change models
+│   ├── enums.py                             # SpecChangeState: open, merged or archived
+│   ├── contradiction/
+│   │   ├── __init__.py                      # The package of the contradiction model
+│   │   ├── contradiction.py                 # SpecChangeContradiction: two statements that disagree, with the options that settle them
+│   │   └── exception/                       # The base and its exceptions, one per field
+│   ├── item/
+│   │   ├── __init__.py                      # The package of the change item model
+│   │   ├── item.py                          # SpecChangeItem: one page of a change, with its whole new text
+│   │   └── exception/                       # The base and its exceptions
+│   └── proposal/
+│       ├── __init__.py                      # The package of the change proposal model
+│       ├── proposal.py                      # SpecChangeProposal: the pages a change adds, modifies and removes
+│       └── exception/                       # The base and its exceptions
 ├── clarification/
 │   ├── __init__.py                          # The package of the clarification models
 │   ├── enums.py                             # ClarificationAnswer, ClarificationCheck and ClarificationMode
@@ -616,6 +702,7 @@ uv run pytest tests/model/module/spec -n 2
 
 ## 📖 Related documentation
 
+- [E-F4-05, the change proposal](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md)
 - [E-F4-06, the clarification question](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md), and [BR-F4-08, the semantic checks ask and never change the behaviour](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
 - [UC-F4-02, create a page with its next free ID](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md), and [E-F4-02, the specification ID](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
 - [UC-F4-03, check the specifications](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), and its report [S-F4-01](../../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)

@@ -9,6 +9,7 @@ import typer
 
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
+from hscaffold.command.spec.change import SpecChangeCommand
 from hscaffold.command.spec.impact import SpecImpactCommand
 from hscaffold.command.spec.retro import RetroCommand
 from hscaffold.core.terminal.version.version import PackageVersion
@@ -77,7 +78,7 @@ class SpecCommand(LifecycleCommand):
         return self.check
 
     def register(self, app: typer.Typer) -> None:
-        """Add the ``spec`` group, with its four sub-commands and its ``retro`` group, to a Typer application.
+        """Add the ``spec`` group, with its sub-commands and its groups, to a Typer application.
 
         Args:
             app (typer.Typer): The application.
@@ -88,6 +89,7 @@ class SpecCommand(LifecycleCommand):
         group.command(name="check", help=self.CHECK_HELP)(self.check)
         SpecImpactCommand().register(group)
         RetroCommand().register(group)
+        SpecChangeCommand().register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)
 

@@ -136,9 +136,10 @@ class SpecLinkCheck(StructuralCheck):
                 return self._finding(document, line, f"The anchor #{anchor} does not exist.")
             return None
         resolved = (document.path.parent / unquote(written)).resolve()
-        if not self._exists(resolved):
+        held = tree.document(resolved) is not None
+        if not held and not self._exists(resolved):
             return self._finding(document, line, f"{written} does not exist.")
-        judged = selector and resolved.suffix == self.MARKDOWN and resolved.is_file()
+        judged = selector and resolved.suffix == self.MARKDOWN and (held or resolved.is_file())
         if judged and anchor not in self._anchors_of(resolved, tree):
             return self._finding(document, line, f"The anchor #{anchor} of {written} does not exist.")
         self.logger.debug("The link %s of %s is good.", target, document.relative)

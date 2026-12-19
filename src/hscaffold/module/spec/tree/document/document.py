@@ -33,6 +33,7 @@ class SpecDocument:
         NOT_BREAK (ClassVar[str]): The pattern of a character that is no line break.
         path (Path): The file of the page.
         relative (str): The path of the page below the specifications folder, with ``/``.
+        text (str): The text of the page, as read.
         lines (List[str]): The lines of the page, without their endings.
         masked (str): The text with code fences, inline code and HTML comments replaced by spaces.
         structural (str): The text with code fences and HTML comments replaced by spaces.
@@ -77,6 +78,7 @@ class SpecDocument:
         self.logger = logger if logger else getLogger(__name__)
         self.path = path
         self.relative = relative
+        self.text = text
         pieces = text.split("\n")
         self.lines = [piece.removesuffix("\r") for piece in pieces]
         if self.lines and self.lines[-1] == "":

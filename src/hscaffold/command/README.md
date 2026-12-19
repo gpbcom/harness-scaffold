@@ -26,7 +26,10 @@
 > checks the byte budget of what every session loads, and `rule budget` prints that measure. `rule add` saves a drafted
 > rule once it proves itself on its examples and the person approves it. The sub-group `spec`, built by T3.05,
 > creates the specifications folder from its templates with `spec init`, a page with its next free ID with `spec new`, and
-> checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). The sub-group `spec retro`, built by T3.08, runs the six commands that specify existing
+> checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). The sub-command `spec impact`,
+> built by T3.35, lists what cites one or several IDs, in [`spec/impact.py`](spec/impact.py): its name and its options are
+> Proposed in [UC-F4-10](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md).
+> The sub-group `spec retro`, built by T3.08, runs the six commands that specify existing
 > code from the code, in [`spec/retro.py`](spec/retro.py). The sub-group
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
 > [`credential/`](credential/credential.py). Its command name and its actions are Proposed, and may change before
@@ -94,6 +97,7 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | Create the specifications folder from its templates, and refuse a folder that holds foreign files | [UC-F4-01](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md) |
 | Check the specifications: sections, IDs, links, navigation and flowcharts, with the line of each breach, and the exit code | [UC-F4-03](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 | Specify existing code from the code: list its items, write the coverage pages, check them, create the pages, gate the code a change adds, and collect the findings of a run | [UC-F4-05](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [UC-F4-07](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
+| List every page, ticket, task, test and file that cites one or several IDs, as text or JSON, without changing a file | [UC-F4-10](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md), [BR-F4-02](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md) |
 | Run one hook of the catalogue for an AI coding tool, or list the hooks | [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md), [UC-F7-04](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
 | Print the status line: the branch, the running tickets and the board's counts, without the network | [REQ-T13-06](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-06-the-status-line.md) |
 | Give each branch its verdict, and print the verdicts of the local and remote branches | [UC-F6-05](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md) |
@@ -194,6 +198,8 @@ flowchart LR
     specnew --> specpage[SpecPageCreation.new in module/spec/page]
     spec --> speccheck[SpecCommand.check]
     speccheck --> specchk[SpecCheck.check in module/spec/check]
+    spec --> specimpact[SpecImpactCommand.impact]
+    specimpact --> specimpactmod[SpecImpact.impact in module/spec/impact]
     spec --> retro[RetroCommand.register, retro group]
     retro --> retrocmds[inventory, skeleton, new, check, gate and findings, each calling module/spec]
     retrocmds --> leave
@@ -430,7 +436,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
     raises `SEHookUnknownError`, which exits `2` too
     ([I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md),
     [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
-15. **`spec`.** [`SpecCommand`](spec/spec.py) registers a Typer group named `spec`, with three sub-commands, each given
+15. **`spec`.** [`SpecCommand`](spec/spec.py) registers a Typer group named `spec`, with four sub-commands, each given
     one method of the class, and ends each with `_leave()`:
     - `init`, with `--folder` (`docs/specs` when omitted) and `--yes`, calls `SpecFolder.init()` in
       [`module/spec/folder/`](../module/spec/folder/folder.py) with the roots, the version, the folder and the flag, and
@@ -456,6 +462,14 @@ each command in the order `HscaffoldCommand.application()` registers it.
       T3.33 to T3.36. A question never changes the exit code ([BR-F4-08](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
       Its exit codes are `0` (no breach), `1` (one breach or more, or a module that is off) and `2` (no usable
       `harness.yaml`, a folder that is missing or invalid, an unreadable page, or a format that is neither `text` nor `json`).
+    - `impact`, with the arguments `ID...` (one or more) and the options `--format` (`text` by default, or
+      `json`) and `--folder` (`docs/specs` when omitted), is registered by `SpecCommand.register()` through
+      `SpecImpactCommand` in [`spec/impact.py`](spec/impact.py). It calls `SpecImpact.impact()` in
+      [`module/spec/impact/`](../module/spec/impact/impact.py), prints the citing items sorted by kind, path and line, and
+      only reads. Its exit codes are `0` (the list is printed, an empty one included), `1` (a module that is off or a
+      record of IDs that cannot be read) and `2` (an ID that is not allocated, no usable `harness.yaml`, a folder that is
+      missing or invalid, a page that is not UTF-8, or a usage error). The name and the options are Proposed in
+      [UC-F4-10](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md);
     - `retro`, registered by `RetroCommand.register()` in [`spec/retro.py`](spec/retro.py), is a group of six
       sub-commands, each one method of the class, which calls the retro-specification modules of
       [`module/spec/`](../module/spec/README.md) and ends with `_leave()`:
@@ -568,6 +582,7 @@ The exit codes of `telemetry on` and `telemetry off`, from the errors of the con
 | `StatusLineCommand` | [`rule/status.py`](rule/status.py) | `LifecycleCommand` | `status_line(ctx)` |
 | `CredentialsCommand` | [`credential/credential.py`](credential/credential.py) | None | `register(app)`, `set_credential(name)`, `show_credential(name)`, `remove_credential(name)` |
 | `SpecCommand` | [`spec/spec.py`](spec/spec.py) | `LifecycleCommand` | `register(app)`, `init(...)`, `new(...)`, `check(ctx, folder)` |
+| `SpecImpactCommand` | [`spec/impact.py`](spec/impact.py) | `LifecycleCommand` | `callback()`, `impact(ctx, spec_ids, output_format, folder)` |
 | `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
 | `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
 | `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
@@ -583,8 +598,9 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (21 edges), the base of
 the lifecycle commands, `HscaffoldCommand` (19), which registers the application, `RetroCommand` (13), the retro group,
-`RuleCommand` (12), the rule group, `SpecCommand` (11), the specification group, `TicketCommand` (10), the ticket group,
-and `CredentialsCommand` (8), the credentials group.
+`RuleCommand` (12), the rule group, `SpecCommand` (12), the specification group, `TicketCommand` (10), the ticket group,
+`BranchesCommand` (9), the branches command, and `BoardCommand` (8) and `CredentialsCommand` (8), the board and
+credentials groups.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/command
@@ -622,6 +638,7 @@ src/hscaffold/command/
 │   └── interview.py   # InterviewCommand: the interview command, with --tool, --report, --resume, --review and --topic
 ├── spec/              # The spec group
 │   ├── __init__.py    # Makes the folder a package
+│   ├── impact.py      # SpecImpactCommand: the impact sub-command, with --format and --folder, calling SpecImpact
 │   ├── retro.py       # RetroCommand: the retro group, with inventory, skeleton, new, check, gate and findings
 │   └── spec.py        # SpecCommand: the spec group, with init, new and check, calling the specifications modules
 ├── telemetry/         # The telemetry group
@@ -661,6 +678,9 @@ uv run hscaffold spec new --batch pages.json
 uv run hscaffold spec check
 uv run hscaffold spec check --folder docs/specs
 uv run hscaffold spec check --format json
+uv run hscaffold spec impact BR-F4-08
+uv run hscaffold spec impact BR-F4-08 UC-F4-10
+uv run hscaffold spec impact BR-F4-08 --format json
 uv run hscaffold spec retro inventory --json
 uv run hscaffold spec retro skeleton --owner F4
 uv run hscaffold spec retro new uc --owner F4 --title "Retry a failed write" --facts facts.json
@@ -732,6 +752,14 @@ never changes the exit code, and the checks never change a page ([BR-F4-08](../.
 Its exit codes are `0` with no breach, `1` with one breach or more or a module that is off, and `2` when the check cannot
 run: no usable `harness.yaml`, a folder that is missing or invalid, a page that cannot be read as UTF-8, or a format that
 is neither `text` nor `json`.
+
+`spec impact <ID>... [--folder <path>] [--format text|json]` lists what cites one or several IDs: every page, ticket, task,
+test and file, with the line of each citation, grouped by kind. `spec impact BR-F4-08` prints one line per citation, `<path>  line <line>  <kind>  <ids>`,
+and `spec impact BR-F4-08 UC-F4-10` prints the union of both. `--format json` prints an array of objects with the keys
+`kind`, `path`, `line`, `ids` and `task` instead. Nothing cites the IDs when no line matches, so the command prints
+`Nothing cites <ids>.` and exits `0`. It writes no file. The name and the options are Proposed in
+[UC-F4-10](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md). Its exit
+codes are `0`, `1` and `2`, as step 15 of [How it works](#️-how-it-works) lists them.
 
 `spec retro` specifies code that already exists, from the code itself. Its six sub-commands print to stdout and use the same
 exit codes as the rest of the command line: `0` on success, `1` for a finding or a failed write, and `2` for a usage error
@@ -818,6 +846,8 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
   [module/telemetry](../module/telemetry/README.md), the consent flow that `hscaffold telemetry` calls.
 - [D2, Python with Rich and Typer](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md) and
   [D16, the names Harness-Scaffold and hscaffold](../../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md).
+- [UC-F4-10, list what a change touches](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md),
+  the use case that `hscaffold spec impact` delivers, with [module/spec/impact](../module/spec/impact/impact.py), the module it calls.
 - [UC-F4-03, check the specifications](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md),
   with its report [S-F4-01](../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md),
   and [module/spec/check](../module/spec/check/check.py), the checks that `spec check` calls.

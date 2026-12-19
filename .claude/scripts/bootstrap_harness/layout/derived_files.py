@@ -305,12 +305,13 @@ class DerivedFiles:
         self.logger.debug("The importers map is written again: %s.", writes)
         return writes
 
-    def refresh(self, tree: Path, changed: Iterable[str]) -> Tuple[List[str], List[str]]:
+    def refresh(self, tree: Path, changed: Iterable[str], graphs: bool = True) -> Tuple[List[str], List[str]]:
         """Format the changed Python files and write the derived files and graphs they make stale, in a tree.
 
         Args:
             tree (Path): The tree: the shared checkout at ``integrate``, a clean tree at ``checks.py`` and ``finish``.
             changed (Iterable[str]): The files changed, relative to the tree.
+            graphs (bool): Whether the stale graphs are redrawn too.
 
         Returns:
             Tuple[List[str], List[str]]: The files written that exist after it, relative to the tree, and the notes
@@ -320,6 +321,8 @@ class DerivedFiles:
             - The changed Python files are formatted first, since their bytes make the digest of the graphs.
             - Then ``importers.yaml`` is written again when a Python file changed, and the stale graph of every
               README folder above a changed file is redrawn.
+            - ``integrate`` passes ``graphs=False``: a graph drawn there is made stale again by the next wave of any
+              running ticket, and ``checks.py`` and ``finish`` redraw it in their clean trees (TKT-29, L-130).
         """
         names = list(changed)
         written, notes = self.formatter.format_files(tree, names)
@@ -328,7 +331,9 @@ class DerivedFiles:
             notes += failed
             if not failed and (tree / self.IMPORTERS).is_file():
                 written.append(self.IMPORTERS)
-        drawn, left = self._redraw(tree, self.graph_folders(names, tree))
+        drawn, left = self._redraw(tree, self.graph_folders(names, tree)) if graphs else ([], [])
+        if not graphs:
+            self.logger.debug("The graphs are left to the checks and the finish.")
         notes += left
         for folder in drawn:
             graph = tree / folder / ReadmeSources.GRAPH_FOLDER

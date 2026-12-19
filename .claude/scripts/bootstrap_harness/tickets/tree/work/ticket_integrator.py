@@ -373,7 +373,7 @@ class TicketIntegrator:
         written: List[str] = []
         if not conflicts:
             written, notes = self.derived.refresh(
-                top, sorted({name for names in unrefreshed.values() for name in names})
+                top, sorted({name for names in unrefreshed.values() for name in names}), graphs=False
             )
             self.notes.extend(f"note: {note}" for note in notes)
             state.pop(self.states.UNREFRESHED_KEY, None)

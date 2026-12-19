@@ -167,6 +167,16 @@ class TestDerivedFiles:
         assert written == ["frontend/app/.graphify/graph.svg"]
         assert graph_problems(root, "frontend/app") == []
 
+    def test_a_refresh_without_graphs_leaves_a_stale_graph_alone(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        code = "frontend/app/src/main.ts"
+        root = a_tree(tmp_path, {"frontend/app/README.md": "# App\n", code: "export const a = 1;\n"})
+        monkeypatch.setenv("PATH", with_fake_uvx(tmp_path))
+        written, notes = DerivedFiles().refresh(root, [code], graphs=False)
+        assert (written, notes) == ([], [])
+        assert not (root / "frontend/app/.graphify").exists()
+
     @pytest.mark.parametrize(
         ("changed", "folders"),
         [

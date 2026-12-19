@@ -129,6 +129,7 @@ happened, so that each problem is closed once and never met twice
 | [L-127](#l-127) | 2026-12-19 | A folder quoted as one candidate of a tuple in a plan's code was read as a stale path | 🟢 Closed |
 | [L-128](#l-128) | 2026-12-19 | A refresh pushed a commit on the develop it fetched before its rebuild, not the one merged during it | 🟢 Closed |
 | [L-129](#l-129) | 2026-12-19 | Tickets that each add a section to conf/app.yaml waited for each other | 🟢 Closed |
+| [L-130](#l-130) | 2026-12-19 | Every integration redrew the graph of the whole package, which took 20 minutes | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1722,3 +1723,17 @@ happened, so that each problem is closed once and never met twice
   develop's first, and the merge must read as YAML with each top-level key once, or it stays a conflict for a person.
 - **Test:** `tests/harness/layout/test_mergeable_files.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-130"></a>L-130: Every integration redrew the graph of the whole package, which took 20 minutes
+
+- **Status:** 🟢 Closed
+- **Seen:** T3.30, T3.33, T3.37, T4.17, T5.11 and T8.03
+- **What happened:** Five integrations ran at once, each redrawing the graph of src/hscaffold (18,433 nodes, a 26 MB
+  SVG) for about 20 minutes at one full CPU, and T5.11's and T3.30's neared their 30-minute limit. The next wave of any
+  running ticket made the graph stale again.
+- **Cause:** ticket_tree.py integrate refreshed every stale graph above the changed files once a wave was in, although
+  checks.py and finish redraw them in their clean trees.
+- **Fix:** DerivedFiles.refresh takes graphs=False, which integrate passes: it formats the files and writes
+  importers.yaml again, and leaves the graphs to checks.py and finish.
+- **Test:** `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py`
+- **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)

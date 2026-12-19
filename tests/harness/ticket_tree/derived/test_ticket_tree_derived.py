@@ -21,6 +21,7 @@ from tests.harness.ticket_tree.helpers import (
     TICKET,
     add_ticket,
     documents_problems,
+    environment,
     git,
     make_repo,
     run,
@@ -28,6 +29,7 @@ from tests.harness.ticket_tree.helpers import (
     state_path,
     worker_writes,
 )
+from tests.harness.tidy_staged.helpers import with_fake_uvx
 
 IMPORTERS = "backend/models/importers.yaml"
 MINE = "backend/shared/mine/src/erp_mine/mine.py"
@@ -89,6 +91,19 @@ class TestTicketTreeDerived:
         assert isinstance(mine, list)
         assert MINE in mine
         assert IMPORTERS not in mine
+
+    def test_integrate_leaves_the_graphs_to_the_checks_and_the_finish(self, tmp_path: Path) -> None:
+        """L-130: a graph drawn at each wave is made stale by the next wave of any running ticket, and the graph of
+        a large package took 20 minutes to draw, so integrations ran out of their time."""
+        main = two_tickets(tmp_path)
+        write(main, {"backend/shared/mine/README.md": "# Mine\n"})
+        git(main, "add", "--", "backend/shared/mine/README.md")
+        git(main, "commit", "-q", "-m", "readme")
+        result = run(main, "integrate", "--task", "K01", env={**environment(), "PATH": with_fake_uvx(tmp_path)})
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout)["derived"] == [IMPORTERS]
+        assert not (main / "backend/shared/mine/.graphify").exists()
+        assert "graph" not in result.stderr
 
     def test_finish_commits_the_map_written_from_the_ticket_s_own_files(self, tmp_path: Path) -> None:
         main = two_tickets(tmp_path)

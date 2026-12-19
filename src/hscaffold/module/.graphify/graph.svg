@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!-- graphify sources sha256:8d6a8ea3d6fdd5efdda4d793b8d471a623cf9da08d81944152707669e03c5c66 nodes:5011 -->
+<!-- graphify sources sha256:7b648fdf04d0f424c7ce05e6c4d02c3df0d0abe5f42c9a0efe0901dfb4f83d94 nodes:5011 -->
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1432.8pt" height="1000.8pt" viewBox="0 0 1432.8 1000.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -6616,107 +6616,107 @@ L 751.365242 520.530876
    </g>
    <g id="line2d_1318">
     <path d="M 907.949109 568.775348 
-L 903.788383 580.393074 
+L 981.907303 555.319331 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1319">
     <path d="M 907.949109 568.775348 
-L 991.847383 546.848002 
+L 903.788383 580.393074 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1320">
     <path d="M 907.949109 568.775348 
-L 976.009371 550.463681 
+L 991.847383 546.848002 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1321">
     <path d="M 907.949109 568.775348 
-L 1008.884731 549.205722 
+L 976.009371 550.463681 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1322">
     <path d="M 907.949109 568.775348 
-L 930.164117 533.447204 
+L 1008.884731 549.205722 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1323">
     <path d="M 907.949109 568.775348 
-L 943.834699 515.942439 
+L 930.164117 533.447204 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1324">
     <path d="M 907.949109 568.775348 
-L 945.386319 564.202901 
+L 943.834699 515.942439 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1325">
     <path d="M 907.949109 568.775348 
-L 917.562916 574.28266 
+L 945.386319 564.202901 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1326">
     <path d="M 907.949109 568.775348 
-L 843.468842 591.029722 
+L 917.562916 574.28266 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1327">
     <path d="M 907.949109 568.775348 
-L 845.092532 593.543577 
+L 843.468842 591.029722 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1328">
     <path d="M 907.949109 568.775348 
-L 955.726116 573.937363 
+L 845.092532 593.543577 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1329">
     <path d="M 907.949109 568.775348 
-L 949.973127 574.968342 
+L 955.726116 573.937363 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1330">
     <path d="M 907.949109 568.775348 
-L 1007.896992 561.224448 
+L 949.973127 574.968342 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1331">
     <path d="M 907.949109 568.775348 
-L 963.89998 577.008378 
+L 1007.896992 561.224448 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1332">
     <path d="M 907.949109 568.775348 
-L 952.994339 568.241931 
+L 963.89998 577.008378 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1333">
     <path d="M 907.949109 568.775348 
-L 943.816887 585.695121 
+L 952.994339 568.241931 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1334">
     <path d="M 907.949109 568.775348 
-L 936.164036 572.73657 
+L 943.816887 585.695121 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1335">
     <path d="M 907.949109 568.775348 
-L 968.185607 558.671265 
+L 936.164036 572.73657 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1336">
     <path d="M 907.949109 568.775348 
-L 957.852319 578.906681 
+L 968.185607 558.671265 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1337">
     <path d="M 907.949109 568.775348 
-L 1044.205196 501.590843 
+L 957.852319 578.906681 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1338">
     <path d="M 907.949109 568.775348 
-L 981.907303 555.319331 
+L 1044.205196 501.590843 
 " clip-path="url(#p1a4b177fd0)" style="fill: none; stroke: #aaaaaa; stroke-opacity: 0.6; stroke-width: 0.8; stroke-linecap: square"/>
    </g>
    <g id="line2d_1339">
@@ -113844,12 +113844,12 @@ z
    </g>
    <g id="text_3158">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="900.892888" y="592.882333" transform="rotate(-0 900.892888 592.882333)">Deliver the queued events once, in the delivery thread, and never raise. Args:…</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="900.892888" y="592.882333" transform="rotate(-0 900.892888 592.882333)">Deliver the oldest queued events once, in the delivery thread, and never raise.…</text>
     </g>
    </g>
    <g id="text_3159">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="858.03746" y="625.199173" transform="rotate(-0 858.03746 625.199173)">Start the daemon thread that delivers the queued events, without waiting for…</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="858.03746" y="625.199173" transform="rotate(-0 858.03746 625.199173)">Start the daemon thread that delivers the oldest queued events, without waiting…</text>
     </g>
    </g>
    <g id="text_3160">
@@ -120554,7 +120554,7 @@ z
    </g>
    <g id="text_4500">
     <g clip-path="url(#p1a4b177fd0)">
-     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="440.371304" y="515.205699" transform="rotate(-0 440.371304 515.205699)">Post the queued events once and drop them on a 2xx answer.</text>
+     <text style="font-size: 7px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle; fill: #ffffff" x="440.371304" y="515.248355" transform="rotate(-0 440.371304 515.248355)">Post the oldest ``event_count`` queued events once and drop them on a 2xx…</text>
     </g>
    </g>
    <g id="text_4501">

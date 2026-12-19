@@ -401,6 +401,16 @@
     "kind": "test",
     "path": "tests/harness/checks/failures/test_checks_dumped_text.py",
     "what": "a failure whose assertion quotes a whole document blames only the files of its own source line and traceback, never every path the quoted text names (L-68)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/module/telemetry/telemetry/test_guard.py",
+    "what": "the telemetry delivery of a command sends only the events queued before it began, so that the full pytest of checks.py is not flaky under load (L-125)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/module/telemetry/delivery/test_delivery.py",
+    "what": "a delivery given a count sends and drops only that many of the oldest events (L-125)"
    }
   ],
   "TKT-7": [

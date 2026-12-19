@@ -484,7 +484,7 @@ class SharedBranch:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(content)
         cleaned = self._clean_after(home, removed)
-        derived, notes = self.derived.refresh(home, sorted(local))
+        derived, notes = self.derived.refresh(home, sorted(local), graphs=False)
         if notes:
             self.logger.warning("%d derived files were not written again: %s", len(notes), " ".join(notes))
         tickets = self.record_states(home, target)

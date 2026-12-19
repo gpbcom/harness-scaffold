@@ -21,6 +21,7 @@ from tests.harness.ticket_tree.helpers import (
     TICKET,
     add_ticket,
     documents_problems,
+    environment,
     git,
     make_repo,
     run,
@@ -28,6 +29,7 @@ from tests.harness.ticket_tree.helpers import (
     state_path,
     worker_writes,
 )
+from tests.harness.tidy_staged.helpers import with_fake_uvx
 
 IMPORTERS = "backend/models/importers.yaml"
 MINE = "backend/shared/mine/src/erp_mine/mine.py"
@@ -90,6 +92,19 @@ class TestTicketTreeDerived:
         assert MINE in mine
         assert IMPORTERS not in mine
 
+    def test_integrate_leaves_the_graphs_to_the_checks_and_the_finish(self, tmp_path: Path) -> None:
+        """L-130: a graph drawn at each wave is made stale by the next wave of any running ticket, and the graph of
+        a large package took 20 minutes to draw, so integrations ran out of their time."""
+        main = two_tickets(tmp_path)
+        write(main, {"backend/shared/mine/README.md": "# Mine\n"})
+        git(main, "add", "--", "backend/shared/mine/README.md")
+        git(main, "commit", "-q", "-m", "readme")
+        result = run(main, "integrate", "--task", "K01", env={**environment(), "PATH": with_fake_uvx(tmp_path)})
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout)["derived"] == [IMPORTERS]
+        assert not (main / "backend/shared/mine/.graphify").exists()
+        assert "graph" not in result.stderr
+
     def test_finish_commits_the_map_written_from_the_ticket_s_own_files(self, tmp_path: Path) -> None:
         main = two_tickets(tmp_path)
         run_json(main, "integrate", "--task", "K01")
@@ -103,6 +118,7 @@ class TestTicketTreeDerived:
         assert f"{TICKET}" in git(main, "log", "-1", "--format=%s", SHARED_BRANCH)
 
     def test_follow_develop_takes_develop_s_map_then_writes_it_again_never_a_conflict(self, tmp_path: Path) -> None:
+        """L-130: it redraws no graph either, since ``finish`` redraws them from the ticket's own files."""
         main = two_tickets(tmp_path)
         run_json(main, "integrate", "--task", "K01")
         git(tmp_path, "init", "-q", "--bare", "-b", "develop", str(tmp_path / "remote.git"))
@@ -114,9 +130,13 @@ class TestTicketTreeDerived:
         git(other, "add", "-A")
         git(other, "commit", "-q", "-m", "a harness fix on develop")
         git(other, "push", "-q", "origin", "develop")
-        result = run_json(main, "follow-develop")
-        assert result["moved"] is True
-        assert result["derived"] == [IMPORTERS]
+        write(main, {"backend/shared/mine/README.md": "# Mine\n"})
+        result = run(main, "follow-develop", env={**environment(), "PATH": with_fake_uvx(tmp_path)})
+        assert result.returncode == 0, result.stderr
+        moved = json.loads(result.stdout)
+        assert moved["moved"] is True
+        assert moved["derived"] == [IMPORTERS]
+        assert not (main / "backend/shared/mine/.graphify").exists()
         written = (main / IMPORTERS).read_text(encoding="utf-8")
         assert MINE in written
         assert THEIRS in written

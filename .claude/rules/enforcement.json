@@ -1661,7 +1661,7 @@
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/derived/test_ticket_tree_derived.py",
-    "what": "the derived files are written again by integrate and committed by finish from the ticket's own files, never from the shared checkout"
+    "what": "the derived files are written again by integrate, which redraws no graph, and committed by finish from the ticket's own files, never from the shared checkout"
    },
    {
     "kind": "test",

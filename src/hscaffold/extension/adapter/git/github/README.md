@@ -149,6 +149,13 @@ The mechanism, step by step, in the order it runs:
 10. **The adapter is found by name.** [`pyproject.toml`](../../../../../../pyproject.toml) declares it in the
     `hscaffold.git_hosts` entry-point group as `github = "hscaffold.extension.adapter.git.github.github:GitHubAdapter"`. The
     registry lists it by its `git.host` value, and checks it against `GitHostAdapter.CONTRACT`.
+11. **The adapter claims its remotes and names its CI files.** `GitHubAdapter` claims the remotes of `github.com`, and any
+    sub-domain of it, through `claims_remote`, and lists the CI files of a project matching `.github/workflows/*.yml` and
+    `.github/workflows/*.yaml` through `ci_files`, both inherited from `GitHostAdapter` of [`host.py`](../host.py)
+    (`REMOTE_HOSTS` and `CI_PATHS`, in [`github.py`](github.py)). `hscaffold adopt` asks these questions of every adapter
+    through the registry, to find the host of a project and its CI files
+    ([I-T03-01, the Git host adapter interface](../../../../../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md);
+    [UC-F2-01, scan an existing project](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)).
 
 ## 🧾 Operations
 

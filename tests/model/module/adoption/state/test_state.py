@@ -1,0 +1,138 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import List, Type, Union
+
+import pytest
+from pydantic import ValidationError
+
+from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.module.adoption.rule.enums import ExtractedRuleOrigin
+from hscaffold.model.module.adoption.rule.rule import ExtractedRule
+from hscaffold.model.module.adoption.rule.source.enums import RuleSourceKind
+from hscaffold.model.module.adoption.rule.source.source import RuleSource
+from hscaffold.model.module.adoption.scan.result.result import ScanResult
+from hscaffold.model.module.adoption.state.exception import (
+    SEAdoptStateInvalidRoot,
+    SEAdoptStateInvalidRules,
+    SEAdoptStateInvalidScan,
+    SEInvalidAdoptStateException,
+)
+from hscaffold.model.module.adoption.state.state import AdoptState
+
+
+class TestAdoptState:
+    @pytest.fixture
+    def root(self) -> Path:
+        return Path("/work/project")
+
+    @pytest.fixture
+    def a_rule(self) -> ExtractedRule:
+        source = RuleSource(kind=RuleSourceKind.CI, path="ci.yml", read_by="ci")
+        return ExtractedRule(id="AR-01", statement="Run the tests.", origin=ExtractedRuleOrigin.CI, sources=[source])
+
+    def test_defaults(self, root: Path) -> None:
+        state = AdoptState(root=root)
+        assert state.root == root
+        assert state.scan is None
+        assert state.rules == []
+
+    def test_a_missing_root_is_refused(self) -> None:
+        with pytest.raises(ValidationError):
+            AdoptState.model_validate({})
+
+    def test_full_valid_construction(self, root: Path, a_rule: ExtractedRule) -> None:
+        scan = ScanResult(root=root, duration_s=1.0)
+        rule = a_rule
+        state = AdoptState(root=root, scan=scan, rules=[rule])
+        assert state.scan == scan
+        assert state.rules == [rule]
+
+    def test_it_is_built_from_python_names_and_serialised_by_alias(self, root: Path) -> None:
+        state = AdoptState.model_validate({"root": root, "scan": ScanResult(root=root)})
+        assert state.model_dump(by_alias=True)["root"] == root
+
+    def test_none_becomes_the_default(self, root: Path) -> None:
+        state = AdoptState.model_validate({"root": root, "scan": None, "rules": None})
+        assert state.scan is None
+        assert state.rules == []
+
+    def test_none_for_the_root_raises_its_own_exception(self) -> None:
+        with pytest.raises(SEAdoptStateInvalidRoot):
+            AdoptState.model_validate({"root": None})
+
+    @pytest.mark.parametrize(
+        ("field", "value", "exception"),
+        [
+            ("root", "relative/path", SEAdoptStateInvalidRoot),
+            ("root", Path("relative/path"), SEAdoptStateInvalidRoot),
+            ("root", "", SEAdoptStateInvalidRoot),
+            ("root", 7, SEAdoptStateInvalidRoot),
+            ("root", True, SEAdoptStateInvalidRoot),
+            ("scan", "scan", SEAdoptStateInvalidScan),
+            ("scan", 3, SEAdoptStateInvalidScan),
+            ("rules", "rule", SEAdoptStateInvalidRules),
+            ("rules", [3], SEAdoptStateInvalidRules),
+        ],
+    )
+    def test_rejects_bad_values(
+        self,
+        root: Path,
+        field: str,
+        value: Union[str, int, bool, Path, List[int]],
+        exception: Type[SEInvalidAdoptStateException],
+    ) -> None:
+        with pytest.raises(exception):
+            AdoptState.model_validate({"root": root, field: value})
+
+    def test_rejects_unknown_keys(self, root: Path) -> None:
+        with pytest.raises(ValidationError):
+            AdoptState.model_validate({"root": root, "colour": "red"})
+
+    def test_round_trip(self, root: Path, a_rule: ExtractedRule) -> None:
+        state = AdoptState(root=root, scan=ScanResult(root=root), rules=[a_rule])
+        assert AdoptState.model_validate(state.model_dump(by_alias=True)) == state
+
+    def test_the_state_can_be_changed(self, root: Path) -> None:
+        state = AdoptState(root=root)
+        result = ScanResult(root=root, duration_s=2.0)
+        state.scan = result
+        assert state.scan == result
+
+    def test_the_rules_can_be_replaced(self, root: Path, a_rule: ExtractedRule) -> None:
+        state = AdoptState(root=root)
+        rule = a_rule
+        state.rules = [rule]
+        assert state.rules == [rule]
+
+    @pytest.mark.parametrize(
+        ("field", "value", "exception"),
+        [
+            ("root", "relative/path", SEAdoptStateInvalidRoot),
+            ("scan", "scan", SEAdoptStateInvalidScan),
+            ("rules", "rule", SEAdoptStateInvalidRules),
+            ("rules", [3], SEAdoptStateInvalidRules),
+        ],
+    )
+    def test_an_assignment_is_validated(
+        self,
+        root: Path,
+        field: str,
+        value: Union[str, List[int]],
+        exception: Type[SEInvalidAdoptStateException],
+    ) -> None:
+        state = AdoptState(root=root)
+        with pytest.raises(exception):
+            setattr(state, field, value)
+
+    def test_the_model_exception_subclasses_the_invalid_model_root(self) -> None:
+        assert issubclass(SEInvalidAdoptStateException, SEInvalidModelException)
+
+    @pytest.mark.parametrize(
+        "exception",
+        [SEAdoptStateInvalidRoot, SEAdoptStateInvalidRules, SEAdoptStateInvalidScan],
+    )
+    def test_every_field_exception_is_an_error_of_the_model(
+        self, exception: Type[SEInvalidAdoptStateException]
+    ) -> None:
+        assert isinstance(exception("Invalid field: 'x'.", "Must be valid."), SEInvalidAdoptStateException)

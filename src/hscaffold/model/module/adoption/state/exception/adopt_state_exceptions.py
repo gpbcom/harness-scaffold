@@ -1,0 +1,19 @@
+from __future__ import annotations
+
+from hscaffold.core.exception import SEInvalidModelException
+
+
+class SEInvalidAdoptStateException(SEInvalidModelException):
+    """Exception raised when an invalid AdoptState is provided."""
+
+
+class SEAdoptStateInvalidRoot(SEInvalidAdoptStateException):
+    """Exception raised when an invalid ``root`` is provided."""
+
+
+class SEAdoptStateInvalidRules(SEInvalidAdoptStateException):
+    """Exception raised when an invalid ``rules`` is provided."""
+
+
+class SEAdoptStateInvalidScan(SEInvalidAdoptStateException):
+    """Exception raised when an invalid ``scan`` is provided."""

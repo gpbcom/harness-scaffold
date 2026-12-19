@@ -16,9 +16,9 @@
 
 > [!NOTE]
 > **Status:** the six layers are built. `hscaffold` runs `upgrade`, `uninstall`, `doctor`, `init`, `interview`, `rule`,
-> `credentials`, `hook`, `spec`, `ticket` and `board`. A ticket is built up to the approval of its plan: `ticket run` does not yet
+> `credentials`, `hook`, `spec`, `ticket`, `board` and `adopt` (its scan, with `--scan-only`). A ticket is built up to the approval of its plan: `ticket run` does not yet
 > run the agents. `board` holds the branch verdicts and the prune (`board branches`, `board prune`), the rest of P6 is to
-> come. The module `adoption` and the module `qa` hold no code yet, and the GitLab project-management adapter is to come.
+> come. The module `adoption` holds the scan (T7.01), its extraction and installation are to come, the module `qa` holds no code yet, and the GitLab project-management adapter is to come.
 
 ## 📑 Table of contents
 
@@ -182,7 +182,7 @@ src/hscaffold/
 │   ├── pack/        # The language packs: python and typescript
 │   └── registry/    # Discovery of packs and adapters through entry points
 ├── model/           # The Pydantic models, in the folders of the code that uses them
-└── module/          # The features: setup, lifecycle, rule, spec, ticket, board in part; adoption, qa to come
+└── module/          # The features: setup, lifecycle, rule, spec, ticket, board in part; adoption (scan built), qa to come
 ```
 
 ## 🚀 Usage

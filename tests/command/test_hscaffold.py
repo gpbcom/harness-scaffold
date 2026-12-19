@@ -56,6 +56,11 @@ class TestHscaffoldCommand:
         names = {info.name: info.help for info in application.registered_commands}
         assert names.get("init")
 
+    def test_the_adopt_command_is_registered_with_its_help(self) -> None:
+        application = HscaffoldCommand().application()
+        names = {info.name: info.help for info in application.registered_commands}
+        assert names.get("adopt")
+
     def test_the_rule_group_is_registered_with_its_help_and_listed(self) -> None:
         application = HscaffoldCommand().application()
         groups = {group.name: group.help for group in application.registered_groups}

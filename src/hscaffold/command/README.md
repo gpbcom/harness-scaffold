@@ -45,7 +45,8 @@
 > its verdict with `board branches` and deletes the finished ones with `board prune`, in [`board/`](board/board.py).
 > Only these two commands of the group are built, and their names are Proposed, so they may change before the roadmap
 > settles them. The sub-group `telemetry`, built by T9.14, turns the anonymous usage telemetry on with
-> `telemetry on` and off with `telemetry off`, in [`telemetry/`](telemetry/telemetry.py). The sub-commands `adopt`, `release` and `qa` come in later phases of the roadmap, with the rest of
+> `telemetry on` and off with `telemetry off`, in [`telemetry/`](telemetry/telemetry.py). The sub-command `adopt` scans an existing project and stops after the scan, with its `--scan-only` option, in
+> [`adoption/`](adoption/adopt.py). The extraction and the installation are not built yet. The sub-commands `release` and `qa` come in later phases of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 ## 📑 Table of contents
@@ -92,6 +93,7 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | Check that every rule has its page, its index entry and an enforcer | [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md), [UC-F7-05](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md) |
 | Keep what every session loads under its byte budget, and measure it with `rule budget` | [UC-F7-07](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md), [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md) |
 | Add, turn a rule off, update or remove the rule packs of a project, after a preview | [UC-F7-09](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md), [BR-F7-06](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md), [BR-F7-08](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md) |
+| Scan an existing project and stop after the scan (built, T7.01). Adopting it after the person's answer, without `--scan-only`, is to come | [UC-F2-01](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md), [S-F2-01](../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md) |
 | Diagnose an installation, drift included | [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 | Set up a new project, from the welcome screen to the generated project | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
@@ -149,6 +151,10 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
   so an edit is formatted and checked the same way in PowerShell, `cmd`, `bash` and `zsh`
   ([REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md),
   [NFR-PLAT-01](../../../docs/specs/05-non-functional/platforms.md)).
+- **Adopting scans first and writes nothing before the person answers.** `adopt` names what the scan found and
+  stops with exit code `0` under `--scan-only`, which never asks. It exits with `1` when nothing is found, `2` for a
+  usage error and `130` when cancelled ([UC-F2-01](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md),
+  [S-F2-01](../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md)).
 - **Typer for the command line** ([D2](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md)), and
   the name `hscaffold` ([D16](../../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md)).
 
@@ -200,6 +206,9 @@ flowchart LR
     app --> hook[HookCommand.hook]
     hook --> hookflow[HookFlow.answer in module/rule/hook/flow]
     hookflow --> hookdecision[Allow, refuse or report]
+    app --> adopt[AdoptCommand.adopt]
+    adopt --> adoptflow[AdoptFlow.adopt in module/adoption/flow]
+    adoptflow --> adoptscan[Scan, then stop with --scan-only]
     app --> status[StatusLineCommand.status_line]
     status --> statusdraw[StatusLine.draw in module/rule/status/line]
     statusdraw --> leave
@@ -633,6 +642,9 @@ src/hscaffold/command/
 │   ├── __init__.py    # Makes the folder a package
 │   ├── board.py       # BoardCommand: the board group, which registers branches and prune
 │   └── branches.py    # BranchesCommand: the branches and prune commands, with --dry-run, --rebase-live and --force
+├── adoption/          # The adopt command
+│   ├── __init__.py    # Makes the folder a package
+│   └── adopt.py       # AdoptCommand: the adopt command, with --scan-only, calling AdoptFlow
 ├── credential/        # The credentials group
 │   ├── __init__.py    # Makes the folder a package
 │   └── credential.py  # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
@@ -672,6 +684,7 @@ After `uv sync`, from the repository root:
 ```bash
 uv run hscaffold --version
 uv run hscaffold --help
+uv run hscaffold adopt --scan-only
 uv run hscaffold upgrade --scope project --dry-run
 uv run hscaffold uninstall --scope global --yes --purge-overrides
 uv run hscaffold doctor --drift-only

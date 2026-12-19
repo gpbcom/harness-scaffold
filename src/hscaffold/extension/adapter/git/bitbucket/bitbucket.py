@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, FrozenSet, List, Optional, Union
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
 
 # First-party imports
 from hscaffold.extension.adapter.git.bitbucket.client.client import BitbucketApi
@@ -30,6 +30,9 @@ class BitbucketAdapter(GitHostAdapter):
 
     Attributes:
         ID (ClassVar[str]): The ``git.host`` value of the adapter.
+        DISPLAY_NAME (ClassVar[str]): The name of the host as a person reads it.
+        REMOTE_HOSTS (ClassVar[Tuple[str, ...]]): The host names of the remotes the adapter claims.
+        CI_PATHS (ClassVar[Tuple[str, ...]]): The glob patterns of the CI files, relative to the project root.
         CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Accounts, branch protection, check status, the
             pipeline file and pull requests.
         PIPELINE_PATH (ClassVar[str]): The path of the pipeline file in the repository.
@@ -46,6 +49,9 @@ class BitbucketAdapter(GitHostAdapter):
     """
 
     ID: ClassVar[str] = "bitbucket"
+    DISPLAY_NAME: ClassVar[str] = "Bitbucket"
+    REMOTE_HOSTS: ClassVar[Tuple[str, ...]] = ("bitbucket.org",)
+    CI_PATHS: ClassVar[Tuple[str, ...]] = ("bitbucket-pipelines.yml",)
     PIPELINE_PATH: ClassVar[str] = "bitbucket-pipelines.yml"
     PIPELINE_TEMPLATE: ClassVar[str] = "pipeline/ci.yml"
     CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(

@@ -18,7 +18,7 @@
 
 > [!NOTE]
 > **Status:** the pack declares its two toolchains, lists the skeleton and the commands, lists its rules and writes
-> their convention suite, and is registered as an entry point. Its other operations (recognition, checks, hook commands,
+> their convention suite, recognises the Python projects of a folder, and is registered as an entry point. Its other operations (checks, hook commands,
 > CI steps, settings and agent instructions) answer nothing yet, and the hooks run from the `pack.python.hook-set` section of `app.yaml`, not
 > from those operations: they are filled from P2 of the
 > [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md) on, with the language packs of
@@ -29,6 +29,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🔎 Recognition](#-recognition)
 - [🧩 The pack class](#-the-pack-class)
 - [🔍 The code scanner](#the-code-scanner)
 - [📏 Rules and convention suite](#-rules-and-convention-suite)
@@ -52,6 +53,7 @@ only the engine's own models and its base class, `LanguagePack`. No other pack o
 | The Python pack with uv, ruff, mypy and pytest, and the Poetry variant | [REQ-T02-02](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md) |
 | Variants of a pack for other tools (Poetry) | [REQ-T02-05](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md) |
 | The language pack interface the pack implements | [I-T02-01](../../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
+| Recognising an existing Python project from its marker files | [UC-F2-01](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md) |
 | The convention tests of the pack, run with `uv run pytest tests/convention` | [UC-F7-03](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md) |
 | The rules come from the language pack, only when it is chosen | [BR-F7-05](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md) |
 | The Python pack ships the rules of SimpleERP's `AGENT.md` and their tests | [D21](../../../../../docs/specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md) |
@@ -96,6 +98,7 @@ flowchart LR
     pack --> desc["describe: toolchains default, poetry"]
     pack --> skel["skeleton and toolchain_skeleton"]
     pack --> cmds["commands(toolchain): five per toolchain"]
+    pack --> recog["recognise(folder): PythonRecogniser"]
     pack --> rules["rules(): PackRuleCatalog"]
     hookset["HookSetFile (module/rule/hook)"] -->|"reads pack.python.hook-set of app.yaml"| hooks["pack.python.hook-set: one formatter, four checks"]
     hookset -.-> pack
@@ -147,8 +150,45 @@ The commands of each toolchain:
 | typecheck | `uv run mypy` | `poetry run mypy` |
 | test | `uv run pytest` | `poetry run pytest` |
 
-The other operations (`recognise`, `checks`, `hook_commands`, `config_files`, `read_settings`
+The other operations (`checks`, `hook_commands`, `config_files`, `read_settings`
 and `agent_instructions`) answer nothing yet, and the phases that fill them are named in the status above.
+
+## 🔎 Recognition
+
+The pack recognises the Python projects of a folder, for the adoption of an existing project
+([UC-F2-01](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)),
+through the `recognise(folder)` operation of the [language pack interface](../../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md).
+[`PythonRecogniser`](recognition/recogniser.py) does the work and writes nothing. It returns a `PackRecognition`, which
+lists the project folders and the package manager, or `None` when the folder holds no Python project.
+
+```mermaid
+flowchart TD
+    start["recognise(folder)"] --> dir{"Is it a folder?"}
+    dir -->|no| none["None"]
+    dir -->|yes| root{"Marker file in the folder?"}
+    root -->|yes| dot["Folders: ."]
+    root -->|no| subs["Direct sub-folders with a marker file"]
+    subs -->|none| none
+    subs -->|some| names["Folders: their names, sorted"]
+    dot --> manager["Package manager: lock file, tool table, Pipfile, requirements.txt"]
+    names --> manager
+    manager --> result["PackRecognition(folders, package_manager)"]
+```
+
+1. **The marker files.** A folder is a Python project when one of `pyproject.toml`, `setup.py`, `requirements.txt` or
+   `Pipfile` sits directly in it ([`recogniser.py`](recognition/recogniser.py)).
+2. **The project folders.** When the folder given is itself a project, the result names it `.`. Otherwise the recogniser
+   looks at the direct sub-folders, sorted by name, and keeps those that hold a marker file. It never looks into
+   `node_modules`, `venv` or `__pycache__`, nor into a hidden folder whose name starts with a dot. A folder with neither
+   a marker file nor a project sub-folder is not recognised.
+3. **The package manager.** The project folders are read in order, and the first one that tells a manager decides it.
+   Inside a folder, the first rule that applies wins:
+   - a lock file: `uv.lock` for `uv`, `poetry.lock` for `poetry`, `pdm.lock` for `pdm`, `Pipfile.lock` for `pipenv`;
+   - a `[tool.uv]`, `[tool.poetry]` or `[tool.pdm]` table of its `pyproject.toml`, in that order;
+   - a `Pipfile`, which tells `pipenv`, then a `requirements.txt`, which tells `pip`.
+
+   When no rule applies, the manager is unknown and the result carries `None`. A `pyproject.toml` that cannot be read
+   is logged as a warning and counts as a file with no tool table.
 
 ## 🧩 The pack class
 
@@ -158,7 +198,7 @@ folder. It keeps no other state, writes nothing, runs nothing and prints nothing
 | Operation | What it does here | Raises |
 | --- | --- | --- |
 | `describe()` | The id `python`, the name `Python`, the extension `.py`, the interface version, the toolchains `default` and `poetry`, and the comment style `#` for `.py` and `.toml` | |
-| `recognise(folder)` | Always `None`: the recognition of an existing Python project comes with the adoption of existing projects | |
+| `recognise(folder)` | Recognises the Python projects of a folder from their marker files, writing nothing: the project folders and the package manager, or `None`. See [Recognition](#-recognition) | |
 | `skeleton(config, folders)` | The files of the `default` toolchain, through `toolchain_skeleton` | |
 | `toolchain_skeleton(config, folders, toolchain)` | Per folder, in order: `pyproject.toml`, `src/<package>/__init__.py`, `tests/test_project.py`, then the files of the convention suite. A folder `.` writes at the project root, another folder is the prefix of every target | `SELanguagePackToolchainUnknownError`, `SELanguagePackTargetOutsideError` |
 | `commands(toolchain)` | The five commands in the order install, format, lint, typecheck, test, all run in the project root. Install, typecheck and test are heavy | `SELanguagePackToolchainUnknownError` |
@@ -445,6 +485,8 @@ python/
 ├── README.md                       # This page
 ├── __init__.py                     # Empty: the package of the pack
 ├── python.py                       # PythonPack: the toolchains, the skeleton, the commands and the rules
+├── recognition/                    # PythonRecogniser: the Python projects of a folder and their package manager
+├── code/                           # PythonCodeItemScanner: the code items of a Python file
 └── (src/hscaffold/conf/)           # Shipped with the engine, beside this folder's parent
     ├── app.yaml                    # pack.python: the hook set, the interview fragment and the rules
     └── templates/pack/python/      # The files a skeleton is made of

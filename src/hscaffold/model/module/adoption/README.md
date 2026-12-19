@@ -1,0 +1,269 @@
+<p align="center">
+  <h1 align="center">🧭 <code>model/adoption/</code></h1>
+</p>
+
+<p align="center">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic-E92063?logo=pydantic&logoColor=white">
+  <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
+  <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
+</p>
+
+<p align="center">
+  <b>The models of <code>adopt</code></b>: the <b>rules</b> extracted from an existing project, each with the <b>sources</b>
+  it comes from, the <b>scan</b> that finds what the project already uses, and the <b>state</b> the steps share, each a
+  <b>Pydantic model</b> that <b>refuses</b> a bad field and says <b>which field</b> is wrong and <b>what it must be</b>.
+</p>
+
+> [!NOTE]
+> **Status:** the models `ExtractedRule` with its enums `ExtractedRuleOrigin` and `ExtractedRuleStatus`, `RuleSource` with
+> `RuleSourceKind`, the scan models `ScanResult`, `FileFinding`, `HostFinding`, `LanguageFinding`, `ToolFinding` and
+> `ScanGap` with `GapKind` and `ScanPart`, `AdoptState` and the enum `AdoptStage` are written, with their exceptions. The
+> steps that read the project, merge and review the rules and install the harness are not written here: this folder holds
+> only their data.
+
+## 📑 Table of contents
+
+- [🔭 Overview](#-overview)
+- [💼 Business logic](#-business-logic)
+- [⚙️ How it works](#️-how-it-works)
+- [🕸️ Code graph](#️-code-graph)
+- [📁 Structure](#-structure)
+- [🧪 Testing](#-testing)
+- [📖 Related documentation](#-related-documentation)
+
+## 🔭 Overview
+
+`hscaffold adopt` takes a project that already exists, reads what its people have already written down, and proposes a
+harness that keeps those rules. This folder holds the data of that flow, one entity per folder, as the
+[one class per entity](../../../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)
+rule asks:
+
+| Folder | Entity | Holds |
+| --- | --- | --- |
+| [`rule/`](rule/) | `ExtractedRule`, `ExtractedRuleOrigin`, `ExtractedRuleStatus` | One rule read from the project, its origin, its review status and its sources |
+| [`rule/source/`](rule/source/) | `RuleSource`, `RuleSourceKind` | One file and line, one host setting or one piece of inferred evidence a rule comes from |
+| [`rule/secret/`](rule/secret/) | `SecretText` | The checker that tells whether a text holds a credential, so that no secret reaches a rule |
+| [`scan/`](scan/) | `ScanGap`, `GapKind`, `ScanPart` | The parts of the project the scan could not read or did not scan |
+| [`scan/result/`](scan/result/) | `ScanResult` | Everything one scan found in one project |
+| [`scan/file/`](scan/file/) | `FileFinding` | One file or folder the scan found |
+| [`scan/host/`](scan/host/) | `HostFinding` | The Git host the scan found, or plain Git with no remote |
+| [`scan/language/`](scan/language/) | `LanguageFinding` | One language the scan found, with its folders and its package manager |
+| [`scan/tool/`](scan/tool/) | `ToolFinding` | One AI tool the scan found, with the files that show it |
+| [`state/`](state/) | `AdoptState` | What the steps of `adopt` share while they run |
+| [`step/`](step/) | `AdoptStage` | The steps of `adopt`, in the order of the flow |
+
+The enums are in each folder's `enums.py`: `ExtractedRuleOrigin` and `ExtractedRuleStatus` in
+[`rule/enums.py`](rule/enums.py), `RuleSourceKind` in [`rule/source/enums.py`](rule/source/enums.py), `GapKind` and
+`ScanPart` in [`scan/enums.py`](scan/enums.py), and `AdoptStage` in [`step/enums.py`](step/enums.py). The models deliver
+the following specifications:
+
+| Delivers | Specification |
+| --- | --- |
+| An extracted rule, with its origin, its status and its sources | [E-F2-01](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md) |
+| A rule source: one file and line, one host setting, or inferred evidence | [E-F2-02](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md) |
+| The steps of the flow of an existing project, from the scan to the installation | [FL-F2-01](../../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md) |
+
+## 💼 Business logic
+
+- **Every rule says where it comes from.** An `ExtractedRule` has at least one `RuleSource`, and each source names a file
+  and its lines, a host setting or inferred evidence, so that the person can check the rule against the project
+  ([BR-F2-02](../../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)).
+- **One rule, all its sources.** The same rule read from several places is one `ExtractedRule` that lists all of them
+  ([BR-F2-05](../../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)).
+- **The review status is kept on the rule.** An `ExtractedRule` carries one of the statuses `extracted`, `proposed`,
+  `confirmed`, `edited` and `rejected`, so that an inferred convention can be shown as proposed until the person confirms
+  it ([BR-F2-03](../../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md)).
+  This folder stores the status; it does not yet enforce the rule that an inferred one stays proposed.
+- **A rule is enforced only by a named tool.** A rule may be marked `enforced` only when it lists at least one enforcer,
+  so a rule that no tool checks is not claimed as enforced
+  ([BR-F2-04](../../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)).
+- **No secret reaches a rule or a log.** The statement, the original statement, and the text fields of a source (its
+  path, setting, excerpt, reader and tool) are refused when they hold something that looks like an access token.
+- **The scan says what it could not see.** A `ScanGap` names a part of the project the scan could not read
+  (`not-read`) or did not look at (`not-scanned`), so that the report never presents a partial scan as a full one.
+
+Rules: [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) (Pydantic
+models, no `@classmethod`, and the layers of `model/`).
+
+## ⚙️ How it works
+
+The models are plain data with validation. Each one is a Pydantic model that forbids unknown keys and reads and writes its
+keys in kebab-case (D38), by their Python names too. Each field has a `mode="before"` validator that accepts the raw input,
+checks it and raises its own `SE` exception. The enums are `StrEnum`s marked `@unique`.
+
+```mermaid
+classDiagram
+    direction LR
+    class ExtractedRule {
+        +str id
+        +str statement
+        +Optional~str~ original_statement
+        +ExtractedRuleOrigin origin
+        +ExtractedRuleStatus status
+        +List~RuleSource~ sources
+        +List~str~ enforcers
+        +bool enforced
+        +List~str~ conflicts_with
+    }
+    class RuleSource {
+        +RuleSourceKind kind
+        +str path
+        +Optional~int~ line_start
+        +Optional~int~ line_end
+        +Optional~str~ setting
+        +Optional~str~ excerpt
+        +str read_by
+    }
+    class ScanResult {
+        +Path root
+        +float duration_s
+        +List~LanguageFinding~ languages
+        +Optional~HostFinding~ host
+        +List~FileFinding~ ci_files
+        +List~FileFinding~ hooks
+        +List~FileFinding~ code_owners
+        +List~ToolFinding~ ai_tools
+        +List~str~ specifications
+        +List~str~ front_ends
+        +List~ScanGap~ gaps
+    }
+    class FileFinding {
+        +str path
+        +int file_count
+        +Optional~str~ found_by
+    }
+    class HostFinding {
+        +Optional~str~ adapter_id
+        +Optional~str~ remote
+        +Optional~str~ address
+    }
+    class LanguageFinding {
+        +str id
+        +str name
+        +List~str~ folders
+        +Optional~str~ package_manager
+    }
+    class ToolFinding {
+        +str id
+        +str name
+        +List~FileFinding~ files
+    }
+    class ScanGap {
+        +GapKind kind
+        +ScanPart part
+        +str subject
+        +str reason
+    }
+    class AdoptState {
+        +Path root
+        +Optional~ScanResult~ scan
+        +List~ExtractedRule~ rules
+    }
+    class AdoptStage {
+        <<enumeration>>
+        SCAN
+        INSTRUCTION
+        LINTER
+        PIPELINE
+        INFERENCE
+        MERGE
+        REVIEW
+        INSTALL
+    }
+    ExtractedRule --> RuleSource
+    ScanResult --> FileFinding
+    ScanResult --> HostFinding
+    ScanResult --> LanguageFinding
+    ScanResult --> ToolFinding
+    ScanResult --> ScanGap
+    ToolFinding --> FileFinding
+    AdoptState --> ScanResult
+    AdoptState --> ExtractedRule
+```
+
+The mechanism, in the order the flow runs:
+
+1. **A source is read.** [`RuleSource`](rule/source/source.py) validates its `kind` (a `RuleSourceKind` or its value), its
+   `path` (relative, `/`-separated), its `line_start` and `line_end` (the second at least the first, from `LINE_MIN`), its
+   `excerpt` (at most `EXCERPT_LENGTH_MAX` characters), and the `read_by` id of the pack or adapter that read it. Its
+   `validate_source` check across fields is run after the field validators.
+2. **A rule is extracted.** [`ExtractedRule`](rule/rule.py) validates its `id` against `ID_PATTERN` (`AR-` and two digits or
+   more), its `statement`, its `origin` and `status`, and its `sources`, which must hold at least one. Its `enforced` flag
+   needs an enforcer, and its `conflicts_with` list may never name the rule itself. Before a statement or a source text
+   field is kept, [`SecretText`](rule/secret/secret.py) checks it for the prefixes of the usual access tokens and for long
+   runs of letters and digits that look like a credential.
+3. **The scan records what it finds.** [`FileFinding`](scan/file/file.py) names one file or folder, with a path ending in `/`
+   for a folder, [`HostFinding`](scan/host/host.py) names the Git host from its remote, and
+   [`LanguageFinding`](scan/language/language.py) names a language with its folders and package manager.
+   [`ToolFinding`](scan/tool/tool.py) groups the `FileFinding`s of one AI tool, and at least one is required.
+4. **The scan gathers its findings.** [`ScanResult`](scan/result/result.py) keeps the absolute root, the duration, and the
+   findings of every kind, and [`ScanGap`](scan/gap/gap.py) records each part that was not read or not scanned, with its
+   `ScanPart` and the subject. Its `is_empty` method tells whether nothing was found.
+5. **The state is shared.** [`AdoptState`](state/state.py) holds the root of the project, the `ScanResult` once the scan has
+   run (`None` before), and the list of `ExtractedRule`s extracted so far. It validates on assignment, so a step that sets
+   its result is checked at once.
+6. **The stages are ordered.** [`AdoptStage`](step/enums.py) lists the steps of `adopt` in the order of FL-F2-01: scan,
+   instruction, linter, pipeline, inference, merge, review and install.
+
+Nothing in this folder logs: the models raise, and the step that runs the flow logs the outcome. The folder imports only
+`hscaffold.model` and `hscaffold.core.exception`, as the layer rule of D37 requires. `SecretText` is a plain class with
+no validator of its own: the validators of `ExtractedRule` and `RuleSource` call it.
+
+## 🕸️ Code graph
+
+![Code graph of model/adoption](.graphify/graph.svg)
+
+The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
+inheritance, and a dashed edge is a link the analysis infers. Among the most connected nodes are `ScanResult`,
+`ExtractedRule`, `RuleSource`, `FileFinding`, `LanguageFinding`, `ScanGap` and `HostFinding`. Redraw it with:
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/adoption
+```
+
+## 📁 Structure
+
+```text
+adoption/
+├── __init__.py            # Package marker, no code
+├── rule/                  # ExtractedRule, one rule read from the project
+│   ├── rule.py            # Id, statement, origin, status, sources, enforcers and conflicts, with their validators
+│   ├── enums.py           # ExtractedRuleOrigin and ExtractedRuleStatus
+│   ├── exception/         # SEInvalidExtractedRuleException and its field errors
+│   ├── secret/            # SecretText, the checker for credentials in a statement
+│   └── source/            # RuleSource, one place a rule comes from
+│       ├── source.py      # Kind, path, lines, setting, excerpt and reader, with their validators
+│       ├── enums.py       # RuleSourceKind
+│       └── exception/     # SEInvalidRuleSourceException and its field errors
+├── scan/                  # The findings of the scan of an existing project
+│   ├── enums.py           # GapKind and ScanPart
+│   ├── gap/               # ScanGap, a part the scan could not read or did not scan
+│   ├── file/              # FileFinding, one file or folder
+│   ├── host/              # HostFinding, the Git host of the remote
+│   ├── language/          # LanguageFinding, one language with its folders
+│   ├── tool/              # ToolFinding, one AI tool with the files that show it
+│   └── result/            # ScanResult, everything one scan found
+├── state/                 # AdoptState, what the steps of adopt share
+│   ├── state.py           # Root, scan result and rules, with their validators
+│   └── exception/         # SEInvalidAdoptStateException and its field errors
+└── step/                  # The steps of adopt
+    └── enums.py           # AdoptStage, in the order of FL-F2-01
+```
+
+## 🧪 Testing
+
+```bash
+uv run pytest tests/model/module/adoption -n 2
+```
+
+## 📖 Related documentation
+
+- [Lifecycle](../lifecycle/README.md), the models of the harness lifecycle, which the adopted installation later uses.
+- [D37, Pydantic models, layers and no class methods](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md).
+- [D54, the engine's code in layers and one class per entity](../../../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md).
+- [E-F2-01, extracted rule](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md),
+  [E-F2-02, rule source](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md) and
+  [FL-F2-01, adopt an existing project](../../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md).
+
+<p align="center"><sub>Part of <a href="../../../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

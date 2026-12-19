@@ -9,6 +9,7 @@ from typing import Annotated, ClassVar, Optional
 import typer
 
 # First-party imports
+from hscaffold.command.adoption.adopt import AdoptCommand
 from hscaffold.command.board.board import BoardCommand
 from hscaffold.command.credential.credential import CredentialsCommand
 from hscaffold.command.lifecycle.doctor import DoctorCommand
@@ -94,7 +95,7 @@ class HscaffoldCommand:
         """Build the Typer application.
 
         Returns:
-            typer.Typer: The application, with the upgrade, uninstall, doctor, init and interview commands,
+            typer.Typer: The application, with the upgrade, uninstall, doctor, init, interview and adopt commands,
             the rule group, the hook command, the status-line command, the credentials group, the spec group,
             the ticket group, the board group and the telemetry group.
 
@@ -115,6 +116,7 @@ class HscaffoldCommand:
         DoctorCommand(version=self.version).register(app)
         InitCommand(version=self.version).register(app)
         InterviewCommand(version=self.version).register(app)
+        AdoptCommand().register(app)
         RuleCommand().register(app)
         CredentialsCommand().register(app)
         HookCommand().register(app)

@@ -35,6 +35,7 @@ from hscaffold.module.spec.page.id.id import SpecIdAllocator
 from hscaffold.module.spec.page.kind.kind import SpecKindCatalog
 from hscaffold.module.spec.page.navigation.navigation import SpecPageNavigation
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
+from hscaffold.module.spec.screen.screen import SpecScreenTemplate
 
 
 class SpecPageCreation(SpecFlow):
@@ -48,6 +49,7 @@ class SpecPageCreation(SpecFlow):
         NAME_CHARS_MAX (ClassVar[int]): The most characters of a file name, its suffix included.
         lock_timeout_s (Optional[float]): The time to wait for the ID lock, its default when ``None``.
         catalog(SpecKindCatalog): The kinds of page.
+        screen (SpecScreenTemplate): The screen templates, used for the kind of the screen pages.
         logger (Logger): Logger instance.
 
     Notes:
@@ -87,6 +89,7 @@ class SpecPageCreation(SpecFlow):
         self.logger = logger if logger else getLogger(__name__)
         self.lock_timeout_s = lock_timeout_s
         self.catalog = catalog if catalog else SpecKindCatalog()
+        self.screen = SpecScreenTemplate()
 
     ############################
     # Internal Helpers Methods #
@@ -215,7 +218,7 @@ class SpecPageCreation(SpecFlow):
         previous = self._previous_page(kind, request.owner, folder, spec_id.number)
         footer = navigation.footer(navigation.link(previous) if previous else None)
         breadcrumb = navigation.breadcrumb(specs_root, folder, f"{kind.icon} {label}")
-        template = SpecPageTemplate()
+        template = self.screen if kind.code == SpecScreenTemplate.KIND_CODE else SpecPageTemplate()
         page = template.page(
             template.text(self.root, self.folder, kind, config), f"# {kind.icon} {label}", breadcrumb, footer
         )
@@ -264,7 +267,12 @@ class SpecPageCreation(SpecFlow):
         return data
 
     def _requests(
-        self, kind: Optional[str], owner: Optional[str], title: Optional[str], batch: Optional[str]
+        self,
+        kind: Optional[str],
+        owner: Optional[str],
+        title: Optional[str],
+        batch: Optional[str],
+        variant: Optional[str] = None,
     ) -> List[SpecPageRequest]:
         """Build the requests of the command line.
 
@@ -273,6 +281,7 @@ class SpecPageCreation(SpecFlow):
             owner (Optional[str]): The owner.
             title (Optional[str]): The title.
             batch (Optional[str]): The batch file, relative to the project root.
+            variant (Optional[str]): The variant of the page, such as ``list``.
 
         Returns:
             List[SpecPageRequest]: The requests, in order.
@@ -287,6 +296,12 @@ class SpecPageCreation(SpecFlow):
                     "A batch file was given with a kind or a title.",
                     "Give either a batch file, or a kind and a title.",
                 )
+            if variant is not None:
+                self.logger.error("A batch was given with a variant.")
+                raise SESpecPageRequestInvalid(
+                    "A batch file was given with a variant.",
+                    "Write the variant in each object of the batch file.",
+                )
             return self.read_batch(self.root / batch)
         if kind is None or title is None:
             self.logger.error("No batch, and no kind or no title.")
@@ -295,12 +310,12 @@ class SpecPageCreation(SpecFlow):
                 "Give a kind and a title, or a batch file.",
             )
         try:
-            return [SpecPageRequest(kind=kind, owner=owner, title=title)]
+            return [SpecPageRequest.model_validate({"kind": kind, "owner": owner, "title": title, "variant": variant})]
         except (SEInvalidSpecPageRequestException, ValidationError) as error:
             self.logger.error("The page request is refused: %s.", type(error).__name__)
             raise SESpecPageRequestInvalid(
                 f"The page request is invalid: {type(error).__name__}.",
-                "Give a kind, an optional owner and a one-line title.",
+                "Give a kind, an optional owner, a one-line title and, for a screen, --variant list.",
             ) from error
 
     ############################
@@ -427,6 +442,8 @@ class SpecPageCreation(SpecFlow):
             SESpecModuleOff: When ``modules.specs`` is false.
             SESpecFolderInvalid: When the folder is not a folder below the project root.
             SESpecKindUnknown: When a kind is unknown.
+            SESpecInterfaceMissing: When a screen page is asked for and no interface is declared.
+            SESpecPageRequestInvalid: When a variant is given for a kind that has none.
             SESpecOwnerInvalid: When an owner does not fit its kind.
             SESpecOwnerFolderMissing: When an owner folder is missing.
             SELockTimeoutError: When the ID lock stays held.
@@ -440,7 +457,8 @@ class SpecPageCreation(SpecFlow):
         self.folder = self._normalised_folder(self.folder)
         planned: List[Tuple[SpecPageRequest, SpecKind, Path]] = []
         for request in requests:
-            kind = self.catalog.find(request.kind)
+            found = self.catalog.find(request.kind)
+            kind = self.screen.kind_for(found, request.variant, config)
             planned.append((request, kind, self.owner_folder(kind, request.owner)))
         results: List[Tuple[str, str]] = []
         lock = IdAllocationLock(self.root / self.folder, self.lock_timeout_s)
@@ -455,7 +473,14 @@ class SpecPageCreation(SpecFlow):
             lock.release()
         return results
 
-    def new(self, kind: Optional[str], owner: Optional[str], title: Optional[str], batch: Optional[str]) -> ExitCode:
+    def new(
+        self,
+        kind: Optional[str],
+        owner: Optional[str],
+        title: Optional[str],
+        batch: Optional[str],
+        variant: Optional[str] = None,
+    ) -> ExitCode:
         """Create one page, or the pages of a batch file, and print each ID and path.
 
         Args:
@@ -463,6 +488,7 @@ class SpecPageCreation(SpecFlow):
             owner (Optional[str]): The owner, such as ``F4``.
             title (Optional[str]): The title of the page.
             batch (Optional[str]): A batch file, relative to the project root.
+            variant (Optional[str]): The variant of a screen page, such as ``list``.
 
         Returns:
             ExitCode: ``SUCCESS``.
@@ -470,7 +496,7 @@ class SpecPageCreation(SpecFlow):
         Raises:
             SESpecPageRequestInvalid: When the arguments contradict each other or the model refuses the request.
         """
-        requests = self._requests(kind, owner, title, batch)
+        requests = self._requests(kind, owner, title, batch, variant)
         self.logger.debug("Creating %d pages.", len(requests))
         for spec_id, path in self.create_all(requests):
             self.console.write(f"{spec_id} {path}")

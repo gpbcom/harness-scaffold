@@ -34,6 +34,7 @@ class SpecCommand(LifecycleCommand):
         OWNER_HELP (str): Help of the ``--owner`` option.
         TITLE_HELP (str): Help of the ``--title`` option.
         BATCH_HELP (str): Help of the ``--batch`` option.
+        VARIANT_HELP (str): Help of the ``--variant`` option.
         version (PackageVersion): Reader of the installed version.
         logger (Logger): Logger instance.
     """
@@ -50,6 +51,7 @@ class SpecCommand(LifecycleCommand):
     OWNER_HELP: ClassVar[str] = "Capability that owns the page, F<n> or T<nn>, none for d and q."
     TITLE_HELP: ClassVar[str] = "Title of the page."
     BATCH_HELP: ClassVar[str] = "JSON file with one object (kind, owner, title) per page."
+    VARIANT_HELP: ClassVar[str] = "Variant of a screen page: list for a list view."
 
     def __init__(self, version: Optional[PackageVersion] = None, logger: Optional[Logger] = None) -> None:
         """Create the command.
@@ -121,6 +123,7 @@ class SpecCommand(LifecycleCommand):
         title: Annotated[Optional[str], typer.Option("--title", help=SpecCommand.TITLE_HELP)] = None,
         batch: Annotated[Optional[str], typer.Option("--batch", help=SpecCommand.BATCH_HELP)] = None,
         folder: Annotated[Optional[str], typer.Option("--folder", help=SpecCommand.FOLDER_HELP)] = None,
+        variant: Annotated[Optional[str], typer.Option("--variant", help=SpecCommand.VARIANT_HELP)] = None,
     ) -> None:
         """Create one specification page, or the pages of a batch file.
 
@@ -131,17 +134,21 @@ class SpecCommand(LifecycleCommand):
             title (Optional[str]): Title of the page.
             batch (Optional[str]): JSON file with one object per page.
             folder (Optional[str]): Folder of the specifications, ``docs/specs`` when ``None``.
+            variant (Optional[str]): Variant of a screen page, ``list`` for a list view.
 
         Notes:
             - Usage: ``hscaffold spec new <kind> --owner <owner> --title "<title>" [--batch <file.json>]
-              [--folder <path>]``, which prints ``<ID> <path>`` per page.
+              [--variant list] [--folder <path>]``, which prints ``<ID> <path>`` per page.
             - Exit codes: 0 on success.
             - Exit code 2 for an unknown kind, a malformed owner or an owner with no folder, a missing title
               or a bad batch file.
+            - Exit code 2 also for a screen with no graphical interface declared or an unknown variant.
             - Exit code 1 for a failed write, an unparsable Contents or navigation, or a lock timeout.
         """
-        self.logger.debug("Spec new, kind %s, owner %s, batch %s, folder %s.", kind, owner, batch, folder)
-        code = SpecPageCreation(self._roots(), folder).new(kind, owner, title, batch)
+        self.logger.debug(
+            "Spec new, kind %s, owner %s, batch %s, variant %s, folder %s.", kind, owner, batch, variant, folder
+        )
+        code = SpecPageCreation(self._roots(), folder).new(kind, owner, title, batch, variant)
         self._leave(ctx, code)
 
     def check(

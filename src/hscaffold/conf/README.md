@@ -58,6 +58,9 @@ and is the only place where the engine keeps its data. The rule is held by the d
   reviewer knows where to look ([D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
 - **Logs never disturb a script.** The console writes to stderr, so the output a script reads on stdout never changes
   ([REQ-T01-04](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)).
+- **A screen page is offered only to a project with a screen.** The two screen templates are written only in a project that
+  declares a graphical interface, since a project with none has no mock-up or screenshot
+  ([BR-F10-01](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
 - **A template belongs to the pack or the adapter that renders it.** A first-party template is found under its owner's
   folder, and a third party keeps its own templates beside its module, which the engine reads from there instead
   ([D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
@@ -93,6 +96,7 @@ its own section. The sections, and the code that reads each one:
 | `spec-kinds` | The kinds of specification page | [`module/spec/page/kind/kind.py`](../module/spec/page/kind/kind.py) |
 | `spec-tree-kinds` | The kinds of the specification tree | [`module/spec/tree/tree.py`](../module/spec/tree/tree.py) |
 | `spec-templates` | The shipped templates of the specification pages | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py) |
+| `spec-screen-templates` | The two templates of the screen pages, `gui-screen` and `gui-list`, installed only in a project that declares a graphical interface ([BR-F10-01](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)) | [`module/spec/screen/screen.py`](../module/spec/screen/screen.py) |
 | `pack` | Per pack (`pack.python`, `pack.typescript`): its `rules`, its `interview` and its `hook-set` | [`extension/pack/catalog.py`](../extension/pack/catalog.py), [`module/rule/hook/set/set.py`](../module/rule/hook/set/set.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
 | `adapter` | Per AI tool (`adapter.ai.<tool>`): its `templates` | [`module/lifecycle/upgrade/render/render.py`](../module/lifecycle/upgrade/render/render.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
 
@@ -119,7 +123,7 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 | Folder | Renders | Found by |
 | --- | --- | --- |
 | `templates/ticket/` | The ticket page and the planner's and ticket writer's prompts; the planner's prompt asks for `covers`, the requirement IDs that each task meets | [`module/ticket/opening/opening.py`](../module/ticket/opening/opening.py) and [`module/ticket/plan/planning.py`](../module/ticket/plan/planning.py) |
-| `templates/spec/` | The specification pages and the READMEs of the specification tree | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py) |
+| `templates/spec/` | The specification pages and the READMEs of the specification tree. The screen pages `pages/gui-screen.md` and `pages/gui-list.md` are installed only in a project that declares a graphical interface, as [UC-F10-02](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md) sets out | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py) and [`module/spec/screen/screen.py`](../module/spec/screen/screen.py) |
 | `templates/pack/python/` | The Python pack's files and its convention suite | [`extension/pack/python/python.py`](../extension/pack/python/python.py) and [`extension/pack/catalog.py`](../extension/pack/catalog.py) |
 | `templates/pack/typescript/` | The TypeScript pack's files | [`extension/pack/typescript/skeleton/skeleton.py`](../extension/pack/typescript/skeleton/skeleton.py) |
 | `templates/adapter/ai/<tool>/` | The files of each AI coding tool, its `skills/rule-add` included (the `rule-add` skill of each tool, from the chat) | [`extension/adapter/ai/tool.py`](../extension/adapter/ai/tool.py) |

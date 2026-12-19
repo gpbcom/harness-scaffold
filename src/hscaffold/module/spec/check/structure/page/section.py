@@ -23,7 +23,12 @@ class SpecSectionCheck(StructuralCheck):
         FENCE (ClassVar[str]): The pattern of a code fence line.
         PREFIX (ClassVar[str]): The pattern of the letters that start an ID.
         templates (Dict[str, List[str]]): The level-two headings of the template of each kind code, in order.
+        alternatives (Dict[str, List[List[str]]]): The other headings a page of each kind code may follow.
         logger (Logger): The logger of the check.
+
+    Notes:
+        - A page is judged against its template then each alternative, and keeps the findings of the list that
+          gives the fewest, the first on a tie.
     """
 
     NAME: ClassVar[SpecCheckName] = SpecCheckName.SECTIONS
@@ -32,16 +37,24 @@ class SpecSectionCheck(StructuralCheck):
     FENCE: ClassVar[str] = r"^ {0,3}(?:`{3,}|~{3,})"
     PREFIX: ClassVar[str] = r"^[A-Z]+"
 
-    def __init__(self, templates: Dict[str, List[str]], logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        templates: Dict[str, List[str]],
+        alternatives: Optional[Dict[str, List[List[str]]]] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the check.
 
         Args:
             templates (Dict[str, List[str]]): The level-two headings of the template of each kind code, in order.
+            alternatives (Optional[Dict[str, List[List[str]]]]): The other headings a page of each kind code may
+                follow, none when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__()
         self.logger = logger if logger else getLogger(__name__)
         self.templates = templates
+        self.alternatives: Dict[str, List[List[str]]] = alternatives if alternatives else {}
 
     ############################
     # Internal Helpers Methods #
@@ -143,6 +156,11 @@ class SpecSectionCheck(StructuralCheck):
                 message = f"No template for its kind {letters.group(0) if letters else spec_id}. "
                 findings.append(self._finding(document, document.title_line, message + "Add one, or rename the page."))
                 continue
-            findings.extend(self._page(document, self.templates[kind.code]))
+            best = self._page(document, self.templates[kind.code])
+            for other in self.alternatives.get(kind.code, []):
+                candidate = self._page(document, other)
+                if len(candidate) < len(best):
+                    best = candidate
+            findings.extend(best)
         self.logger.info("Found %d section problems.", len(findings))
         return findings

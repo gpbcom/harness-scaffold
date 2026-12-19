@@ -41,6 +41,8 @@
 
 ## 🔭 Overview
 
+T3.09 documents the `gui` section, with its `interfaces` and their `devices`, its `states` and its `default-language`, and the folders of its mock-ups and screenshots ([`GuiConfig`](interface/gui/config.py)). The loader that reads the file and the commands that write it come with the tickets that use them.
+
 `harness.yaml` is the one file in which a project declares how the harness works on it: its name, its repository, its
 project management tool, the AI tools that read its rules, and the modules switched on. This folder holds the models
 that read that file. Each section of the file has its own folder, and one entity per folder, as the
@@ -59,6 +61,10 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`rule/`](rule/) | `RulesConfig` | `rules`, optional |
 | [`rule/hook/`](rule/hook/) | `RuleHooksConfig` | `rules.hooks`, optional |
 | [`rule/budget/`](rule/budget/) | `RuleBudgetConfig` | `rules.budget`, optional (Proposed) |
+| [`interface/`](interface/) | `InterfaceConfig`, one per graphical interface, and `InterfaceKind` | `gui.interfaces` (each entry) |
+| [`interface/device/`](interface/device/) | `DeviceConfig`, one per device a screen is drawn on | `gui.interfaces.devices` (each entry) |
+| [`interface/gui/`](interface/gui/) | `GuiConfig`, the whole gui section, optional | `gui` |
+| [`interface/picture/`](interface/picture/) | `PictureConfig`, the folder base of the pictures, with `MockupConfig` and `ScreenshotConfig` | `gui.mockups`, `gui.screenshots` |
 
 [`harness_section.py`](harness_section.py) holds `HarnessSection`, the base class that every section shares. It is the
 only file of this folder about no entity.
@@ -77,6 +83,9 @@ The models deliver the following specifications:
 | The tools of each agent role in CI, read by `guard-role` (Proposed) | [REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md) |
 | The machine is never saturated (Proposed) | [BR-F5-09](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
 | The owners of the code folders, and the retro-spec folder and gate | [UC-F4-05](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [UC-F4-07](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md) |
+| The graphical interfaces a project declares, with their devices, themes and owner | [E-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md), [UC-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md) |
+| The states a screen is specified in | [UC-F10-02](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md) |
+| Only a project with a graphical interface has mock-ups and screenshots | [BR-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md) |
 | The layer rule of the models | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 
 ## 💼 Business logic
@@ -140,6 +149,20 @@ The models deliver the following specifications:
   tools it may call, so that the `guard-role` hook refuses any other call and names the role and the tool
   ([REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)).
   With no `ci-roles` the hook refuses every call, so a project that does not write the key runs no CI agent.
+- **Only a project that declares a graphical interface has mock-ups and screenshots.** The optional `gui` section holds the
+  interfaces of the project, each a desktop, mobile or web interface with its devices, its themes, its design tokens and
+  the capability or ticket that owns its screens. Declaring one interface is the switch of the capability
+  ([BR-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md),
+  [UC-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md)).
+  With no `gui` section, or an empty `interfaces` list, the project has none, and `GuiConfig.is_declared` is `False`.
+- **A screen is specified in each of its states.** `gui.states` lists the states a screen is drawn in, by default normal,
+  empty, loading, error, read-only and offline, and `gui.default-language` is the language of the mock-ups
+  ([UC-F10-02](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md)).
+- **A device takes its size from the model when it is named by a default.** A device named `mobile`, `tablet` or `desktop`
+  gets its width and height from the model when it gives none. Any other device must give both, so that a screen is
+  never drawn at an unknown size.
+- **Two keys are refused until the tickets that read them add them.** `gui.capture` and `gui.adopt` are not keys of the
+  model yet, so they are refused as unknown keys, and they are added with the tickets that read them.
 - **An unknown key is refused,** so that a typing mistake never passes unnoticed, and a missing required key is refused
   too ([REQ-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 
@@ -193,6 +216,41 @@ The fields, their values and their defaults:
 | `specs` | `owners` | A mapping of code folders, relative to the project root, with `/` separators and no trailing `/`, each folder once and none absolute, with a drive letter or a `..` segment, to an owner: `F` and a number not starting with zero, such as `F3`, or `T` and two digits, such as `T07` | empty mapping |
 | `specs.retro` | `folder` | A relative path inside the repository, with no `..`, no backslash, no drive letter and no trailing `/` | `docs/harness/retro-specs` |
 | `specs.retro` | `gate` | A boolean, whether the code a change adds must be specified | `true` |
+| root | `gui` | An optional `gui` section, absent unless the file writes it | none, absent |
+| `gui` | `interfaces` | A list, possibly absent or empty, of interfaces, each name once. An absent or empty list means no interface | `[]` |
+| `gui.interfaces` item | `name` | Required, letters, digits and hyphens, such as `backoffice`, and unique in the list | none, required |
+| `gui.interfaces` item | `kind` | Required, one of `desktop`, `mobile` or `web` | none, required |
+| `gui.interfaces` item | `devices` | A non-empty list, each a device or a bare name, each name once | `mobile` (390 by 844 px), `tablet` (768 by 1024 px) and `desktop` (1440 by 900 px) |
+| `gui.interfaces.devices` item | `name` | Letters, digits and hyphens | none, required |
+| `gui.interfaces.devices` item | `width-px`, `height-px` | Whole numbers of at least 1. A device named `mobile`, `tablet` or `desktop` takes its size from the model when it gives none; any other device must give both | the default size of a default name, none otherwise |
+| `gui.interfaces.devices` item | `scale-factor` | A number greater than zero | `1.0` |
+| `gui.interfaces.devices` item | `mobile` | A boolean, whether the device is a touch device | `false` |
+| `gui.interfaces` item | `themes` | A non-empty list of distinct names | `light`, `dark` |
+| `gui.interfaces` item | `design-tokens` | A relative path inside the repository, with no `..`, no backslash and no drive letter | none, absent |
+| `gui.interfaces` item | `screens-owner` | `F` and a number not starting with zero, such as `F10`, or `T` and two digits, such as `T09` | none, absent |
+| `gui` | `states` | A non-empty list of distinct state names, in letters, digits and hyphens | `normal`, `empty`, `loading`, `error`, `read-only`, `offline` |
+| `gui` | `default-language` | A language code, such as `en` or `fr-CA` | `en` |
+| `gui.mockups`, `gui.screenshots` | `folder` | A relative path inside the repository, with no `..`, no backslash and no drive letter | none, the folder below the specifications |
+
+The `gui` section, with one interface and its devices written out. `gui.capture` and `gui.adopt` are refused, as unknown
+keys, until the tickets that read them add them:
+
+```yaml
+gui:
+  states: [normal, empty, loading, error, read-only, offline]
+  default-language: en
+  interfaces:
+    - name: backoffice
+      kind: web
+      devices:
+        - name: desktop
+        - name: mobile
+          mobile: true
+          scale-factor: 2.0
+      themes: [light, dark]
+      design-tokens: design/tokens.json
+      screens-owner: F10
+```
 
 The `specs` section, with its defaults written out and an example of its owners:
 
@@ -243,6 +301,34 @@ classDiagram
         +modules ModulesConfig
         +orchestrator OrchestratorConfig
         +rules RulesConfig
+        +gui GuiConfig
+    }
+    class GuiConfig {
+        +interfaces list
+        +states list
+        +default_language str
+        +mockups MockupConfig
+        +screenshots ScreenshotConfig
+        +is_declared bool
+    }
+    class InterfaceConfig {
+        +name str
+        +kind InterfaceKind
+        +devices list
+        +themes list
+        +design_tokens str
+        +screens_owner str
+    }
+    class DeviceConfig {
+        +name str
+        +width_px int
+        +height_px int
+        +scale_factor float
+        +mobile bool
+        +validate_size(value) JsonValue
+    }
+    class PictureConfig {
+        +folder str
     }
     class OrchestratorConfig {
         +max_agents int
@@ -304,6 +390,16 @@ classDiagram
     HarnessSection <|-- RuleHooksConfig
     RulesConfig *-- RuleBudgetConfig
     HarnessSection <|-- RuleBudgetConfig
+    HarnessSection <|-- GuiConfig
+    HarnessSection <|-- InterfaceConfig
+    HarnessSection <|-- DeviceConfig
+    HarnessSection <|-- PictureConfig
+    PictureConfig <|-- MockupConfig
+    PictureConfig <|-- ScreenshotConfig
+    HarnessConfig o-- GuiConfig : gui, optional
+    GuiConfig *-- InterfaceConfig
+    InterfaceConfig *-- DeviceConfig
+    GuiConfig o-- PictureConfig : mockups and screenshots
 ```
 
 The mechanism, in the order it runs:
@@ -358,7 +454,18 @@ The mechanism, in the order it runs:
    and `None` keeps it absent. No check runs across the two limits and the reason, so a raised limit without a reason is
    valid in the model. `RulesConfig.validate_budget` accepts the section as a mapping or as a model
    ([`rule/budget/config.py`](rule/budget/config.py)).
-9. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
+9. **The gui section is checked last, interface by interface.** `HarnessConfig.validate_gui` leaves the section to
+   `GuiConfig`, which checks each `states` item against `STATE_PATTERN` and refuses a repeated one, checks
+   `default-language` against `LANGUAGE_PATTERN` and refuses two interfaces with the same name. Each `InterfaceConfig`
+   checks its name, its kind, its themes, its design tokens and its screens owner with its own exception. Its `devices`
+   are a `DeviceConfig` each: `DeviceConfig.validate_size` runs before the key check and fills the width and the height of
+   a default device from `DEFAULTS_PX`, so the missing size of `mobile` is not reported. A device of any other name that
+   gives no size is refused with `SEDeviceConfigNoSize`. `GuiConfig.is_declared` is `True` when one interface is listed,
+   which is the switch of the capability. Its `mockups` and `screenshots` are `PictureConfig` subsections, each with a
+   folder that is a safe relative path, or the default below the specifications
+   ([`interface/gui/config.py`](interface/gui/config.py), [`interface/config.py`](interface/config.py),
+   [`interface/device/config.py`](interface/device/config.py), [`interface/picture/config.py`](interface/picture/config.py)).
+10. **The models never log.** They raise, and the code that calls them logs the error at `ERROR` before it exits
    ([D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)). They import
    only `hscaffold.model` and `hscaffold.core.exception`, and no `@classmethod` is written: validators take `cls` as the
    first argument of `field_validator`, which the project's ruff configuration allows.
@@ -389,6 +496,26 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEHarnessConfigInvalidAiTools` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when the `ai-tools` of harness.yaml is invalid. |
 | `SEHarnessConfigInvalidLanguages` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when the `languages` of harness.yaml is invalid. |
 | `SEHarnessConfigInvalidSection` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when a section of harness.yaml is not a mapping. |
+| `SEInvalidInterfaceConfigException` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Base of the section: base class of every exception raised while validating a `gui.interfaces` entry. |
+| `SEInterfaceConfigInvalidDesignTokens` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.design-tokens` is not a safe relative path. |
+| `SEInterfaceConfigInvalidDevices` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.devices` is not a non-empty list of devices with distinct names. |
+| `SEInterfaceConfigInvalidKind` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.kind` is not `desktop`, `mobile` or `web`. |
+| `SEInterfaceConfigInvalidName` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.name` is not letters, digits and hyphens. |
+| `SEInterfaceConfigInvalidScreensOwner` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.screens-owner` is not a capability or a ticket. |
+| `SEInterfaceConfigInvalidThemes` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.themes` is not a non-empty list of distinct names. |
+| `SEInvalidDeviceConfigException` | [`device_config_exceptions.py`](interface/device/exception/device_config_exceptions.py) | Base of the section: base class of every exception raised while validating a `gui.interfaces.devices` entry. |
+| `SEDeviceConfigInvalidHeightPx` | [`device_config_exceptions.py`](interface/device/exception/device_config_exceptions.py) | Raised when `gui.interfaces.devices.height-px` is not a whole number of at least one. |
+| `SEDeviceConfigInvalidMobile` | [`device_config_exceptions.py`](interface/device/exception/device_config_exceptions.py) | Raised when `gui.interfaces.devices.mobile` is not a boolean. |
+| `SEDeviceConfigInvalidName` | [`device_config_exceptions.py`](interface/device/exception/device_config_exceptions.py) | Raised when `gui.interfaces.devices.name` is not letters, digits and hyphens. |
+| `SEDeviceConfigInvalidScaleFactor` | [`device_config_exceptions.py`](interface/device/exception/device_config_exceptions.py) | Raised when `gui.interfaces.devices.scale-factor` is not a number greater than zero. |
+| `SEDeviceConfigInvalidWidthPx` | [`device_config_exceptions.py`](interface/device/exception/device_config_exceptions.py) | Raised when `gui.interfaces.devices.width-px` is not a whole number of at least one. |
+| `SEDeviceConfigNoSize` | [`device_config_exceptions.py`](interface/device/exception/device_config_exceptions.py) | Raised when a device that is not `mobile`, `tablet` or `desktop` gives no width or no height. |
+| `SEInvalidGuiConfigException` | [`gui_config_exceptions.py`](interface/gui/exception/gui_config_exceptions.py) | Base of the section: base class of every exception raised while validating `gui`. |
+| `SEGuiConfigInvalidDefaultLanguage` | [`gui_config_exceptions.py`](interface/gui/exception/gui_config_exceptions.py) | Raised when `gui.default-language` is not a language code. |
+| `SEGuiConfigInvalidInterfaces` | [`gui_config_exceptions.py`](interface/gui/exception/gui_config_exceptions.py) | Raised when `gui.interfaces` is not a list of interfaces with distinct names. |
+| `SEGuiConfigInvalidStates` | [`gui_config_exceptions.py`](interface/gui/exception/gui_config_exceptions.py) | Raised when `gui.states` is not a non-empty list of distinct state names. |
+| `SEInvalidPictureConfigException` | [`picture_config_exceptions.py`](interface/picture/exception/picture_config_exceptions.py) | Base of the section: base class of every exception raised while validating a picture folder. |
+| `SEPictureConfigInvalidFolder` | [`picture_config_exceptions.py`](interface/picture/exception/picture_config_exceptions.py) | Raised when the `folder` of `gui.mockups` or `gui.screenshots` is not a safe relative path. |
 | `SEHarnessConfigInvalidTelemetry` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when the `telemetry` of harness.yaml is not true or false. |
 | `SEHarnessConfigMissingKey` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when a required key of harness.yaml is absent. |
 | `SEHarnessConfigUnknownKey` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when harness.yaml holds a key the schema does not know. |
@@ -469,6 +596,23 @@ config/
 │   └── config/         # HarnessConfig, the whole of harness.yaml
 │       ├── config.py   # The root model and its list and rule checks
 │       └── exception/  # The errors of the root, grouped by family
+├── interface/          # InterfaceConfig, one graphical interface of the gui section
+│   ├── config.py       # Name, kind, themes, design tokens and screens owner, with their checks
+│   ├── enums.py        # InterfaceKind, desktop, mobile or web
+│   ├── device/         # DeviceConfig, one device a screen is drawn on
+│   │   ├── config.py   # Name, size, scale factor and touch flag, with the default sizes
+│   │   └── exception/  # The errors of a device
+│   ├── exception/      # The errors of an interface
+│   ├── gui/            # GuiConfig, the gui section
+│   │   ├── config.py   # Interfaces, states and default language
+│   │   └── exception/  # The errors of the gui section
+│   └── picture/        # PictureConfig, the folder of the mock-ups and the screenshots
+│       ├── config.py   # The folder, a safe relative path or the default
+│       ├── exception/  # The errors of a picture folder
+│       ├── mockup/     # MockupConfig, the gui.mockups section
+│       │   └── config.py
+│       └── screenshot/ # ScreenshotConfig, the gui.screenshots section
+│           └── config.py
 ├── language/           # LanguageConfig, one entry of the languages list
 │   ├── config.py       # Pack id, toolchain and commands, their checks and their written form
 │   ├── enums.py        # LanguageCommand, the five commands a generic language sets

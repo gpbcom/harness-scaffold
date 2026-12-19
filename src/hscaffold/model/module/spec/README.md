@@ -19,6 +19,7 @@
 > **Status:** T3.05 writes the model `SpecTemplate`, the enum `SpecTemplateKind` and its exceptions, under
 > [`template/`](template/). T3.06 writes the models of the page creation: `SpecKind` with its enum `SpecOwnerKind`, under
 > [`kind/`](kind/), `SpecId`, under [`id/`](id/), and `SpecPageRequest`, under [`page/`](page/), each with its exceptions.
+> T3.09 adds the `variant` of `SpecPageRequest`, with its enum `SpecPageVariant` (`list`) under [`page/`](page/) and its exception.
 > T3.07 writes the models of the checks: `SpecFinding` and the enum `SpecCheckName`, under [`check/`](check/), each with its
 > exceptions. T3.32 writes the models of the clarification questions, that a semantic check asks the person about, under
 > [`clarification/`](clarification/): `ClarificationFinding`, `ClarificationOption`, `ClarificationEdit` and
@@ -47,7 +48,7 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`template/`](template/) | `SpecTemplate` | One entry of a `templates.yaml`: its id, its version, its kind, the template file it is read from and the path it is written to |
 | [`kind/`](kind/) | `SpecKind` | One kind of page of `kinds.yaml`: its code, its ID prefix, its template, its icon, its section and folder, and the kind of its owner |
 | [`id/`](id/) | `SpecId` | One ID of a page, such as `BR-F4-07` or `D25`: its prefix, its owner, its number and its width |
-| [`page/`](page/) | `SpecPageRequest` | One page asked for by `spec new`: its kind, its owner and its title |
+| [`page/`](page/) | `SpecPageRequest`, `SpecPageVariant` | One page asked for by `spec new`: its kind, its owner, its title and its variant, the variant being one of the templates of its kind |
 | [`check/`](check/) | `SpecFinding` | One breach found by `spec check`: the page, the line, the check and the message |
 | [`clarification/`](clarification/) | `ClarificationFinding`, `ClarificationOption`, `ClarificationEdit`, `ClarificationQuestion` | One semantic problem found by a check, with the options that settle it, one option, the edit a line of a page would take, and the question put to the person with its answer |
 | [`inventory/`](inventory/) | `SpecInventoryItem` | One item of the code an inventory lists: its kind, its name, its file and line, its citations, its owner and the pack that found it |
@@ -102,6 +103,9 @@ the following specifications:
   ([BR-F4-02](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)).
 - **A page request holds one title on one line.** A request names the kind, the owner and the title of one page. A title
   that holds a line break is refused, so that the title fits the first line of the page and of its index row.
+- **A page may ask for a variant of its kind's template.** A request may name a variant, `list` for a list view, and
+  otherwise the page is written from the kind's own template. A variant that is not a known one is refused, and the
+  refusal names the variants that are accepted.
 - **A finding names one check and one place.** A finding names the check that found it, one of five names, and the page and
   the line it is about. The page is a relative path with forward slashes that stays inside the specifications folder, and
   the message is one non-empty line, so that a report prints each breach on one line.
@@ -184,6 +188,7 @@ flowchart LR
     req[spec new arguments] --> request[SpecPageRequest]
     request --> rkind{kind is text, lower-cased?}
     request --> rtitle{title is one line?}
+    request --> rvariant{variant is a known one, or none?}
     id[prefix, owner, number] --> sid[SpecId]
     sid --> text[The text: BR-F4-07, or D25 with no owner]
 ```
@@ -197,9 +202,12 @@ flowchart LR
 2. **The ID is built.** [`SpecId`](id/id.py) holds a prefix, an optional owner, a number of at least `1` and a `digits`
    width. Its `text` joins the parts with dashes, and an ID with no owner has none, as `D25`. Its `slug` is the text in
    lower case, which the file name of a page uses.
-3. **The request is read.** [`SpecPageRequest`](page/request.py) takes `kind`, `owner` and `title`. The kind is stripped
+3. **The request is read.** [`SpecPageRequest`](page/request.py) takes `kind`, `owner`, `title` and `variant`. The kind is stripped
    and lower-cased, the owner stripped and upper-cased, and an empty owner becomes `None`. A title is stripped and refused
-   when it is empty or holds a carriage return or a line feed. Each refusal raises an `SESpecPageRequest...` exception.
+   when it is empty or holds a carriage return or a line feed. The variant is `None` for the kind's own template, and
+   otherwise a [`SpecPageVariant`](page/enums.py) given as a member or as its exact value, so `list` is the only one
+   today. A value that is no variant, or is not a string, is refused with `SESpecPageRequestInvalidVariant`, which names
+   the accepted values. Each refusal raises an `SESpecPageRequest...` exception.
 
 The models do not check the owner against the catalogue: [`module/spec/`](../../../module/spec/README.md) does, because it
 knows the folders on disk.
@@ -296,6 +304,7 @@ Every model forbids extra keys, is frozen, and validates its defaults.
 | `SpecPageRequest` | `kind` | A non-empty string, stripped and lower-cased | none, required |
 | | `owner` | A string, stripped and upper-cased | `None` |
 | | `title` | A non-empty string on one line, stripped | none, required |
+| | `variant` | `list`, one of the `SpecPageVariant` values, or none for the kind's own template | `None` |
 | `SpecFinding` | `page` | A relative path below the specifications folder, with forward slashes | none, required |
 | | `line` | An integer from 1 | none, required |
 | | `check` | `sections`, `ids`, `links`, `navigation` or `flowcharts` (`SpecCheckName`) | none, required |
@@ -367,7 +376,7 @@ the cross-field check of the folder and the owner.
 | `SpecTemplate` | [`SEInvalidSpecTemplateException`](template/exception/spec_template_exceptions.py) and `SESpecTemplateInvalidFile`, `SESpecTemplateInvalidId`, `SESpecTemplateInvalidKind`, `SESpecTemplateInvalidRequiredSections`, `SESpecTemplateInvalidTarget`, `SESpecTemplateInvalidVersion` |
 | `SpecKind` | [`SEInvalidSpecKindException`](kind/exception/spec_kind_exceptions.py) and `SESpecKindInvalidCode`, `SESpecKindInvalidDigits`, `SESpecKindInvalidFolder`, `SESpecKindInvalidIcon`, `SESpecKindInvalidOwner`, `SESpecKindInvalidPrefix`, `SESpecKindInvalidSection`, `SESpecKindInvalidTemplate` |
 | `SpecId` | [`SEInvalidSpecIdException`](id/exception/spec_id_exceptions.py) and `SESpecIdInvalidDigits`, `SESpecIdInvalidNumber`, `SESpecIdInvalidOwner`, `SESpecIdInvalidPrefix` |
-| `SpecPageRequest` | [`SEInvalidSpecPageRequestException`](page/exception/spec_page_request_exceptions.py) and `SESpecPageRequestInvalidKind`, `SESpecPageRequestInvalidOwner`, `SESpecPageRequestInvalidTitle` |
+| `SpecPageRequest` | [`SEInvalidSpecPageRequestException`](page/exception/spec_page_request_exceptions.py) and `SESpecPageRequestInvalidKind`, `SESpecPageRequestInvalidOwner`, `SESpecPageRequestInvalidTitle`, `SESpecPageRequestInvalidVariant` |
 | `SpecFinding` | [`SEInvalidSpecFindingException`](check/finding/exception/spec_finding_exceptions.py) and `SESpecFindingInvalidCheck`, `SESpecFindingInvalidLine`, `SESpecFindingInvalidMessage`, `SESpecFindingInvalidPage` |
 | `SpecCitation` | [`SEInvalidSpecCitationException`](impact/citation/exception/spec_citation_exceptions.py) and `SESpecCitationInvalidIds`, `SESpecCitationInvalidKind`, `SESpecCitationInvalidLine`, `SESpecCitationInvalidPath`, `SESpecCitationInvalidTask` |
 | `SpecInventoryItem` | [`SEInvalidSpecInventoryItemException`](inventory/item/exception/spec_inventory_item_exceptions.py) and `SESpecInventoryItemInvalidCitations`, `SESpecInventoryItemInvalidFile`, `SESpecInventoryItemInvalidKind`, `SESpecInventoryItemInvalidLine`, `SESpecInventoryItemInvalidName`, `SESpecInventoryItemInvalidOwner`, `SESpecInventoryItemInvalidPack` |
@@ -578,7 +587,8 @@ spec/
 │   └── exception/                           # The base and one exception per field
 ├── page/
 │   ├── __init__.py                          # The package of the page request model
-│   ├── request.py                           # SpecPageRequest: the kind, the owner and the title of one page
+│   ├── enums.py                             # SpecPageVariant: list, the variant of a page
+│   ├── request.py                           # SpecPageRequest: the kind, the owner, the title and the variant of one page
 │   └── exception/                           # The base and one exception per field
 ├── retro/
 │   ├── __init__.py                          # The package of the retro-spec models

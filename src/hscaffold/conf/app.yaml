@@ -6891,6 +6891,21 @@ spec-templates:
       file: pages/question.md
       target: _templates/question.md
 
+spec-screen-templates:
+  templates:
+    - id: gui-screen
+      version: "1"
+      kind: page
+      file: pages/gui-screen.md
+      target: _templates/gui-screen.md
+      required-sections: ["## States"]
+    - id: gui-list
+      version: "1"
+      kind: page
+      file: pages/gui-list.md
+      target: _templates/gui-list.md
+      required-sections: ["## States"]
+
 pack:
   python:
     hook-set:

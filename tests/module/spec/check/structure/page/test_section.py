@@ -118,3 +118,37 @@ class TestSpecSectionCheck:
             ("uc-f4-01-a.md", 13),
             ("uc-f4-02-b.md", 3),
         ]
+
+    def test_a_page_that_fits_an_alternative_has_no_finding(self, tmp_path: Path) -> None:
+        other = ["## Summary", "## Main flow"]
+        text = "# Title\n\n## Summary\n\nText.\n\n## Main flow\n\n1. Go.\n"
+        check = SpecSectionCheck({"uc": TEMPLATE}, {"uc": [other]})
+        assert check.check(_tree(tmp_path, {UC: text})) == []
+
+    def test_a_page_that_fits_none_is_judged_against_the_headings_with_the_fewest_findings(
+        self, tmp_path: Path
+    ) -> None:
+        far = ["## Alpha", "## Beta", "## Gamma", "## Delta"]
+        near = ["## Summary", "## Main flow", "## Notes"]
+        text = "# Title\n\n## Summary\n\nText.\n\n## Main flow\n\n1. Go.\n"
+        check = SpecSectionCheck({"uc": far}, {"uc": [near]})
+        assert check.check(_tree(tmp_path, {UC: text})) == [
+            _finding(UC, 1, '"## Notes" is missing. Add it in the order of the template.')
+        ]
+
+    def test_on_a_tie_the_first_list_in_order_wins(self, tmp_path: Path) -> None:
+        text = "# Title\n\n## Summary\n\nText.\n"
+        check = SpecSectionCheck({"uc": ["## Summary", "## One"]}, {"uc": [["## Summary", "## Two"]]})
+        assert check.check(_tree(tmp_path, {UC: text})) == [
+            _finding(UC, 1, '"## One" is missing. Add it in the order of the template.')
+        ]
+
+    def test_a_kind_with_no_alternatives_behaves_as_without_them(self, tmp_path: Path) -> None:
+        text = "# Title\n\n## Summary\n\nText.\n\n## Main flow\n\n1. Go.\n"
+        with_none = SpecSectionCheck({"uc": TEMPLATE}, {"nfr": [["## X"]]})
+        without = SpecSectionCheck({"uc": TEMPLATE})
+        tree = _tree(tmp_path, {UC: text})
+        assert with_none.check(tree) == without.check(tree)
+        assert without.check(tree) == [
+            _finding(UC, 1, '"## Preconditions" is missing. Add it in the order of the template.')
+        ]

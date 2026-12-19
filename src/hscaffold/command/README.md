@@ -28,7 +28,8 @@
 > turns off, updates and removes the rule packs of a project, in [`rule/pack.py`](rule/pack.py); its command names are
 > Proposed, and may change before the roadmap settles them. The sub-group `spec`, built by T3.05,
 > creates the specifications folder from its templates with `spec init`, a page with its next free ID with `spec new`, and
-> checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). The sub-command `spec impact`,
+> checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). `spec new` takes the option
+> `--variant list`, which makes a list view of a screen, and `spec init` also installs the GUI templates when a graphical interface is declared. The sub-command `spec impact`,
 > built by T3.35, lists what cites one or several IDs, in [`spec/impact.py`](spec/impact.py): its name and its options are
 > Proposed in [UC-F4-10](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md).
 > The sub-group `spec retro`, built by T3.08, runs the six commands that specify existing
@@ -458,10 +459,11 @@ each command in the order `HscaffoldCommand.application()` registers it.
       Its exit codes are `0` (the folder is created, or there is nothing to do), `1` (a module that is off, a foreign
       file, a template error, a drifted file left unwritten, or a failed write) and `2` (a missing or invalid
       `harness.yaml`, an invalid folder, or a usage error);
-    - `new`, with the argument `<kind>` and the options `--owner`, `--title`, `--batch` and `--folder`, calls
+    - `new`, with the argument `<kind>` and the options `--owner`, `--title`, `--batch`, `--folder` and `--variant`, calls
       `SpecPageCreation.new` in [`module/spec/page/`](../module/spec/page/creation.py) and prints each created page as
       `<ID> <path>`. A failed run writes no file and takes no ID. Its exit codes are `0`, `2` (an unknown kind, a
-      malformed owner or an owner with no folder, a missing title, a bad batch file or an invalid folder) and `1` (a
+      malformed owner or an owner with no folder, a missing title, a bad batch file, an invalid folder, a screen with no
+      graphical interface declared under `gui.interfaces`, or an unknown variant) and `1` (a
       module that is off, a page that already exists, a failed write, an unparsable Contents or navigation, an
       unreadable record or a lock timeout);
     - `check`, with `--folder` and `--format`, calls `SpecCheck.check()` in [`module/spec/check/`](../module/spec/check/check.py). It
@@ -694,6 +696,7 @@ uv run hscaffold spec init
 uv run hscaffold spec init --folder docs/specs --yes
 uv run hscaffold spec new br --owner F4 --title "Retry a failed write"
 uv run hscaffold spec new --batch pages.json
+uv run hscaffold spec new s --owner F6 --title "Customer list" --variant list
 uv run hscaffold spec check
 uv run hscaffold spec check --folder docs/specs
 uv run hscaffold spec check --format json
@@ -759,16 +762,22 @@ with `--yes` or not. The errors the modules raise are turned into their exit cod
 changes the severity of a rule of the project.
 
 `spec init` creates the specifications folder, `docs/specs` when `--folder` is omitted, and asks before it writes unless
-`--yes` is given or no terminal is attached. Its exit codes are `0` when the folder is created or nothing is to do, `1` for a failed or refused
+`--yes` is given or no terminal is attached. When a graphical interface is declared under `gui.interfaces`, it also installs
+the GUI templates of the mock-ups and screenshots ([UC-F10-02](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md)). Its exit codes are `0` when the folder is created or nothing is to do, `1` for a failed or refused
 write, and `2` for a missing or invalid `harness.yaml`, an invalid folder or a usage error.
 
 `spec new <kind> --owner <owner> --title "<title>" [--batch <file.json>] [--folder <path>]` creates one page of the kind
 `<kind>` (`uc`, `fl`, `br`, `e`, `s`, `req`, `i`, `d` or `q`) under its owner, `F<n>` or `T<nn>`, with the next free ID of
 that kind and owner. `--owner` is omitted for `d` and `q`. `--batch` names a JSON file of one object per page (kind, owner,
 title), relative to the project root, and takes no `<kind>` or `--title`. `--folder` names the specifications folder,
-`docs/specs` when omitted. On success it prints one line per page, `<ID> <path>`, the path relative to the project root
+`docs/specs` when omitted. `--variant list` makes a list view of a screen page, `s`, and needs a graphical interface declared
+under `gui.interfaces`, as only a project with a graphical interface has mock-ups and screenshots
+([BR-F10-01](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)),
+and the screen and its states are specified as in [UC-F10-02](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md).
+On success it prints one line per page, `<ID> <path>`, the path relative to the project root
 with `/` separators, and exits with `0`. Its exit codes are `2` for an unknown kind, an invalid owner or a missing owner
-folder, a missing title, a bad batch file or an invalid folder, and `1` for a module that is off, a page that already exists, a failed write, a
+folder, a missing title, a bad batch file, an invalid folder, a screen with no graphical interface declared under
+`gui.interfaces`, or an unknown variant, and `1` for a module that is off, a page that already exists, a failed write, a
 README or navigation that cannot be read or parsed, an unreadable record or a timed-out ID lock. A failed run writes no
 file and takes no ID.
 
@@ -853,7 +862,9 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
 - [UC-F4-01, create the specifications folder](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md),
   the use case that `hscaffold spec init` delivers, and [module/spec](../module/spec/README.md), the folder module it calls.
 - [UC-F4-02, create a page with its next free ID](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md),
-  the use case that `hscaffold spec new` delivers, with [BR-F4-01](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
+  the use case that `hscaffold spec new` delivers, with [UC-F10-02, specify a screen and its states](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md),
+  [BR-F10-01, only a project with a graphical interface has mock-ups and screenshots](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)
+  and [BR-F4-01](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
   and [BR-F4-02](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md).
 - [module/setup](../module/setup/README.md), the setup launch, wizard and replay that `hscaffold init` starts, with
   [UC-F1-08](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md)

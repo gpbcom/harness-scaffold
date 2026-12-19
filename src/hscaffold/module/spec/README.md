@@ -11,8 +11,9 @@
 
 <p align="center">
   <b>The specifications folder</b> of a project: <b>create</b> it with <code>hscaffold spec init</code>, from ten page
-  templates and seven section READMEs, and <b>override</b> any of them from <code>.hscaffold/overrides/</code>. Every
-  page keeps the sections and the flowchart its kind needs, and nothing is written without a preview.
+  templates and seven section READMEs, with two GUI templates when a graphical interface is declared, and <b>override</b>
+  any of them from <code>.hscaffold/overrides/</code>. Every page keeps the sections and the flowchart its kind needs,
+  and nothing is written without a preview.
 </p>
 
 > [!NOTE]
@@ -26,6 +27,9 @@
 > The impact flow, `spec impact` (`T3.35`), lists what cites some IDs: the pages, the plan tasks and the other files.
 > It only reads. Its flow and its readers are built and tested; the command class of `spec impact` is task `K15` of the
 > same ticket, which wires it in the command layer.
+>
+> The GUI screen templates (`T3.09`) are offered only when `harness.yaml` declares a graphical interface under
+> `gui.interfaces`. `spec new s` makes a screen page, and `spec new s --variant list` makes a list view. The mock-ups and the screenshots of the screens, and their checks, come with `T3.10`, `T3.11` and `T3.12`.
 
 ## 📑 Table of contents
 
@@ -49,6 +53,11 @@ new page. The folder is a **flow**, not a store: it renders the shipped template
 only the files that differ from the disk and the manifest. `spec new` creates one page, or the pages of a batch file, each with the next free ID of its kind and owner, and writes it with the index row of its folder and the record of the IDs given.
 `spec check` reads every page of the folder and reports each breach of its five structural checks, with its page and its line. It writes no file of its own: the clarification flow of the semantic checks may write an approved edit to a page and a record of its answers, beside the report ([the clarification flow](#the-clarification-flow)). `spec impact` lists what cites one or more
 IDs, in the pages, the plan tasks and the other files of the project, and writes nothing: it is [the impact flow](#the-impact-flow).
+
+A project with a graphical interface also gets two templates for its screens, the screen and the list view, which
+[`SpecScreenTemplate`](screen/screen.py) offers only when an interface is declared
+([UC-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md), [UC-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md)). Without a declared interface the folder holds no screen template, and a
+screen page is refused.
 
 The module also holds the retro-spec side, which specifies code written before its specification. Three folders do the
 work, each a flow of its own on the same base: [`inventory/`](inventory/inventory.py) lists the routes, jobs, events,
@@ -75,6 +84,9 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
 | A page keeps its template's sections, in order and none blank | [BR-F4-03](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md) |
 | The record of a page and the ID it was given | [E-F4-01](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-01-specification-page.md), [E-F4-02](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md) |
 | A project may override the templates | [BR-F4-06](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md) |
+| Declare the graphical interfaces of the project, which the screen templates need | [UC-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md) |
+| Specify a screen and its states, from the GUI templates | [UC-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md), [E-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md) |
+| Only a project with a graphical interface has mock-ups and screenshots, so only it has screen pages | [BR-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md) |
 | Every use case and every flow has its flowchart | [BR-F4-07](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md) |
 | Check the specifications: sections, IDs, links, navigation and flowcharts, with the page and the line of each breach | [UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) |
 | The semantic checks ask a question and never change the behaviour, the exit code included | [BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [FL-F4-03](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-03-from-a-change-to-its-clarifications.md) |
@@ -95,6 +107,11 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
 - **A project starts from a complete folder.** `spec init` writes every section README and every template of
   `_templates/`, so a team can write its first page without setting the layout up by hand
   ([UC-F4-01](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)).
+- **A project with no graphical interface has no screen page.** Only a project that declares a graphical interface under
+  `gui.interfaces` of `harness.yaml` gets the screen templates, and so the screen pages
+  ([BR-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md), [UC-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md)). A `spec new s` for a project with none is refused, and nothing is written.
+- **A screen specifies its states.** The two GUI templates keep a `## States` section, which the override of a template
+  must keep too ([UC-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md), [E-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md)).
 - **A project may change a template, and keep its own wording.** A file in `.hscaffold/overrides/` replaces the shipped
   file of the same path, and its change is shown in the preview as an override
   ([BR-F4-06](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)).
@@ -227,7 +244,7 @@ in this order: refuse, lock, allocate, build every text, write each page all or 
 ```mermaid
 flowchart TD
     cmd[spec new command] --> req[SpecPageCreation.new]
-    req --> refuse{Request, module, folder and owner fit?}
+    req --> refuse{Request, module, folder, owner and interface fit?}
     refuse -- no --> stop[Refused: nothing written, no ID taken]
     refuse -- yes --> lock[IdAllocationLock.acquire]
     lock --> alloc[SpecIdAllocator.next_id]
@@ -248,7 +265,9 @@ flowchart TD
    folder that is absolute, empty or holds a `.` or `..` segment is refused. Each request then finds its kind in
    [`SpecKindCatalog`](page/kind/kind.py), from the `spec-kinds` section of `app.yaml`, and its owner folder. An owner
    that does not fit the kind, or an owner folder that does not exist, refuses the whole run, so no page of a batch is
-   written.
+   written. A screen kind (`s`) is read by [`SpecScreenTemplate.kind_for`](screen/screen.py) before the lock: with no
+   declared interface it is refused with `SESpecInterfaceMissing`, and a variant given for another kind is refused with
+   `SESpecPageRequestInvalid`. A screen page takes the template `gui-list` for the variant `list`, and `gui-screen` otherwise.
 3. **Lock.** [`IdAllocationLock`](../../core/file/lock/id/lock.py) creates `.ids.lock` in the specifications folder, exclusively, and retries
    until its timeout (10 seconds by default). Two runs cannot give the same number, and a lock that stays held raises
    `SELockTimeoutError`.
@@ -294,6 +313,35 @@ fails on a later page keeps the pages written before it, and the command reports
 - **The file name** is cut at the last dash that fits when the slug would take the name past `NAME_CHARS_MAX` (100)
   characters, with a `WARNING`. A title with no ASCII letter or digit is refused.
 
+### The GUI screen templates
+
+[`SpecScreenTemplate`](screen/screen.py) holds the two GUI templates, which are read from the `spec-screen-templates`
+section of `app.yaml`: `gui-screen`, a screen with its `## States` section, and `gui-list`, a list view with the same
+section. They are rendered from [`conf/templates/spec/pages/gui-screen.md`](../../conf/templates/spec/pages/gui-screen.md)
+and [`gui-list.md`](../../conf/templates/spec/pages/gui-list.md) to `_templates/gui-screen.md` and `_templates/gui-list.md`,
+and only when `gui.interfaces` declares an interface. Its `declared_entries` gives them only then, so a project with no
+interface gets neither file.
+
+When `spec init` shows its preview, [`SpecScreenTemplate.report`](screen/screen.py) prints one information line. With no
+interface it says `Graphical interfaces: off, none is declared in harness.yaml.`. With interfaces it lists each as its
+name and its kind, then tells the person to make a screen page with `hscaffold spec new s`, and to add `--variant list`
+for a list view.
+
+The check of the sections chooses the best template for a screen page. [`SpecSectionCheck`](check/structure/page/section.py)
+judges the page against `gui-screen` first, then against `gui-list` and the shipped terminal screen template, and keeps
+the findings of the candidate that gives the fewest, the first on a tie. [`SpecCheck._alternatives`](check/check.py) builds
+these candidates only when an interface is declared.
+
+```mermaid
+flowchart TD
+    cfg[harness.yaml gui.interfaces] --> declared{An interface is declared?}
+    declared -- no --> none[No GUI template rendered, spec new s refused]
+    declared -- yes --> render[spec init renders gui-screen and gui-list]
+    render --> judge[spec check judges a screen page]
+    judge --> fit[gui-screen, then gui-list and the terminal screen template]
+    fit --> best[The candidate with the fewest findings wins, the first on a tie]
+```
+
 ### The IDs
 
 [`SpecIdAllocator`](page/id/id.py) reads the numbers of an ID of one kind and owner, with the pattern of its prefix and
@@ -308,6 +356,7 @@ The page templates and the section READMEs are plain Markdown. The shipped set i
 | The root README | `conf/templates/spec/readmes/root.md` | The entry page of the specifications, for the whole project |
 | Six section READMEs | `conf/templates/spec/readmes/vision.md`, `users.md`, `functional.md`, `technical.md`, `decisions.md`, `questions.md` | The index of each section, one table of its items |
 | The templates' README | `conf/templates/spec/readmes/templates.md` | The page of `_templates/`, what each template is for |
+| Two GUI templates, only when `gui.interfaces` declares an interface | `conf/templates/spec/pages/gui-screen.md`, `gui-list.md` | The screen, with `## States`, and the list view, with `## States`, rendered to `_templates/` |
 | Ten page templates | `conf/templates/spec/pages/use-case.md`, `entity.md`, `business-rule.md`, `flow.md`, `screen.md`, `persona.md`, `requirement.md`, `interface.md`, `decision.md`, `question.md` | One page per item, with its sections and, for a use case and a flow, its flowchart |
 
 The copies that the person writes from are the page templates under `docs/specs/_templates/`, rendered from these files
@@ -539,6 +588,10 @@ logged at `WARNING`.
 | | `check_sections(entry, text, source)` | Refuses an override with no section, or without a section of the entry's `required-sections` |
 | | `text(root, folder, kind, config)` | Renders the shipped template of a kind, merges the project's override of `<folder>/_templates/<id>.md`, and checks its sections only when an override applied |
 | | `page(template_text, heading, breadcrumb, footer)` | Builds a page: the breadcrumb, the heading, the status `**Status:** ⬜ to specify`, the template body without its title and its own status line, a `---` rule and the footer |
+| `SpecScreenTemplate` | `is_declared(config)`, `report(config)` | Tell whether `gui.interfaces` declares an interface, and write the line `spec init` prints about the graphical interfaces |
+| | `declared_entries(config)` | Give the two GUI entries when an interface is declared, none otherwise |
+| | `kinds(kind)` | Make the two copies of the screen kind, one per GUI template |
+| | `kind_for(kind, variant, config)` | Give the screen kind with its template, or raise `SESpecInterfaceMissing` or `SESpecPageRequestInvalid` |
 | `SpecKindCatalog` | `kinds()` | Reads and validates the `spec-kinds` section of `app.yaml`, and refuses two entries that share a code or a prefix |
 | | `find(code)` | Finds a kind by its code, stripped and lower-cased, or raises `SESpecKindUnknown` |
 | `SpecPageNavigation` | `breadcrumb`, `link`, `footer` | Build the breadcrumb, the link to a page and the footer line of a new page |
@@ -579,7 +632,8 @@ Every error is in [`spec_errors.py`](exception/spec_errors.py), under `SESpecErr
 | `SESpecKindUnknown` | The kind of a page is not in the catalogue | `2` |
 | `SESpecOwnerInvalid` | The owner is missing, malformed, of the wrong type, or given for a kind that takes none | `2` |
 | `SESpecOwnerFolderMissing` | The folder of the owner, or its kind folder, does not exist | `2` |
-| `SESpecPageRequestInvalid` | A request has no kind or title, a batch is given with them, or the model refuses it | `2` |
+| `SESpecPageRequestInvalid` | A request has no kind or title, a batch is given with them, a variant is given for a kind other than the screen, or the model refuses it | `2` |
+| `SESpecInterfaceMissing` | A screen page is asked for and `harness.yaml` declares no graphical interface | `2` |
 | `SESpecPageUnreadable` | A page to check is not UTF-8 | `2` |
 | `SESpecIdUnknown` | An ID given to `spec impact` is not allocated, with the closest IDs | `2` |
 | `SESpecModuleOff` | `modules.specs` is false | `1` |
@@ -699,7 +753,7 @@ to prompt, and nothing is written by the gate.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (66 edges), the parsed page, `SpecTree` (62), the index of the pages, `SpecInventory` (29), the scan of the code, `SESpecError` (26), `SpecClarification` (24), the clarification flow, `SpecCheck` (23), the flow of `spec check`, `SpecCoverage` (22), the flow of the coverage check, `SpecCoverageFile` (21), the coverage file, `SpecPageTemplate` (21), the template of a page, and `SpecPageCreation` (20), the flow of `spec new`.
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (66 edges), the parsed page, `SpecTree` (63), the index of the pages, `SpecInventory` (29), the scan of the code, `SESpecError` (27), `SpecCheck` (25), the flow of `spec check`, `SpecClarification` (24), the clarification flow, `SpecCoverage` (22), the flow of the coverage check, `SpecPageTemplate` (22), the template of a page, `SpecCoverageFile` (21), the coverage file, and `SpecPageCreation` (21), the flow of `spec new`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/spec
@@ -806,6 +860,9 @@ spec/
 │   └── template/
 │       ├── __init__.py
 │       └── template.py        # SpecPageTemplate: reads the spec-templates section of app.yaml, the overrides, their sections and a page's text
+├── screen/
+│   ├── __init__.py
+│   └── screen.py              # SpecScreenTemplate: the GUI screen and list-view templates, offered when an interface is declared
 └── tree/
     ├── __init__.py
     ├── tree.py                # SpecTree: the pages of the folder, each read and indexed once
@@ -820,16 +877,18 @@ The command `spec init` runs the flow in the project root, and writes the folder
 
 ```bash
 hscaffold spec init [--folder <path>] [--yes]
-hscaffold spec new <kind> --owner <owner> --title "<title>" [--batch <file.json>] [--folder <path>]
+hscaffold spec new <kind> --owner <owner> --title "<title>" [--batch <file.json>] [--variant list] [--folder <path>]
 hscaffold spec check [--folder <path>]
 hscaffold spec impact <ID>... [--format text|json] [--folder <path>]
 ```
 
 `spec new` creates one page of the kind `<kind>` under the owner `<owner>` (`F<n>` or `T<nn>`, none for `d` and `q`), or
-the pages of a batch file, and prints `<ID> <path>` for each. Its exit codes are `0` on success, `1` for a page that
+the pages of a batch file, and prints `<ID> <path>` for each. A screen page is `hscaffold spec new s --owner <F<n>>
+--title "<title>"`, and it needs a graphical interface declared in `harness.yaml`: without one it exits with `2` and
+`SESpecInterfaceMissing`, and writes nothing. Its exit codes are `0` on success, `1` for a page that
 already exists, a failed write, an unreadable README or record, a timed-out lock or a module that is off, and `2` for an
-unknown kind, an invalid owner or owner folder, a missing title, a bad batch file, an invalid folder or a missing or invalid
-`harness.yaml`.
+unknown kind, an invalid owner or owner folder, a missing title, a bad batch file, a screen page with no declared
+interface, an invalid folder or a missing or invalid `harness.yaml`.
 
 `--folder` names the folder of the specifications, `docs/specs` when omitted, and `--yes` writes without asking. Exit
 codes: `0` on success or when there is nothing to do; `1` for a module that is off, a foreign file, a template error, a
@@ -873,9 +932,12 @@ template, the file is `.hscaffold/overrides/docs/specs/_templates/use-case.md`, 
 `_templates/use-case.md` when the folder is rendered. An override must keep:
 
 - at least one level-two heading (`## `), outside code fences;
-- every section listed under `required-sections` of its entry in the `spec-templates` section of `app.yaml`, which only the use-case and flow
-  templates have (`## Flowchart` and `## Sequence diagram`), so that a use case or a flow keeps its flowchart
-  ([BR-F4-07](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)).
+- every section listed under `required-sections` of its entry in the `spec-templates` section of `app.yaml`: the use-case
+  and flow templates list `## Flowchart` and `## Sequence diagram`, so that a use case or a flow keeps its flowchart
+  ([BR-F4-07](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)),
+  and the two GUI templates, `gui-screen` and `gui-list` in the `spec-screen-templates` section, list `## States`, so that
+  a screen keeps its states ([UC-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md)). An override of a GUI template is written at
+  `.hscaffold/overrides/docs/specs/_templates/gui-screen.md`, and it is refused without `## States`.
 
 The override is shown in the preview with the reason `override`, and `hscaffold doctor` reports an override that targets
 no managed file as an orphan. Removing the override file brings the shipped template back at the next `spec init`.

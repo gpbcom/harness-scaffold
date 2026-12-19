@@ -17,6 +17,7 @@ class TelemetryDeliveryFactory(RunnableFactory[TelemetryDelivery]):
         queue (TelemetryQueue): The queue to deliver.
         address (str): The address of the collector.
         timeout_s (Optional[float]): The time allowed to the collector, the delivery's default when ``None``.
+        event_count (Optional[int]): The number of oldest queued events to deliver, every queued event when ``None``.
         logger (Logger): Logger instance.
     """
 
@@ -25,6 +26,7 @@ class TelemetryDeliveryFactory(RunnableFactory[TelemetryDelivery]):
         queue: TelemetryQueue,
         address: str,
         timeout_s: Optional[float] = None,
+        event_count: Optional[int] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the factory.
@@ -33,12 +35,15 @@ class TelemetryDeliveryFactory(RunnableFactory[TelemetryDelivery]):
             queue (TelemetryQueue): The queue to deliver.
             address (str): The address of the collector.
             timeout_s (Optional[float]): The time allowed to the collector, the delivery's default when ``None``.
+            event_count (Optional[int]): The number of oldest queued events to deliver, every queued event when
+                ``None``.
             logger (Optional[Logger]): Logger to use. A default one is created when omitted.
         """
         super().__init__()
         self.queue = queue
         self.address = address
         self.timeout_s = timeout_s
+        self.event_count = event_count
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -52,4 +57,4 @@ class TelemetryDeliveryFactory(RunnableFactory[TelemetryDelivery]):
             TelemetryDelivery: A new delivery, not yet initialised.
         """
         self.logger.debug("Creating a telemetry delivery.")
-        return TelemetryDelivery(self.queue, self.address, self.timeout_s)
+        return TelemetryDelivery(self.queue, self.address, self.timeout_s, self.event_count)

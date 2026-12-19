@@ -124,6 +124,7 @@ happened, so that each problem is closed once and never met twice
 | [L-122](#l-122) | 2026-12-18 | The run gate refused the kinds of file a test task writes in tmp_path, in folders that exist | 🟢 Closed |
 | [L-123](#l-123) | 2026-12-18 | A finish run again committed the whole shared checkout and pushed it | 🟢 Closed |
 | [L-124](#l-124) | 2026-12-18 | A blocker path in no file of the repository is refused as a guard test | 🟢 Closed |
+| [L-125](#l-125) | 2026-12-19 | A background telemetry delivery also sent the event of the command that started it | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1636,3 +1637,18 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`,
   `tests/harness/workflows/blockers/test_adopted_blockers.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-125"></a>L-125: A background telemetry delivery also sent the event of the command that started it
+
+- **Status:** 🟢 Closed
+- **Seen:** develop, 2026-12-19: two ticket runs' full pytest -n 2 failed intermittently on
+  tests/telemetry/test_silence.py (assert 2 == 1) and tests/telemetry/test_content.py (an extra doctor ok event)
+- **What happened:** Under load the delivery thread read the queue after the command had added its own event at its end,
+  so that event was posted in the same run and the tests that count what one run sends failed at random
+- **Cause:** The delivery was decided in Telemetry._begin but TelemetryDelivery.run read whatever the queue held when
+  the thread got to it, so what was sent depended on the timing of the thread
+- **Fix:** Telemetry._begin snapshots the number of queued events with the pending delivery, and TelemetryDelivery takes
+  it as event_count and sends and drops only that many of the oldest events: snapshot what to deliver when the delivery
+  is decided
+- **Test:** `tests/module/telemetry/telemetry/test_guard.py`, `tests/module/telemetry/delivery/test_delivery.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)

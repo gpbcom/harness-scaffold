@@ -16,6 +16,7 @@ from hscaffold.model.module.telemetry.event.event import TelemetryEvent
 from hscaffold.module.telemetry.exception import SETelemetryBusyError, SETelemetryUnattendedError
 from hscaffold.module.telemetry.queue.queue import TelemetryQueue
 from hscaffold.module.telemetry.telemetry import Telemetry
+from tests.telemetry.collector.server import StandInCollector
 
 
 class TestTelemetryGuard:
@@ -114,6 +115,27 @@ class TestTelemetryGuard:
         self._run(telemetry, self._named(telemetry, out))
         events = queue.read().events
         assert [(event.command, event.outcome) for event in events] == [("doctor", CommandOutcome.OK)]
+
+    def test_an_event_queued_after_the_command_began_is_not_delivered_by_its_run(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        collector = StandInCollector()
+        address = collector.start()
+        try:
+            telemetry, _, queue = self._telemetry(tmp_path, monkeypatch, extra={Telemetry.COLLECTOR_VARIABLE: address})
+            queue.add(self._event("old"))
+
+            def application(prog_name: str) -> None:
+                queue.add(self._event("late"))
+                telemetry.record_command("doctor")
+                assert telemetry.delivery is not None
+                telemetry.delivery.join(timeout=30.0)
+
+            self._run(telemetry, application)
+        finally:
+            collector.close()
+        assert [event["command"] for event in collector.events()] == ["old"]
+        assert [event.command for event in queue.read().events] == ["late", "doctor"]
 
     @pytest.mark.parametrize("name", [None, ""])
     def test_no_event_is_queued_when_the_command_has_no_name(

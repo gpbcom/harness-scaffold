@@ -98,8 +98,9 @@ command, in a thread that nobody waits for.
    [`consent/consent.py`](consent/consent.py) prints the statement and asks. A yes stores `granted` through
    [`queue/queue.py`](queue/queue.py); a no, or no terminal, stores nothing.
 4. **Start the delivery.** When telemetry is active and events are queued, [`delivery/delivery.py`](delivery/delivery.py)
-   starts in a daemon thread that is never joined. It takes a lock, posts the queued events as JSON with a
-   `User-Agent` that names no Python version, and drops them only on a 2xx answer.
+   starts in a daemon thread that is never joined. It takes a lock, posts the events queued before the command began
+   (counted then, so that the command's own event waits for the next run) as JSON with a `User-Agent` that names no
+   Python version, and drops them only on a 2xx answer.
 5. **Run the command.** The command itself is never delayed by the delivery.
 6. **Queue the event after.** The outcome is `ok` for exit code 0, `refused` for 2 and 130 (the interrupt), and
    `failed` for any other code. [`queue/queue.py`](queue/queue.py) adds the event to the record, which keeps at most

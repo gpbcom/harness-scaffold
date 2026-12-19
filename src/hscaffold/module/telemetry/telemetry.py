@@ -41,8 +41,9 @@ class Telemetry:
         version (PackageVersion): The reader of the engine's version.
         command (Optional[str]): The name of the command of this run, ``None`` until it is recorded.
         delivery (Optional[Thread]): The daemon thread that delivers the queued events, ``None`` when none started.
-        pending (Optional[Tuple[TelemetryQueue, str]]): The queue and collector address to deliver once the command
-            is known, ``None`` when there is nothing to deliver.
+        pending (Optional[Tuple[TelemetryQueue, str, int]]): The queue, the collector address and the number of
+            events queued before the command began, to deliver once the command is known, ``None`` when there is
+            nothing to deliver.
         logger (Logger): The logger of telemetry.
 
     Notes:
@@ -54,6 +55,8 @@ class Telemetry:
           folder that was deleted.
         - The delivery waits for the command to be named, so that ``telemetry off`` never delivers what it turns off.
         - The delivery thread is a daemon, never joined: the command does not wait for the collector.
+        - **The delivery sends only the events queued before the command began**, counted in ``_begin``: the event
+          the command queues at its end may be added before the thread reads the queue, and waits for the next run.
     """
 
     SWITCH_VARIABLE: ClassVar[str] = "HSCAFFOLD_TELEMETRY"
@@ -89,7 +92,7 @@ class Telemetry:
         self.version = version if version else PackageVersion()
         self.command: Optional[str] = None
         self.delivery: Optional[Thread] = None
-        self.pending: Optional[Tuple[TelemetryQueue, str]] = None
+        self.pending: Optional[Tuple[TelemetryQueue, str, int]] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -216,29 +219,31 @@ class Telemetry:
             self.console,
         )
 
-    def _deliver(self, queue: TelemetryQueue, address: str) -> None:
-        """Deliver the queued events once, in the delivery thread, and never raise.
+    def _deliver(self, queue: TelemetryQueue, address: str, count: int) -> None:
+        """Deliver the oldest queued events once, in the delivery thread, and never raise.
 
         Args:
             queue (TelemetryQueue): The queue to deliver.
             address (str): The address of the collector.
+            count (int): The number of events queued before the command began, the only ones to deliver.
         """
         try:
-            delivery = TelemetryDeliveryFactory(queue, address).create()
+            delivery = TelemetryDeliveryFactory(queue, address, event_count=count).create()
             asyncio.run(delivery.execute())
         except Exception as error:  # noqa: BLE001
             self.logger.info("The delivery thread failed: %s.", type(error).__name__)
 
-    def _start_delivery(self, queue: TelemetryQueue, address: str) -> None:
-        """Start the daemon thread that delivers the queued events, without waiting for it.
+    def _start_delivery(self, queue: TelemetryQueue, address: str, count: int) -> None:
+        """Start the daemon thread that delivers the oldest queued events, without waiting for it.
 
         Args:
             queue (TelemetryQueue): The queue to deliver.
             address (str): The address of the collector.
+            count (int): The number of events queued before the command began, the only ones to deliver.
         """
-        self.delivery = Thread(target=self._deliver, args=(queue, address), daemon=True)
+        self.delivery = Thread(target=self._deliver, args=(queue, address, count), daemon=True)
         self.delivery.start()
-        self.logger.debug("Started the delivery thread.")
+        self.logger.debug("Started the delivery thread for %d events.", count)
 
     def _begin(self) -> None:
         """Do what telemetry does before a command, and never raise.
@@ -247,6 +252,8 @@ class Telemetry:
             - The key not on deletes the record, the switch off deletes the queued events, and an active telemetry
               with a collector and queued events keeps the delivery pending until ``record_command`` names the
               command, which is not ``telemetry``.
+            - The number of queued events is kept with the pending delivery, so that the event the command queues at
+              its end is never part of it.
         """
         self.pending = None
         try:
@@ -260,9 +267,11 @@ class Telemetry:
                 self.logger.debug("The switch is off, so the queued events are cleared.")
                 return
             address = self.collector()
-            if address is not None and self.is_active() and queue.read().events:
-                self.pending = (queue, address)
-                self.logger.debug("The delivery waits for the command to be named.")
+            if address is not None and self.is_active():
+                count = len(queue.read().events)
+                if count:
+                    self.pending = (queue, address, count)
+                    self.logger.debug("The delivery of %d events waits for the command to be named.", count)
         except Exception as error:  # noqa: BLE001
             self.logger.info("The telemetry before the command failed: %s.", type(error).__name__)
 
@@ -346,7 +355,7 @@ class Telemetry:
                 self._flow().request()
             pending, self.pending = self.pending, None
             if pending is not None and name is not None and name != self.OWN_COMMAND:
-                self._start_delivery(pending[0], pending[1])
+                self._start_delivery(pending[0], pending[1], pending[2])
         except Exception as error:  # noqa: BLE001
             self.logger.info("The telemetry consent failed: %s.", type(error).__name__)
 

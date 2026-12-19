@@ -105,6 +105,19 @@ class TestTelemetryDelivery:
         assert delivery.delivered_count == 1
         assert [event.command for event in queue.read().events] == ["late"]
 
+    def test_a_delivery_with_a_count_sends_only_the_oldest_events_and_leaves_the_rest_queued(
+        self, collector: State, queue: TelemetryQueue
+    ) -> None:
+        queue.add(an_event("init"))
+        queue.add(an_event("current"))
+        delivery = TelemetryDelivery(queue, str(collector["address"]), event_count=1)
+        asyncio.run(delivery.execute())
+        assert len(collector["bodies"]) == 1  # type: ignore[arg-type]
+        body = json.loads(collector["bodies"][0])  # type: ignore[index]
+        assert [event["command"] for event in body["events"]] == ["init"]
+        assert delivery.delivered_count == 1
+        assert [event.command for event in queue.read().events] == ["current"]
+
     def test_an_empty_queue_makes_no_request(self, collector: State, queue: TelemetryQueue) -> None:
         delivery = TelemetryDelivery(queue, str(collector["address"]))
         asyncio.run(delivery.execute())

@@ -24,6 +24,7 @@ class TelemetryDelivery(AsyncRunnable):
         queue (TelemetryQueue): The queue to deliver.
         address (str): The address of the collector.
         timeout_s (float): The time allowed to the collector, in seconds.
+        event_count (Optional[int]): The number of oldest queued events to deliver, every queued event when ``None``.
         delivered_count (int): The number of events delivered by the last run.
         lock (FileLock): The delivery lock.
         logger (Logger): Logger instance.
@@ -32,6 +33,8 @@ class TelemetryDelivery(AsyncRunnable):
         - **A failure of the network or of the collector is logged at INFO by its type or status and never raised.**
         - **The address and the body are never logged.**
         - ``urlopen`` is called directly in ``run``, never through an executor, whose threads Python joins at exit.
+        - **Only the ``event_count`` oldest events are sent and dropped**, so that an event queued after the delivery
+          was decided, such as the one of the command that started it, stays queued for the next run.
     """
 
     LOCK_NAME: ClassVar[str] = "delivery.lock"
@@ -43,6 +46,7 @@ class TelemetryDelivery(AsyncRunnable):
         queue: TelemetryQueue,
         address: str,
         timeout_s: Optional[float] = None,
+        event_count: Optional[int] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the delivery.
@@ -51,6 +55,8 @@ class TelemetryDelivery(AsyncRunnable):
             queue (TelemetryQueue): The queue to deliver.
             address (str): The address of the collector.
             timeout_s (Optional[float]): The time allowed to the collector, ``TIMEOUT_S`` when ``None``.
+            event_count (Optional[int]): The number of oldest queued events to deliver, every queued event when
+                ``None``.
             logger (Optional[Logger]): Logger to use. A default one is created when omitted.
         """
         super().__init__()
@@ -58,6 +64,7 @@ class TelemetryDelivery(AsyncRunnable):
         self.queue = queue
         self.address = address
         self.timeout_s = timeout_s if timeout_s is not None else type(self).TIMEOUT_S
+        self.event_count = event_count
         self.delivered_count = 0
         self.lock = FileLock(queue.folder / type(self).LOCK_NAME)
 
@@ -75,11 +82,13 @@ class TelemetryDelivery(AsyncRunnable):
         self.logger.debug("The delivery lock is taken: %s.", taken)
 
     async def run(self) -> None:
-        """Post the queued events once and drop them on a 2xx answer."""
+        """Post the oldest ``event_count`` queued events once and drop them on a 2xx answer."""
         if not self.lock.held:
             self.logger.debug("Another holder has the delivery lock, nothing is sent.")
             return
-        events = self.queue.read().events
+        queued = self.queue.read().events
+        events = queued if self.event_count is None else queued[: max(self.event_count, 0)]
+        self.logger.debug("Delivering %d of %d queued events.", len(events), len(queued))
         if not events:
             self.logger.debug("No event to deliver.")
             return
